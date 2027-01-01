@@ -14,11 +14,19 @@ use serde_json::Value;
 /// Import the command answer type the refusal produces.
 use crate::gcloud_https_client::GcloudAnswer;
 
-/// Import the read context and its token masking.
-use crate::gcloud_https_token::{
-    GcloudReadContext,
-    redact,
-};
+/// Import the read context whose tokens messages mask.
+/// What:
+///     `GcloudReadContext` carries the API root,
+/// deadline and token redaction.
+///     Its sibling is today's token provider.
+/// Why:
+///     Provider words are masked with every token the read used.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { ReadContext } from './gcloud-https-request-context.ts';
+/// ```
+use crate::gcloud_https_token::GcloudReadContext;
 
 /// Whether a refusal body names a rate-limit reason.
 ///
@@ -127,7 +135,7 @@ fn provider_words(
         })
         .collect::<Vec<String>>()
         .join("; ");
-    return redact(context, joined.as_str());
+    return context.redact(joined.as_str());
 }
 
 /// Build today's refusal sentence for a non-2xx answer.

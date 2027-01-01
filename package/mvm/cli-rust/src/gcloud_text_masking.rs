@@ -14,13 +14,21 @@
 //! // package/mvm/cli/src/backend/gcloud-command-masking.ts, mask-provider-identifiers.ts and command-output-excerpt.ts
 //! ```
 
-/// Characters quoted from each end of a long command output.
+/// Import the token separator and excerpt shared with Beam masking.
+/// What:
+///     `is_token_separator` ends a token and `excerpt_of_command_output` cuts a long text to its two ends.
+///     Their sibling is this file's Google Cloud token rewriting.
+/// Why:
+///     Both maskings split tokens the same way and quote the same ends.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const QUOTED_END_CHARACTERS = 1_000;
+/// import { isTokenSeparator } from './mask-provider-identifiers.ts';
 /// ```
-const QUOTED_END_CHARACTERS: usize = 1_000;
+use crate::beam_text_masking::{
+    excerpt_of_command_output,
+    is_token_separator,
+};
 
 /// Prefix of project resource paths whose project segment is rewritten.
 ///
@@ -104,33 +112,6 @@ fn is_opaque_identifier_char(character: char) -> bool {
         || character == '-'
         || character == '_'
         || character == '.';
-}
-
-/// Whether a character separates words in command output.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const isTokenSeparator = (c: string) => ' \t\n\r"\x27(),;<>[]{}'.includes(c);
-/// ```
-fn is_token_separator(character: char) -> bool {
-    return matches!(
-        character,
-        ' ' | '\t'
-            | '\n'
-            | '\r'
-            | '"'
-            | '\''
-            | '('
-            | ')'
-            | ','
-            | ';'
-            | '<'
-            | '>'
-            | '['
-            | ']'
-            | '{'
-            | '}'
-    );
 }
 
 /// Whether a token has the four decimal groups of an IPv4 address.
@@ -303,36 +284,6 @@ fn rewrite_token(
         return token.to_owned();
     }
     return token.replace(project_id, short.as_str());
-}
-
-/// Cut a masked text longer than two quoted ends to its beginning and end.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function excerptOfCommandOutput(text: string): string { ... }
-/// ```
-fn excerpt_of_command_output(text: &str) -> String {
-    let covered: usize = QUOTED_END_CHARACTERS + QUOTED_END_CHARACTERS;
-    // What: the text's UTF-16 code units, as JavaScript's `string.length` counts them.
-    // Why:  today's excerpt keeps that many units from each end.
-    let units: Vec<u16> = text.encode_utf16().collect();
-    if units.len() <= covered {
-        return text.to_owned();
-    }
-    // What: the beginning of the masked text.
-    // Why:  it is quoted whole before the left-out count.
-    let beginning: String = String::from_utf16_lossy(&units[..QUOTED_END_CHARACTERS]);
-    // What: the end of the masked text.
-    // Why:  it is quoted whole after the left-out count.
-    let end: String = String::from_utf16_lossy(&units[units.len() - QUOTED_END_CHARACTERS..]);
-    // What: bytes quoted at both ends and bytes in the whole text.
-    // Why:  today's message says how many bytes the middle lost.
-    let quoted_bytes: usize = beginning.len() + end.len();
-    let total_bytes: usize = text.len();
-    return format!(
-        "{beginning}\n[... {} of {total_bytes} bytes left out ...]\n{end}",
-        total_bytes - quoted_bytes
-    );
 }
 
 /// Mask a Google Cloud command's output for a message.

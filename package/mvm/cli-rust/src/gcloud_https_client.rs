@@ -23,22 +23,18 @@
 /// ```
 use serde_json::Value;
 
-/// Import the bounded HTTP transport that sends one GET request.
+/// Import the time span the per-request deadline uses.
 /// What:
-///     `get` sends one request with a deadline and answers its status and body,
-///     its timeout or its connection failure.
-///     Its sibling `FetchOutcome` separates those three cases.
+///     `Duration` is a length of time.
+///     Its sibling `Instant` is a moment on the clock.
 /// Why:
-///     Each request carries the listing's own deadline over HTTP or HTTPS.
+///     Each request carries the listing's remaining time as its ureq timeout.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Built in: fetch(url, { headers, signal }).
+/// // Built in: AbortSignal.timeout(ms).
 /// ```
-use crate::gcloud_http_transport::{
-    FetchOutcome,
-    get,
-};
+use std::time::Duration;
 
 /// Import the request refusal helpers.
 /// What:
@@ -56,23 +52,20 @@ use crate::gcloud_https_refusal::{
     refusal_answer,
 };
 
-/// Import the read context and its token helpers.
+/// Import the read context whose token and redaction every request shares.
 /// What:
-///     `GcloudReadContext` holds the API root and deadline,
-///     `redact` masks tokens and `renewed_token` obtains a token after a 401.
-///     Their sibling is today's token provider.
+///     `GcloudReadContext` holds the API root,
+/// the ureq agent,
+/// the deadline and the shared token.
+///     Its sibling is today's `ReadContext`.
 /// Why:
-///     Every request shares one context and never prints a token.
+///     Every request shares one connection pool and sign-in and never prints a token.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { createGcloudAccessTokenProvider } from './gcloud-access-token.ts';
+/// import type { ReadContext } from './gcloud-https-request-context.ts';
 /// ```
-use crate::gcloud_https_token::{
-    GcloudReadContext,
-    redact,
-    renewed_token,
-};
+use crate::gcloud_https_token::GcloudReadContext;
 
 /// What one Google Cloud command answer holds.
 /// What:
@@ -187,7 +180,41 @@ enum Attempt {
     },
 }
 
+/// Turn a ureq failure into today's timed-out or unanswered answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function requestFailure(context, error): GcloudAnswer { ... }
+/// ```
+fn request_failure(
+    context: &GcloudReadContext,
+    error: ureq::Error,
+) -> GcloudAnswer {
+    if matches!(error, ureq::Error::Timeout(_)) {
+        return timed_out_answer(context, true);
+    }
+    // What: safe words of the connection failure.
+    // Why:  a token in the error text is masked before it reaches a message.
+    let safe: String = context.redact(error.to_string().as_str());
+    return GcloudAnswer {
+        status: None,
+        stdout: String::new(),
+        stderr: format!("the request to the Google Cloud API got no answer: {safe}"),
+        timed_out: false,
+        deadline_ms: None,
+        api_unanswered: true,
+    };
+}
+
 /// Send one GET request with one token.
+/// What:
+///     `fn send_request(context, label, path, query, token)` sends the authenticated GET through the shared agent
+///     with the read's remaining time as timeout,
+///     reads the whole body without ureq's ten-megabyte cap,
+///     and turns the status and body into an attempt outcome.
+///     Its sibling is today's `sendRequest`.
+/// Why:
+///     Every page and zone request shares the agent and keeps today's refusal and timeout behavior.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -196,57 +223,61 @@ enum Attempt {
 fn send_request(
     context: &GcloudReadContext,
     label: &str,
-    url: &str,
+    path: &str,
+    query: &[(&str, &str)],
     token: &str,
 ) -> Attempt {
     // What: milliseconds left before this read's deadline, at least one.
     // Why:  every request of the read shares the same deadline.
     let remaining: i64 = context.deadline_at_ms - crate::gcloud_sizes_folders::system_clock_ms();
     let timeout_ms: u64 = u64::try_from(remaining.max(1)).unwrap_or(u64::MAX);
-    // What: the bearer authorization header value.
-    // Why:  the request builder borrows it as one header value.
-    let authorization: String = format!("Bearer {token}");
-    // What: the two headers today's request sends.
-    // Why:  Compute Engine answers JSON and expects the bearer token.
-    let headers: [(&str, &str); 2] = [
-        ("Accept", "application/json"),
-        ("Authorization", authorization.as_str()),
-    ];
-    // What: the HTTP call's status and body, timeout, or failure.
-    // Why:  statuses, timeouts and connection failures are told apart below.
-    let (status, text) = match get(url, &headers, timeout_ms) {
-        FetchOutcome::Timeout => {
+    // What: the request builder for this path and its encoded query.
+    // Why:  ureq encodes query values and shares the agent's connection pool.
+    let mut request = context
+        .agent
+        .get(format!("{}{}", context.base_url, path))
+        .header("Accept", "application/json")
+        .header("Authorization", format!("Bearer {token}"));
+    for (key, value) in query {
+        request = request.query(key, value);
+    }
+    // What: the request with this read's remaining time as its deadline.
+    // Why:  the agent has no fixed timeout because each call has its own.
+    let mut response = match request
+        .config()
+        .timeout_global(Some(Duration::from_millis(timeout_ms)))
+        .build()
+        .call()
+    {
+        Ok(response) => response,
+        Err(error) => {
             return Attempt::Outcome {
                 outcome: HttpOutcome::Stop {
-                    answer: timed_out_answer(context, true),
+                    answer: request_failure(context, error),
                 },
             };
         }
-        FetchOutcome::Failure {
-            message,
-        } => {
-            // What: safe words of the connection failure.
-            // Why:  a token in the error text is masked before it reaches a message.
-            let safe: String = redact(context, message.as_str());
+    };
+    // What: the HTTP status of the answer.
+    // Why:  401 renews the token, 429 and 5xx ask again, other non-2xx refuse.
+    let status: u16 = response.status().as_u16();
+    // What: the whole answer body without the default ten-megabyte cap.
+    // Why:  today's program reads whatever size the listing returns;
+    // a large machine-types listing can pass ten megabytes.
+    let text: String = match response
+        .body_mut()
+        .with_config()
+        .limit(u64::MAX)
+        .read_to_string()
+    {
+        Ok(text) => text,
+        Err(error) => {
             return Attempt::Outcome {
                 outcome: HttpOutcome::Stop {
-                    answer: GcloudAnswer {
-                        status: None,
-                        stdout: String::new(),
-                        stderr: format!(
-                            "the request to the Google Cloud API got no answer: {safe}"
-                        ),
-                        timed_out: false,
-                        deadline_ms: None,
-                        api_unanswered: true,
-                    },
+                    answer: request_failure(context, error),
                 },
             };
         }
-        FetchOutcome::Response {
-            status,
-            body,
-        } => (status, body),
     };
     if status == 401 {
         return Attempt::Unauthorized;
@@ -260,10 +291,8 @@ fn send_request(
                 answer: GcloudAnswer {
                     status: None,
                     stdout: String::new(),
-                    stderr: redact(
-                        context,
-                        format!("the Google Cloud API answered HTTP {status}").as_str(),
-                    ),
+                    stderr: context
+                        .redact(format!("the Google Cloud API answered HTTP {status}").as_str()),
                     timed_out: false,
                     deadline_ms: None,
                     api_unanswered: true,
@@ -297,7 +326,7 @@ fn send_request(
                 answer: GcloudAnswer {
                     status: Some(0),
                     stderr: String::new(),
-                    stdout: redact(context, text.as_str()),
+                    stdout: context.redact(text.as_str()),
                     timed_out: false,
                     deadline_ms: None,
                     api_unanswered: false,
@@ -310,7 +339,7 @@ fn send_request(
 /// Ask one URL with the read's token,
 /// renewing the token once after a 401.
 /// What:
-///     `pub(crate) fn request_url(context: &mut GcloudReadContext, label: &str, url: &str) -> HttpOutcome`
+///     `pub(crate) fn request_url(context, label, path, query) -> HttpOutcome`
 ///     sends one request,
 ///     renews the token on 401 and tries once more,
 ///     and words a second 401 as today's refusal.
@@ -323,22 +352,20 @@ fn send_request(
 /// async function requestUrl({ context, label, url }): Promise<HttpOutcome> { ... }
 /// ```
 pub(crate) fn request_url(
-    context: &mut GcloudReadContext,
+    context: &GcloudReadContext,
     label: &str,
-    url: &str,
+    path: &str,
+    query: &[(&str, &str)],
 ) -> HttpOutcome {
     // What: the token the first attempt sends.
     // Why:  a missing token was already handed over in `read_context`.
-    let first_token: String = match context.token.clone() {
-        Some(token) => token,
-        None => {
-            return HttpOutcome::Refusal {
-                stderr: String::from("no token"),
-                status: 401,
-            };
-        }
+    let Some(first_token) = context.current_token() else {
+        return HttpOutcome::Refusal {
+            stderr: String::from("no token"),
+            status: 401,
+        };
     };
-    let first: Attempt = send_request(context, label, url, first_token.as_str());
+    let first: Attempt = send_request(context, label, path, query, first_token.as_str());
     // What: the renewed token after a 401, or the answer of a completed first attempt.
     // Why:  only a 401 asks gcloud for a new token.
     let renewed: String = match first {
@@ -346,7 +373,7 @@ pub(crate) fn request_url(
             outcome,
         } => return outcome,
         Attempt::Unauthorized => {
-            let Some(token) = renewed_token(context) else {
+            let Some(token) = context.refresh_after_unauthorized(first_token.as_str()) else {
                 return HttpOutcome::Stop {
                     answer: GcloudAnswer {
                         status: None,
@@ -360,11 +387,10 @@ pub(crate) fn request_url(
                     },
                 };
             };
-            context.token = Some(token.clone());
             token
         }
     };
-    return match send_request(context, label, url, renewed.as_str()) {
+    return match send_request(context, label, path, query, renewed.as_str()) {
         Attempt::Outcome {
             outcome,
         } => outcome,

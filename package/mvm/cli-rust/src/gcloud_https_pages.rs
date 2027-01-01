@@ -11,6 +11,24 @@
 //! // package/mvm/cli/src/backend/gcloud/gcloud-https-listings.ts, gcloud-answer-json.ts and a-gcloud-call-that-got-no-answer.ts
 //! ```
 
+/// Import the percent encoder for one path segment.
+/// What:
+///     `utf8_percent_encode` encodes bytes outside an ASCII set as `%XX`;
+///     `AsciiSet` and `NON_ALPHANUMERIC` describe the characters kept and encoded.
+///     Their sibling is the hand-written encoder this replaces.
+/// Why:
+///     A zone or page token in a path segment is encoded as JavaScript's encodeURIComponent does.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: encodeURIComponent(value).
+/// ```
+use percent_encoding::{
+    AsciiSet,
+    NON_ALPHANUMERIC,
+    utf8_percent_encode,
+};
+
 /// Import the JSON value type the answers parse into.
 use serde_json::Value;
 
@@ -172,6 +190,23 @@ pub(crate) fn list_timeout_ms() -> u64 {
     return crate::gcloud_https_token::positive_milliseconds(LIST_TIMEOUT_ENV, LIST_TIMEOUT_MS);
 }
 
+/// Characters kept unencoded in one path segment as JavaScript's `encodeURIComponent` keeps them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const SEGMENT = NON_ALPHANUMERIC.delete('-_.!~*\'()');
+/// ```
+const PATH_SEGMENT: &AsciiSet = &NON_ALPHANUMERIC
+    .remove(b'-')
+    .remove(b'_')
+    .remove(b'.')
+    .remove(b'!')
+    .remove(b'~')
+    .remove(b'*')
+    .remove(b'\'')
+    .remove(b'(')
+    .remove(b')');
+
 /// Percent-encode one path segment as JavaScript's `encodeURIComponent` does.
 ///
 /// In TS you'd write (pseudocode):
@@ -179,23 +214,7 @@ pub(crate) fn list_timeout_ms() -> u64 {
 /// const encode = (value: string) => encodeURIComponent(value);
 /// ```
 pub(crate) fn encode_component(value: &str) -> String {
-    // What: the encoded text collected so far.
-    // Why:  every character outside the unreserved set becomes percent escapes.
-    let mut encoded: String = String::new();
-    for byte in value.as_bytes() {
-        let character: char = char::from(*byte);
-        let unreserved: bool = character.is_ascii_alphanumeric()
-            || matches!(
-                character,
-                '-' | '_' | '.' | '!' | '~' | '*' | '\'' | '(' | ')'
-            );
-        if unreserved {
-            encoded.push(character);
-        } else {
-            encoded.push_str(format!("%{byte:02X}").as_str());
-        }
-    }
-    return encoded;
+    return utf8_percent_encode(value, PATH_SEGMENT).to_string();
 }
 
 /// What reading all pages of one list answered.
@@ -238,7 +257,7 @@ pub(crate) enum Pages {
 /// async function readAllPages({ context, label, path }): Promise<Pages> { ... }
 /// ```
 pub(crate) fn read_all_pages(
-    context: &mut GcloudReadContext,
+    context: &GcloudReadContext,
     label: &str,
     path: &str,
 ) -> Pages {
@@ -253,21 +272,14 @@ pub(crate) fn read_all_pages(
     let mut seen_tokens: Vec<String> = Vec::new();
     loop {
         // What: the query of this page.
-        // Why:  today's request carries the page size and any page token.
-        let query: String = if page_token.is_empty() {
-            format!("maxResults={MAX_RESULTS_PER_PAGE}")
-        } else {
-            format!(
-                "maxResults={MAX_RESULTS_PER_PAGE}&pageToken={}",
-                encode_component(page_token.as_str())
-            )
-        };
-        // What: this page's absolute request URL.
-        // Why:  every page goes through the one authenticated request call.
-        let url: String = format!("{}{}?{}", context.base_url, path, query);
+        // Why:  today's request carries the page size and any page token, encoded by ureq.
+        let mut query: Vec<(&str, &str)> = vec![("maxResults", MAX_RESULTS_PER_PAGE)];
+        if !page_token.is_empty() {
+            query.push(("pageToken", page_token.as_str()));
+        }
         // What: this page request's outcome.
         // Why:  a refusal, stop answer or JSON value each take their own path below.
-        let outcome: HttpOutcome = request_url(context, label, url.as_str());
+        let outcome: HttpOutcome = request_url(context, label, path, query.as_slice());
         let value: Value = match outcome {
             HttpOutcome::Stop {
                 answer,

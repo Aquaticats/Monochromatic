@@ -450,18 +450,6 @@ mod gcloud_https_token;
 mod gcloud_https_refusal;
 
 /// What:
-///     Sends one HTTP or HTTPS GET request with a deadline and reads its whole answer.
-/// Why:
-///     The Google Cloud listing reads Compute Engine over HTTPS and the tests over a local HTTP server.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: fetch(url, { headers, signal: AbortSignal.timeout(ms) }).
-/// ```
-#[cfg(unix)]
-mod gcloud_http_transport;
-
-/// What:
 ///     Reads every page of a Compute Engine list and repeats an unanswered read.
 /// Why:
 ///     A listing spans pages and a cut-off answer keeps today's retry and failure words.
@@ -523,6 +511,18 @@ mod gcloud_kept_types_choice;
 /// ```
 #[cfg(unix)]
 mod gcloud_list_requests;
+
+/// What:
+///     Reads one selected zone's pages and asks the zones side by side.
+/// Why:
+///     The listing overlaps every zone's slow answer while each zone is requested once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readZonedList } from './backend/gcloud/gcloud-https-resources.ts';
+/// ```
+#[cfg(unix)]
+mod gcloud_zone_requests;
 
 /// What:
 ///     Formats one warning line the way today's logger prints it on standard error.

@@ -14,7 +14,7 @@
 /// Import the JSON value type the listing records are read from.
 use serde_json::Value;
 
-/// Import the HTTPS client types and context builder.
+/// Import the HTTPS client answer type.
 use crate::gcloud_https_client::GcloudAnswer;
 /// Import the read context builder.
 use crate::gcloud_https_token::{
@@ -32,6 +32,19 @@ use crate::gcloud_https_pages::{
     parse_gcloud_json,
     read_all_pages,
 };
+
+/// Import the side-by-side per-zone reader.
+/// What:
+///     `read_zoned` asks each zone's pages side by side and answers their items in zone order.
+///     Its sibling is `read_zones` for the zone list itself.
+/// Why:
+///     The instances and machine-types listings ask every selected zone side by side.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readZonedList } from './gcloud-https-resources.ts';
+/// ```
+use crate::gcloud_zone_requests::read_zoned;
 
 /// Import the record readers.
 use crate::gcloud_list_reading::{
@@ -103,7 +116,7 @@ fn is_type_name(name: &str) -> bool {
 /// ```ts
 /// const valueOfAnswer = (answer, project, what) => parseGcloudJson({ answer, project, what });
 /// ```
-fn value_of_answer(
+pub(crate) fn value_of_answer(
     answer: &GcloudAnswer,
     project: &str,
     what: &str,
@@ -145,10 +158,9 @@ pub(crate) fn read_zones(
     project: &str,
     base: &GcloudReadContext,
 ) -> Result<Vec<ZoneRecord>, String> {
-    let mut context: GcloudReadContext = base.for_deadline(ZONE_LIST_TIMEOUT_MS);
+    let context: GcloudReadContext = base.for_deadline(ZONE_LIST_TIMEOUT_MS);
     let path: String = format!("/projects/{}/zones", encode_component(project));
-    let items: Vec<Value> = match read_all_pages(&mut context, "compute.zones.list", path.as_str())
-    {
+    let items: Vec<Value> = match read_all_pages(&context, "compute.zones.list", path.as_str()) {
         Pages::Stop {
             answer,
         } => {
@@ -171,110 +183,6 @@ pub(crate) fn read_zones(
     return zones_from_list_answer(&value, "zones list");
 }
 
-/// Read one per-zone list's items for every selected zone,
-/// stopping at the first zone whose answer ended the read.
-/// What:
-///     `fn read_zoned` asks each zone's pages in zone order,
-///     applies the optional name filter and field selection,
-///     and answers the items of every zone or today's failure.
-///     Its sibling is today's `readZonedList` with `askEachZone`.
-/// Why:
-///     Every zone's request is sent and the first failing zone in order ends the read.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// async function readZoned({ context, fields, filterNames, label, pathOf, project, what, zones }) { ... }
-/// ```
-fn read_zoned(
-    context: &mut GcloudReadContext,
-    project: &str,
-    zones: &[String],
-    segment: &str,
-    label: &str,
-    what: &str,
-    filter_names: Option<&[String]>,
-    fields: &[&str],
-) -> Result<Vec<Value>, crate::gcloud_https_pages::GcloudReadError> {
-    // What: what each zone answered in zone order.
-    // Why:  a failing zone ends the read after every zone was asked.
-    let mut per_zone: Vec<Result<Vec<Value>, GcloudAnswer>> = Vec::new();
-    for zone in zones {
-        let path: String = format!(
-            "/projects/{}/zones/{}/{}",
-            encode_component(project),
-            encode_component(zone.as_str()),
-            segment
-        );
-        match read_all_pages(context, label, path.as_str()) {
-            Pages::Stop {
-                answer,
-            } => per_zone.push(Err(answer)),
-            Pages::Items {
-                items,
-            } => {
-                // What: this zone's items after the optional name filter and field selection.
-                // Why:  today's reader narrows each zone's records before joining them.
-                let mut kept: Vec<Value> = Vec::new();
-                for item in items {
-                    if let Some(names) = filter_names {
-                        let matches: bool = item
-                            .as_object()
-                            .and_then(|object| {
-                                return object.get("name");
-                            })
-                            .and_then(Value::as_str)
-                            .map(|name| {
-                                return names.iter().any(|wanted| {
-                                    return wanted == name;
-                                });
-                            })
-                            .unwrap_or(false);
-                        if !matches {
-                            continue;
-                        }
-                    }
-                    if fields.is_empty() {
-                        kept.push(item);
-                        continue;
-                    }
-                    let Some(object) = item.as_object() else {
-                        kept.push(item);
-                        continue;
-                    };
-                    let mut selected = serde_json::Map::new();
-                    for field in fields {
-                        if let Some(field_value) = object.get(*field) {
-                            selected.insert((*field).to_owned(), field_value.clone());
-                        }
-                    }
-                    kept.push(Value::Object(selected));
-                }
-                per_zone.push(Ok(kept));
-            }
-        }
-    }
-    // What: all items of the answering zones joined in zone order.
-    // Why:  the caller parses them as one JSON list.
-    let mut items: Vec<Value> = Vec::new();
-    for zone_outcome in per_zone {
-        match zone_outcome {
-            Ok(zone_items) => items.extend(zone_items),
-            Err(answer) => {
-                return match value_of_answer(&answer, project, what) {
-                    Err(error) => Err(error),
-                    Ok(_value) => Err(crate::gcloud_https_pages::GcloudReadError {
-                        message: format!(
-                            "the gcloud command for {what} answered JSON that is not a list"
-                        ),
-                        not_whole: false,
-                    }),
-                };
-            }
-        }
-    }
-    return Ok(items);
-}
-
 /// Read one instances listing attempt.
 ///
 /// In TS you'd write (pseudocode):
@@ -284,7 +192,7 @@ fn read_zoned(
 fn read_instances_attempt(
     project: &str,
     zones: &[String],
-    context: &mut GcloudReadContext,
+    context: &GcloudReadContext,
 ) -> Result<MachinesRead, crate::gcloud_https_pages::GcloudReadError> {
     let items: Vec<Value> = read_zoned(
         context,
@@ -326,8 +234,8 @@ pub(crate) fn read_instances(
     base: &GcloudReadContext,
 ) -> Result<MachinesRead, String> {
     return ask_until_answers("the instances list", || {
-        let mut context: GcloudReadContext = base.for_deadline(list_timeout_ms());
-        return read_instances_attempt(project, zones, &mut context);
+        let context: GcloudReadContext = base.for_deadline(list_timeout_ms());
+        return read_instances_attempt(project, zones, &context);
     })
     .map_err(|error| {
         return error.message;
@@ -354,10 +262,10 @@ fn read_machine_types_attempt(
     } else {
         None
     };
-    let mut context: GcloudReadContext =
+    let context: GcloudReadContext =
         base.for_deadline(crate::gcloud_https_pages::MACHINE_TYPES_LIST_TIMEOUT_MS);
     let items: Vec<Value> = read_zoned(
-        &mut context,
+        &context,
         project,
         zones,
         "machineTypes",
