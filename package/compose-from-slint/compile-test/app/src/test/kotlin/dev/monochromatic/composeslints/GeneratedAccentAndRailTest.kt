@@ -134,6 +134,23 @@ private fun accentRailMeasurements(): JSONObject =
         ).readText(),
     )
 
+// What: `colorFromHex(text)` parses Slint's `#rrggbbaa` colour text.
+// Why: Slint's measured testable colour snapshot names the host accent in its own spelling.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function colorFromHex(text: string): Color { return Color(parseInt(text.slice(1), 16)); }
+// ```
+private fun colorFromHex(text: String): Color {
+    val hex = text.removePrefix("#").toLong(16)
+    return Color(
+        red = ((hex shr 24) and 0xFF).toInt() / 255f,
+        green = ((hex shr 16) and 0xFF).toInt() / 255f,
+        blue = ((hex shr 8) and 0xFF).toInt() / 255f,
+        alpha = (hex and 0xFF).toInt() / 255f,
+    )
+}
+
 // What: `assertLogicalBounds` compares one node's place and size with Slint's numbers.
 // Why: the same window drawn by both sides must put the swatch and rail where Slint puts them.
 //
@@ -177,6 +194,13 @@ class GeneratedAccentAndRailTest {
         val width = fixtures.getDouble("width").toFloat()
         val height = fixtures.getDouble("height").toFloat()
         val swatchJs = fixtures.getJSONObject("elements").getJSONObject("swatch")
+        val lineJs = fixtures.getJSONObject("elements").getJSONObject("line")
+        val hostMeasured = colorFromHex(
+            fixtures.getJSONObject("snapshots").getJSONObject("host_accent").getString("accent-source"),
+        )
+        val overrideMeasured = colorFromHex(
+            fixtures.getJSONObject("snapshots").getJSONObject("override").getString("accent-source"),
+        )
         val hostAccent = mutableStateOf(Color.Transparent)
         val host = object : HostAnswers {
             override val accentColor: Color get() = hostAccent.value
@@ -206,17 +230,27 @@ class GeneratedAccentAndRailTest {
             swatchJs.getDouble("height").toFloat(),
             "swatch no accent",
         )
+        assertLogicalBounds(
+            rule.onNodeWithTag("line", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot,
+            density,
+            lineJs.getDouble("x").toFloat(),
+            lineJs.getDouble("y").toFloat(),
+            lineJs.getDouble("width").toFloat(),
+            lineJs.getDouble("height").toFloat(),
+            "line no accent",
+            2.5f,
+        )
         // A host accent reaches the source, the words and the drawn swatch pixel.
-        rule.runOnIdle { hostAccent.value = Color(0xFF336699) }
+        rule.runOnIdle { hostAccent.value = hostMeasured }
         rule.waitForIdle()
-        assertEquals(Color(0xFF336699), state.accentSource.value)
+        assertEquals(hostMeasured, state.accentSource.value)
         rule.onNodeWithText("Host accent").assertExists()
         rule.onNodeWithContentDescription("Host accent").assertExists()
         val swatchBounds = rule.onNodeWithTag("swatch", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         var picture = rule.onNodeWithTag("probe-root", useUnmergedTree = true).captureToImage().asAndroidBitmap()
         assertEquals(
             "swatch pixel with host accent",
-            android.graphics.Color.rgb(0x33, 0x66, 0x99),
+            android.graphics.Color.rgb(0x60, 0x60, 0xC0),
             picture.getPixel(
                 (swatchBounds.left + swatchBounds.width / 2f).toInt(),
                 (swatchBounds.top + swatchBounds.height / 2f).toInt(),
@@ -236,9 +270,9 @@ class GeneratedAccentAndRailTest {
             ),
         )
         // An opaque override wins, and transparent follows the host again.
-        rule.runOnIdle { state.accentOverride.set(Color(0xFF118844)) }
+        rule.runOnIdle { state.accentOverride.set(overrideMeasured) }
         rule.waitForIdle()
-        assertEquals(Color(0xFF118844), state.accentSource.value)
+        assertEquals(overrideMeasured, state.accentSource.value)
         rule.runOnIdle { state.accentOverride.set(Color.Transparent) }
         rule.waitForIdle()
         assertEquals(Color(0xFFAA3377), state.accentSource.value)
@@ -343,6 +377,6 @@ class GeneratedAccentAndRailTest {
         rule.waitForIdle()
         rule.onNodeWithContentDescription("Jump the rail").performSemanticsAction(SemanticsActions.OnClick)
         rule.waitForIdle()
-        assertEquals(-64f, state.offset.value, 0.75f)
+        assertEquals(-24f, state.offset.value, 0.75f)
     }
 }

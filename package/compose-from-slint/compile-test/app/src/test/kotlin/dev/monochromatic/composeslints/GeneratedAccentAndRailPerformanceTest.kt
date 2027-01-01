@@ -176,17 +176,17 @@ class GeneratedAccentAndRailPerformanceTest {
         rule.waitForIdle()
         screenCompositions = 0
         measures[0] = 0
-        rule.mainClock.advanceTimeBy(64, ignoreFrameDuration = true)
+        rule.mainClock.advanceTimeBy(256, ignoreFrameDuration = true)
         rule.waitForIdle()
         val moved = state.offset.value
-        rule.mainClock.advanceTimeBy(96, ignoreFrameDuration = true)
+        rule.mainClock.advanceTimeBy(768, ignoreFrameDuration = true)
         rule.waitForIdle()
         println(
             "PERF generated rail-animation screenCompositions=$screenCompositions windowMeasures=${measures[0]} " +
-                "offsetAt64=$moved offsetAt160=${state.offset.value}",
+                "offsetAt256=$moved offsetAt1024=${state.offset.value}",
         )
         assertEquals(0, screenCompositions)
         assertEquals(0, measures[0])
-        assertEquals(-64f, state.offset.value, 0.75f)
+        assertEquals(-24f, state.offset.value, 0.75f)
     }
 }

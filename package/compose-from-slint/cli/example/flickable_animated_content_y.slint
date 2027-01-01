@@ -1,7 +1,7 @@
 // Shows a Flickable whose content-y has an animate block and no written content-y binding, cut from the rail
 // Flickable in the player's folders.slint with invented words.
 export component AnimatedRailFlickable inherits Window {
-    in-out property <length> rail-glide: 160ms;
+    in-out property <duration> rail-glide: 1000ms;
     @testable out property <length> offset: rail.content-y;
     @testable in-out property <int> jumps: 0;
     width: 200px;
@@ -44,7 +44,7 @@ export component AnimatedRailFlickable inherits Window {
         accessible-label: "Jump the rail";
         clicked => {
             root.jumps += 1;
-            rail.content-y = -64px;
+            rail.content-y = -24px;
         }
     }
     status := Text {

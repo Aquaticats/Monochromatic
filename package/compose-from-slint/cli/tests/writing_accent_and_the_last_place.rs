@@ -163,7 +163,7 @@ fn a_written_binding_animated_on_a_flickable_offset_is_refused_by_name() {
         .expect_err("a written animated offset must be refused");
     // The refusal names the property at its written line.
     assert!(
-        refusal.contains("bound_animation.slint:8"),
+        refusal.contains("bound_animation.slint:7"),
         "refusal: {refusal}"
     );
     assert!(refusal.contains("content-y"), "refusal: {refusal}");
