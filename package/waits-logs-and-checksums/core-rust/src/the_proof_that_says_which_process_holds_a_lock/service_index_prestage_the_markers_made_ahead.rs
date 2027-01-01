@@ -49,9 +49,9 @@ use tokio::task::JoinHandle;
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct WrittenMarker {
     /// The device of the file the making wrote.
-    pub(crate) device: u64,
+    pub device: u64,
     /// The inode of the file the making wrote.
-    pub(crate) inode: u64,
+    pub inode: u64,
     /// The size in bytes of the file the making wrote.
     pub size: u64,
     /// The birth time in nanoseconds since the Unix epoch,
@@ -59,7 +59,7 @@ pub struct WrittenMarker {
     pub born_ns: Option<u128>,
     /// The change time of the file the making wrote,
     /// in whole seconds since the Unix epoch.
-    pub(crate) change_time_seconds: i64,
+    pub change_time_seconds: i64,
     /// The nanoseconds of that change time.
     pub change_time_nanoseconds: i64,
 }
@@ -222,14 +222,14 @@ pub static SERVICE_ENDS: AtomicBool = AtomicBool::new(false);
 pub struct MadeAhead {
     /// The lock whose marker it is,
     /// so the slot that made it finds its own file here.
-    pub(crate) lock: PathBuf,
+    pub lock: PathBuf,
     /// The batch it was made for.
-    pub(crate) seq: u64,
+    pub seq: u64,
     /// The pathname of the file,
     /// which the landing thread renames onto the lock.
     pub path: PathBuf,
     /// The identity of the file written there.
-    pub(crate) identity: WrittenMarker,
+    pub identity: WrittenMarker,
 }
 
 /// What:
