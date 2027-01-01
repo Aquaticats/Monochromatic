@@ -339,10 +339,7 @@ impl Fixture {
         command
             .env_clear()
             .env("HOME", self.home())
-            .env(
-                "PATH",
-                format!("{}:/usr/bin:/bin", self.bin().display()),
-            )
+            .env("PATH", format!("{}:/usr/bin:/bin", self.bin().display()))
             .env("SSL_CERT_FILE", self.ca_path())
             .env("GIT_CEILING_DIRECTORIES", self.directory.path())
             .env("CHROMAPM_TEST_PROCESS_TABLE", self.table())
@@ -684,7 +681,13 @@ impl TlsServer {
                             responders.lock().expect("responders").remove(&id);
                             return;
                         };
-                        if requests_tx.send(Request { id, line }).is_err() {
+                        if requests_tx
+                            .send(Request {
+                                id,
+                                line,
+                            })
+                            .is_err()
+                        {
                             responders.lock().expect("responders").remove(&id);
                             return;
                         }
