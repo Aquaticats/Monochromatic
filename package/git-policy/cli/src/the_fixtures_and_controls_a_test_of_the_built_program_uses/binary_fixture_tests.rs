@@ -333,8 +333,7 @@ fn a_fixture_hands_out_one_service_for_one_worktree() {
     let asked: PathBuf =
         service_runtime(&created).expect("the fixture offers its runtime directory");
     assert_eq!(
-        asked,
-        service.runtime,
+        asked, service.runtime,
         "a wrapped command met a second service of one worktree"
     );
     assert_eq!(

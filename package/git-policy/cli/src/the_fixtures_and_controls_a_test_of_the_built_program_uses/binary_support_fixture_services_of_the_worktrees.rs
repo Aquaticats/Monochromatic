@@ -59,13 +59,7 @@ pub fn start_fixture_service_in(runtime: PathBuf) -> FixtureService {
     // The socket file stands in a folder of its own, which a socket unit's `DirectoryMode=` makes in production.
     std::fs::create_dir_all(runtime.join("monochromatic-git-policy-cli"))
         .expect("the folder of the sockets");
-    return FixtureService {
-        children: std::sync::Mutex::new(std::collections::HashMap::new()),
-        log_copies: std::sync::Mutex::new(Vec::new()),
-        started_by_the_command: std::sync::Mutex::new(Vec::new()),
-        patience_for_silence: SOCKET_RELEASE_PATIENCE,
-        runtime,
-    };
+    return FixtureService::in_runtime(runtime, SOCKET_RELEASE_PATIENCE);
 }
 
 /// What:
