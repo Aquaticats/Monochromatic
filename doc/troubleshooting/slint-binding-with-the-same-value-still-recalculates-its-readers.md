@@ -133,14 +133,36 @@ property <int> first-row;
 changed offset => { root.first-row = floor(root.offset / 50px); }
 ```
 
-The program shows the gain for a property that is set from Rust.
+The player's song list does it this way
+(`update-visible-rows` in `package/music-player/desktop-app/ui/tracks.slint`).
+One frame of one pixel within a row asked for 2,975 allocations with the binding
+and 71 with the property,
+with eighteen rows built.
+A slow drag of 4 px per frame took 0.72 times as long
+(median of twelve turns,
+0.71 to 0.74,
+release build,
+software renderer,
+rented machine,
+2027-01-01).
+Wheel steps of 120 px cost the same as before,
+because each of them brings a new row into view.
+
 What it gives up:
-a `changed` handler runs later than a binding,
-in the next round of the event loop,
-so a reader can see the old number once.
-In a list that could be an empty place for one frame.
-`perf/music-player-desktop-app-a-scroll-frame-without-a-new-row-recalculates-no-row`
-tries it in the player's song list and looks at every first frame after a move.
+
+- A `changed` handler runs later than a binding.
+  No frame is drawn in between:
+  before each one Slint runs the waiting handlers until nothing changes any more
+  ([`internal/core/window.rs`, line 2459](https://github.com/Aquaticat/slint/blob/0a499eeced5befb255fa4129d2a3e7a8a6afca16/internal/core/window.rs#L2459),
+  [lines 1202 to 1207](https://github.com/Aquaticat/slint/blob/0a499eeced5befb255fa4129d2a3e7a8a6afca16/internal/core/window.rs#L1202-L1207)).
+  But code that moves the list and reads the number right after still gets the old one,
+  so a function that moves it has to bring the number up to date itself.
+- Everything the number depends on needs a handler of its own:
+  the position,
+  the rows,
+  their heights and the size of the pane.
+  A forgotten one is a wrong row that no compiler reports,
+  so the player's tests look at every first frame after each kind of move.
 
 ## What does not work
 
@@ -177,6 +199,6 @@ found no issue about bindings in general.
 
 What could be offered is an improvement:
 to compare a binding's new value before its readers are computed again.
-Nobody has tried that in Slint's code yet.
+We have not tried that in Slint's code.
 By the owner's word nothing goes to Slint before the player's next alpha
 ([issue 7390](https://github.com/Aquaticats/Monochromatic/issues/7390)).

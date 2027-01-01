@@ -43,10 +43,19 @@ fn init(
 fn the_setting_names_the_hook_and_a_shell_reads_it_the_same_way() {
     let home = common::scratch();
     let done: Output = init(home.path(), "--every-shell");
-    assert_eq!(done.status.code(), Some(0), "{}", common::stderr_text(&done));
+    assert_eq!(
+        done.status.code(),
+        Some(0),
+        "{}",
+        common::stderr_text(&done)
+    );
     assert!(common::stdout_text(&done).contains("from your next login on"));
-    let setting = home.path().join("config/environment.d/60-monochromatic-before-enter.conf");
-    let hook = home.path().join("data/monochromatic-dev/before-enter/before-a-command-without-a-prompt.bash");
+    let setting = home
+        .path()
+        .join("config/environment.d/60-monochromatic-before-enter.conf");
+    let hook = home
+        .path()
+        .join("data/monochromatic-dev/before-enter/before-a-command-without-a-prompt.bash");
     let read: Output = Command::new("sh")
         .args(["-c", ". \"$1\"; printf %s \"$BASH_ENV\"", "sh"])
         .arg(&setting)
@@ -63,11 +72,30 @@ fn a_second_run_changes_nothing_and_no_shell_takes_both_away() {
     let home = common::scratch();
     init(home.path(), "--every-shell");
     let again: Output = init(home.path(), "--every-shell");
-    assert!(!common::stdout_text(&again).contains("next login"), "{}", common::stdout_text(&again));
+    assert!(
+        !common::stdout_text(&again).contains("next login"),
+        "{}",
+        common::stdout_text(&again)
+    );
     let gone: Output = init(home.path(), "--no-shell");
-    assert_eq!(gone.status.code(), Some(0), "{}", common::stderr_text(&gone));
-    assert!(!home.path().join("config/environment.d/60-monochromatic-before-enter.conf").exists());
-    assert!(!home.path().join("data/monochromatic-dev/before-enter/before-a-command-without-a-prompt.bash").exists());
+    assert_eq!(
+        gone.status.code(),
+        Some(0),
+        "{}",
+        common::stderr_text(&gone)
+    );
+    assert!(
+        !home
+            .path()
+            .join("config/environment.d/60-monochromatic-before-enter.conf")
+            .exists()
+    );
+    assert!(
+        !home
+            .path()
+            .join("data/monochromatic-dev/before-enter/before-a-command-without-a-prompt.bash")
+            .exists()
+    );
 }
 
 /// bash reads one such file,
@@ -104,11 +132,17 @@ fn the_line_in_the_start_file_comes_once_and_goes_without_a_trace() {
     assert_eq!(text.matches("BASH_EXECUTION_STRING").count(), 1, "{text}");
     // The line for Enter keeps what Enter did before, so nothing may come after it.
     assert!(
-        text.trim_end().lines().last().is_some_and(|line| return line.contains("before-enter init bash")),
+        text.trim_end()
+            .lines()
+            .last()
+            .is_some_and(|line| return line.contains("before-enter init bash")),
         "{text}"
     );
     init(home.path(), "--no-shell");
-    assert_eq!(fs::read_to_string(&start_file).expect("read the start file"), mine);
+    assert_eq!(
+        fs::read_to_string(&start_file).expect("read the start file"),
+        mine
+    );
     assert!(home.path().join(".bashrc").is_symlink());
 }
 
@@ -125,7 +159,9 @@ fn a_command_is_checked_with_a_socket_as_input_and_no_shell_around() {
         r#"{"rules":[{"name":"held","when":"^echo held","hold":true}]}"#,
     )
     .expect("write a rule");
-    let hook = home.path().join("data/monochromatic-dev/before-enter/before-a-command-without-a-prompt.bash");
+    let hook = home
+        .path()
+        .join("data/monochromatic-dev/before-enter/before-a-command-without-a-prompt.bash");
     let binary = Path::new(env!("CARGO_BIN_EXE_before-enter"));
     for (level, line, code) in [
         (None, "echo held", 126),
@@ -144,7 +180,10 @@ fn a_command_is_checked_with_a_socket_as_input_and_no_shell_around() {
             .env("XDG_DATA_HOME", home.path().join("data"))
             .env(
                 "PATH",
-                format!("{}:/usr/bin:/bin", binary.parent().expect("its folder").display()),
+                format!(
+                    "{}:/usr/bin:/bin",
+                    binary.parent().expect("its folder").display()
+                ),
             )
             .env("BASH_ENV", &hook)
             .stdin(std::process::Stdio::from(std::os::fd::OwnedFd::from(input)));

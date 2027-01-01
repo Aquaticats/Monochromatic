@@ -102,7 +102,9 @@ function answerToAFinishedCommand(event: ReadonlyDeep<PostToolUseInput>,): PostT
    Command as it ran.
    */
   const { command, } = event.tool_input;
-  if ((!isFilterableResult(result,)) || (!isAllowed(command,)) || shouldSkip(command,))
+  if ((!isFilterableResult(result,))
+    || (!isAllowed(command,))
+    || shouldSkip(command,))
     return {};
   try {
     /**

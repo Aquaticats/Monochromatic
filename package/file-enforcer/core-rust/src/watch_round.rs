@@ -397,7 +397,7 @@ pub(crate) fn cycle(
     let unsettled = seen.unsettled_sources.clone();
     // What: The sources whose stamp moved between the look and the read.
     // Why: Their event may still be queued, so writing their empty bytes would break the whole-copy guarantee.
-    let raced = changed_since_baseline(&base.root, baselines, &seen.files);
+    let raced = changed_since_baseline(&base.root, baselines, &seen.sources);
     if !seen.files.is_empty() || !seen.directories.is_empty() {
         *paths = seen;
     }
