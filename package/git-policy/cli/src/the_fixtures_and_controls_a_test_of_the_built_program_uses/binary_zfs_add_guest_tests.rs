@@ -4219,12 +4219,13 @@ fn a_kill_at_each_phase_leaves_that_state_and_the_next_add_resumes() {
     // Each arm kills the add after one step's write and then runs the same add
     // again, which resumes it. The phase the kill leaves is the last one that
     // step wrote.
-    let arms: [(&str, Phase); 9] = [
+    let arms: [(&str, Phase); 10] = [
         ("slot-identity", Phase::Slot),
         ("git-add", Phase::Slot),
         ("registered", Phase::Registered),
         ("clone", Phase::Snapshotted),
         ("clone-inventory", Phase::Cloned),
+        ("origin-snapshot-mount-request", Phase::Cloned),
         ("mount", Phase::Cloned),
         ("index", Phase::Mounted),
         ("trash-entry", Phase::Mounted),
@@ -8547,12 +8548,12 @@ const POOL_SYNC_WRITE_ROUNDS: usize = 3;
 
 /// How many `ZFS_IOC_SET_PROP` requests one ordinary add makes.
 /// Why:
-///  the add writes the slot property (`add_route_steps_clone.rs:126`),
-///  the origin snapshot mount request (`add_route_origin_snapshot_mount.rs:137`),
+///  the add writes the slot property and the origin snapshot mount request in one request
+///  (`add_route_origin_snapshot_mount.rs:137`),
 ///  the clone mount intent (`add_route_steps.rs:106`) and,
 ///  beside the repair,
 ///  the origin snapshot unmount request (`add_route_origin_snapshot_mount.rs:279`).
-const SET_PROP_REQUESTS: usize = 4;
+const SET_PROP_REQUESTS: usize = 3;
 
 /// One traced syscall of the add,
 /// with the wall-clock seconds it started and returned.
@@ -8873,7 +8874,7 @@ fn print_write_rounds(
 ///  not a wall time host load changes:
 ///  the snapshot,
 ///  the clone,
-///  the pool sync and the four property writes each return only after a txg finished.
+///  the pool sync and the three property requests each return only after a txg finished.
 ///  `--suite-only how_many_write_rounds` selects this control.
 ///
 /// In TS you'd write (pseudocode):
@@ -8971,11 +8972,11 @@ fn how_many_write_rounds_one_add_waits_for() {
     assert_eq!(
         set_prop.len(),
         SET_PROP_REQUESTS,
-        "an ordinary add writes four properties: the slot, the origin mount request, the mount intent and the origin unmount request"
+        "an ordinary add makes three property requests: the slot and origin mount request together, the mount intent and the origin unmount request"
     );
     assert!(
-        set_prop.iter().all(|count| return *count >= 1),
-        "every property write waits for at least one committed txg: {set_prop:?}"
+        set_prop.iter().all(|count| return *count == 1),
+        "every property request waits for one committed txg: {set_prop:?}"
     );
     let destroy_code: u64 =
         monochromatic_zfs_request_to_openzfs_kernel_device::Operation::Destroy.code();

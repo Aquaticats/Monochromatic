@@ -775,9 +775,12 @@ fn a_kill_at_each_new_step_then_the_same_add_leaves_a_good_worktree_and_no_lefto
     let fixture: Fixture = Fixture::prepare();
     let restore = fixture.shared_restore(None);
     fixture.prepare_the_real_handler();
-    let steps: [&str; 6] = [
+    let steps: [&str; 9] = [
         "snapshot",
         "snapshot-taken",
+        "clone-made",
+        "clone",
+        "clone-inventory",
         "origin-snapshot-mount-request",
         "origin-snapshot-mounted",
         "capture-half-written",
