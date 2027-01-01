@@ -1,0 +1,38 @@
+{
+  "native/checking_the_source_tree_against_the_rules/no_file_holds_hand_written_calendar_arithmetic_tests.rs": {
+    "crate": "cli",
+    "folder": "checking_the_source_tree_against_the_rules",
+    "file": "no_file_holds_hand_written_calendar_arithmetic_tests",
+    "why": "It checks two release time-stamp files for hand-written calendar arithmetic, so it stands with the source checks."
+  },
+  "native/checking_the_source_tree_against_the_rules/no_file_of_the_bottom_folder_names_another_top_folder_tests.rs": {
+    "crate": "cli",
+    "folder": "checking_the_source_tree_against_the_rules",
+    "file": "no_file_of_the_bottom_folder_names_another_top_folder_tests",
+    "why": "It checks every source of the bottom folder for a name of another top folder, so it stands with the source checks."
+  },
+  "native/checking_the_source_tree_against_the_rules/the_add_step_sentences_name_every_step_tests.rs": {
+    "crate": "cli",
+    "folder": "checking_the_source_tree_against_the_rules",
+    "file": "the_add_step_sentences_name_every_step_tests",
+    "why": "It scans the crate's own text for every step an add enters and its sentence, so it stands with the source checks."
+  },
+  "native/checking_the_source_tree_against_the_rules/the_commit_path_uses_the_notice_stream_tests.rs": {
+    "crate": "cli",
+    "folder": "checking_the_source_tree_against_the_rules",
+    "file": "the_commit_path_uses_the_notice_stream_tests",
+    "why": "It scans the commit path's release sources for a submission of its waiting notices, so it stands with the source checks."
+  },
+  "native/checking_the_source_tree_against_the_rules/the_private_record_publish_uses_no_link_tests.rs": {
+    "crate": "cli",
+    "folder": "checking_the_source_tree_against_the_rules",
+    "file": "the_private_record_publish_uses_no_link_tests",
+    "why": "It scans the private-record module's release sources for a link or staging name of its own, so it stands with the source checks."
+  },
+  "native/checking_the_source_tree_against_the_rules/the_shared_byte_questions_declare_one_copy_tests.rs": {
+    "crate": "cli",
+    "folder": "checking_the_source_tree_against_the_rules",
+    "file": "the_shared_byte_questions_declare_one_copy_tests",
+    "why": "It scans every source of the crate for declarations of the shared byte questions, so it stands with the source checks."
+  }
+}

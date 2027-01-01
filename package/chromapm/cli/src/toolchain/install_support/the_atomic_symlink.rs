@@ -52,6 +52,10 @@ pub fn atomic_symlink(
     link_path: &Path,
     target: &Path,
 ) -> Result<(), ToolchainError> {
+    #[cfg(unix)]
+    if fs::read_link(link_path).ok().as_deref() == Some(target) {
+        return Ok(());
+    }
     if let Some(parent) = link_path.parent()
         && let Err(error) = fs::create_dir_all(parent)
     {

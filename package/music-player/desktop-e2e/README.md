@@ -521,6 +521,9 @@ nothing repeats a storage to show their spread.
    so they need an ordinary user.
   Step 6 kills the app with SIGKILL while it measures a hard-linked library large enough
    that the measuring outlasts the first write of the levels:
+   the library holds more tracks than the player's count threshold for a write while measuring,
+   plus a margin still unmeasured when that write lands,
+   so the first written level finds the sweep unfinished on any machine;
    it waits until the facts file holds a measured level,
    with a bound only against a hang,
    and kills then,

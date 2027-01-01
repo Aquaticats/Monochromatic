@@ -78,20 +78,6 @@ use std::fs;
 /// ```
 use std::path::Path;
 
-/// Import one virsh answer.
-/// What:
-///     `ProgramAnswer` holds virsh's exit status,
-/// streams and deadline flag.
-///     Its sibling is the parsed machine list this module builds.
-/// Why:
-///     The reader parses the successful output and names no error of its own.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { VirshAnswer } from './virsh.ts';
-/// ```
-use crate::running_a_program_with_a_deadline::ProgramAnswer;
-
 /// Import one displayed machine.
 /// What:
 ///     `Machine` holds the full name,
@@ -285,10 +271,10 @@ fn sizes_of_machine(machine_name: &str) -> (Option<f64>, Option<f64>) {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function libvirtList(answer) { const lines = answer.stdout.trim().split('\n'); return lines.flatMap((line) => { const row = parseVirshRow(line); if (!row || !row.name.startsWith('mvm-')) return []; return [{ name: row.name.slice(4), state: row.state.trim(), ...sizesOfMachine(row.name.slice(4)) }]; }); }
+/// function libvirtList(table) { const lines = table.trim().split('\n'); return lines.flatMap((line) => { const row = parseVirshRow(line); if (!row || !row.name.startsWith('mvm-')) return []; return [{ name: row.name.slice(4), state: row.state.trim(), ...sizesOfMachine(row.name.slice(4)) }]; }); }
 /// ```
-pub(crate) fn libvirt_list(answer: &ProgramAnswer) -> Vec<Machine> {
-    let trimmed: String = trim_javascript(answer.stdout.as_str()).to_owned();
+pub(crate) fn libvirt_list(table: &str) -> Vec<Machine> {
+    let trimmed: String = trim_javascript(table).to_owned();
     let mut machines: Vec<Machine> = Vec::new();
     for line in trimmed.lines() {
         let Some((full_name, state)) = parse_virsh_row(line) else {
@@ -306,6 +292,9 @@ pub(crate) fn libvirt_list(answer: &ProgramAnswer) -> Vec<Machine> {
             vcpus,
             memory_gib,
             reason: None,
+            provider: None,
+            owner: None,
+            identifier: None,
         });
     }
     return machines;
