@@ -178,9 +178,39 @@ pub(crate) fn stopped_git_lfs_note(
     } else {
         "nothing came back from the server"
     };
+    // A version that ends by itself needs no upgrade,
+    // so only an older or unreadable one is told about it.
+    let upgrade: String = if version.is_some_and(ends_by_itself_after_a_refused_login) {
+        String::new()
+    } else {
+        format!(
+            " `{LFS_PROGRAM}` 3.8.0 or later ends by itself after a server refuses the login (git-lfs pull request 6018); before 3.8.0 it can never end there, so upgrade `{LFS_PROGRAM}` to 3.8.0 or later."
+        )
+    };
     return format!(
-        "The program is {named}. It was stopped for showing no progress: {cause}. `{LFS_PROGRAM}` 3.8.0 or later ends by itself after a server refuses the login (git-lfs pull request 6018); before 3.8.0 it can never end there, so upgrade `{LFS_PROGRAM}` to 3.8.0 or later. The commits stay saved for the next push, and no work is lost."
+        "The program is {named}. It was stopped for showing no progress: {cause}.{upgrade} The commits stay saved for the next push, and no work is lost."
     );
+}
+
+/// The first major and minor version of `git-lfs` that ends by itself after a server refuses the login.
+const FIRST_VERSION_THAT_ENDS_BY_ITSELF: (u64, u64) = (3, 8);
+
+/// What:
+///  Whether this version of `git-lfs` ends by itself after a server refuses the login.
+/// Why:
+///  Advice to upgrade is wrong for a person who already has such a version.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const [major = 0, minor = 0] = version.split('.').map(Number); return major > 3 || (major === 3 && minor >= 8);
+/// ```
+fn ends_by_itself_after_a_refused_login(version: &str) -> bool {
+    let mut numbers = version
+        .split('.')
+        .map(|part| return part.parse::<u64>().unwrap_or(0));
+    let major: u64 = numbers.next().unwrap_or(0);
+    let minor: u64 = numbers.next().unwrap_or(0);
+    return (major, minor) >= FIRST_VERSION_THAT_ENDS_BY_ITSELF;
 }
 
 /// What:

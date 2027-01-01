@@ -2159,6 +2159,26 @@ fn hanging_git_lfs_3_7_1(
     executable(directory.join("git-lfs").as_path(), source.as_bytes());
 }
 
+/// Only a version that can hang after a refused login,
+/// or one that could not be read,
+/// is told to upgrade.
+#[test]
+fn a_stopped_git_lfs_that_ends_by_itself_is_not_told_to_upgrade() {
+    for version in ["3.8.0", "3.8.1", "4.0.0"] {
+        let said: String = stopped_git_lfs_note(Some(version), true);
+        assert!(said.contains(version), "{said}");
+        assert!(!said.contains("upgrade"), "{said}");
+        assert!(
+            said.contains("The commits stay saved for the next push"),
+            "{said}"
+        );
+    }
+    for version in [Some(GIT_LFS_STOPPED_VERSION), Some("2.13.0"), None] {
+        let said: String = stopped_git_lfs_note(version, true);
+        assert!(said.contains("upgrade"), "{said}");
+    }
+}
+
 /// What a stopped upload of the 3.7.1 stand-in must say.
 fn assert_stopped_git_lfs_3_7_1_words(
     diagnostics: &str,
@@ -2169,7 +2189,7 @@ fn assert_stopped_git_lfs_3_7_1_words(
         version_phrase.as_str(),
         cause,
         "3.8.0 or later ends by itself",
-        "the commits stay saved for the next push",
+        "The commits stay saved for the next push",
         "no work is lost",
     ] {
         assert!(diagnostics.contains(said), "{said:?} in {diagnostics}");

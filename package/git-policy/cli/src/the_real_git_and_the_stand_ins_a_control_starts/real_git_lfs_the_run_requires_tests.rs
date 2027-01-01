@@ -157,7 +157,6 @@ fn the_requirement_from_the_environment_decides_whether_a_control_fails() {
     remove(empty.as_path());
 }
 
-
 /// What:
 ///  A `git-lfs` older than 3.8.0 is refused at once with its version,
 ///  the defect and the repair,

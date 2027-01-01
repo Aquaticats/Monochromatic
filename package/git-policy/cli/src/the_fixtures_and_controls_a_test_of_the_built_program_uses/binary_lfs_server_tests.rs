@@ -2063,7 +2063,7 @@ fn a_push_stopped_for_no_progress_names_the_git_lfs_3_7_1_and_the_next_push_publ
         "`git-lfs` version 3.7.1",
         "the server refused the login",
         "3.8.0 or later ends by itself",
-        "the commits stay saved for the next push",
+        "The commits stay saved for the next push",
         "no work is lost",
         "made no progress for 2 seconds and was stopped",
     ] {
