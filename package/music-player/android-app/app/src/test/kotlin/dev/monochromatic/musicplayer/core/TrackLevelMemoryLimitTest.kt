@@ -219,4 +219,31 @@ class TrackLevelMemoryLimitTest {
             trackLevelMemoryStepDescription(larger = true, targetMb = null, deviceMemoryMb = 2048),
         )
     }
+
+    /** The reset line says Automatic already holds, or names the automatic size a reset restores. */
+    @Test
+    fun theResetLineNamesAutomaticOrWhatResetRestores() {
+        assertEquals(
+            "Automatic is already in use",
+            trackLevelMemoryResetLine(TrackLevelMemoryLimit.Automatic, deviceMemoryMb = 2048),
+        )
+        assertEquals(
+            "Use the automatic limit, up to 16 MB on this device",
+            trackLevelMemoryResetLine(TrackLevelMemoryLimit.Chosen(megabytes = 64), deviceMemoryMb = 2048),
+        )
+        assertEquals(
+            "Use the automatic limit, up to 100 MB on this device",
+            trackLevelMemoryResetLine(TrackLevelMemoryLimit.Chosen(megabytes = 64), deviceMemoryMb = 16384),
+        )
+    }
+
+    /** The announced step follows the power-of-two targets, falling back to the smaller one at the top. */
+    @Test
+    fun theAnnouncedStepFollowsThePowerOfTwoTargets() {
+        assertEquals(16, trackLevelMemoryStepMb(TrackLevelMemoryLimit.Automatic, deviceMemoryMb = 2048))
+        assertEquals(16, trackLevelMemoryStepMb(TrackLevelMemoryLimit.Chosen(megabytes = 16), deviceMemoryMb = 2048))
+        assertEquals(32, trackLevelMemoryStepMb(TrackLevelMemoryLimit.Chosen(megabytes = 32), deviceMemoryMb = 2048))
+        assertEquals(1024, trackLevelMemoryStepMb(TrackLevelMemoryLimit.Chosen(megabytes = 2048), deviceMemoryMb = 2048))
+        assertEquals(1, trackLevelMemoryStepMb(TrackLevelMemoryLimit.Chosen(megabytes = 1), deviceMemoryMb = 2048))
+    }
 }

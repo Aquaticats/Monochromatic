@@ -168,7 +168,8 @@ class EmptyMessageSpeechWiringTest {
                 messageBounds.top >= headerBounds.bottom,
             )
             val primary: List<TalkBackNode> = nodes.filter { other ->
-                other.info.text?.toString() == shown.copy.primaryAction
+                other.info.text?.toString() == shown.copy.primaryAction ||
+                    other.info.contentDescription?.toString() == shown.copy.primaryAction
             }
             assertEquals("$state has one primary button label", 1, primary.size)
             val primaryBounds: Rect = boundsOf(primary.single().info)

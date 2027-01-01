@@ -99,6 +99,10 @@ other support files into.
   `boxInfoH` and `boxInfoV` take a box's cross-axis preferred size from its cells' preferred sizes
   without lifting it to the largest minimum size,
   so a height-for-width cell keeps its one-line preferred height when its minimum height is taller.
+  A horizontal flexbox cell's cross-axis minimum and maximum come from its height at its own preferred main width,
+  as Slint's `cells_v` entry does,
+  and a row flexbox's vertical info solves its cells' main sizes at the width it is given,
+  so wrapped text reports the height its line needs and a shorter row keeps its cells inside it.
 
 
 ## The list API
