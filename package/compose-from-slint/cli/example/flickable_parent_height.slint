@@ -1,5 +1,5 @@
-// Shows a Flickable whose height follows a parent with no written height, so the pane's init reads that height before
-// Compose has measured the parent, and its first frame still draws the scrolling rows.
+// Shows a Flickable whose height follows a parent component that has no measured height yet, so the pane's init reads
+// that height before Compose has assigned it, and its first frame still draws the scrolling rows.
 component FlickableHeightPane inherits Rectangle {
     background: white;
     clip: true;
@@ -52,16 +52,10 @@ export component FlickableParentHeight inherits Window {
     height: 160px;
     background: white;
 
-    VerticalLayout {
+    FlickableHeightPane {
         x: 0px;
         y: 0px;
         width: 200px;
         height: 160px;
-        spacing: 0px;
-        FlickableHeightPane {
-            width: 200px;
-            vertical-stretch: 1;
-            min-height: 0px;
-        }
     }
 }
