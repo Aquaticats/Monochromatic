@@ -1050,8 +1050,8 @@ fn a_lying_fold_moves_the_licenses_page_off_its_band_at_every_width_and_text_siz
                 let app = licenses_page_at(width, PAGE_HEIGHT, scale);
                 show_invented_notice_lines(&app);
                 let before_target = page_text_labelled(&app, label);
-                let (_x, y, _text_width, text_height) = box_of(&before_target);
-                let centre = y + text_height / 2.0;
+                let (_x, y, _text_width, target_height) = box_of(&before_target);
+                let centre = y + target_height / 2.0;
                 let fold = lying_fold(centre, LYING_FOLD_HEIGHT, width);
                 let band = music_player::fold::lying_band(&fold, width, PAGE_HEIGHT)
                     .expect("the lying fold crosses the window");
@@ -1064,8 +1064,8 @@ fn a_lying_fold_moves_the_licenses_page_off_its_band_at_every_width_and_text_siz
                     "{label:?} at {width} px and {scale} scale stayed at y {} above the band {band:?}",
                     box_of(&after_target).1
                 );
-                for (x, top, text_width, text_height) in page_text_boxes(&app) {
-                    let bottom = top + text_height;
+                for (x, top, text_width, box_height) in page_text_boxes(&app) {
+                    let bottom = top + box_height;
                     let touches = bottom > band.0 + 0.5 && top < band.1 - 0.5;
                     assert!(
                         !touches,
