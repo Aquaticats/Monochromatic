@@ -7012,18 +7012,26 @@ fn an_unproved_mount_only_blocks_commands_that_need_that_worktree() {
     std::fs::remove_file(fixture.home().join(file)).expect("model a missing tree record");
 
     fixture.select_recovery_program();
-    let main = fixture.run_the_next_command_as(&|arm| {
-        return arm.run_wrapper_at_with_handler(&arm.root, &["rev-parse", "--show-toplevel"]);
-    });
-    let said = String::from_utf8_lossy(&main.stderr);
+    let main =
+        fixture.run_wrapper_at_with_handler(&fixture.root, &["rev-parse", "--show-toplevel"]);
+    let quiet = String::from_utf8_lossy(&main.stderr);
     assert!(
         main.status.success(),
-        "a different worktree remains usable: {said}"
+        "a different worktree remains usable: {quiet}"
     );
     assert_eq!(
         String::from_utf8_lossy(&main.stdout).trim(),
         fixture.root.to_str().expect("fixture path")
     );
+    assert!(
+        !quiet.contains(name),
+        "an ordinary command elsewhere reads no other worktree's record: {quiet}"
+    );
+    let told = fixture.run_the_next_command_as(&|arm| {
+        return arm.run_wrapper_at_with_handler(&arm.root, NEXT_COMMAND);
+    });
+    let said = String::from_utf8_lossy(&told.stderr);
+    assert!(told.status.success(), "the worktrees are listed: {said}");
     assert!(
         said.contains(name) && said.contains("cannot prove") && said.contains("are kept"),
         "{said}"
