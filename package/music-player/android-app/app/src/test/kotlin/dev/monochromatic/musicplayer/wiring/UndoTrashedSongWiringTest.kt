@@ -346,8 +346,13 @@ class UndoTrashedSongWiringTest {
         PrivateCacheCalls.resetForTests()
         provider.entered = null
         provider.hangLatch = null
-        heldFolderWalk?.countDown()
+        /** Gate released for a held folder walk, or null when no case held one. */
+        val held: CountDownLatch? = heldFolderWalk
         heldFolderWalk = null
+        held?.countDown()
+        if (held != null) {
+            composeTestRule.waitForIdle()
+        }
         TrashUndoStore.replace(null)
         app.contentResolver.releasePersistableUriPermission(
             tree,
@@ -882,6 +887,6 @@ class UndoTrashedSongWiringTest {
         heldFolderWalk = releaseRead
         openMenuFor(TRASHED_TITLE)
         composeTestRule.onNodeWithText(MOVE_TO_TRASH_LABEL).performClick()
-        assertTrue("the folder read reached the receiver", readEntered.await(WAIT_LIMIT_MS, TimeUnit.MILLISECONDS))
+        composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) { readEntered.count == 0L }
     }
 }
