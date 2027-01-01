@@ -482,6 +482,9 @@ counts as neither a finished walk in `FolderWalkGate` nor a complete look in `Sw
 and never tells the cache locks or registered views that files are gone;
 an incomplete walk that read nothing is not shown as an empty folder.
 Only a whole walk removes tracks or marks files gone.
+A folder read is left out when the app itself moved a file into or out of the folder after that read began:
+a move to the trash and a put back each count once,
+and the folder read that follows them brings the list up to date.
 
 Only rows below the chosen folder on its own volume count,
 compared as path parts,
