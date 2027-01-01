@@ -797,12 +797,35 @@ While the library loads the empty-library notice stays off the player's frame.
 
 The manifest marks the application `<profileable android:shell="true" />`,
 and
-[`app/src/main/baseline-prof.txt`](app/src/main/baseline-prof.txt) and [`app/src/main/startup-prof.txt`](app/src/main/startup-prof.txt)
-carry the methods one cold start of the release app executed,
-recorded with `am start-activity --start-profiler` and mapped back through the R8 mapping.
+[`app/src/main/baselineProfiles/baseline-prof.txt`](app/src/main/baselineProfiles/baseline-prof.txt) and
+[`app/src/main/baselineProfiles/startup-prof.txt`](app/src/main/baselineProfiles/startup-prof.txt)
+carry the methods a start and the first fling of the folder list,
+the song list and Search executed,
+recorded with `am start-activity --start-profiler` and `am profile start` and mapped back through the R8 mapping.
+Run `pants --no-pantsd run //package/music-player/android-app:profile` on a connected,
+unfolded device that holds an
+indexed library to record them again.
 AGP packs them with the library profiles through `androidx.profileinstaller:profileinstaller` into `assets/dexopt/`,
-so an APK installed outside a store is compiled
-as well.
+so the profile reaches a phone that installed the APK outside a store;
+ProfileInstaller writes it on the first launch and Android's background dexopt compiles with it.
+The release build's `verifyReleaseBaselineProfile` task fails when the built profile names none of the functions that
+draw a row:
+`trackRow` in `TrackListPane.kt`,
+`folderNameLine` in `FolderNameList.kt`,
+and `searchResultRow` in `SearchPage.kt`,
+through [`bin/verify-built-baseline-profile.ts`](bin/verify-built-baseline-profile.ts).
+On the Pixel 9 Pro Fold emulator image (`android-37.2`) on 2026-12-31,
+three alternating rounds of a fresh install with and without the packed profile logged
+`ProfileInstaller: Installing profile` on first launch in both arms;
+after `cmd package bg-dexopt-job`,
+the APK with the profile was `status=speed-profile [reason=bg-dexopt]` with a 6,800,072-byte odex,
+and the same APK with `assets/dexopt/baseline.prof` and `baseline.profm` removed was
+`status=verify [reason=bg-dexopt]` with a 49,920-byte odex.
+Flinging the folder list,
+the song list and Search gave 16 ms p50 in both arms and p90 16 to 18 ms,
+so the profile changed what dexopt compiled and no frame time outside the run-to-run spread was measured.
+Unapproved and non-final:
+an agent round wrote these sentences and the owner has not checked them.
 
 ## Test
 
