@@ -484,15 +484,15 @@ pub fn run_command(command: Command) -> i32 {
     };
     // `match`: picks the arm whose pattern fits the value.
     // Borrow `&root`: lends the value without copying or giving it away.
-    // Typed binding: `crate_dirs: Vec<String>`.
+    // Typed binding: `discovered_crate_dirs: Vec<String>`.
     // What:     `Vec<T>` is an owned growable list; the siblings are `&[T]`, a borrowed view of a list, and `[T; N]`, a fixed-size array.
-    // Why:      `crate_dirs` lists every locked crate root in the repository; the install or the update below borrows it for its whole run.
+    // Why:      `discovered_crate_dirs` lists every locked crate root in the repository; an install given `--crate-dir` or an update below borrows it for its whole run.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // // TS has one type for this: T[] / Set / Map / number
     // ```
-    let crate_dirs: Vec<String> = match locked_crate_dirs(&root) {
+    let discovered_crate_dirs: Vec<String> = match locked_crate_dirs(&root) {
         // `Ok(...)`: builds the success or the failure variant of a `Result`.
         Ok(found) => found,
         // `Err(...)`: builds the success or the failure variant of a `Result`.
@@ -508,7 +508,15 @@ pub fn run_command(command: Command) -> i32 {
             frozen_lockfile,
             no_frozen_lockfile,
             dry_run,
+            crate_dirs,
         } => {
+            // What: the crate roots this install judges, the named ones when any were given and every discovered root otherwise.
+            // Why: a caller that checks only some lockfiles names them with `--crate-dir` and spends no cargo call on the others.
+            let selected_crate_dirs: &[String] = if crate_dirs.is_empty() {
+                &discovered_crate_dirs
+            } else {
+                &crate_dirs
+            };
             // Typed binding: `frozen: bool`.
             let frozen: bool = if frozen_lockfile {
                 true
@@ -526,13 +534,16 @@ pub fn run_command(command: Command) -> i32 {
                 &document,
                 is_continuous_integration(&std::env::var("CI").unwrap_or_default()),
             );
-            let install_cargo =
-                crate::frozen_compiler_cache::install_runner(runner, frozen, crate_dirs.len());
+            let install_cargo = crate::frozen_compiler_cache::install_runner(
+                runner,
+                frozen,
+                selected_crate_dirs.len(),
+            );
             let outcome = install_rust_lockfiles(&InstallRequest {
                 // Borrow `&root`: lends the value without copying or giving it away.
                 root: &root,
-                // Borrow `&crate_dirs`: lends the value without copying or giving it away.
-                crate_dirs: &crate_dirs,
+                // Borrow `&selected_crate_dirs`: lends the value without copying or giving it away.
+                crate_dirs: selected_crate_dirs,
                 frozen,
                 // Borrow `&std`: lends the value without copying or giving it away.
                 // `.unwrap_or*`: takes the value out, or the fallback when it is absent or failed.
@@ -592,8 +603,8 @@ pub fn run_command(command: Command) -> i32 {
                 &UpdateRequest {
                     // Borrow `&root`: lends the value without copying or giving it away.
                     root: &root,
-                    // Borrow `&crate_dirs`: lends the value without copying or giving it away.
-                    crate_dirs: &crate_dirs,
+                    // Borrow `&discovered_crate_dirs`: lends the value without copying or giving it away.
+                    crate_dirs: &discovered_crate_dirs,
                     dry_run,
                     now: now_millis(),
                     // Borrow `&document.settings`: lends the value without copying or giving it away.

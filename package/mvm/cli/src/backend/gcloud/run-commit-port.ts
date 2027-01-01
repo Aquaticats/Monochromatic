@@ -198,7 +198,8 @@ export function createGcloudRunCommitPort({
        Kind of refusal this Google Cloud create ended with.
        */
       const kind = kindOfGcloudRunCommitFailure(error,);
-      return (kind === 'capacity') || (kind === 'outage');
+      return (kind === 'capacity') || (kind === 'outage')
+        || (kind === 'machine-did-not-answer');
     },
     kind: 'gcloud',
     nameIsTaken(error: unknown,): boolean {

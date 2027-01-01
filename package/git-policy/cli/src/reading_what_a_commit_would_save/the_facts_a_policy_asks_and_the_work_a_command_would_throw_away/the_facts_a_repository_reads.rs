@@ -211,6 +211,14 @@ pub trait RepositoryFacts {
         &mut self,
         command: GuardedCommand,
     ) -> Result<AbortDiscard, String>;
+    /// The worktree and index paths that differ from the result Git recorded for the stopped conflict
+    ///  (`AUTO_MERGE`),
+    ///  with a recorded `rerere` postimage counted as Git's own work,
+    ///  or nothing when Git recorded no result.
+    /// Asked by the abort carve-out and by the conflict-side guard.
+    fn work_beside_the_recorded_result(
+        &mut self
+    ) -> Result<Option<(Vec<Vec<u8>>, Vec<Vec<u8>>)>, String>;
     /// Whether `git switch <target>` or `git checkout <target>` would create a local
     /// branch from the one remote branch of that name.
     fn remote_guess_creates_branch(
