@@ -303,6 +303,7 @@ pub(crate) fn libvirt_list(answer: &ProgramAnswer) -> Vec<Machine> {
             status: trim_javascript(state.as_str()).to_owned(),
             vcpus,
             memory_gib,
+            reason: None,
         });
     }
     return machines;
