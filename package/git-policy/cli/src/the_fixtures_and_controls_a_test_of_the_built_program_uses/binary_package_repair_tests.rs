@@ -2745,7 +2745,8 @@ fn a_build_started_at_once_is_correct_and_the_add_starts_no_cargo() {
         &["commit", "--quiet", "--message=the second workspace"],
     );
     std::fs::create_dir_all(fixture.root.join("deeper")).expect("deeper");
-    std::fs::write(record.as_path(), b"").expect("the preparation's build is cleared from the record");
+    std::fs::write(record.as_path(), b"")
+        .expect("the preparation's build is cleared from the record");
     let created: Observed = add(
         &fixture,
         repo.as_path(),
