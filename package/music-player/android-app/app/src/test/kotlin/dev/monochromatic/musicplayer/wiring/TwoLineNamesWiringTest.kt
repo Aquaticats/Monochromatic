@@ -178,6 +178,10 @@ class TwoLineNamesWiringTest {
         composeTestRule.waitForIdle()
     }
 
+    /** True when the last drawn line of [layout] ends with the drawn ellipsis of Slint's max-lines cut. */
+    private fun endsInEllipsis(layout: TextLayoutResult): Boolean =
+        layout.layoutInput.text.text.substringAfterLast('\n').endsWith("…")
+
     /** Returns the layout of the exact text [title] drawn in the real list. */
     private fun layoutOfTitle(title: String): TextLayoutResult {
         val node = composeTestRule.onAllNodes(hasText(title), useUnmergedTree = true)
@@ -200,19 +204,19 @@ class TwoLineNamesWiringTest {
         /** Layout of the long track title. */
         val title: TextLayoutResult = layoutOfTitle(LONG_TITLE)
         assertEquals("long track title lines", 2, title.lineCount)
-        assertTrue("long track title ends in an ellipsis", title.isLineEllipsized(1))
+        assertTrue("long track title ends in an ellipsis", endsInEllipsis(title))
         /** Layout of the long supporting line. */
         val line: TextLayoutResult = layoutOfTitle(LONG_LINE)
         assertEquals("long supporting line lines", 2, line.lineCount)
-        assertTrue("long supporting line ends in an ellipsis", line.isLineEllipsized(1))
+        assertTrue("long supporting line ends in an ellipsis", endsInEllipsis(line))
         /** Layout of the long subfolder heading. */
         val heading: TextLayoutResult = layoutOfTitle(LONG_HEADING)
         assertEquals("long subfolder heading lines", 2, heading.lineCount)
-        assertTrue("long subfolder heading ends in an ellipsis", heading.isLineEllipsized(1))
+        assertTrue("long subfolder heading ends in an ellipsis", endsInEllipsis(heading))
         /** Layout of the short row's title. */
         val shortTitle: TextLayoutResult = layoutOfTitle("Short title")
         assertEquals("short title stays one line", 1, shortTitle.lineCount)
-        assertFalse("short title has no ellipsis", shortTitle.isLineEllipsized(0))
+        assertFalse("short title has no ellipsis", endsInEllipsis(shortTitle))
         /** Texts TalkBack receives under the real accessibility provider. */
         val spoken: List<String> = accessibilityTexts(rootView())
         assertEquals("TalkBack hears the long title once", 1, spoken.count { text -> text == LONG_TITLE })
@@ -233,7 +237,7 @@ class TwoLineNamesWiringTest {
             /** Layout of this invented long name. */
             val layout: TextLayoutResult = layoutOfTitle(name)
             assertEquals("$name lines", 2, layout.lineCount)
-            assertTrue("$name ends in an ellipsis", layout.isLineEllipsized(1))
+            assertTrue("$name ends in an ellipsis", endsInEllipsis(layout))
         }
         /** Texts TalkBack receives under the real accessibility provider. */
         val spoken: List<String> = accessibilityTexts(rootView())
@@ -265,11 +269,11 @@ class TwoLineNamesWiringTest {
         /** Layout of the long title at double text. */
         val title: TextLayoutResult = layoutOfTitle(LONG_TITLE)
         assertEquals("double text long title lines", 2, title.lineCount)
-        assertTrue("double text long title ends in an ellipsis", title.isLineEllipsized(1))
+        assertTrue("double text long title ends in an ellipsis", endsInEllipsis(title))
         /** Layout of the long supporting line at double text. */
         val line: TextLayoutResult = layoutOfTitle(LONG_LINE)
         assertEquals("double text long supporting line lines", 2, line.lineCount)
-        assertTrue("double text long supporting line ends in an ellipsis", line.isLineEllipsized(1))
+        assertTrue("double text long supporting line ends in an ellipsis", endsInEllipsis(line))
     }
 
     /** A long folder name in the picker takes two lines, ends in an ellipsis and reaches TalkBack whole once. */

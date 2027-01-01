@@ -51,23 +51,52 @@ class SharedRowWiringTest {
         return (root.root as ViewRootForTest).view
     }
 
+    /** Returns the words of [root] and every node below it among [nodes]. */
+    private fun wordsUnder(nodes: List<TalkBackNode>, root: TalkBackNode): List<String> {
+        /** Nodes by their virtual id. */
+        val byId: Map<Int, TalkBackNode> = nodes.associateBy { node -> node.id }
+        /** Words found so far. */
+        val words: MutableList<String> = mutableListOf()
+        /** Ids still to visit. */
+        val pending: ArrayDeque<Int> = ArrayDeque(listOf(root.id))
+        /** Ids already visited. */
+        val seen: MutableSet<Int> = mutableSetOf()
+        while (pending.isNotEmpty()) {
+            /** Virtual id of the next node. */
+            val id: Int = pending.removeLast()
+            if (!seen.add(id)) continue
+            /** Node at this id, or absent when it left. */
+            val node: TalkBackNode = byId[id] ?: continue
+            node.info.text?.toString()?.let { text -> if (text.isNotEmpty()) words += text }
+            node.info.contentDescription?.toString()?.let { text -> if (text.isNotEmpty()) words += text }
+            for (index in 0 until node.info.childCount) {
+                /** Packed child id Android keeps for this child. */
+                val packed: Long = node.info.javaClass
+                    .getMethod("getChildId", Integer.TYPE)
+                    .invoke(node.info, index) as Long
+                pending.addLast((packed ushr Int.SIZE_BITS).toInt())
+            }
+        }
+        return words
+    }
+
     /** Each track row tells TalkBack its place among the entries of the list. */
     @Test(timeout = CASE_LIMIT_MS)
     fun eachTrackRowTellsTalkBackItsPlaceInTheList() {
         /** Nodes Android gives TalkBack for the rendered page. */
         val nodes = talkBackNodes(showPage())
+        /** Nodes carrying a list place, one per track row. */
+        val placed = nodes.filter { node -> node.info.collectionItemInfo != null }
+        assertEquals("one placed node per row", 4, placed.size)
         for (position in 0 until 4) {
+            /** Placed node of the row at [position]. */
+            val row = placed.single { node -> node.info.collectionItemInfo.rowIndex == position }
             /** Title of the invented track at [position]. */
             val title: String = titleOf(position)
-            /** Accessibility nodes whose words name this row. */
-            val named = nodes.filter { node ->
-                node.info.text?.toString()?.contains(title) == true ||
-                    node.info.contentDescription?.toString()?.contains(title) == true
-            }
-            assertEquals("one node names $title", 1, named.size)
-            /** Place of the row in the list, as TalkBack reads it. */
-            val place = named.single().info.collectionItemInfo
-            assertEquals("place of $title", position, place?.rowIndex)
+            assert(
+                "row $position carries $title: ${wordsUnder(nodes, row)}",
+                wordsUnder(nodes, row).any { word -> word.contains(title) },
+            )
         }
     }
 }

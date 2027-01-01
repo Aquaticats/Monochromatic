@@ -40,6 +40,7 @@ import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.LayoutDirection
 import dev.monochromatic.musicplayer.LocalPlayingIndex
+import dev.monochromatic.musicplayer.LocalThemePalette
 import dev.monochromatic.musicplayer.core.PaneClearance
 import dev.monochromatic.musicplayer.core.TrackListEntry
 import dev.monochromatic.musicplayer.core.TrackRowModel
@@ -48,6 +49,9 @@ import dev.monochromatic.musicplayer.core.rightPaneClearance
 import dev.monochromatic.musicplayer.paneClearanceProvider
 import dev.monochromatic.musicplayer.trackListPane
 import dev.monochromatic.musicplayer.unfoldedTrackHeader
+import dev.monochromatic.musicplayer.theme.RoleSet
+import dev.monochromatic.musicplayer.theme.Srgb8
+import dev.monochromatic.musicplayer.theme.ThemePalette
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -127,6 +131,33 @@ class RowAlignmentWiringTest {
         surfaceContainerLow = Color(0xFF00FF00),
         onSurface = Color(0xFF000000),
     )
+    /** Shared palette whose roles match [scheme], so the generated rows draw the same loud pixels. */
+    private val palette: ThemePalette = ThemePalette(
+        dark = testRoles(),
+        light = testRoles(),
+    )
+
+    /** Loud role set the generated rows read from [palette]. */
+    private fun testRoles(): RoleSet = RoleSet(
+        canvas = Srgb8.fromRgbInt(0xFFFFFFFF),
+        deck = Srgb8.fromRgbInt(0xFFFFFFFF),
+        currentRow = Srgb8.fromRgbInt(0xFF00FF00),
+        surfaceHigh = Srgb8.fromRgbInt(0xFFFFFFFF),
+        onSurface = Srgb8.fromRgbInt(0xFF000000),
+        onSurfaceVariant = Srgb8.fromRgbInt(0xFF444444),
+        outline = Srgb8.fromRgbInt(0xFF000000),
+        outlineVariant = Srgb8.fromRgbInt(0xFF000000),
+        primary = Srgb8.fromRgbInt(0xFFFF0000),
+        onPrimary = Srgb8.fromRgbInt(0xFF0000FF),
+        secondaryContainer = Srgb8.fromRgbInt(0xFF00FF00),
+        secondaryContainerHovered = Srgb8.fromRgbInt(0xFF00FF00),
+        secondaryContainerPressed = Srgb8.fromRgbInt(0xFF00FF00),
+        onSecondaryContainer = Srgb8.fromRgbInt(0xFF000000),
+        matchFill = Srgb8.fromRgbInt(0xFFFFFFFF),
+        error = Srgb8.fromRgbInt(0xFFFF0000),
+        errorContainer = Srgb8.fromRgbInt(0xFFFF0000),
+        onErrorContainer = Srgb8.fromRgbInt(0xFF000000),
+    )
 
     /** Row model of the invented track [number], titled [title], with no supporting line. */
     private fun row(number: Int, title: String): TrackListEntry = TrackListEntry.RowEntry(
@@ -162,6 +193,7 @@ class RowAlignmentWiringTest {
             MaterialTheme(colorScheme = scheme) {
                 CompositionLocalProvider(
                     LocalPlayingIndex provides PLAYING_INDEX,
+                    LocalThemePalette provides palette,
                     LocalDensity provides Density(LocalDensity.current.density, fontScale),
                     LocalLayoutDirection provides direction,
                 ) {
