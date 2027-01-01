@@ -49,7 +49,7 @@ impl Fixture {
     /// named so two controls of one process never share it.
     fn new(name: &str) -> Self {
         return Fixture {
-            path: crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture(
+            path: monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture(
                 format!("attach-the-clone-{name}").as_str(),
             ),
         };
@@ -135,7 +135,7 @@ fn a_mount_number_read_that_fails_after_the_move_takes_the_placed_mount_down() {
         return;
     }
     let root: std::path::PathBuf =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("attach-take-down");
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("attach-take-down");
     let target_path: std::path::PathBuf = root.join("target");
     std::fs::create_dir_all(target_path.as_path()).expect("the target folder is made");
     let target: std::fs::File =
@@ -254,7 +254,7 @@ fn the_attributes_a_caller_hands_reach_fsmount() {
         "the control's pair is not the clone's, so a build that ignores the parameter answers other options"
     );
     let root: std::path::PathBuf =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("attach-attributes");
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("attach-attributes");
     let target_path: std::path::PathBuf = root.join("target");
     std::fs::create_dir_all(target_path.as_path()).expect("the target folder is made");
     let target: std::fs::File =

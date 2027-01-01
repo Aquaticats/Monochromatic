@@ -1,7 +1,7 @@
 //! Controls for the deadline of the repository link check;
 //! the answers of the check itself are in the shared table (`repository_link_shared_table_tests.rs`).
 
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::control_home;
 use super::*;
 use crate::rules_about_what_a_command_may_do::checking_the_repository_link::repository_link_answer::AnswerKind;
 use crate::rules_about_what_a_command_may_do::checking_the_repository_link::repository_link_identity::LinkPhase;

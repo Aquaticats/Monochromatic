@@ -51,22 +51,24 @@ use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_s
 };
 use crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::service_server_work_loop::work_loop;
 use crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::service_server_work_loop_awaiting::work_loop_awaiting;
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::{
     WaitingFor,
     wait_until,
     wait_until_for,
 };
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::{
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::{
     REAL_GIT,
-    git_context,
     git_text,
+};
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::{
+    git_context,
 };
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work::drain;
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_drained_and_replanning::Replanning;
@@ -347,7 +349,7 @@ fn a_push_refused_for_an_unknown_host_key_is_retried_with_the_way_to_add_the_key
     let script: String = format!(
         "#!/bin/sh\ncase \" $* \" in\n  *' push '*)\n    : > '{marker}'\n    printf '%s\\n' 'Host key verification failed.' 'fatal: Could not read from remote repository.' '' 'Please make sure you have the correct access rights' 'and the repository exists.' >&2\n    exit 128\n    ;;\nesac\nexec '{real}' \"$@\"\n",
         marker = marker.display(),
-        real = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT,
+        real = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::REAL_GIT,
     );
     let stand_in: PathBuf = stage.root.join("git-stand-in");
     monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable(
@@ -2240,7 +2242,7 @@ fn git_logs_the_recorders_question(
         .env_clear()
         .env("PATH", "/usr/bin:/bin");
     for (name, value) in
-        crate::the_real_git_and_the_stand_ins_a_control_starts::fixture_environment_naming_a_cache_place::isolated_overlay()
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::fixture_environment_naming_a_cache_place::isolated_overlay()
     {
         command.env(name, value);
     }
@@ -2500,7 +2502,7 @@ fn a_failed_push_whose_output_names_a_url_with_a_password_leaves_it_in_no_file_t
     );
     std::fs::remove_file(planted.as_path()).expect("the planted file goes");
     let direct =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git_output(
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git_output(
             stage.repo.as_path(),
             &["push", "origin", "main"],
         );
@@ -4919,7 +4921,7 @@ fn a_network_failure_at_an_address_that_can_never_be_a_remote_keeps_its_plan() {
         "#!/bin/sh\ncase \" $* \" in\n  *' push '*)\n    : > '{marker}'\n    cat '{words}' >&2\n    exit 128\n    ;;\nesac\nexec '{real}' \"$@\"\n",
         marker = marker.display(),
         words = words.display(),
-        real = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT,
+        real = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::REAL_GIT,
     );
     let stand_in: PathBuf = stage.root.join("git-stand-in");
     monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable(

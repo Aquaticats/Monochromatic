@@ -42,19 +42,21 @@ use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_s
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_failure_notice_words::PushOutcome;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_pool::pool_root_for;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_names::handle_path;
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     age,
     an_empty_process_table,
     remove,
 };
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::{
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::{
     REAL_GIT,
-    git_context,
     git_text,
+};
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::{
+    git_context,
     shown_notices,
 };
 use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_added_by_the_wrapper::record;
@@ -141,7 +143,7 @@ fn a_repository_with_a_worktree_and_ignore_rules(
     // ```ts
     // theRunStatesThis(); // idempotent: the first statement wins
     // ```
-    crate::the_real_git_and_the_stand_ins_a_control_starts::the_statements_of_the_run::the_run_states_this();
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::the_statements_of_the_run::the_run_states_this();
     let root: PathBuf = fixture(name);
     let main: PathBuf = repository(root.as_path(), "main");
     let tracked: PathBuf = main.join("README.md");
@@ -5309,7 +5311,7 @@ fn a_service_without_a_namespace_link_keeps_the_landed_worktree_with_the_visible
 /// const landed = aFeatureWithABaseAndABranchMadeFromIt(name);
 /// ```
 fn a_feature_between_a_base_and_a_branch_made_from_it(name: &str) -> Landed {
-    crate::the_real_git_and_the_stand_ins_a_control_starts::the_statements_of_the_run::the_run_states_this();
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::the_statements_of_the_run::the_run_states_this();
     let root: PathBuf = fixture(name);
     let main: PathBuf = repository(root.as_path(), "main");
     let worktree: PathBuf = root.join("worktree");
@@ -5403,7 +5405,7 @@ fn a_later_sweep_on_main(landed: &Landed) -> LandedSweep {
 /// which is not the branch that later merge ran in.
 #[test]
 fn one_retry_pass_reads_the_finished_branches_once_for_many_remembered_worktrees() {
-    crate::the_real_git_and_the_stand_ins_a_control_starts::the_statements_of_the_run::the_run_states_this();
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::the_statements_of_the_run::the_run_states_this();
     let root: PathBuf = fixture("landed-retry-finished-branches-once");
     let main: PathBuf = repository(root.as_path(), "main");
     commit_file_in(main.as_path(), "README.md", "# fixture\n");
@@ -5665,7 +5667,7 @@ fn a_sweep_record_listing_a_base_of_the_receiving_branch_examines_nothing() {
 /// some of them bases of others.
 #[test]
 fn one_merge_of_several_branches_lands_only_what_was_made_for_the_receiving_one() {
-    crate::the_real_git_and_the_stand_ins_a_control_starts::the_statements_of_the_run::the_run_states_this();
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::the_statements_of_the_run::the_run_states_this();
     let root: PathBuf = fixture("landed-several-at-once");
     let main: PathBuf = repository(root.as_path(), "main");
     let commit_on = |branch: &str, from: &str| {
@@ -5989,7 +5991,7 @@ fn commit_file_in(
 ///  so removing its worktree would take the folder another branch's work stands on.
 #[test]
 fn a_landed_branch_built_on_by_another_keeps_its_worktree_and_names_it() {
-    crate::the_real_git_and_the_stand_ins_a_control_starts::the_statements_of_the_run::the_run_states_this();
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::the_statements_of_the_run::the_run_states_this();
     let root: PathBuf = fixture("landed-built-on-by-another");
     let main: PathBuf = repository(root.as_path(), "main");
     commit_file_in(main.as_path(), "README.md", "# fixture\n");
@@ -6076,7 +6078,7 @@ fn a_landed_branch_built_on_by_another_keeps_its_worktree_and_names_it() {
 ///  and no working branch contains the gate's tip.
 #[test]
 fn a_worktree_kept_for_a_branch_built_on_it_is_remembered_and_goes_once_that_branch_finishes() {
-    crate::the_real_git_and_the_stand_ins_a_control_starts::the_statements_of_the_run::the_run_states_this();
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::the_statements_of_the_run::the_run_states_this();
     let root: PathBuf = fixture("landed-built-on-remembered");
     let main: PathBuf = repository(root.as_path(), "main");
     commit_file_in(
@@ -6190,7 +6192,7 @@ fn a_worktree_kept_for_a_branch_built_on_it_is_remembered_and_goes_once_that_bra
 
 #[test]
 fn a_branch_made_from_a_collecting_branch_before_its_next_merge_is_not_built_on_the_landed_one() {
-    crate::the_real_git_and_the_stand_ins_a_control_starts::the_statements_of_the_run::the_run_states_this();
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::the_statements_of_the_run::the_run_states_this();
     let root: PathBuf = fixture("landed-collecting-later-merge");
     let main: PathBuf = repository(root.as_path(), "main");
     commit_file_in(main.as_path(), "README.md", "# fixture\n");
@@ -6299,7 +6301,7 @@ fn a_branch_made_from_a_collecting_branch_before_its_next_merge_is_not_built_on_
 
 #[test]
 fn a_landed_branch_with_no_branch_built_on_it_loses_its_worktree() {
-    crate::the_real_git_and_the_stand_ins_a_control_starts::the_statements_of_the_run::the_run_states_this();
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::the_statements_of_the_run::the_run_states_this();
     let root: PathBuf = fixture("landed-no-builder");
     let main: PathBuf = repository(root.as_path(), "main");
     commit_file_in(main.as_path(), "README.md", "# fixture\n");
@@ -6396,7 +6398,7 @@ fn a_landed_branch_with_no_branch_built_on_it_loses_its_worktree() {
 ///  main holding the tip is a landing.
 #[test]
 fn a_branch_main_holds_is_not_kept_by_a_branch_made_from_main() {
-    crate::the_real_git_and_the_stand_ins_a_control_starts::the_statements_of_the_run::the_run_states_this();
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::the_statements_of_the_run::the_run_states_this();
     let root: PathBuf = fixture("landed-main-holds-the-tip");
     let main: PathBuf = repository(root.as_path(), "main");
     commit_file_in(main.as_path(), "README.md", "# fixture\n");
@@ -6523,7 +6525,7 @@ fn a_branch_main_holds_is_not_kept_by_a_branch_made_from_main() {
 
 #[test]
 fn a_branch_the_receiving_branch_was_made_from_is_not_built_on_the_landed_one() {
-    crate::the_real_git_and_the_stand_ins_a_control_starts::the_statements_of_the_run::the_run_states_this();
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::the_statements_of_the_run::the_run_states_this();
     let root: PathBuf = fixture("landed-receiving-made-from-holder");
     let main: PathBuf = repository(root.as_path(), "main");
     commit_file_in(main.as_path(), "README.md", "# fixture\n");
@@ -6578,7 +6580,7 @@ fn a_branch_the_receiving_branch_was_made_from_is_not_built_on_the_landed_one() 
 
 #[test]
 fn a_branch_that_moved_onto_the_tip_is_built_on_it() {
-    crate::the_real_git_and_the_stand_ins_a_control_starts::the_statements_of_the_run::the_run_states_this();
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::the_statements_of_the_run::the_run_states_this();
     let root: PathBuf = fixture("landed-branch-moved-onto-tip");
     let main: PathBuf = repository(root.as_path(), "main");
     commit_file_in(main.as_path(), "README.md", "# fixture\n");
@@ -6629,7 +6631,7 @@ fn a_branch_that_moved_onto_the_tip_is_built_on_it() {
 
 #[test]
 fn a_remembered_worktree_kept_again_names_the_branch_still_building_on_it() {
-    crate::the_real_git_and_the_stand_ins_a_control_starts::the_statements_of_the_run::the_run_states_this();
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::the_statements_of_the_run::the_run_states_this();
     let root: PathBuf = fixture("landed-retry-kept-by-builder");
     let main: PathBuf = repository(root.as_path(), "main");
     commit_file_in(main.as_path(), "README.md", "# fixture\n");
@@ -6733,7 +6735,7 @@ fn a_remembered_worktree_kept_again_names_the_branch_still_building_on_it() {
 
 #[test]
 fn a_queued_landing_refused_while_a_branch_still_builds_on_the_tip() {
-    crate::the_real_git_and_the_stand_ins_a_control_starts::the_statements_of_the_run::the_run_states_this();
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::the_statements_of_the_run::the_run_states_this();
     let root: PathBuf = fixture("landed-queued-kept-by-builder");
     let main: PathBuf = repository(root.as_path(), "main");
     commit_file_in(main.as_path(), "README.md", "# fixture\n");
@@ -6829,7 +6831,7 @@ fn a_queued_landing_refused_while_a_branch_still_builds_on_the_tip() {
 
 #[test]
 fn a_piece_landing_on_an_integration_branch_is_seen_by_merge_commit_and_fast_forward() {
-    crate::the_real_git_and_the_stand_ins_a_control_starts::the_statements_of_the_run::the_run_states_this();
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::the_statements_of_the_run::the_run_states_this();
     for (by_merge_commit, name) in [
         (true, "landed-integration-merge-commit"),
         (false, "landed-integration-fast-forward"),
@@ -6983,7 +6985,7 @@ fn a_branch_that_lands_on_main_by_a_fast_forward_is_seen() {
 ///  The branch was made from the middle one and landed there.
 #[test]
 fn a_chain_of_three_branches_loses_the_newest_worktree_when_the_middle_one_lands() {
-    crate::the_real_git_and_the_stand_ins_a_control_starts::the_statements_of_the_run::the_run_states_this();
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::the_statements_of_the_run::the_run_states_this();
     let root: PathBuf = fixture("landed-chain-of-three");
     let main: PathBuf = repository(root.as_path(), "main");
     commit_file_in(main.as_path(), "README.md", "# fixture\n");
@@ -7101,7 +7103,7 @@ fn a_chain_of_three_branches_loses_the_newest_worktree_when_the_middle_one_lands
 /// ```
 #[test]
 fn a_sweep_waits_for_the_turn_of_the_worktree_it_removes() {
-    crate::the_real_git_and_the_stand_ins_a_control_starts::the_statements_of_the_run::the_run_states_this();
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::the_statements_of_the_run::the_run_states_this();
     let landed: Landed = a_repository_with_a_worktree("landed-sweep-waits-for-turn");
     record(landed.common.as_path(), landed.worktree.as_path())
         .expect("the record of a worktree this program made");
@@ -8151,7 +8153,7 @@ fn sweep_merge_as_the_service(
 ///  so doctor stopped listing the worktree and the sweep said somebody began to work there again.
 #[test]
 fn a_kept_worktree_kept_again_for_its_tip_keeps_its_record_and_doctor_line() {
-    crate::the_real_git_and_the_stand_ins_a_control_starts::the_statements_of_the_run::the_run_states_this();
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::the_statements_of_the_run::the_run_states_this();
     let root: PathBuf = fixture("maker-tie-new-commit-kept-again");
     let main: PathBuf = repository(root.as_path(), "main");
     commit_in(main.as_path(), "README.md", "# fixture\n");
@@ -8346,7 +8348,7 @@ fn a_kept_worktree_kept_again_for_its_tip_keeps_its_record_and_doctor_line() {
 ///  which is the branch another one still builds on.
 #[test]
 fn a_kept_worktree_kept_again_for_a_builder_keeps_its_record_and_doctor_line() {
-    crate::the_real_git_and_the_stand_ins_a_control_starts::the_statements_of_the_run::the_run_states_this();
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::the_statements_of_the_run::the_run_states_this();
     let root: PathBuf = fixture("landed-kept-builder-new-commit");
     let main: PathBuf = repository(root.as_path(), "main");
     commit_in(main.as_path(), "README.md", "# fixture\n");
@@ -8493,7 +8495,7 @@ fn a_kept_worktree_kept_again_for_a_builder_keeps_its_record_and_doctor_line() {
 ///  is another sweep's statement and is not the pass's to delete.
 #[test]
 fn a_retry_only_deletes_the_record_it_read() {
-    crate::the_real_git_and_the_stand_ins_a_control_starts::the_statements_of_the_run::the_run_states_this();
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::the_statements_of_the_run::the_run_states_this();
     let landed: Landed = a_repository_with_a_worktree("landed-retry-record-read");
     let registration: PathBuf = admin_of(landed.worktree.as_path());
     let identity: String = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_records_beside_the_registration::identity_standing_there(

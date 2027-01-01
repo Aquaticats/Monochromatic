@@ -4,7 +4,7 @@
 
 use super::*;
 /// The fixtures and the repository makers.
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
@@ -13,8 +13,8 @@ use crate::the_real_git_and_the_stand_ins_a_control_starts::recording_git::{
     recorded_starts,
     recording_context,
 };
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context;
 use std::path::{
     Path,
@@ -54,7 +54,7 @@ fn a_pass_of_corrections_writes_its_blobs_and_entries_in_two_starts() {
     // The context whose Git logs every start and then runs the real Git, and which names a scratch place for the
     // bytes a request feeds its child, because the fixture's own Git starts before any repository is known.
     let (mut recording, log): (GitContext, PathBuf) = recording_context(root.as_path());
-    recording.common_dir = Some(crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_root());
+    recording.common_dir = Some(monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_root());
     let stage: PrivateStage<'_> = PrivateStage {
         context: &recording,
         cwd: repo.as_path(),

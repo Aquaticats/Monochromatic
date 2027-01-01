@@ -11,7 +11,7 @@ use crate::converting_the_main_checkout::subvolume_journal_writes::{
     PRIVATE_FILE_MODE,
     write_exclusively,
 };
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
@@ -259,7 +259,7 @@ fn a_value_recorded_beside_a_step_is_read_back() {
 /// and a record written without a time reads as having none.
 #[test]
 fn a_step_keeps_its_own_time_and_an_old_record_has_none() {
-    let directory = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("journal-times");
+    let directory = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("journal-times");
     let path = directory.join("journal.json");
     let mut journal: Journal = Journal::load(path.as_path()).expect("empty");
     assert_eq!(journal.seconds_of("copy"), None);

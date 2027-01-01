@@ -388,7 +388,7 @@ fn a_job_that_keeps_working_is_abandoned_at_its_ceiling() {
     let stopped: Arc<AtomicBool> = Arc::new(AtomicBool::new(false));
     let stopping: Arc<AtomicBool> = Arc::clone(&stopped);
     let scratch: std::path::PathBuf =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("guard-ceiling");
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("guard-ceiling");
     let progress: std::path::PathBuf = scratch.join("progress");
     let began: std::time::Instant = std::time::Instant::now();
     let outcome: Result<(), GuardFailure> = run_guarded(

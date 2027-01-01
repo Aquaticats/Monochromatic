@@ -19,7 +19,7 @@ use monochromatic_cargo_build_folder_copy::copying_a_build_folder::cargo_lock_na
 use monochromatic_cargo_build_folder_copy::copying_a_build_folder::cargo_lock_never_replacing::BETWEEN_THE_READING_AND_THE_RESTORE;
 #[cfg(test)]
 use monochromatic_cargo_build_folder_copy::copying_a_build_folder::cargo_lock_never_replacing::THE_NEXT_EXCHANGE_FINDS_ANOTHER_FILESYSTEM;
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };

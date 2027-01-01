@@ -27,7 +27,7 @@ use std::path::Path;
 /// to discover that there is nothing to recover.
 #[test]
 fn no_claims_means_no_output_or_directory_creation() {
-    let common=crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_root().join("staging-sweep-absent");
+    let common=monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_root().join("staging-sweep-absent");
     std::fs::create_dir_all(&common).expect("the common directory");
     let guid = DatasetGuid::parse("565").expect("the requested clone");
     let original = "the clone was removed";
@@ -172,7 +172,7 @@ fn staging_notices_stand_before_the_removals_own_reason() {
 #[test]
 fn a_failed_staging_pass_keeps_the_refusal_reason_last() {
     let common =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("staging-sweep-refusal-last");
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("staging-sweep-refusal-last");
     let first = Path::new(CLAIM_FOLDER)
         .components()
         .next()

@@ -53,12 +53,12 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_v
     PushPrograms,
     of,
 };
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
 use crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::proven_gone;
 use std::ffi::OsString;
 use std::path::{
@@ -570,7 +570,7 @@ fn environment(pairs: &[(&str, &str)]) -> Vec<(OsString, OsString)> {
 /// one owner per item).
 #[test]
 fn a_value_is_taken_by_its_own_record_only() {
-    let git_dir: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_with_prefix(
+    let git_dir: PathBuf = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_with_prefix(
         "native-push-programs",
         "one-record",
     );
@@ -603,7 +603,7 @@ fn a_value_is_taken_by_its_own_record_only() {
 /// and a finished push must not keep a credential in the service's memory.
 #[test]
 fn a_record_held_again_takes_the_newer_values_and_forgetting_removes_them() {
-    let git_dir: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_with_prefix(
+    let git_dir: PathBuf = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_with_prefix(
         "native-push-programs",
         "held-again",
     );
@@ -631,11 +631,11 @@ fn a_record_held_again_takes_the_newer_values_and_forgetting_removes_them() {
 /// and a worktree of the same repository keeps its own.
 #[test]
 fn giving_up_a_worktree_gives_up_its_own_values_only() {
-    let gone: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_with_prefix(
+    let gone: PathBuf = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_with_prefix(
         "native-push-programs",
         "gone",
     );
-    let kept: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_with_prefix(
+    let kept: PathBuf = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_with_prefix(
         "native-push-programs",
         "kept",
     );

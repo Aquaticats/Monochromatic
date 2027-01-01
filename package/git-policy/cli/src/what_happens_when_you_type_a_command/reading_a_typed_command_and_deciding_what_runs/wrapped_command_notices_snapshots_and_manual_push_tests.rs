@@ -19,13 +19,13 @@ use std::path::Path;
 /// The fixtures,
 /// the real Git the fixtures run,
 /// and the overlay that isolates its configuration.
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
-use crate::the_real_git_and_the_stand_ins_a_control_starts::fixture_environment_naming_a_cache_place::isolated_overlay;
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_text;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::fixture_environment_naming_a_cache_place::isolated_overlay;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::git_text;
 
 /// What:
 ///  The proof of a repository that is not asked,
@@ -64,7 +64,7 @@ impl CommitNamer for AsIs {
 fn a_held_push_is_said_with_no_notice_directory() {
     let root: PathBuf = fixture("notices-held-push");
     let repo: PathBuf =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository(root.as_path(), "repo");
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository(root.as_path(), "repo");
     let git_dir: PathBuf = repo.join(".git");
     let work_dir: PathBuf = crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::work_directory(git_dir.as_path());
     let oid: String = String::from("1".repeat(40));
@@ -138,7 +138,7 @@ fn a_held_push_is_said_with_no_notice_directory() {
 fn a_worktree_with_nothing_held_says_nothing() {
     let root: PathBuf = fixture("notices-held-push-quiet");
     let repo: PathBuf =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository(root.as_path(), "repo");
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository(root.as_path(), "repo");
     let git_dir: PathBuf = repo.join(".git");
     assert!(
         crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::service_handoff_push_notices::held_push_notices(
@@ -174,7 +174,7 @@ fn a_worktree_with_nothing_held_says_nothing() {
 fn a_released_push_is_not_said() {
     let root: PathBuf = fixture("notices-held-push-released");
     let repo: PathBuf =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository(root.as_path(), "repo");
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository(root.as_path(), "repo");
     let git_dir: PathBuf = repo.join(".git");
     let work_dir: PathBuf = crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::work_directory(git_dir.as_path());
     let item: WorkItem = WorkItem {
@@ -225,7 +225,7 @@ fn a_released_push_is_not_said() {
 fn a_blocked_push_is_not_said() {
     let root: PathBuf = fixture("notices-held-push-blocked");
     let repo: PathBuf =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository(root.as_path(), "repo");
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository(root.as_path(), "repo");
     let git_dir: PathBuf = repo.join(".git");
     let work_dir: PathBuf = crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::work_directory(git_dir.as_path());
     let item: WorkItem = WorkItem {
@@ -291,7 +291,7 @@ fn a_blocked_push_is_not_said() {
 fn a_push_from_a_bare_repository_looks_at_that_repository() {
     let root: PathBuf = fixture("manual-push-bare-directory");
     let work: PathBuf =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository(root.as_path(), "work");
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository(root.as_path(), "work");
     let bare: PathBuf = root.join("bare.git");
     git(
         bare.parent().expect("the fixture root"),
@@ -314,7 +314,7 @@ fn a_push_from_a_bare_repository_looks_at_that_repository() {
     // The identity the invocation's own location query answers for that repository.
     let asked: Vec<OsString> = crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::repository_location::location_query_arguments(&[]);
     let answered: std::process::Output =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git_output(
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git_output(
             bare.as_path(),
             asked.as_slice(),
         );
@@ -343,7 +343,7 @@ fn a_push_from_a_bare_repository_looks_at_that_repository() {
     );
     let push: PushGit = PushGit {
         global_prefix: Vec::new(),
-        real_git: PathBuf::from(crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT),
+        real_git: PathBuf::from(monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::REAL_GIT),
         cwd: directory.to_path_buf(),
         environment: isolated_overlay(),
         lfs: false,

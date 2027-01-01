@@ -8,14 +8,16 @@
 use super::*;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root;
 use crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::cloning_file_data_and_swapping_paths::clone_file;
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::{
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::{
     git,
     git_output,
 };
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::{
-    git_context,
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::{
     git_text,
+};
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::{
+    git_context,
 };
 use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_state::head_commit;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_clone_partial_staged::a_staged_path_among_the_clones;
@@ -64,7 +66,7 @@ use std::path::{
 /// function cloneCapableFixture(name: string): string | undefined;
 /// ```
 fn clone_capable_fixture(name: &str) -> Option<PathBuf> {
-    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture(name);
+    let root: PathBuf = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture(name);
     let from: PathBuf = root.join("probe-from");
     let to: PathBuf = root.join("probe-to");
     std::fs::write(from.as_path(), b"probe\n").expect("the probe's file");
@@ -295,13 +297,13 @@ fn a_real_runner(
             );
         };
         let answer =
-            crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::bounded_query::real_git_within(
+            monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::bounded_query::real_git_within(
                 program,
                 None,
                 environment,
                 arguments,
                 None,
-                crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND,
+                monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND,
             );
         return Ok(GitStatus {
             code: answer.output.status.code(),
@@ -606,9 +608,9 @@ fn a_path_written_after_its_entry_was_recorded_is_written() {
 /// and the paths Git writes are the same.
 #[test]
 fn the_flow_runs_where_no_file_can_be_cloned() {
-    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("clone-partial-empty");
+    let root: PathBuf = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("clone-partial-empty");
     let repository: PathBuf = std::fs::canonicalize(
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository(root.as_path(), "repo"),
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository(root.as_path(), "repo"),
     )
     .expect("canonical");
     tracked(repository.as_path(), "empty.txt", b"");
@@ -679,7 +681,7 @@ fn later_commit(
     let environment: Vec<(OsString, OsString)> = vec![
         (OsString::from("PATH"), OsString::from("/usr/bin:/bin")),
         (OsString::from("GIT_CONFIG_NOSYSTEM"), OsString::from("1")),
-        (OsString::from("GIT_CONFIG_GLOBAL"), OsString::from(crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::FIXTURE_GLOBAL_CONFIG)),
+        (OsString::from("GIT_CONFIG_GLOBAL"), OsString::from(monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::FIXTURE_GLOBAL_CONFIG)),
         (OsString::from("GIT_AUTHOR_NAME"), OsString::from("Fixture")),
         (
             OsString::from("GIT_AUTHOR_EMAIL"),
@@ -706,13 +708,13 @@ fn later_commit(
             })
             .collect();
         let answer =
-            crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::bounded_query::real_git_within(
+            monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::bounded_query::real_git_within(
                 program.as_path(),
                 Some(repo),
                 environment.as_slice(),
                 arguments.as_slice(),
                 input,
-                crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND,
+                monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND,
             );
         assert!(
             answer.output.status.success(),

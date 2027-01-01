@@ -18,11 +18,11 @@
 //! ```
 
 use super::detached_head;
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     age,
 };
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_git_work_it_would_destroy::git_work_it_would_destroy;
@@ -152,7 +152,7 @@ fn a_commit_only_a_reftable_detached_head_names_keeps_the_worktree() {
         "a reftable repository keeps this line in a linked worktree's own HEAD file"
     );
     let symbolic: std::process::Output =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git_output(
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git_output(
             fixture.worktree.as_path(),
             &["symbolic-ref", "--quiet", "HEAD"],
         );
@@ -204,7 +204,7 @@ fn a_worktree_of_a_reftable_repository_on_a_branch_lets_the_removal_go() {
         "a reftable repository keeps the same line in the record of a worktree on a branch"
     );
     let symbolic: std::process::Output =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git_output(
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git_output(
             fixture.worktree.as_path(),
             &["symbolic-ref", "--quiet", "HEAD"],
         );
@@ -451,7 +451,7 @@ fn a_worktrees_record_is_left_to_git_under_a_store_variable() {
     crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::whether_the_refs_or_objects_are_kept_elsewhere::tests::under_each_variable_that_names_another_store(
         "extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_detached_head::tests::a_worktrees_record_is_left_to_git_under_a_store_variable",
         || {
-            let root = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("store-variable-detached-head");
+            let root = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("store-variable-detached-head");
             std::fs::write(root.join("HEAD"), "ref: refs/heads/main\n").expect("HEAD");
             return root;
         },

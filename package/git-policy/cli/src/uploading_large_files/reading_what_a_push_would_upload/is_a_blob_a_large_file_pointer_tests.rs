@@ -211,7 +211,7 @@ fn real_git_lfs() -> Option<std::path::PathBuf> {
 /// const LFS_POINTER_QUERY_BOUND = FIXTURE_GIT_BOUND;
 /// ```
 const LFS_POINTER_QUERY_BOUND: std::time::Duration =
-    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
 
 /// Whether `git-lfs pointer --check` takes the text for a pointer (`DecodePointerFromFile`,
 /// the decoder `git-lfs` uses).
@@ -275,7 +275,7 @@ fn the_port_agrees_with_the_real_decoder() {
     let Some(program) = real_git_lfs() else {
         return;
     };
-    let root = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("lfs-pointer-oracle");
+    let root = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("lfs-pointer-oracle");
     let canonical: String = pointer("9");
     let big_padding: String = format!("{}{}", "\n".repeat(BLOB_SIZE_CUTOFF), canonical);
     let cases: Vec<Vec<u8>> = vec![
