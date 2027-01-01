@@ -206,8 +206,7 @@ but as shown it leaves `unit_id` and `env!` strings alone.
 Measured:
 under `trim-paths = "all"`,
 `strings` of the copied `outer` rlib showed `/cargo/deps/outer-0.1.0`,
-while the test binary of the package with `env!("CARGO_MANIFEST_DIR")`
-still held `<scratch>/fixture-q/ws/manifestdir`.
+while the test binary of the package with `env!("CARGO_MANIFEST_DIR")` still held `<scratch>/fixture-q/ws/manifestdir`.
 
 ### What the filling throws away on purpose
 
