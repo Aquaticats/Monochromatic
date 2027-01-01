@@ -1835,6 +1835,7 @@ fn a_status_run_ignores_a_submodules_untracked_files_as_diff_files_does() {
         &crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::fixture_content_decision::content_environment(),
     );
     assert_eq!(outcome, Ok(()), "the restore and its proof hold");
+    drop(steps);
     assert_eq!(
         read_trees, 0,
         "diff-files agrees with the status, so the reset is left out"
