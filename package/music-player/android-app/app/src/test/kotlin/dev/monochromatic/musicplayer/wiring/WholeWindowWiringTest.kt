@@ -144,12 +144,26 @@ class WholeWindowWiringTest {
         ).fetchSemanticsNodes().size +
             composeTestRule.onAllNodes(hasText(words), useUnmergedTree = true).fetchSemanticsNodes().size
 
+    /** Every text and spoken description node the unmerged tree holds, for a readable failure. */
+    private fun allWords(): List<String> =
+        composeTestRule.onAllNodes(androidx.compose.ui.test.SemanticsMatcher("any") { true }, useUnmergedTree = true)
+            .fetchSemanticsNodes()
+            .flatMap { node ->
+                val texts = node.config.getOrNull(SemanticsProperties.Text)?.map { item -> item.text }.orEmpty()
+                val spoken = node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+                texts + spoken
+            }
+            .distinct()
+
     /** The generated window shows the folder and its songs on the first frame. */
     @Test(timeout = CASE_LIMIT_MS)
     fun theWindowShowsTheLibrary() {
         controller.openLibrary(alpha(count = 8))
         showWindow()
-        assertTrue("the folder name shows", countNodesWithText("Alpha") >= 1 || countSpoken("Folder: Alpha") >= 1)
+        assertTrue(
+            "the folder name shows, found ${allWords()}",
+            countNodesWithText("Alpha") >= 1 || countSpoken("Folder: Alpha") >= 1,
+        )
         assertTrue("the first song shows", countNodesWithText(titleOf(0)) >= 1)
         assertTrue("the fourth song shows", countNodesWithText(titleOf(3)) >= 1)
     }
@@ -162,7 +176,7 @@ class WholeWindowWiringTest {
         composeTestRule.onAllNodes(hasText(titleOf(3)), useUnmergedTree = true)[0].performClick()
         composeTestRule.waitForIdle()
         assertEquals("the tapped song is current", 3, controller.uiState.currentIndex)
-        assertTrue("the panel names the playing song", countSpoken(titleOf(3)) >= 1)
+        assertTrue("the panel names the playing song, found ${allWords()}", countSpoken(titleOf(3)) >= 1)
         composeTestRule.onAllNodes(currentTrackRowState(), useUnmergedTree = true)
             .fetchSemanticsNodes().size.let { rows -> assertTrue("the current row says so", rows >= 1) }
     }
@@ -174,7 +188,7 @@ class WholeWindowWiringTest {
         showWindow()
         composeTestRule.onNodeWithContentDescription("Settings", useUnmergedTree = true).performClick()
         composeTestRule.waitForIdle()
-        assertTrue("the Settings page shows", countSpoken("Auto-play on select") >= 1)
+        assertTrue("the Settings page shows, found ${allWords()}", countSpoken("Auto-play on select") >= 1)
         composeTestRule.runOnUiThread { composeTestRule.activity.onBackPressedDispatcher.onBackPressed() }
         composeTestRule.waitForIdle()
         assertEquals("the player is back", 0, countSpoken("Auto-play on select"))
@@ -206,7 +220,7 @@ class WholeWindowWiringTest {
         composeTestRule.onNodeWithContentDescription("Settings", useUnmergedTree = true).performClick()
         composeTestRule.waitForIdle()
         restoreAfterTurn(restoration)
-        assertTrue("Settings stays open after the turn", countSpoken("Auto-play on select") >= 1)
+        assertTrue("Settings stays open after the turn, found ${allWords()}", countSpoken("Auto-play on select") >= 1)
         composeTestRule.runOnUiThread { composeTestRule.activity.onBackPressedDispatcher.onBackPressed() }
         composeTestRule.waitForIdle()
         assertTrue("the second folder stays after the fold", countNodesWithText("Other 00") >= 1)
@@ -303,7 +317,7 @@ class WholeWindowWiringTest {
         /** First stop of the reading order: the focusable node with no previous stop. */
         val firstId: Int = focusableIds.firstOrNull { id ->
             traversalIds(provider, id).second == -99
-        } ?: error("no focusable node starts the traversal chain")
+        } ?: error("no focusable node starts the traversal chain; focusable=${focusableIds.map { id -> id to traversalIds(provider, id) }}")
         /** Stops collected in reading order. */
         val stops = mutableListOf<WholeWindowStop>()
         /** Ids already read, so a cycle stops the walk. */
