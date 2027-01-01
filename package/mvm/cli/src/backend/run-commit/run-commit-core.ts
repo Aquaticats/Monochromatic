@@ -33,6 +33,7 @@ import {
 } from '../run-report/guest-metrics.ts';
 import { runCommitJobAndArgs, } from './run-commit-recorded-size.ts';
 import { RUN_COMMIT_MACHINE_GONE_EXIT_STATUS, } from './machine-gone.ts';
+import { RunCommitNoMachineError, } from './no-machine-refusal.ts';
 import {
   LOSSES_BEFORE_NO_SPOT,
   type LostMachine,
@@ -153,6 +154,13 @@ export async function runCommitWithPorts({
      */
     const passovers: string[] = [];
     /**
+     How many passovers were unreadable provider listings or the size asked for.
+     */
+    const passoverKinds = {
+      listingFailed: 0,
+      sizeAsked: 0,
+    };
+    /**
      Provider attempts in the order they are tried.
      */
     // oxlint-disable-next-line no-await-in-loop -- one start is asked before the next follows a loss
@@ -160,7 +168,11 @@ export async function runCommitWithPorts({
       args: attemptArgs,
       lockHolder,
       ...((previousLoss?.place === undefined) ? {} : { lostPlace: previousLoss.place, }),
-      notePassover: function notePassover(reason: string,): void {
+      notePassover: function notePassover(reason: string, kind?: 'listing-failed' | 'size-asked',): void {
+        if (kind === 'listing-failed')
+          passoverKinds.listingFailed += 1;
+        if (kind === 'size-asked')
+          passoverKinds.sizeAsked += 1;
         passovers.push(reason,);
       },
       plan: {
@@ -173,12 +185,16 @@ export async function runCommitWithPorts({
       },
     },);
     if (attempts.length === 0) {
-      throw new Error(
-        runCommitNoOfferMessage({
-          machineName: plan.machineName,
-          passovers,
-        },),
-      );
+      /**
+       Sentence naming every passed-over offer.
+       */
+      const message = runCommitNoOfferMessage({
+        machineName: plan.machineName,
+        passovers,
+      },);
+      if ((passoverKinds.listingFailed > 0) && (passoverKinds.sizeAsked === 0))
+        throw new RunCommitNoMachineError({ message, },);
+      throw new Error(message,);
     }
     /**
      Attempts that may run a command as the normal account, refusing the others.

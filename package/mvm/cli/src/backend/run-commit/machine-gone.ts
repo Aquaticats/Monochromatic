@@ -28,8 +28,10 @@ export const RUN_COMMIT_MACHINE_GONE_EXIT_STATUS = 121;
 /**
  Exit status meaning no machine could be rented for the command, so the command
  was never started: the quota was still full at its deadline, no zone or type
- had room, every place of `--backend auto` refused for lack of machines, or a
- provider refused its create for lack of machines.
+ had room, a provider did not answer its create, every place of `--backend auto`
+ refused for lack of machines or was passed over because its listing could not
+ be read, or a provider refused its create for lack of machines. A machine that
+ was made and then did not answer SSH keeps status 1.
 
  `121` says a machine is gone, `122` and `123` say a connection to the machine
  carried no record, and `125` says the guest failed before the command started.

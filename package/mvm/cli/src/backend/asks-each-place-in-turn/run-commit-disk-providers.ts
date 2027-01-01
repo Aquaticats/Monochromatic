@@ -131,6 +131,7 @@ export async function admitRunCommitWorkstation({
     return {
       order: 'never',
       reason: diskReason,
+      sizeAsked: true,
     };
   }
   return await admitThisWorkstation({

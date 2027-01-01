@@ -87,9 +87,10 @@ export type RunCommitAttemptsInput = {
    */
   readonly lockHolder: RunCommitLockHolder;
   /**
-   Records one offer that cannot run the job, with why it was passed over.
+   Records one offer that cannot run the job, with why it was passed over and
+   whether the reason was an unreadable provider listing or the size asked for.
    */
-  readonly notePassover: (reason: string,) => void;
+  readonly notePassover: (reason: string, kind?: 'listing-failed' | 'size-asked',) => void;
   readonly plan: {
     readonly digest: string;
     readonly explicitTemplateName?: string;

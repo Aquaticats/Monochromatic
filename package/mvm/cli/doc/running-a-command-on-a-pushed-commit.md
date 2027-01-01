@@ -80,14 +80,23 @@ so there its 121 counts as gone and runs again.
 A run that gives up because no machine could be had ends with status 120 and a sentence naming the refusal:
 the quota was still full at its `--quota-wait-seconds` deadline,
 no zone or machine type had room,
-every place `--backend auto` asked refused for lack of machines,
+a provider did not answer its create,
+every place `--backend auto` asked refused for lack of machines or was passed over because its listing could not be read,
 or a provider refused its create for lack of machines.
 Such a run started no command,
 so a caller may run the command elsewhere.
-Wrong options,
+A machine that was made and then did not answer SSH keeps status 1,
+as do wrong options,
 a missing sign-in,
+a malformed configuration,
+a name that is taken,
+an interruption,
+a wrong backend,
+a missing tool,
 an unpushed commit,
-a setup failure and a signal keep their own statuses.
+a setup failure,
+a signal,
+and a job with no provider offer when the reason is the size asked for.
 A command whose own exit status is 120 is returned as it is,
 and the refusal sentence on standard error tells that apart from a run that rented no machine,
 as the gone sentence does for 121.

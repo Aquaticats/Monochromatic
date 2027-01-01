@@ -48,7 +48,7 @@ const CASES: readonly {
   },
   {
     error: new BeamCreateFailureError({ kind: 'outage', message: 'down', },),
-    expected: false,
+    expected: true,
     provider: 'beam',
     what: 'Beam outage',
   },
@@ -72,9 +72,15 @@ const CASES: readonly {
   },
   {
     error: new GcloudRunCommitFailureError({ kind: 'outage', message: 'no answer', },),
-    expected: false,
+    expected: true,
     provider: 'gcloud',
     what: 'Google Cloud outage',
+  },
+  {
+    error: new GcloudRunCommitFailureError({ kind: 'machine-did-not-answer', message: 'did not answer SSH', },),
+    expected: false,
+    provider: 'gcloud',
+    what: 'Google Cloud machine did not answer',
   },
   {
     error: new GcloudRunCommitFailureError({ kind: 'busy-template', message: 'busy', },),
@@ -102,7 +108,7 @@ const CASES: readonly {
   },
   {
     error: new AwsCreateFailureError({ kind: 'outage', message: 'down', },),
-    expected: false,
+    expected: true,
     provider: 'aws',
     what: 'AWS outage',
   },
@@ -163,6 +169,12 @@ const CASES: readonly {
     expected: false,
     provider: 'podman',
     what: 'container route request',
+  },
+  {
+    error: new ContainerRouteFailureError({ kind: 'outage', message: 'down', },),
+    expected: true,
+    provider: 'podman',
+    what: 'container route outage',
   },
   {
     error: new Error('the host had no room',),

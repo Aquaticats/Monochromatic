@@ -279,9 +279,12 @@ so no provider is waited for while another has room.
 - The first pass on which this workstation,
   Beam and Google Cloud are all full sends the owner's notification,
   once for the run.
-- When every offer it asked refused for lack of machines,
+- When every offer it asked refused for lack of machines or did not answer its create,
+  or every offer was passed over because its provider's listing could not be read,
   the run ends with status 120 and started no command;
-  a refusal about something other than room keeps status 1,
+  a refusal about something other than room or an outage,
+  or a job whose no-offer reason is the size asked for,
+  keeps status 1,
   and a command whose own status is 120 is returned as it is.
 
 `create` does not ask again in this way:

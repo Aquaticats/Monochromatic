@@ -112,7 +112,7 @@ async function buildRunCommitAttempts({
   readonly machineName: string;
   readonly needs: readonly VirtualMachineNeed[];
   readonly noteLocalHadNoRoom: () => void;
-  readonly notePassover: (reason: string,) => void;
+  readonly notePassover: (reason: string, kind?: 'listing-failed' | 'size-asked',) => void;
   readonly rl: { readonly info: (message: string,) => void; };
   readonly root: string;
   readonly words: string;
@@ -201,12 +201,17 @@ async function buildRunCommitAttempts({
     args,
     ctx,
     kind,
-    notePassover,
+    notePassover: function notePassoverForAdmission(reason: string,): void {
+      notePassover(reason, 'size-asked',);
+    },
     rl,
   },);
   if (admission.order === 'never') {
     rl.info(`not trying this workstation for a ${kind} run-commit: ${admission.reason}`,);
-    notePassover(`this workstation (${route}): ${admission.reason}`,);
+    notePassover(
+      `this workstation (${route}): ${admission.reason}`,
+      admission.sizeAsked === true ? 'size-asked' : undefined,
+    );
     noteLocalHadNoRoom();
   }
   if (admission.order === 'last')
@@ -293,7 +298,7 @@ async function buildRunCommitAttempts({
        */
       const why = `its offers could not be listed: ${reason}`;
       rl.info(`not trying the ${provider} provider for this run-commit: ${why}`,);
-      notePassover(`the ${provider} provider: ${why}`,);
+      notePassover(`the ${provider} provider: ${why}`, 'listing-failed',);
     },
   },);
   for (const note of plan.notes)
@@ -403,9 +408,9 @@ export async function runCommitOverChain({
         noteLocalHadNoRoom: function noteNoRoom(): void {
           workstation.hadNoRoom = true;
         },
-        notePassover: function notePassoverTwice(reason: string,): void {
+        notePassover: function notePassoverTwice(reason: string, kind?: 'listing-failed' | 'size-asked',): void {
           passovers.push(reason,);
-          notePassover(reason,);
+          notePassover(reason, kind,);
         },
         rl,
         root: plan.root,
