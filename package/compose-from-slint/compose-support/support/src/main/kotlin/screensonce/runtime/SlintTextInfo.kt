@@ -3,15 +3,6 @@
 // Why: a box layout must know how tall wrapped text is before it measures each child once.
 package screensonce.runtime
 
-// What: `android.graphics.Paint` reports the requested typeface's own metrics.
-// Why: Slint takes every line's height ratio from the requested font even when fallback glyphs draw.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { Paint } from 'android/graphics';
-// ```
-import android.graphics.Paint
-
 // What: `androidx.compose.material3.LocalTextStyle` supplies the font family the app draws text with.
 // Why: `rememberSlintTextMetrics` measures with the same style the Text composable later draws.
 //
@@ -37,9 +28,6 @@ import androidx.compose.runtime.remember
 // import { LocalDensity } from '@compose/ui';
 // ```
 import androidx.compose.ui.platform.LocalDensity
-// What: `androidx.compose.ui.platform.LocalFontFamilyResolver` resolves the style's font family to its typeface.
-// Why: the font's own line height ratio must be read from the face Slint would request.
-import androidx.compose.ui.platform.LocalFontFamilyResolver
 // What: `androidx.compose.ui.text.TextMeasurer` and `rememberTextMeasurer` measure text without drawing it.
 // Why: Slint's info functions need text width and height before Compose lays out the cell.
 //
@@ -66,11 +54,9 @@ import androidx.compose.ui.text.TextStyle
 // ```
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
-import androidx.compose.ui.text.font.FontSynthesis
 import androidx.compose.ui.text.font.FontWeight
 // What: `androidx.compose.ui.text.style.TextMotion` turns on Android's linear subpixel advances.
 // Why: Slint lays text out with fractional advances, so measurement must use the same motion setting.
-import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextMotion
 // What: `androidx.compose.ui.text.style.TextOverflow` chooses clipping for text too long for its width.
 // Why: Slint's default overflow is clip.
@@ -90,7 +76,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.TextUnit
-import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
 
@@ -109,20 +94,15 @@ class SlintTextMetrics(
     internal val density: Density,
     // The text style whose font family every measured text inherits.
     internal val baseStyle: TextStyle,
-    // The requested font's natural line height ratio, or NaN when no face answered.
-    internal val naturalLineHeightRatio: Float = Float.NaN,
 ) {
-    // What: `fun textStyle(fontSize, fontWeight, letterSpacing, fontItalic, lineHeightFactor)` builds the style for one text.
+    // What: `fun textStyle(fontSize, fontWeight, letterSpacing, fontItalic)` builds the style for one text.
     // Why: size is in sp so the system text scale changes it, letter spacing is zero unless written,
-    // and the line height is the requested font's natural ratio times any written factor,
-    // so fallback glyphs of another script share the line box Slint gives them.
+    // and the line height the app's theme sets is left out, as Slint uses the font's own height.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // textStyle(fontSize, fontWeight, letterSpacing, fontItalic = false, lineHeightFactor = 1) {
-    //   const factor = Number.isFinite(lineHeightFactor) && lineHeightFactor >= 0 ? lineHeightFactor : 1;
-    //   const lineHeight = Number.isNaN(this.naturalLineHeightRatio) ? undefined : `${this.naturalLineHeightRatio * factor}em`;
-    //   return { ...this.baseStyle, fontSize: fontSize.sp, fontWeight: FontWeight(fontWeight), fontStyle: fontItalic ? 'italic' : 'normal', letterSpacing: letterSpacing.sp, lineHeight };
+    // textStyle(fontSize, fontWeight, letterSpacing, fontItalic = false) {
+    //   return { ...this.baseStyle, fontSize: fontSize.sp, fontWeight: FontWeight(fontWeight), fontStyle: fontItalic ? 'italic' : 'normal', letterSpacing: letterSpacing.sp, lineHeight: undefined };
     // }
     // ```
     internal fun textStyle(
@@ -130,52 +110,14 @@ class SlintTextMetrics(
         fontWeight: Int,
         letterSpacing: Float,
         fontItalic: Boolean = false,
-        lineHeightFactor: Float = 1f,
-    ): TextStyle {
-        // Negative and non-finite factors behave like the natural one, as Slint resolves them.
-        val factor = if (lineHeightFactor.isFinite() && lineHeightFactor >= 0f) lineHeightFactor else 1f
-        // The font's own ratio in em units, or unspecified when no ratio was read.
-        val lineHeight = if (naturalLineHeightRatio.isNaN()) {
-            TextUnit.Unspecified
-        } else {
-            (naturalLineHeightRatio * factor).em
-        }
-        return baseStyle.copy(
-            fontSize = fontSize.sp,
-            fontWeight = FontWeight(fontWeight),
-            fontStyle = if (fontItalic) FontStyle.Italic else FontStyle.Normal,
-            letterSpacing = letterSpacing.sp,
-            lineHeight = lineHeight,
-            lineHeightStyle = if (lineHeight == TextUnit.Unspecified) null else LineHeightStyle(
-                alignment = LineHeightStyle.Alignment.Proportional,
-                trim = LineHeightStyle.Trim.None,
-                mode = LineHeightStyle.Mode.Fixed,
-            ),
-            textMotion = TextMotion.Animated,
-        )
-    }
-}
-
-// What: `naturalLineHeightRatio(typeface)` reads one typeface's ascent, descent and leading as a line-height ratio.
-// Why: Slint stretches every run of a text to the requested font's ratio, not to each fallback face's own box.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function naturalLineHeightRatio(typeface: unknown): number { ... }
-// ```
-private fun naturalLineHeightRatio(typeface: Any?): Float {
-    // A missing or non-Android typeface leaves the line height unspecified as before.
-    val androidTypeface = typeface as? android.graphics.Typeface ?: return Float.NaN
-    // A large text size keeps the integer font metrics accurate before dividing by it.
-    val paint = Paint()
-    paint.typeface = androidTypeface
-    val referenceSize = 1000f
-    paint.textSize = referenceSize
-    val metrics = paint.fontMetrics
-    val ratio = (metrics.descent - metrics.ascent + metrics.leading) / referenceSize
-    // A non-positive ratio cannot make a line box.
-    if (ratio <= 0f) return Float.NaN
-    return ratio
+    ): TextStyle = baseStyle.copy(
+        fontSize = fontSize.sp,
+        fontWeight = FontWeight(fontWeight),
+        fontStyle = if (fontItalic) FontStyle.Italic else FontStyle.Normal,
+        letterSpacing = letterSpacing.sp,
+        lineHeight = TextUnit.Unspecified,
+        textMotion = TextMotion.Animated,
+    )
 }
 
 // What: `fun rememberSlintTextMetrics(fontFamily)` returns the one text metrics object for a composition.
@@ -206,22 +148,7 @@ fun rememberSlintTextMetrics(fontFamily: FontFamily? = null): SlintTextMetrics {
     val style = remember(inheritedStyle, fontFamily) {
         if (fontFamily == null) inheritedStyle else inheritedStyle.copy(fontFamily = fontFamily)
     }
-    // The font family resolver turns the style's family into the face Slint would request.
-    val fontResolver = LocalFontFamilyResolver.current
-    // The resolved family, or the default family when the style names none.
-    val requestedFamily = style.fontFamily ?: FontFamily.Default
-    // The resolved typeface value; Android answers with android.graphics.Typeface.
-    val resolvedTypeface = fontResolver.resolve(
-        requestedFamily,
-        FontWeight.Normal,
-        FontStyle.Normal,
-        FontSynthesis.All,
-    ).value
-    // The requested face's natural line height ratio.
-    val lineHeightRatio = remember(resolvedTypeface) { naturalLineHeightRatio(resolvedTypeface) }
-    return remember(measurer, density, style, lineHeightRatio) {
-        SlintTextMetrics(measurer, density, style, lineHeightRatio)
-    }
+    return remember(measurer, density, style) { SlintTextMetrics(measurer, density, style) }
 }
 
 // What: `fun textInfoH(metrics, text, fontSize, fontWeight, letterSpacing, wrap)` returns a text's horizontal budget.
@@ -246,14 +173,12 @@ fun textInfoH(
     wrap: Boolean = false,
     // Whether the text draws in the italic face.
     fontItalic: Boolean = false,
-    // The written line height multiplier.
-    lineHeightFactor: Float = 1f,
 ): LayoutInfo {
     if (text.isEmpty()) {
         // An empty text asks for no room in either direction.
         return LayoutInfo()
     }
-    val style = metrics.textStyle(fontSize, fontWeight, letterSpacing, fontItalic, lineHeightFactor)
+    val style = metrics.textStyle(fontSize, fontWeight, letterSpacing, fontItalic)
     // What: `singleLine` is the unconstrained single-line measurement of the whole text.
     // Why: its width is the preferred horizontal size on both wrapped and unwrapped text.
     //
@@ -320,13 +245,11 @@ fun textInfoV(
     fontItalic: Boolean = false,
     // Most lines the text may take; zero or less leaves the count open.
     maxLines: Int = 0,
-    // The written line height multiplier.
-    lineHeightFactor: Float = 1f,
 ): LayoutInfo {
     if (text.isEmpty()) {
         return LayoutInfo()
     }
-    val style = metrics.textStyle(fontSize, fontWeight, letterSpacing, fontItalic, lineHeightFactor)
+    val style = metrics.textStyle(fontSize, fontWeight, letterSpacing, fontItalic)
     // What: `constraints` limits the line width when the parent's width is finite.
     // Why: wrapped text computes its height at that width; unbounded text uses its single-line height.
     //
@@ -346,7 +269,7 @@ fun textInfoV(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const measured = metrics.measurer.measure(text, style, overflow = Clip, softWrap = wrap, maxLines = wrap ? Infinity : 1, constraints);
+    // const measured = metrics.measurer.measure(text, style, overflow = Clip, softWrap = wrap, maxLines = lineLimit, constraints);
     // ```
     // The line cap Compose lays out: the written limit when positive, else one line or every line.
     val lineLimit = when {
@@ -399,26 +322,24 @@ class SlintText(
     private val fontItalic: Boolean = false,
     // Most lines the text may take; zero or less leaves the count open.
     private val maxLines: Int = 0,
-    // The written line height multiplier.
-    private val lineHeightFactor: Float = 1f,
 ) : SlintLayoutInfoSource {
     // What: `override fun infoH(ownHeight)` answers the text's horizontal budget.
     // Why: a text's width does not depend on its height.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // override infoH(ownHeight?: number): LayoutInfo { return textInfoH(metrics, text, fontSize, fontWeight, letterSpacing, wrap, fontItalic, lineHeightFactor); }
+    // override infoH(ownHeight?: number): LayoutInfo { return textInfoH(metrics, text, fontSize, fontWeight, letterSpacing, wrap, fontItalic); }
     // ```
     override fun infoH(ownHeight: Float): LayoutInfo =
-        textInfoH(metrics, text, fontSize, fontWeight, letterSpacing, wrap, fontItalic, lineHeightFactor)
+        textInfoH(metrics, text, fontSize, fontWeight, letterSpacing, wrap, fontItalic)
 
     // What: `override fun infoV(assignedWidth)` answers the text's height at the width its parent solved.
     // Why: wrapped lines make height a function of width.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // override infoV(assignedWidth: number): LayoutInfo { return textInfoV(metrics, text, fontSize, assignedWidth, fontWeight, letterSpacing, wrap, fontItalic, maxLines, lineHeightFactor); }
+    // override infoV(assignedWidth: number): LayoutInfo { return textInfoV(metrics, text, fontSize, assignedWidth, fontWeight, letterSpacing, wrap, fontItalic, maxLines); }
     // ```
     override fun infoV(assignedWidth: Float): LayoutInfo =
-        textInfoV(metrics, text, fontSize, assignedWidth, fontWeight, letterSpacing, wrap, fontItalic, maxLines, lineHeightFactor)
+        textInfoV(metrics, text, fontSize, assignedWidth, fontWeight, letterSpacing, wrap, fontItalic, maxLines)
 }

@@ -396,7 +396,6 @@ fun Text(state: TextState) {
         fontWeight = state.fontWeight.value,
         letterSpacing = state.letterSpacing.value,
         fontItalic = state.fontItalic.value,
-        lineHeightFactor = state.lineHeightFactor.value,
     ) ?: LocalTextStyle.current.copy(
         fontSize = state.fontSize.value.sp,
         fontWeight = FontWeight(state.fontWeight.value),

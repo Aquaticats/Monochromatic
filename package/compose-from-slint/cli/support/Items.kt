@@ -294,7 +294,6 @@ open class TextState : ItemState() {
             letterSpacing = letterSpacing.value,
             wrap = wrap.value != TextWrap.NoWrap,
             fontItalic = fontItalic.value,
-            lineHeightFactor = lineHeightFactor.value,
         )
     }
 
@@ -321,7 +320,6 @@ open class TextState : ItemState() {
             wrap = wrap.value != TextWrap.NoWrap,
             fontItalic = fontItalic.value,
             maxLines = maxLines.value,
-            lineHeightFactor = lineHeightFactor.value,
         )
     }
 }
