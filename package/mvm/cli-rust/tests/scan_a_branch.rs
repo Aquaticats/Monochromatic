@@ -206,7 +206,7 @@ fn write_listing(root: &TempDir) -> PathBuf {
 #[test]
 fn refuses_a_wrong_option_with_status_two_without_node() {
     let trap = make_trap();
-    let output = run_mvm(&trap, &["scan-a-branch", "--bogus"], trap._root.path().as_path());
+    let output = run_mvm(&trap, &["scan-a-branch", "--bogus"], trap._root.path());
     assert!(!trap.marker.exists(), "the refusal must not start Node");
     assert_eq!(output.status.code(), Some(2));
     assert!(output.stdout.is_empty());
@@ -218,7 +218,7 @@ fn refuses_a_wrong_option_with_status_two_without_node() {
 #[test]
 fn answers_help_without_node() {
     let trap = make_trap();
-    let output = run_mvm(&trap, &["scan-a-branch", "--help"], trap._root.path().as_path());
+    let output = run_mvm(&trap, &["scan-a-branch", "--help"], trap._root.path());
     assert!(!trap.marker.exists(), "help must not start Node");
     assert_eq!(output.status.code(), Some(0));
     let said = String::from_utf8_lossy(output.stdout.as_slice());
