@@ -32,6 +32,7 @@ import {
   type RunCommitAttempt,
 } from '../dist/final/node/index.mjs';
 import { copyGitRepository, } from './fixture.git-repository.ts';
+import { installGuestSyncStandIn, } from './fixture.guest-sync-stand-in.ts';
 import { createSandbox, runCli, } from './fixture.cli-harness.ts';
 import {
   beamCalls,
@@ -191,6 +192,7 @@ await describe({
       fn: async () => {
         await using home = await mkdtempDisposable(join(scratchRoot(), 'mvm-normal-user-script-',),);
         await installRunuserStandIn(home.path,);
+        await installGuestSyncStandIn({ home: home.path, },);
         /**
          Repository folder the command script enters.
          */

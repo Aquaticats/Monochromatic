@@ -20,7 +20,6 @@ import {
   type VirtualCreateRequest,
 } from './create-attempt.ts';
 import { nameLimitsOfProvider, } from '../run-commit/place-name-limits.ts';
-import type { RentalKind, } from '../rental-kind.ts';
 import {
   machineKindForNeeds,
   validateVirtualMachineNeeds,
@@ -47,6 +46,7 @@ import { gatherCloudOffers, } from './gather-offers.ts';
 import { askOrder, } from './creation-order.ts';
 import { admitThisWorkstation, } from './run-commit-local-admission.ts';
 import { placesTooOldForTheBuildTools, } from './run-commit-places-too-old-for-the-build-tools.ts';
+import type { VirtualRunCommitArgs, } from './run-commit-chain-arguments.ts';
 import { attemptWithRoom, } from './run-commit-provider-with-room.ts';
 import { recordedRunCommitPort, } from './run-commit-record.ts';
 
@@ -54,27 +54,6 @@ import { recordedRunCommitPort, } from './run-commit-record.ts';
  Logger root for mvm after removing the package log shim.
  */
 const l = tagged({ tag: 'mvm', },);
-
-//region Arguments
-
-/**
- The parsed arguments one virtual `run-commit` receives.
- */
-export type VirtualRunCommitArgs = {
-  readonly asNormalUser?: boolean;
-  readonly commit?: string;
-  readonly name?: string;
-  readonly prefix?: string;
-  readonly quotaWaitSeconds?: number;
-  readonly rental?: RentalKind;
-  readonly vcpus?: number;
-  readonly memoryGiB?: number;
-  readonly needs?: readonly VirtualMachineNeed[];
-  readonly pull?: readonly string[];
-  readonly quietReport?: boolean;
-  readonly words: readonly string[];
-};
-
 
 //region Attempts
 

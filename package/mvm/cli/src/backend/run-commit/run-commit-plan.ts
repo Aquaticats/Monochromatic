@@ -301,12 +301,12 @@ export async function prepareRunCommitPlan({
     },);
   })();
   /**
-   Guest script checking out that commit, preparing the toolchain and running the command line.
-   */
-  /**
    Whether the caller's command runs as the normal account instead of root.
    */
   const asNormalUser = args.asNormalUser === true;
+  /**
+   Guest script checking out that commit, preparing the toolchain and running the command line.
+   */
   const script = runCommitScriptOf({
     asNormalUser,
     preparation: preparationLines,

@@ -317,7 +317,10 @@ export function runCommitSetupScriptOf({
           rootHome: home,
           temporaryFolders: ((freshTemporary === undefined)
             ? ['/tmp',]
-            : [freshTemporary.directory, freshTemporary.mountPoint,]),
+            : [
+              freshTemporary.directory,
+              freshTemporary.mountPoint,
+            ]),
         },),
       ]
       : []),

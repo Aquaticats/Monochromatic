@@ -210,14 +210,17 @@ export function attemptsThatCanRunAsNormalUser({
     readonly sentence: string;
   }[] = [];
   for (const attempt of attempts) {
-    if (attempt.port.runsCommandsAsRoot === true) {
+    /**
+     What this offer's port says about the account its command runs as.
+     */
+    const {
+      normalUserRefusal: reason = DEFAULT_NORMAL_USER_REFUSAL,
+      runsCommandsAsRoot = false,
+    } = attempt.port;
+    if (runsCommandsAsRoot) {
       kept.push(attempt,);
       continue;
     }
-    /**
-     Why this offer cannot run the command as the account.
-     */
-    const reason = attempt.port.normalUserRefusal ?? DEFAULT_NORMAL_USER_REFUSAL;
     passed.push({
       provider: attempt.provider,
       reason,
@@ -227,8 +230,12 @@ export function attemptsThatCanRunAsNormalUser({
       },),
     },);
   }
-  if ((kept.length === 0) && (passed.length > 0))
-    throw new Error(passed[0]?.sentence ?? '',);
+  /**
+   The first offer that was passed over, when one was.
+   */
+  const [firstPassed,] = passed;
+  if ((kept.length === 0) && (firstPassed !== undefined))
+    throw new Error(firstPassed.sentence,);
   for (const entry of passed) {
     rl.info(entry.sentence,);
     notePassover(`the ${entry.provider} provider: ${entry.reason}`,);

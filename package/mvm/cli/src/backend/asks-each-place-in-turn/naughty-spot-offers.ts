@@ -9,21 +9,14 @@
  @module
  */
 
-import {
-  readFile,
-} from 'node:fs/promises';
 import { join, } from 'node:path';
 
-import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
-import { tagged, } from '@monochromatic-dev/logger-core/ts';
-import { isRecord, } from '@monochromatic-dev/type-guard-core/ts';
-
-import { DATA_DIR, } from '../../config.ts';
 import {
-  SPOT_MACHINE_LOG_DIR_ENV,
+  readEndsFrom,
   SPOT_MACHINE_LOG_FILE_NAME,
   SPOT_MACHINE_LOG_OLDER_FILE_NAME,
   SPOT_PROVIDER_NAUGHTY_WINDOW_MS,
+  spotMachineLogDir,
   type SpotMachineEndLine,
   type SpotProviderVerdict,
 } from '../run-report/spot-machine-log.ts';
@@ -32,119 +25,7 @@ import {
 } from './chain-types.ts';
 import type { CloudOffer, } from './cloud-offer.ts';
 
-/**
- Logger root for mvm after removing the package log shim.
- */
-const l = tagged({ tag: 'mvm', },);
-
 //region Reading the log once
-
-/**
- Whether a value is a whole ISO moment.
-
- @param value - value under test
-
- @returns whether it is parseable moment text
- */
-function isMoment(value: unknown,): value is string {
-  return ((typeof value) === 'string') && Number.isFinite(Date.parse(value,),);
-}
-
-/**
- Whether a parsed JSON value is one written spot-machine end line.
-
- @param value - parsed JSON value
-
- @returns whether it is a known line
- */
-function isSpotMachineEndLine(value: unknown,): value is SpotMachineEndLine {
-  if (!isRecord(value,))
-    return false;
-  if ((!('provider' in value))
-    || (!('readyAt' in value))
-    || (!('endedAt' in value))
-    || (!('end' in value)))
-    return false;
-  if (((typeof value.provider) !== 'string') || (value.provider === ''))
-    return false;
-  if ((!isMoment(value.readyAt,)) || (!isMoment(value.endedAt,)))
-    return false;
-  if (value.end === 'kept')
-    return true;
-  if (value.end === 'taken-away')
-    return ((typeof value.reason) === 'string') && (value.reason !== '');
-  return false;
-}
-
-/**
- Reads one log file, answering empty text when it cannot be read.
-
- @param path - log file path
-
- @returns its text, or empty text
- */
-async function readLogText(path: string,): Promise<string> {
-  try {
-    return await readFile(
-      path,
-      'utf8',
-    );
-  }
-  catch (error: unknown) {
-    tagged({
-      l,
-      tag: readLogText.name,
-    },)
-      .debug(`could not read the spot-machine log ${path}: ${caughtValueText(error,)}`,);
-    return '';
-  }
-}
-
-/**
- Reads every valid end line of one log file, skipping torn and unknown lines.
-
- @param path - log file path
-
- @returns valid end lines in file order
- */
-async function readEndsFrom(path: string,): Promise<readonly SpotMachineEndLine[]> {
-  /**
-   Whole log file text.
-   */
-  const text = await readLogText(path,);
-  /**
-   Valid lines read so far.
-   */
-  const ends: SpotMachineEndLine[] = [];
-  for (const line of text.split('\n',)) {
-    if (line === '')
-      continue;
-    try {
-      /**
-       Parsed JSON value of this line.
-       */
-      const value: unknown = JSON.parse(line,);
-      if (isSpotMachineEndLine(value,))
-        ends.push(value,);
-      else {
-        tagged({
-          l,
-          tag: readEndsFrom.name,
-        },)
-          .debug(`skipped an unknown spot-machine log line in ${path}`,);
-      }
-    }
-    catch (error: unknown) {
-      tagged({
-        l,
-        tag: readEndsFrom.name,
-      },)
-        .debug(`skipped a torn line in ${path}: ${caughtValueText(error,)}`,);
-    }
-  }
-  return ends;
-}
-
 /**
  Answers every provider's verdict from one reading of both log files, and returns
  an empty map when the log cannot be read.
@@ -225,26 +106,6 @@ export async function readSpotProviderVerdictsAt({
   }
   return verdicts;
 }
-
-/**
- Folder the spot-machine log lives in: the environment override when set, else
- mvm's data folder.
-
- @returns absolute folder path
- */
-function spotMachineLogDir(): string {
-  /**
-   Value of the override variable, when it names a folder.
-   */
-  const override = process.env[SPOT_MACHINE_LOG_DIR_ENV];
-  return ((override === undefined) || (override === ''))
-    ? DATA_DIR
-    : override;
-}
-
-//endregion Reading the log once
-
-//region Moving naughty spot offers behind
 
 /**
  Moves the spot offers of naughty providers behind the other spot offers in the

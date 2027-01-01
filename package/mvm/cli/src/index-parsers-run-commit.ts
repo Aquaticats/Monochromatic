@@ -238,7 +238,7 @@ export const runCommitCmd: SubcommandParser = command(
         cmd: 'runCommit',
         words: v.args,
         needs: v.needs,
-        ...((v.asNormalUser === true) ? { asNormalUser: true, } : {}),
+        ...(v.asNormalUser ? { asNormalUser: true, } : {}),
         ...(v.commitOption === undefined ? {} : { commit: v.commitOption, }),
         ...(v.imageOption === undefined ? {} : { image: v.imageOption, }),
         ...(v.nameOption === undefined ? {} : { name: v.nameOption, }),

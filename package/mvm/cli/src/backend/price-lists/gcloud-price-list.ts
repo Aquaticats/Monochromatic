@@ -31,6 +31,10 @@ import {
 } from './price-list-types.ts';
 import { isRecord, } from '../plain-record.ts';
 import { runGcloud, } from '../gcloud-command-runner.ts';
+import {
+  FORBIDDEN_STATUS,
+  UNAUTHORIZED_STATUS,
+} from '../gcloud/gcloud-https-requests.ts';
 
 export * from './gcloud-price-list-types.ts';
 export {
@@ -52,6 +56,14 @@ const BILLING_CATALOG_PAGE_SIZE: string = '5000';
  https://cloud.google.com/billing/docs/reference/rest/v1/services.skus/list#Authorization-scopes
  */
 const CLOUD_BILLING_READ_SCOPE: string = 'https://www.googleapis.com/auth/cloud-billing.readonly';
+
+/**
+ HTTP answers that refuse the login itself: none accepted, and one without the right.
+ */
+const LOGIN_REFUSED_STATUSES: ReadonlySet<number> = new Set([
+  UNAUTHORIZED_STATUS,
+  FORBIDDEN_STATUS,
+],);
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -171,10 +183,16 @@ export async function fetchGcloudSkuPage({
      Statement of the missing or required right and the unpriced machine.
      */
     const right = scopeMissing
-      ? `the account is missing the OAuth scope ${CLOUD_BILLING_READ_SCOPE}, so the machine runs without a price`
-      : `reading prices needs the OAuth scope ${CLOUD_BILLING_READ_SCOPE}, and the machine runs without a price`;
+      ? `the account is missing the OAuth scope ${CLOUD_BILLING_READ_SCOPE}`
+      : `reading prices needs the OAuth scope ${CLOUD_BILLING_READ_SCOPE} and the Cloud Billing API switched on in the login's project`;
+    /**
+     What happened: a login Google does not accept, or any other failed answer.
+     */
+    const happened = LOGIN_REFUSED_STATUSES.has(response.status,)
+      ? `the Cloud Billing Catalog refused this login: ${right}`
+      : 'the Cloud Billing Catalog did not answer with Compute Engine SKUs';
     throw new Error(
-      `the Cloud Billing Catalog refused this login: ${right} (HTTP ${String(response.status,)}${(words === '') ? '' : `: ${words}`})`,
+      `${happened}, so the machine runs without a price (HTTP ${String(response.status,)}${(words === '') ? '' : `: ${words}`})`,
     );
   }
   /**
