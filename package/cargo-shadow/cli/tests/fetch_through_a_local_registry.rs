@@ -370,7 +370,7 @@ fn satisfied_lock() -> String {
     // ```ts
     // const checksum = createHash('sha256').update(archive).digest('hex');
     // ```
-    let checksum: String = Sha256::digest(&crate_archive())
+    let checksum: String = Sha256::digest(crate_archive())
         .iter()
         .map(|byte| return format!("{byte:02x}"))
         .collect();
