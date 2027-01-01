@@ -151,8 +151,8 @@ class SettingsPaneTabWiringTest {
     // What: `focusedNode()` returns the one semantics node that holds keyboard focus.
     // Why: every Tab press must leave the keyboard on one control the listener can see.
     private fun focusedNode(): SemanticsNode {
-        // All nodes Compose reports as focused, in the unmerged tree.
-        val focused = composeTestRule.onAllNodes(isFocused(), useUnmergedTree = true).fetchSemanticsNodes()
+        // All nodes Compose reports as focused.
+        val focused = composeTestRule.onAllNodes(isFocused()).fetchSemanticsNodes()
         assertEquals("one control holds focus", 1, focused.size)
         return focused.single()
     }
