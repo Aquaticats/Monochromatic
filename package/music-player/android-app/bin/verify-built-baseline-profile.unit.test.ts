@@ -72,3 +72,20 @@ test('reports a row source whose declared class the profile lacks', () => {
     'SearchPage.kt',
   ],);
 });
+
+/**
+ Made-up boundary input where the track list file is named only by a helper function and not by the function that
+ draws its row, not a capture of a real mapping file.
+ */
+const HELPER_ONLY_MAPPING = [
+  'dev.monochromatic.musicplayer.TrackListPaneKt -> aaa:',
+  '    1:2:void rowWithLine():10:10 -> x',
+  'dev.monochromatic.musicplayer.FolderNameListKt -> bbb:',
+  '    1:2:void folderNameLine():20:20 -> y',
+  'dev.monochromatic.musicplayer.SearchPageKt -> ccc:',
+  '    1:2:void searchResultRow():30:30 -> z',
+].join('\n',);
+
+test('reports a row source whose profile names only a helper of the file', () => {
+  assert.deepEqual(missingRowSources(BOUNDARY_PROFILE, HELPER_ONLY_MAPPING,), ['TrackListPane.kt',],);
+});
