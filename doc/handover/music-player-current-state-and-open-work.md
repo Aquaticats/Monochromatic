@@ -424,12 +424,7 @@ with the version number of the alpha.
 A Samsung Galaxy Tab S4 with a Snapdragon 835 and Android 17,
 given on 2026-12-31 with
 "feel free to do whatever you want with it".
-It is reached by wireless debugging;
-its address and serial stand nowhere public.
-It has a passcode only its owner can enter,
-so nobody switches its screen off:
-the screen stays on,
-as dark as it goes,
+Nobody switches its screen off,
 and every volume stands at 0.
 It holds the reviewed player and the library of invented songs
 (`package/music-player/android-app/tools/invented-library-provider`).
