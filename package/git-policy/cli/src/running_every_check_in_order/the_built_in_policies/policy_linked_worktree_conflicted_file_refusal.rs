@@ -1,10 +1,15 @@
 //! What:
-//!  The refusal of a checkout or a restore that would replace the resolution of a conflict,
-//!  which exists nowhere else.
+//!  The decision of a checkout or a restore that would replace a conflicted file:
+//!  run while every named file still holds what Git left there,
+//!  and refuse naming only the files holding work a person wrote.
 //! Why:
-//!  A worktree file that holds the person's resolution of a conflict is the only copy of that work,
-//!  so the form that would write over it is refused and the refusal names every such file;
-//!  it is one whole answer of the check,
+//!  A file that still holds Git's recorded conflict result was not touched by the person,
+//!  so the side can be taken;
+//!  a file holding a resolution or uncommitted edit stands nowhere else,
+//!  so the form that would write over it is refused,
+//!  the refusal names only such files,
+//!  and a second measurement asks the same question immediately before Git starts.
+//!  It is one whole answer of the check,
 //!  asked of every command before the check reads the worktree's state,
 //!  and it sits beside the check it answers for,
 //!  `policy_linked_worktree.rs`.
@@ -25,6 +30,11 @@ use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_
     SideVerdict,
     judge_conflict_sides,
 };
+use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::abort_recheck::{
+    AbortRecheckPlan,
+    SecondLook,
+    plan_the_second_look,
+};
 /// The record of every decision.
 use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::discard_audit_record::AuditOutcome;
 use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::discard_audit::record_audit;
@@ -33,8 +43,11 @@ use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_
 use crate::running_the_real_git_program::the_git_repository_and_worktree_one_command_works_on::effective_target::EffectiveTarget;
 /// The engine's findings and outcomes.
 use crate::running_every_check_in_order::running_the_policies_at_one_point_and_deciding_the_outcome::running_policies_in_order::PolicyOutcome;
-/// The one ending this refusal gives.
-use crate::running_every_check_in_order::the_built_in_policies::the_answers_a_policy_gives::rejected;
+/// Two of the three endings this rule shares.
+use crate::running_every_check_in_order::the_built_in_policies::the_answers_a_policy_gives::{
+    clean,
+    rejected,
+};
 /// The facts interface every check asks.
 use crate::reading_what_a_commit_would_save::the_facts_a_policy_asks_and_the_work_a_command_would_throw_away::the_facts_a_repository_reads::RepositoryFacts;
 /// Which repository shape the invocation selects.
@@ -43,7 +56,7 @@ use crate::running_the_real_git_program::the_repository_locations_and_worktree_c
 use std::ffi::OsString;
 
 /// What:
-///  Every part of the decision about a form that writes a worktree file the person resolved a conflict in:
+///  Every part of the decision about a form that writes a worktree file during a conflict:
 ///  the facts it is judged on,
 ///  the form Git will run,
 ///  and the Git directory its refusal is recorded under.
@@ -73,14 +86,15 @@ pub(crate) struct ConflictedFileForm<'a> {
 }
 
 /// What:
-///  The refusal of a form that would replace the resolution of a conflict,
-///  or nothing when the form writes over no such file.
+///  The decision about a form that would write a worktree file during a conflict,
+///  or nothing when the form writes over no conflicted file.
 ///  `Option<PolicyOutcome>` is either one outcome or nothing at all
 ///  (the siblings a reader might expect are a plain `PolicyOutcome` and `Result`).
 /// Why:
-///   A checkout or a restore that writes a worktree file would replace the resolution of a conflict,
-///  which exists nowhere else,
-///  so the command is refused and the refusal names every such file.
+///   A file that still holds Git's recorded conflict result loses nothing when replaced,
+///   so the command runs with the same reading planned again immediately before Git starts.
+///  A file holding a resolution or uncommitted edit stands nowhere else,
+///  so the command is refused naming only the files that hold such work.
 ///  No copy is kept:
 ///  the person who means to replace that work passes `--no-enforce-worktree`
 ///  and the command then runs exactly as real Git runs it.
@@ -109,28 +123,54 @@ pub(crate) fn refuse_a_form_that_would_replace_a_conflicted_file(
     ) {
         return None;
     }
-    // `let Variant(x) = ... else { ... };` unwraps Git's own list of the conflicted paths, or answers nothing.
-    let SideVerdict::WouldReplace {
-        operation,
-        paths,
-    } = judge_conflict_sides(&form.facts.transaction_context(), form.seen)
-    else {
-        return None;
-    };
-    // The line every refusal leaves, so a person reading the record sees which form was stopped and why.
-    record_audit(
-        form.identity,
-        form.command,
-        AuditOutcome::Rejected,
-        form.seen,
-        None,
-    );
-    let message: String = conflicted_files_message(
-        form.command,
-        operation,
-        form.target == EffectiveTarget::MainWorktree,
-        paths.as_slice(),
-    );
-    // `Some(...)` constructs the present variant of `Option`, wrapping the one finding that stops the command.
-    return Some(rejected(LINKED_WORKTREE_REQUIRED_CODE, message));
+    let in_main_worktree: bool = form.target == EffectiveTarget::MainWorktree;
+    // `match` reads Git's verdict: nothing to say, every named file still as Git left it, or the work it names.
+    match judge_conflict_sides(form.facts, form.seen) {
+        SideVerdict::NotApplicable => return None,
+        SideVerdict::AllAsGitLeftIt => {
+            // The command runs, and the same reading is asked again immediately before Git starts.
+            plan_the_second_look(AbortRecheckPlan {
+                context: form.facts.transaction_context(),
+                command: form.command,
+                identity: form.identity.clone(),
+                seen: form.seen.to_vec(),
+                look: SecondLook::ConflictSide {
+                    in_main_worktree,
+                },
+            });
+            record_audit(
+                form.identity,
+                form.command,
+                AuditOutcome::Allowed,
+                form.seen,
+                None,
+            );
+            return Some(clean());
+        }
+        SideVerdict::WouldReplace {
+            operation,
+            conflicted,
+            edited,
+            unrecorded,
+        } => {
+            // The line every refusal leaves, so a person reading the record sees which form was stopped and why.
+            record_audit(
+                form.identity,
+                form.command,
+                AuditOutcome::Rejected,
+                form.seen,
+                None,
+            );
+            let message: String = conflicted_files_message(
+                form.command,
+                operation,
+                in_main_worktree,
+                conflicted.as_slice(),
+                edited.as_slice(),
+                unrecorded,
+            );
+            // `Some(...)` constructs the present variant of `Option`, wrapping the one finding that stops the command.
+            return Some(rejected(LINKED_WORKTREE_REQUIRED_CODE, message));
+        }
+    }
 }

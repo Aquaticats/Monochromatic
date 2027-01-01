@@ -970,11 +970,7 @@ fn two_conflicts_one_touched(fixture: &Fixture) -> PathBuf {
         repo.as_path(),
         &["commit", "--quiet", "--all", "--message=main side"],
     );
-    let started: Observed = run_direct(
-        fixture,
-        repo.as_path(),
-        &["merge", "--no-edit", "topic"],
-    );
+    let started: Observed = run_direct(fixture, repo.as_path(), &["merge", "--no-edit", "topic"]);
     assert_eq!(started.code, Some(1), "{}", stderr_of(&started));
     std::fs::write(repo.join("a.rs"), HAND_EDITED).expect("hand edit of a.rs");
     return repo;
@@ -1168,10 +1164,7 @@ fn only_the_touched_conflicted_file_is_named() {
     );
     let said: String = stderr_of(&refused);
     assert!(rejected_by_policy(&refused), "{said}");
-    assert!(
-        said.contains("`a.rs`"),
-        "the touched file is named: {said}"
-    );
+    assert!(said.contains("`a.rs`"), "the touched file is named: {said}");
     assert!(
         !said.contains("`b.rs`"),
         "the untouched file is not named: {said}"
