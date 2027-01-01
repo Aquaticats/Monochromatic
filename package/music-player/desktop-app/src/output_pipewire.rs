@@ -875,7 +875,14 @@ impl Output {
                     watch.own_node_is(node);
                     watched.note(&watch);
                 }
+                let woke_with_nowhere = flow.load(Ordering::Acquire) == lost_reports::WAKE_FAILED;
                 lost_reports::note_state(&lost, &flow, &to_wake, &old, &new);
+                // A woken stream that found a sink plays again; the old sink's doubt is gone with it.
+                if woke_with_nowhere && matches!(new, pw::stream::StreamState::Streaming) {
+                    let mut watch = watched.lock();
+                    watch.forget_doubt();
+                    watched.held.store(false, Ordering::Release);
+                }
                 // A stream left without its sink while in doubt may still hold buffers it filled before the
                 // silence began; thrown away, they are not played on the sink it is linked to next.
                 if matches!(new, pw::stream::StreamState::Paused)
