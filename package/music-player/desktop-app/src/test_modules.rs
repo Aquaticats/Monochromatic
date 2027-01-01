@@ -118,6 +118,11 @@ mod ui_licenses_window_tests;
 #[path = "ui_permissions_window_tests.rs"]
 mod ui_permissions_window_tests;
 
+/// Window tests of the song menu fitting every window and text size.
+#[cfg(test)]
+#[path = "ui_menu_window_tests.rs"]
+mod ui_menu_window_tests;
+
 /// Window tests of the main window layout:
 /// headers,
 /// panes,
@@ -274,6 +279,11 @@ mod ui_lists_render_tests;
 #[cfg(test)]
 #[path = "ui_track_list_names_window_tests.rs"]
 mod ui_track_list_names_window_tests;
+
+/// Rendered tests of the song list's first frame after every kind of scroll and jump.
+#[cfg(test)]
+#[path = "ui_lists_scroll_render_tests.rs"]
+mod ui_lists_scroll_render_tests;
 
 /// Rendered tests of the desktop seek bar:
 /// no loose dot or square rest near the end,

@@ -1422,7 +1422,10 @@ Use durable decisions for architecture and maintenance context:
 Invert theme starts off.
 Turn it on to use the light palette while the system is dark and the dark palette while it is light.
 The player remembers the switch in its settings preferences and follows subsequent system changes.
-Text stays at the system size.
+Text follows the system text size,
+and the Text size row below Invert theme sets the four sizes of the pane titles,
+the group heading letter,
+the folder names and the track titles (D215).
 
 The app draws its Compose text in the bundled Roboto Flex (D218),
 with each style's text size also setting its optical size.
@@ -1441,6 +1444,58 @@ and every digit has one width so the clocks keep their width as they run.
 Text outside Compose (notifications and media controls) keeps the phone's font,
 as do glyphs of scripts Roboto Flex lacks,
 which fall back to the phone's fonts.
+
+## Text size in Settings
+
+The Appearance group holds a **Text size** row below **Invert theme**.
+It opens the page generated from the desktop's
+[`text_size_page.slint`](../desktop-app/ui/text_size_page.slint)
+([Screens generated from the desktop's Slint files](#screens-generated-from-the-desktops-slint-files)).
+In a wide window the page fills Settings' right pane beside the list and the row is marked selected;
+in a narrow window the page fills the window with a Back control.
+The row's supporting line says **Default sizes** while all four are at their defaults and **Custom sizes** otherwise,
+and TalkBack's description names each text and its size.
+
+The page has four rows,
+**Pane titles**,
+**Group heading letter**,
+**Folder names** and **Track titles**,
+each with the shared minus button,
+editable number and **sp** unit,
+and plus button,
+and a **Reset text sizes** row below them that is active only while a size changed.
+The sizes default to the app's previous sizes (22,
+22,
+16 and 16 sp),
+stay inside 10 to 32 sp,
+and are stored under the four shared keys `text_size_pane_title_px`,
+`text_size_group_heading_px`,
+`text_size_folder_name_px` and `text_size_track_title_px` in the settings preferences,
+where a missing key uses the default and an unreadable or out-of-range one falls back to the default of that text alone.
+A size is in sp,
+so it still grows and shrinks with the system text size,
+and a change redraws the pane titles,
+the group heading letter,
+the folder names and the track titles at once.
+
+The number field asks the keyboard for a number and a Done key:
+Done applies the typed number,
+an out-of-range number becomes the nearest allowed one,
+an empty field keeps the old value,
+only digits are accepted,
+leaving the field or another Settings row applies the draft,
+Escape or system Back while typing restores the old value and stays on the page,
+and the minus and plus buttons are disabled and faded at 10 and 32 sp.
+The page keeps rows clear of a lying fold,
+mirrors right to left,
+follows reduced motion,
+and grows at 200 percent text.
+[`TextSizeWiringTest`](app/src/test/kotlin/dev/monochromatic/musicplayer/wiring/TextSizeWiringTest.kt)
+opens it through the real app and checks those actions,
+TalkBack's words and roles,
+the saved values,
+right to left,
+reduced motion and 100 and 200 percent text.
 
 ## Volume in Settings
 
@@ -1586,12 +1641,14 @@ Templates uses cyan,
 Playback pink,
 Appearance orange,
 Memory purple and About blue.
-Invert theme has a half-filled circle.
+Invert theme has a half-filled circle,
+and Text size has a letter-size glyph.
 
 The Settings rows carry the Material Symbols `queue_music`,
 `play_circle`,
 `autoplay`,
 `volume_up` for the Volume row and `volume_off` at 0%,
+`format_size` for the Text size row,
 `memory`,
 `license`,
 `shield`,
@@ -3124,7 +3181,8 @@ The list of components the build writes is `composeFromSlintScreens`
 in [`app/build.gradle.kts`](app/build.gradle.kts).
 It holds `QuarterMark`,
 which no person sees,
-`PermissionsPage`,
+`PermissionsPage`
+and `TextSizePage`,
 which the app's Settings page shows,
 and `FileDetailsDialog`,
 which the track menu shows.
@@ -3133,6 +3191,8 @@ the generator writes one Kotlin file for each reached `.slint` component,
 global,
 enum and struct,
 so a component shared by screens exists once and a global keeps one Kotlin object for the whole window.
+The run also passes `--heading HeadingText`,
+so every title the `.slint` files wrap in that shared component is a heading for TalkBack.
 Gradle tracks the list and every output file as the task's inputs and output folder.
 `TrackListPane` does not become an Android screen:
 the app draws the list itself with the shared row in it,
@@ -3157,6 +3217,12 @@ the reading direction and the text size.
 The generated Permissions page mirrors its rows when the reading direction changes while it stands,
 and its title stands level with the Back arrow at 100,
 130 and 200 percent text.
+The generated Text size page reads its four values from the generated `TextSize` global,
+which [`TextSizeAccess.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/TextSizeAccess.kt) fills from the saved
+settings and updates after every stepper press,
+typed number and reset;
+its own frame keeps the status bar and navigation bar clear,
+and Android's Back while a number is typed restores the old number and stays on the page.
 [`PermissionsWiringTest`](app/src/test/kotlin/dev/monochromatic/musicplayer/wiring/PermissionsWiringTest.kt)
 opens it through the real app and checks both presses,
 Back,

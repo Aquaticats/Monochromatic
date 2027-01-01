@@ -1,0 +1,14 @@
+{
+  "native/running_the_real_git_program/deciding_whether_one_worktree_is_clean_enough_to_copy_from/worktree_clean_content_file_helpers.rs": {
+    "crate": "cli",
+    "folder": "deciding_whether_one_worktree_is_clean_enough_to_copy_from",
+    "file": "worktree_clean_content_file_helpers",
+    "why": "It holds the file-state comparison, streaming SHA-256 and change refusal that the guarded content read uses."
+  },
+  "native/running_the_real_git_program/deciding_whether_one_worktree_is_clean_enough_to_copy_from/worktree_clean_content_stable_reading.rs": {
+    "crate": "cli",
+    "folder": "deciding_whether_one_worktree_is_clean_enough_to_copy_from",
+    "file": "worktree_clean_content_stable_reading",
+    "why": "It holds the guarded read of one tracked file and the large-file pointer comparison that uses the same read."
+  }
+}

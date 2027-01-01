@@ -60,6 +60,9 @@ pub enum AnswerWord {
     Edit,
     /// Forget what was typed.
     Drop,
+    /// Do not run it,
+    /// because a rule holds it and nobody can be asked.
+    Stop,
 }
 
 /// What:
@@ -101,12 +104,14 @@ pub fn answer_text(
         AnswerWord::Run => "run",
         AnswerWord::Edit => "edit",
         AnswerWord::Drop => "drop",
+        AnswerWord::Stop => "stop",
     };
     return format!("{word_to_print} {count}\n{body}{line}\n");
 }
 
 /// What:
-/// The message that shows the typed line above its rewritten form.
+/// The message that shows the line before its rewritten form.
+/// `front` says where the line came from.
 /// Why:
 /// The person sees what they typed and what runs,
 /// and in bash the typed line would otherwise leave the screen.
@@ -118,10 +123,11 @@ pub fn answer_text(
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// if (typed === used) return undefined;
-/// const message = `before-enter: you typed: ${typed.slice(floor)}`;
+/// const message = `before-enter: ${front}: ${typed.slice(floor)}`;
 /// return silentRules.length === 0 ? message : `${message} (${silentRules.join(', ')})`;
 /// ```
 pub fn typed_line_message(
+    front: &str,
     typed: &str,
     used: &str,
     floor: usize,
@@ -138,9 +144,9 @@ pub fn typed_line_message(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const message = `before-enter: you typed: ${typed.slice(floor)}`;
+    // const message = `before-enter: ${front}: ${typed.slice(floor)}`;
     // ```
-    let message: String = format!("before-enter: you typed: {}", &typed[floor..]);
+    let message: String = format!("before-enter: {front}: {}", &typed[floor..]);
     // Empty parentheses would look like a part of the command.
     if silent_rules.is_empty() {
         return Some(message);

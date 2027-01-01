@@ -105,6 +105,197 @@ mod spot_machine_log;
 mod beam_sizes_answer;
 
 /// What:
+///     Masks provider addresses,
+///     identifiers,
+///     links and account names in Beam command output.
+/// Why:
+///     No identifier or address may reach a listing row or an error sentence.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { maskBeamText } from './backend/beam-command-runner.ts';
+/// ```
+#[cfg(unix)]
+mod beam_text_masking;
+
+/// What:
+///     Runs one Beam listing command with today's words,
+///     environment and deadline.
+/// Why:
+///     One listing is one `beam vm list` call with today's limit and stream capture.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { listBeamMachines } from './backend/beam/machine-presence.ts';
+/// ```
+#[cfg(unix)]
+mod beam_list_command;
+
+/// What:
+///     Reads Beam's machine list answer into owned machines and failure kinds.
+/// Why:
+///     The listing prints today's rows and failure sentences from these records.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { machinesFromListAnswer } from './backend/beam/records.ts';
+/// ```
+#[cfg(unix)]
+mod beam_list_reading;
+
+/// What:
+///     Prints Beam's listing rows and side lines in today's columns and words.
+/// Why:
+///     A prefix listing names only its round's machines and counts the rest.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { showRows } from './list-command.ts';
+/// ```
+#[cfg(unix)]
+mod beam_list_display;
+
+/// What:
+///     Answers `mvm --backend beam list` from one Beam listing call.
+/// Why:
+///     The listing prints today's rows without starting Node while provider records show no ended owner and wait for nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { printListing } from './list-command.ts';
+/// ```
+#[cfg(unix)]
+mod beam_list_answer;
+
+/// What:
+///     Answers `mvm --backend beam destroy <name>` from Beam's listing,
+///     delete and provider-record order.
+/// Why:
+///     The plain destroy prints today's lines and exits with today's status without starting Node,
+///     and every other form is handed over before anything changes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { beamDestroy } from './backend/beam/destroy-and-list.ts';
+/// ```
+#[cfg(unix)]
+mod beam_destroy_answer;
+
+/// What:
+///     Decides whether a Beam destroy call is the plain case this program answers.
+/// Why:
+///     Name rules,
+///     logger settings,
+///     HOME and a standing host folder all hand the call over before Beam.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { validateBeamName } from './backend/beam/config.ts';
+/// ```
+#[cfg(unix)]
+mod beam_destroy_checks;
+
+/// What:
+///     Removes the provider record today's wrapper removes after a confirmed Beam destroy.
+/// Why:
+///     A valid record of the Beam provider goes with its temporary files,
+///     and every other file stays.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { createProviderRecordStore } from './backend/provider-records.ts';
+/// ```
+#[cfg(unix)]
+mod beam_destroy_records;
+
+/// What:
+///     Builds the lines,
+///     refusals and failure sentences today's Beam destroy prints.
+/// Why:
+///     Every printed byte outside the clock reading matches today's logger and failure report.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { destroyNotConfirmedMessage } from './backend/beam/machine-presence.ts';
+/// ```
+#[cfg(unix)]
+mod beam_destroy_text;
+
+/// What:
+///     Waits until two listing reads in a row find the Beam machine gone.
+/// Why:
+///     A destroy says the machine is destroyed only after Beam's listing lets it go.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { waitUntilBeamGone } from './backend/beam/machine-presence.ts';
+/// ```
+#[cfg(unix)]
+mod beam_destroy_waiting;
+///     Runs one Podman listing command with today's words,
+///     environment and deadline.
+/// Why:
+///     One listing is one `podman ps` call with today's limit and command variable.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { podmanList } from './backend/podman/lifecycle.ts';
+/// ```
+#[cfg(unix)]
+mod podman_list_command;
+
+/// What:
+///     Reads Podman's listing answer into displayed machines and failure sentences.
+/// Why:
+///     The listing prints today's rows and error words from Podman's answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { podmanList } from './backend/podman/lifecycle.ts';
+/// ```
+#[cfg(unix)]
+mod podman_list_reading;
+
+/// What:
+///     Answers `mvm --backend podman list` from one Podman listing call.
+/// Why:
+///     The listing prints today's rows without starting Node while provider records show no ended owner and wait for nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { printListing } from './list-command.ts';
+/// ```
+#[cfg(unix)]
+mod podman_list_answer;
+
+/// What:
+///     Reads the provider records in the account's folder,
+///     decides whether a record's owner process still lives,
+///     and reads the mark of this computer.
+/// Why:
+///     Commands answer without Node while the records are plain and no recorded owner ended.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { createProviderRecordStore } from './backend/provider-records.ts';
+/// ```
+#[cfg(unix)]
+mod reading_provider_records;
+
+/// What:
+///     Reads the provider records and pending sweep lines a listing needs
+///     and answers the worktree words each machine name carries.
+/// Why:
+///     Beam and Podman listings share these checks and differ only in the provider word.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { createProviderRecordStore } from './backend/provider-records.ts';
+/// ```
+#[cfg(unix)]
+mod reading_provider_records_for_a_listing;
+
+/// What:
 ///     Answers `mvm --backend gcloud sizes` from the kept zone list,
 ///     machine types and price list.
 /// Why:

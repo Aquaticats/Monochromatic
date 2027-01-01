@@ -515,6 +515,29 @@ impl View {
     }
 
     /// What:
+    ///  The real files the rules read through the view,
+    /// excluding paths only observed as planned outputs for drift.
+    /// Why:
+    ///  A write to a source may hold a round back;
+    /// the watch's own write to an output is not a source.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// sourceFiles(): string[] {
+    ///   return [...new Set(this.accesses.map(([, path]) => path).filter((path) => this.files.has(path)))];
+    /// }
+    /// ```
+    pub fn source_files(&self) -> Vec<String> {
+        let mut sources: BTreeSet<String> = BTreeSet::new();
+        for (_, path) in &self.accesses {
+            if self.files.contains_key(path) {
+                sources.insert(path.clone());
+            }
+        }
+        return sources.into_iter().collect();
+    }
+
+    /// What:
     ///  The repo-relative paths of files this run read that hold unresolved Git conflict markers.
     /// Why:
     ///  `watch` reports them and waits instead of copying markers into generated files.

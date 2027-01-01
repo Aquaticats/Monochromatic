@@ -56,9 +56,13 @@ import dev.monochromatic.musicplayer.core.SETTINGS_ROW_HEIGHT_DP
 import dev.monochromatic.musicplayer.core.SETTINGS_ROW_INNER_PADDING_DP
 import dev.monochromatic.musicplayer.core.SettingsPaneSplit
 import dev.monochromatic.musicplayer.core.TRACK_LEVEL_MEMORY_GROUP_HEADING
+import dev.monochromatic.musicplayer.core.TEXT_SIZE_TITLE
+import dev.monochromatic.musicplayer.core.TextSizes
 import dev.monochromatic.musicplayer.core.TrackLevelMemoryLimit
 import dev.monochromatic.musicplayer.core.SettingsRowRadii
 import dev.monochromatic.musicplayer.core.TemplateKind
+import dev.monochromatic.musicplayer.core.textSizeSpokenSummary
+import dev.monochromatic.musicplayer.core.textSizeSummary
 
 // What:     `import dev.monochromatic.musicplayer.core.TabletopRowHop` names the strip the form opens at the band.
 // Why:      Each heading and row is drawn under that strip, and takes it back out of the bounds it reports (E3).
@@ -182,6 +186,7 @@ import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 // What:     `import androidx.compose.ui.semantics.traversalIndex` is the reading-order number of a pane.
 // Why:      The list pane takes the lower number and the editor pane the higher one, whatever their bounds.
 //
@@ -376,6 +381,9 @@ internal enum class SettingsLink {
 
     /** The Permissions page. */
     PERMISSIONS,
+
+    /** The Text size page. */
+    TEXT_SIZE,
 }
 
 // What:     `internal fun settingsPageContent(...)` draws the single-column Settings page.
@@ -403,6 +411,8 @@ internal fun settingsPageContent(
     onOpenTemplate: (TemplateKind) -> Unit,
     onOpenLicenses: () -> Unit,
     onOpenPermissions: () -> Unit,
+    onOpenTextSize: () -> Unit = { },
+    textSizes: TextSizes = TextSizes.Default,
     trackLevelMemoryLimit: TrackLevelMemoryLimit,
     deviceMemoryMb: Int,
     onChooseTrackLevelMemoryLimit: (TrackLevelMemoryLimit) -> Unit,
@@ -423,6 +433,8 @@ internal fun settingsPageContent(
         onAppVolumeCommit = onAppVolumeCommit,
         onOpenLicenses = onOpenLicenses,
         onOpenPermissions = onOpenPermissions,
+        onOpenTextSize = onOpenTextSize,
+        textSizes = textSizes,
         onBack = onBack,
         trackLevelMemoryLimit = trackLevelMemoryLimit,
         deviceMemoryMb = deviceMemoryMb,
@@ -464,6 +476,8 @@ internal fun settingsWidePage(
     onAppVolumeCommit: () -> Unit = { },
     onOpenLicenses: () -> Unit,
     onOpenPermissions: () -> Unit,
+    onOpenTextSize: () -> Unit = { },
+    textSizes: TextSizes = TextSizes.Default,
     onBack: () -> Unit,
     creaseWidthPx: Float?,
     editor: @Composable (kind: TemplateKind?, link: SettingsLink?, startInset: Dp) -> Unit,
@@ -513,6 +527,7 @@ internal fun settingsWidePage(
                     selected = selected,
                     licensesSelected = selectedLink == SettingsLink.LICENSES,
                     permissionsSelected = selectedLink == SettingsLink.PERMISSIONS,
+                    textSizeSelected = selectedLink == SettingsLink.TEXT_SIZE,
                     onChoose = onSelect,
                     autoPlayOnSelect = autoPlayOnSelect,
                     onToggleAutoPlay = onToggleAutoPlay,
@@ -521,6 +536,8 @@ internal fun settingsWidePage(
                     onAppVolumeCommit = onAppVolumeCommit,
                     onOpenLicenses = onOpenLicenses,
                     onOpenPermissions = onOpenPermissions,
+                    onOpenTextSize = onOpenTextSize,
+                    textSizes = textSizes,
                     onBack = onBack,
                     trackLevelMemoryLimit = trackLevelMemoryLimit,
                     deviceMemoryMb = deviceMemoryMb,
@@ -621,6 +638,7 @@ private fun settingsListPane(
     selected: TemplateKind?,
     licensesSelected: Boolean? = null,
     permissionsSelected: Boolean? = null,
+    textSizeSelected: Boolean? = null,
     onChoose: (TemplateKind) -> Unit,
     autoPlayOnSelect: Boolean,
     onToggleAutoPlay: () -> Unit,
@@ -629,6 +647,8 @@ private fun settingsListPane(
     onAppVolumeCommit: () -> Unit,
     onOpenLicenses: () -> Unit,
     onOpenPermissions: () -> Unit,
+    onOpenTextSize: () -> Unit = { },
+    textSizes: TextSizes = TextSizes.Default,
     onBack: () -> Unit,
     trackLevelMemoryLimit: TrackLevelMemoryLimit,
     deviceMemoryMb: Int,
@@ -719,8 +739,10 @@ private fun settingsListPane(
             val appearanceHeadingChild: Int = volumeRowChild + 1
             /** Hinge clearance index of the Invert theme row. */
             val appearanceRowChild: Int = appearanceHeadingChild + 1
+            /** Hinge clearance index of the Text size row after Invert theme. */
+            val textSizeRowChild: Int = appearanceRowChild + 1
             /** Hinge clearance index of the Memory heading following Appearance. */
-            val memoryHeadingChild: Int = appearanceRowChild + 1
+            val memoryHeadingChild: Int = textSizeRowChild + 1
             /** Child index of the Memory for track levels row, which follows the Memory heading. */
             val memoryRowChild: Int = memoryHeadingChild + 1
             /** Hinge clearance index of the About heading following Memory. */
@@ -808,51 +830,6 @@ private fun settingsListPane(
             }
             /** Saved preference and the action that updates the live theme. */
             val inversion = LocalThemeInversion.current
-            /** Both switches share a layout and report separate text bounds for hinge clearance. */
-            @Composable
-            fun switchGroup(
-                heading: String,
-                headingChild: Int,
-                rowChild: Int,
-                icon: ImageVector,
-                title: String,
-                supportingText: String,
-                checked: Boolean,
-                switchTag: String,
-                onToggle: () -> Unit,
-            ) {
-                Column {
-                    Box(modifier = Modifier.tabletopRowOffset(child = headingChild, hop = hop)) {
-                        settingsSectionHeading(
-                            text = heading,
-                            textBounds = Modifier.tabletopChildBounds(
-                                child = headingChild,
-                                hop = textHop,
-                                drawnUnder = hop,
-                            ),
-                        )
-                    }
-                    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = SETTINGS_PAGE_MARGIN_DP.dp)) {
-                        Box(modifier = Modifier.tabletopRowOffset(child = rowChild, hop = hop)) {
-                            settingsSwitchRow(
-                                icon = icon,
-                                title = title,
-                                supportingText = supportingText,
-                                checked = checked,
-                                switchTag = switchTag,
-                                radii = settingsRowRadii(index = 0, count = 1),
-                                textEndExtra = textEndExtra,
-                                textBounds = Modifier.tabletopChildBounds(
-                                    child = rowChild,
-                                    hop = textHop,
-                                    drawnUnder = hop,
-                                ),
-                                onToggle = onToggle,
-                            )
-                        }
-                    }
-                }
-            }
             Column {
                 Box(modifier = Modifier.tabletopRowOffset(child = playbackHeadingChild, hop = hop)) {
                     settingsSectionHeading(
@@ -901,17 +878,61 @@ private fun settingsListPane(
                     }
                 }
             }
-            switchGroup(
-                heading = "Appearance",
-                headingChild = appearanceHeadingChild,
-                rowChild = appearanceRowChild,
-                icon = SETTINGS_INVERT_THEME_ICON,
-                title = "Invert theme",
-                supportingText = if (inversion.enabled) "Opposite of system theme" else "Follow system theme",
-                checked = inversion.enabled,
-                switchTag = "invert-theme-switch",
-                onToggle = inversion.toggle,
-            )
+            Column {
+                Box(modifier = Modifier.tabletopRowOffset(child = appearanceHeadingChild, hop = hop)) {
+                    settingsSectionHeading(
+                        text = "Appearance",
+                        textBounds = Modifier.tabletopChildBounds(
+                            child = appearanceHeadingChild,
+                            hop = textHop,
+                            drawnUnder = hop,
+                        ),
+                    )
+                }
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = SETTINGS_PAGE_MARGIN_DP.dp),
+                    verticalArrangement = Arrangement.spacedBy(SETTINGS_ROW_GAP_DP.dp),
+                ) {
+                    Box(modifier = Modifier.tabletopRowOffset(child = appearanceRowChild, hop = hop)) {
+                        settingsSwitchRow(
+                            icon = SETTINGS_INVERT_THEME_ICON,
+                            title = "Invert theme",
+                            supportingText = if (inversion.enabled) {
+                                "Opposite of system theme"
+                            } else {
+                                "Follow system theme"
+                            },
+                            checked = inversion.enabled,
+                            switchTag = "invert-theme-switch",
+                            radii = settingsRowRadii(index = 0, count = 2),
+                            textEndExtra = textEndExtra,
+                            textBounds = Modifier.tabletopChildBounds(
+                                child = appearanceRowChild,
+                                hop = textHop,
+                                drawnUnder = hop,
+                            ),
+                            onToggle = inversion.toggle,
+                        )
+                    }
+                    Box(modifier = Modifier.tabletopRowOffset(child = textSizeRowChild, hop = hop)) {
+                        settingsLinkRow(
+                            icon = SETTINGS_TEXT_SIZE_ICON,
+                            title = TEXT_SIZE_TITLE,
+                            supportingText = textSizeSummary(sizes = textSizes),
+                            spokenDescription = textSizeSpokenSummary(sizes = textSizes),
+                            selected = textSizeSelected,
+                            radii = settingsRowRadii(index = 1, count = 2, selected = textSizeSelected == true),
+                            textEndExtra = textEndExtra,
+                            textBounds = Modifier.tabletopChildBounds(
+                                child = textSizeRowChild,
+                                hop = textHop,
+                                drawnUnder = hop,
+                            ),
+                            onClick = onOpenTextSize,
+                        )
+                    }
+                }
+            }
             Column {
                 Box(modifier = Modifier.tabletopRowOffset(child = memoryHeadingChild, hop = hop)) {
                     settingsSectionHeading(
@@ -1064,6 +1085,7 @@ internal fun settingsLinkRow(
     radii: SettingsRowRadii,
     selected: Boolean?,
     textEndExtra: Dp,
+    spokenDescription: String? = null,
     textBounds: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
@@ -1082,7 +1104,10 @@ internal fun settingsLinkRow(
             .focusRing(shape)
             .clip(shape)
             .background(if (chosen) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
-            .semantics { if (selected != null) this.selected = selected }
+            .semantics {
+                if (selected != null) this.selected = selected
+                if (spokenDescription != null) stateDescription = spokenDescription
+            }
             .clickable(role = Role.Button, onClick = onClick)
             .padding(
                 start = SETTINGS_ROW_INNER_PADDING_DP.dp,
@@ -1453,7 +1478,7 @@ internal fun settingsIconCircle(icon: ImageVector, testTag: String? = null) {
     val colors = when (icon) {
         SETTINGS_TRACK_ROWS_ICON, SETTINGS_PLAYING_TRACK_ICON -> TEMPLATES_ICON_COLORS
         SETTINGS_AUTO_PLAY_ICON, SETTINGS_VOLUME_ICON, SETTINGS_VOLUME_OFF_ICON -> PLAYBACK_ICON_COLORS
-        SETTINGS_INVERT_THEME_ICON -> APPEARANCE_ICON_COLORS
+        SETTINGS_INVERT_THEME_ICON, SETTINGS_TEXT_SIZE_ICON -> APPEARANCE_ICON_COLORS
         SETTINGS_TRACK_LEVEL_MEMORY_ICON -> TRACK_LEVEL_MEMORY_ICON_COLORS
         SETTINGS_LICENSES_ICON, SETTINGS_PERMISSIONS_ICON ->
             ABOUT_ICON_COLORS

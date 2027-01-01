@@ -7,16 +7,12 @@
  @module
  */
 
-export { executeWithCollapsedOutput, } from './depends-exec.ts';
 export {
   FOLLOWED_REPOSITORIES,
   newestCommitOf,
   RUST_CATALOG_PATH,
   updateCatalogBranchRevisions,
 } from './update-catalog-branch-revisions.ts';
-export {
-  firstGlobMetaIndex,
-} from './depends-resolve-glob.ts';
 export {
   augmentOxlintOutput,
   extractRuleName,
@@ -54,12 +50,6 @@ export {
   type PodmanResult,
   playwrightImageTag,
 } from './playwright-image-logic.ts';
-export {
-  type CycleManifestLookup,
-  type CyclePackageManifest,
-  filterPnpmOutput,
-  isAllowedCycleWarning,
-} from './pnpm-output-filter.ts';
 export {
   atTypesNameOfPackage,
   importedSpecifiers,

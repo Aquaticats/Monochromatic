@@ -312,6 +312,8 @@ impl Writer {
         let state_class = names::state_class(&component.id);
         // Whether the root inherits a builtin element or another written component.
         let base_type = component.root_element.borrow().base_type.clone();
+        // Whether this component is the one `--heading` named, so its text carries the heading semantics.
+        let is_heading_component = self.heading_component.as_deref() == Some(component.id.as_str());
         // Whether the selected screens pass children to this component anywhere.
         let receives_children = self
             .components_with_children
@@ -413,6 +415,21 @@ impl Writer {
                         .expect("writing into a String cannot fail");
                 } else {
                     writeln!(out, "    {parent_name}(state, modifier)")
+                        .expect("writing into a String cannot fail");
+                }
+            }
+            // A component inheriting Text draws through the support text view.
+            ElementType::Builtin(builtin)
+                if matches!(builtin.name.as_str(), "Text" | "SimpleText" | "ComplexText") =>
+            {
+                if is_heading_component {
+                    writeln!(
+                        out,
+                        "    Text(state, modifier, extraSemantics = {{ heading() }})"
+                    )
+                    .expect("writing into a String cannot fail");
+                } else {
+                    writeln!(out, "    Text(state, modifier)")
                         .expect("writing into a String cannot fail");
                 }
             }

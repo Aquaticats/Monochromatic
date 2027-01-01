@@ -140,6 +140,18 @@ export type CaseFile = {
    */
   readonly generated?: boolean;
   /**
+   Variant names the case file asks for, or undefined for every variant.
+   */
+  readonly variants?: readonly string[];
+  /**
+   Slint language edition the viewer uses, or undefined for the viewer's default.
+   */
+  readonly edition?: string;
+  /**
+   Experimental Slint features the viewer enables for this case.
+   */
+  readonly experimentalFeatures?: readonly string[];
+  /**
    Optional state the example asks the bench to put the screen into before drawing.
    */
   readonly state?: {

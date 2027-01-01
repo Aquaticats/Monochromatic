@@ -1780,6 +1780,31 @@ and raising the limit and running the command again is the remedy.
 Where no runtime can be built at all,
 the listing and the proof run one after another on the calling thread and every verdict is the one the runtime gives.
 
+The ZFS route's preflight asks its source with one
+`git --no-optional-locks status --porcelain=v1 -z --untracked-files=normal --no-renames`
+and no separate untracked listing or tracked-file stat walk.
+It reads the index and the tree of `HEAD` in process first for the operation marks,
+the unmerged,
+intent-to-add,
+skip-worktree and assume-unchanged flags,
+a submodule,
+and an index layout the reader does not know;
+those refusals stay as they were.
+The status answers the untracked paths,
+the tracked paths that differ from the index and whether the index differs from `HEAD`,
+and it uses the repository's own untracked cache,
+takes no optional lock and writes no index.
+A directory where the index records a file is asked only of the tracked paths that status named.
+Where status settles a stat difference by content
+(another inode,
+owner or group with equal size and times,
+a racy entry,
+a changed ctime,
+or `core.checkStat` or `core.fileMode` set to something else),
+the source is clean when the bytes agree;
+the clone fill's content walk compares the strict stat fields and settles the file before its reset.
+The removal and conversion cleanliness checks and the ladder's own source checks keep the two halves above.
+
 Snapshot of a main checkout with uncommitted changes:
 a main checkout whose only trouble is an ordinary change (a staged change,
 an edited,
@@ -5711,7 +5736,11 @@ so a same-size edit in the index's second is kept and Git refuses as today.
 Beside a volume a failed content proof refuses in place,
 as before.
 The reader compares a file's bytes with its blob when it can prove that comparison is valid.
-A possible conversion such as `filter=lfs` can prevent that proof.
+Where the only conversion is `filter=lfs`,
+the index blob's pointer names a size and SHA-256 the file must hold,
+and a file still holding the pointer itself equals the blob;
+the file's size is compared first and a matching file is hashed in pieces.
+Every other conversion prevents that proof.
 The removal reports an inconclusive comparison separately from a known edit,
 suggests checking the worktree with `git status` and leaves the files in place.
 The ordinary untracked scan still runs after the tracked files pass.
@@ -13390,6 +13419,9 @@ The [measurements](../../../doc/planning/cli-git-zfs-lost-last-event-triggers-de
 and ordinary commands with a spent budget.
 The pass time limit holds idle work when a live window has spent its allowance.
 A pass for an event naming a clone with an unanswered request still runs.
+A start that names neither a pool nor a dataset is a sweep by hand:
+it has no event to judge,
+so it is never held.
 A pass for a waiting-request mark still runs.
 An incomplete listing reports the number of children listed and states that the total is unknown.
 The count of reached children still includes a refusal.

@@ -13,6 +13,8 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -479,7 +481,10 @@ class NotificationReasonWiringTest {
         show()
         composeTestRule.onNodeWithContentDescription("Settings").performClick()
         composeTestRule.onNodeWithText(PERMISSIONS_TITLE).performClick()
-        composeTestRule.onNodeWithText(PermissionKind.NOTIFICATIONS.title).performClick()
+        // The shared page gives a row's words to TalkBack as its description.
+        composeTestRule.onNode(
+            hasContentDescription(PermissionKind.NOTIFICATIONS.title) and hasClickAction(),
+        ).performClick()
         composeTestRule.waitForIdle()
         message().assertIsDisplayed()
         composeTestRule.runOnUiThread {
