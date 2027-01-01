@@ -29,8 +29,6 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onFirst
-import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -108,9 +106,6 @@ private const val LONG_FOLDER = "Aster Vale with a very long invented folder nam
 
 /** Known length of the invented deck's song, so the total clock has digits to measure. */
 private const val KNOWN_LENGTH_SEC: Double = 90.0
-
-/** Label of [KNOWN_LENGTH_SEC] in the deck's clock format. */
-private const val KNOWN_LENGTH_LABEL: String = "1:30"
 
 // What:     `class PhoneBarsWiringTest` groups the cases of the phone's deck and top bar at large text.
 // Why:      The layout rules are pure and tested on the JVM; these cases pin that the composables really apply them,

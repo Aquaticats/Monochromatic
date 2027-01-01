@@ -268,10 +268,12 @@ class GeneratedPagesTextScaleWiringTest {
         showAt(density) {
             PermissionsPage(state, Modifier.fillMaxSize())
         }
+        // The app's typography at the first scale.
+        val typography = playerTypography(density.value)
         // Material body-large line ratio of the app's typography.
-        val bodyLargeRatio = playerTypography.bodyLarge.lineHeight.value / playerTypography.bodyLarge.fontSize.value
+        val bodyLargeRatio = typography.bodyLarge.lineHeight.value / typography.bodyLarge.fontSize.value
         // Material body-medium line ratio of the app's typography.
-        val bodyMediumRatio = playerTypography.bodyMedium.lineHeight.value / playerTypography.bodyMedium.fontSize.value
+        val bodyMediumRatio = typography.bodyMedium.lineHeight.value / typography.bodyMedium.fontSize.value
         // Failures gathered over the four scales.
         val failures = mutableListOf<String>()
         for (nextScale in TEXT_SCALES) {
@@ -323,8 +325,10 @@ class GeneratedPagesTextScaleWiringTest {
         showAt(density) {
             LicensesPage(state, Modifier.fillMaxSize())
         }
+        // The app's typography at the first scale.
+        val typography = playerTypography(density.value)
         // Material body-medium line ratio of the app's typography.
-        val bodyMediumRatio = playerTypography.bodyMedium.lineHeight.value / playerTypography.bodyMedium.fontSize.value
+        val bodyMediumRatio = typography.bodyMedium.lineHeight.value / typography.bodyMedium.fontSize.value
         // Failures gathered over the four scales.
         val failures = mutableListOf<String>()
         for (nextScale in TEXT_SCALES) {
