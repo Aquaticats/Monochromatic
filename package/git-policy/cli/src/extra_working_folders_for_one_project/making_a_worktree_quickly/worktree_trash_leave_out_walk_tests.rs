@@ -457,8 +457,7 @@ fn zfs_leave_out_measurement() {
 /// What:
 ///  One checkout holding one folder of each kind the leave-out knows.
 /// Why:
-///  The table compares the moves the walk makes with the folders Git named
-///  against the moves the full walk makes.
+///  The table compares the moves the walk makes with the folders Git named against the moves the full walk makes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
