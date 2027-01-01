@@ -881,7 +881,10 @@ async function listOperations({
       pendingCreates: [],
     };
   },);
-  answerJson(pending.map(function operationOf(instance, index,) {
+  answerJson(pending.map(function operationOf(
+    instance,
+    index,
+  ) {
     return {
       kind: 'compute#operation',
       name: `operation-pending-${String(index,)}`,

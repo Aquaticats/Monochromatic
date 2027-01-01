@@ -153,7 +153,7 @@ async function prepareZonedWorld({
 
  @param input - sandbox and machine name without mvm's prefix
 
- * @returns the folder's path
+ @returns the folder's path
 
  @example
  ```ts

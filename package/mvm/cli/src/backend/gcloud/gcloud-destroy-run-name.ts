@@ -111,10 +111,13 @@ function isRunMachineName({
    Characters after the marker.
    */
   const digits = fullName.slice(prefix.length,);
-  return (digits.length === limits.machineRandomHexDigits)
-    && [...digits,].every(function isHex(character,) {
-      return '0123456789abcdef'.includes(character,);
-    },);
+  if (digits.length !== limits.machineRandomHexDigits)
+    return false;
+  for (let index = 0; index < digits.length; index += 1) {
+    if (!'0123456789abcdef'.includes(digits.charAt(index,),))
+      return false;
+  }
+  return true;
 }
 
 /**
@@ -190,7 +193,7 @@ function pendingTargetsOf({
 
  @throws Error when the listing fails or prints no JSON list
 
- * @example
+ @example
  ```ts
  const parsed = await listOperations({ project, zones });
  ```
@@ -226,20 +229,34 @@ async function listOperations({
   },);
   if (!Array.isArray(parsed,))
     throw new Error('the gcloud command for operations list answered JSON that is not a list',);
-  return parsed;
+  return parsed.map(function entryOf(entry: unknown,): unknown {
+    return entry;
+  },);
 }
 
 /**
  Every listed machine of the run name and every pending create of its name,
  waiting until a pending create is listed or its operation ends.
 
- @param input - run name, machine words and place limits, project and zones
+ @param head - machine name words before `-e`
+
+ @param limits - the place's name limits
+
+ @param pollMs - delay between two reads of the listing and operations
+
+ @param project - the project the commands run in
+
+ @param runLabel - run name the machines' labels carry
+
+ @param timeoutMs - longest the wait for a pending create may last
+
+ @param zones - zones searched
 
  @returns listed machines to end and pending creates that never resolved
 
- * @example
+ @example
  ```ts
- const { machines, pending } = await findRunMachines({ ...input });
+ const { machines, pending } = await findRunMachines({ head, limits, pollMs, project, runLabel, timeoutMs, zones });
  ```
  */
 async function findRunMachines({
@@ -333,21 +350,30 @@ async function findRunMachines({
       if (machine === undefined)
         continue;
       pending.delete(key,);
-      if (machine.labels[RUN_COMMIT_RUN_LABEL] === runLabel)
-        matched.set(key, machine,);
+      if (machine.labels[RUN_COMMIT_RUN_LABEL] === runLabel) {
+        matched.set(
+          key,
+          machine,
+        );
+      }
     }
     if (pending.size === 0)
       break;
+    /**
+     Operation records the listing holds now.
+     */
+    // oxlint-disable-next-line no-await-in-loop -- one bounded operations listing read per poll interval
+    const operations = await listOperations({
+      project,
+      zones,
+    },);
     /**
      Targets whose insert operations still run.
      */
     const active = new Set(pendingTargetsOf({
       head,
       limits,
-      parsed: await listOperations({
-        project,
-        zones,
-      },),
+      parsed: operations,
     },)
       .map(function keyOf(target,) {
         return `${target.fullName}${KEY_SEPARATOR}${target.zone}`;
@@ -397,6 +423,9 @@ export async function gcloudDestroyRunName({ word, }: { readonly word: string; }
    Ordered zones searched.
    */
   const zones = await resolveGcloudZones({ project, },);
+  /**
+   Name limits and random digit count of the Google Cloud place.
+   */
   const limits = GCLOUD_PLACE_NAME_LIMITS;
   /**
    Run name the machine labels carry.
