@@ -4990,6 +4990,99 @@ fn a_dirty_checkout_add_counts_the_git_listings_it_starts() {
     let _notes_gone: std::io::Result<()> = std::fs::remove_file(fixture.root.join("notes.txt"));
 }
 
+/// The slot the one-status counting arm fills.
+const ONE_STATUS_SLOT: &str = "one-status";
+
+/// What:
+///  A clean add of a checkout with an untracked file and an ignored file starts one `git status` on its clone,
+///  one `git ls-files --others` for the stage's untracked list and no `git ls-files --ignored`.
+/// Why:
+///  One status run answers the clone's ignored paths and tracked-file question;
+///  a count of the Git programs the add starts shows that saving without a clock.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const starts = traceEvents(trace);
+/// expect(counts.status).toBe(2); // the source check and the clone
+/// expect(counts.lsFilesOthers).toBe(3); // the source scan, the stage list and the proof
+/// expect(counts.lsFilesIgnored).toBe(0);
+/// expect(counts.diffFilesQuiet).toBe(0);
+/// ```
+#[test]
+fn a_clean_checkout_add_asks_one_status_for_the_clone_questions() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    let head: String = fixture.head_commit();
+    std::fs::write(fixture.root.join("notes.txt"), b"untracked\n")
+        .expect("an untracked file no rule ignores");
+    std::fs::create_dir_all(fixture.root.join(".claude")).expect("the ignored folder");
+    std::fs::write(fixture.root.join(CARRIED), b"kept\n")
+        .expect("an ignored file the clone carries");
+    fixture.clear_the_slot(ONE_STATUS_SLOT);
+    let trace: PathBuf = PathBuf::from("/root/zfs-add-one-status-events.jsonl");
+    let _stale_trace: std::io::Result<()> = std::fs::remove_file(trace.as_path());
+    let mut command: Command = fixture.add_command_at(ONE_STATUS_SLOT, Some(head.as_str()));
+    command.env("GIT_TRACE2_EVENT", trace.as_path());
+    let child: Child = spawn_owned(&mut command).expect("the add starts");
+    fixture.mount_when_the_clone_appears(ONE_STATUS_SLOT, &child);
+    let added: Output = output_of_the_started_child(child);
+    let said: String = String::from_utf8_lossy(added.stderr.as_slice()).into_owned();
+    assert!(
+        added.status.success(),
+        "the add of the checkout with an untracked file failed: {said}"
+    );
+    assert!(
+        said.contains("made the worktree as a ZFS clone"),
+        "the add took the clone route: {said}"
+    );
+    let ls_files_others: Vec<String> =
+        starts_of_git_subcommand(trace.as_path(), "ls-files", Some("--others"));
+    let ignored_listings: Vec<String> =
+        starts_of_git_subcommand(trace.as_path(), "ls-files", Some("--ignored"));
+    let statuses: Vec<String> = starts_of_git_subcommand(trace.as_path(), "status", None);
+    let diff_files: Vec<String> =
+        starts_of_git_subcommand(trace.as_path(), "diff-files", Some("--quiet"));
+    println!(
+        "MEASUREMENT zfs-add-one-status ls-files-others={} ls-files-ignored={} status={} diff-files-quiet={}",
+        ls_files_others.len(),
+        ignored_listings.len(),
+        statuses.len(),
+        diff_files.len()
+    );
+    assert_eq!(
+        ls_files_others.len(),
+        3,
+        "the source scan, the stage list and the proof list untracked paths once each: {ls_files_others:?}"
+    );
+    assert!(
+        ignored_listings.is_empty(),
+        "no listing asks Git for the clone's ignored paths alone: {ignored_listings:?}"
+    );
+    assert_eq!(
+        statuses.len(),
+        2,
+        "the source status and the clone's one status run: {statuses:?}"
+    );
+    assert!(
+        statuses.iter().any(|line| {
+            return line.contains("--porcelain=v2")
+                && line.contains("--untracked-files=normal")
+                && line.contains("--ignored=matching")
+                && line.contains("--ignore-submodules=untracked");
+        }),
+        "the clone's status asks ignored paths, untracked paths and the tracked change: {statuses:?}"
+    );
+    assert!(
+        diff_files.is_empty(),
+        "no diff-files asks what the clone's status answered: {diff_files:?}"
+    );
+    fixture.clear_the_slot(ONE_STATUS_SLOT);
+    let _carried_gone: std::io::Result<()> = std::fs::remove_file(fixture.root.join(CARRIED));
+    let _notes_gone: std::io::Result<()> = std::fs::remove_file(fixture.root.join("notes.txt"));
+}
+
 /// The slot the changed `.gitattributes` arm fills.
 const CHANGED_ATTRIBUTES_SLOT: &str = "changed-attributes";
 

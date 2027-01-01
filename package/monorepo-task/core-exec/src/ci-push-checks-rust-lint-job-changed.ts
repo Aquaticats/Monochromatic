@@ -24,6 +24,7 @@ import {
   type CrateLintOutcome,
 } from './ci-push-checks-rust-lint-job-run.ts';
 import { rustLintShardFoldersOf, } from './ci-push-checks-rust-lint-shards.ts';
+import { tookOverTheRentedRun, } from './ci-rented-run-taken-over.ts';
 import { pantsCommandLineOf, } from './pants-task-invocation.ts';
 import {
   appendToRunnerFile,
@@ -35,6 +36,7 @@ import {
 } from './github-actions-step-support.ts';
 
 await runStep(async function runRustLintStep(): Promise<void> {
+  if (await tookOverTheRentedRun('The Rust lint check',)) return;
   /**
    The moment the step started.
    */

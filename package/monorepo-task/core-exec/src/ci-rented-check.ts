@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 
 /**
- One leg of the Rust tests on a machine `mvm` rents for it, in place of the machine the job runs on.
+ One leg of a check on a machine `mvm` rents for it, in place of the machine the job runs on.
 
  The job that runs it holds the note that signs it in at Google, so it tests nothing on its own machine
  (doc/decision/ci-provider.md).
 
  @example
  ```bash
- PACKAGES='package/fy/cli-rust' SHARD='1/1' node package/monorepo-task/core-exec/src/ci-rented-rust-tests.ts
+ PACKAGES='package/fy/cli-rust' SHARD='1/1' node package/monorepo-task/core-exec/src/ci-rented-check.ts
  ```
  */
 
@@ -21,6 +21,7 @@ import { join, } from 'node:path';
 import {
   isSafeInACommandLine,
   machineFor,
+  NO_MACHINE_STATUS,
   valuesOfRunnerFile,
   withoutAResult,
 } from './ci-rented-machine-rules.ts';
@@ -51,6 +52,12 @@ const OUTPUTS_ON_THE_MACHINE = '.cache/ci-runner-temp/GITHUB_OUTPUT';
  2027-01-01, and each leg says at its end what it used.
  */
 const DISK_GIBIBYTES = '100';
+
+/**
+ How long a run waits for room at Google before its check goes back to GitHub's own machine. How long Google stays full is
+ not measured yet; on 2027-01-01 it was full for at least four minutes.
+ */
+const QUOTA_WAIT_SECONDS = '300';
 
 /**
  The output that says which crates are red.
@@ -125,10 +132,14 @@ async function takeOverTheOutputs(): Promise<boolean> {
 
  @example
  ```ts
- await testOnARentedMachine();
+ await checkOnARentedMachine();
  ```
  */
-async function testOnARentedMachine(): Promise<void> {
+async function checkOnARentedMachine(): Promise<void> {
+  /**
+   The check, by its name in the catalogue.
+   */
+  const check = wordsOf('CHECK',);
   /**
    Which of the leg's shards this is, as it can stand in a name.
    */
@@ -154,6 +165,7 @@ async function testOnARentedMachine(): Promise<void> {
    What the machine runs in its checkout.
    */
   const command = [
+    `CHECK='${check}'`,
     `PACKAGES='${packages}'`,
     `SHARD='${wordsOf('SHARD',)}'`,
     `GITHUB_EVENT_NAME='${wordsOf('GITHUB_EVENT_NAME',)}'`,
@@ -173,7 +185,7 @@ async function testOnARentedMachine(): Promise<void> {
       '--again-when-taken-away',
       '--as-normal-user',
       '--name',
-      `ci-rust-tests-${wordsOf('GITHUB_RUN_ID',)}-${shardName}`,
+      `ci-${check}-${wordsOf('GITHUB_RUN_ID',)}-${shardName}`,
       // No later run knows this one's name, so a disk kept of it would only cost money.
       '--keep-no-disk',
       '--vcpus',
@@ -183,15 +195,23 @@ async function testOnARentedMachine(): Promise<void> {
       '--disk-gib',
       DISK_GIBIBYTES,
       '--quota-wait-seconds',
-      '120',
+      QUOTA_WAIT_SECONDS,
       '--pull',
       OUTPUTS_ON_THE_MACHINE,
       command,
     ],
     cwd: process.cwd(),
   },);
+  if (status === NO_MACHINE_STATUS) {
+    say(`::notice::No machine could be rented at Google just now, so nothing ran there. The job of the check does it on its own machine, which takes longer.`,);
+    await appendToRunnerFile({
+      variable: 'GITHUB_OUTPUT',
+      text: 'no-machine=true\n',
+    },);
+    return;
+  }
   /**
-   Whether the tests ran to their end.
+   Whether the check ran to its end.
    */
   const tested = await takeOverTheOutputs();
   if (status === 0) return;
@@ -199,4 +219,4 @@ async function testOnARentedMachine(): Promise<void> {
   throw new StepExitError(status,);
 }
 
-await runStep(testOnARentedMachine,);
+await runStep(checkOnARentedMachine,);

@@ -115,6 +115,8 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the
 /// ```ts
 /// import { GitContext, GitRequest, GitOutput } from './transaction_git_request_and_reply_types';
 /// ```
+/// The request with its pathspecs declared the wrapper's own.
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments_pathspec_modes::own_pathspecs;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
     GitOutput,
@@ -285,7 +287,7 @@ fn lock_changed(
     // ```ts
     // const request = ownPathspecs(gitRequest(root, arguments));
     // ```
-    let request: GitRequest = GitRequest::new(root, arguments.as_slice()).own_pathspecs();
+    let request: GitRequest = own_pathspecs(GitRequest::new(root, arguments.as_slice()));
     // What: Git's answer, or the error of a Git that could not start.
     // Why:  a failed read is logged and answers no change, so it never fails the merge.
     //

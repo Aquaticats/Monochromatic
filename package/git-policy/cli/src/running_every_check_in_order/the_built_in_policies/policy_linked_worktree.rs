@@ -36,6 +36,7 @@ use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_
 /// Which worktree a command targets,
 ///  for the linked-worktree rule.
 use crate::running_the_real_git_program::the_git_repository_and_worktree_one_command_works_on::effective_target::{
+    AllowedWorktreeDirs,
     EffectiveTarget,
     ToolCacheDirectory,
     classify_effective_target,
@@ -97,6 +98,8 @@ use crate::running_every_check_in_order::the_built_in_policies::the_answers_a_po
 use crate::reading_what_a_commit_would_save::the_facts_a_policy_asks_and_the_work_a_command_would_throw_away::the_facts_a_repository_reads::RepositoryFacts;
 /// Where a command runs.
 use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::repository_location::RepositoryLocation;
+/// The worktree a repository identity names,
+/// for the folder chromapm is asked about.
 /// `OsString` is owned operating-system text of raw bytes (sibling `String` must be UTF-8).
 use std::ffi::OsString;
 /// `Path` is a borrowed filesystem path of raw bytes (siblings `PathBuf`,
@@ -106,7 +109,8 @@ use std::path::Path;
 
 /// What:
 ///  The linked-worktree-only check.
-///  `&[ToolCacheDirectory]` borrows the tool caches the environment exempts.
+///  `&mut AllowedWorktreeDirs` lends the tool caches chromapm names,
+///  asked lazily only when a guarded decision needs them.
 /// Why:
 ///   A guarded form that overwrites is rejected at once in the main worktree and outside any worktree,
 /// and in a linked worktree only while uncommitted state exists;
@@ -122,7 +126,7 @@ use std::path::Path;
 pub(crate) fn check_linked_worktree(
     facts: &mut dyn RepositoryFacts,
     forwarded: &GuardedForwarded,
-    allowed_worktree_dirs: &[ToolCacheDirectory],
+    allowed_worktree_dirs: &mut AllowedWorktreeDirs,
     notices: &mut Vec<String>,
     outside_watch: &mut Option<Vec<StandingOutsideEntry>>,
     start: Option<&Path>,
@@ -160,10 +164,11 @@ pub(crate) fn check_linked_worktree(
         Ok(found) => found,
         Err(message) => return fact_unavailable(message),
     };
-    let target: EffectiveTarget =
-        classify_effective_target(&location.identity, allowed_worktree_dirs);
-    // A checkout or a restore that would replace a conflict's resolution is refused before anything is measured;
-    //  the refusal names every such file and keeps no copy (`policy_linked_worktree_conflicted_file_refusal.rs`).
+    let allowed: &[ToolCacheDirectory] = allowed_worktree_dirs.for_repository(&location.identity);
+    let target: EffectiveTarget = classify_effective_target(&location.identity, allowed);
+    // A checkout or a restore that would replace a conflicted file is decided before anything else is measured:
+    //  it runs when every named file still holds Git's recorded result, and otherwise is refused naming only
+    //  the files holding work a person wrote, keeping no copy (`policy_linked_worktree_conflicted_file_refusal.rs`).
     if let Some(outcome) = refuse_a_form_that_would_replace_a_conflicted_file(ConflictedFileForm {
         facts,
         identity: &location.identity,
@@ -239,16 +244,19 @@ pub(crate) fn check_linked_worktree(
         }
     }
     if target == EffectiveTarget::Allowlisted {
-        // The environment chose this exemption, so the person is told which variable did it and where it points,
+        // Chromapm named this exemption, so the person is told which folder did it and where it points,
         //  before Git runs and before anything could be lost.
         // The exemption is judged on the repository the command runs in, so the notice names the entry that held both
         //  its Git directory and its worktree top.
         let exemption: Option<&ToolCacheDirectory> =
-            matching_allowed_worktree_dir_for_repository(&location.identity, allowed_worktree_dirs);
+            matching_allowed_worktree_dir_for_repository(&location.identity, allowed);
         let mut why: Vec<AuditFact> = Vec::<AuditFact>::new();
         if let Some(found) = exemption {
             why.push(AuditFact::Text("exemptedBy", found.named_by.to_string()));
-            notices.push(exemption_notice(found.named_by, found.path.as_path()));
+            notices.push(exemption_notice(
+                found.named_by.as_str(),
+                found.path.as_path(),
+            ));
         }
         record_audit_with_facts(
             &location.identity,

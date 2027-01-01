@@ -48,93 +48,82 @@ What is still missing for the alpha:
 - Layouts that place everything on every desktop page (D214),
   clear of a fold.
   They gather on `feat/music-player-android-app-its-screens-come-from-the-desktops-files`,
-  each page from a branch `refactor/music-player-desktop-app-layouts-place-…`.
-  There so far:
-  Permissions,
-  the memory page,
+  each part from a branch of its own.
+  There since 2027-01-01T05:17,
+  with `main` merged in
+  (all 2,755 desktop tests and Clippy green just before that merge):
+  every page,
   the headers,
   the messages,
-  the number field and the round player button
-  (all 2,695 desktop tests green without the number field,
-  which came last).
-  The song list stays a list of its own:
-  Slint's `ListView` was tried and cannot jump to a far song exactly
-  (`doc/audit/music-player-desktop-song-list-as-slints-listview-2027-01-01.md` on that branch).
-  `ui/memory_page.slint` is the example for a page with several rows,
-  `ui/row_clear_of_lying_fold.slint` says how rows follow each other.
-  Being worked on:
-  template editor,
-  text sizes,
-  licenses,
-  File details,
-  the rows of Settings,
-  the mode buttons,
-  Search,
   the folder list,
-  and whether the desktop's song list also works on Android as the generator writes it
-  (`try/music-player-android-app-the-desktops-own-song-list-written-for-android`).
-  After those:
+  the mode buttons,
+  the round player button and the rows of Settings.
+  `ui/row_clear_of_lying_fold.slint` says how rows make room for a fold,
+  also those a `for` makes;
+  `ui/memory_page.slint` and `ui/template_editor.slint` are the examples.
+  Being worked on,
+  each on `refactor/music-player-desktop-app-layouts-place-…`:
+  the heading,
+  the seek row and the play buttons of the player panel,
+  the inside of a song row,
   the Settings page itself,
-  the rest of the deck,
-  and `app_window.slint`.
-  The README's sentences for all of them are written at the end,
-  from the reports.
+  and the window around everything.
+  `docs/music-player-every-page-of-the-shared-screens-in-pictures-beside-main` photographs every page beside `main`
+  and lists what is worse.
+  After those:
+  what the pictures show,
+  the README's sentences,
+  Windows,
+  the Mac,
+  the push checks,
+  and then `main`.
 - Android's screens written from the desktop's `.slint` files
   ([plan](../planning/compose-screens-from-slint-files.md)).
-  The generator refuses no place any more in all twenty screens of the player since 2027-01-01T01:28.
+  The generator refuses no place any more in all twenty screens of the player.
   That does not mean that they work:
   the first page that was really compiled,
   Permissions,
-  needed five mends,
-  and the other nineteen have not been compiled yet
-  (`fix/compose-from-slint-every-screen-of-the-player-compiles-together` does that now).
-  It stands on `feat/compose-from-slint-the-generator-and-all-its-layouts-together`
-  and on the branch of the pages.
+  needed several mends in the generator.
+  `fix/compose-from-slint-every-screen-of-the-player-compiles-together` compiles the other nineteen.
+  The generator and its support code are on the branch of the pages;
+  `feat/compose-from-slint-the-generator-and-all-its-layouts-together` is contained in it and no longer used.
   The build of the Android app runs it for the components in `composeFromSlintScreens`
   (`app/build.gradle.kts`);
-  only the small quarter mark is on that list,
-  and only a test draws it.
+  only tests draw them so far.
   The app answers what a generated screen asks (`GeneratedScreenHost.kt`),
-  and tests draw the whole generated Permissions page beside the handwritten one.
-  Being worked on for it:
-  its second row and Android's look (`feat/music-player-the-shared-permissions-page-holds-both-rows`),
-  and following every change while it stands (`fix/music-player-android-app-a-generated-page-follows-every-change`).
-  Then that page moves,
+  and a generated page follows every change while it stands.
+  The Permissions page moves first,
+  once it has its second row and Android's look
+  (`feat/music-player-the-shared-permissions-page-holds-both-rows`),
   then one screen after the other,
   the whole window last.
-  The owner said "yes" on 2026-12-31 to the generated list going on their phone
-  once the generator has written it and its tests are green.
-  The repository linter still finds errors in `package/compose-from-slint/cli`
-  (rustdoc,
-  files that are too long).
-- The desktop player reads every installed font before its first picture
+  The song list does not move:
+  Android keeps its own list and puts the desktop's song row into it
+  (D214 on that branch,
+  with the record of the trial).
+  Before it lands,
+  the generator package needs the repository linter's documentation comments
+  (a script turns most of the plain ones into them)
+  and eight files split.
+- Names in Chinese,
+  Japanese and Arabic cost the desktop's start 60 to 90 ms with many installed fonts
   ([record](../audit/music-player-desktop-what-the-installed-fonts-cost-at-start-2027-01-01.md)).
-  Two branches mend it:
-  `perf/music-player-desktop-app-installed-fonts-are-read-beside-the-start`
-  and `perf/music-player-desktop-app-names-in-other-scripts-open-few-font-files`.
-- A test of Undo on Android waited ten seconds for a song that never came back into the list,
-  once,
-  in a push check:
-  `fix/music-player-android-app-undo-of-another-song-always-lists-it-again` looks for the cause,
-  in the app first.
-- The offer of `font-variations` to Slint waits for the owner
-  ([the draft](../planning/our-font-axis-property-offered-to-slint.md)).
+  `perf/music-player-desktop-app-names-in-other-scripts-ask-the-system-once-per-script` tries a short way
+  and measures it.
+  `perf/music-player-desktop-app-names-in-other-scripts-open-few-font-files` was not taken:
+  it reads fontconfig by hand,
+  and its timing was slower.
 
-The Browser Selector lost Slint's font thread with the change to Wayland alone
-([why](../audit/browser-selector-why-the-first-link-costs-more-on-the-owners-computer-2027-01-01.md),
-[issue 7389](https://github.com/Aquaticats/Monochromatic/issues/7389)).
-The mend is on `perf/browser-selector-desktop-app-the-first-link-is-as-fast-as-before-wayland-alone`;
-a test that counts,
-and the time a person waits,
-follow on `perf/browser-selector-desktop-app-the-font-thread-of-the-first-link-is-held-by-a-count`.
-
-Freya beside Slint (D220) is not part of the alpha.
-It is measured,
-and the owner's choice waits in [the questions](questions-for-the-owner.md).
-Until then the trial stays on its branches,
-`try/music-player-desktop-window-in-freya-…` and `docs/audit-the-freya-window-beside-the-slint-window-…`,
-which never land;
-its four records are on `main`.
+On `main` since the landing of 2027-01-01T02:38,
+and in no release:
+the installed fonts are read beside the start,
+in the player and in the Browser Selector
+([issue 7389](https://github.com/Aquaticats/Monochromatic/issues/7389) stays open until a release has it);
+Undo on Android always lists the song again,
+and a folder that is being filled fills the list;
+the decoder's speed comparisons run on the builds that are handed out.
+The owner's computer has the player of 2027-01-01T02:38,
+without the fonts.
 
 ## The Rust decoder
 

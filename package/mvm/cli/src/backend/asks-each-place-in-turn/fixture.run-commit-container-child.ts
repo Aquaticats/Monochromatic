@@ -25,6 +25,8 @@ import {
   ContainerRouteFailureError,
   LXO_THRESHOLD_PERCENT,
   createAsksEachPlaceInTurnBackend,
+  RUN_COMMIT_NO_MACHINE_EXIT_STATUS,
+  RunCommitNoMachineError,
   type Backend,
   type CreatedMachine,
   type Leftover,
@@ -190,7 +192,9 @@ try {
 catch (error: unknown) {
   process.stderr
     .write(`${caughtValueText(error,)}\n`,);
-  process.exitCode = 1;
+  process.exitCode = (error instanceof RunCommitNoMachineError)
+    ? RUN_COMMIT_NO_MACHINE_EXIT_STATUS
+    : 1;
 }
 
 //endregion The run

@@ -71,6 +71,10 @@ monochromatic-installing-a-user-unit = { path = "../../installing-a-user-unit/co
 # Parses and validates rust-catalog.toml, the one source of the release-age and trust settings.
 monochromatic-dependency-catalog = { path = "../../dependency-catalog/core-native", version = "=0.2.2" }
 
+# The one spelling of a word inside every printed shell command, shared with the Git program and the other packages that
+# print one.
+monochromatic-quoting-a-word-for-every-shell = { path = "../../quoting-a-word-for-every-shell/core-rust", version = "=0.1.0-alpha.1" }
+
 # Reads the crates.io database dump (a gzip stream of a tar archive) without writing it to disk.
 flate2 = { workspace = true }
 tar = { workspace = true }

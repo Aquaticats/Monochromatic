@@ -14,14 +14,14 @@
 /// The table under test and the registry it is keyed by.
 use super::{
     Trigger,
-    policy_runs_on,
-    policy_triggers,
     trigger_is_ported,
     trigger_name,
 };
 use crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::names_of_the_built_in_policies::{
     POLICY_REGISTRY,
     PolicyId,
+    policy_runs_on,
+    policy_triggers,
 };
 
 /// The five triggers in the order the incumbent declares them.

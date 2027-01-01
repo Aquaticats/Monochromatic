@@ -42,6 +42,8 @@ use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_b
 /// The Git child awaited on the runtime.
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git_awaiting::run_git_awaiting;
 /// The real Git and one request it runs.
+/// The request with its pathspecs declared the wrapper's own.
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments_pathspec_modes::own_pathspecs;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
     GitRequest,
@@ -159,11 +161,10 @@ pub(crate) async fn manifest_directories_awaiting(
     // The pattern is the wrapper's own pathspec, so no mode the caller set reaches it: under literal mode it would
     // match nothing, case-insensitive matching would widen it, and two glob modes at once make Git refuse the
     // listing and fail the repair.
-    let listing: GitRequest = GitRequest::new(
+    let listing: GitRequest = own_pathspecs(GitRequest::new(
         destination,
         &["ls-files", "-z", "--full-name", "--", "*Cargo.toml"],
-    )
-    .own_pathspecs();
+    ));
     let output = match run_git_awaiting(git, &listing).await {
         Ok(done) => done,
         Err(error) => {

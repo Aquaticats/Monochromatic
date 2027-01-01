@@ -16,6 +16,7 @@ export type GcloudRunCommitFailureKind =
     | 'capacity'
     | 'interrupted'
     | 'malformed-config'
+    | 'machine-did-not-answer'
     | 'name-taken'
     | 'outage'
     | 'quota';

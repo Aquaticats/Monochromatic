@@ -108,6 +108,53 @@ fn merge_result_readable(facts: &mut GitFacts) -> Result<bool, String> {
 }
 
 /// What:
+///  The worktree and index paths that differ from the result Git recorded for the conflict it stopped at,
+///  with a recorded `rerere` postimage counted as Git's own work,
+///  or nothing when no result is recorded.
+/// Why:
+///   The abort carve-out and the conflict-side guard both judge what a person wrote over Git's own result,
+///  so both read the same two listings and the same `rerere` comparison,
+///  and a path that still holds what Git wrote there is never called the person's work.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function workBesideTheRecordedResult(facts: GitFacts): Promise<[Buffer[], Buffer[]] | undefined>;
+/// ```
+pub(crate) fn work_beside_the_recorded_result(
+    facts: &mut GitFacts
+) -> Result<Option<(Vec<Vec<u8>>, Vec<Vec<u8>>)>, String> {
+    if !merge_result_readable(facts)? {
+        return Ok(None);
+    }
+    let queries = merge_result_queries(facts.global_prefix.as_slice());
+    let first: MetadataOutput =
+        facts.query(queries[0].clone(), "the paths this command would discard")?;
+    let second: MetadataOutput = facts.query(
+        queries[1].clone(),
+        "the staged paths this command would discard",
+    )?;
+    let mut worktree_paths: Vec<Vec<u8>> = listed_paths(&first)?;
+    let index_paths: Vec<Vec<u8>> = listed_paths(&second)?;
+    // A path whose file is exactly the postimage a recorded rerere resolution put there is Git's own work,
+    //  not the person's: anything else, or anything that cannot be compared, stays counted as theirs.
+    if !worktree_paths.is_empty() {
+        let excused: Vec<Vec<u8>> =
+            crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repository_facts_abort_discard_rerere::paths_a_recorded_rerere_resolution_put_there(
+                facts,
+                worktree_paths.as_slice(),
+            );
+        let mut kept_paths: Vec<Vec<u8>> = Vec::with_capacity(worktree_paths.len());
+        for path in worktree_paths {
+            if !excused.contains(&path) {
+                kept_paths.push(path);
+            }
+        }
+        worktree_paths = kept_paths;
+    }
+    return Ok(Some((worktree_paths, index_paths)));
+}
+
+/// What:
 ///  The commit Git recorded for the tree an abort writes back,
 ///  read from the file its own implementation reads.
 /// Why:
@@ -213,41 +260,29 @@ pub(crate) fn abort_discard(
     //  so the person's own work is what differs from that result;
     //  where no result is recorded there is no baseline that tells Git's own conflict text from a resolution,
     //  and every uncommitted change is at risk.
-    let recorded: bool = merge_result_readable(facts)?;
-    let (queries, baseline): ([Vec<OsString>; 2], DiscardBaseline) = match recorded {
-        true => (
-            merge_result_queries(facts.global_prefix.as_slice()),
-            DiscardBaseline::RecordedResult,
-        ),
-        false => (
-            uncommitted_queries(facts.global_prefix.as_slice()),
-            DiscardBaseline::OperationStart,
-        ),
-    };
-    let first: MetadataOutput =
-        facts.query(queries[0].clone(), "the paths this command would discard")?;
-    let second: MetadataOutput = facts.query(
-        queries[1].clone(),
-        "the staged paths this command would discard",
-    )?;
-    let mut worktree_paths: Vec<Vec<u8>> = listed_paths(&first)?;
-    let mut index_paths: Vec<Vec<u8>> = listed_paths(&second)?;
-    // A path whose file is exactly the postimage a recorded rerere resolution put there is Git's own work,
-    //  not the person's: anything else, or anything that cannot be compared, stays counted as theirs.
-    if baseline == DiscardBaseline::RecordedResult && !worktree_paths.is_empty() {
-        let excused: Vec<Vec<u8>> =
-            crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repository_facts_abort_discard_rerere::paths_a_recorded_rerere_resolution_put_there(
-                facts,
-                worktree_paths.as_slice(),
-            );
-        let mut kept_paths: Vec<Vec<u8>> = Vec::with_capacity(worktree_paths.len());
-        for path in worktree_paths {
-            if !excused.contains(&path) {
-                kept_paths.push(path);
-            }
+    let recorded_work = work_beside_the_recorded_result(facts)?;
+    let recorded: bool = recorded_work.is_some();
+    let (mut worktree_paths, mut index_paths, baseline): (
+        Vec<Vec<u8>>,
+        Vec<Vec<u8>>,
+        DiscardBaseline,
+    ) = match recorded_work {
+        Some((worktree, index)) => (worktree, index, DiscardBaseline::RecordedResult),
+        None => {
+            let queries = uncommitted_queries(facts.global_prefix.as_slice());
+            let first: MetadataOutput =
+                facts.query(queries[0].clone(), "the paths this command would discard")?;
+            let second: MetadataOutput = facts.query(
+                queries[1].clone(),
+                "the staged paths this command would discard",
+            )?;
+            (
+                listed_paths(&first)?,
+                listed_paths(&second)?,
+                DiscardBaseline::OperationStart,
+            )
         }
-        worktree_paths = kept_paths;
-    }
+    };
     // A merge abort asks the ignored- and untracked-file questions only about the paths it can write back.
     let mut written_paths: Option<Vec<Vec<u8>>> = None;
     // A path the merge did not change, whose index entry is the restored commit's, is one the abort leaves alone:

@@ -32,7 +32,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::environment_variables
     environment_value,
     invocation_overlay,
 };
-use crate::running_the_real_git_program::the_git_repository_and_worktree_one_command_works_on::effective_target::default_allowed_worktree_dirs;
+use crate::running_the_real_git_program::the_git_repository_and_worktree_one_command_works_on::effective_target::AllowedWorktreeDirs;
 /// Import the sibling modules the decision combines.
 use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::entry_forward_action_planning::forward_action;
 use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::entry_push_stacking_and_lfs_upload::stack_if_push;
@@ -171,31 +171,6 @@ fn removal_seen_before_the_audit(
     let seen: RemovePlan =
         plan_worktree_remove(words, index, Some(common), checks.start_directory.path())?;
     return Some((common.to_path_buf(), seen.target));
-}
-
-/// What:
-///  The caller's home directory from the environment,
-///  if it names one.
-///       `Option<PathBuf>` is "an owned path or nothing".
-/// Why:
-///   The tool caches exempt from linked-worktree enforcement live under the home directory;
-///  it comes from the injected environment,
-///  never from a fixed path.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const home = environment.HOME === undefined || environment.HOME === '' ? undefined : environment.HOME;
-/// ```
-fn home_directory(environment: &[(OsString, OsString)]) -> Option<PathBuf> {
-    // `if let Some(home) = ... && cond` runs only when the variable is set and not empty.
-    if let Some(home) = environment_value(environment, "HOME")
-        && !home.is_empty()
-    {
-        // `Some(...)` is the "present" case; `PathBuf::from` turns the text into a path.
-        return Some(PathBuf::from(home));
-    }
-    // `None` is the "absent" case.
-    return None;
 }
 
 /// Join one relative destination operand under the directory the command starts in.
@@ -382,13 +357,11 @@ pub(super) fn plan_with_real_git(
         // `.clone()` copies the stripped arguments for the rule cores.
         stripped.arguments.clone(),
         LifecycleContent::None,
-        default_allowed_worktree_dirs(
-            environment,
-            // `.as_deref()` lends the optional owned path as an optional borrowed one.
-            home_directory(environment).as_deref(),
-        ),
+        Vec::new(),
         start,
     );
+    // The guard asks chromapm for the exempt cache folders only when a guarded command needs the answer.
+    checks.allowed_worktree_dirs = AllowedWorktreeDirs::asking(environment.to_vec(), start.clone());
     // The forbidden-strings rules variable is read from this invocation's environment.
     checks.scanner_settings.rules_variable = environment_value(environment, RULES_VARIABLE);
     // The forced-push policy asks this probe for the destination refs instead of reading the push folder itself.

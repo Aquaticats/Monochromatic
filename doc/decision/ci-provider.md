@@ -622,32 +622,125 @@ the small ones and those of the music player included.
 
 ### How a branch run rents its machine
 
+Two checks can go to a rented machine:
+the Rust tests and Clippy.
 The check chooser decides it
-(`ci-push-checks-rents-the-rust-tests.ts`):
+(`ci-push-checks-rents-the-rust-tests.ts`)
 for a run started by hand for a branch,
-while the repository variable `BRANCH_RUNS_ON_RENTED_MACHINES` is `true`.
-The check `rust-tests` keeps its one job.
+while the repository variable `RENT_MACHINES_FOR_BRANCH_RUNS` is `true`.
+A branch reads it with its own state of the workflow.
+So when a change makes older states unfit to rent,
+the variable gets a new name,
+and older branches stay on the other machines.
+The input `rented-machines` of such a run says `yes` or `no` for that run alone,
+so a trial or a comparison of times leaves everybody else's runs as they are.
+Each check keeps its one job.
 That job then has one leg,
-waits for the workflow `rust-tests-on-rented-machines.yml` and takes over its result.
+waits for the workflow `rust-checks-on-rented-machines.yml` and takes over its result.
 
-The workflow rents up to three machines one after another,
-spot for the first two and one that nobody takes back for the last,
-and moves on only when a machine brought no test result.
-It is a file of its own so that Google can take the sign-in from it alone,
+The workflow rents the machine with `mvm`,
+and the program `ci-rented-machine-leg.ts` runs there.
+What it does for which check stands in one table,
+`ci-rented-checks.data.ts`.
+The workflow is a file of its own so that Google can take the sign-in from it alone,
 and it runs no test on its own machine.
 An earlier draft gave the sign-in to the job that also tests on the usual machines,
 where every test could have fetched it.
 
-On 2026-12-31 such a run with three packages was green:
-$0.0047 for the machine,
-and about 410 s from the start to the overall status.
+When Google takes a machine back,
+`mvm` starts the command again on another spot machine in another zone,
+and after a second loss on one that nobody takes back.
+It is told to stay at Google:
+left to itself it would ask the computer it runs on first,
+and here that is the one with the sign-in.
+
+When no machine is to be had,
+the check's own job does the work after all,
+on the GitHub machine it waits on.
+That takes longer,
+but a full Google never turns a run red.
+
+### What a rented machine has to have
+
+`mvm` prepares a machine for a developer.
+The crates' tests expect what a machine of GitHub has,
+and the first run of all crates on a rented one showed each difference as a red test.
+`ci-rented-machine-keeps-ubuntus-programs.ts` takes these away before the check starts:
+
+- `mvm`'s own Git and Podman,
+  with Podman's helpers and settings.
+  Some programs of ours look in the usual folders without a search path and found those,
+  while their tests name Ubuntu's.
+- The setting with which Google's Ubuntu asks for packages for newer processors.
+  The source of the newer Git has none of those.
+
+Four things are put right the other way around:
+
+- Cargo is called through `rustup`,
+  because the driver of the closure rule learns its toolchain from it.
+- `git-lfs` stays the one `mvm` brings.
+  Ubuntu 26.04 has 3.7.1,
+  which hangs once a server has refused a login;
+  GitHub's machines have a newer one.
+- The container programs a GitHub machine has on board are installed.
+- Its user may watch as many places for changes as on a GitHub machine.
+  Ubuntu allows 128,
+  and the tests of several crates at once reached that:
+  "Too many open files".
+
+### How large the machine is
+
+A leg gets 16 processors and 64 GiB,
+and twice that once it has more crates than the small machine tests at once.
+Never more than six crates run at once,
+however large the machine is:
+each of them starts as many compilers and tests as there are processors.
+
+Measured on 2027-01-01 with the tests of all 107 crates:
+
+- 16 processors,
+  six crates at once:
+  38 minutes,
+  $0.054,
+  at most 44 GiB of memory and 61 GB of disk.
+- 32 processors,
+  twelve at once:
+  27 minutes,
+  $0.081,
+  and twice as many tests red,
+  most of them at a time limit.
+- 32 processors,
+  six at once:
+  24.5 minutes,
+  $0.074.
+
+The last one is what large runs get.
+It costs two cents more than the small machine and saves an agent a quarter of an hour of waiting.
+Clippy over the same crates took 19 minutes on the small machine,
+at most 32 GiB of memory,
+and $0.030.
+
+### How many processors may run at Google at once
+
+512,
+since 2027-01-01.
+The limit had been 128 since 2026-12-25,
+and in the first night of large test runs 112 were in use when another run asked for 32.
+The owner chose 512 from 512,
+256 and staying at 128.
+Google approved it within a minute of the request,
+which it takes from the command line only with a contact address;
+the owner allowed the address of the Google account for that.
+A full limit does not cost anything,
+only what runs does:
+512 spot processors cost about two dollars an hour.
 
 ### How a job signs in to Google
 
 No key is stored at GitHub.
 GitHub gives a running job a signed note,
 and Google takes it only from this repository,
-only from `rust-tests-on-rented-machines.yml` and only for a push or a run started by hand
+only from `rust-checks-on-rented-machines.yml` and only for a push or a run started by hand
 (`ci-google-sign-in.ts`).
 A pull request from a stranger gets nothing.
 The access runs out within an hour,
