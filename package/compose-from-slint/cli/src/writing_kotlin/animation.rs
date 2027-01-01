@@ -286,7 +286,15 @@ impl Writer {
             name,
             base_binding.is_some_and(|binding| return binding.animation.is_some()),
         );
-        let target = format!("{prefix}{}", super::names::property_field(name));
+        // A percent width or height binds the cell's percent field instead of a fixed length.
+        let is_percent =
+            base_binding.is_some_and(|binding| return binding.expression.ty() == Type::Percent);
+        let property_field = match name {
+            "width" if is_percent => "widthPercent".to_string(),
+            "height" if is_percent => "heightPercent".to_string(),
+            _ => super::names::property_field(name),
+        };
+        let target = format!("{prefix}{property_field}");
         // A transition and a static animation on one property are refused by Slint too.
         if static_animation.is_some()
             && transitions
