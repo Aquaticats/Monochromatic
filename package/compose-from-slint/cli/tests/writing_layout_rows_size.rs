@@ -169,3 +169,24 @@ fn root_layout_cells_count_its_rows_and_conditions() {
         "text: {text}"
     );
 }
+
+// What: `image_row_without_fixed_size_is_refused_by_line` checks the refusal of a row whose size needs drawing.
+// Why: a size function must never write a smaller number for an image whose natural size is known only after loading.
+#[test]
+fn image_row_without_fixed_size_is_refused_by_line() {
+    // A disposable folder for the fixture.
+    let folder = fixture_folder();
+    // Path of the fixture file.
+    let fixture = folder.path().join("image_row.slint");
+    // The Image inside the for row has no fixed size, on line 4.
+    let source = "export component ImageRow inherits Window {\n    width: 100px;\n    VerticalLayout {\n        for item in [1, 2] : Image { source: @image-url(\"x.png\"); }\n    }\n}\n";
+    // Write the fixture.
+    std::fs::write(&fixture, source).expect("writing the fixture");
+    // Ask the generator for it.
+    let refusal =
+        window_to_kotlin(&options_for(fixture)).expect_err("an unfixed image row must be refused");
+    // The refusal names the image, drawing, and its line.
+    assert!(refusal.contains("Image"), "refusal: {refusal}");
+    assert!(refusal.contains("drawing"), "refusal: {refusal}");
+    assert!(refusal.contains("image_row.slint:4"), "refusal: {refusal}");
+}
