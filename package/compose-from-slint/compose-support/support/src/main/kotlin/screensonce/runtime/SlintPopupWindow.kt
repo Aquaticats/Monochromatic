@@ -110,6 +110,14 @@ import androidx.compose.ui.input.pointer.pointerInput
 // import { LocalDensity } from '@compose/ui';
 // ```
 import androidx.compose.ui.platform.LocalDensity
+// What: `androidx.compose.ui.platform.LocalFocusManager` clears the parent window's focus when a popup opens.
+// Why: Slint takes focus from the parent on open; the parent must stop reporting its old element as focused.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { LocalFocusManager } from '@compose/ui';
+// ```
+import androidx.compose.ui.platform.LocalFocusManager
 // What: `androidx.compose.ui.unit` supplies `dp`, `Density`, `IntOffset`, `IntRect`, `IntSize` and `LayoutDirection`.
 // Why: the position provider's types and the dp sizes of the viewport come from these units.
 //
@@ -351,6 +359,8 @@ fun SlintPopupWindow(
     // The popup's content.
     content: @Composable () -> Unit,
 ) {
+    // The parent window's focus manager, used to clear the old focus on open.
+    val focusManager = LocalFocusManager.current
     // The focus requester of the popup root, attached while the popup is open.
     val popupFocus = remember { FocusRequester() }
     // Whether the popup has been open, so focus returns once when it closes.
@@ -359,6 +369,7 @@ fun SlintPopupWindow(
     LaunchedEffect(state.isOpen) {
         if (state.isOpen) {
             wasOpen = true
+            focusManager.clearFocus(force = true)
         } else if (wasOpen) {
             wasOpen = false
             returnFocus?.requestFocus()
