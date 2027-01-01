@@ -983,7 +983,8 @@ private fun rowWithLine(
 }
 
 // What: `private fun lineHeightAt(font, style)` scales the Material role's line height to the drawn font size.
-// Why: the generated Sp table scales the font once; keeping the role's line-to-size ratio makes the row's least height grow with those same letters.
+// Why: the generated Sp table scales the font once; keeping the role's line-to-size ratio makes the row's least height
+// grow with those same letters.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -1179,7 +1180,7 @@ private fun sharedHeadingRow(
     val labelFactor = lineHeightFactor(labelStyle)
     /** Count line's line-height factor. */
     val smallFactor = lineHeightFactor(smallStyle)
-    /** Drawn size of the heading name in dp, through the generated Sp table that already holds the system text scale. */
+    /** Drawn size of the heading name in dp, through the generated Sp table that holds the system text scale. */
     val labelFont: Float = Sp.of(labelStyle.fontSize.value)
     /** Drawn size of the count line in dp, through the same generated Sp table. */
     val smallFont: Float = Sp.of(smallStyle.fontSize.value)
