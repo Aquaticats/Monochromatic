@@ -1,9 +1,19 @@
 {
   "extends": "@monochromatic-dev/config-typescript/dom",
+  "compilerOptions": {
+    // The step support lives in its own package, imported by path so a step runs before any install; the project root
+    // has to contain that package's sources.
+    "rootDir": "../..",
+  },
   "include": [
     "src/**/*.ts",
     "src/**/*.json",
     "*.config.ts",
-    "asset/readme/**/*.ts"
+    "asset/readme/**/*.ts",
+    "../../github-actions-step/core/src/github-actions-step-support.ts",
+    "../../github-actions-step/core/src/github-actions-step-support-program.ts",
+    "../../github-actions-step/core/src/github-actions-step-support-windows-program.ts",
+    "../../github-actions-step/core/src/github-actions-step-support-windows-quoting.ts",
+    "../../github-actions-step/core/src/index.ts",
   ]
 }

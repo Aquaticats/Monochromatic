@@ -670,6 +670,9 @@ fn listed_chromapm_verbs_match_the_current_grammar() {
 /// The listed launcher exists.
 #[test]
 fn listed_toolchain_script_exists() {
-    let relative = format!("package{TOOLCHAIN_SCRIPT_TAIL}");
-    assert!(repository_root().join(&relative).is_file(), "{relative}");
+    // `BUILD` declares this file for the test task,
+    // so a change to the launcher starts this test.
+    let launcher = "package/monorepo-task/core-exec/src/chromapm.ts";
+    assert!(launcher.ends_with(TOOLCHAIN_SCRIPT_TAIL), "{launcher}");
+    assert!(repository_root().join(launcher).is_file(), "{launcher}");
 }

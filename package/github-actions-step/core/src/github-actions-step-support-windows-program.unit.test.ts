@@ -22,7 +22,7 @@ import {
   escapeWindowsBatchArgument,
   escapeWindowsBatchFile,
   windowsProgramLaunch,
-} from '../dist/final/node/testing-step-support.mjs';
+} from './index.ts';
 
 //region The fixture's words
 

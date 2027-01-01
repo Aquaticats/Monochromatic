@@ -12,8 +12,8 @@
 export {
   escapeWindowsBatchArgument,
   escapeWindowsBatchFile,
-} from './github-actions-step-support-windows-quoting.ts';
+} from './github-actions-step-support.ts';
 export {
   windowsProgramLaunch,
   type ProgramLaunch,
-} from './github-actions-step-support-windows-program.ts';
+} from './github-actions-step-support.ts';

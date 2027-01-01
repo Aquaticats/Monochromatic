@@ -1097,20 +1097,22 @@ a crash or lost evidence in an earlier pass that the final pass does not repeat 
 ## Starting a program from a workflow step
 
 Every step that `.github/workflows` and `.github/actions` run as one `node` command is a program in `src/`,
-and each one starts the programs it needs through `src/github-actions-step-support.ts`.
+and each one starts the programs it needs through `src/github-actions-step-support.ts`,
+which passes on the exports of `@monochromatic-dev/github-actions-step-core` in `package/github-actions-step/core`.
 `runProgram` passes a program on a POSIX host straight to `spawn`,
 as the shell steps it replaced did.
 On Windows,
 `spawn` without `shell` starts only a `.exe` or `.com` image,
 so a `.cmd` or `.bat` shim on `PATH` such as `pnpm.cmd` ended the step with `spawn <program> ENOENT`
 (`doc/troubleshooting/node-spawn-cannot-start-a-windows-cmd-shim.md`).
-`src/github-actions-step-support-windows-program.ts` therefore resolves the program along `PATH` and `PATHEXT`,
+`package/github-actions-step/core/src/github-actions-step-support-windows-program.ts` therefore resolves the program
+along `PATH` and `PATHEXT`,
 starts a native image directly,
 and starts a batch shim through `cmd.exe` with the batch-file quoting
-`src/github-actions-step-support-windows-quoting.ts` holds.
+`package/github-actions-step/core/src/github-actions-step-support-windows-quoting.ts` holds.
 The quoting and the lookup take the platform as an argument,
-so `src/github-actions-step-support-windows-program.unit.test.ts` exercises the Windows rules,
-it reaches through the built `testing-step-support.mjs` seam,
+so `package/github-actions-step/core/src/github-actions-step-support-windows-program.unit.test.ts` exercises the Windows
+rules,
 on this Linux and macOS host.
 Status:
 unapproved and non-final,
