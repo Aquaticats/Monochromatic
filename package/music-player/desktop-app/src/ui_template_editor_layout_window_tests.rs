@@ -343,9 +343,9 @@ fn use_wrapping_rows(app: &AppWindow) {
                 }
             } else {
                 EditorFieldRow {
-                    label: format!("Field {index}"),
-                    insert: format!("mi(field_{index})"),
-                    value: format!("Value {index}"),
+                    label: format!("Field {index}").into(),
+                    insert: format!("mi(field_{index})").into(),
+                    value: format!("Value {index}").into(),
                 }
             };
         })
