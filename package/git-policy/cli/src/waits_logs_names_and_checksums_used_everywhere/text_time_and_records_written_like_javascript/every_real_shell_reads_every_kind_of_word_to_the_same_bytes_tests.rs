@@ -510,9 +510,9 @@ fn every_shell_reads_every_kind_of_word_to_the_same_bytes() {
         let mut agreed_on_one_line: usize = 0;
         for (name, value) in &values {
             // What: the one-line spelling of this value.
-            // Why:  a trailing line break is left out because a command substitution drops it in every shell,
-            //       which the module doc records at `shell_quotes.rs:55-57`.
-            if value.ends_with(b"\n") {
+            // Why:  fish reads no one-line spelling of a line break at the end of a word,
+            //       so the word has the form fish refuses, and the other shells read it whole.
+            if value.ends_with(b"\n") && shell == "fish" {
                 continue;
             }
             let printed_one_line: String = shell_quote_on_one_line(value.as_slice());
@@ -569,7 +569,7 @@ fn every_shell_reads_every_kind_of_word_to_the_same_bytes() {
             "agreed on one line {shell} {version}: {agreed_on_one_line} of {}",
             values
                 .iter()
-                .filter(|(_, value)| return !value.ends_with(b"\n"))
+                .filter(|(_, value)| return shell != "fish" || !value.ends_with(b"\n"))
                 .count()
         );
     }

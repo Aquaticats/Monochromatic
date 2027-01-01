@@ -115,7 +115,10 @@
 //!
 //! A caller whose printed line must stay one line of printable characters calls `shell_quote_on_one_line` instead:
 //! it uses the same rules except that a line break or a tab takes the `printf` run used for a carriage return,
-//! an escape or a byte outside UTF-8.
+//! an escape or a byte outside UTF-8,
+//! and a word that ends in a line break takes `$'…'`,
+//! which fish refuses,
+//! because every other one-line spelling would name another file.
 //!
 //! The same rules as `package/wg/cli-quicker/src/shell-quote.ts`.
 //! The last operand of a command takes one of two builders below,
@@ -720,15 +723,23 @@ fn shell_quote_with(
     }
     // What: whether the word holds a line break and must stay on one line.
     // Why:  a command substitution drops a line break at the end of what it writes,
-    //       so the whole word is one printf run whose last byte is not a line break.
+    //       so the whole word is one printf run.
+    //       A word that ends in a line break would lose it in every shell and name another file,
+    //       so it takes the dollar quotes:
+    //       bash, zsh and ksh read them whole, and fish refuses the command.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (onOneLine && value.includes(0x0a)) return `"$(printf '${[...value].map(escapedByte).join('')}')"`;
+    // const payload = [...value].map(escapedByte).join('');
+    // if (onOneLine && value.includes(0x0a)) return value.at(-1) === 0x0a ? `$'${payload}'` : `"$(printf '${payload}')"`;
     // ```
     if on_one_line && value.contains(&b'\n') {
         let payload: String = value.iter().copied().map(escaped_byte).collect::<String>();
-        let fallback: String = format!("\"$(printf '{payload}')\"");
+        let fallback: String = if value.ends_with(b"\n") {
+            format!("$'{payload}'")
+        } else {
+            format!("\"$(printf '{payload}')\"")
+        };
         remember_fallback(value, fallback.as_str());
         return fallback;
     }
@@ -810,6 +821,10 @@ pub fn shell_quote(value: &[u8]) -> String {
 ///  fish and pwsh 7+ read them back as one word with the same bytes,
 ///  on one line of printable characters:
 ///  a line break or a tab takes the `printf` run `shell_quote` gives a carriage return and a byte outside UTF-8.
+///  A word that ends in a line break has no such spelling in fish:
+///  it takes the dollar quotes,
+///  which bash,
+///  zsh and ksh read whole and fish refuses.
 /// Why:
 ///   A caller whose line must stay one printable line of text,
 ///  such as chromapm's sentences with commands in them,

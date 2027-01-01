@@ -519,6 +519,11 @@ fn a_word_on_one_line_writes_a_line_break_and_a_tab_through_printf() {
         "\"$(printf '\\141\\012\\142')\""
     );
     assert_eq!(
+        shell_quote_on_one_line(b"a\n"),
+        "$'\\141\\012'",
+        "a command substitution would drop the line break at the end"
+    );
+    assert_eq!(
         shell_quote_on_one_line(b"a\tb"),
         "'a'\"$(printf '\\011')\"'b'"
     );
