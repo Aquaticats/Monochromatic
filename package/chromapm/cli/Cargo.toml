@@ -90,6 +90,8 @@ hyper-util = { workspace = true, features = ["client-legacy", "http1", "tokio"] 
 jiff = { workspace = true, default-features = false }
 # Reads `chromapm.plan.jsonc`: comments and trailing commas are data to this parser, not errors.
 monochromatic-jsonc-edit = { version = "=0.2.1", path = "../../jsonc-edit/core-rust" }
+# Runs the folder walk side by side within the host's worker budget.
+monochromatic-parallel-work-within-a-budget = { path = "../../parallel-work-within-a-budget/core-rust", version = "=0.1.0-alpha.1" }
 
 # The catalog-specifier rule and its workspace catalog reader, shared with the Git wrapper's policy.
 monochromatic-catalog-specifier = { path = "../../catalog-specifier/core-rust", version = "=0.1.1" }
