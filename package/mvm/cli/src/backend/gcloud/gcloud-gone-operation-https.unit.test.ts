@@ -169,7 +169,7 @@ await describe({
           fixture,
           serverAnswer: function preempted(response, url,) {
             expect(url.pathname,).toBe(`/compute/v1/projects/${fixture.project}/zones/${ZONE}/operations`,);
-            expect(url.searchParams.get('filter',),).toBe(`targetLink:instances/${FULL_NAME}`,);
+            expect(url.searchParams.get('filter',),).toBe(`targetLink:*/instances/${FULL_NAME}`,);
             answerJson(
               response,
               200,

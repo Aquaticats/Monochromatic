@@ -307,7 +307,14 @@ export async function readComputeOperation({
       pathOf: function pathOfZone(zone,) {
         return `/projects/${encodeURIComponent(project,)}/zones/${encodeURIComponent(zone,)}/operations`;
       },
-      query: { filter, },
+      query: {
+        // Google's API finds a part of a link only with a star in front of it and answers an empty list without one, while
+        // the gcloud program finds it by its words and not with a star. Both were asked on 2027-01-01.
+        filter: filter.replace(
+          'targetLink:',
+          'targetLink:*/',
+        ),
+      },
       zones: zones.zones,
     },);
     return {
