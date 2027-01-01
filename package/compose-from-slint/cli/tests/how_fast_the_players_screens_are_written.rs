@@ -271,37 +271,48 @@ const TURNS_AT_MOST: usize = 15;
 /// Why:
 /// the control runs the same work twice each round,
 /// and a busy moment can push one arm above the other;
-/// the bound allows a shared machine's noise while still refusing a run that learned nothing.
+/// measured 1.000 to 1.021 over the ten test-profile runs on 2027-01-01,
+/// so a quarter above leaves a shared machine room.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const MOST_CONTROL_SPREAD = 1.5;
+/// const MOST_CONTROL_SPREAD = 1.25;
 /// ```
-const MOST_CONTROL_SPREAD: f64 = 1.5;
+const MOST_CONTROL_SPREAD: f64 = 1.25;
 
 /// What:
 /// Most times the full run may take what writing alone takes.
 /// Why:
-/// the bound is set from the ratio measured on unchanged code
-/// on a rented Beam machine on 2027-01-01.
+/// One and a half times the highest ratio measured on unchanged code,
+/// rounded up to a hundredth.
+/// Measured 2027-01-01 on a rented Beam machine (4 vCPUs,
+/// 8 GiB,
+/// with nothing else to do):
+/// ratios 4.903 to 5.099 over ten runs with the test profile,
+/// and 4.511 to 4.673 over three runs with the release profile.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const FULL_AGAINST_WRITE_BOUND = 10.0;
+/// const FULL_AGAINST_WRITE_BOUND = 7.65;
 /// ```
-const FULL_AGAINST_WRITE_BOUND: f64 = 10.0;
+const FULL_AGAINST_WRITE_BOUND: f64 = 7.65;
 
 /// What:
 /// Most times writing alone may take what reading and selecting the window takes.
 /// Why:
-/// the bound is set from the ratio measured on unchanged code
-/// on a rented Beam machine on 2027-01-01.
+/// One and a half times the highest ratio measured on unchanged code,
+/// rounded up to a hundredth.
+/// Measured 2027-01-01 on a rented Beam machine (4 vCPUs,
+/// 8 GiB,
+/// with nothing else to do):
+/// ratios 0.299 to 0.314 over ten runs with the test profile,
+/// and 0.345 to 0.352 over three runs with the release profile.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const WRITE_AGAINST_READ_BOUND = 1.0;
+/// const WRITE_AGAINST_READ_BOUND = 0.53;
 /// ```
-const WRITE_AGAINST_READ_BOUND: f64 = 1.0;
+const WRITE_AGAINST_READ_BOUND: f64 = 0.53;
 
 /// What:
 /// One fixture of the test's own:

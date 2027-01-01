@@ -87,7 +87,7 @@ adhoc_tool(
 )
 
 # task //package/compose-from-slint/cli:test:speed
-# The speed test on the optimised program the build makes; test runs it too, and no release runs it yet.
+# The speed test on the release build; test runs it too, and no release of this package runs it yet.
 # Workspace: Cargo reads and writes its target folder and records it in the checkout
 adhoc_tool(
     name="test.speed",
