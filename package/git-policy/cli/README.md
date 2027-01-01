@@ -1210,7 +1210,8 @@ run the real Git unchanged.
   A run whose environment sets `GIT_LFS_SKIP_SMUDGE` therefore leaves none:
   every large file goes to Git,
   which writes the pointer text that setting asks for.
-  When the frozen proof refuses because the main checkout changed between its capture and its snapshot,
+  When an add whose capture came from the live checkout (an older root half)
+  has its frozen proof refuse because the main checkout changed between its capture and its snapshot,
   the add settles only the clone and origin snapshot it made and recorded,
   resets the record at the same slot,
   and takes a new capture,
@@ -1539,7 +1540,7 @@ run the real Git unchanged.
   a second clone that a killed comparison left of it is removed,
   also when the add's own clone is already gone.
   On a pool that records access times (`atime=on`),
-  the frozen proof's own reads write into the clone,
+  the frozen proof's own reads write into the clone when it runs,
   which moves no change time,
   so a retry after such a proof asks about the change times.
   An unmounted clone that reaches the proof is mounted at its slot first,

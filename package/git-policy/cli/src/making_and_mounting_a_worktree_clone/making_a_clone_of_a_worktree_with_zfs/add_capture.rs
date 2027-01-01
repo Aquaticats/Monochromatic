@@ -5,8 +5,9 @@
 //!  size,
 //!  times and execute bit.
 //! Why:
-//!  A snapshot and a clone are taken after the capture,
-//!  so a write between the two would otherwise reach the new worktree unproven.
+//!  An add whose capture was read from the live checkout takes its snapshot and clone after it,
+//!  so a write between the two would otherwise reach the new worktree unproven;
+//!  a capture read from the origin snapshot describes the blocks the clone holds.
 //!  The proof reads the clone's own files and no Git run against its copied administration
 //!  (`doc/planning/cli-git-zfs-dirty-main-restore-on-rung-1-design.md`,
 //!  "The frozen proof",
