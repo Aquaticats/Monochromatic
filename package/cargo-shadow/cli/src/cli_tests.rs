@@ -28,14 +28,39 @@ fn install_takes_pnpms_frozen_flags_and_dry_run() {
             frozen_lockfile,
             no_frozen_lockfile,
             dry_run,
+            crate_dirs,
         } => {
             assert!(frozen_lockfile);
             assert!(!no_frozen_lockfile);
             assert!(dry_run);
+            assert!(crate_dirs.is_empty());
         }
         _ => panic!("expected install"),
     }
     assert!(parse(&["install", "--no-frozen-lockfile"]).is_ok());
+}
+
+#[test]
+fn install_takes_each_crate_dir_it_is_given() {
+    match parse(&[
+        "install",
+        "--frozen-lockfile",
+        "--crate-dir",
+        "package/a/b",
+        "--crate-dir",
+        "package/c/d",
+    ])
+    .expect("parses")
+    .command
+    {
+        Command::Install {
+            crate_dirs,
+            ..
+        } => {
+            assert_eq!(crate_dirs, vec!["package/a/b", "package/c/d"]);
+        }
+        _ => panic!("expected install"),
+    }
 }
 
 #[test]

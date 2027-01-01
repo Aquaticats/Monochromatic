@@ -154,10 +154,10 @@ await describe({
             expect(reasons,).toContain('syn@3.0.15',);
             expect(reasons,).toContain('2027-01-01T18:52:48.000Z',);
             expect(standIn.requests,).toHaveLength(1,);
-            const request = standIn.requests[0];
-            expect(request?.file,).toBe(`${ROOT}/.cache/cargo-shadow-bin/cargo`,);
-            expect(request?.args,).toEqual(['metadata', '--locked',],);
-            expect(request?.cwd,).toBe(`${ROOT}/${CRATE_DIR}`,);
+            const [request,] = standIn.requests;
+            expect(request?.file,).toBe(`${ROOT}/.cache/chromapm-bin/cargo-shadow`,);
+            expect(request?.args,).toEqual(['install', '--frozen-lockfile', '--crate-dir', CRATE_DIR,],);
+            expect(request?.cwd,).toBe(ROOT,);
             expect(request?.env,).toEqual({ CARGO_SHADOW_TRUST_BASE: BASE, },);
           },
         },),
@@ -183,15 +183,15 @@ await describe({
           name: 'passes when the young release is one main holds too and asks against main merge base',
           fn: async () => {
             /**
-             The request the stand-in saw.
+             The requests the stand-in saw.
              */
-            let seen: RunProgramRequest | undefined;
+            const seen: RunProgramRequest[] = [];
             const outcome = await checkChangedCargoLockAges({
               changedPaths: [LOCK_FILE,],
               base: BASE,
               root: ROOT,
               runProgram: async function answer(request: RunProgramRequest,): Promise<QuickCheckProgramResult> {
-                seen = request;
+                seen.push(request,);
                 // The stand-in cargo-shadow answer for a release its base lockfile already holds: nothing is new.
                 return request.env?.CARGO_SHADOW_TRUST_BASE === BASE
                   ? {
@@ -208,7 +208,8 @@ await describe({
             },);
             expect(outcome.failed,).toBe(false,);
             expect(outcome.reasons,).toEqual([],);
-            expect(seen?.env,).toEqual({ CARGO_SHADOW_TRUST_BASE: BASE, },);
+            const [request] = seen;
+            expect(request?.env,).toEqual({ CARGO_SHADOW_TRUST_BASE: BASE, },);
           },
         },),
         it({
@@ -310,7 +311,7 @@ await describe({
                 };
               },
             },);
-            const result = results.results[0];
+            const [result,] = results.results;
             expect(result?.status,).toBe('passed',);
             expect(result?.reasons,).toEqual([sentence,],);
             expect(results.failed,).toBe(false,);
