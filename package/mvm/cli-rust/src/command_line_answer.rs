@@ -578,15 +578,6 @@ pub(crate) fn answer(arguments: &[OsString]) -> Answer {
             // ```ts
             // if (matches.subcommandName === 'bake-windows-dev-tools') return { kind: 'handOver' };
             // ```
-            if let Some((_, subcommand)) = matches.subcommand()
-                && rental_conflict(subcommand)
-            {
-                return Answer::Backend {
-                    sentence: String::from(
-                        "--no-spot asks for a machine the provider keeps and --rental spot asks for spare capacity it may take back, so the two cannot be asked together",
-                    ),
-                };
-            }
             if matches.subcommand_name() == Some("bake-windows-dev-tools") {
                 return Answer::HandOver;
             }
@@ -604,15 +595,25 @@ pub(crate) fn answer(arguments: &[OsString]) -> Answer {
                     status: 0,
                 };
             }
-            return match backend_refusal(issued.backend_value.as_str()) {
+            // What: `rental_conflict_sentence` answers the refusal when both rental words were asked.
+            // Why:  `--no-spot` beside `--rental spot` contradicts itself and stops before Node.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const conflict = rentalConflictSentence(matches);
+            // if (conflict) return { kind: 'backend', sentence: conflict };
+            // ```
+            return match crate::rental_options::rental_conflict_sentence(&matches) {
                 Some(sentence) => Answer::Backend {
                     sentence,
                 },
-                None => match command_answer_of(&issued, &matches) {
-                    // A sizes or Beam listing call answered here was answered here.
-                    Some(answer) => answer,
-                    // Anything else stays handed over unchanged.
-                    None => Answer::HandOver,
+                None => match backend_refusal(issued.backend_value.as_str()) {
+                    Some(sentence) => Answer::Backend {
+                        sentence,
+                    },
+                    // A sizes or Beam listing call answered here was answered here,
+                    // and anything else stays handed over unchanged.
+                    None => command_answer_of(&issued, &matches).unwrap_or(Answer::HandOver),
                 },
             };
         }
@@ -641,43 +642,6 @@ pub(crate) fn answer(arguments: &[OsString]) -> Answer {
             };
         }
     }
-}
-
-/// The rental kind a parsed command asked for,
-/// with `--no-spot` read as `on-demand`.
-pub(crate) fn rental_of_options(matches: &clap::ArgMatches) -> Option<String> {
-    let no_spot: bool = matches
-        .try_get_one::<bool>("no-spot")
-        .ok()
-        .flatten()
-        .copied()
-        .unwrap_or(false);
-    if no_spot {
-        return Some(String::from("on-demand"));
-    }
-    return matches
-        .try_get_one::<String>("rental")
-        .ok()
-        .flatten()
-        .cloned();
-}
-
-/// Whether one parsed command asked for `--no-spot` and `--rental spot` together.
-fn rental_conflict(matches: &clap::ArgMatches) -> bool {
-    let no_spot: bool = matches
-        .try_get_one::<bool>("no-spot")
-        .ok()
-        .flatten()
-        .copied()
-        .unwrap_or(false);
-    if !no_spot {
-        return false;
-    }
-    return matches
-        .try_get_one::<String>("rental")
-        .ok()
-        .flatten()
-        .is_some_and(|rental| return rental == "spot");
 }
 
 /// Answer a `sizes`,

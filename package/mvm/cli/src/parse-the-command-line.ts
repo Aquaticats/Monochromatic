@@ -7,7 +7,7 @@
 
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 // TODO: deprecate Optique
-import { message, } from '@optique/core/message';
+import type { Message, } from '@optique/core/message';
 // TODO: deprecate Optique
 import { runSync, } from '@optique/run';
 
@@ -34,18 +34,22 @@ export type ParsedCommandLine =
 /**
  Parses the arguments left after the infrastructure flags.
 
+ @param brief - one-line description of the program, shown in help
+
  @param filteredArgs - arguments with the infrastructure flags already stripped
 
  @returns the parsed command line, or the refusal sentence
 
  @example
  ```ts
- const parsed = parseTheCommandLine({ filteredArgs: ['sizes'] });
+ const parsed = parseTheCommandLine({ brief, filteredArgs: ['sizes'] });
  ```
  */
 export function parseTheCommandLine({
+  brief,
   filteredArgs,
 }: {
+  readonly brief: Message;
   readonly filteredArgs: readonly string[];
 },): ParsedCommandLine {
   try {
@@ -58,7 +62,7 @@ export function parseTheCommandLine({
           args: [...filteredArgs,],
           help: 'option',
           aboveError: 'help',
-          brief: message`mvm - ephemeral VM manager`,
+          brief,
           footer: HELP_FOOTER,
         },
       ),

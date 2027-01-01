@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 import type { ReadonlyDeep, } from 'type-fest';
+// TODO: deprecate Optique
+import { message, } from '@optique/core/message';
 
 import { declareThatThisProgramRunsItsOwnWorkers, } from './backend/background-process.ts';
 import { hostAliasForKind, } from './backend/host-backend-kind.ts';
@@ -92,7 +94,10 @@ const {
  TODO: deprecate Optique
  Parsed CLI result from process.argv
  */
-const parsed = parseTheCommandLine({ filteredArgs, },);
+const parsed = parseTheCommandLine({
+  brief: message`mvm - ephemeral VM manager`,
+  filteredArgs,
+},);
 if (!parsed.ok) {
   console.error(`mvm: ${parsed.refusal}`,);
   process.exit(1,);

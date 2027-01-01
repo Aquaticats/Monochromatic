@@ -488,7 +488,7 @@ pub(crate) fn answer(matches: &ArgMatches) -> SizesAnswer {
     // Why:  the refusals, floors and rental come from these.
     let location: Option<String> = matches.get_one::<String>("location").cloned();
     let server_type: Option<String> = matches.get_one::<String>("server-type").cloned();
-    let rental: Option<String> = crate::command_line_answer::rental_of_options(matches);
+    let rental: Option<String> = crate::rental_options::rental_of_options(matches);
     let vcpus_option: Option<u64> = matches.get_one::<u64>("vcpus").copied();
     let memory_option: Option<u64> = matches.get_one::<u64>("memory").copied();
     let disk_option: Option<u64> = matches.get_one::<u64>("disk-gib").copied();
