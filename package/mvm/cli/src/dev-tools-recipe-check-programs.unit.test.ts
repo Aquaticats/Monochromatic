@@ -57,6 +57,7 @@ const LEFT_OUT_PROGRAMS: Readonly<Record<string, string>> = {
   'ip6tables': 'already installed in the Ubuntu and CachyOS systems the image starts from, so the recipe does not install it',
   'iptables': 'already installed in the Ubuntu and CachyOS systems the image starts from, so the recipe does not install it',
   'magick': 'a desktop or media program the dev-tools image does not install, since the image carries only the repository\'s development tools',
+  'oxlint': 'it comes with the repository\'s JavaScript dependencies, which pnpm installs into a checkout, not with the dev-tools image',
   'pagefind': 'only the owner\'s own computer installs it, through chromapm, the repository\'s tool installer, from the repository lock file, not the dev-tools image',
   'pandoc': 'a documentation program installed on the owner\'s own computer for writing documents, not by the dev-tools image',
   'pi': 'the agent program the owner runs on their own computer, not one the dev-tools image carries',
