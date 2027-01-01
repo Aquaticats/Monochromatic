@@ -149,10 +149,6 @@ class WholeWindowWiringTest {
     fun theWindowShowsTheLibrary() {
         controller.openLibrary(alpha(count = 8))
         showWindow()
-        println("TREE-BEGIN")
-        println(composeTestRule.onRoot(useUnmergedTree = true).printToString(maxDepth = 30))
-        println("ROOT-BOUNDS " + composeTestRule.onRoot(useUnmergedTree = true).fetchSemanticsNode().boundsInRoot)
-        println("TREE-END")
         assertTrue("the folder name shows", countNodesWithText("Alpha") >= 1 || countSpoken("Folder: Alpha") >= 1)
         assertTrue("the first song shows", countNodesWithText(titleOf(0)) >= 1)
         assertTrue("the fourth song shows", countNodesWithText(titleOf(3)) >= 1)
