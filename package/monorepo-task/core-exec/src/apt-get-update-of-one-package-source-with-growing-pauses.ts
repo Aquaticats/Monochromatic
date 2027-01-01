@@ -15,7 +15,7 @@ import {
   type ProgramResult,
   runProgram,
 } from './github-actions-step-support.ts';
-import { loadDownloadRetry, } from './load-download-retry.ts';
+import { retryWithGrowingWaits, } from './load-download-retry.ts';
 
 //region How long is asked again
 
@@ -156,10 +156,6 @@ export async function updatePackageListsOfOneSource({
   readonly whatItDoesNotProve: string;
   readonly retry: AptSourceUpdateRetryOptions;
 },): Promise<void> {
-  /**
-   The retry helper from the shared download policy.
-   */
-  const { retryWithGrowingWaits, } = await loadDownloadRetry();
   /**
    How many `apt-get update` attempts were started.
    */

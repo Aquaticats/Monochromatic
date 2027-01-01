@@ -16,7 +16,7 @@
 import { readFile, } from 'node:fs/promises';
 import { join, } from 'node:path';
 
-import { loadDownloadRetry, } from './load-download-retry.ts';
+import { curlDownloadRetryFlags, } from './load-download-retry.ts';
 import {
   failWith,
   jsonAt,
@@ -225,10 +225,6 @@ export async function downloadLockedNextestArchive({
   readonly checksumProgram: string;
   readonly checksumArguments: readonly string[];
 },): Promise<void> {
-  /**
-   The shared download retry policy.
-   */
-  const { curlDownloadRetryFlags, } = await loadDownloadRetry();
   /**
    The name the release publishes this version and target under.
    */

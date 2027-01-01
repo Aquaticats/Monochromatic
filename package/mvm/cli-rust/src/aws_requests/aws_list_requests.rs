@@ -42,19 +42,20 @@ use std::sync::{
 use std::thread;
 
 /// Import the `aws` command fallback readers.
-use crate::aws_list_answer::aws_fallback_reads::{
-    read_instances_in_region_fallback,
+use crate::aws_requests::aws_fallback_reads::{
+    read_instances_fallback,
     read_regions_fallback,
 };
 /// Import the direct-failure shape.
-use crate::aws_list_answer::aws_http_failures::AwsQueryFailure;
+use crate::aws_requests::aws_http_failures::AwsQueryFailure;
 /// Import the request context.
-use crate::aws_list_answer::aws_http_requests::AwsHttpContext;
+use crate::aws_requests::aws_http_requests::AwsHttpContext;
 /// Import the answer readers and machine records.
-use crate::aws_list_answer::aws_list_reading::{
+use crate::aws_requests::aws_list_reading::{
     AwsInstance,
+    InstancesListing,
     Reservation,
-    instances_from_reservations,
+    instances_of_listing,
     parse_instances_page,
     region_names_of,
 };
@@ -98,7 +99,7 @@ const AWS_ACCOUNT_REGION: &str = "us-east-1";
 /// ```ts
 /// const formEncode = (value) => encodeURIComponent(value).replace(/%20/g, '+').replace(/[!'()~]/g, c => ...);
 /// ```
-fn form_encode(value: &str) -> String {
+pub(crate) fn form_encode(value: &str) -> String {
     let mut out: String = String::new();
     for byte in value.as_bytes() {
         let safe: bool = byte.is_ascii_alphanumeric() || matches!(*byte, b'*' | b'-' | b'.' | b'_');
@@ -119,7 +120,7 @@ fn form_encode(value: &str) -> String {
 /// ```ts
 /// function queryBody({ action, params }): string { const body = new URLSearchParams([['Action', action], ['Version', EC2_API_VERSION]]); for (const [name, value] of params) body.append(name, value); return body.toString(); }
 /// ```
-fn query_body(
+pub(crate) fn query_body(
     action: &str,
     params: &[(String, String)],
 ) -> String {
@@ -132,27 +133,56 @@ fn query_body(
     return parts.join("&");
 }
 
-/// Build the filter parameters of one region's standing-machine read.
+/// Build the numbered query parameters of one read's filters and optional page token.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const filterParams = (filters) => filters.flatMap((filter, index) => [[`Filter.${index + 1}.Name`, filter.name], ...filter.values.map((value, i) => [`Filter.${index + 1}.Value.${i + 1}`, value])]);
 /// ```
-fn standing_filter_params(token: Option<&str>) -> Vec<(String, String)> {
+pub(crate) fn filter_params(
+    filters: &[(String, Vec<String>)],
+    token: Option<&str>,
+) -> Vec<(String, String)> {
     let mut params: Vec<(String, String)> = Vec::new();
-    params.push((String::from("Filter.1.Name"), String::from("tag:mvm")));
-    params.push((String::from("Filter.1.Value.1"), String::from("true")));
-    params.push((
-        String::from("Filter.2.Name"),
-        String::from("instance-state-name"),
-    ));
-    for (index, state) in STANDING_STATES.iter().enumerate() {
-        params.push((format!("Filter.2.Value.{}", index + 1), (*state).to_owned()));
+    for (index, (name, values)) in filters.iter().enumerate() {
+        let number: usize = index + 1;
+        params.push((format!("Filter.{number}.Name"), name.clone()));
+        for (value_index, value) in values.iter().enumerate() {
+            params.push((
+                format!("Filter.{number}.Value.{}", value_index + 1),
+                value.clone(),
+            ));
+        }
     }
     if let Some(next) = token {
         params.push((String::from("NextToken"), next.to_owned()));
     }
     return params;
+}
+
+/// The filters today's standing-machine read asks for one name or every machine.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const standingFilters = (name) => [{ name: 'tag:mvm', values: ['true'] }, { name: 'instance-state-name', values: STANDING_STATES }, ...(name === undefined ? [] : [{ name: 'tag:Name', values: [`mvm-${name}`] }])];
+/// ```
+pub(crate) fn standing_filters(name: Option<&str>) -> Vec<(String, Vec<String>)> {
+    let mut filters: Vec<(String, Vec<String>)> = vec![
+        (String::from("tag:mvm"), vec![String::from("true")]),
+        (
+            String::from("instance-state-name"),
+            STANDING_STATES
+                .iter()
+                .map(|state| {
+                    return (*state).to_owned();
+                })
+                .collect(),
+        ),
+    ];
+    if let Some(asked) = name {
+        filters.push((String::from("tag:Name"), vec![format!("mvm-{asked}")]));
+    }
+    return filters;
 }
 
 /// Read the enabled regions from Amazon,
@@ -195,17 +225,18 @@ pub(crate) fn read_regions(
 /// ```ts
 /// async function readInstancesInRegion(region): Promise<AwsInstance[]> { ... }
 /// ```
-fn read_instances_direct(
+pub(crate) fn read_instances_direct(
     context: &AwsHttpContext,
     region: &str,
-) -> Result<Vec<AwsInstance>, AwsQueryFailure> {
+    filters: &[(String, Vec<String>)],
+) -> Result<InstancesListing, AwsQueryFailure> {
     let what: String = format!("ec2 describe-instances in {region}");
     let mut reservations: Vec<Reservation> = Vec::new();
     let mut saw_reservations: bool = false;
     let mut token: Option<String> = None;
     let mut previous: Option<String> = None;
     loop {
-        let params: Vec<(String, String)> = standing_filter_params(token.as_deref());
+        let params: Vec<(String, String)> = filter_params(filters, token.as_deref());
         let body: String = query_body("DescribeInstances", params.as_slice());
         let text: String =
             context.send_query(region, "DescribeInstances", body.as_str(), what.as_str())?;
@@ -223,21 +254,13 @@ fn read_instances_direct(
             reservations.extend(page_reservations);
         }
         let Some(next_token) = page.next_token else {
-            if !saw_reservations {
-                return Err(AwsQueryFailure {
-                    message: String::from(
-                        "aws ec2 describe-instances answered no list named Reservations",
-                    ),
-                    fallback: true,
-                });
-            }
-            return match instances_from_reservations(reservations) {
-                Ok(machines) => Ok(machines),
-                Err(message) => Err(AwsQueryFailure {
-                    message,
-                    fallback: true,
-                }),
-            };
+            return Ok(InstancesListing {
+                reservations: if saw_reservations {
+                    Some(reservations)
+                } else {
+                    None
+                },
+            });
         };
         if previous.as_deref() == Some(next_token.as_str()) {
             return Err(AwsQueryFailure {
@@ -260,12 +283,14 @@ fn read_instances_in_region(
     context: &AwsHttpContext,
     profile: &str,
     region: &str,
+    filters: &[(String, Vec<String>)],
 ) -> Result<Vec<AwsInstance>, String> {
-    return match read_instances_direct(context, region) {
-        Ok(machines) => Ok(machines),
+    return match read_instances_direct(context, region, filters) {
+        Ok(listing) => instances_of_listing(listing),
         Err(failure) => {
             if failure.fallback {
-                return read_instances_in_region_fallback(profile, region);
+                let listing: InstancesListing = read_instances_fallback(profile, region, filters)?;
+                return instances_of_listing(listing);
             }
             return Err(failure.message);
         }
@@ -282,7 +307,9 @@ pub(crate) fn search_regions(
     context: &AwsHttpContext,
     profile: &str,
     regions: &[String],
+    name: Option<&str>,
 ) -> (Vec<AwsInstance>, Vec<(String, String)>) {
+    let filters: Vec<(String, Vec<String>)> = standing_filters(name);
     let next_index: AtomicUsize = AtomicUsize::new(0);
     let slots: Mutex<Vec<Option<Result<Vec<AwsInstance>, String>>>> =
         Mutex::new(regions.iter().map(|_region| return None).collect());
@@ -295,8 +322,12 @@ pub(crate) fn search_regions(
                     let Some(region) = regions.get(index) else {
                         break;
                     };
-                    let outcome: Result<Vec<AwsInstance>, String> =
-                        read_instances_in_region(context, profile, region.as_str());
+                    let outcome: Result<Vec<AwsInstance>, String> = read_instances_in_region(
+                        context,
+                        profile,
+                        region.as_str(),
+                        filters.as_slice(),
+                    );
                     let mut held = slots
                         .lock()
                         .unwrap_or_else(|error| return error.into_inner());

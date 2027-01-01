@@ -21,6 +21,9 @@
 
 /// Gives this test binary an empty home before main.
 use monochromatic_empty_home as _;
+
+/// Turns the logger's file sink off for programs this test starts.
+mod file_sink_off;
 /// Import the real home folder helper for a short runtime folder.
 use monochromatic_empty_home::real_home_path;
 
@@ -455,7 +458,7 @@ fn program_command(
     for (name, value) in extra_env {
         command.env(name, value);
     }
-    return command;
+    return file_sink_off::with_file_sink_off(command);
 }
 
 /// Replace the clock reading of every info line with `TIME`.

@@ -39,6 +39,35 @@ function beginsAsJson(stdout: string,): boolean {
 }
 
 /**
+ The words a message about an answer that did not arrive whole quotes: what the
+ command wrote on standard error, and of a JSON answer its size alone. Half a
+ list explains nothing, and a public job log would keep it.
+
+ @param answer - what one run of the command answered
+
+ @returns the words, unmasked
+
+ @example
+ ```ts
+ arrivedWords({ status: undefined, stderr: '', stdout: '[{"na', timedOut: true }); // '5 bytes of its JSON answer'
+ ```
+ */
+function arrivedWords(answer: GcloudAnswer,): string {
+  if (!beginsAsJson(answer.stdout,))
+    return `${answer.stderr}${answer.stdout}`.trim();
+  /**
+   The command's warnings and progress lines.
+   */
+  const warnings = answer.stderr
+    .trim();
+  /**
+   How much of the JSON answer arrived.
+   */
+  const size = `${String(Buffer.byteLength(answer.stdout,),)} bytes of its JSON answer`;
+  return (warnings === '') ? size : `${warnings} ${size}`;
+}
+
+/**
  Parses the JSON the command printed, or throws the command's own error with
  the project id masked.
 
@@ -55,7 +84,7 @@ function beginsAsJson(stdout: string,): boolean {
 
  @throws Error when the answer's status is nonzero or its standard output is not
  JSON, naming the operation and the command's masked words, a long output cut to
- its ends
+ its ends and a JSON answer that did not arrive whole by its size alone
 
  @example
  ```ts
@@ -72,9 +101,22 @@ export function parseGcloudJson({
   readonly what: string;
 },): unknown {
   /**
-   The command's words from both streams as the end of a message, masked, or
-   nothing when it wrote none. Only a refusal reads them: masking a listing of
-   megabytes that then parses would be work for nothing.
+   Words with the project, addresses and links masked. Only a refusal masks:
+   masking a listing of megabytes that then parses would be work for nothing.
+
+   @param words - the command's words
+
+   @returns the masked words
+   */
+  function masked(words: string,): string {
+    return maskGcloudText({
+      ...(project === undefined ? {} : { project, }),
+      text: words,
+    },);
+  }
+  /**
+   The command's words from both streams as the end of a message, or nothing
+   when it wrote none.
 
    @param lead - what stands between the message and the words
 
@@ -84,11 +126,21 @@ export function parseGcloudJson({
     /**
      The words as a message quotes them.
      */
-    const said = maskGcloudText({
-      ...(project === undefined ? {} : { project, }),
-      text: `${answer.stderr}${answer.stdout}`.trim(),
-    },);
+    const said = masked(`${answer.stderr}${answer.stdout}`.trim(),);
     return (said === '') ? '' : `${lead}${said}`;
+  }
+  /**
+   What had arrived of an answer that is not whole, as the end of a message, or
+   nothing when nothing had.
+
+   @returns the words, or empty text
+   */
+  function arrived(): string {
+    /**
+     The words as a message quotes them.
+     */
+    const words = masked(arrivedWords(answer,),);
+    return (words === '') ? '' : `; what had arrived: ${words}`;
   }
   if (answer.apiUnanswered === true) {
     throw new GcloudAnswerNotWholeError(
@@ -99,12 +151,12 @@ export function parseGcloudJson({
     throw new GcloudAnswerNotWholeError(
       `the gcloud command for ${what} did not finish before its deadline and was ended${
         (answer.deadlineMs === undefined) ? '' : `; that deadline was ${String(answer.deadlineMs,)}ms`
-      }${quoted('; it said: ',)}`,
+      }${arrived()}`,
     );
   }
   if (answer.signalName !== undefined) {
     throw new GcloudAnswerNotWholeError(
-      `the gcloud command for ${what} was ended by ${answer.signalName} before it finished${quoted('; it said: ',)}`,
+      `the gcloud command for ${what} was ended by ${answer.signalName} before it finished${arrived()}`,
     );
   }
   if ((answer.status !== undefined) && (answer.status !== 0)) {
@@ -118,7 +170,7 @@ export function parseGcloudJson({
   catch (error) {
     if (beginsAsJson(answer.stdout,)) {
       throw new GcloudAnswerNotWholeError(
-        `the gcloud command for ${what} printed JSON that is cut off or damaged${quoted('; it said: ',)}`,
+        `the gcloud command for ${what} printed JSON that is cut off or damaged${arrived()}`,
         { cause: error, },
       );
     }

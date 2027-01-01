@@ -243,7 +243,13 @@ await describe({
             expect(answer.status,).toBeUndefined();
             expect(answer.signalName,).toBe('SIGKILL',);
             expect(answer.timedOut,).toBe(false,);
-            expect(refusalOf(answer,),).toContain('was ended by SIGKILL before it finished; it said: [{"guestCpus"',);
+            /**
+             What the message says.
+             */
+            const said = refusalOf(answer,);
+            expect(said,).toContain('was ended by SIGKILL before it finished; what had arrived: ',);
+            expect(said,).toContain(`${String(answer.stdout.length,)} bytes of its JSON answer`,);
+            expect(said,).not.toContain('guestCpus',);
           },
         },),
         it({
@@ -401,7 +407,7 @@ await describe({
           },);
         },),
         it({
-          name: 'gives up after two lists that were ended, quoting the ends of what arrived and its length',
+          name: 'gives up after two lists that were ended, saying how much had arrived and none of it',
           fn: async () => {
             await using made = await standIn({ machineTypesArrivals: [
               'killed',
@@ -413,8 +419,9 @@ await describe({
              */
             const listed = await made.sizes();
             expect(listed.exitCode,).not.toBe(0,);
-            expect(listed.stderr,).toContain('was ended by SIGKILL before it finished; it said: [{"guestCpus"',);
-            expect(listed.stderr,).toContain('bytes left out',);
+            expect(listed.stderr,).toContain('was ended by SIGKILL before it finished; what had arrived: ',);
+            expect(listed.stderr,).toContain('bytes of its JSON answer',);
+            expect(listed.stderr,).not.toContain('guestCpus',);
             expect(listed.stderr,).not.toContain('printed no JSON',);
             // The warning and the refusal quote two ends each; the rest of the output is far shorter than that again.
             expect(listed.stderr.length,).toBeLessThan(QUOTED_END_CHARACTERS * 8,);

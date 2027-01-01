@@ -220,6 +220,20 @@ use crate::podman_list_answer::answer as podman_list_answer;
 /// ```
 use crate::gcloud_list_answer::answer as gcloud_list_answer;
 
+/// Import the aws destroy answer.
+/// What:
+///     `answer` answers `mvm --backend aws destroy <name>` from Amazon's signed requests
+///     and today's local record and folder removals.
+///     Its sibling is the TypeScript command that stays for every other form.
+/// Why:
+///     The plain destroy answers without Node while every other form is handed over.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { awsDestroy } from './backend/aws/destroy.ts';
+/// ```
+use crate::aws_destroy_answer::answer as aws_destroy_answer;
+
 /// Import the gcloud destroy answer.
 /// What:
 ///     `answer` answers `mvm --backend gcloud destroy <name>` over Compute Engine's HTTPS reads and writes.
@@ -302,6 +316,32 @@ use crate::hyper_v_destroy_answer::answer as hyper_v_destroy_answer;
 /// import { printListing } from './list-command.ts';
 /// ```
 use crate::hyper_v_list_answer::answer as hyper_v_list_answer;
+
+/// Import the Hyper-V exec answer.
+/// What:
+///     `answer` answers `mvm --backend hyper-v exec` for a Linux or Windows machine.
+///     Its sibling is the TypeScript exec that stays for every case this program hands over.
+/// Why:
+///     The command runs its guest command without Node while other forms hand over before a host is asked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { hyperVExec } from './backend/hyper-v/machine-command.ts';
+/// ```
+use crate::hyper_v_exec_answer::answer as hyper_v_exec_answer;
+
+/// Import the UTM listing answer.
+/// What:
+///     `answer` answers `mvm --backend utm list` from the Mac's notes and UTM's list.
+///     Its sibling is the Hyper-V listing answer.
+/// Why:
+///     The dispatcher hands the parsed call to the backend's own module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { printListing } from './list-command.ts';
+/// ```
+use crate::utm_list_answer::answer as utm_list_answer;
 
 /// Import the Windows Sandbox list answer.
 /// What:
@@ -654,6 +694,8 @@ fn command_answer_of(
             libvirt_list_answer(subcommand.1, issued.raw_words.as_slice())
         } else if backend_word == "hyper-v" {
             hyper_v_list_answer(subcommand.1, issued.raw_words.as_slice())
+        } else if backend_word == "utm" {
+            utm_list_answer(subcommand.1, issued.raw_words.as_slice())
         } else if backend_word == "windows-sandbox" {
             windows_sandbox_list_answer(subcommand.1, issued.raw_words.as_slice())
         } else {
@@ -668,6 +710,8 @@ fn command_answer_of(
             gcloud_destroy_answer(subcommand.1, issued.raw_words.as_slice())
         } else if backend_word == "libvirt" {
             libvirt_destroy_answer(subcommand.1, issued.raw_words.as_slice())
+        } else if backend_word == "aws" {
+            aws_destroy_answer(subcommand.1, issued.raw_words.as_slice())
         } else if backend_word == "hyper-v" {
             hyper_v_destroy_answer(subcommand.1, issued.raw_words.as_slice())
         } else {
@@ -680,6 +724,8 @@ fn command_answer_of(
             podman_exec_answer(subcommand.1, issued.raw_words.as_slice())
         } else if backend_word == "libvirt" {
             libvirt_exec_answer(subcommand.1, issued.raw_words.as_slice())
+        } else if backend_word == "hyper-v" {
+            hyper_v_exec_answer(subcommand.1, issued.raw_words.as_slice())
         } else {
             return None;
         }

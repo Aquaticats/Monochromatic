@@ -182,10 +182,12 @@ async function tryGuestShutdown({
 export async function endMacMachine({
   alias,
   note,
+  tidy = false,
 }: {
   readonly alias: string;
   readonly note: HostNote;
   readonly os: 'macos' | 'windows';
+  readonly tidy?: boolean;
 },): Promise<HostEndOutcome> {
   /**
    Logger scoped to this end.
@@ -205,6 +207,24 @@ export async function endMacMachine({
    Attempt folder the note carries, checked to lie under mvm's folder.
    */
   const folder = assertAttemptFolder(note.folder,);
+  if (tidy) {
+    /**
+     Starter process record of the running guest, read before anything is touched.
+     */
+    const liveStarter = await readMacStarterProcess({
+      alias,
+      folder,
+    },);
+    if ((liveStarter !== NO_MAKER_PROCESS) && await recordedProcessAlive({
+      alias,
+      pid: liveStarter.pid,
+      startedAt: liveStarter.startedAt,
+    },))
+      return {
+        gone: false,
+        left: `the starter process recorded in ${folder} is still running`,
+      };
+  }
   /**
    Maker process record of a cut-off create, if one stands.
    */
@@ -247,6 +267,11 @@ export async function endMacMachine({
       startedAt: starter.startedAt,
     },);
     if (alive) {
+      if (tidy)
+        return {
+          gone: false,
+          left: `the starter process recorded in ${folder} is still running`,
+        };
       await tryGuestShutdown({
         alias,
         kind,
