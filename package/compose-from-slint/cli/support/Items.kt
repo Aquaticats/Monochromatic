@@ -205,6 +205,9 @@ open class ItemState : SlintLayoutInfoSource {
     // What: `val absoluteY` is this element's top edge in the window in logical pixels.
     // Why: Slint's `absolute-position.y` joins a touch area's `mouse-y` into a window position.
     val absoluteY = Prop(0f)
+    // What: `val absolutePosition` is this element's whole window place in logical pixels.
+    // Why: a changed `absolute-position` handler needs one property whose change carries both coordinates.
+    val absolutePosition = Prop(LogicalPosition(0f, 0f))
     // What: `open fun focus()` is overridden by a focusable element or a component with forward-focus.
     // Why: generated `.focus()` calls name any element's state object, and only an accepting scope takes the keyboard.
     open fun focus() {

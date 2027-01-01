@@ -10,6 +10,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -254,6 +257,8 @@ private fun layoutModifier(
     modifier: Modifier,
     state: ItemState,
 ): Modifier {
+    // Density turns the window place in raw pixels into the logical pixels Slint's absolute-position carries.
+    val density = LocalDensity.current
     var result = modifier
     val widthValue = state.width.value
     val heightValue = state.height.value
@@ -274,7 +279,15 @@ private fun layoutModifier(
             result = result.then(Modifier.height(heightValue.dp))
         }
     }
-    return result.slintAssignedSize(state).slintTestTag(state)
+    // Record where the layout placed this element so a row that learns its own place and changed handlers follow it.
+    return result.slintAssignedSize(state).slintTestTag(state).onGloballyPositioned { coordinates ->
+        val place = coordinates.positionInRoot()
+        val logicalX = place.x / density.density
+        val logicalY = place.y / density.density
+        state.absoluteX.set(logicalX)
+        state.absoluteY.set(logicalY)
+        state.absolutePosition.set(LogicalPosition(logicalX, logicalY))
+    }
 }
 
 // What: `@Composable fun SlintHorizontalLayout(state, modifier, content)` calls the real row layout from one state.
