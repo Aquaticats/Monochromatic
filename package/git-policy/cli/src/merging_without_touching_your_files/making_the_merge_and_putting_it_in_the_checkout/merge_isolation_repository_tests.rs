@@ -2777,3 +2777,213 @@ fn a_merge_without_a_stale_path_starts_merge_tree_once() {
     assert_eq!(trees.len(), 1, "one merge-tree start: {trees:?}");
     remove(parent.as_path());
 }
+
+/// What:
+///  A merge beside many files outside it asks every status and ignored-path question
+///  only about the merge's own paths,
+///  once before the merge tree and once after it.
+/// Why:
+///  A merge in a worktree of tens of thousands of files spent minutes in a whole-worktree status,
+///  and a narrowed question must still ask both readings about the paths it writes.
+#[test]
+fn a_merge_asks_git_only_about_the_paths_it_writes_before_and_after() {
+    let parent: PathBuf = fixture("merge-asks-only-merge-paths");
+    let repo: PathBuf = repository(parent.as_path(), "repo");
+    let mut outside: Vec<String> = Vec::new();
+    for index in 0..200 {
+        outside.push(format!("outside-{index:03}.txt"));
+    }
+    for name in &outside {
+        std::fs::write(repo.join(name), b"outside the merge\n").expect("outside file");
+    }
+    std::fs::write(repo.join("touched.txt"), b"base\n").expect("touched file");
+    std::fs::write(repo.join("other.txt"), b"other base\n").expect("other file");
+    let mut base_add: Vec<String> = vec![String::from("add"), String::from("--")];
+    base_add.extend(outside.iter().cloned());
+    base_add.push(String::from("touched.txt"));
+    base_add.push(String::from("other.txt"));
+    git(repo.as_path(), base_add.as_slice());
+    git(repo.as_path(), &["commit", "--quiet", "--message=base"]);
+    git(repo.as_path(), &["switch", "--quiet", "--create", "feature"]);
+    std::fs::write(repo.join("touched.txt"), b"feature\n").expect("feature edit");
+    std::fs::write(repo.join("new-file.txt"), b"new by feature\n").expect("feature file");
+    git(
+        repo.as_path(),
+        &["add", "--", "touched.txt", "new-file.txt"],
+    );
+    git(repo.as_path(), &["commit", "--quiet", "--message=feature"]);
+    git(repo.as_path(), &["switch", "--quiet", "main"]);
+    std::fs::write(repo.join("other.txt"), b"main edit\n").expect("main edit");
+    git(repo.as_path(), &["add", "--", "other.txt"]);
+    git(repo.as_path(), &["commit", "--quiet", "--message=main"]);
+    let diff: std::process::Output = git(
+        repo.as_path(),
+        &[
+            "diff-tree",
+            "-r",
+            "--name-only",
+            "-z",
+            "--no-renames",
+            "HEAD",
+            "feature",
+        ],
+    );
+    let mut expected: Vec<String> = diff
+        .stdout
+        .split(|byte| return *byte == 0)
+        .filter(|path| return !path.is_empty())
+        .map(|path| return String::from_utf8(path.to_vec()).expect("text path"))
+        .collect();
+    expected.sort();
+    let (recording, log): (
+        crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext,
+        PathBuf,
+    ) = crate::the_real_git_and_the_stand_ins_a_control_starts::recording_git::recording_context(parent.as_path());
+    let environment = crate::reading_what_git_saved_on_disk::finding_the_git_folders::the_switch_that_turns_the_answers_off::switch_off();
+    let outcome: IsolatedMerge = attempted_with(
+        recording.real_git.as_path(),
+        repo.as_path(),
+        Route::Direct,
+        &["merge", "--no-ff", "--no-edit", "feature"],
+        environment.as_slice(),
+    );
+    assert!(is_completed(&outcome), "the merge completed: {outcome:?}");
+    let starts: Vec<String> =
+        crate::the_real_git_and_the_stand_ins_a_control_starts::recording_git::recorded_starts(
+            log.as_path(),
+        );
+    let mut status: Vec<String> = Vec::new();
+    let mut ignored: Vec<String> = Vec::new();
+    for start in &starts {
+        let words: Vec<&str> = start.split_whitespace().collect();
+        if words.contains(&"status") && words.contains(&"--porcelain=v1") {
+            status.push(start.clone());
+            continue;
+        }
+        if words.contains(&"ls-files") && words.contains(&"--ignored") {
+            ignored.push(start.clone());
+        }
+    }
+    assert_eq!(
+        status.len(),
+        2,
+        "one status reading before the merge tree and one after: {status:?}"
+    );
+    for start in &status {
+        let words: Vec<&str> = start.split_whitespace().collect();
+        assert!(
+            words.contains(&"--literal-pathspecs"),
+            "the status reading names literal pathspecs: {start}"
+        );
+        let Some(at) = words.iter().position(|word| return *word == "--") else {
+            panic!("the status reading names its paths after `--`: {start}");
+        };
+        let mut asked: Vec<String> = words[at + 1..]
+            .iter()
+            .map(|word| return (*word).to_owned())
+            .collect();
+        asked.sort();
+        assert_eq!(
+            asked, expected,
+            "the status reading named only the merge's paths: {start}"
+        );
+        assert!(
+            !asked.iter().any(|path| return path.starts_with("outside-")),
+            "no file outside the merge was named: {asked:?}"
+        );
+    }
+    assert_eq!(
+        ignored.len(),
+        2,
+        "one ignored-files reading before the merge tree and one after: {ignored:?}"
+    );
+    for start in &ignored {
+        let words: Vec<&str> = start.split_whitespace().collect();
+        let Some(at) = words.iter().position(|word| return *word == "--") else {
+            panic!("the ignored reading names its paths after `--`: {start}");
+        };
+        let mut asked: Vec<String> = words[at + 1..]
+            .iter()
+            .map(|word| {
+                return word
+                    .strip_prefix(":(top,literal)")
+                    .unwrap_or(word)
+                    .to_owned();
+            })
+            .collect();
+        asked.sort();
+        assert_eq!(
+            asked, expected,
+            "the ignored reading named only the merge's paths: {start}"
+        );
+    }
+    remove(parent.as_path());
+}
+
+/// A repository where the merge adds `newdir/child.txt` while the person has a file at `newdir`,
+/// ignored or untracked.
+fn a_merge_over_a_file_where_it_needs_a_directory(name: &str, ignored: bool) -> (PathBuf, PathBuf) {
+    let parent: PathBuf = fixture(name);
+    let repo: PathBuf = repository(parent.as_path(), "repo");
+    if ignored {
+        std::fs::write(repo.join(".gitignore"), b"newdir\n").expect("ignore rule");
+        git(repo.as_path(), &["add", "--", ".gitignore"]);
+    }
+    std::fs::write(repo.join("base.txt"), b"base\n").expect("base file");
+    git(repo.as_path(), &["add", "--", "base.txt"]);
+    git(repo.as_path(), &["commit", "--quiet", "--message=base"]);
+    git(repo.as_path(), &["switch", "--quiet", "--create", "feature"]);
+    std::fs::create_dir(repo.join("newdir")).expect("newdir folder");
+    std::fs::write(repo.join("newdir/child.txt"), b"feature child\n").expect("child file");
+    git(
+        repo.as_path(),
+        &["add", "--force", "--", "newdir/child.txt"],
+    );
+    git(repo.as_path(), &["commit", "--quiet", "--message=feature"]);
+    git(repo.as_path(), &["switch", "--quiet", "main"]);
+    std::fs::write(repo.join("base.txt"), b"main\n").expect("main edit");
+    git(repo.as_path(), &["add", "--", "base.txt"]);
+    git(repo.as_path(), &["commit", "--quiet", "--message=main"]);
+    std::fs::write(repo.join("newdir"), b"person file\n").expect("person file");
+    return (parent, repo);
+}
+
+/// What:
+///  A file standing where the merge needs a parent folder stops the merge,
+///  kept byte for byte whether the ignore rules cover it or not.
+/// Why:
+///   Git replaces a file standing at a parent path with the directory it writes,
+/// and the merge's diff names only the path below it,
+/// so a lookup that asked only for the merge's own paths would lose the file.
+#[test]
+fn a_file_where_the_merge_needs_a_parent_folder_stops_the_merge_and_is_kept() {
+    for ignored in [false, true] {
+        let name: &str = if ignored {
+            "merge-parent-file-ignored"
+        } else {
+            "merge-parent-file-untracked"
+        };
+        let (parent, repo): (PathBuf, PathBuf) =
+            a_merge_over_a_file_where_it_needs_a_directory(name, ignored);
+        let outcome: IsolatedMerge = attempted(
+            repo.as_path(),
+            Route::Direct,
+            &["merge", "--no-edit", "feature"],
+            &[],
+        );
+        assert!(
+            !is_completed(&outcome),
+            "ignored={ignored}: the merge is stopped: {outcome:?}"
+        );
+        assert_eq!(
+            std::fs::read(repo.join("newdir")).expect("person file kept"),
+            b"person file\n",
+            "ignored={ignored}: the person's file is byte for byte"
+        );
+        assert!(
+            !repo.join("newdir/child.txt").exists(),
+            "ignored={ignored}: nothing of the merge was written"
+        );
+        remove(parent.as_path());
+    }
+}

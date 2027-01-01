@@ -86,3 +86,8 @@ pub(crate) fn dirty_paths(
     }
     return Ok(paths);
 }
+
+/// The list the status and ignored questions are asked for.
+#[cfg(test)]
+#[path = "merge_isolation_dirty_paths_tests.rs"]
+mod tests;
