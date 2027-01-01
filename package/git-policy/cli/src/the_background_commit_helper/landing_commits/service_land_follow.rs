@@ -151,6 +151,7 @@ pub fn update_index_within(
             if left.is_zero() {
                 return Err(code);
             }
+            let mut notices = crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_stalls::push_deadline_advice::notices_writer();
             match wait_for_index_release_within(
                 index,
                 "commit",
@@ -158,7 +159,7 @@ pub fn update_index_within(
                 Cadence::from_environment(
                     crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::NOTICE_INTERVAL_VARIABLE,
                 ),
-                &mut std::io::stderr(),
+                notices.as_mut(),
             ) {
                 // The diagnostic of a wait that ended on an owner this table's numbers do not describe is already written.
                 IndexWait::OwnerGone(_)

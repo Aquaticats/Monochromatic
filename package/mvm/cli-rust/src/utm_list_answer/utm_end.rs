@@ -62,7 +62,7 @@ use super::mac_process::{
 /// Import the UTM list and settings.
 use super::utm_list::utm_list;
 /// Import the UTM settings reader.
-use super::utm_settings::UtmSettings;
+use crate::utm_on_a_mac::UtmSettings;
 
 /// Minutes a create may take between making a key folder and writing its note,
 /// copied from `KEY_FOLDER_GRACE_MINUTES` in `package/mvm/cli/src/backend/utm/utm-ssh-keys.ts:40`.
