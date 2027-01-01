@@ -375,11 +375,7 @@ fn row_at_px_and_top_of_px_agree_with_the_sum_of_row_heights_on_a_hundred_thousa
     assert_eq!(tops.len(), rows.len() + 1);
     for index in [0_usize, 1, 49, 50, 51, 777, 50_000, 99_999] {
         let expected: f32 = rows[..index].iter().map(one_line_row_height).sum();
-        assert_eq!(
-            top_of_px(&tops, index),
-            expected,
-            "the top of row {index}"
-        );
+        assert_eq!(top_of_px(&tops, index), expected, "the top of row {index}");
         assert_eq!(
             row_at_px(&tops, top_of_px(&tops, index) + 0.5),
             index,

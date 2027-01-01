@@ -10,10 +10,10 @@
 //! a projection and a resize both read one stored copy of the list geometry,
 //! and a resize compares stored widths instead of shaping names.
 
-/// Imports the single-threaded cell that holds the published layout.
-use std::cell::RefCell;
 /// Imports the Slint component handle that reaches the window's layout global.
 use slint::ComponentHandle;
+/// Imports the single-threaded cell that holds the published layout.
+use std::cell::RefCell;
 
 /// Imports the width measurement,
 /// line comparison and cut-flag helpers.
@@ -221,10 +221,7 @@ fn top_of_row(
 pub(crate) fn write_layout_to_window(window: &AppWindow) {
     let (total, factors): (f32, RowLineFactors) = {
         let stored = published().borrow();
-        (
-            stored.tops.last().copied().unwrap_or(0.0),
-            stored.factors,
-        )
+        (stored.tops.last().copied().unwrap_or(0.0), stored.factors)
     };
     let layout = window.global::<TrackLayout>();
     if !layout.get_wired() {
@@ -321,10 +318,8 @@ pub(crate) fn update_widths(
         }
     }
     let defer_all: bool = large && (style_changed || length_changed);
-    let defer_changed: bool = large
-        && !style_changed
-        && !length_changed
-        && changed_count > EXACT_WIDTH_LIMIT;
+    let defer_changed: bool =
+        large && !style_changed && !length_changed && changed_count > EXACT_WIDTH_LIMIT;
     let defer: bool = defer_all || defer_changed;
     if defer {
         for (index, row) in rows.iter().enumerate() {
@@ -396,16 +391,14 @@ pub(crate) fn update_widths(
         }
     }
     if defer {
-        let measurer: TrackLineMeasurer = measurer_slot
-            .take()
-            .unwrap_or_else(TrackLineMeasurer::new);
+        let measurer: TrackLineMeasurer =
+            measurer_slot.take().unwrap_or_else(TrackLineMeasurer::new);
         stored.refinement = Some(Refinement {
             next: 0,
             measurer,
         });
     }
 }
-
 
 /// What:
 /// `top_row_and_delta` gives the row at a scroll offset and how far into that row the offset sits.

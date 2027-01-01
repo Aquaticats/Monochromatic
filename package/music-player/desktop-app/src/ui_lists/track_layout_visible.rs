@@ -10,15 +10,8 @@
 /// Imports the component handle and model trait that reach the window.
 use slint::ComponentHandle;
 
-/// Imports the width measurement helpers.
-use super::track_line_measurer::measure_row_widths;
-/// Imports the width types and line comparison.
-use super::track_lines::{
-    LineStyle,
-    RowTextWidths,
-    row_lines_from_widths,
-    text_width_for_pane,
-};
+/// Imports the visible-row refresh.
+use super::track_layout_refresh::refresh_rows_in_view;
 /// Imports the published state,
 /// geometry helpers and refinement constants.
 use super::track_layout_state::{
@@ -30,12 +23,14 @@ use super::track_layout_state::{
     top_row_and_delta,
     write_layout_to_window,
 };
-/// Imports the visible-row refresh.
-use super::track_layout_refresh::refresh_rows_in_view;
-/// Imports the window and its layout global.
-use crate::{
-    AppWindow,
-    TrackLayout,
+/// Imports the width measurement helpers.
+use super::track_line_measurer::measure_row_widths;
+/// Imports the width types and line comparison.
+use super::track_lines::{
+    LineStyle,
+    RowTextWidths,
+    row_lines_from_widths,
+    text_width_for_pane,
 };
 /// Imports the plain track-list row type.
 use crate::ui_screen_rows::ListRow;
@@ -46,6 +41,11 @@ use crate::ui_screen_scroll::{
     row_at_px,
     top_of_px,
     track_text_metrics,
+};
+/// Imports the window and its layout global.
+use crate::{
+    AppWindow,
+    TrackLayout,
 };
 
 /// What:
@@ -177,14 +177,11 @@ pub(crate) fn schedule_refinement(
         stored.refinement_epoch
     };
     let weak: slint::Weak<AppWindow> = window.as_weak();
-    slint::Timer::single_shot(
-        std::time::Duration::from_millis(delay_ms),
-        move || {
-            if let Some(upgraded) = weak.upgrade() {
-                refine_step(&upgraded, epoch);
-            }
-        },
-    );
+    slint::Timer::single_shot(std::time::Duration::from_millis(delay_ms), move || {
+        if let Some(upgraded) = weak.upgrade() {
+            refine_step(&upgraded, epoch);
+        }
+    });
 }
 
 /// What:

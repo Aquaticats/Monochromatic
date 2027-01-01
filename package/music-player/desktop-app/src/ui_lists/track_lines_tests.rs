@@ -49,11 +49,7 @@ fn names() -> Vec<String> {
             ));
         }
     }
-    for tail in ["…", ")", "—", "!"]
-        .into_iter()
-        .cycle()
-        .take(120)
-    {
+    for tail in ["…", ")", "—", "!"].into_iter().cycle().take(120) {
         all.push(format!(
             "{}{tail}",
             repeated("A long name ending in punctuation ", 18)

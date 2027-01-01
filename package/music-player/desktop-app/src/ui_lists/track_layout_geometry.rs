@@ -15,11 +15,6 @@ use super::track_layout::republish_layout_for_width;
 use super::track_layout_refresh::schedule_visible_cut_refresh;
 /// Imports the published state.
 use super::track_layout_state::published;
-/// Imports the window and generated layout global.
-use crate::{
-    AppWindow,
-    TrackLayout,
-};
 /// Imports the plain track-list row type.
 use crate::ui_screen_rows::ListRow;
 /// Imports the scroll geometry.
@@ -28,6 +23,11 @@ use crate::ui_screen_scroll::{
     row_at_px,
     scroll_offset_for_heights,
     top_of_px,
+};
+/// Imports the window and generated layout global.
+use crate::{
+    AppWindow,
+    TrackLayout,
 };
 /// Imports the component handle that reaches the window.
 use slint::ComponentHandle;

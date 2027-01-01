@@ -17,10 +17,10 @@ use music_player::command::Command;
 /// Imports the component handle that reaches the window's globals.
 use slint::ComponentHandle;
 
-/// Imports the host through which actions leave the window.
-use crate::ui_host::Host;
 /// Imports the window that the callbacks are registered on.
 use crate::AppWindow;
+/// Imports the host through which actions leave the window.
+use crate::ui_host::Host;
 /// Imports the screen state accessor.
 use crate::ui_screen::read_screen;
 

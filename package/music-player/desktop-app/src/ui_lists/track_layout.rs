@@ -12,15 +12,6 @@
 //! so a resize compares stored widths and adds heights instead of shaping every name again,
 //! and the probes cost no copy of the list.
 
-/// Imports the width measurement helpers.
-use super::track_line_measurer::TrackLineMeasurer;
-/// Imports the width types and line comparison.
-use super::track_lines::{
-    LineStyle,
-    RowTextWidths,
-    row_lines_from_widths,
-    text_width_for_pane,
-};
 /// Imports the published state and geometry helpers.
 use super::track_layout_state::{
     REFINEMENT_FIRST_DELAY_MS,
@@ -31,10 +22,17 @@ use super::track_layout_state::{
 };
 /// Imports the refinement scheduler.
 use super::track_layout_visible::schedule_refinement;
+/// Imports the width measurement helpers.
+use super::track_line_measurer::TrackLineMeasurer;
+/// Imports the width types and line comparison.
+use super::track_lines::{
+    LineStyle,
+    RowTextWidths,
+    row_lines_from_widths,
+    text_width_for_pane,
+};
 /// Imports the window.
 use crate::AppWindow;
-/// Imports the component handle that reaches the window.
-use slint::ComponentHandle;
 /// Imports the plain track-list row type.
 use crate::ui_screen_rows::ListRow;
 /// Imports the row geometry and metrics.
@@ -43,6 +41,8 @@ use crate::ui_screen_scroll::{
     TrackTextMetrics,
     track_text_metrics,
 };
+/// Imports the component handle that reaches the window.
+use slint::ComponentHandle;
 
 /// Width of the window at and above which the unfolded two-pane layout is used,
 /// matching `unfold-width` in `ui/app_window.slint`.

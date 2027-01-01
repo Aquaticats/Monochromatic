@@ -221,7 +221,6 @@ pub(crate) fn estimate_row_widths(
     };
 }
 
-
 /// Unit tests of `track_lines`,
 /// in the sidecar file `track_lines_tests.rs`.
 #[cfg(test)]

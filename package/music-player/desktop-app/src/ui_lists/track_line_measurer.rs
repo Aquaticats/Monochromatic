@@ -9,8 +9,6 @@
 //! the one-line widths and line breaks must agree with the drawn text,
 //! and only a row in view asks Parley whether its second line was cut for the tooltip.
 
-/// Imports the borrowed family list that the shaping builder takes.
-use std::borrow::Cow;
 /// Imports the Slint context type through which the window fonts are reached.
 use i_slint_core::context::SlintContext;
 /// Reaches the window's Slint font context without creating a platform.
@@ -26,7 +24,11 @@ use i_slint_core::textlayout::sharedparley::{
 };
 /// Imports the shared string type that names the bundled font family.
 use slint::SharedString;
+/// Imports the borrowed family list that the shaping builder takes.
+use std::borrow::Cow;
 
+/// Imports the width pair kept beside each row.
+use super::track_lines::RowTextWidths;
 /// Imports the plain track-list row type whose widths are measured.
 use crate::ui_screen_rows::ListRow;
 /// Imports the line count and text metrics of the current sizes.
@@ -34,8 +36,6 @@ use crate::ui_screen_scroll::{
     RowLines,
     TrackTextMetrics,
 };
-/// Imports the width pair kept beside each row.
-use super::track_lines::RowTextWidths;
 
 /// The family the window draws with (`default-font-family` in `app_window.slint`).
 const FONT_FAMILY: &str = "Inter Variable";
@@ -354,11 +354,7 @@ pub(crate) fn measure_row_widths(
     let supporting_width: f32 = if row.supporting.is_empty() {
         0.0
     } else {
-        measurer.width_of(
-            row.supporting.as_str(),
-            metrics.small_size,
-            WEIGHT_REGULAR,
-        )
+        measurer.width_of(row.supporting.as_str(), metrics.small_size, WEIGHT_REGULAR)
     };
     return RowTextWidths {
         title: title_width,
@@ -411,12 +407,8 @@ pub(crate) fn add_cut_flags(
         } else {
             WEIGHT_REGULAR
         };
-        let (_count, cut): (u8, bool) = measurer.wrapped_lines(
-            row.title.as_str(),
-            title_size,
-            title_weight,
-            text_width,
-        );
+        let (_count, cut): (u8, bool) =
+            measurer.wrapped_lines(row.title.as_str(), title_size, title_weight, text_width);
         lines.title_cut = cut;
     }
     if lines.supporting >= 2 {

@@ -15,6 +15,10 @@ use music_player::command::Update;
 use music_player::track_measure::TrackMeasure;
 use slint::ComponentHandle;
 
+use super::ui_window_thread_cost_tests::{
+    Cost,
+    cost_of,
+};
 use crate::ui_screen::{
     apply_update,
     project,
@@ -24,10 +28,6 @@ use crate::ui_test_support::{
     advance,
     fresh_window_at,
     settle,
-};
-use super::ui_window_thread_cost_tests::{
-    Cost,
-    cost_of,
 };
 
 const FOLDER: &str = "Aster Vale";

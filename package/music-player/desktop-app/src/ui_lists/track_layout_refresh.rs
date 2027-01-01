@@ -13,6 +13,14 @@ use slint::{
     Model,
 };
 
+/// Imports the published state,
+/// visible range and timer delay.
+use super::track_layout_state::{
+    REFINEMENT_FIRST_DELAY_MS,
+    published,
+};
+/// Imports the visible row range.
+use super::track_layout_visible::visible_row_range;
 /// Imports the width measurement helpers that find cut flags.
 use super::track_line_measurer::{
     TrackLineMeasurer,
@@ -25,19 +33,6 @@ use super::track_lines::{
     row_lines_from_widths,
     text_width_for_pane,
 };
-/// Imports the published state,
-/// visible range and timer delay.
-use super::track_layout_state::{
-    REFINEMENT_FIRST_DELAY_MS,
-    published,
-};
-/// Imports the visible row range.
-use super::track_layout_visible::visible_row_range;
-/// Imports the window and its layout global.
-use crate::{
-    AppWindow,
-    TrackLayout,
-};
 /// Imports the plain track-list row type.
 use crate::ui_screen_rows::ListRow;
 /// Imports the row geometry and metrics.
@@ -45,6 +40,11 @@ use crate::ui_screen_scroll::{
     RowLines,
     TrackTextMetrics,
     track_text_metrics,
+};
+/// Imports the window and its layout global.
+use crate::{
+    AppWindow,
+    TrackLayout,
 };
 
 /// What:
@@ -85,8 +85,7 @@ pub(crate) fn refresh_visible_rows(
                 Some(bold) if bold.row == index && row.current => Some(bold.width),
                 _ => None,
             };
-            let mut lines: RowLines =
-                row_lines_from_widths(row, widths, bold_title, text_width);
+            let mut lines: RowLines = row_lines_from_widths(row, widths, bold_title, text_width);
             if lines.title >= 2 || lines.supporting >= 2 {
                 let measurer: &mut TrackLineMeasurer =
                     measurer_slot.get_or_insert_with(TrackLineMeasurer::new);
@@ -142,8 +141,7 @@ pub(crate) fn schedule_visible_cut_refresh(window: &AppWindow) {
         std::time::Duration::from_millis(REFINEMENT_FIRST_DELAY_MS),
         move || {
             if let Some(upgraded) = weak.upgrade() {
-                let offset: f32 =
-                    (-upgraded.global::<TrackLayout>().get_scroll_y()).max(0.0);
+                let offset: f32 = (-upgraded.global::<TrackLayout>().get_scroll_y()).max(0.0);
                 let state = crate::ui_screen::read_screen();
                 refresh_rows_in_view(&upgraded, &state.shown_rows, offset);
             }

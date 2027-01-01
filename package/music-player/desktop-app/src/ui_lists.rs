@@ -57,6 +57,10 @@ pub(crate) use self::track_layout::{
     active_pane_width,
     publish_track_layout,
 };
+/// Re-exports the published row heights,
+/// which the window tests read.
+#[cfg(test)]
+pub(crate) use self::track_layout_geometry::published_heights;
 /// Re-exports the stored geometry and resize entry points.
 pub(crate) use self::track_layout_geometry::{
     pane_width_changed,
@@ -74,10 +78,6 @@ pub(crate) use self::track_layout_refresh::{
 pub(crate) use self::track_layout_state::top_row_and_delta;
 /// Re-exports the exact sensible row measurement for a large list.
 pub(crate) use self::track_layout_visible::measure_visible_rows_exact;
-/// Re-exports the published row heights,
-/// which the window tests read.
-#[cfg(test)]
-pub(crate) use self::track_layout_geometry::published_heights;
 
 /// Imports the focus zone and the shortcut action that list keys carry.
 use music_player::keymap::{
