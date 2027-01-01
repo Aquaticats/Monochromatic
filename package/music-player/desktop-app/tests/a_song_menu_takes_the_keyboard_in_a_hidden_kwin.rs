@@ -1125,21 +1125,21 @@ fn the_song_menu_takes_the_keyboard_in_a_hidden_kwin() {
         "the pointer menu's popup drawing its first frame",
     );
     let pointer_menu = last_state(&drawn_for_pointer_copy).expect("the pointer menu's open state");
-    let menu_x = pointer_menu["menu_x"]
+    let copy_menu_x = pointer_menu["menu_x"]
         .as_f64()
         .expect("the pointer menu's x");
-    let menu_y = pointer_menu["menu_y"]
+    let copy_menu_y = pointer_menu["menu_y"]
         .as_f64()
         .expect("the pointer menu's y");
-    let menu_width = pointer_menu["menu_width"]
+    let copy_menu_width = pointer_menu["menu_width"]
         .as_f64()
         .expect("the pointer menu's width");
-    let menu_height = pointer_menu["menu_height"]
+    let copy_menu_height = pointer_menu["menu_height"]
         .as_f64()
         .expect("the pointer menu's height");
     let copy_point = (
-        client_x + menu_x + (menu_width / 2.0),
-        client_y + menu_y + menu_height - COPY_ROW_FROM_CARD_BOTTOM,
+        client_x + copy_menu_x + (copy_menu_width / 2.0),
+        client_y + copy_menu_y + copy_menu_height - COPY_ROW_FROM_CARD_BOTTOM,
     );
     let log_before_copy_click = fs::read_to_string(&log_path).unwrap_or_default();
     let messages_before_copy_click = wayland_messages(&log_before_copy_click).len();
