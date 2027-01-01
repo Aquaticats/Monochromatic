@@ -108,6 +108,9 @@ export component TransportDeck inherits Rectangle {
     // fold crosses here (E2).
     in property <length> start-clearance: 0px;
     in property <length> end-clearance: 0px;
+    // Top and bottom of a lying fold's hinge band in window pixels; zero when none crosses the window (E3).
+    in property <length> band-top: 0px;
+    in property <length> band-bottom: 0px;
     // Which of the two the line says; without any sound output nothing is heard, so that comes first.
     property <bool> state-shown: root.output-missing || root.folder-missing;
     // What the transport buttons say about the output to assistive technology.
