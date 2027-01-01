@@ -21,11 +21,11 @@ Six approaches were tried before finding one that works reliably.
 
 The sandbox treats `{` as a command name rather than a bash reserved word.
 
-**Wrapper:
-** `{ cmd 2>&1; echo ___BOF_EC:$?; } | node filter; (exit $?)`
+Wrapper:
+`{ cmd 2>&1; echo ___BOF_EC:$?; } | node filter; (exit $?)`
 
-**Error:
-**
+Error:
+
 
 ```text
 bash: command not found: {
@@ -34,8 +34,8 @@ bash: command not found: }
 /bin/bash: line 1: exit: : numeric argument required
 ```
 
-**Cause:
-** the sandbox appears to split `;`-separated segments and evaluate them independently.
+Cause:
+the sandbox appears to split `;`-separated segments and evaluate them independently.
 `{` alone is not a valid command:
 it must be parsed as part of `{ ...; }` compound syntax,
 which requires the shell to see the entire construct as one unit.
@@ -44,18 +44,18 @@ which requires the shell to see the entire construct as one unit.
 
 Variables and `$PIPESTATUS` set after `;` may not reference the preceding pipeline.
 
-**Wrapper:
-** `cmd 2>&1 | node filter; _bof=$PIPESTATUS; (exit "$_bof")`
+Wrapper:
+`cmd 2>&1 | node filter; _bof=$PIPESTATUS; (exit "$_bof")`
 
-**Error (intermittent):
-**
+Error (intermittent):
+
 
 ```text
 /bin/bash: line 1: exit: of: numeric argument required
 ```
 
-**Cause:
-**
+Cause:
+
 when the sandbox evaluates `;`-separated segments in separate bash contexts,
 `$PIPESTATUS` in the second segment does not reference the pipeline in the first.
 The variable `_bof` receives a non-numeric value from a different evaluation context,
@@ -69,11 +69,11 @@ Removing the intermediate variable (`(exit $PIPESTATUS)` directly) has the same 
 Wrapping the command in `bash -o pipefail -c '...'` avoids `;` and `{ }`,
 but introduces a second shell parsing pass that transforms characters inside double-quoted strings.
 
-**Wrapper:
-** `bash -o pipefail -c 'node -e "if (!body) { ... }" 2>&1 | node filter'`
+Wrapper:
+`bash -o pipefail -c 'node -e "if (!body) { ... }" 2>&1 | node filter'`
 
-**Error:
-**
+Error:
+
 
 ```text
 9 | if (\!body) { console.log('no body'); process.exit(1); }
@@ -82,8 +82,8 @@ error: Unexpected escape sequence
     at [eval]:9:5
 ```
 
-**Cause:
-** the `!` inside the double-quoted `node -e` argument gets escaped to `\!`
+Cause:
+the `!` inside the double-quoted `node -e` argument gets escaped to `\!`
 somewhere in the eval chain between the sandbox and the inner `bash -c`.
 In standard non-interactive bash,
 `!` inside double quotes is literal,
@@ -98,14 +98,14 @@ If the filter is the last command,
 `< /dev/null` overrides the pipe
 that feeds filtered output from the left side of the pipeline.
 
-**Wrapper:
-** `set -o pipefail && cmd 2>&1 | node filter`
+Wrapper:
+`set -o pipefail && cmd 2>&1 | node filter`
 
-**Symptom:
-** commands exit 141 (128 + SIGPIPE signal 13) and produce no output.
+Symptom:
+commands exit 141 (128 + SIGPIPE signal 13) and produce no output.
 
-**Cause:
-** the sandbox transforms the wrapper into `set -o pipefail && cmd 2>&1 | node filter < /dev/null`.
+Cause:
+the sandbox transforms the wrapper into `set -o pipefail && cmd 2>&1 | node filter < /dev/null`.
 Bash applies `< /dev/null` to the filter,
 replacing its pipe stdin with `/dev/null`.
 The filter reads nothing,
@@ -119,18 +119,18 @@ the pipeline surfaces the SIGPIPE exit code (141) instead of the filter's exit c
 Shell variable `$?` expands to an empty string in certain positions in the command string,
 rather than to the expected numeric exit code.
 
-**Wrapper:
-** `set -o pipefail && cmd 2>&1 | node filter || (exit $?)`
+Wrapper:
+`set -o pipefail && cmd 2>&1 | node filter || (exit $?)`
 
-**Error:
-**
+Error:
+
 
 ```text
 /bin/bash: line 1: exit: : numeric argument required
 ```
 
-**Cause:
-** the sandbox's eval chain either strips `$?` during preprocessing
+Cause:
+the sandbox's eval chain either strips `$?` during preprocessing
 or evaluates the `|| (exit $?)` suffix in a context where `$?` is unset.
 The empty expansion causes `exit ""` which is not a valid numeric argument.
 This affects `$?`,
@@ -139,8 +139,8 @@ and likely all shell variable expansions in suffix positions after `||`.
 
 ## Working approach: `set -o pipefail && ... && true`
 
-**Wrapper:
-** `set -o pipefail && cmd 2>&1 | node filter && true`
+Wrapper:
+`set -o pipefail && cmd 2>&1 | node filter && true`
 
 This avoids all five constraints:
 
@@ -172,12 +172,12 @@ the pipeline always executes.
 
 The `&& true` suffix propagates the pipeline's exit code through `&&` semantics:
 
-- **Pipeline succeeds (exit 0):
-  ** `&& true` runs,
+- Pipeline succeeds (exit 0):
+  `&& true` runs,
    `true` exits 0,
    overall exit code is 0
-- **Pipeline fails (exit N):
-  ** `&&` is not taken,
+- Pipeline fails (exit N):
+  `&&` is not taken,
    `true` does not run,
   overall exit code is the pipeline's exit code (N)
 
