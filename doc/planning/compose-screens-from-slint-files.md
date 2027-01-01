@@ -144,7 +144,7 @@ as the repository's other Rust programs do.
     For the desktop a check of the `.slint` sources lists each place that names no color,
     because there Slint fills in its own,
     and after its compiler ran nothing tells the two apart.
-4.  **The connection to the player**:
+4.  The connection to the player:
     a Gradle task that runs the generator while the app is built,
     as the one for UniFFI does today,
     so no generated file is committed.

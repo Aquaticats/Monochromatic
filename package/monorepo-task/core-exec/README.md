@@ -5970,10 +5970,19 @@ at night and in a manual run that names it,
 never for a push or a request.
 It is one catalogue check whose job `music-player-desktop-tests` waits for the job `music-player-desktop-tests-run`,
 which calls `.github/workflows/music-player-tests-on-windows-and-mac.yml` with `machines: github`.
-The called workflow keeps its Namespace machines when started by hand,
+The called workflow keeps its Namespace machines when started by hand while the repository variable
+`PUSH_CHECKS_ON_GITHUB_MACHINES` is false,
 and takes GitHub's `windows-2025` for Windows when `machines` is `github`.
 The Mac job runs on Namespace also then,
 because GitHub gave no Mac in four tries of 15 minutes on 2026-12-26.
+While `PUSH_CHECKS_ON_GITHUB_MACHINES` is `true`,
+no job starts on a Namespace machine:
+Windows takes GitHub's `windows-2025`,
+the Mac takes GitHub's arm64 `macos-15` when a person watches a run started by hand or by a release,
+and the Mac job is left out of the nightly schedule,
+because a job that waits for GitHub's Mac is not ended by `timeout-minutes`.
+A night whose Mac job was left out fails at its judge and records no pass,
+so the first night after the variable is cleared runs both systems.
 Its Windows and macOS test caches name the runner label in their keys,
 so a Namespace entry never reaches a GitHub runner or the reverse.
 
@@ -5992,12 +6001,18 @@ a red night writes no record so the older anchor stands and the next night runs 
 and no record yet reads the whole tree.
 The called workflow's two jobs run side by side on GitHub's machines,
 and the waiting job reads their result as the check's own answer.
+When `PUSH_CHECKS_ON_GITHUB_MACHINES` is `true` at night,
+Windows runs and the Mac job is left out;
+the judge fails and writes no pass,
+so the older green night stays the anchor and the first night after the variable is cleared runs both systems.
 
 #### The record and the run status
 
 The job `music-player-desktop-tests` carries the check's record step,
 which runs only when both called jobs passed,
 and its last step is the gate every other job with a check carries.
+A night where the Mac job did not start at all records no pass,
+and the status job names the red check like any other red night.
 The status job reads that job's outcome,
 so a red night names `music-player-desktop-tests` in the run's status like every other daily check.
 A manual run that names the check runs the whole tree on GitHub's machines and records nothing:
