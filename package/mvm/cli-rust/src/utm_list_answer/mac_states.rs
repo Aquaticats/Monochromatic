@@ -42,7 +42,6 @@ use super::mac_end::end_mac_machine;
 /// Import the folder and process checks.
 use super::mac_process::{
     folder_stands,
-    is_mac_starter_note,
     read_mac_starter_process,
     recorded_process_alive,
 };
@@ -52,7 +51,10 @@ use super::utm_list::{
     utm_list,
 };
 /// Import the UTM settings reader.
-use super::utm_settings::UtmSettings;
+use crate::utm_on_a_mac::{
+    UtmSettings,
+    is_mac_starter_note,
+};
 
 /// Map one UTM status word to mvm's state word.
 /// What:
