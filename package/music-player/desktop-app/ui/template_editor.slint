@@ -559,6 +559,8 @@ export component TemplateEditor inherits Rectangle {
                                     fill: Theme.error;
                                 }
                                 line-text := Text {
+                                    // A long unbroken field name may shrink below its longest word to wrap in the block.
+                                    min-width: 0px;
                                     font-variations: Theme.variations(self.font-size, 0);
                                     horizontal-stretch: 1;
                                     text: line;
