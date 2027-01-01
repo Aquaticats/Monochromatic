@@ -588,7 +588,6 @@ async function shardRunOf({
             runnable: '',
             args: [],
             text: '',
-            runsCompilerWrapper: false,
             invokes: [],
             programs: [],
           },

@@ -188,9 +188,8 @@ export const TEST_TASKS_NO_JOB_RUNS_GROUPS: readonly TestTasksNoJobRuns[] = [
       '//package/linter/monochromatic-lint:lint.rustfmt',
       '//package/pi-plugin/openference:lint.types.check',
       '//package/pi-plugin/qwen-token-plan-individual:lint.types.check',
-      // The expensive-unit-tests check runs both test files together through root-unit-test-discovery; these tasks
-      // remain for running one suite alone.
-      '//package/monorepo-task/core-exec:test.tsrs-filter',
+      // The expensive-unit-tests check runs the test files together through root-unit-test-discovery; this task
+      // remains for running that suite alone.
       '//package/pi-plugin/bash-poke:test.tui',
     ],
   },

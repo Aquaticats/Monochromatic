@@ -374,7 +374,8 @@ await describe({
               },
               {
                 name: 'lint.types',
-                args: ['--input-type=module-typescript', '-e', "runWorkspaceNode('package/monorepo-task/core-exec', 'tsrs-filter', ['--build'])",],
+                runnable: '//:tsrs',
+                args: ['--build',],
               },
             ],),);
             expect(oxlintTaskNamesOf({ targets, },),).toStrictEqual(['lint.oxlint', 'lint.scope',],);
