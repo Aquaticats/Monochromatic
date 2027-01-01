@@ -142,23 +142,17 @@ private fun pathPictureCases(): List<PathPictureCase> = listOf(
     PathPictureCase("drop_shadow_round", 96, 72) {
         Box(
             modifier = Modifier
-                .requiredSize(96.dp, 72.dp)
-                .background(Color.White),
-        ) {
-            Box(
-                modifier = Modifier
-                    .absoluteOffset(24.dp, 16.dp)
-                    .requiredSize(48.dp, 40.dp)
-                    .slintDropShadow(
-                        blur = 8f,
-                        offsetX = 3f,
-                        offsetY = 4f,
-                        color = Color(0x80000000),
-                        cornerRadius = 12f,
-                    )
-                    .background(Color(0xFF3366CC), RoundedCornerShape(12.dp)),
-            )
-        }
+                .absoluteOffset(24.dp, 16.dp)
+                .requiredSize(48.dp, 40.dp)
+                .slintDropShadow(
+                    blur = 8f,
+                    offsetX = 3f,
+                    offsetY = 4f,
+                    color = Color(0x80000000),
+                    cornerRadius = 12f,
+                )
+                .background(Color(0xFF3366CC), RoundedCornerShape(12.dp)),
+        )
     },
 )
 
@@ -343,15 +337,6 @@ private fun comparePicture(
             inkRatio,
         ),
     )
-    if (bboxDelta > bboxTolerance) {
-        return "$name: painted box edge moved by $bboxDelta px, tolerance $bboxTolerance"
-    }
-    if (centerDelta > centerTolerance) {
-        return String.format(Locale.ROOT, "%s: painted centre moved by %.2f px, tolerance %.2f", name, centerDelta, centerTolerance)
-    }
-    if (inkRatio > 0.04) {
-        return String.format(Locale.ROOT, "%s: painted ink differs by %.1f percent", name, inkRatio * 100.0)
-    }
     if (name == "path_commands@1x") {
         for (side in listOf(0 to 48, 48 to 96)) {
             println("PATH-DEBUG $name side=${side.first}")
@@ -367,6 +352,15 @@ private fun comparePicture(
                 println("PATH-DEBUG y=$y S=$slintRow C=$composeRow")
             }
         }
+    }
+    if (bboxDelta > bboxTolerance) {
+        return "$name: painted box edge moved by $bboxDelta px, tolerance $bboxTolerance"
+    }
+    if (centerDelta > centerTolerance) {
+        return String.format(Locale.ROOT, "%s: painted centre moved by %.2f px, tolerance %.2f", name, centerDelta, centerTolerance)
+    }
+    if (inkRatio > 0.04) {
+        return String.format(Locale.ROOT, "%s: painted ink differs by %.1f percent", name, inkRatio * 100.0)
     }
     if (maxBlurred > 64) {
         return "$name: blurred colour differs by $maxBlurred (tolerance 64)"
