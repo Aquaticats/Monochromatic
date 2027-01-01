@@ -1533,12 +1533,33 @@ fn same_commit_fixture(root: &Path) -> (PathBuf, PathBuf, SnapshotSource, Target
         ],
     );
     let admin: PathBuf = admin_of(destination.as_path());
-    let source: SnapshotSource = SnapshotSource {
-        root: repo.clone(),
+    let source: SnapshotSource = snapshot_source_of(repo.as_path(), commit.clone());
+    let target: Target = Target {
+        admin,
+        index: None,
+        pointer: Vec::new(),
+        commit,
+        differs: false,
+        line: String::new(),
+    };
+    return (repo, destination, source, target);
+}
+
+/// What:
+///  A snapshot source record for the clean repository `repo` at `commit`.
+/// Why:
+///  The restore reads the source's Git places and configuration,
+///  and the controls that build their own fixture need the same record.
+fn snapshot_source_of(
+    repo: &Path,
+    commit: String,
+) -> SnapshotSource {
+    return SnapshotSource {
+        root: repo.to_path_buf(),
         git_dir: repo.join(".git"),
         common_dir: repo.join(".git"),
         clean: crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_state::CleanSource {
-            head_commit: commit.clone(),
+            head_commit: commit,
             head_tree: Vec::new(),
             tracked: 1,
             index_seconds: 0,
@@ -1549,21 +1570,12 @@ fn same_commit_fixture(root: &Path) -> (PathBuf, PathBuf, SnapshotSource, Target
         nested: Vec::new(),
         config: crate::running_the_real_git_program::reading_every_git_setting_once_and_looking_them_up::config_snapshot::read_config_snapshot(
             &git_context(),
-            repo.as_path(),
+            repo,
         )
         .expect("configuration"),
         trash_ignored: false,
         dirty: None,
     };
-    let target: Target = Target {
-        admin,
-        index: None,
-        pointer: Vec::new(),
-        commit,
-        differs: false,
-        line: String::new(),
-    };
-    return (repo, destination, source, target);
 }
 
 /// What:
@@ -1628,7 +1640,7 @@ fn restore_counting_the_reset(
 
 /// What:
 ///  At a source that already holds the requested commit with an untracked file and an ignored one,
-///  the restore asks the two tracked questions,
+///  the restore asks one status for the tracked questions,
 ///  asks the runner for no `read-tree`,
 ///  removes the untracked file and keeps the ignored one.
 /// Why:
@@ -1695,16 +1707,147 @@ fn a_source_at_the_commit_with_an_untracked_file_leaves_the_reset_out() {
         );
     assert!(
         starts.iter().any(|start| {
-            return start
-                .contains(format!("diff-index --cached --quiet {}", target.commit).as_str());
+            return start.contains("--porcelain=v2")
+                && start.contains("--untracked-files=normal")
+                && start.contains("--ignored=matching")
+                && start.contains("--ignore-submodules=untracked");
         }),
-        "the index was asked against the commit: {starts:?}"
+        "one status asked the stage's ignored and tracked questions: {starts:?}"
     );
     assert!(
-        starts
-            .iter()
-            .any(|start| return start.ends_with("diff-files --quiet")),
-        "the files were asked against the index: {starts:?}"
+        starts.iter().all(|start| {
+            return !start.contains("diff-index --cached --quiet")
+                && !start.contains("diff-files --quiet")
+                && !start.contains("ls-files --others --ignored");
+        }),
+        "no other query repeated the status's answers: {starts:?}"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  The stage's status run ignores a submodule's untracked files as `git diff-files --quiet` does,
+///  so the restore leaves its reset out while the submodule holds an untracked file.
+/// Why:
+///  `git status` without `--ignore-submodules=untracked` reports the submodule as changed,
+///  which would make the restore run a reset the index and tracked files do not need.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(git(destination, ['diff-files', '--quiet']).status).toBe(0);
+/// const starts = recordedStarts(log);
+/// expect(starts.some((s) => s.includes('status') && s.includes('--ignore-submodules=untracked'))).toBe(true);
+/// ```
+#[test]
+fn a_status_run_ignores_a_submodules_untracked_files_as_diff_files_does() {
+    let root: PathBuf = fixture("restore-submodule-untracked");
+    let sub: PathBuf = repository(root.as_path(), "sub");
+    std::fs::write(sub.join("sub.txt"), b"sub\n").expect("the submodule's file");
+    git(sub.as_path(), &["add", "--", "sub.txt"]);
+    git(sub.as_path(), &["commit", "--quiet", "--message=sub"]);
+    let repo: PathBuf = repository(root.as_path(), "source");
+    std::fs::write(repo.join("tracked.txt"), b"tracked\n").expect("the tracked file");
+    let sub_text: String = sub.to_string_lossy().into_owned();
+    git(
+        repo.as_path(),
+        &[
+            "-c",
+            "protocol.file.allow=always",
+            "submodule",
+            "add",
+            "--quiet",
+            sub_text.as_str(),
+            "sub",
+        ],
+    );
+    git(repo.as_path(), &["add", "--all"]);
+    git(
+        repo.as_path(),
+        &["commit", "--quiet", "--message=submodule"],
+    );
+    let commit: String = commit_of(repo.as_path(), "HEAD");
+    let destination: PathBuf = root.join("topic");
+    let destination_text: String = destination.to_string_lossy().into_owned();
+    git(
+        repo.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            destination_text.as_str(),
+            commit.as_str(),
+        ],
+    );
+    git(
+        destination.as_path(),
+        &[
+            "-c",
+            "protocol.file.allow=always",
+            "submodule",
+            "update",
+            "--init",
+            "--quiet",
+        ],
+    );
+    std::fs::write(destination.join("sub/untracked.txt"), b"untracked\n")
+        .expect("the submodule's untracked file");
+    assert!(
+        git_output(destination.as_path(), &["diff-files", "--quiet"])
+            .status
+            .success(),
+        "diff-files sees no tracked difference"
+    );
+    let without_flag: Vec<u8> = git_output(
+        destination.as_path(),
+        &[
+            "--no-optional-locks",
+            "status",
+            "--porcelain=v2",
+            "--ignore-submodules=none",
+        ],
+    )
+    .stdout;
+    assert!(
+        !without_flag.is_empty(),
+        "status without --ignore-submodules=untracked reports the submodule"
+    );
+    let source: SnapshotSource = snapshot_source_of(repo.as_path(), commit.clone());
+    let target: Target = Target {
+        admin: admin_of(destination.as_path()),
+        index: None,
+        pointer: Vec::new(),
+        commit,
+        differs: false,
+        line: String::new(),
+    };
+    let (recording, log) =
+        crate::the_real_git_and_the_stand_ins_a_control_starts::recording_git::recording_context(
+            root.as_path(),
+        );
+    let mut read_trees: usize = 0;
+    let mut steps = counting_real_steps(root.as_path(), &mut read_trees);
+    let outcome: Result<(), String> = restore_dirty(
+        &source,
+        &target,
+        destination.as_path(),
+        &mut steps,
+        &recording,
+        &crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::fixture_content_decision::content_environment(),
+    );
+    assert_eq!(outcome, Ok(()), "the restore and its proof hold");
+    assert_eq!(
+        read_trees, 0,
+        "diff-files agrees with the status, so the reset is left out"
+    );
+    let starts: Vec<String> =
+        crate::the_real_git_and_the_stand_ins_a_control_starts::recording_git::recorded_starts(
+            log.as_path(),
+        );
+    assert!(
+        starts.iter().any(|start| {
+            return start.contains("status") && start.contains("--ignore-submodules=untracked");
+        }),
+        "the stage status ignored the submodule's untracked files: {starts:?}"
     );
     remove(root.as_path());
 }

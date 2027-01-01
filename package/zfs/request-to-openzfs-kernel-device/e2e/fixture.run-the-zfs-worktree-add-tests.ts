@@ -76,6 +76,7 @@ export const asRoot = [
   'a_same_sized_overwrite_in_an_interrupted_mounted_slot_is_kept',
   'a_full_pool_at_the_snapshot_leaves_the_claim_the_slot_and_the_registration',
   'a_dirty_checkout_is_restored_to_the_commit_the_add_asks_for',
+  'a_clean_checkout_add_asks_one_status_for_the_clone_questions',
   'a_dirty_checkout_add_counts_the_git_listings_it_starts',
   'a_changed_attributes_file_in_the_main_checkout_declines_to_gits_checkout',
   'an_add_accepts_plain_lfs_files_its_clean_filter_reports_modified',
