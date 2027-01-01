@@ -219,8 +219,14 @@ function detailWords(input: ReadyLineInput,): string {
    Parenthetical notes the backend supplied, clone source last.
    */
   const parentheticals: string[] = [];
-  if ((notes !== undefined) && (notes.length > 0))
-    parentheticals.push(` (${notes.join(', ')})`,);
+  /**
+   The backend's notes without one that says the rental kind a second time.
+   */
+  const saidOnce = (notes ?? []).filter(function isNotTheRentalKind(note,) {
+    return note !== rental;
+  },);
+  if (saidOnce.length > 0)
+    parentheticals.push(` (${saidOnce.join(', ')})`,);
   if (clonedFrom !== undefined)
     parentheticals.push(` (cloned from ${clonedFrom})`,);
   return `${details}${parentheticals.join('')}`;

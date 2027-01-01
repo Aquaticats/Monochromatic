@@ -76,10 +76,9 @@ export async function runOnChosenPort({
    */
   const { provider, } = chosen.attempt;
   /**
-   Whether the provider rented the machine as a spot machine.
+   How the provider rented the machine, when its create says so.
    */
-  const spot = chosen.created
-    .rental === 'spot';
+  const { rental, } = chosen.created;
   /**
    Full name the chosen provider knows the machine by.
    */
@@ -140,7 +139,7 @@ export async function runOnChosenPort({
       ...((commandEnd.goneReason === undefined) ? {} : { goneReason: commandEnd.goneReason, }),
       provider,
       readyAt,
-      spot: spot === true,
+      spot: rental === 'spot',
     },);
   }
   /**

@@ -7,11 +7,15 @@
  @module
  */
 
+import { mkdtemp, } from 'node:fs/promises';
+import { join, } from 'node:path';
+
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import { parseSync, } from '@optique/core/parser';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
@@ -29,6 +33,7 @@ import {
   ovhCreate,
   ovhSizes,
   planCloudOffers,
+  PROVIDER_RECORDS_DIR_ENV,
   providerRecordOf,
   readyProviderRecordOf,
   recordText,
@@ -45,6 +50,11 @@ import {
   fixtureCloudRunPriceListRead,
   fixtureGcloudPriceListRead,
 } from './backend/price-lists/fixture.price-lists.ts';
+
+process.env[PROVIDER_RECORDS_DIR_ENV] = await mkdtemp(join(
+  scratchRoot(),
+  'mvm-rental-kind-records-',
+),);
 
 /**
  What the parser read from some words, or `'refused'`.

@@ -200,19 +200,7 @@ export async function runCommitWithPorts({
     provider,
   } = chosen.attempt;
   if (answerLine !== undefined) rl.info(answerLine,);
-  /**
-   Machine the chosen attempt created, when it recorded one.
-   */
-  const { named, } = chosen.attempt;
-  /**
-   Machine facts the create reported, when it reported any.
-   */
-  const made = named === undefined ? undefined : named.created;
-  /**
-   Rental kind the created machine reported, when it reported one.
-   */
-  const rental = made?.rental;
-  rl.info(`mvm: ran ${fullName} on the ${provider} provider${rental === undefined ? '' : ` as a ${rental} machine`}`,);
+  rl.info(`mvm: ran ${fullName} on the ${provider} provider`,);
   /**
    Scripts this port builds itself, when it does not use the shared POSIX ones.
    */
