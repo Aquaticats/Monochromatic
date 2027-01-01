@@ -444,9 +444,20 @@ fn boxes_overlap(
 }
 
 #[test]
-fn an_upright_fold_keeps_the_settings_scrollbar_off_controls_and_out_of_a_hinge_at_both_text_sizes() {
+fn an_upright_fold_keeps_the_settings_scrollbar_off_controls_and_out_of_a_hinge_at_both_text_sizes()
+{
     const SPLIT_X: f32 = 550.0;
     const FOLD_LEFT: f32 = 500.0;
+    const ROW_IDS: [&str; 8] = [
+        "SettingsPage::row-box",
+        "SettingsPage::switch-row",
+        "SettingsPage::volume-row",
+        "SettingsPage::invert-row",
+        "SettingsPage::size-toggle",
+        "SettingsPage::memory-row",
+        "SettingsPage::permissions-row",
+        "SettingsPage::licenses-row",
+    ];
     const TEXT_IDS: [&str; 14] = [
         "SettingsPage::row-title",
         "SettingsPage::row-line",
@@ -510,7 +521,7 @@ fn an_upright_fold_keeps_the_settings_scrollbar_off_controls_and_out_of_a_hinge_
                     }
                 }
             }
-            for id in TEXT_IDS {
+            for id in ROW_IDS.into_iter().chain(TEXT_IDS) {
                 for element in ElementHandle::find_by_element_id(&app, id) {
                     let box_found = box_of(&element);
                     if box_found.2 > 0.0 && box_found.3 > 0.0 && box_found.0 < SPLIT_X {
@@ -519,11 +530,15 @@ fn an_upright_fold_keeps_the_settings_scrollbar_off_controls_and_out_of_a_hinge_
                 }
             }
             assert!(
-                obstacles.iter().any(|(id, _)| return *id == "SettingSwitch::track"),
+                obstacles
+                    .iter()
+                    .any(|(id, _)| return *id == "SettingSwitch::track"),
                 "{occlusion:?} at {scale} text: the switch is drawn"
             );
             assert!(
-                obstacles.iter().any(|(id, _)| return *id == "SettingsVolumeSlider::handle"),
+                obstacles
+                    .iter()
+                    .any(|(id, _)| return *id == "SettingsVolumeSlider::handle"),
                 "{occlusion:?} at {scale} text: the slider handle is drawn"
             );
             assert!(

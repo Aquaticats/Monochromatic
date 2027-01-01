@@ -559,8 +559,10 @@ export component SettingsPage inherits Rectangle {
     property <length> volume-row-height: 114px;
     property <length> row-gap: 2px;
     property <length> side-margin: 16px;
-    // End padding of a row's content inside the side margin, raised so text and controls keep the fold clearance (E2) and the bar.
-    property <length> row-end-padding: max(16px, root.content-end - root.side-margin);
+    // Distance row boxes keep from the pane's end edge: the side margin, or the start of the bar beside a hiding hinge.
+    property <length> row-box-end: max(root.side-margin, root.hinge-half + root.bar-zone);
+    // End padding of a row's content inside the row box, raised so text and controls keep the fold clearance (E2) and the bar.
+    property <length> row-end-padding: max(16px, root.content-end - root.row-box-end);
     // End padding of a full-width header, kept at least 16 px or at the content end inset.
     property <length> full-end-padding: max(16px, root.content-end);
     // End padding of a section heading, kept at least 24 px or at the content end inset.
@@ -865,7 +867,7 @@ export component SettingsPage inherits Rectangle {
                 // glyph and its text, so the state shows by shape and colour rather than colour alone.
                 if root.keystore-notice != "" || root.keyring-waiting-line != "" : VerticalLayout {
                     padding-left: root.side-margin;
-                    padding-right: root.side-margin;
+                    padding-right: root.row-box-end;
                     padding-top: 16px;
                     keystore-notice-card := Rectangle {
                         height: max(48px, notice-content.preferred-height);
@@ -973,7 +975,7 @@ export component SettingsPage inherits Rectangle {
                 // One group of template rows, 16 px in from each window edge, 2 px apart.
                 group := VerticalLayout {
                     padding-left: root.side-margin;
-                    padding-right: root.side-margin;
+                    padding-right: root.row-box-end;
                     spacing: root.row-gap;
 
                     // One template row: icon circle, the template's name on top and the line it yields below.
@@ -1109,7 +1111,7 @@ row-title := Text {
                 // a selection: neither has a pill, so the selected template and the editor beside it stay as they are.
                 switch-group := VerticalLayout {
                     padding-left: root.side-margin;
-                    padding-right: root.side-margin;
+                    padding-right: root.row-box-end;
                     spacing: root.row-gap;
 
                     switch-row := SettingsSwitchRow {
@@ -1246,7 +1248,7 @@ row-title := Text {
                 // a selection, so the selected template and the editor beside it stay as they are.
                 sizes-group := VerticalLayout {
                     padding-left: root.side-margin;
-                    padding-right: root.side-margin;
+                    padding-right: root.row-box-end;
                     spacing: root.row-gap;
 
                     invert-row := SettingsSwitchRow {
@@ -1394,7 +1396,7 @@ size-title := Text {
                 // when wide and keeps the editor beside it as it was.
                 memory-group := VerticalLayout {
                     padding-left: root.side-margin;
-                    padding-right: root.side-margin;
+                    padding-right: root.row-box-end;
 
                     memory-row := Rectangle {
                         property <bool> selected: root.wide && root.memory-selected;
@@ -1522,7 +1524,7 @@ memory-title := Text {
                 // Licenses selects the other pane when both the list and details fit.
                 about-group := VerticalLayout {
                     padding-left: root.side-margin;
-                    padding-right: root.side-margin;
+                    padding-right: root.row-box-end;
                     spacing: root.row-gap;
 
                     // The Permissions row opens its page in both forms (D152) and is a selection when wide, like Licenses.
