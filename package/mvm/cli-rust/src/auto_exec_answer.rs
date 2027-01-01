@@ -258,12 +258,6 @@ pub(crate) fn answer(
     if record_value.get("host").is_some() {
         return SizesAnswer::HandOver;
     }
-    // What: whether the record carries a `commandUser` field, whatever it holds.
-    // Why:  it names the account a `run-commit` command ran as,
-    //       and running a command as that account is not copied here, so today's program answers.
-    if record_value.get("commandUser").is_some() {
-        return SizesAnswer::HandOver;
-    }
     // What: the project id a Google Cloud record carries, when its value is non-empty text.
     // Why:  today's chain sets it in the environment around the provider call.
     let mut project: Option<String> = None;
