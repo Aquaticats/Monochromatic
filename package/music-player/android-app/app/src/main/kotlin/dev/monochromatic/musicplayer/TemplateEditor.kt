@@ -21,7 +21,7 @@ package dev.monochromatic.musicplayer
 import androidx.compose.foundation.background
 
 // What:     `import androidx.compose.foundation.layout.Box`, `Column`, `WindowInsets`, `windowInsetsPadding`,
-//           `windowInsetsTopHeight`, `fillMaxSize`, `fillMaxWidth` and `imePadding` build the Android frame.
+//           `windowInsetsTopHeight`, `fillMaxSize` and `fillMaxWidth` build the Android frame.
 // Why:      the page starts below the status bar, stays clear of the navigation bar and shrinks above the keyboard.
 //
 // In TS you'd write (pseudocode):
@@ -196,27 +196,15 @@ internal val SETTINGS_HEADER_HEIGHT: Dp = 64.dp
 /** Inset in dp between a detail page's edge and its text. */
 internal val DESTINATION_SIDE_INSET: Dp = 16.dp
 
-// What:     `data class TemplateEditorActions(...)` holds the callbacks the editor reports to its host.
+// What:     `data class TemplateEditorActions(...)` in `TemplateEditorActions.kt` holds the callbacks the editor
+//           reports to its host.
 // Why:      the host applies each report to its state, so the page stays a drawing of the open editor state.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// type TemplateEditorActions = { onEdit(edit): void; onFocusChanged(focused): void; onInsertField(mode): void;
-//   onReset(): void; onBack(): void };
+// // Imported from the same package, where the record has its own file.
 // ```
-/** Callbacks the template editor reports to the host that owns the state. */
-data class TemplateEditorActions(
-    /** Reports one edit of the template field with its text and selection. */
-    val onEdit: (TemplateEditorEdit) -> Unit,
-    /** Reports whether the template field gained or lost keyboard focus. */
-    val onFocusChanged: (Boolean) -> Unit,
-    /** Reports the mode word of the field tapped in the field list. */
-    val onInsertField: (String) -> Unit,
-    /** Reports a tap on the way back to the default text. */
-    val onReset: () -> Unit,
-    /** Reports a tap on the Back target that returns to Settings. */
-    val onBack: () -> Unit,
-)
+
 
 // What:     `private fun fieldRowsOf(fields)` turns the state's field list into the generated page's records.
 // Why:      the generated screen's field rows take the label, insert call and value in one record each.

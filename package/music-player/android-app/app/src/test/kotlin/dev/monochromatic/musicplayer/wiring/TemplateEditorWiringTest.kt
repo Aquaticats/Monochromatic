@@ -120,6 +120,7 @@ import androidx.compose.ui.platform.testTag
 // import { SemanticsProperties, getOrNull } from "@compose/ui/semantics";
 // ```
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 
@@ -162,13 +163,15 @@ import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.click
 
-// What:     `import androidx.compose.ui.text.TextRange` is Compose's selection range.
-// Why:      the caret checks compare the selection offsets a listener's next letter would use.
+// What:     `import androidx.compose.ui.text.TextLayoutResult` and `TextRange` are Compose's measured text layout and
+//           selection range.
+// Why:      the caret checks read where the letter under the caret is drawn and the offsets a listener types at.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { TextRange } from "@compose/ui/text";
+// import { TextLayoutResult, TextRange } from "@compose/ui/text";
 // ```
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
 
 // What:     `import androidx.compose.ui.unit.Density`, `LayoutDirection` and `dp` build the device answers.
@@ -310,13 +313,18 @@ private const val HELP_TEMPLATE: String = "\$tf(mi(len), m:ss)\$"
 /** Caret offset inside the format argument of [HELP_TEMPLATE], between the colon and the s. */
 private const val HELP_CARET: Int = 15
 
-/** A template long enough to take more than one line in the field at 200 percent text. */
+/** A template long enough to take more lines than the keyboard leaves room for in both orientations. */
 private const val LONG_TEMPLATE: String =
     "\$mi(title)\$ - \$mi(file)\$ - \$mi(folder)\$ - \$mi(path)\$ - \$tf(mi(len), m:ss)\$ - \$mi(peak)\$ " +
-        "and a long stretch of literal text that keeps going so the field takes more lines when the text is large."
+        "and a long stretch of literal text that keeps going so the field takes more lines when the text is large. " +
+        "Another invented phrase keeps the template longer than the room the keyboard leaves on the page. " +
+        "A final stretch of words fills still more wrapped lines above the keyboard."
 
-/** Height in logical pixels of the invented keyboard the viewport case reports. */
+/** Height in logical pixels of the invented portrait keyboard the viewport case reports. */
 private const val KEYBOARD_HEIGHT_DP: Float = 600f
+
+/** Height in logical pixels of the invented landscape keyboard the viewport case reports. */
+private const val LANDSCAPE_KEYBOARD_HEIGHT_DP: Float = 220f
 
 /** Spoken name of the first field row's insert button. */
 private const val INSERT_TITLE_NAME: String = "Insert mi(title)"
@@ -462,6 +470,38 @@ class TemplateEditorWiringTest {
     /** Returns the field's selection range, or null when it reports none. */
     private fun fieldSelection(): TextRange? =
         fieldNode().fetchSemanticsNode().config.getOrNull(SemanticsProperties.TextSelectionRange)
+
+    /** Returns a short description of every node that holds keyboard focus. */
+    private fun focusedNodesText(): String =
+        composeTestRule.onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.Focused, true))
+            .fetchSemanticsNodes().joinToString("; ") { node ->
+                val tag = node.config.getOrNull(SemanticsProperties.TestTag) ?: ""
+                val spoken = node.config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString() ?: ""
+                val editable = node.config.getOrNull(SemanticsProperties.EditableText)?.text ?: ""
+                "tag=$tag description=$spoken text=$editable"
+            }
+
+    /** Returns the bottom edge of the line the caret is on, in root logical pixels. */
+    private fun caretLineBoundsDp(): DpRect {
+        val node = fieldNode().fetchSemanticsNode()
+        val selection = node.config[SemanticsProperties.TextSelectionRange]
+        val layouts: MutableList<TextLayoutResult> = mutableListOf()
+        node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts)
+        val layout = layouts.single()
+        val caret = selection.end.coerceIn(0, layout.layoutInput.text.length)
+        val cursor = layout.getCursorRect(caret)
+        val density = composeTestRule.density.density
+        val fieldBounds = fieldNode().getUnclippedBoundsInRoot()
+        val fieldTopPx = fieldBounds.top.value * density
+        val fieldHeightPx = fieldBounds.height.value * density
+        val textOffset = when {
+            fieldHeightPx > layout.size.height -> (fieldHeightPx - layout.size.height) / 2f
+            else -> 0f
+        }
+        val top = (fieldTopPx + textOffset + cursor.top) / density
+        val bottom = (fieldTopPx + textOffset + cursor.bottom) / density
+        return DpRect(left = 0.dp, top = top.dp, right = 0.dp, bottom = bottom.dp)
+    }
 
     /** Waits until a node carrying [text] is on the screen. */
     private fun waitForText(text: String, substring: Boolean = false) {
@@ -704,6 +744,11 @@ class TemplateEditorWiringTest {
         showHost()
         composeTestRule.useKeyboard(inputModes)
         openTrackRows()
+        composeTestRule.onNodeWithContentDescription(EDITOR_BACK_NAME).assert(
+            SemanticsMatcher(
+                "Back holds focus after open, found ${focusedNodesText()}",
+            ) { node -> node.config.getOrElse(SemanticsProperties.Focused) { false } },
+        )
         composeTestRule.onNodeWithContentDescription(EDITOR_BACK_NAME).assertIsFocused()
         composeTestRule.onRoot().performKeyInput { pressKey(Key.Tab) }
         composeTestRule.waitForIdle()
@@ -716,29 +761,57 @@ class TemplateEditorWiringTest {
         composeTestRule.onNodeWithContentDescription(INSERT_FILE_NAME).assertIsFocused()
     }
 
-    /** Focusing the field above a tall keyboard scrolls it into the visible area above the keyboard. */
-    @Test(timeout = CASE_LIMIT_MS)
-    fun theTemplateFieldStaysAboveTheKeyboard() {
-        showHost(fontScale = mutableStateOf(2f))
+    /** Focuses the long template at the end of its text with the invented keyboard open, then checks the caret line. */
+    private fun assertCaretLineStaysAboveKeyboard(
+        fontScale: Float,
+        keyboardHeightDp: Float,
+    ) {
+        showHost(fontScale = mutableStateOf(fontScale))
         openTrackRows()
         replaceField(LONG_TEMPLATE)
+        fieldNode().performTextInputSelection(TextRange(LONG_TEMPLATE.length))
         fieldNode().requestFocus()
         composeTestRule.waitForIdle()
         /** Pixels per logical pixel of this window. */
         val density: Float = composeTestRule.density.density
         /** Full window height in logical pixels. */
         val windowHeightDp: Float = composeView.height / density
-        dispatchInsets(statusBarPx = 0, keyboardPx = (KEYBOARD_HEIGHT_DP * density).toInt())
+        dispatchInsets(statusBarPx = 0, keyboardPx = (keyboardHeightDp * density).toInt())
         composeTestRule.waitForIdle()
         /** Top edge of the keyboard in root logical pixels. */
-        val keyboardTopDp: Float = windowHeightDp - KEYBOARD_HEIGHT_DP
-        /** Bounds of the template field in root logical pixels. */
-        val field = fieldNode().getUnclippedBoundsInRoot()
+        val keyboardTopDp: Float = windowHeightDp - keyboardHeightDp
+        val caret = caretLineBoundsDp()
         assertTrue(
-            "the template field ends at ${field.bottom.value}, below the keyboard top $keyboardTopDp",
-            field.bottom.value <= keyboardTopDp + 1f,
+            "the caret line ends at ${caret.bottom.value}, below the keyboard top $keyboardTopDp",
+            caret.bottom.value <= keyboardTopDp + 1f,
         )
-        assertTrue("the field stays inside the window", field.top.value >= -1f)
+        assertTrue("the caret line stays inside the window", caret.top.value >= -1f)
+    }
+
+    /** Focusing the field above a tall keyboard scrolls the caret line into the visible area above the keyboard. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun theTemplateFieldStaysAboveTheKeyboard() {
+        assertCaretLineStaysAboveKeyboard(fontScale = 2f, keyboardHeightDp = KEYBOARD_HEIGHT_DP)
+    }
+
+    /** At 130 percent text the caret line stays above the keyboard too. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun theTemplateFieldStaysAboveTheKeyboardAt130PercentText() {
+        assertCaretLineStaysAboveKeyboard(fontScale = 1.3f, keyboardHeightDp = KEYBOARD_HEIGHT_DP)
+    }
+
+    /** In landscape at 200 percent text the caret line stays above the keyboard. */
+    @Test(timeout = CASE_LIMIT_MS)
+    @Config(qualifiers = "w891dp-h411dp-xxhdpi")
+    fun theTemplateFieldStaysAboveTheKeyboardInLandscape() {
+        assertCaretLineStaysAboveKeyboard(fontScale = 2f, keyboardHeightDp = LANDSCAPE_KEYBOARD_HEIGHT_DP)
+    }
+
+    /** In landscape at 130 percent text the caret line stays above the keyboard. */
+    @Test(timeout = CASE_LIMIT_MS)
+    @Config(qualifiers = "w891dp-h411dp-xxhdpi")
+    fun theTemplateFieldStaysAboveTheKeyboardAt130PercentTextInLandscape() {
+        assertCaretLineStaysAboveKeyboard(fontScale = 1.3f, keyboardHeightDp = LANDSCAPE_KEYBOARD_HEIGHT_DP)
     }
 
     /** A lying fold and a turn of the device keep the draft text and its caret. */

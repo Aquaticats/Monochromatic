@@ -2996,6 +2996,10 @@ and stand-in values show only while the library holds no track (D138).
 The template field,
 the help signature and the insert column of each field draw in the app's normal text font (D143),
 not a monospace face.
+With the keyboard open,
+the page scrolls so the line with the caret stays above the keyboard at 130 and 200 percent text
+in both orientations,
+also when the template wraps past the room left.
 
 The cover header and the unfolded left pane header hide the Open action's label whenever the folder title is cut
 beside the label and gets more room without it (D166),

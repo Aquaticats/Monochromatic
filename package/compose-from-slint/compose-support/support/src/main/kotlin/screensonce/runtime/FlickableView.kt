@@ -77,6 +77,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -193,6 +194,15 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
+// What: `LocalSlintFlickableViewportChangeCount` counts the nearest Flickable's viewport size changes.
+// Why: a focused text field reveals its caret line again when the keyboard shrinks the viewport around it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const LocalSlintFlickableViewportChangeCount = createContext(0);
+// ```
+internal val LocalSlintFlickableViewportChangeCount = compositionLocalOf { 0 }
+
 // What: `@Composable fun SlintFlickableElement` draws a Flickable's clipped, scrollable content.
 // Why: generated Flickable elements call it with their state and children.
 //
@@ -263,6 +273,8 @@ private fun SlintFlickableSurface(
     // One saved Compose scroll state per axis.
     val scrollX = rememberScrollState(initial = max(0, (-initialX * density.density).roundToInt()))
     val scrollY = rememberScrollState(initial = max(0, (-initialY * density.density).roundToInt()))
+    // Counts viewport size changes so a focused text field reveals its caret again after a keyboard inset.
+    val viewportChangeCount = remember(runtime) { mutableStateOf(0) }
     // The composition's coroutine scope runs suspend scroll calls.
     val scope = rememberCoroutineScope()
     // Connect the runtime to the live scroll states before children read the offsets.
@@ -330,6 +342,7 @@ private fun SlintFlickableSurface(
         .slintAssignedSize(element)
         .onSizeChanged { size ->
             runtime.recordViewport(size.width / density.density, size.height / density.density)
+            viewportChangeCount.value = viewportChangeCount.value + 1
         }
         // Mouse drag pans only when mouse-drag-pan-enabled is true; touch panning and the wheel stay unaffected.
         .pointerInput(element.mouseDragPanEnabled.value) {
@@ -461,7 +474,11 @@ private fun SlintFlickableSurface(
                     // Count the local this content restores while an opening is measured.
                     SlintMeasurement.recordCompositionLocals(1)
                     CompositionLocalProvider(LocalLayoutDirection provides deviceLayoutDirection) {
-                        content()
+                        CompositionLocalProvider(
+                            LocalSlintFlickableViewportChangeCount provides viewportChangeCount.value,
+                        ) {
+                            content()
+                        }
                     }
                 }
             }

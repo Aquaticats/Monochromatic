@@ -30,13 +30,15 @@ fn editor_view_opens_on_the_track_rows_template_with_its_text() {
 
 #[test]
 fn editor_view_splits_the_help_signature_around_the_argument() {
-    let editor = TemplateEditorState::initial(&[]).with_edit(
-        music_player::template_editor::TemplateEditorEdit {
-            text: "$tf(mi(len), m:ss)$".to_string(),
-            selection_start: 15,
-            selection_end: 15,
-        },
-    );
+    let editor = TemplateEditorState::initial(&[])
+        .with_focus(true)
+        .with_edit(
+            music_player::template_editor::TemplateEditorEdit {
+                text: "$tf(mi(len), m:ss)$".to_string(),
+                selection_start: 15,
+                selection_end: 15,
+            },
+        );
     let view = editor_view(&editor);
     assert_eq!(view.help_signature, "tf(seconds, [format])");
     assert_eq!(
@@ -51,7 +53,7 @@ fn editor_view_splits_the_help_signature_around_the_argument() {
                 emphasized: true,
             },
             EditorHelpSegment {
-                text: "]".to_string(),
+                text: "])".to_string(),
                 emphasized: false,
             },
         ]

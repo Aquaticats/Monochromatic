@@ -22,6 +22,15 @@ import android.view.KeyEvent as AndroidKeyEvent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+// What: `BringIntoViewRequester` and `bringIntoViewRequester` ask the enclosing scroll container to reveal a rectangle.
+// Why: a focused field re-reveals its caret line when the keyboard shrinks the viewport around it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { BringIntoViewRequester, bringIntoViewRequester } from '@compose/foundation/relocation';
+// ```
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 // What: `androidx.compose.foundation.text.BasicTextField` is Compose's own text field with a state object.
 // Why: using the state object keeps the caret, selection and input method composition in one place.
 //
@@ -122,6 +131,22 @@ import androidx.compose.ui.focus.onFocusChanged
 // ```
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+// What: `Rect` is the caret's rectangle in pixels inside the field, used for the bring-into-view request.
+// Why: the enclosing Flickable reveals that rectangle above the keyboard.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { Rect } from '@compose/ui/geometry';
+// ```
+import androidx.compose.ui.geometry.Rect
+// What: `onSizeChanged` reports the field's assigned pixel height.
+// Why: the text layout is centered inside the field when the field is taller than its text.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { onSizeChanged } from '@compose/ui/layout';
+// ```
+import androidx.compose.ui.layout.onSizeChanged
 // What: Compose's key event and key event type are imported under their own names.
 // Why: this package also defines Slint's KeyEvent and KeyEventType names.
 //
@@ -163,6 +188,7 @@ import androidx.compose.ui.semantics.stateDescription
 // ```
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -695,6 +721,8 @@ class SlintTextInputState(
     private var focusManager: FocusManager? = null
     // The clipboard manager attached by the composable, for copy and paste.
     private var clipboardManager: ClipboardManager? = null
+    // The current text layout provider captured from the field's layout callback, or null before layout.
+    internal var textLayoutResult: (() -> TextLayoutResult?)? = null
 
     // What: `var text` reads or writes Slint's text property.
     // Why: reading gives committed text without preedit; writing follows Slint's clamp-and-keep-selection rule.
@@ -1386,6 +1414,10 @@ fun SlintTextInput(
     if (!state.visible) return
     val inheritedStyle = LocalTextStyle.current
     val density = LocalDensity.current
+    val viewportChangeCount = LocalSlintFlickableViewportChangeCount.current
+    val focusedNow = state.hasFocus
+    val bringIntoViewRequester = remember { BringIntoViewRequester() }
+    var fieldHeightPx by remember { mutableStateOf(0) }
     val resolvedFontFamily = rememberSlintFontFamily(state.fontFamily, state.fontVariations)
     state.resolvedFontFamily = resolvedFontFamily
     val materialColors = MaterialTheme.colorScheme
@@ -1461,6 +1493,9 @@ fun SlintTextInput(
             focusHost.register(focusScope)
         }
         onDispose {
+            if (focusScope.hasFocus) {
+                focusScope.composeFocusChanged(false)
+            }
             if (focusHost != null) focusHost.unregister(focusScope)
         }
     }
@@ -1498,6 +1533,20 @@ fun SlintTextInput(
             }
         }
     }
+    LaunchedEffect(viewportChangeCount, focusedNow) {
+        if (!focusedNow) return@LaunchedEffect
+        val layout = state.textLayoutResult?.invoke() ?: return@LaunchedEffect
+        val caret = fieldState.selection.max.coerceIn(0, layout.layoutInput.text.length)
+        val cursor = layout.getCursorRect(caret)
+        val textOffset = when (state.verticalAlignment) {
+            VerticalAlignment.Top -> 0f
+            VerticalAlignment.Center -> max(0f, (fieldHeightPx - layout.size.height) / 2f)
+            VerticalAlignment.Bottom -> max(0f, (fieldHeightPx - layout.size.height).toFloat())
+        }
+        bringIntoViewRequester.bringIntoView(
+            Rect(cursor.left, cursor.top + textOffset, cursor.right, cursor.bottom + textOffset),
+        )
+    }
 
     val semanticsModifier = if (roleNone) {
         Modifier.clearAndSetSemantics { }
@@ -1514,6 +1563,8 @@ fun SlintTextInput(
     }
     val fieldModifier = modifier
         .focusRequester(focusRequester)
+        .onSizeChanged { fieldHeightPx = it.height }
+        .bringIntoViewRequester(bringIntoViewRequester)
         .onFocusChanged { focusState ->
             state.updateFocus(focusState.isFocused)
             if (focusHost != null) focusScope.composeFocusChanged(focusState.isFocused)
@@ -1592,6 +1643,7 @@ fun SlintTextInput(
                 textStyle = textStyle,
                 keyboardOptions = keyboardOptions,
                 onKeyboardAction = keyboardActionHandler,
+                onTextLayout = { layoutResult -> state.textLayoutResult = layoutResult },
                 cursorBrush = SolidColor(textColor),
                 decorator = decorator,
                 textObfuscationMode = TextObfuscationMode.Hidden,
@@ -1612,6 +1664,7 @@ fun SlintTextInput(
                 } else {
                     TextFieldLineLimits.MultiLine()
                 },
+                onTextLayout = { layoutResult -> state.textLayoutResult = layoutResult },
                 cursorBrush = SolidColor(textColor),
                 outputTransformation = outputTransformation,
                 decorator = decorator,
