@@ -429,8 +429,12 @@ export component TransportDeck inherits Rectangle {
                 spacing-horizontal: root.one-gap;
                 spacing-vertical: root.group-gap;
                 cross-axis-alignment: center;
-                // The transport group keeps its buttons in one row; the flexbox centers them on their own line.
+                // The transport group keeps its buttons in one row: its natural width on the shared line and the whole
+                // span on its own row, where its centered row keeps the buttons on the same whole pixel columns as
+                // before the wrapping flexbox (D214).
                 transport-group := HorizontalLayout {
+                    // The group keeps its natural width beside the mode control and the row's whole width when wrapped.
+                    width: root.one-line ? root.transport-w : root.avail;
                     spacing: root.control-gap;
                     alignment: center;
                     cross-axis-alignment: center;
