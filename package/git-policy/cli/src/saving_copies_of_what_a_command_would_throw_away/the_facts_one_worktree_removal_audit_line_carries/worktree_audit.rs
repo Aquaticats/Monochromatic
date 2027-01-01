@@ -326,7 +326,7 @@ fn is_entry(line: &&[u8]) -> bool {
 }
 
 /// What:
-///  Whether the worktree at  has a binding record under its slot name in its repository.
+///  Whether the worktree at `target` has a binding record under its slot name in its repository.
 /// Why:
 ///  A mounted bound clone asks about its files in its own proof before it unmounts,
 ///  and the audit status would walk them again.

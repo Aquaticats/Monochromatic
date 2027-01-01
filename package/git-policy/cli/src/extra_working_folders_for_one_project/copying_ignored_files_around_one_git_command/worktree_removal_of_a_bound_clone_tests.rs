@@ -4258,8 +4258,14 @@ fn a_mounted_clean_clone_removal_asks_about_its_files_once() {
         let root: PathBuf = PathBuf::from(root_word);
         let clone: ACloneAtItsRecord = clone_paths(root.as_path());
         let shim: PathBuf = root.join("counting-git");
-        let overlay: Vec<(std::ffi::OsString, std::ffi::OsString)> =
-            isolated_overlay().into_iter().chain(switch_off()).collect();
+        let overlay: Vec<(std::ffi::OsString, std::ffi::OsString)> = isolated_overlay()
+            .into_iter()
+            .chain(switch_off())
+            .chain([(
+                std::ffi::OsString::from("GIT_ATTR_NOSYSTEM"),
+                std::ffi::OsString::from("1"),
+            )])
+            .collect();
         let context: GitContext = GitContext {
             real_git: shim,
             overlay,
