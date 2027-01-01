@@ -275,6 +275,7 @@ pub(crate) fn prepare<F: RepositoryFacts>(
             setup.scratch,
         );
         empty_ready.named_paths = named_paths;
+        empty_ready.left_out_deletions = left_out_deletions;
         return Ok(Prepared::Ready(empty_ready));
     }
     part.next("policies");

@@ -151,7 +151,9 @@ fn an_owed_derived_update_clears_an_unmerged_path_the_landing_left_as_the_old_tr
         repo.as_path(),
         &["update-ref", "refs/heads/main", new.as_str()],
     );
-    let _removed = std::fs::remove_file(repo.join(".git").join("MERGE_HEAD"));
+    for name in ["MERGE_HEAD", "MERGE_MSG", "MERGE_MODE"] {
+        let _removed = std::fs::remove_file(repo.join(".git").join(name));
+    }
     let git_dir: PathBuf = repo.join(".git");
     let owed: Owed = Owed {
         seq: 1,
