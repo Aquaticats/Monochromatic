@@ -41,6 +41,8 @@ The supported subset of this piece:
   `Image`,
   `TouchArea`,
   `Empty`,
+  `Flickable`,
+  std-widget `ScrollView`,
   user components,
   `if` elements and `for` elements
 - conditions and repeaters:
@@ -75,7 +77,21 @@ The supported subset of this piece:
   wrap and overflow,
   letter spacing,
   picture source and fit,
-  touch `enabled` and `pressed`
+  touch `enabled` and `pressed`,
+  Flickable `content-x`,
+  `content-y`,
+  `content-width`,
+  `content-height`,
+  the `viewport-*` aliases,
+  `interactive`,
+  `mouse-drag-pan-enabled`,
+  `flicked`,
+  and `changed content-x` or `changed content-y` handlers,
+  ScrollView `enabled`,
+  `vertical-scrollbar-policy`,
+  `horizontal-scrollbar-policy`,
+  `visible-width`,
+  `visible-height` and `scrolled`
 - linear subpixel text advances (`TextMotion.Animated`) with zero inherited tracking and the default optical size,
   so a generated text's width matches Slint's to the pixel
 - bindings,
@@ -121,7 +137,6 @@ never skipped:
 
 - `GridLayout`,
   `ListView`,
-  `Flickable`,
   `Timer`,
   `TextInput` and `PopupWindow`
 - states,
@@ -286,3 +301,36 @@ The examples `functions.slint`,
 `element_reference.slint` still lists the timer and its restart function as refused
 by the timers piece,
 while the element reference itself is no longer refused.
+
+## Flickable and ScrollView
+
+A `Flickable` writes a `FlickableElementState` field and calls `SlintFlickableElement` with its children.
+The state exposes `contentX`,
+`contentY`,
+`contentWidth`,
+`contentHeight`,
+`viewportX`,
+`viewportY`,
+`viewportWidth`,
+`viewportHeight`,
+`interactive`,
+`mouseDragPanEnabled` and `flicked`,
+and `changed content-x` or `changed content-y` handlers observe those live properties.
+Its runtime is `rememberSlintFlickableState()` from the support package,
+which uses Compose's `ScrollState` so a finger flings as Android flings,
+and adds wheel scrolling,
+Page Up,
+Page Down,
+Home and End keys,
+focus reveal,
+and screen-reader scroll actions.
+A std-widget `ScrollView` writes a `ScrollViewElementState` field and calls `SlintScrollViewElement`,
+which draws its vertical and horizontal bars over the same scrolling content.
+
+Slint's `Flickable.scroll-to` function is refused by name at its line:
+the compile-test fixture `flickable_scroll_to` shows the refusal.
+Other Flickable or ScrollView properties and functions outside the list above are refused by their name and line.
+
+`example/flickable.slint` is cut from the player's Settings page with invented words,
+and `example/scroll_view.slint` wraps an invented page body in a ScrollView with its bars.
+The compile test generates both.

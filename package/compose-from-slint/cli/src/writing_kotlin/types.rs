@@ -146,6 +146,8 @@ impl Writer {
             "FlexboxLayoutDirection" => Some("FlexDirection"),
             "FlexboxLayoutWrap" => Some("FlexWrap"),
             "BuiltInMouseCursor" => Some("MouseCursor"),
+            "ScrollBehavior" => Some("SlintScrollBehavior"),
+            "ScrollBarPolicy" => Some("ScrollBarPolicy"),
             _ => None,
         };
         if let Some(name) = support_name {

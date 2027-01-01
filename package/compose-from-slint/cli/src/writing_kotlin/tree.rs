@@ -316,6 +316,11 @@ impl Writer {
         match &base_type {
             // A user component instance calls its own generated composable.
             ElementType::Component(component) => {
+                // Slint's std-widget ScrollView is mapped to the support scroll view with its bars.
+                if component.id == "ScrollView" {
+                    let children = self.render_children(&field.element, ctx);
+                    return format!("SlintScrollViewElement({receiver}) {{\n{children}\n}}");
+                }
                 let compose_name = names::compose_name(&component.id);
                 return format!("{compose_name}({receiver})");
             }
@@ -354,6 +359,11 @@ impl Writer {
                     "FlexboxLayout" => {
                         let cells = self.render_layout_children(&field.element, ctx);
                         return format!("SlintFlexboxLayout({receiver}) {{\n{cells}\n}}");
+                    }
+                    // A Flickable holds scrolling content drawn by the scroll support.
+                    "Flickable" => {
+                        let children = self.render_children(&field.element, ctx);
+                        return format!("SlintFlickableElement({receiver}) {{\n{children}\n}}");
                     }
                     // Any other builtin was refused by the checker; a listing run needs no second noise line here.
                     _ => return String::new(),

@@ -311,12 +311,13 @@ impl ComponentCtx {
         return None;
     }
 
-    // What: `resolve_element(from_scope, ptr)` finds an element from one scope or an enclosing scope.
-    // Why: expressions in a repeated row read both the row's own elements and the component's properties.
+    // What: `resolve_element(from_scope, element)` finds an element from one scope or an enclosing scope.
+    // Why: expressions in a repeated row read both the row's own elements and the component's properties;
+    // change-callback expressions can point at a pre-snapshot copy, so a source location finds it then.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // resolveElement(fromScope: number, ptr: number): ResolvedElement | undefined
+    // resolveElement(fromScope: number, element: ElementRc): ResolvedElement | undefined
     // ```
     pub(super) fn resolve_element(
         &self,
@@ -491,7 +492,7 @@ fn add_nested_scope(
     let base_type = element.borrow().base_type.clone();
     let base_class = match &base_type {
         // A user component instance extends that component's state class.
-        ElementType::Component(component) => names::state_class(&component.id),
+        ElementType::Component(component) => component_state_class(component),
         // A builtin extends its support item state class.
         ElementType::Builtin(builtin) => match item_state_class(builtin.name.as_str()) {
             // A supported builtin has one Kotlin item state class.
@@ -648,7 +649,7 @@ fn collect_field(
     let base_type = element.borrow().base_type.clone();
     let state_class = match &base_type {
         // A user component instance uses that component's state class.
-        ElementType::Component(component) => names::state_class(&component.id),
+        ElementType::Component(component) => component_state_class(component),
         // A builtin element uses its support item state class.
         ElementType::Builtin(builtin) => match item_state_class(builtin.name.as_str()) {
             // A supported builtin has one Kotlin item state class.
@@ -692,8 +693,9 @@ fn collect_field(
         is_root: false,
         depth,
     });
-    // Builtin containers hold their own children; a user component's children live in its state class.
-    let recurse = matches!(base_type, ElementType::Builtin(_));
+    // Builtin containers and the mapped ScrollView hold their own children; a user component's children live in its state class.
+    let recurse = matches!(&base_type, ElementType::Builtin(_))
+        || matches!(&base_type, ElementType::Component(component) if component.id == "ScrollView");
     if recurse {
         let children = element.borrow().children.clone();
         for child in children {
@@ -786,6 +788,8 @@ pub(super) fn item_state_class(builtin_name: &str) -> Option<&'static str> {
         "VerticalLayout" => return Some("VerticalLayoutState"),
         // Flexbox layouts use the flexbox layout support.
         "FlexboxLayout" => return Some("FlexboxLayoutState"),
+        // A Flickable element holds its live scroll properties over the runtime scroll state.
+        "Flickable" => return Some("FlickableElementState"),
         // Windows are only component roots.
         "Window" | "WindowItem" => return Some("SlintRootState"),
         // Any other builtin was refused by the checker.
@@ -835,4 +839,20 @@ pub(super) fn callback_signature(
         return Some((*signature).clone());
     }
     return None;
+}
+
+// What: `component_state_class(component)` maps a component instance to the support state class it uses.
+// Why: Slint's std-widget ScrollView is mapped to the support ScrollView state instead of its own Kotlin class.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function componentStateClass(component: Component): string { return component.id === 'ScrollView' ? 'ScrollViewElementState' : stateClass(component.id); }
+// ```
+fn component_state_class(component: &Rc<Component>) -> String {
+    // The mapped ScrollView component uses the support scroll view state.
+    if component.id == "ScrollView" {
+        return "ScrollViewElementState".to_string();
+    }
+    // Every other component uses its generated state class.
+    return names::state_class(&component.id);
 }

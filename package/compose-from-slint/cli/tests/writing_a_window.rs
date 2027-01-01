@@ -761,3 +761,131 @@ fn a_missing_component_name_is_refused() {
         "refusal: {refusal}"
     );
 }
+
+// What: a Flickable example writes its content bounds, read and written offsets, interaction flags and callback.
+// Why: the player's screens live in Flickables, so the generator maps Slint Flickable to its scroll element.
+#[test]
+fn flickable_writes_content_bounds_offsets_and_callback() {
+    // Generated window text from the example cut from the player's Settings page.
+    let (text, _support, name) = generate("flickable.slint");
+    // The window file keeps the written component name.
+    assert_eq!(name, "FlickablePane.kt");
+    // One Flickable state field under the written id.
+    assert!(
+        text.contains("val flick = FlickableElementState()"),
+        "text: {text}"
+    );
+    // The content size and offsets are bound under their written names.
+    assert!(
+        text.contains("flick.contentWidth.bind { 260f }"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("flick.contentHeight.bind { 240f }"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("flick.contentX.bind { scrollX.value }"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("flick.contentY.bind { scrollY.value }"),
+        "text: {text}"
+    );
+    // The interaction flags and the flicked callback travel with the element.
+    assert!(
+        text.contains("flick.interactive.bind { true }"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("flick.mouseDragPanEnabled.bind { false }"),
+        "text: {text}"
+    );
+    assert!(text.contains("flick.flicked.f = {"), "text: {text}");
+    // The composable calls the scroll support and attaches the remembered runtime state.
+    assert!(
+        text.contains("SlintFlickableElement(state.flick)"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("rememberSlintFlickableState()"),
+        "text: {text}"
+    );
+    // Writing content-y in a callback reaches the live scroll property.
+    assert!(text.contains("flick.contentY.set("), "text: {text}");
+    // A changed content-y handler registers on the live scroll property and observes it in composition.
+    assert!(text.contains("flick.contentY.onChanged {"), "text: {text}");
+    assert!(
+        text.contains("state.flick.contentY.observe()"),
+        "text: {text}"
+    );
+}
+
+// What: a ScrollView example writes the scroll view element with its policies and bars over the content.
+// Why: Slint std-widgets ScrollView is a scroll container with its own bars, which the support draws.
+#[test]
+fn scroll_view_writes_policies_and_content() {
+    // Generated window text from the ScrollView example.
+    let (text, _support, name) = generate("scroll_view.slint");
+    // The window file keeps the written component name.
+    assert_eq!(name, "ScrollViewPane.kt");
+    // The ScrollView is one state field with its scroll view support class.
+    assert!(
+        text.contains("val view = ScrollViewElementState()"),
+        "text: {text}"
+    );
+    // Policies, content size and offset and the mouse drag flag bind under their written names.
+    assert!(
+        text.contains("view.verticalScrollbarPolicy.bind { ScrollBarPolicy.AlwaysOn }"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("view.horizontalScrollbarPolicy.bind { ScrollBarPolicy.AsNeeded }"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("view.contentWidth.bind { 300f }"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("view.contentHeight.bind { 300f }"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("view.contentY.bind { scrollY.value }"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("view.mouseDragPanEnabled.bind { false }"),
+        "text: {text}"
+    );
+    // The composable calls the ScrollView support with its bars.
+    assert!(
+        text.contains("SlintScrollViewElement(state.view)"),
+        "text: {text}"
+    );
+}
+
+// What: a Flickable function Slint allows but this piece does not write is refused by name and line.
+// Why: scroll-to takes a point and a scroll behavior; neither has a Compose mapping in this piece.
+#[test]
+fn flickable_scroll_to_is_refused_by_name() {
+    // A disposable folder for the fixture.
+    let folder = fixture_folder();
+    // Path of the fixture inside it.
+    let fixture = folder.path().join("flickable_scroll_to.slint");
+    // The unsupported call stands on line 7.
+    let source = "export component ScrollToFixture inherits Window {\n    width: 100px;\n    height: 100px;\n    flick := Flickable {\n        content-height: 200px;\n        init => {\n            flick.scroll-to({ x: 0px, y: 50px }, ScrollBehavior.instant);\n        }\n    }\n}\n";
+    // Write the fixture.
+    std::fs::write(&fixture, source).expect("writing the fixture");
+    // Ask the generator for it.
+    let result = window_to_kotlin(&options_for(fixture));
+    // It must be refused.
+    let refusal = result.expect_err("the fixture must be refused");
+    // The refusal names the scroll-to function and its init binding line.
+    assert!(refusal.contains("scroll-to"), "refusal: {refusal}");
+    assert!(
+        refusal.contains("flickable_scroll_to.slint:6"),
+        "refusal: {refusal}"
+    );
+}

@@ -78,6 +78,8 @@ abstract class GenerateKotlinTask @Inject constructor(
             "for_in_if.slint" to "*",
             "repeated_sources.slint" to "*",
             "flex_rows.slint" to "*",
+            "flickable.slint" to "FlickablePane",
+            "scroll_view.slint" to "ScrollViewPane",
             "accessibility.slint" to "*",
             "functions.slint" to "*",
             "handlers.slint" to "*",
