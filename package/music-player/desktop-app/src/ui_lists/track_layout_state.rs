@@ -261,10 +261,10 @@ pub(crate) fn recompute_geometry(
     // Why:
     // the hop measures glyphs,
     // and moving rows without reshaping names keeps a fold that moves cheap on a long list.
-    let mut texts: Option<Vec<(f32, f32)>> = match stored.fold_layout.band {
-        Some(_) => Some(Vec::with_capacity(rows.len())),
-        None => None,
-    };
+    let mut texts: Option<Vec<(f32, f32)>> = stored
+        .fold_layout
+        .band
+        .map(|_| return Vec::with_capacity(rows.len()));
     for (index, row) in rows.iter().enumerate() {
         let widths: RowTextWidths = stored.widths[index];
         let bold_title: Option<f32> = match stored.bold_title {
