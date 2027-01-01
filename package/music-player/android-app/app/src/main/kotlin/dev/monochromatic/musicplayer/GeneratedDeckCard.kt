@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 // import type { Composable } from '@compose/runtime';
 // ```
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 
 // What:     `import androidx.compose.runtime.LaunchedEffect` runs effects keyed on the generated state.
 // Why:      The arrival and button-room outputs are studied outside composition and copied to the stage.
@@ -149,6 +150,7 @@ import dev.monochromatic.musicplayer.generated.E_DeckStatus
 // ```ts
 // import { LayoutInfo } from './generated/support/LayoutInfo';
 // ```
+import dev.monochromatic.musicplayer.generated.support.LocalSlintFocusWholeWindow
 import dev.monochromatic.musicplayer.generated.support.LayoutInfo
 
 // What:     `import dev.monochromatic.musicplayer.generated.support.SlintBoxCell` carries one layout cell's pure info.
@@ -279,22 +281,6 @@ internal fun generatedDeckCard(
             }
         }
     }
-    LaunchedEffect(cardState, state.open) {
-        if (state.open && System.getenv("DECK_DEBUG") != null) {
-            snapshotFlow { cardState.travel.value }.collect { travelled ->
-                if (travelled >= 1f) {
-                    error(
-                        "DBG2 height=$heightDp kept=$keptAboveDp docked=${state.dockedPx} deckH=$deckHeightDp " +
-                            "cardH=${cardState.cardH.value} holderPref=${cardState.holder.intrinsicInfoV(deckWidthDp).preferred} " +
-                            "travel=${cardState.travel.value} circleY=${cardState.circleY.value} cardY=${cardState.cardY.value} " +
-                            "cardX=${cardState.cardX.value} assignedH=${cardState.assignedHeight} " +
-                            "holderH=${cardState.holder.assignedHeight} rectangle1Y=${cardState.rectangle1.y.value} " +
-                            "rectangle2Y=${cardState.rectangle2.y.value} circleRadius=${cardState.circleRadius.value}",
-                    )
-                }
-            }
-        }
-    }
     // The first frame that starts at the docked deck draws the deck in place before the close motion begins.
     LaunchedEffect(cardState) {
         if (!firstFramePassed) {
@@ -360,10 +346,12 @@ internal fun generatedDeckCard(
             traversalIndex = faceTraversalIndex
         }
     }
-    generatedScreenHost(fold = fold, reducedMotionProperty = cardState.reducedMotion) {
-        DeckAsAButton(cardState, modifier) {
-            Cell(infoH = deckCell.infoH, infoV = deckCell.infoV) {
-                deck()
+    CompositionLocalProvider(LocalSlintFocusWholeWindow provides false) {
+        generatedScreenHost(fold = fold, reducedMotionProperty = cardState.reducedMotion) {
+            DeckAsAButton(cardState, modifier) {
+                Cell(infoH = deckCell.infoH, infoV = deckCell.infoV) {
+                    deck()
+                }
             }
         }
     }
