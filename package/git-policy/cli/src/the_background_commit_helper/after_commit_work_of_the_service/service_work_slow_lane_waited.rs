@@ -226,7 +226,7 @@ pub(crate) async fn drain_the_slow_work_of_kinds_awaiting<H: WorkHandlers + Sync
     host: TheHostOfABatch,
     kinds: &'static [WorkKind],
 ) -> Option<Duration> {
-    return monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::run_as_slow_work(async move {
+    return monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::work_marked_as_slow::run_as_slow_work(async move {
         let own: Option<Duration> =
             drain_the_slow_kinds_awaiting(git_dir, handlers, housekeeping, lease, host, kinds).await;
         let Some(common) = common_directory_of(git_dir) else {

@@ -36,6 +36,8 @@ use super::the_place_of_one_blocking_job::{
     APlaceGivenBackWhenItEnds,
     ThePlaceOfOneJob,
 };
+/// Whether the task that asks is slow work.
+use super::work_marked_as_slow::is_slow_work;
 use std::sync::atomic::{
     AtomicUsize,
     Ordering,
@@ -278,7 +280,7 @@ where
     // The places and the claim travel together: a job the pool queued can run after this frame stops waiting, and then
     //  it must still hold its places, while a job this frame gives up on must do nothing at all.
     let claimed: Arc<TheClaimOnAJobsWork> = TheClaimOnAJobsWork::new();
-    let held: Arc<ThePlaceOfOneJob> = ThePlaceOfOneJob::holding_all(places);
+    let held: Arc<ThePlaceOfOneJob> = ThePlaceOfOneJob::holding(places);
     // A caller that stops waiting drops this, and the job the pool still holds queued must then do nothing.
     let mut call: TheCallOnAJob = TheCallOnAJob {
         claimed: Arc::clone(&claimed),
@@ -313,31 +315,6 @@ where
             Err(answered)
         }
     };
-}
-
-tokio::task_local! {
-    // Whether this task is slow work, so every blocking job it asks for takes a slow place.
-    static SLOW_WORK: ();
-}
-
-/// What:
-///  Runs `future` as slow work:
-///  every blocking job it asks for takes a place slow work may take.
-/// Why:
-///   The lane's storage looks and its handlers ask through the same blocking pool,
-///   so one place kept free of them must hold for every job the lane starts and not only the ones that name the gate.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// await slowWork.run(() => future);
-/// ```
-pub async fn run_as_slow_work<F: std::future::Future>(future: F) -> F::Output {
-    return SLOW_WORK.scope((), future).await;
-}
-
-/// Whether the current task is slow work.
-fn is_slow_work() -> bool {
-    return SLOW_WORK.try_with(|_| ()).is_ok();
 }
 
 /// The places slow work may take of the process's bound,
@@ -687,11 +664,7 @@ pub async fn run_a_job_once_awaited_no_longer_than<
         };
     #[cfg(any(test, feature = "test-only-switches"))]
     drop(_asking);
-    let mut places: Vec<tokio::sync::OwnedSemaphorePermit> = Vec::with_capacity(2);
-    if let Some(slow_place) = slow {
-        places.push(slow_place);
-    }
-    places.push(place);
+    let places: Vec<tokio::sync::OwnedSemaphorePermit> = slow.into_iter().chain([place]).collect();
     return match tokio::time::timeout(ceiling, run_a_job_holding_the_places(places, job)).await {
         Ok(Ok(value)) => TheAnswerOfAJobAwaited::Ran(value),
         // Only a refusal that promised the job will not run leaves the state as it was.

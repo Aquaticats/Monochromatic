@@ -48,15 +48,12 @@ pub(crate) struct ThePlaceOfOneJob {
 }
 
 impl ThePlaceOfOneJob {
-    /// The place of one job,
-    /// shared by the frame that waits for it and the job itself.
-    pub(crate) fn holding(place: OwnedSemaphorePermit) -> Arc<ThePlaceOfOneJob> {
-        return ThePlaceOfOneJob::holding_all(vec![place]);
-    }
-
     /// The places of one job,
-    /// given back together when it ends or is given up on.
-    pub(crate) fn holding_all(places: Vec<OwnedSemaphorePermit>) -> Arc<ThePlaceOfOneJob> {
+    /// shared by the frame that waits for it and the job itself,
+    /// and given back together:
+    /// one of the process's bound,
+    /// and for slow work one of those slow work may take.
+    pub(crate) fn holding(places: Vec<OwnedSemaphorePermit>) -> Arc<ThePlaceOfOneJob> {
         return Arc::new(ThePlaceOfOneJob {
             places: Mutex::new(Some(places)),
         });

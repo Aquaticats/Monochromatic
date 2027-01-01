@@ -25821,7 +25821,8 @@ so its turn is keyed by that parent path.
 The push's own steps never queue behind slow work either:
 one place of the process's bound on blocking jobs stays free of every slow kind
 (`SLOW_WORK_RESERVE`,
-`run_as_slow_work` and `run_a_slow_job_within_the_budget` in `blocking_jobs_within_the_budget.rs`):
+`run_as_slow_work` in `work_marked_as_slow.rs`,
+`run_a_slow_job_within_the_budget` in `blocking_jobs_within_the_budget.rs`):
 the slow lanes run their drains as slow work,
 so every job they start takes a slow place,
 their storage looks,
