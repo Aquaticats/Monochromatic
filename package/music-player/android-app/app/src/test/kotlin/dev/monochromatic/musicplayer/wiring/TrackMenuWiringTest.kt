@@ -540,7 +540,10 @@ class TrackMenuWiringTest {
         )
         assertTrue(
             "a long row grows past $MENU_ROW_HEIGHT_DP dp at 200 percent",
-            rows().any { row -> row.getUnclippedBoundsInRoot().height.value > MENU_ROW_HEIGHT_DP + 2f },
+            rows().any { row ->
+                val bounds = row.getUnclippedBoundsInRoot()
+                (bounds.bottom - bounds.top).value > MENU_ROW_HEIGHT_DP + 2f
+            },
         )
         composeTestRule.onNode(hasContentDescription(ROW_LABELS[0]) and hasClickAction()).performClick()
         composeTestRule.waitForIdle()
