@@ -1762,7 +1762,7 @@ llama-cpu-cli \
   and every repeatable `--leave-out <relative>` path is left out too.
   It refuses a destination equal to or inside `<source>` and one that already holds `node_modules`,
   follows no link out of the destination while writing,
-  and when it fails halfway it says what it wrote and removes nothing it did not make.
+  and when it fails halfway it removes the folders it made and says nothing was left or which folder could not be removed.
   It starts no program,
   opens no connection,
   writes only below the destination,

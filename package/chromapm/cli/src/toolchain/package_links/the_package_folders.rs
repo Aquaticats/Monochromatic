@@ -112,10 +112,10 @@ pub(super) fn package_directories(
                 holds_git = true;
                 continue;
             }
+            let child: PathBuf = relative.join(name.as_os_str());
             let Some(name_text) = name.to_str() else {
                 continue;
             };
-            let child: PathBuf = relative.join(name);
             let Some(child_text) = child.to_str() else {
                 continue;
             };
