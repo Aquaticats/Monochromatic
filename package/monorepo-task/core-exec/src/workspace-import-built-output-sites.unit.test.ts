@@ -17,10 +17,15 @@
  compares against; a `/ts` store carries a different symbol. Lint fixture packages
  and files under a `fixture` folder are incomplete samples and are left out.
 
+ A relative import into another package is refused everywhere in package `src` except the one file per part that
+ passes a helper package's exports on, as `doc/decision/core-exec-is-split-by-job-and-a-change-starts-only-the-tests-that-can-notice.md`
+ describes.
+
  @module
  */
 
 import { readFile, } from 'node:fs/promises';
+import { posix, } from 'node:path';
 import { fileURLToPath, } from 'node:url';
 
 import {
@@ -67,6 +72,13 @@ const builtArtifactSiblingTestFiles = new Set([
 ],);
 
 /**
+ Files whose one job is to pass on another package's exports by a path import.
+ */
+const relativeCrossPackageImportExceptions = new Set([
+  'package/monorepo-task/core-exec/src/github-actions-step-support.ts',
+],);
+
+/**
  Source file suffixes whose imports this scan reads.
  */
 const sourceSuffixes = [
@@ -92,6 +104,20 @@ type BuiltOutputImportScan = {
    One `file:line specifier resolves to target` entry per built-output site.
    */
   readonly builtOutputSites: readonly string[];
+};
+
+/**
+ The relative imports from one package's `src` into another package that no exception names.
+ */
+type RelativeCrossPackageImportScan = {
+  /**
+   Every relative import site in package `src` that leaves its package, so an empty scan is visible.
+   */
+  readonly leavingPackageSiteCount: number;
+  /**
+   One `file:line specifier target` entry per site no exception names.
+   */
+  readonly unexplainedSites: readonly string[];
 };
 
 /**
@@ -326,6 +352,106 @@ async function builtOutputImports(): Promise<BuiltOutputImportScan> {
   };
 }
 
+/**
+ Whether a file sits in a package's source folder.
+
+ @param path - repository-relative path
+
+ @returns whether the path lies under a `src` folder of a package
+
+ @example
+ ```ts
+ isPackageSourceFile('package/a/core/src/index.ts'); // true
+ ```
+ */
+function isPackageSourceFile(path: string,): boolean {
+  return path.split('/',)
+    .includes('src',);
+}
+
+/**
+ Find every relative import in a package's `src` that resolves into another package, except the files that pass
+ helpers on.
+
+ @returns the site count and the unexplained sites
+
+ @example
+ ```ts
+ await relativeCrossPackageImports();
+ ```
+ */
+async function relativeCrossPackageImports(): Promise<RelativeCrossPackageImportScan> {
+  /**
+   Unexplained import entries gathered so far.
+   */
+  const unexplainedSites: string[] = [];
+  /**
+   Number of relative imports that leave their package, so an empty scan is visible.
+   */
+  const siteCounter = { count: 0, };
+  /**
+   Every manifest and the files it owns.
+   */
+  const fileSets = await trackedPackageFileSets({ repositoryRoot, },);
+  for (const { directory, files, } of fileSets) {
+    if (directory.startsWith('package/test-fixture/',))
+      continue;
+    if (builtArtifactSidecarDirectories.has(directory,))
+      continue;
+    // oxlint-disable-next-line eslint/no-await-in-loop -- each file of one package is read in parallel inside the outer package loop.
+    const sources = await Promise.all(files.filter(function isSourceFile(file,) {
+      if (isFixturePath(file,))
+        return false;
+      return isPackageSourceFile(file,)
+        && sourceSuffixes.some(function matchesSuffix(suffix,) {
+          return file.endsWith(suffix,);
+        },);
+    },)
+      .map(async function sourceOf(file,) {
+        return {
+          file,
+          /** Text of the tracked source file. */
+          sourceText: await readFile(
+            `${repositoryRoot}/${file}`,
+            'utf8',
+          ),
+        };
+      },),);
+    for (const { file, sourceText, } of sources) {
+      for (const { specifier, line, } of importedSpecifiers({ sourceText, },)) {
+        if (!specifier.startsWith('.',))
+          continue;
+        /**
+         The repository-relative path the specifier names.
+         */
+        const target = posix.normalize(posix.join(
+          posix.dirname(file,),
+          specifier,
+        ),);
+        /**
+         The path parts of the target.
+         */
+        const parts = target.split('/',);
+        if ((parts.length < 3) || (parts[0] !== 'package')
+          || (parts.slice(
+            0,
+            3,
+          )
+            .join('/',) === directory))
+          continue;
+        siteCounter.count += 1;
+        if (relativeCrossPackageImportExceptions.has(file,))
+          continue;
+        unexplainedSites.push(`${file}:${String(line,)} ${specifier} reaches ${target}`,);
+      }
+    }
+  }
+  return {
+    leavingPackageSiteCount: siteCounter.count,
+    unexplainedSites,
+  };
+}
+
 //endregion
 
 //region Tests
@@ -344,6 +470,17 @@ await describe({
             expect(scan.crossPackageSiteCount,)
               .toBeGreaterThan(0,);
             expect(scan.builtOutputSites,)
+              .toEqual([],);
+          },
+        },),
+        it({
+          name: 'allow a relative import into another package only in the file that passes helpers on',
+          fn: async () => {
+            /** Result of scanning the repository's package sources. */
+            const scan = await relativeCrossPackageImports();
+            expect(scan.leavingPackageSiteCount,)
+              .toBeGreaterThan(0,);
+            expect(scan.unexplainedSites,)
               .toEqual([],);
           },
         },),
