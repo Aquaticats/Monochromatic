@@ -56,9 +56,9 @@ use crate::running_the_real_git_program::the_repository_locations_and_worktree_c
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { theEnvironmentOfThisProcess } from './package_repair_prewarm_job';
+/// import { theEnvironmentOfThisProcess } from './package_repair_relink_job';
 /// ```
-use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_prewarm_job::the_environment_of_this_process;
+use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_job::the_environment_of_this_process;
 /// Import the hand-over that writes and wakes one relink record.
 /// What:
 ///     `hand_over_to_the_service` writes the record,
@@ -115,6 +115,8 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the
 /// ```ts
 /// import { GitContext, GitRequest, GitOutput } from './transaction_git_request_and_reply_types';
 /// ```
+/// The request with its pathspecs declared the wrapper's own.
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments_pathspec_modes::own_pathspecs;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
     GitOutput,
@@ -285,7 +287,7 @@ fn lock_changed(
     // ```ts
     // const request = ownPathspecs(gitRequest(root, arguments));
     // ```
-    let request: GitRequest = GitRequest::new(root, arguments.as_slice()).own_pathspecs();
+    let request: GitRequest = own_pathspecs(GitRequest::new(root, arguments.as_slice()));
     // What: Git's answer, or the error of a Git that could not start.
     // Why:  a failed read is logged and answers no change, so it never fails the merge.
     //

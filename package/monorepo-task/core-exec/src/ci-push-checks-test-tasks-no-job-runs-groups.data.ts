@@ -55,7 +55,7 @@ export const TEST_TASKS_NO_JOB_RUNS_GROUPS: readonly TestTasksNoJobRuns[] = [
     ],
   },
   {
-    reason: 'needs a KWin that can draw, which takes a graphics render node or /dev/udmabuf; the link timing target also holds the owner budget and needs KWin 6, while the desktop app\'s relative link speed test runs as a step of its test.wayland target',
+    reason: 'needs a KWin that can draw, which takes a graphics render node or /dev/udmabuf; the link timing target also holds the owner budget and needs KWin 6',
     tasks: [
       '//package/browser-selector/desktop-app:test.link-timing',
       '//package/hidden-kwin-session/starting-a-program-in-a-test-rust:test.kwin',

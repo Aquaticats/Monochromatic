@@ -57,7 +57,7 @@ use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_s
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::retrying_a_stopped_push::PushRetries;
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_pauses::FIRST_PAUSE;
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_waiting_branches::Due;
-use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_review_credential_that_hides_its_value::service_review_key::ReviewKey;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_review_credential_that_hides_its_value::service_review_key::ReviewKey;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
@@ -3261,8 +3261,8 @@ fn journal_of(body: impl FnOnce()) -> Vec<String> {
 fn a_round_that_has_spent_its_housekeeping_leaves_the_rest_for_a_later_round() {
     let repo: Repo = repo("work-housekeeping-left");
     let items: Vec<WorkItem> = vec![
-        item(&repo, WorkKind::Prewarm, OID, BRANCH),
-        item(&repo, WorkKind::Prewarm, OTHER_OID, BRANCH),
+        item(&repo, WorkKind::Trash, OID, BRANCH),
+        item(&repo, WorkKind::Trash, OTHER_OID, BRANCH),
     ];
     enqueue_all(&repo, &items);
     let recorder: Recorder = Recorder::answering(Verdict::Done);
@@ -3343,7 +3343,7 @@ fn a_round_that_has_spent_its_housekeeping_leaves_the_rest_for_a_later_round() {
 #[test]
 fn a_round_with_its_housekeeping_share_unspent_runs_what_it_finds() {
     let repo: Repo = repo("work-housekeeping-run");
-    let items: Vec<WorkItem> = vec![item(&repo, WorkKind::Prewarm, OID, BRANCH)];
+    let items: Vec<WorkItem> = vec![item(&repo, WorkKind::Trash, OID, BRANCH)];
     enqueue_all(&repo, &items);
     let recorder: Recorder = Recorder::answering(Verdict::Done);
     let mut replanning: Replanning = Replanning {
@@ -3500,6 +3500,73 @@ fn an_old_snapshot_ahead_record_ends_as_upkeep() {
         }),
         "an old snapshot-ahead record plans no retry: {:?}",
         drained.changes
+    );
+    remove(repo.root.as_path());
+}
+
+/// What:
+///  A `prewarm` record an earlier release queued ends as done without starting any work and without a failure line.
+/// Why:
+///   The new program copies no Cargo build folder for a new worktree,
+///   and a queue on somebody's disk may still hold a `prewarm` record of the old program.
+///   Such a record is settled done without starting a handler and without a journal line about a build directory.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await drainPlannedWithAwaiting(dir, handlers, now, lease, TIMED, retrying, SERVICE_KINDS); expect(recorder.upkeeps).toEqual([]); expect(names(DONE)).toEqual([id])
+/// ```
+#[test]
+fn an_old_prewarm_record_ends_done_without_calling_the_filling() {
+    let repo: Repo = repo("work-old-prewarm");
+    let old: WorkItem = item(
+        &repo,
+        WorkKind::Prewarm,
+        OID,
+        "refs/monochromatic/cargo-prewarm",
+    );
+    enqueue_all(&repo, std::slice::from_ref(&old));
+    let recorder: Recorder = Recorder::answering(Verdict::Done);
+    let lines: Vec<String> = journal_of(|| {
+        let _drained: Drained =
+            crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it(drain_planned_with_awaiting(
+                repo.common.as_path(),
+                &recorder,
+                &ClaimTime::read(),
+                crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::CLAIM_LEASE,
+                Renewal::Timed,
+                &Retrying::none(),
+                SERVICE_KINDS,
+                TheHostOfABatch::TheMachinesOwn,
+            ));
+    });
+    assert!(
+        recorder
+            .upkeeps
+            .lock()
+            .expect("the control's own list")
+            .is_empty(),
+        "an old prewarm record runs no upkeep"
+    );
+    assert_eq!(
+        names(&repo, DONE),
+        vec![old.id()],
+        "the old prewarm record is settled as done"
+    );
+    assert_eq!(
+        names(&repo, FAILED),
+        Vec::<String>::new(),
+        "no old prewarm record is failed"
+    );
+    assert_eq!(
+        claimed_ids(&repo),
+        Vec::<String>::new(),
+        "no old prewarm record is left claimed"
+    );
+    assert!(
+        !lines
+            .iter()
+            .any(|line| return line.contains("Cargo build directory")),
+        "an old prewarm record writes no failure line about a build directory: {lines:?}"
     );
     remove(repo.root.as_path());
 }

@@ -52,8 +52,8 @@ fn deck_names_wrap_before_a_cut_and_leave_equal_ink_gaps() {
         deck.set_playing_folder(folder.into());
         deck.set_playing_title(title.into());
         let frame = draw_frame(&window, width as usize, height as usize);
-        let heading = box_one(&deck, "TransportDeck::title-text");
-        let slash = box_one(&deck, "TransportDeck::sep-text");
+        let heading = box_one(&deck, "DeckHeading::title-text");
+        let slash = box_one(&deck, "DeckHeading::sep-text");
         let line = *single_height.get_or_insert(heading.3);
         assert!(
             near(heading.3, if wrap { line + line } else { line }),

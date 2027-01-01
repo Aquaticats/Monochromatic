@@ -1565,7 +1565,6 @@ fn same_commit_fixture(root: &Path) -> (PathBuf, PathBuf, SnapshotSource, Target
     };
     return (repo, destination, source, target);
 }
-
 /// What:
 ///  The real steps a restore runs,
 ///  counting each `read-tree` the runner is asked for.
@@ -1628,7 +1627,7 @@ fn restore_counting_the_reset(
 
 /// What:
 ///  At a source that already holds the requested commit with an untracked file and an ignored one,
-///  the restore asks the two tracked questions,
+///  the restore asks one status for the tracked questions,
 ///  asks the runner for no `read-tree`,
 ///  removes the untracked file and keeps the ignored one.
 /// Why:
@@ -1695,16 +1694,137 @@ fn a_source_at_the_commit_with_an_untracked_file_leaves_the_reset_out() {
         );
     assert!(
         starts.iter().any(|start| {
-            return start
-                .contains(format!("diff-index --cached --quiet {}", target.commit).as_str());
+            return start.contains("--porcelain=v2")
+                && start.contains("--untracked-files=normal")
+                && start.contains("--ignored=matching")
+                && start.contains("--ignore-submodules=untracked");
         }),
-        "the index was asked against the commit: {starts:?}"
+        "one status asked the stage's ignored and tracked questions: {starts:?}"
     );
     assert!(
-        starts
-            .iter()
-            .any(|start| return start.ends_with("diff-files --quiet")),
-        "the files were asked against the index: {starts:?}"
+        starts.iter().all(|start| {
+            return !start.contains("diff-index --cached --quiet")
+                && !start.contains("diff-files --quiet")
+                && !start.contains("ls-files --others --ignored");
+        }),
+        "no other query repeated the status's answers: {starts:?}"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  The stage's status run ignores a submodule's untracked files as `git diff-files --quiet` does.
+/// Why:
+///  `git status` without `--ignore-submodules=untracked` reports the submodule as changed,
+///  which would make the stage status disagree with the tracked-file question.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(git(destination, ['diff-files', '--quiet']).status).toBe(0);
+/// const questions = stageQuestions({ context, target, stage: destination });
+/// expect(questions.trackedAgrees).toBe(true);
+/// ```
+#[test]
+fn a_status_run_ignores_a_submodules_untracked_files_as_diff_files_does() {
+    let root: PathBuf = fixture("restore-submodule-untracked");
+    let sub: PathBuf = repository(root.as_path(), "sub");
+    std::fs::write(sub.join("sub.txt"), b"sub\n").expect("the submodule's file");
+    git(sub.as_path(), &["add", "--", "sub.txt"]);
+    git(sub.as_path(), &["commit", "--quiet", "--message=sub"]);
+    let repo: PathBuf = repository(root.as_path(), "source");
+    std::fs::write(repo.join("tracked.txt"), b"tracked\n").expect("the tracked file");
+    let sub_text: String = sub.to_string_lossy().into_owned();
+    git(
+        repo.as_path(),
+        &[
+            "-c",
+            "protocol.file.allow=always",
+            "submodule",
+            "add",
+            "--quiet",
+            sub_text.as_str(),
+            "sub",
+        ],
+    );
+    git(repo.as_path(), &["add", "--all"]);
+    git(
+        repo.as_path(),
+        &["commit", "--quiet", "--message=submodule"],
+    );
+    let commit: String = commit_of(repo.as_path(), "HEAD");
+    let destination: PathBuf = root.join("topic");
+    let destination_text: String = destination.to_string_lossy().into_owned();
+    git(
+        repo.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            destination_text.as_str(),
+            commit.as_str(),
+        ],
+    );
+    git(
+        destination.as_path(),
+        &[
+            "-c",
+            "protocol.file.allow=always",
+            "submodule",
+            "update",
+            "--init",
+            "--quiet",
+        ],
+    );
+    std::fs::write(destination.join("sub/untracked.txt"), b"untracked\n")
+        .expect("the submodule's untracked file");
+    assert!(
+        git_output(destination.as_path(), &["diff-files", "--quiet"])
+            .status
+            .success(),
+        "diff-files sees no tracked difference"
+    );
+    let without_flag: Vec<u8> = git_output(
+        destination.as_path(),
+        &[
+            "--no-optional-locks",
+            "status",
+            "--porcelain=v2",
+            "--ignore-submodules=none",
+        ],
+    )
+    .stdout;
+    assert!(
+        !without_flag.is_empty(),
+        "status without --ignore-submodules=untracked reports the submodule"
+    );
+    let target: Target = Target {
+        admin: admin_of(destination.as_path()),
+        index: None,
+        pointer: Vec::new(),
+        commit,
+        differs: false,
+        line: String::new(),
+    };
+    let (recording, log) =
+        crate::the_real_git_and_the_stand_ins_a_control_starts::recording_git::recording_context(
+            root.as_path(),
+        );
+    let (_, tracked_agrees) =
+        super::stage_status_questions(&recording, &target, destination.as_path())
+            .expect("the stage status runs");
+    assert!(
+        tracked_agrees,
+        "the status agrees with diff-files on the submodule's untracked files"
+    );
+    let starts: Vec<String> =
+        crate::the_real_git_and_the_stand_ins_a_control_starts::recording_git::recorded_starts(
+            log.as_path(),
+        );
+    assert!(
+        starts.iter().any(|start| {
+            return start.contains("status") && start.contains("--ignore-submodules=untracked");
+        }),
+        "the stage status ignored the submodule's untracked files: {starts:?}"
     );
     remove(root.as_path());
 }

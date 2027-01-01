@@ -218,6 +218,10 @@ pub(crate) fn compile_rule(
     let warn = written.warn.as_ref().map(|text| {
         return join_string(text, names.part, names.strings, &mut findings.mistakes);
     });
+    // The same three cases as for `warn`.
+    let afterwards = written.afterwards.as_ref().map(|text| {
+        return join_string(text, names.part, names.strings, &mut findings.mistakes);
+    });
     let rewrite = written
         .rewrite
         .as_ref()
@@ -234,6 +238,7 @@ pub(crate) fn compile_rule(
     // ```
     let something_is_wrong: bool = matches!(when, Some(None))
         || matches!(warn, Some(None))
+        || matches!(afterwards, Some(None))
         || matches!(rewrite, Some(None))
         || env.is_none();
     // What:
@@ -254,6 +259,7 @@ pub(crate) fn compile_rule(
         rewrite: rewrite.flatten(),
         env: env.unwrap_or_default(),
         hold: written.hold,
+        afterwards: afterwards.flatten(),
         notify: written.notify,
         enabled: !something_is_wrong,
         report_patterns: std::mem::take(&mut findings.patterns),

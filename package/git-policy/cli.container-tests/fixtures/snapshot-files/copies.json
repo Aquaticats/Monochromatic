@@ -1460,6 +1460,37 @@
           "text": "{ \"groups\": [] }\n"
         },
         {
+          "kind": "dir",
+          "mode": "755",
+          "path": "image-root/package"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "image-root/package/chromapm"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "image-root/package/chromapm/cli"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "image-root/package/chromapm/cli/tests"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "image-root/package/chromapm/cli/tests/what_other_programs_read"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "image-root/package/chromapm/cli/tests/what_other_programs_read/case.txt",
+          "text": "sample exchange\n"
+        },
+        {
           "kind": "file",
           "mode": "644",
           "path": "monochromatic-git-policy-cli.config.jsonc",
@@ -2035,6 +2066,37 @@
         {
           "kind": "dir",
           "mode": "755",
+          "path": "image-root/package"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "image-root/package/chromapm"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "image-root/package/chromapm/cli"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "image-root/package/chromapm/cli/tests"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "image-root/package/chromapm/cli/tests/what_other_programs_read"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "image-root/package/chromapm/cli/tests/what_other_programs_read/case.txt",
+          "text": "sample exchange\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
           "path": "package"
         },
         {
@@ -2571,6 +2633,12 @@
         "image-root/doc",
         "image-root/doc/planning",
         "image-root/doc/planning/cli-git-source-layout-groups.json",
+        "image-root/package",
+        "image-root/package/chromapm",
+        "image-root/package/chromapm/cli",
+        "image-root/package/chromapm/cli/tests",
+        "image-root/package/chromapm/cli/tests/what_other_programs_read",
+        "image-root/package/chromapm/cli/tests/what_other_programs_read/case.txt",
         "package",
         "package/cargo-build-folder-copy",
         "package/cargo-build-folder-copy/core-rust",

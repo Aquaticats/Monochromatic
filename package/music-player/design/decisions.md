@@ -7960,6 +7960,11 @@ The owner's words in this order:
   but start from Slint main."
 - On offering it to Slint as a pull request after it runs here:
   yes.
+  With the text in front of them on 2027-01-01T05:53:38-05:00:
+  "Open a gh issue in our repo instead,
+  reminding us to do it later.
+  And delay filing upstream until at least after the next alpha."
+  ([issue 7390](https://github.com/Aquaticats/Monochromatic/issues/7390))
 
 Measured on 2026-12-31 with the font files we ship:
 no setting of Inter 4.001 gives bold the width of regular (at optical size 24 a title still comes out between 1.2% narrower and 2.2% wider).
@@ -8176,6 +8181,18 @@ which a row can report itself.
 With heights of their own it adds them up from the first row,
 so a small scroll at the end of a million rows took 6.4 ms against 0.07 ms with one height for all.
 A title in Roboto Flex's grade 150 broke at the same words as the regular one.
+
+The trial is over.
+Asked on 2027-01-01T05:53:38-05:00 whether the window stays with Slint,
+with what was measured,
+the owner chose "Stay,
+delete the trial".
+Its branches are deleted,
+the records stay:
+[typing Chinese](../../../doc/audit/music-player-typing-chinese-with-fcitx-in-the-freya-window-2026-12-31.md),
+[screen reader and names](../../../doc/audit/music-player-freya-window-beside-slint-window-screen-reader-and-names-2026-12-31.md),
+[start, memory and scrolling](../../../doc/audit/music-player-freya-beside-slint-start-memory-scrolling-2026-12-31.md),
+[Windows and the Mac](../../../doc/audit/the-freya-window-beside-the-slint-window-on-windows-and-the-mac.md).
 
 ### D221. One alpha release comes when everything of this stretch is finished, the generated screens too (2026-12-31T19:03:18-05:00)
 

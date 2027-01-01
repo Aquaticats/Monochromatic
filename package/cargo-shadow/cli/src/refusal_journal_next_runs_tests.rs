@@ -725,18 +725,21 @@ fn one_next_run_fixture() {
             frozen_lockfile: false,
             no_frozen_lockfile: false,
             dry_run: false,
+            crate_dirs: Vec::new(),
         }),
         // `cargo-shadow install --dry-run`: the same recovery, then a report that puts every lockfile back.
         "install_dry_run" => crate::commands::run_command(CatalogCommand::Install {
             frozen_lockfile: false,
             no_frozen_lockfile: false,
             dry_run: true,
+            crate_dirs: Vec::new(),
         }),
         // `cargo-shadow install --frozen-lockfile`: a frozen install returns before the recovery, so it reads no journal.
         "install_frozen" => crate::commands::run_command(CatalogCommand::Install {
             frozen_lockfile: true,
             no_frozen_lockfile: false,
             dry_run: false,
+            crate_dirs: Vec::new(),
         }),
         // `cargo-shadow update --dry-run`: the update's recovery, then a report that puts every lockfile back.
         "update_dry_run" => crate::commands::run_command(CatalogCommand::Update {

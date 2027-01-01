@@ -5,7 +5,6 @@
 //!   A drain runs one repository's records in the order:
 //! the person's pushes,
 //! the upkeep,
-//! the prewarms,
 //! the reviews,
 //! the subvolume deletions,
 //! the trashes.

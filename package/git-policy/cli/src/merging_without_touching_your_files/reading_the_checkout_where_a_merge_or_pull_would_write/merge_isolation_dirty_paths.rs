@@ -40,6 +40,8 @@ use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_ru
 /// What the worktree holds where the merge needs a directory.
 use crate::merging_without_touching_your_files::reading_the_checkout_where_a_merge_or_pull_would_write::merge_isolation_a_directory_the_merge_replaces::files_where_the_merge_needs_a_directory;
 /// What a Git start wrote.
+/// The request with its pathspecs declared the wrapper's own.
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments_pathspec_modes::own_pathspecs;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitOutput,
     GitRequest,
@@ -156,7 +158,7 @@ pub(crate) fn dirty_paths(
     let asked: Vec<Vec<u8>> = asked_paths(root, touched);
     let mut paths: Vec<Vec<u8>> = Vec::new();
     for arguments in status_commands(asked.as_slice(), &[]) {
-        let mut request: GitRequest = GitRequest::new::<&str>(root, &[]).own_pathspecs();
+        let mut request: GitRequest = own_pathspecs(GitRequest::new::<&str>(root, &[]));
         request.without_prefix = true;
         request.repository_selection = repository.to_vec();
         request.arguments = arguments;

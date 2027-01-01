@@ -4,35 +4,5 @@
     "folder": "repairs_the_service_runs_for_a_new_worktree",
     "file": "worktree_packages_follow_the_lock_a_merge_brought",
     "why": "It hands the commit service the relink a merge that moves pnpm-lock.yaml needs for a linked worktree, so it stands with the repair hand-over it calls."
-  },
-  "native/the_background_commit_helper/repairs_the_service_runs_for_a_new_worktree/package_repair_prewarm_job_pause_for_a_removal.rs": {
-    "crate": "cli",
-    "folder": "repairs_the_service_runs_for_a_new_worktree",
-    "file": "package_repair_prewarm_job_pause_for_a_removal",
-    "why": "It is the pause the filling in `package_repair_prewarm_job` makes between two folders while a removal of its worktree waits, so it stands beside that job."
-  },
-  "native/the_background_commit_helper/repairs_the_service_runs_for_a_new_worktree/package_repair_prewarm_job_fill.rs": {
-    "crate": "cli",
-    "folder": "repairs_the_service_runs_for_a_new_worktree",
-    "file": "package_repair_prewarm_job_fill",
-    "why": "It is the filling loop and worktree proof both a prewarm record and a Cargo look record run, so it stands beside both jobs."
-  },
-  "native/the_background_commit_helper/repairs_the_service_runs_for_a_new_worktree/package_repair_cargo_look_job.rs": {
-    "crate": "cli",
-    "folder": "repairs_the_service_runs_for_a_new_worktree",
-    "file": "package_repair_cargo_look_job",
-    "why": "It is the service's look at the Cargo workspaces a look record names and the filling their plans decide, so it stands beside the filling it reuses."
-  },
-  "native/the_background_commit_helper/repairs_the_service_runs_for_a_new_worktree/package_repair_cargo_look_answer.rs": {
-    "crate": "cli",
-    "folder": "repairs_the_service_runs_for_a_new_worktree",
-    "file": "package_repair_cargo_look_answer",
-    "why": "It words the line for a look record the service holds and decides which party owns the record when no service claimed it, so it stands beside the look hand-over."
-  },
-  "native/the_background_commit_helper/repairs_the_service_runs_for_a_new_worktree/package_repair_cargo_look_hand_over.rs": {
-    "crate": "cli",
-    "folder": "repairs_the_service_runs_for_a_new_worktree",
-    "file": "package_repair_cargo_look_hand_over",
-    "why": "It writes the Cargo look record, wakes the service and takes the record back when the add makes the look itself, so it stands beside the prewarm hand-over."
   }
 }

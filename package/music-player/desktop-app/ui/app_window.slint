@@ -62,16 +62,22 @@ export component AppWindow inherits Window {
     // Side inset of the feedback messages: today's 12 px, raised by the fold clearance when an upright fold crosses a pane (E2).
     property <length> feedback-side-inset: max(12px, root.unfolded ? root.pane-clearance : 0px);
     // Top edge of the track list pane in window coordinates, so the song list's tabletop band is measured from the window.
-    out property <length> track-pane-top: root.unfolded ? root.top-row-height : folded-header.height;
+    out property <length> track-pane-top: root.unfolded ? unfolded-track-header.height : folded-header.height;
     // Reports a change of the unfolded flag, so the host can fold a template editor page that a widening window
     // would otherwise leave full width (the two-pane Settings shows that editor in its right pane instead).
     callback layout-changed(bool);
-    // The switch between the layouts destroys the lists, so on the player page the key scope takes the focus back (a list
-    // that was asked for takes it again one frame later).
+    // A list that stays on screen through the switch keeps the keyboard; no other control stays put, so the key scope
+    // takes the focus back (a list that was asked for takes it again one frame later).
     changed unfolded => {
         root.layout-changed(root.unfolded);
         if (root.route == 0) {
-            key-scope.focus();
+            if ((Focus.zone == 1 && (root.unfolded || (root.first-run-state == 0 && root.picker-open)))
+                || (Focus.zone == 2 && root.first-run-state == 0 && (root.unfolded || !root.picker-open))) {
+                root.focus-request = Focus.zone;
+                root.focus-tick += 1;
+            } else {
+                key-scope.focus();
+            }
         }
         // The list measures its names at the width of the pane that is now on screen.
         TrackLayout.pane-width-changed(root.unfolded ? root.width - root.pane-split-x : root.width);
@@ -143,9 +149,9 @@ export component AppWindow inherits Window {
     // Highlighted result of the Search page, or -1.
     in property <int> search-ring: -1;
     // Which element a request for focus is for: 1 folder list, 2 track list, 3 Settings list.
-    in property <int> focus-request: 0;
-    // Changes each time the Rust side asks for focus.
-    in property <int> focus-tick: 0;
+    in-out property <int> focus-request: 0;
+    // Changes each time the Rust side or a layout switch asks for focus.
+    in-out property <int> focus-tick: 0;
     // Rows per page of the two lists, reported by the lists for the page keys.
     in-out property <int> track-page-rows: 8;
     in-out property <int> folder-page-rows: 8;
@@ -603,9 +609,13 @@ export component AppWindow inherits Window {
     // Root key scope: every key event passes through its capture handler before the focused field, so shortcuts
     // reach the player while text fields keep the keys they type (D102).
     key-scope := FocusScope {
+        // The key scope starts at the window's start edge so it covers the whole window.
         x: 0px;
+        // The key scope starts at the window's top edge so it covers the whole window.
         y: 0px;
+        // The key scope takes the window's full width so every key event passes through it.
         width: root.width;
+        // The key scope takes the window's full height so every key event passes through it.
         height: root.height;
         focus-on-click: false;
         focus-on-tab-navigation: false;
@@ -705,6 +715,8 @@ export component AppWindow inherits Window {
             focused => { root.list-focused(2); }
         }
         deck := TransportDeck {
+            // In a short window the deck collapses to no height so the list keeps the room (D162); otherwise it takes its
+            // content height and the layout places it at the foot.
             height: root.deck-short ? 0px : self.full-height;
             visible: root.deck-in-place;
             title: root.deck-title;
@@ -728,19 +740,31 @@ export component AppWindow inherits Window {
         }
     }
 
-    // Unfolded layout: the left pane, up to the pane split, has the folder header, the folder picker and the transport deck;
-    // the right pane has the track header and the track list.
-    // Every element is placed from root.pane-split-x and the heights below, and declared in the
-    // order Tab follows (D106): the Open pill, the folder picker, the track list, the deck, then the search and settings
-    // buttons after this block. A horizontal layout would hand out the space beyond each pane's preferred width, and the
-    // left pane's preferred width follows its folder names, so the split (and the Open pill with it) moved whenever the
-    // selected folder changed.
-    Rectangle {
+    // Unfolded layout: one column flexbox that wraps into the two panes at the window's height. The cells stand in
+    // Tab order (D106): the Open pill, the folder picker, the track list, the deck, then the search and settings
+    // buttons after this block. Their layout-order places the deck at the foot of the left column while its declaration
+    // stays after the track list, so focus keeps the asked order. Each cell's fixed width follows the split (the fold's
+    // centre when an upright fold crosses the window, else half the window; D210), so the Open pill stays put whatever
+    // the folder names are.
+    FlexboxLayout {
         visible: root.unfolded && root.route < 2;
+        // The flexbox takes the window's full width so its two columns fit the pane split.
+        width: root.width;
+        // The flexbox takes the window's full height so its cells wrap into the two columns at the window's foot.
+        height: root.height;
+        flex-direction: column;
+        flex-wrap: wrap;
+        spacing: 0px;
+        alignment: start;
+        cross-axis-alignment: start;
+        cross-axis-line-alignment: start;
         unfolded-folders-header := UnfoldedFoldersHeader {
-            x: 0px;
-            y: 0px;
+            layout-order: 0;
+            // The left header spans the left pane, from the window's start edge to the split.
             width: root.pane-split-x;
+            // The header's own height is its row height plus any lying-fold strip; the flexbox cell takes that same
+            // height so the folder pane starts at its bottom.
+            preferred-height: root.top-row-height;
             title: root.library-name;
             end-inset: root.pane-clearance;
             band-top: Fold.band-top(root.width, root.height);
@@ -748,13 +772,15 @@ export component AppWindow inherits Window {
             open => { root.open-files(); }
         }
         FolderPickerPane {
-            x: 0px;
-            y: root.top-row-height;
+            layout-order: 1;
+            // The folder pane spans the left pane between the window's start edge and the split.
             width: root.pane-split-x;
+            // The folder pane takes the height its header and the deck's place leave in the left column, so it ends at
+            // the deck's top and at the window foot when the deck collapses in a short window.
+            height: max(0px, root.height - unfolded-folders-header.height - (root.deck-short ? 0px : side-deck.full-height));
             end-clearance: root.pane-clearance;
             band-top: Fold.band-top(root.width, root.height);
             band-bottom: Fold.band-bottom(root.width, root.height);
-            height: max(0px, root.height - root.top-row-height - (root.deck-short ? 0px : side-deck.full-height));
             bottom-inset: root.under-button;
             cells: root.rail-cells;
             current-folder: root.current-folder;
@@ -772,9 +798,12 @@ export component AppWindow inherits Window {
             focused => { root.list-focused(1); }
         }
         unfolded-track-header := UnfoldedTrackHeader {
-            x: root.pane-split-x;
-            y: 0px;
+            layout-order: 3;
+            // The track header spans the right pane, from the split to the window's end edge.
             width: root.width - root.pane-split-x;
+            // The header's own height is its row height plus any lying-fold strip; the flexbox cell takes that same
+            // height so the track pane starts at its bottom.
+            preferred-height: root.top-row-height;
             folder-title: root.folder-title;
             show-search: root.library-available;
             start-inset: root.pane-clearance;
@@ -782,10 +811,11 @@ export component AppWindow inherits Window {
             band-bottom: Fold.band-bottom(root.width, root.height);
         }
         if root.first-run-state != 0 : FirstRunPane {
-            x: root.pane-split-x;
-            y: root.top-row-height;
+            layout-order: 4;
+            // The first-run pane spans the right pane, from the split to the window's end edge.
             width: root.width - root.pane-split-x;
-            height: max(0px, root.height - root.top-row-height);
+            // The first-run pane takes the height the track header leaves in the right column, down to the window foot.
+            height: max(0px, root.height - unfolded-track-header.height);
             state: root.first-run-state;
             title: root.first-run-title;
             body: root.first-run-body;
@@ -793,10 +823,11 @@ export component AppWindow inherits Window {
             primary => { root.first-run-primary(); }
         }
         if root.first-run-state == 0 : TrackListPane {
-            x: root.pane-split-x;
-            y: root.top-row-height;
+            layout-order: 4;
+            // The track pane spans the right pane, from the split to the window's end edge.
             width: root.width - root.pane-split-x;
-            height: max(0px, root.height - root.top-row-height);
+            // The track pane takes the height the track header leaves in the right column, down to the window foot.
+            height: max(0px, root.height - unfolded-track-header.height);
             start-clearance: root.pane-clearance;
             rows: root.track-rows;
             scroll-offset: root.scroll-offset;
@@ -817,30 +848,42 @@ export component AppWindow inherits Window {
             page-rows(n) => { root.track-page-rows = n; }
             focused => { root.list-focused(2); }
         }
-        side-deck := TransportDeck {
-            visible: root.deck-in-place;
-            x: 0px;
-            y: root.height - self.full-height;
+        // The left column's deck place keeps the deck's content height while the card travels in, and collapses to
+        // nothing in a short window so the folder list takes the room and the round button floats over it (D162). It
+        // stands after the track list in declaration order for Tab, and layout-order 2 puts it at the left column's foot.
+        Rectangle {
+            layout-order: 2;
+            // The deck place spans the left pane, from the window's start edge to the split.
             width: root.pane-split-x;
-            end-clearance: root.pane-clearance;
-            title: root.deck-title;
-            folder: root.deck-folder;
-            subtitle: root.deck-subtitle;
-            position-seconds: root.position;
-            duration-seconds: root.duration;
-            playing: root.playing;
-            mode: root.playback-mode;
-            shuffle-folder-label: root.shuffle-folder-label;
-            seek(s) => { root.seek(s); }
-            previous => { root.prev(); }
-            toggle-play => { root.toggle-play(); }
-            next => { root.next(); }
-            select-mode(m) => { root.select-mode(m); }
-            reveal-playing => { root.reveal-playing(); }
-            reveal-folder => { root.reveal-folder(); }
-            reveal-enabled: root.route == 0;
-            output-missing: root.sound-output-missing;
-            folder-missing: root.folder-missing;
+            // This place reserves the deck's content height, or none in a short window, so the folder list keeps
+            // its height while the card travels in.
+            height: root.deck-short ? 0px : side-deck.full-height;
+            side-deck := TransportDeck {
+                visible: root.deck-in-place;
+                // The deck fills the width of the place the left column reserved for it.
+                width: parent.width;
+                // The deck fills the height of the place the left column reserved for it.
+                height: parent.height;
+                end-clearance: root.pane-clearance;
+                title: root.deck-title;
+                folder: root.deck-folder;
+                subtitle: root.deck-subtitle;
+                position-seconds: root.position;
+                duration-seconds: root.duration;
+                playing: root.playing;
+                mode: root.playback-mode;
+                shuffle-folder-label: root.shuffle-folder-label;
+                seek(s) => { root.seek(s); }
+                previous => { root.prev(); }
+                toggle-play => { root.toggle-play(); }
+                next => { root.next(); }
+                select-mode(m) => { root.select-mode(m); }
+                reveal-playing => { root.reveal-playing(); }
+                reveal-folder => { root.reveal-folder(); }
+                reveal-enabled: root.route == 0;
+                output-missing: root.sound-output-missing;
+                folder-missing: root.folder-missing;
+            }
         }
     }
 
@@ -849,9 +892,11 @@ export component AppWindow inherits Window {
     // each its own chord (Ctrl+F, Ctrl+Alt+S) and D79 only asks that leaving Search returns to the control that opened it.
     // They stay last, so Tab walks the folders, the tracks and the deck first, as the first review verified.
     HeaderActions {
+        // The actions overlay both player forms from the window's start edge, over the room their headers reserve.
         x: 0px;
         // The buttons follow the header row down when a lying fold moves it (E3).
         y: root.unfolded ? unfolded-track-header.fold-shift : folded-header.fold-shift;
+        // The actions row spans the window so its stretch pushes the buttons to the end edge.
         width: root.width;
         // The active header row's height without its lying-fold strip, so the actions stay centred in it.
         height: root.unfolded ? unfolded-track-header.height - unfolded-track-header.fold-shift : folded-header.height - folded-header.fold-shift;
@@ -867,9 +912,13 @@ export component AppWindow inherits Window {
     // folder picker and the deck on the left stay visible and usable; folded, it covers the whole window.
     if root.route == 1 : SearchPage {
         opacity: root.page-enter;
+        // Search lies over the right pane in the wide form and over the whole window when folded.
         x: root.unfolded ? root.pane-split-x : 0px;
+        // Search starts at the window's top edge so it covers the header room too.
         y: 0px;
+        // Search takes the right pane's width, or the whole window when folded.
         width: root.unfolded ? root.width - root.pane-split-x : root.width;
+        // Search takes the window's full height so it covers the player.
         height: root.height;
         compact: !root.unfolded;
         content-start-x: root.unfolded ? max(16px, root.pane-clearance) : 16px;
@@ -891,9 +940,13 @@ export component AppWindow inherits Window {
     // or under the folders in the wide form. It is not shown in the narrow form's Search, which covers that place. The
     // deck in its card is a third one: it is only there to be seen while the window is short or the card still travels.
     deck-button := DeckAsAButton {
+        // The round button and its card overlay the player from the window's start edge.
         x: 0px;
+        // The round button and its card overlay the player from the window's top edge.
         y: 0px;
+        // The round button and its card take the window's full width so the card can span its deck place.
         width: root.width;
+        // The round button and its card take the window's full height so the card can reach the window foot.
         height: root.height;
         visible: (root.route == 0 || (root.route == 1 && root.unfolded)) && !root.deck-in-place;
         open: root.deck-short ? root.deck-open : true;
@@ -955,199 +1008,211 @@ export component AppWindow inherits Window {
         }
     }
 
-    // Settings route: the Templates rows. Narrow, a tap opens that template's editor page. Wide, the page is the left pane
-    // and a row selects the template that the right pane edits in place. Text size and Licenses keep the list mounted
-    // in the wide form and mark their row selected.
-    if root.route == 2 || ((root.route == 4 || root.route == 5 || root.route == 6 || root.route == 7) && root.unfolded) : SettingsPage {
-        opacity: root.unfolded ? 1 : root.page-enter;
+    // Settings and each of its pages divide the window into the list pane and the open page with one horizontal layout:
+    // the list takes settings-list-width in the wide form, and the detail page fills the rest; narrow, the one page fills
+    // the window. Narrowing keeps the template editor alone for the frame in which the pane becomes the narrow page.
+    if root.route == 2 || root.route == 3 || root.route == 4 || root.route == 5 || root.route == 6 || root.route == 7 : settings-panes := HorizontalLayout {
+        // The layout starts at the window's start edge.
         x: 0px;
+        // The layout starts at the window's top edge.
         y: 0px;
-        width: root.settings-list-width;
+        // The layout spans the window's width so the panes meet at the split.
+        width: root.width;
+        // The layout spans the window's height.
         height: root.height;
-        end-clearance: root.unfolded ? root.pane-clearance : 0px;
-        rows: root.settings-rows;
-        wants-focus: root.focus-request == 3;
-        focus-tick: root.focus-tick;
-        wide: root.unfolded;
-        selected-index: root.settings-selected;
-        licenses-selected: root.route == 4;
-        text-size-selected: root.route == 5;
-        memory-selected: root.route == 6;
-        permissions-selected: root.route == 7;
-        auto-play-enabled: root.auto-play-on-select;
-        auto-play-text: root.auto-play-on-select-text;
-        app-volume-percent <=> root.app-volume-percent;
-        volume-text: root.app-volume-text;
-        volume-changed(value) => { root.settings-volume-changed(value); }
-        volume-committed(value) => { root.settings-volume-committed(value); }
-        start-on-licenses <=> root.settings-start-on-licenses;
-        start-on-text-size <=> root.settings-start-on-text-size;
-        start-on-memory <=> root.settings-start-on-memory;
-        start-on-permissions <=> root.settings-start-on-permissions;
-        text-size-summary: root.text-size-summary;
-        text-size-spoken: root.text-size-spoken;
-        memory-summary: root.memory-summary;
-        keystore-notice: root.keystore-notice;
-        keyring-waiting-line: root.keyring-waiting-line;
-        unlock-keyring => { root.settings-unlock-keyring(); }
-        folder-write-notice: root.folder-write-notice-settings-line;
-        folder-write-notice-help-url: root.folder-write-notice-help-url;
-        folder-write-notice-learn-more(url) => { root.folder-write-notice-learn-more(url); }
-        toggle-auto-play => { root.settings-toggle-auto-play(); }
-        invert-changed(value) => { root.settings-invert-changed(value); }
-        open-text-size => {
-            if (root.number-field-open()) {
-                root.leave-number-page-for(1);
-            } else {
-                root.settings-open-text-size();
-            }
-        }
-        open-memory => {
-            if (root.number-field-open()) {
-                root.leave-number-page-for(2);
-            } else {
-                root.settings-open-memory();
-            }
-        }
-        open-permissions => {
-            if (root.number-field-open()) {
-                root.leave-number-page-for(-1);
-            } else {
-                root.settings-open-permissions();
-            }
-        }
-        open-licenses => {
-            if (root.number-field-open()) {
-                root.leave-number-page-for(3);
-            } else {
-                root.settings-open-licenses();
-            }
-        }
-        open-template(i) => { root.settings-open-template(i); }
-        select-template(i) => {
-            if (root.number-field-open()) {
-                root.leave-number-page-for(4 + i);
-            } else {
-                root.settings-select-template(i);
-            }
-        }
-        back => {
-            if (root.route == 5 || root.route == 6) {
-                root.number-page-leave-tick += 1;
-            } else {
-                root.settings-back();
-            }
-        }
-    }
+        spacing: 0px;
+        alignment: stretch;
+        cross-axis-alignment: stretch;
 
-    // A wide window keeps the Settings list mounted across detail changes.
-    if root.route == 4 : LicensesPage {
-        embedded: root.unfolded;
-        opacity: root.page-enter;
-        x: root.unfolded ? root.settings-list-width : 0px;
-        y: 0px;
-        width: root.width - self.x;
-        height: root.height;
-        start-inset: root.unfolded ? root.pane-clearance : 0px;
-        lines: root.licenses-lines;
-        back => { root.licenses-back(); }
-    }
+        // Settings route: the Templates rows. Narrow, a tap opens that template's editor page. Wide, the page is the left pane
+        // and a row selects the template that the right pane edits in place. Text size and Licenses keep the list mounted
+        // in the wide form and mark their row selected.
+        if root.route == 2 || ((root.route == 4 || root.route == 5 || root.route == 6 || root.route == 7) && root.unfolded) : SettingsPage {
+            // The wide list pane takes the split width, and the narrow list fills the window.
+            min-width: root.settings-list-width;
+            max-width: root.settings-list-width;
+            horizontal-stretch: 0;
+            opacity: root.unfolded ? 1 : root.page-enter;
+            end-clearance: root.unfolded ? root.pane-clearance : 0px;
+            rows: root.settings-rows;
+            wants-focus: root.focus-request == 3;
+            focus-tick: root.focus-tick;
+            wide: root.unfolded;
+            selected-index: root.settings-selected;
+            licenses-selected: root.route == 4;
+            text-size-selected: root.route == 5;
+            memory-selected: root.route == 6;
+            permissions-selected: root.route == 7;
+            auto-play-enabled: root.auto-play-on-select;
+            auto-play-text: root.auto-play-on-select-text;
+            app-volume-percent <=> root.app-volume-percent;
+            volume-text: root.app-volume-text;
+            volume-changed(value) => { root.settings-volume-changed(value); }
+            volume-committed(value) => { root.settings-volume-committed(value); }
+            start-on-licenses <=> root.settings-start-on-licenses;
+            start-on-text-size <=> root.settings-start-on-text-size;
+            start-on-memory <=> root.settings-start-on-memory;
+            start-on-permissions <=> root.settings-start-on-permissions;
+            text-size-summary: root.text-size-summary;
+            text-size-spoken: root.text-size-spoken;
+            memory-summary: root.memory-summary;
+            keystore-notice: root.keystore-notice;
+            keyring-waiting-line: root.keyring-waiting-line;
+            unlock-keyring => { root.settings-unlock-keyring(); }
+            folder-write-notice: root.folder-write-notice-settings-line;
+            folder-write-notice-help-url: root.folder-write-notice-help-url;
+            folder-write-notice-learn-more(url) => { root.folder-write-notice-learn-more(url); }
+            toggle-auto-play => { root.settings-toggle-auto-play(); }
+            invert-changed(value) => { root.settings-invert-changed(value); }
+            open-text-size => {
+                if (root.number-field-open()) {
+                    root.leave-number-page-for(1);
+                } else {
+                    root.settings-open-text-size();
+                }
+            }
+            open-memory => {
+                if (root.number-field-open()) {
+                    root.leave-number-page-for(2);
+                } else {
+                    root.settings-open-memory();
+                }
+            }
+            open-permissions => {
+                if (root.number-field-open()) {
+                    root.leave-number-page-for(-1);
+                } else {
+                    root.settings-open-permissions();
+                }
+            }
+            open-licenses => {
+                if (root.number-field-open()) {
+                    root.leave-number-page-for(3);
+                } else {
+                    root.settings-open-licenses();
+                }
+            }
+            open-template(i) => { root.settings-open-template(i); }
+            select-template(i) => {
+                if (root.number-field-open()) {
+                    root.leave-number-page-for(4 + i);
+                } else {
+                    root.settings-select-template(i);
+                }
+            }
+            back => {
+                if (root.route == 5 || root.route == 6) {
+                    root.number-page-leave-tick += 1;
+                } else {
+                    root.settings-back();
+                }
+            }
+        }
 
-    // The Text size page: the four size steppers and Reset. On a wide window it fills the right pane beside the list;
-    // on a narrow window it fills the window and its header has Back.
-    if root.route == 5 : TextSizePage {
-        opacity: root.page-enter;
-        x: root.unfolded ? root.settings-list-width : 0px;
-        y: 0px;
-        width: root.width - self.x;
-        height: root.height;
-        embedded: root.unfolded;
-        start-inset: root.unfolded ? root.pane-clearance : 0px;
-        text-sizes-default: root.text-sizes-default;
-        number-editing <=> root.number-editing;
-        leave-tick: root.number-page-leave-tick;
-        step-text-size(index, step) => { root.settings-step-text-size(index, step); }
-        set-text-size(index, value) => { root.settings-set-text-size(index, value); }
-        reset-text-sizes => { root.settings-reset-text-sizes(); }
-        back => { root.left-number-page(5); }
-    }
+        // A wide window keeps the Settings list mounted across detail changes.
+        if root.route == 4 : LicensesPage {
+            // The open page fills the pane the list leaves, or the window when narrow.
+            horizontal-stretch: 1;
+            min-width: 0px;
+            embedded: root.unfolded;
+            opacity: root.page-enter;
+            start-inset: root.unfolded ? root.pane-clearance : 0px;
+            lines: root.licenses-lines;
+            back => { root.licenses-back(); }
+        }
 
-    // The Memory page: the memory-limit stepper and Reset to Automatic. On a wide window it fills the right pane
-    // beside the list; on a narrow window it fills the window and its header has Back.
-    if root.route == 6 : MemoryPage {
-        opacity: root.page-enter;
-        x: root.unfolded ? root.settings-list-width : 0px;
-        y: 0px;
-        width: root.width - self.x;
-        height: root.height;
-        embedded: root.unfolded;
-        start-inset: root.unfolded ? root.pane-clearance : 0px;
-        label: root.memory-label;
-        value: root.memory-value;
-        minimum: root.memory-minimum;
-        maximum: root.memory-maximum;
-        step: root.memory-step;
-        decrease-description: root.memory-decrease-description;
-        increase-description: root.memory-increase-description;
-        can-decrease: root.memory-can-decrease;
-        can-increase: root.memory-can-increase;
-        memory-chosen: root.memory-chosen;
-        reset-line: root.memory-reset-line;
-        number-editing <=> root.number-editing;
-        leave-tick: root.number-page-leave-tick;
-        step-memory(step) => { root.settings-step-memory(step); }
-        set-memory(value) => { root.settings-set-memory(value); }
-        reset-memory => { root.settings-reset-memory(); }
-        back => { root.left-number-page(6); }
-    }
+        // The Text size page: the four size steppers and Reset. On a wide window it fills the right pane beside the list;
+        // on a narrow window it fills the window and its header has Back.
+        if root.route == 5 : TextSizePage {
+            // The open page fills the pane the list leaves, or the window when narrow.
+            horizontal-stretch: 1;
+            min-width: 0px;
+            opacity: root.page-enter;
+            embedded: root.unfolded;
+            start-inset: root.unfolded ? root.pane-clearance : 0px;
+            text-sizes-default: root.text-sizes-default;
+            number-editing <=> root.number-editing;
+            leave-tick: root.number-page-leave-tick;
+            step-text-size(index, step) => { root.settings-step-text-size(index, step); }
+            set-text-size(index, value) => { root.settings-set-text-size(index, value); }
+            reset-text-sizes => { root.settings-reset-text-sizes(); }
+            back => { root.left-number-page(5); }
+        }
 
-    // The Permissions page: its title, and on macOS and Windows the row for notifications (D152). On a wide window it fills the right pane beside the list; on a narrow
-    // window it fills the window and its header has Back.
-    if root.route == 7 : PermissionsPage {
-        opacity: root.page-enter;
-        x: root.unfolded ? root.settings-list-width : 0px;
-        y: 0px;
-        width: root.width - self.x;
-        height: root.height;
-        embedded: root.unfolded;
-        start-inset: root.unfolded ? root.pane-clearance : 0px;
-        back => { root.permissions-back(); }
-        music-row: root.music-row;
-        music-status: root.music-status;
-        press-music => { root.music-pressed(); }
-        notifications-row: root.notifications-row;
-        notifications-status: root.notifications-status;
-        press-notifications => { root.notifications-pressed(); }
-        init => { root.permissions-page-shown(); }
-    }
+        // The Memory page: the memory-limit stepper and Reset to Automatic. On a wide window it fills the right pane
+        // beside the list; on a narrow window it fills the window and its header has Back.
+        if root.route == 6 : MemoryPage {
+            // The open page fills the pane the list leaves, or the window when narrow.
+            horizontal-stretch: 1;
+            min-width: 0px;
+            opacity: root.page-enter;
+            embedded: root.unfolded;
+            start-inset: root.unfolded ? root.pane-clearance : 0px;
+            label: root.memory-label;
+            value: root.memory-value;
+            minimum: root.memory-minimum;
+            maximum: root.memory-maximum;
+            step: root.memory-step;
+            decrease-description: root.memory-decrease-description;
+            increase-description: root.memory-increase-description;
+            can-decrease: root.memory-can-decrease;
+            can-increase: root.memory-can-increase;
+            memory-chosen: root.memory-chosen;
+            reset-line: root.memory-reset-line;
+            number-editing <=> root.number-editing;
+            leave-tick: root.number-page-leave-tick;
+            step-memory(step) => { root.settings-step-memory(step); }
+            set-memory(value) => { root.settings-set-memory(value); }
+            reset-memory => { root.settings-reset-memory(); }
+            back => { root.left-number-page(6); }
+        }
 
-    // Template editor: the right pane of the wide Settings or the narrow editor page. One instance stays mounted across
-    // the width switch, so the template field keeps the keyboard, its text, its caret and its selection; the zone check
-    // keeps it mounted for the frame in which narrowing turns the wide pane into the narrow page.
-    if root.route == 3 || (root.route == 2 && (root.unfolded || Focus.zone == 7)) : TemplateEditor {
-        x: root.route == 2 && root.unfolded ? root.settings-list-width : 0px;
-        y: 0px;
-        width: root.width - self.x;
-        height: root.height;
-        embedded: root.route == 2 && root.unfolded;
-        start-inset: root.route == 2 && root.unfolded ? root.pane-clearance : 0px;
-        pane-opacity: root.route == 2 && root.unfolded ? root.settings-pane-opacity * root.page-enter : root.page-enter;
-        title: root.editor-title;
-        text: root.editor-text;
-        preview-rows: root.editor-preview-rows;
-        mistake-lines: root.editor-mistakes;
-        help-signature: root.editor-help-signature;
-        help-description: root.editor-help-description;
-        has-help: root.editor-has-help;
-        fields: root.editor-fields;
-        notes: root.editor-notes;
-        kept-note: root.editor-kept-note;
-        can-reset: root.editor-can-reset;
-        text-edited(t, start, end) => { root.editor-text-edited(t, start, end); }
-        focus-changed(focused) => { root.editor-focus-changed(focused); }
-        insert-field(i) => { root.editor-insert-field(i); }
-        reset => { root.editor-reset(); }
-        back => { root.editor-back(); }
+        // The Permissions page: its title, and on macOS and Windows the row for notifications (D152). On a wide window it fills the right pane beside the list; on a narrow
+        // window it fills the window and its header has Back.
+        if root.route == 7 : PermissionsPage {
+            // The open page fills the pane the list leaves, or the window when narrow.
+            horizontal-stretch: 1;
+            min-width: 0px;
+            opacity: root.page-enter;
+            embedded: root.unfolded;
+            start-inset: root.unfolded ? root.pane-clearance : 0px;
+            back => { root.permissions-back(); }
+            music-row: root.music-row;
+            music-status: root.music-status;
+            press-music => { root.music-pressed(); }
+            notifications-row: root.notifications-row;
+            notifications-status: root.notifications-status;
+            press-notifications => { root.notifications-pressed(); }
+            init => { root.permissions-page-shown(); }
+        }
+
+        // Template editor: the right pane of the wide Settings or the narrow editor page. One instance stays mounted across
+        // the width switch, so the template field keeps the keyboard, its text, its caret and its selection; the zone check
+        // keeps it mounted for the frame in which narrowing turns the wide pane into the narrow page.
+        if root.route == 3 || (root.route == 2 && (root.unfolded || Focus.zone == 7)) : TemplateEditor {
+            // The editor fills the pane beside the wide list, or the window when it is the narrow page.
+            horizontal-stretch: 1;
+            min-width: 0px;
+            embedded: root.route == 2 && root.unfolded;
+            start-inset: root.route == 2 && root.unfolded ? root.pane-clearance : 0px;
+            pane-opacity: root.route == 2 && root.unfolded ? root.settings-pane-opacity * root.page-enter : root.page-enter;
+            title: root.editor-title;
+            text: root.editor-text;
+            preview-rows: root.editor-preview-rows;
+            mistake-lines: root.editor-mistakes;
+            help-signature: root.editor-help-signature;
+            help-description: root.editor-help-description;
+            has-help: root.editor-has-help;
+            fields: root.editor-fields;
+            notes: root.editor-notes;
+            kept-note: root.editor-kept-note;
+            can-reset: root.editor-can-reset;
+            text-edited(t, start, end) => { root.editor-text-edited(t, start, end); }
+            focus-changed(focused) => { root.editor-focus-changed(focused); }
+            insert-field(i) => { root.editor-insert-field(i); }
+            reset => { root.editor-reset(); }
+            back => { root.editor-back(); }
+        }
     }
 
     // Feedback messages float over the list, their bottom edge D29's owner separation above the list area's bottom edge (D29,
@@ -1161,6 +1226,7 @@ export component AppWindow inherits Window {
     FeedbackOverlay {
         band-top: Fold.band-top(root.width, root.height);
         band-bottom: Fold.band-bottom(root.width, root.height);
+        // The messages stay over the track pane when wide and over the whole window when folded, inside the side inset.
         x: root.unfolded ? root.pane-split-x + root.feedback-side-inset : root.feedback-side-inset;
         // In the smallest window the deck leaves no room above itself, so a message stops just under the window's top
         // edge and lies over the header and the deck's title lines, above the playback buttons. The stack's height
@@ -1194,10 +1260,14 @@ export component AppWindow inherits Window {
     track-menu-popup := PopupWindow {
         // The menu opens at the click point, pulled back so the whole card stays inside the window. The point is in
         // window coordinates, which is the frame of this popup's parent (the window), so no pane offset is added.
+        // The popup takes the card's clamped window x.
         x: root.menu-card-x;
+        // The popup takes the card's clamped window y.
         y: root.menu-card-y;
+        // The popup takes the card's content width so no shortcut hint is cut.
         width: menu-card.card-width;
         menu-card := TrackMenu {
+            // The menu card fills the width its rows ask for.
             width: parent.width;
             // The root clamps the position with the card's size, so the card reports it when it is built and when it changes.
             init => {

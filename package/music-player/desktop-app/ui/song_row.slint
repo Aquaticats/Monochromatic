@@ -1,0 +1,255 @@
+// One playable song row of the song list (D214): its title on one or two lines, the line under it, its hover and
+// pressed shade, its playing mark and its keyboard ring. Everything it shows comes in as properties and what
+// happens goes out as callbacks, so the list and a Compose list can both use it; it reads none of the list's layout
+// or pool state.
+import { Theme } from "theme.slint";
+import { StateLayer } from "state_layer.slint";
+import { FocusRing } from "focus.slint";
+import { Tip } from "tip.slint";
+
+// One playable song row. The caller places it and gives its measured height; its inside is placed by layouts
+// (D214), and its layout asks for the least height its text needs, the 48 px one-line target or the 72 px row
+// with a supporting line.
+export component SongRow inherits Rectangle {
+    // Title of the song, on one or two lines.
+    in property <string> title: "";
+    // Second line of the song, such as a duration and peak line; empty for none.
+    in property <string> supporting: "";
+    // True when the title needs more than two lines, so the full title is offered as a tooltip.
+    in property <bool> title-cut: false;
+    // True when the supporting line needs more than two lines, so its full text is offered as a tooltip.
+    in property <bool> supporting-cut: false;
+    // True for the playing song: its mark shows and its title is emphasised.
+    in property <bool> playing: false;
+    // True for the selected row: its current-row fill shows and assistive technology hears it as selected.
+    in property <bool> selected: false;
+    // True while the keyboard ring is on this row.
+    in property <bool> ringed: false;
+    // True when the host marks the row hovered, such as a list's pointer hover; the row's own touch area adds its
+    // hover too.
+    in property <bool> hovered: false;
+    // True when the host marks the row pressed, such as a list's pointer press; the row's own touch area adds its
+    // press too.
+    in property <bool> pressed: false;
+    // Place of this row in the list, which assistive technology is told.
+    in property <int> item-index: 0;
+    // Number of rows in the list, which assistive technology is told.
+    in property <int> item-count: 0;
+    // Distance the row's text keeps from the pane's start edge when an upright fold crosses here (E2).
+    in property <length> start-clearance: 0px;
+    // Distance the row's text keeps from the pane's end edge when an upright fold crosses here (E2).
+    in property <length> end-clearance: 0px;
+    // Distance the row's text keeps from the pane edges when no fold clearance is larger.
+    in property <length> text-inset: 16px;
+    // Font size of the title.
+    in property <length> title-font: 14px;
+    // Height of one title line.
+    in property <length> title-line: 24px;
+    // Slint's line-height factor for the title, so its drawn lines match the measured line height.
+    in property <float> title-factor: 1.0;
+    // Font size of the supporting line.
+    in property <length> small-font: 12px;
+    // Height of one supporting line.
+    in property <length> small-line: 16px;
+    // Slint's line-height factor for the supporting line.
+    in property <float> small-factor: 1.0;
+    // Hold time before a press opens the row's menu.
+    in property <duration> long-press-time: 500ms;
+
+    // Fires on a pointer click, when the list then plays the row and takes the keyboard focus.
+    callback clicked();
+    // Fires on assistive technology's default action, when the list plays the row without moving focus.
+    callback activated();
+    // Fires with the window position where the row's menu opens, on a right click or a long press.
+    callback open-menu(length, length);
+    // Fires with whether the pointer event came from a touch screen, so the list's scrollbars follow the last
+    // kind of input.
+    callback pointer-touch(bool);
+
+    // The text inset on each side, raised to the fold clearance when one crosses the window (D130, E2).
+    property <length> text-start: max(root.text-inset, root.start-clearance);
+    property <length> text-end: max(root.text-inset, root.end-clearance);
+    // Width of the playing mark on the row's start edge (D36, VD6), inside the text inset so it takes no title
+    // width.
+    property <length> mark-width: 4px;
+    // Least height of the row: the 48 px touch target with 12 px above and below a one-line title, or the 72 px
+    // target of a row with a supporting line.
+    property <length> least-height: root.supporting == ""
+        ? max(48px, root.title-line + 24px)
+        : 72px;
+    // The height the inside layout asks for, which must equal the height Rust measured for the row (D214).
+    @testable out property <length> content-preferred-height: row-content.preferred-height;
+
+    // The selected row carries the soft current-row fill; every other row is flat on the canvas.
+    background: root.selected ? Theme.current-row : transparent;
+
+    // Hover and pressed shade lying over the whole row, above its fill and below its text.
+    StateLayer {
+        // The shade spans the row's width.
+        width: parent.width;
+        // The shade spans the row's height.
+        height: parent.height;
+        hovered: root.hovered || row-touch.has-hover;
+        pressed: root.pressed || row-touch.pressed;
+        tint: Theme.on-surface;
+    }
+
+    // Whole-row tap target and its hover and pressed layer. The layer sits above the row fill and below the text
+    // rows, which take no pointer input, so the tap target covers the whole entry.
+    row-touch := TouchArea {
+        // Set when a right click or long press has opened the menu, so the release does not also play.
+        property <bool> suppress: false;
+        // The target spans the whole row.
+        width: parent.width;
+        // The target spans the whole row's measured height.
+        height: parent.height;
+        mouse-cursor: pointer;
+        // A track row is a list item that plays it; the label is the visible title and second line, the playing row
+        // says "Current track" in its description, and no row is a toggle button.
+        accessible-role: list-item;
+        accessible-label: root.supporting == "" ? root.title : root.title + ", " + root.supporting;
+        accessible-description: root.playing ? "Current track" : "";
+        accessible-item-index: root.item-index;
+        accessible-item-count: root.item-count;
+        accessible-item-selectable: root.selected;
+        accessible-item-selected: root.selected;
+        accessible-action-default => { root.activated(); }
+
+        // Milliseconds between the press and the menu request.
+        hold := Timer {
+            interval: root.long-press-time;
+            running: false;
+            triggered => {
+                self.stop();
+                row-touch.suppress = true;
+                root.open-menu(
+                    row-touch.absolute-position.x + row-touch.mouse-x,
+                    row-touch.absolute-position.y + row-touch.mouse-y,
+                );
+            }
+        }
+
+        pointer-event(event) => {
+            // The scrollbars follow the kind of input the rows saw last (D22).
+            root.pointer-touch(event.touch-finger-id != 0);
+            // A right button press opens the menu immediately.
+            if (event.button == PointerEventButton.right && event.kind == PointerEventKind.down) {
+                self.suppress = true;
+                root.open-menu(
+                    self.absolute-position.x + self.mouse-x,
+                    self.absolute-position.y + self.mouse-y,
+                );
+            }
+            // A left press starts the hold timer; releasing or losing the press (a drag scrolls the list) stops it.
+            if (event.button == PointerEventButton.left && event.kind == PointerEventKind.down) {
+                self.suppress = false;
+                hold.start();
+            }
+            if (event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel) {
+                hold.stop();
+            }
+        }
+
+        clicked => {
+            if (!self.suppress) {
+                root.clicked();
+            }
+        }
+    }
+
+    // Track content: the playing mark and the title column sit side by side; the layouts place them and the mark
+    // takes no title width.
+    row-content := HorizontalLayout {
+        // The content starts at the row's start edge.
+        x: 0px;
+        // The content starts at the row's top edge.
+        y: 0px;
+        // The content spans the row's width.
+        width: parent.width;
+        // The content spans the row's measured height.
+        height: parent.height;
+        padding-right: root.text-end;
+        spacing: 0px;
+        alignment: start;
+        cross-axis-alignment: stretch;
+
+        // Playing-track marker (D36, VD6): a 4 px bar in the primary role on the row's left edge, inside the text
+        // inset so it takes no title width. The bold title and the soft row fill are the other two channels, but
+        // bold shows only in the scripts whose font has a bold face and the fill is faint on black, so a title in
+        // kana, Hangul or Han would otherwise read as nearly plain. Position and color do not depend on the script
+        // of the title.
+        if root.playing : current-bar := Rectangle {
+            // The mark is 4 px wide at the row's start edge; the layout stretches it through the row's height.
+            width: root.mark-width;
+            background: Theme.primary;
+        }
+
+        // Title and optional second line, inset by the row padding or the fold clearance.
+        VerticalLayout {
+            horizontal-stretch: 1;
+            // The least height is the row's least height, so the layout asks for the height Rust measured (D214).
+            min-height: root.least-height;
+            // On the playing row the mark takes the first 4 px, and this padding keeps the title at the same text
+            // start as every other row.
+            padding-left: root.playing ? max(0px, root.text-start - root.mark-width) : root.text-start;
+            // 12 px above the text, as Android's track rows.
+            padding-top: 12px;
+            // 12 px below the text, so a wrapped name keeps room below its last line.
+            padding-bottom: 12px;
+            alignment: LayoutAlignment.start;
+            spacing: 2px;
+
+            // Up to two lines (D207); a name that needs more ends in an ellipsis on the second line. The full title
+            // is the tooltip while it is cut and always the row's accessible label. A track row already says its
+            // title and second line, so the drawn lines add no accessible text.
+            title-text := Text {
+                font-variations: Theme.variations(self.font-size, root.playing ? 150 : 0);
+                text: root.title;
+                accessible-role: none;
+                // 24 px at the default size, and a line that grows with a larger title size (Text size setting).
+                min-height: root.title-line;
+                font-size: root.title-font;
+                font-weight: 400;
+                color: Theme.on-surface;
+                vertical-alignment: center;
+                wrap: word-wrap;
+                max-lines: 2;
+                overflow: elide;
+                line-height-factor: root.title-factor;
+                if root.title-cut : Tooltip {
+                    Tip {
+                        text: root.title;
+                    }
+                }
+            }
+            if root.supporting != "" : supporting-text := Text {
+                font-variations: Theme.variations(self.font-size, 0);
+                text: root.supporting;
+                accessible-role: none;
+                // The supporting line's own line height, so a taller line grows the row.
+                min-height: root.small-line;
+                font-size: root.small-font;
+                color: Theme.on-surface-variant;
+                vertical-alignment: center;
+                wrap: word-wrap;
+                max-lines: 2;
+                overflow: elide;
+                line-height-factor: root.small-factor;
+                if root.supporting-cut : Tooltip {
+                    Tip {
+                        text: root.supporting;
+                    }
+                }
+            }
+        }
+    }
+
+    // Keyboard ring around the row under the ring. A track row is as wide as the pane, and the pane ends at the
+    // window's edge (the folded pane is as wide as the window, the unfolded one ends at its right edge), so there
+    // is no room outside the row for the 3 px of the two rings: this is the one ring drawn on the element's own
+    // edge, inside it. Focus adds no fill to the row.
+    FocusRing {
+        inside: true;
+        active: root.ringed;
+    }
+}
