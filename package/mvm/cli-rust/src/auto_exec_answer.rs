@@ -162,25 +162,6 @@ use std::ffi::OsString;
 /// ```
 use std::path::PathBuf;
 
-/// Account a `run-commit` command runs as without `--as-normal-user`,
-/// copied from `RUN_COMMIT_ROOT_ACCOUNT` in `package/mvm/cli/src/backend/run-commit/exec-context.ts:28` of branch
-/// `fix/mvm-cli-a-typed-exec-starts-where-run-commit-worked`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const RUN_COMMIT_ROOT_ACCOUNT = 'root';
-/// ```
-const RUN_COMMIT_ROOT: &str = "root";
-
-/// Account a `run-commit` command runs as with `--as-normal-user`,
-/// copied from `RUN_COMMIT_NORMAL_ACCOUNT` in `package/mvm/cli/src/backend/run-commit/normal-user.ts:16`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const RUN_COMMIT_NORMAL_ACCOUNT = 'ubuntu';
-/// ```
-const RUN_COMMIT_NORMAL: &str = "ubuntu";
-
 /// Put one environment variable back to the value it had before a Google Cloud call.
 /// What:
 ///     `fn put_back(name: &str, prior: Option<OsString>)` restores a stored value,
@@ -277,17 +258,11 @@ pub(crate) fn answer(
     if record_value.get("host").is_some() {
         return SizesAnswer::HandOver;
     }
-    // What: the record's `commandUser` field, when the record carries one.
-    // Why:  a machine a `run-commit` command made runs in its checkout as that account in today's program.
-    if let Some(command_user) = record_value.get("commandUser") {
-        // What: the account word, or a hand-over when the field is not text.
-        // Why:  today's reader refuses a record whose `commandUser` is not text.
-        let Some(account) = command_user.as_str() else {
-            return SizesAnswer::HandOver;
-        };
-        if account == RUN_COMMIT_ROOT || account == RUN_COMMIT_NORMAL {
-            return SizesAnswer::HandOver;
-        }
+    // What: whether the record carries a `commandUser` field, whatever it holds.
+    // Why:  a machine a `run-commit` command made runs a typed command as that account in its checkout,
+    //       which today's program decides and this program does not copy.
+    if record_value.get("commandUser").is_some() {
+        return SizesAnswer::HandOver;
     }
     // What: the project id a Google Cloud record carries, when its value is non-empty text.
     // Why:  today's chain sets it in the environment around the provider call.
