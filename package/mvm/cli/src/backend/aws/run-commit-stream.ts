@@ -29,6 +29,7 @@ import {
 import {
   RUN_COMMIT_MACHINE_GONE_EXIT_STATUS,
   runCommitMachineGoneSentence,
+  type RunCommitMachineGoneReason,
 } from '../run-commit/machine-gone.ts';
 import {
   awsMachinesOfNameIncludingEnded,
@@ -286,10 +287,12 @@ async function readCommandStatusOverShortConnection({
 async function reportBrokenConnection({
   instanceId,
   name,
+  onMachineGone,
   region,
 }: {
   readonly instanceId: string;
   readonly name: string;
+  readonly onMachineGone?: (reason: RunCommitMachineGoneReason,) => void;
   readonly region: string;
 },): Promise<number> {
   /**
@@ -323,14 +326,19 @@ async function reportBrokenConnection({
       .write(`${connectionBrokeWhileRunningSentence({ fullName, })}\n`,);
     return RUN_COMMIT_CONNECTION_LOST_EXIT_STATUS;
   }
+  /**
+   Reason Amazon gave for the machine's end.
+   */
+  const reason = awsMachineEndReason({
+    spotStatus: answer.spotStatus,
+    stateReason: answer.stateReason,
+  },);
+  onMachineGone?.(reason,);
   process.stderr
     .write(`${runCommitMachineGoneSentence({
     fullName,
     provider: 'aws',
-    reason: awsMachineEndReason({
-      spotStatus: answer.spotStatus,
-      stateReason: answer.stateReason,
-    },),
+    reason,
   })}\n`,);
   return RUN_COMMIT_MACHINE_GONE_EXIT_STATUS;
 }
@@ -360,10 +368,12 @@ async function reportBrokenConnection({
  */
 export async function streamAwsCommand({
   name,
+  onMachineGone,
   signal,
   words,
 }: {
   readonly name: string;
+  readonly onMachineGone?: (reason: RunCommitMachineGoneReason,) => void;
   readonly signal?: AbortSignal;
   readonly words: readonly string[];
 },): Promise<number> {
@@ -406,6 +416,7 @@ export async function streamAwsCommand({
     return await reportBrokenConnection({
       instanceId,
       name,
+      ...((onMachineGone === undefined) ? {} : { onMachineGone, }),
       region,
     },);
   }

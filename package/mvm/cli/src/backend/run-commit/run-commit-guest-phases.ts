@@ -11,6 +11,7 @@ import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { claimedPhaseScriptsOf, } from './claim-phase-scripts.ts';
 import { RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS, } from './command-not-started.ts';
 import type { GuestCommandOutcome, } from './connection-lost.ts';
+import type { RunCommitMachineGoneReason, } from './machine-gone.ts';
 import type { RunCommitPort, } from './port.ts';
 
 //region Shapes
@@ -29,6 +30,10 @@ export type GuestPhasesResult = {
    Whether the connection to the machine went away.
    */
   readonly lost: boolean;
+  /**
+   Why the provider said the machine is gone, when it said.
+   */
+  readonly goneReason?: RunCommitMachineGoneReason;
 };
 
 /**
@@ -186,6 +191,7 @@ export async function runRunCommitGuestPhases({
     return {
       code: setup.code ?? 1,
       lost: true,
+      ...((setup.goneReason === undefined) ? {} : { goneReason: setup.goneReason, }),
     };
   }
   if (setup.code !== 0) {
@@ -277,6 +283,7 @@ export async function runRunCommitGuestPhases({
   return {
     code: ran.code ?? 1,
     lost: lost.happened,
+    ...((ran.goneReason === undefined) ? {} : { goneReason: ran.goneReason, }),
   };
 }
 
@@ -383,7 +390,7 @@ export async function saveRunCommitTemplateAfterCommand({
 
  @param templateState - flag destroy reads to decide whether to keep a template
 
- @returns the command's exit status
+ @returns the command's exit status and any reason the provider gave for a gone machine
 
  @example
  ```ts
@@ -418,19 +425,24 @@ export async function runChosenPortCommand({
   readonly templatePresent: boolean;
   readonly templateState: { saved: boolean; };
   readonly worktree?: string;
-},): Promise<number> {
+},): Promise<{
+  readonly code: number;
+  readonly goneReason?: RunCommitMachineGoneReason;
+}> {
   if (port.templateBeforeCommand !== true) {
-    return await port.streamCommand({
-      name: machineName,
-      phase: 'single',
-      signal,
-      words: port.guestScriptWordsOf?.(script,)
-        ?? [
-          'sh',
-          '-c',
-          script,
-        ],
-    },);
+    return {
+      code: await port.streamCommand({
+        name: machineName,
+        phase: 'single',
+        signal,
+        words: port.guestScriptWordsOf?.(script,)
+          ?? [
+            'sh',
+            '-c',
+            script,
+          ],
+      },),
+    };
   }
   /**
    Scripts and start claim paths for this port's two guest phases.
@@ -441,7 +453,10 @@ export async function runChosenPortCommand({
     measured: !(quietReport || (port.writesGuestMetrics === false)),
     setupScript,
   },);
-  return (await runRunCommitGuestPhases({
+  /**
+   Result of the two guest phases.
+   */
+  const result = await runRunCommitGuestPhases({
     ...((measured.commandClaimPath === undefined) ? {} : { commandClaimPath: measured.commandClaimPath, }),
     commandScript: measured.commandScript,
     interrupted,
@@ -455,7 +470,11 @@ export async function runChosenPortCommand({
     templatePresent,
     templateState,
     ...((worktree === undefined) ? {} : { worktree, }),
-  },)).code;
+  },);
+  return {
+    code: result.code,
+    ...((result.goneReason === undefined) ? {} : { goneReason: result.goneReason, }),
+  };
 }
 
 //endregion Phases

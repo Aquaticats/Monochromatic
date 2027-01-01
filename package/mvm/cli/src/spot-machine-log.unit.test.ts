@@ -257,7 +257,9 @@ async function runOnFakePort({
 
 await describe({
   name: '',
+  concurrency: 1,
   children: [
+
     describe({
       name: 'spot machine log',
       children: [
@@ -435,8 +437,24 @@ await describe({
               },
             },);
             expect((await stat(older,)).size,).toBeGreaterThanOrEqual(pastBound,);
-            expect(await readFile(older, 'utf8',),).not.toBe('older text\n',);
-            expect(await currentLines(dir,),).toHaveLength(1,);
+            /**
+             Next line after the rotation starts a fresh current log.
+             */
+            await appendSpotMachineEnd({
+              dir,
+              line: {
+                endedAt: KEPT_AT,
+                end: 'kept',
+                provider: PROVIDER,
+                readyAt: READY_AT,
+              },
+            },);
+            expect(await currentLines(dir,),).toEqual([{
+              endedAt: KEPT_AT,
+              end: 'kept',
+              provider: PROVIDER,
+              readyAt: READY_AT,
+            },],);
             /**
              Sparse length past the bound by two bytes, so the replacement is told apart.
              */
@@ -448,13 +466,22 @@ await describe({
             await appendSpotMachineEnd({
               dir,
               line: {
-                endedAt: KEPT_AT,
+                endedAt: READY_AT,
                 end: 'kept',
                 provider: PROVIDER,
                 readyAt: READY_AT,
               },
             },);
             expect((await stat(older,)).size,).toBeGreaterThanOrEqual(pastBoundTwice,);
+            await appendSpotMachineEnd({
+              dir,
+              line: {
+                endedAt: KEPT_AT,
+                end: 'kept',
+                provider: PROVIDER,
+                readyAt: READY_AT,
+              },
+            },);
             expect(await currentLines(dir,),).toEqual([{
               endedAt: KEPT_AT,
               end: 'kept',

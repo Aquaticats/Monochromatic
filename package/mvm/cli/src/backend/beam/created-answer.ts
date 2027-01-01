@@ -95,6 +95,7 @@ export function beamCreatedAnswer({
     osFamily: 'linux',
     provider: 'beam',
     providerName: fullName,
+    spot: (made.tier ?? madeTier) === 'spot',
     size: {
       ...(hour === NO_PRICE_RATE ? {} : { hourlyPrice: {
         amount: hour,

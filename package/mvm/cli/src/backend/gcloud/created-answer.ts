@@ -64,6 +64,7 @@ export function gcloudCreatedAnswer({
     project: projectId,
     provider: 'gcloud',
     providerName: fullName,
+    spot: model === 'SPOT',
     size: {
       ...((price === undefined) ? {} : { hourlyPrice: {
         amount: price,
