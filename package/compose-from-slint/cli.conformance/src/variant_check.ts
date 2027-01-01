@@ -160,6 +160,53 @@ function elementsByName(measurement: SideMeasurement,): ReadonlyMap<string, Elem
 }
 
 /**
+ Keys of the elements that draw text on either side of one drawing pair.
+
+ @param base - both sides' measurements at 100 percent text
+
+ @param scaled - both sides' measurements at a larger text scale
+
+ @returns keys of elements that are text on either side
+
+ @example
+ ```ts
+ textElementKeys({ base, scaled });
+ ```
+ */
+function textElementKeys({
+  base,
+  scaled,
+}: {
+  readonly base: Readonly<{ readonly slint: SideMeasurement; readonly compose: SideMeasurement }>;
+  readonly scaled: Readonly<{ readonly slint: SideMeasurement; readonly compose: SideMeasurement }>;
+},): Set<string> {
+  /**
+   Keys that draw text on either side.
+   */
+  const keys = new Set<string>();
+  for (const measurement of [base.slint, base.compose, scaled.slint, scaled.compose,]) {
+    /**
+     Occurrences of each name already collected.
+     */
+    const occurrences = new Map<string, number>();
+    for (const element of measurement.elements) {
+      if (element.name === 'root') continue;
+      /**
+       Occurrence number of this element's name.
+       */
+      const occurrence = occurrences.get(element.name,)
+        ?? 0;
+      occurrences.set(
+        element.name,
+        occurrence + 1,
+      );
+      if (isText(element,)) keys.add(`${element.name}#${String(occurrence)}`,);
+    }
+  }
+  return keys;
+}
+
+/**
  Tells whether at least one text element measured at a larger text scale differs in size from the same
  element at 100 percent on one side.
 
@@ -167,30 +214,35 @@ function elementsByName(measurement: SideMeasurement,): ReadonlyMap<string, Elem
 
  @param scaled - the side's measurement at a larger text scale
 
+ @param keys - keys of the elements that draw text on either side
+
  @returns whether any text element's width or height differs beyond the text-size tolerance
 
  @example
  ```ts
- textSizeChanged({ base: base.slint, scaled: scaled.slint });
+ textSizeChanged({ base: base.slint, scaled: scaled.slint, keys });
  ```
  */
 function textSizeChanged({
   base,
   scaled,
+  keys,
 }: {
   readonly base: SideMeasurement;
   readonly scaled: SideMeasurement;
+  readonly keys: ReadonlySet<string>;
 },): boolean {
   /**
    Base elements by name and occurrence.
    */
   const baseElements = elementsByName(base,);
   for (const [key, scaledElement,] of elementsByName(scaled,)) {
+    if (!keys.has(key,)) continue;
     /**
      Matching base element, absent when the names differ between the variants.
      */
     const baseElement = baseElements.get(key,);
-    if ((baseElement === undefined) || (!isText(baseElement,)) || (!isText(scaledElement,))) continue;
+    if (baseElement === undefined) continue;
     if ((Math.abs(scaledElement.width - baseElement.width) > TEXT_SIZE_TOLERANCE_PX)
       || (Math.abs(scaledElement.height - baseElement.height) > TEXT_SIZE_TOLERANCE_PX)) {
       return true;
@@ -351,9 +403,23 @@ export function variantFailures({
         rtl: drawing.variant.rtl,
       },);
       if (basePartner !== undefined) {
+        /**
+         Keys of the elements that draw text on either side.
+         */
+        const keys = textElementKeys({
+          base: {
+            slint: basePartner.slint,
+            compose: basePartner.compose,
+          },
+          scaled: {
+            slint: drawing.slint,
+            compose: drawing.compose,
+          },
+        },);
         if (!textSizeChanged({
           base: basePartner.slint,
           scaled: drawing.slint,
+          keys,
         },)) {
           addFailure({
             variantName: drawing.variant.name,
@@ -363,6 +429,7 @@ export function variantFailures({
         if (!textSizeChanged({
           base: basePartner.compose,
           scaled: drawing.compose,
+          keys,
         },)) {
           addFailure({
             variantName: drawing.variant.name,
