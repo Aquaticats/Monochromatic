@@ -80,8 +80,10 @@ use i_slint_compiler::expression_types::{
 // function isFloatModelType(t: Type): boolean { return t === Float32 || t.as_unit_product() !== undefined; }
 // ```
 pub(super) fn is_float_model_type(t: &i_slint_compiler::langtype::Type) -> bool {
-    // Unit products and Float32 both become Kotlin Float.
-    return matches!(t, i_slint_compiler::langtype::Type::Float32) || t.as_unit_product().is_some();
+    // Float32 and unit products other than Int32 become Kotlin Float.
+    return matches!(t, i_slint_compiler::langtype::Type::Float32)
+        || (t.as_unit_product().is_some()
+            && !matches!(t, i_slint_compiler::langtype::Type::Int32));
 }
 
 impl Writer {
