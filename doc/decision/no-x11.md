@@ -81,6 +81,29 @@ and the permission goes.
   It is paused,
   so it changes when it is active again.
 
+## What to take out of a Slint program
+
+Found with the system monitor on 2026-12-31,
+the first that was changed:
+
+- Slint 1.19.1 switches X11 on with `backend-winit`,
+  with `backend-default`
+  and also with `unstable-winit-030`,
+  even beside `backend-winit-wayland`.
+  All three go.
+- `slint::set_xdg_app_id`,
+  called once the backend is chosen,
+  gives the window its name in place of the hook of `unstable-winit-030`.
+- Wayland tells no program where its window stands,
+  so a window comes back in its size and not in its place.
+- `x11rb` stays in the list of crates:
+  Slint's Wayland feature asks for `arboard`,
+  which has no feature to leave it out
+  (`i-slint-backend-winit-1.19.1/Cargo.toml`,
+  `arboard-3.7.0/Cargo.toml`).
+  It is compiled and never called there,
+  because the window copies over its own connection.
+
 ## What the rule leaves alone
 
 Records of past runs,
