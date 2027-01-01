@@ -52,19 +52,14 @@ const TEMPORARY = '.cache/ci-runner-temp';
 const PREPARED_TOOLS = '/opt/mvm-dev-tools';
 
 /**
- The programs `rustup` stands in for. Called through it, a program learns its toolchain from `RUSTUP_TOOLCHAIN`, which
- the driver of the closure rule cannot be built without; `mvm` links the toolchain's own programs.
+ Where `rustup` and its stand-ins for `cargo`, `rustc` and the others are. Called through them, a program learns its
+ toolchain from `RUSTUP_TOOLCHAIN`, which the driver of the closure rule cannot be built without; the links `mvm` puts on
+ the search path name the toolchain's own programs instead.
  */
-const RUSTUP_PROGRAMS = [
-  'cargo',
-  'cargo-clippy',
-  'cargo-fmt',
-  'clippy-driver',
-  'rustc',
-  'rustdoc',
-  'rustfmt',
-  'rustup',
-] as const;
+const RUSTUP_PROGRAMS = join(
+  PREPARED_TOOLS,
+  'rustup-cargo/bin',
+);
 
 /**
  The system's own folders of programs. They come first, as on a machine of GitHub, because tests name programs such as
@@ -192,6 +187,7 @@ function firstEnvironment(temporary: string,): Variables {
         cargoHome,
         'bin',
       ),
+      RUSTUP_PROGRAMS,
       ...SYSTEM_PROGRAMS,
       requiredEnvironment('PATH',),
     ].join(delimiter,),
@@ -321,76 +317,6 @@ async function runOneStep({
 }
 
 /**
- Puts `rustup` where a machine of GitHub has it: its stand-ins in `~/.cargo/bin`, its toolchains under `~/.rustup`. A task
- hands on only the variables it names, so the folder has to be where `rustup` looks without one.
-
- @example
- ```ts
- await offerCargoThroughRustup();
- ```
- */
-async function offerCargoThroughRustup(): Promise<void> {
-  /**
-   Where the stand-ins go.
-   */
-  const programs = join(
-    homedir(),
-    '.cargo',
-    'bin',
-  );
-  await mkdir(
-    programs,
-    { recursive: true, },
-  );
-  /**
-   Each link, as what it names and where it stands.
-   */
-  const links = [
-    ...RUSTUP_PROGRAMS.map(function standIn(program,) {
-      return {
-        target: join(
-          PREPARED_TOOLS,
-          'bin/rustup',
-        ),
-        path: join(
-          programs,
-          program,
-        ),
-      };
-    },),
-    {
-      target: join(
-        PREPARED_TOOLS,
-        'rustup',
-      ),
-      path: join(
-        homedir(),
-        '.rustup',
-      ),
-    },
-  ];
-  await Promise.all(links.map(async function linked({
-    target,
-    path,
-  }: {
-    readonly target: string;
-    readonly path: string;
-  },): Promise<void> {
-    await runProgramOrEnd({
-      file: 'ln',
-      args: [
-        '--symbolic',
-        '--force',
-        '--no-dereference',
-        target,
-        path,
-      ],
-      cwd: process.cwd(),
-    },);
-  },),);
-}
-
-/**
  Runs the steps one after another, each seeing what the ones before it gave the runner.
 
  @example
@@ -411,7 +337,24 @@ async function runLeg(): Promise<void> {
     temporary,
     { recursive: true, },
   );
-  await offerCargoThroughRustup();
+  // Where `rustup` looks for toolchains without `RUSTUP_HOME`: a task hands on only the variables it names.
+  await runProgramOrEnd({
+    file: 'ln',
+    args: [
+      '--symbolic',
+      '--force',
+      '--no-dereference',
+      join(
+        PREPARED_TOOLS,
+        'rustup',
+      ),
+      join(
+        homedir(),
+        '.rustup',
+      ),
+    ],
+    cwd: process.cwd(),
+  },);
   // What a GitHub machine has on board, as a Namespace machine gets it too.
   await installUbuntuPackages({
     containers: true,
