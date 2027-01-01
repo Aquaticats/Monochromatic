@@ -163,6 +163,7 @@ export async function drawComposeBatch({
     join(
       PACKAGE_ROOT,
       '..',
+      '..',
       'music-player',
       'android-app',
       'gradlew',
