@@ -26,6 +26,7 @@ import {
   removeCloudMachineFolder,
   sweepCloudMachineFolders,
 } from '../cloud-machine-folder.ts';
+import { refuseRunNameReading, } from '../refuse-run-name-reading.ts';
 import type {
   DestroyTarget,
   Leftover,
@@ -164,6 +165,8 @@ export async function beamDestroy({
       `the Beam backend looks no machine up by an identifier: mvm ends a Beam machine by the name this tool gave it, and only the OVHcloud backend reads an identifier, so --by id ends nothing here. Name the machine instead, as mvm --backend beam destroy <name>, and list the names with mvm --backend beam list.`,
     );
   }
+  if (by === 'run-name')
+    refuseRunNameReading({ kind: 'beam', },);
   validateBeamName(word,);
   /**
    Logger scoped to this destroy so its steps are namespaced.

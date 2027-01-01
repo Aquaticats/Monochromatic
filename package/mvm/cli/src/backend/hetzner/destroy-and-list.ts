@@ -26,6 +26,7 @@ import {
   removeCloudMachineFolder,
   sweepCloudMachineFolders,
 } from '../cloud-machine-folder.ts';
+import { refuseRunNameReading, } from '../refuse-run-name-reading.ts';
 import type { DestroyTarget, } from '../types.ts';
 import {
   deleteImage,
@@ -129,6 +130,8 @@ export async function hetznerDestroy({
       `the Hetzner backend looks no server up by its identifier: mvm ends a Hetzner server by the name this tool gave it, and only the OVHcloud backend reads an identifier, so --by id ends nothing here. Name the server instead, as mvm --backend hetzner destroy <name>, and list the names with mvm --backend hetzner list.`,
     );
   }
+  if (by === 'run-name')
+    refuseRunNameReading({ kind: 'hetzner', },);
   validateHetznerName(word,);
   /**
    Logger scoped to this destroy so steps are namespaced.
