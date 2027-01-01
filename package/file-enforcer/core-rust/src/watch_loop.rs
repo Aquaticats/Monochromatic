@@ -272,6 +272,8 @@ pub(crate) fn run_watch_connection(
                 Err(TryRecvError::Empty) => {
                     let blocked = blocked_open_writes(&pending, config_relative.as_deref(), &paths);
                     if !announce_open_writes(&root, &mut sink, &blocked, &mut announced) {
+                        #[cfg(test)]
+                        crate::test_support::reach_watch_gap(&root, "settling-cycle-before-read");
                         cycle(
                             shared,
                             &mut sink,

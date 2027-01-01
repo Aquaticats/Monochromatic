@@ -362,6 +362,8 @@ pub(crate) fn cycle(
     cache: &Mutex<WatchCache>,
 ) {
     #[cfg(test)]
+    crate::test_support::reach_watch_gap(&base.root, "before-cycle-read");
+    #[cfg(test)]
     crate::test_support::delay_watch_step("cycle-start");
     notifier.finish(sink);
     if !changed.is_empty() {
