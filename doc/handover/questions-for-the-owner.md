@@ -49,7 +49,8 @@ the screen reader,
 names in every script and the Mac are even.
 On Windows its real window had drawn nothing after 60 seconds,
 it cannot be built without X11 today,
-and the trial stops answering in a list of 100,000 songs.
+and the trial stops answering in a list of 100,000 songs;
+whether Freya or our trial is the reason is being found out.
 The records:
 [typing Chinese](../audit/music-player-typing-chinese-with-fcitx-in-the-freya-window-2026-12-31.md),
 [screen reader and names](../audit/music-player-freya-window-beside-slint-window-screen-reader-and-names-2026-12-31.md),
