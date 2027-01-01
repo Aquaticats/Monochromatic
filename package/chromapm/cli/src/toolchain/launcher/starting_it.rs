@@ -60,6 +60,11 @@ use super::super::repository_link_cause::{
 };
 /// Imports the one atomic write the launcher and the lock share.
 use super::super::util::write_atomically;
+/// Imports the wait for a background download and its answers.
+use super::waiting_for_the_download::{
+    WaitForDownload,
+    wait_for_the_download,
+};
 /// Imports what this module uses from the parent.
 use super::{
     Launch,
@@ -308,7 +313,23 @@ pub fn run_launcher(
     if lock_text.is_none() {
         say_why_the_lock_is_unreadable(&record.lock_file);
     }
-    let launch: Launch = prepare_launch(record, lock_text.as_deref());
+    let mut launch: Launch = prepare_launch(record, lock_text.as_deref());
+    // What:     the launcher waits when a background fetch is still downloading its missing program.
+    // Why:      the owner decided on 2026-12-31 that calling a tool whose download is under way says one line,
+    //           waits for the download and then runs, and ends with the reason when the download fails;
+    //           a normal start of an installed tool never enters this block.
+    if !launch.program.is_file() {
+        match wait_for_the_download(record) {
+            WaitForDownload::NoRecord => {}
+            WaitForDownload::Ready => {
+                launch = prepare_launch(record, lock_text.as_deref());
+            }
+            WaitForDownload::Failed(reason) => {
+                crate::notices::say(&format!("chromapm: {reason}"));
+                return NOT_FOUND_EXIT_CODE;
+            }
+        }
+    }
     // A launcher starts only a path it has just found to be a file: neither the recorded path nor the one under `current` is
     // tried blind, and no warning says "starting" for a program that does not start.
     if !launch.program.is_file() {
