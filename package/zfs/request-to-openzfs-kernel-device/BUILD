@@ -1096,6 +1096,7 @@ adhoc_tool(
         "pants-tasks.json",
         "src/**",
         "tests/**",
+        "../../git-policy/cli/src/**",
         "../../time-growth-with-input-size/core-rust/src/**",
         "tsconfig.json",
         "../../../.gitignore",

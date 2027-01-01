@@ -1,0 +1,90 @@
+# No X11
+
+## Status
+
+Accepted.
+The repository owner on 2026-12-31 at 18:46:
+"No x11 support for anything controlled by us,
+ever."
+
+## Decision
+
+On Linux,
+every window of ours speaks Wayland and nothing else.
+No program,
+library,
+package,
+test or instruction in this repository supports X11,
+and XWayland is no way around it.
+
+Windows,
+macOS and Android are unaffected.
+
+## What it means for the code
+
+**Written by Claude**,
+from the owner's sentence:
+
+- A dependency that can leave X11 out is built without it:
+  the feature that names Wayland alone in place of the one that brings both.
+- Where a dependency always brings X11 with it,
+  one that does not is chosen,
+  or the job is done over the window's own Wayland connection.
+- No Flatpak of ours asks for `--socket=x11`,
+  `--socket=fallback-x11` or the `--share=ipc` that only X11 needs.
+- A program started where there is no Wayland says so in plain words and ends.
+  It does not look for an X11 server.
+- A new part that differs by system has a file for Windows,
+  one for macOS and one for Wayland.
+
+## Copying text from a Flatpak needs no X11
+
+The desktop music player's Flatpak asked for `--socket=x11` so that "Copy file name" works on a Wayland desktop.
+The owner,
+the same evening:
+"are we sure we really need x11?
+I believe not.
+If it's determined we really need it,
+remove the feature instead on flatpak."
+
+It is not needed.
+The player copies through `arboard`,
+which opens a connection of its own and asks for the protocol of clipboard managers.
+KWin keeps that one,
+`ext_data_control_manager_v1`,
+from sandboxed programs
+([`restrictedInterfaces` in `src/wayland_server.cpp`][kwin-restricted]);
+the clipboard every window has,
+`wl_data_device`,
+is not on that list.
+Slint 1.19.1 already copies the second way for its text fields
+(`create_clipboard` in `clipboard.rs` of `i-slint-backend-winit`),
+and says why there:
+"the core wl_data_device protocol works on every compositor and in sandboxes,
+unlike the data-control protocol that a separate connection needs."
+So "Copy file name" is to go through the window's own clipboard,
+and the permission goes.
+
+## What stood against it on that day
+
+- The desktop music player,
+  the system monitor,
+  the IDE and the browser selector are built with `backend-winit`,
+  the feature of Slint that brings Wayland and X11;
+  `backend-winit-wayland` brings Wayland alone.
+- The desktop music player raises its window with X11 calls where there is no Wayland,
+  and its Flatpak asks for `--socket=x11` and `--share=ipc`.
+- The game `package/game/gold-inside-out` turns on Bevy's `x11` feature beside `wayland`,
+  and asks an X11 display which graphics card can draw to it.
+- `package/nested-wayland-session/cli` takes an X11 server for a session it can open its window in.
+- `package-paused/terminal/app` has the same feature of Slint.
+  It is paused,
+  so it changes when it is active again.
+
+## What the rule leaves alone
+
+Records of past runs,
+audits and vet reports keep the X11 facts they measured.
+Programs of others that run on the owner's computer are not controlled by us.
+
+[kwin-restricted]: https://github.com/KDE/kwin/blob/master/src/wayland_server.cpp

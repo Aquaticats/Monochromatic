@@ -331,8 +331,8 @@ pub(crate) fn hand_over_plain_removal_with(
     }
     let deleting: OsString = deleting_name(plain_folder_id(identity));
     let hidden_path: PathBuf = parent_path.join(deleting.as_os_str());
-    if let Some(admin_identity) = admin_identity {
-        if let Err(reason) = record_destroy(common_dir, registration, admin_identity, target) {
+    if let Some(registered) = admin_identity {
+        if let Err(reason) = record_destroy(common_dir, registration, registered, target) {
             warn(
                 TAG,
                 format!(

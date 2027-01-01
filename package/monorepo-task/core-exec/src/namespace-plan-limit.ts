@@ -20,6 +20,7 @@ import { postNotification, } from '@monochromatic-dev/desktop-notification-core/
 
 import { runProgram, } from './ci-push-checks-program-run.ts';
 import {
+  ALLOWED_BEYOND,
   billingPeriodOf,
   decisionOf,
   INCLUDED,
@@ -355,7 +356,9 @@ const decision = decisionOf({
 process.stdout
   .write(`${decision}: ${String(Math.round(used.unitMinutes,),)} of ${String(INCLUDED.unitMinutes,)} unit minutes and ${
     String(Math.round(used.cacheGigabyteHours,),)
-  } of ${String(INCLUDED.cacheGigabyteHours,)} cache GB-hours used, next period ${period.nextStart}\n`,);
+  } of ${String(INCLUDED.cacheGigabyteHours,)} cache GB-hours used, ${
+    String(ALLOWED_BEYOND.cacheGigabyteHours,)
+  } more allowed, next period ${period.nextStart}\n`,);
 if (!process.argv
   .includes('--look-only',)) {
   if (decision === 'stop') {
