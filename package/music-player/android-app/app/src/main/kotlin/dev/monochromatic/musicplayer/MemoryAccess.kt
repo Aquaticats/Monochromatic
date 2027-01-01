@@ -128,6 +128,15 @@ import androidx.compose.foundation.layout.windowInsetsTopHeight
 // ```
 import androidx.compose.runtime.Composable
 
+// What:     `import androidx.compose.runtime.CompositionLocalProvider` supplies a value to the generated page below.
+// Why:      The route tells the generated focus host whether it fills the window or sits in the wide right pane.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { CompositionLocalProvider } from '@compose/runtime';
+// ```
+import androidx.compose.runtime.CompositionLocalProvider
+
 // What:     `import androidx.compose.runtime.DisposableEffect` runs the holder cleanup when the page leaves.
 // Why:      Leaving the page drops the holder's pointer so a Settings row press commits nothing stale.
 //
@@ -317,6 +326,16 @@ import dev.monochromatic.musicplayer.generated.MemoryPage
 // import { MemoryPageState } from './generated/MemoryPage';
 // ```
 import dev.monochromatic.musicplayer.generated.MemoryPageState
+
+// What:     `import dev.monochromatic.musicplayer.generated.support.LocalSlintFocusWholeWindow` names the host's
+//           window decision.
+// Why:      A wide pane hands Tab back to the Settings list, while a narrow page keeps Slint's wrapping.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { LocalSlintFocusWholeWindow } from './generated/support/SlintFocusHost';
+// ```
+import dev.monochromatic.musicplayer.generated.support.LocalSlintFocusWholeWindow
 
 /** Holds the open Memory for track levels page's state so the host can apply its draft before switching rows. */
 internal class MemoryAccess {
@@ -513,8 +532,10 @@ internal fun memoryRoute(
             modifier = Modifier.weight(1f).fillMaxWidth().imePadding()
                 .windowInsetsPadding(WindowInsets.navigationBars),
         ) {
-            generatedScreenHost(fold = fold) {
-                MemoryPage(page, Modifier.fillMaxSize())
+            CompositionLocalProvider(LocalSlintFocusWholeWindow provides !isEmbedded) {
+                generatedScreenHost(fold = fold) {
+                    MemoryPage(page, Modifier.fillMaxSize())
+                }
             }
         }
     }
