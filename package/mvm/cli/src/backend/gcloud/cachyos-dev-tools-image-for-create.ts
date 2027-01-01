@@ -10,11 +10,12 @@
  @module
  */
 
-import { NO_LOCK_ROOT, } from '../run-commit/run-commit-work-needs.ts';
-import { devToolsLockRoot, } from '../../dev-tools-image.ts';
-import { devToolsRecipeOf, } from '../../dev-tools-recipe.ts';
-import { withVirtualizationTools, } from '../../dev-tools-virtualization.ts';
-import { storedImageAgeWords, } from '../stored-cloud-images/index.ts';
+import {
+  NO_RECIPE_DIGEST,
+  storedImageAgeWords,
+  storedImageChoiceOf,
+  storedImageRecipeDigestOf,
+} from '../stored-cloud-images/index.ts';
 import { gcloudCachyosImageForCreate, } from './cachyos-image-for-create.ts';
 import type { GcloudLog, } from './machine-presence.ts';
 import type { GcloudProject, } from './runner.ts';
@@ -73,22 +74,13 @@ export async function gcloudCachyosDevToolsImageForCreate({
   readonly zones: readonly string[];
 },): Promise<GcloudCachyosDevToolsChoice> {
   /**
-   Folder holding the lock the recipe is read from, when one is found.
+   Digest of the recipe this checkout makes, or the no-recipe sentinel.
    */
-  const root = await devToolsLockRoot();
-  /**
-   Digest of the recipe this checkout makes, absent without a lock.
-   */
-  const digest = (root === NO_LOCK_ROOT)
-    ? undefined
-    : withVirtualizationTools({
-      recipe: await devToolsRecipeOf({
-        root,
-        system: 'cachyos',
-      },),
-      system: 'cachyos',
-    },)
-      .digest;
+  const digest = await storedImageRecipeDigestOf({
+    addVirtualizationTools: true,
+    rl,
+    system: 'cachyos',
+  },);
   /**
    Time the stored images are aged at.
    */
@@ -109,11 +101,16 @@ export async function gcloudCachyosDevToolsImageForCreate({
       return image.guestSystem === 'cachyos-devtools';
     },);
   /**
-   The newest image of this recipe, or else the newest of any.
+   The newest image of this recipe, or else the newest of any, and whether a
+   bake starts.
    */
-  const chosen = baked.find(function sameRecipe(image,) {
-    return image.digest === digest;
-  },) ?? baked[0];
+  const {
+    chosen,
+    startBake,
+  } = storedImageChoiceOf({
+    ...((digest === NO_RECIPE_DIGEST) ? {} : { digest, }),
+    images: baked,
+  });
   if (chosen !== undefined) {
     rl.info(`booting the stored CachyOS dev-tools image ${chosen.name} (${
       storedImageAgeWords({
@@ -121,21 +118,17 @@ export async function gcloudCachyosDevToolsImageForCreate({
         nowMs,
       },)
     })`,);
-    /**
-     Whether this checkout's recipe is another than the image's.
-     */
-    const changed = (digest !== undefined) && (chosen.digest !== digest);
-    if (changed) {
+    if (startBake) {
       rl.info(
         'it was made from another recipe than the one chromapm.lock.json makes here, so this create starts a CachyOS dev-tools image bake beside itself',
       );
     }
     return {
       imageName: chosen.name,
-      startBake: changed,
+      startBake,
     };
   }
-  if (digest === undefined) {
+  if (digest === NO_RECIPE_DIGEST) {
     rl.info(
       'no CachyOS dev-tools image is stored, and no chromapm.lock.json was found to make one from, so this create boots plain CachyOS without the dev tools and starts no bake',
     );
@@ -158,7 +151,7 @@ export async function gcloudCachyosDevToolsImageForCreate({
       rl,
       zones,
     },),
-    startBake: digest !== undefined,
+    startBake: digest !== NO_RECIPE_DIGEST,
   };
 }
 

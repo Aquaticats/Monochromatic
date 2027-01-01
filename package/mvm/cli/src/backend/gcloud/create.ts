@@ -19,6 +19,7 @@ import {
   refuseNetworkNoneOnRentedMachine,
 } from '../../network-mode.ts';
 import { readGcloudPriceList, } from '../price-lists/gcloud-price-list.ts';
+import { NO_RECIPE_DIGEST, } from '../stored-cloud-images/index.ts';
 import {
   diskGiBArgument,
   memoryGiBArgument,
@@ -47,6 +48,7 @@ import { GCLOUD_CACHYOS_ACCOUNT_LABEL, } from './cachyos-guest.ts';
 import { gcloudCachyosImageForCreate, } from './cachyos-image-for-create.ts';
 import {
   gcloudBootImageOf,
+  gcloudUbuntuDevToolsDigestOf,
   lookUpGcloudStoredImages,
 } from './dev-tools-image-choice.ts';
 import { CACHYOS_IMAGE_NAME, } from '../../cachyos-image-name.ts';
@@ -240,7 +242,7 @@ export async function gcloudCreate({
    each is a question of its own, and the machine types of every zone are the
    slowest.
    */
-  const [, publicKey, plan, iapNatGate, storedListing,] = await Promise.all([
+  const [, publicKey, plan, iapNatGate, storedListing, storedDigest,] = await Promise.all([
     (async function sweepFolders(): Promise<void> {
       try {
         await sweepGcloudFoldersOfGoneMachines({
@@ -297,6 +299,10 @@ export async function gcloudCreate({
         rl,
       },)
       : Promise.resolve(undefined,),
+    // Digest of this checkout's Ubuntu recipe, or the no-recipe sentinel.
+    ((image === undefined) || (image === '')) || (image === 'ubuntu')
+      ? gcloudUbuntuDevToolsDigestOf({ rl, },)
+      : Promise.resolve(NO_RECIPE_DIGEST,),
   ],);
   /**
    Full machine name Compute Engine knows the machine by.
@@ -322,6 +328,7 @@ export async function gcloudCreate({
       .architecture
       ?? 'X86_64',
     bootDiskGb: orderedPlan.bootDiskGb,
+    ...((storedDigest === NO_RECIPE_DIGEST) ? {} : { digest: storedDigest, }),
     ...((image === undefined) ? {} : { image, }),
     ...((storedListing === undefined) ? {} : { listing: storedListing, }),
     nowMs,
