@@ -17,6 +17,7 @@ use super::landed_sweep_one_per_repository::{
 };
 use super::push_record_waiting_for_its_programs::Reading;
 use super::work_item_record::Claimed;
+use super::claim_owners_one_look_reads_once::ClaimOwnersOfOneLook;
 use super::claiming_a_batch_of_pending_records::unfinished_add_waits_for_slot_claim;
 use super::work_item_claim_taking::{
     ClaimsOfALook,
@@ -64,6 +65,7 @@ pub(crate) fn claim_all_of(
     let mut waiting_for_sweep: Vec<LandedSweepWaiting> = Vec::new();
     let mut waiting_for_relink: Vec<String> = Vec::new();
     let mut waiting_for_slot: Vec<String> = Vec::new();
+    let mut owners: ClaimOwnersOfOneLook = ClaimOwnersOfOneLook::before_any_question();
     let claims_pushes: bool = kinds.contains(&WorkKind::Push);
     let claims_sweeps: bool = kinds.contains(&WorkKind::LandedSweep);
     // What: whether this look already claimed a landed sweep of this directory.
@@ -108,7 +110,7 @@ pub(crate) fn claim_all_of(
             waiting_for_relink.push(String::from(id));
             continue;
         }
-        if unfinished_add_waits_for_slot_claim(work_dir, id.as_str(), queued) {
+        if unfinished_add_waits_for_slot_claim(work_dir, id.as_str(), queued, &mut owners) {
             waiting_for_slot.push(String::from(id));
             continue;
         }

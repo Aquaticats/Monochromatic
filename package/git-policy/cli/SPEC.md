@@ -5157,6 +5157,10 @@ and a record that is not a record at all,
 which no release can ever read,
 is settled in `failed`
 (`record_of_a_later_release` in `src/what_the_wrapper_and_the_commit_helper_say_to_each_other/the_names_states_lease_and_verdicts_of_a_queued_work_item/work_item.rs`).
+A look that asks for every waiting unfinished add whether a live command holds its claim
+lists each folder of claims once,
+so its cost grows with the records and the names added together and never with one times the other
+(`src/a_hidden_copy_of_git_data_for_preparing_commits/keeping_the_queue_of_work_a_landed_commit_leaves/claim_owners_one_look_reads_once.rs`).
 Every record in `failed` carries `lastFailure` and `failedAt`,
 the last words of the failure and the moment it failed,
 including a record whose tries ran out or whose repository was refused.

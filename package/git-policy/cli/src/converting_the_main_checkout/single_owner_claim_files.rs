@@ -52,6 +52,9 @@ use crate::converting_the_main_checkout::subvolume_file_write_steps::{
     sync_directory_to_disk,
     write_all_then_sync,
 };
+/// The newest generation of each item,
+///  kept in the order of the items' names.
+use std::collections::BTreeMap;
 /// Borrowed and owned file names,
 ///  which a claim name is built from.
 use std::ffi::{
@@ -93,12 +96,83 @@ fn generation_of(
     return std::str::from_utf8(digits).ok()?.parse().ok();
 }
 
+/// What:
+///  How many times this thread listed a folder of claims.
+/// Why:
+///  A control of a look over many records compares this count with the count of a look over one,
+///  which no clock of a busy computer can move.
+#[cfg(test)]
+thread_local! {
+    static FOLDERS_LISTED: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+/// The number of claim folders this thread has listed so far.
+#[cfg(test)]
+pub(crate) fn folders_listed_by_this_thread() -> usize {
+    return FOLDERS_LISTED.get();
+}
+
+/// What:
+///  The newest generation of every item with a claim in `directory`,
+///  from one listing.
+/// Why:
+///  A caller that asks about many items of one folder would list the folder once per item with `generations`,
+///  which is every item times every name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const newestGenerations = (directory: string): Map<string, number> => { /* one readdir, the highest number per prefix */ };
+/// ```
+pub(crate) fn newest_generations(
+    directory: &Path
+) -> Result<BTreeMap<OsString, u64>, MigrateError> {
+    #[cfg(test)]
+    FOLDERS_LISTED.set(FOLDERS_LISTED.get() + 1);
+    let entries: std::fs::ReadDir = match std::fs::read_dir(directory) {
+        Ok(listing) => listing,
+        Err(error) => return Err(MigrateError::io("list the claims in", directory, &error)),
+    };
+    let mut newest: BTreeMap<OsString, u64> = BTreeMap::new();
+    for result in entries {
+        let name: OsString = match result {
+            Ok(entry) => entry.file_name(),
+            Err(error) => {
+                return Err(MigrateError::io("read a claim name in", directory, &error));
+            }
+        };
+        // The digits of a generation hold no dot, so the last dot is the only place a prefix can end.
+        let Some(dot) = name
+            .as_bytes()
+            .iter()
+            .rposition(|byte| return *byte == b'.')
+        else {
+            continue;
+        };
+        let Some(before_the_dot) = name.as_bytes().get(..dot) else {
+            continue;
+        };
+        let prefix: &OsStr = OsStr::from_bytes(before_the_dot);
+        let Some(generation) = generation_of(name.as_os_str(), prefix) else {
+            continue;
+        };
+        match newest.get_mut(prefix) {
+            Some(known) => *known = (*known).max(generation),
+            None => {
+                newest.insert(prefix.to_os_string(), generation);
+            }
+        }
+    }
+    return Ok(newest);
+}
+
 /// Every generation of `prefix` in `directory`,
 /// ascending.
 pub(crate) fn generations(
     directory: &Path,
     prefix: &OsStr,
 ) -> Result<Vec<u64>, MigrateError> {
+    #[cfg(test)]
+    FOLDERS_LISTED.set(FOLDERS_LISTED.get() + 1);
     let entries: std::fs::ReadDir = match std::fs::read_dir(directory) {
         Ok(listing) => listing,
         Err(error) => return Err(MigrateError::io("list the claims in", directory, &error)),
