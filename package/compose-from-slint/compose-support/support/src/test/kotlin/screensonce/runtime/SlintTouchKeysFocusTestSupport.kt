@@ -52,6 +52,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+// What: `androidx.compose.ui.Alignment` places test children at Slint's physical top-left even in right to left.
+// Why: Slint's written positions do not mirror with the reading direction.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { Alignment } from '@compose/ui';
+// ```
+import androidx.compose.ui.Alignment
 // What: `androidx.compose.ui.Modifier` attaches placement, tags and sizes to test nodes.
 // Why: every listener-visible node is found and clicked through its tag.
 //
@@ -388,7 +396,10 @@ internal fun SlintTestPlace(
     height: Int,
     content: @Composable () -> Unit,
 ) {
-    Box(modifier = Modifier.absoluteOffset(x.dp, y.dp).requiredSize(width.dp, height.dp)) {
+    Box(
+        modifier = Modifier.absoluteOffset(x.dp, y.dp).requiredSize(width.dp, height.dp),
+        contentAlignment = Alignment.TopLeft,
+    ) {
         content()
     }
 }
@@ -489,6 +500,8 @@ internal class TouchInputScreenState {
             probeClicks += 1
             probeLog += "c;"
         }
+        probeTouch.hasHoverChanged = { probeHoverChanges += 1 }
+        probeTouch.pressedChanged = { probePressedChanges += 1 }
     }
 
     // What: `observeChanges()` updates the hover and pressed change counters from the current states.
@@ -529,11 +542,10 @@ internal fun TouchInputScreen(state: TouchInputScreenState) {
             -(listState.firstVisibleItemIndex * 100f + listState.firstVisibleItemScrollOffset / density.density)
         }.collect { value -> state.listY = value }
     }
-    // Keep the change counters in step with the probe states.
-    LaunchedEffect(state.probeTouch.hasHover, state.probeTouch.pressed) {
-        state.observeChanges()
-    }
-    Box(modifier = Modifier.requiredSize(320.dp, 240.dp).background(Color.White)) {
+    Box(
+        modifier = Modifier.requiredSize(320.dp, 240.dp).background(Color.White),
+        contentAlignment = Alignment.TopLeft,
+    ) {
         // The 32 px picture drawn as Slint drew it.
         Box(
             modifier = Modifier
@@ -607,7 +619,10 @@ internal fun TouchInputScreen(state: TouchInputScreenState) {
 // ```
 @Composable
 internal fun TouchTargetScreen(state: TouchInputScreenState) {
-    Box(modifier = Modifier.requiredSize(200.dp, 200.dp).background(Color.White).testTag("touch-target-root")) {
+    Box(
+        modifier = Modifier.requiredSize(200.dp, 200.dp).background(Color.White).testTag("touch-target-root"),
+        contentAlignment = Alignment.TopLeft,
+    ) {
         Box(
             modifier = Modifier
                 .absoluteOffset(48.dp, 48.dp)
@@ -946,7 +961,10 @@ private fun FocusButtonArea(
 // ```
 @Composable
 internal fun FocusKeysScreen(state: FocusKeysScreenState) {
-    Box(modifier = Modifier.requiredSize(320.dp, 240.dp).background(Color.White)) {
+    Box(
+        modifier = Modifier.requiredSize(320.dp, 240.dp).background(Color.White),
+        contentAlignment = Alignment.TopLeft,
+    ) {
         SlintFocusScope(
             state = state.rootScope,
             modifier = Modifier.fillMaxSize().testTag("root-scope"),

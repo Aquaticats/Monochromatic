@@ -229,6 +229,38 @@ class SlintTouchAreaState {
     var pointerEvent: ((SlintPointerEvent) -> Unit)? = null
     // Fired for wheel scrolls; accepting stops the parent from scrolling.
     var scrollEvent: ((SlintPointerScrollEvent) -> SlintEventResult)? = null
+    // Fired when pressed flips, including a press and release inside one frame.
+    var pressedChanged: (() -> Unit)? = null
+    // Fired when hasHover flips.
+    var hasHoverChanged: (() -> Unit)? = null
+
+    // What: `updatePressed(value)` writes pressed and reports a flip.
+    // Why: Slint's `changed pressed` sees both edges even when both happen before the next frame.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // updatePressed(value) { if (this.pressed !== value) { this.pressed = value; this.pressedChanged?.(); } }
+    // ```
+    internal fun updatePressed(value: Boolean) {
+        if (pressed != value) {
+            pressed = value
+            pressedChanged?.invoke()
+        }
+    }
+
+    // What: `updateHover(value)` writes hasHover and reports a flip.
+    // Why: Slint's `changed has-hover` fires at each hover edge.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // updateHover(value) { if (this.hasHover !== value) { this.hasHover = value; this.hasHoverChanged?.(); } }
+    // ```
+    internal fun updateHover(value: Boolean) {
+        if (hasHover != value) {
+            hasHover = value
+            hasHoverChanged?.invoke()
+        }
+    }
 }
 
 // What: `class SlintTouchGesture` keeps one pressed pointer's state between the Main and Final pointer passes.
@@ -376,12 +408,12 @@ fun SlintTouchArea(
                             }
                             when (event.type) {
                                 PointerEventType.Enter -> {
-                                    state.hasHover = true
+                                    state.updateHover(true)
                                     state.mouseX = x
                                     state.mouseY = y
                                 }
                                 PointerEventType.Exit -> {
-                                    state.hasHover = false
+                                    state.updateHover(false)
                                 }
                                 PointerEventType.Press -> {
                                     state.mouseX = x
@@ -394,7 +426,7 @@ fun SlintTouchArea(
                                     gesture.primary = button == SlintPointerEventButton.Left
                                     gesture.clickCandidate = gesture.primary
                                     if (gesture.primary) {
-                                        state.pressed = true
+                                        state.updatePressed(true)
                                         state.pressedX = x
                                         state.pressedY = y
                                     }
@@ -453,7 +485,7 @@ fun SlintTouchArea(
                                             state.clicked?.invoke()
                                         }
                                         if (gesture.primary) {
-                                            state.pressed = false
+                                            state.updatePressed(false)
                                         }
                                         state.pointerEvent?.invoke(
                                             SlintPointerEvent(
@@ -493,8 +525,8 @@ fun SlintTouchArea(
                         if (gesture.active) {
                             // Whether the press set the pressed property before the cancellation.
                             val wasPressed = state.pressed
-                            state.pressed = false
-                            state.hasHover = false
+                            state.updatePressed(false)
+                            state.updateHover(false)
                             if (wasPressed) {
                                 state.pointerEvent?.invoke(
                                     SlintPointerEvent(

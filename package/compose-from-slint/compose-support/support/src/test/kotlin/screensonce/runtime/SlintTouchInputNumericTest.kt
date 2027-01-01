@@ -302,6 +302,7 @@ class SlintTouchInputNumericTest {
         rule.onNodeWithTag("row-touch", useUnmergedTree = true).performTouchInput {
             down(center)
         }
+        rule.mainClock.advanceTimeByFrame()
         rule.mainClock.advanceTimeBy(longPressMillis + 100L)
         rule.mainClock.advanceTimeByFrame()
         rule.mainClock.autoAdvance = true

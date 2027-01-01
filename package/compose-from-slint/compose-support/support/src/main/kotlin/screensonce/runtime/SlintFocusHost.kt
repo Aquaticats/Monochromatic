@@ -182,6 +182,10 @@ class SlintFocusHostState {
         val current = focused ?: return false
         // Slint's key event for this Compose event.
         val keyEvent = slintKeyEventOf(event)
+        // A key with no Slint text (such as a bare modifier key this mapper leaves empty) is not delivered.
+        if (keyEvent.text.isEmpty()) {
+            return false
+        }
         // The focus path from the focused scope up to the root.
         val chain = ArrayList<SlintFocusScopeState>()
         var cursor: SlintFocusScopeState? = current
