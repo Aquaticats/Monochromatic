@@ -25,9 +25,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import dev.monochromatic.musicplayer.core.HostKeyZone
 import dev.monochromatic.musicplayer.core.KeyActivateRow
@@ -383,6 +385,10 @@ fun folderPickerPane(
     val density = LocalDensity.current
     /** Whether the last input was a keyboard, which shows the shared focus rings. */
     val keyboardInput: Boolean = LocalInputModeManager.current.inputMode == InputMode.Keyboard
+    /** True when the window reads right to left, so the rail stands at the pane's end edge. */
+    val rightToLeft: Boolean = LocalLayoutDirection.current == LayoutDirection.Rtl
+    /** Width the light-mode rail boundary takes before the names; dark mode draws no boundary. */
+    val namesStartExtra: Float = if (isPlayerInDarkTheme()) 0f else 1f
     /** Pixels per dp. */
     val densityValue: Float = density.density
     /** Hinge band of tabletop posture in window pixels, or null. */
@@ -511,6 +517,8 @@ fun folderPickerPane(
         if (state.currentCell.value != key) state.currentCell.value = key
         if (state.bottomInset.value != deckClearance) state.bottomInset.value = deckClearance
         if (state.endClearance.value != endClearance) state.endClearance.value = endClearance
+        if (state.railAtEnd.value != rightToLeft) state.railAtEnd.value = rightToLeft
+        if (state.namesStartExtra.value != namesStartExtra) state.namesStartExtra.value = namesStartExtra
         if (state.bandTop.value != bandTop) state.bandTop.value = bandTop
         if (state.bandBottom.value != bandBottom) state.bandBottom.value = bandBottom
         /** Key of the rail cell holding the ring. */
