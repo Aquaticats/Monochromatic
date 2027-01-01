@@ -48,6 +48,10 @@
 //!   how its components are joined and compared,
 //!   and the validation every one passes.
 //!
+//! - `worktree_copy_leaves_out.rs`:
+//!   the package and build state a copy leaves out,
+//!   asked of `chromapm leaves-out`.
+//!
 //! - `worktree_copy_prune.rs`:
 //!   what a copy from a main checkout leaves out:
 //!   caches,

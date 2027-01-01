@@ -436,6 +436,12 @@ pub(crate) fn run_the_action(
                 forced_arm,
             );
             let run: ForwardedRun = after_a_typed_removal(removal, ran);
+            if matches!(run, ForwardedRun::Ran(0)) {
+                crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_forgets_the_folder::forget_the_removed_folder(
+                    target.as_path(),
+                    common_dir.as_path(),
+                );
+            }
             if keeping_alive {
                 return Ending::Done(status_of_forwarded(run));
             }

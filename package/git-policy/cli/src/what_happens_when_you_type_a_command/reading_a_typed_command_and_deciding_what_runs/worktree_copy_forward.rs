@@ -258,6 +258,19 @@ pub fn run_forwarded_git_with_its_own_steps(
                     gone.git_dir.as_path(),
                 );
             }
+            // A removal that ended well tells chromapm the folder is gone, after its answer.
+            if served.the_removal_ended_well()
+                && let Some(target) = facts.removal_target.as_deref()
+                && let Some(common) = facts
+                    .common_dir
+                    .as_deref()
+                    .or(common_directory(&facts.identity))
+            {
+                crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_forgets_the_folder::forget_the_removed_folder(
+                    target,
+                    common,
+                );
+            }
             // A removal that reported success promises a folder that is gone, and Git's own walk can be beaten by a
             // program of this wrapper writing into the worktree after its add returned: a write whose own directories are
             // made again puts the folder back (issue 6298). So the name the person asked to be free is looked at once more

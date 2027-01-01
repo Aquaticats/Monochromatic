@@ -254,6 +254,8 @@
 //!   one of them for a registration whose `modules` folder a command with no force may not empty.
 //! - `worktree_removal_plain_folder_hand_over.rs`:
 //!   the rename and records that hand an ordinary worktree's folder to the commit service.
+//! - `worktree_removal_forgets_the_folder.rs`:
+//!   the call that tells chromapm a removed worktree's folder is gone.
 //! - `worktree_removal_a_folder_a_failed_removal_left.rs`:
 //!   the folder a removal recorded in `failed` left standing while no registration serves it,
 //!   and the one sentence the next command of the repository says about it.
@@ -744,6 +746,9 @@ pub mod worktree_removal_goes_around_a_foreign_volume;
 pub mod worktree_removal_around_begun;
 
 pub mod worktree_removal_of_a_plain_worktree;
+
+/// The call that tells chromapm a removed worktree's folder is gone.
+pub(crate) mod worktree_removal_forgets_the_folder;
 
 /// The clean ordinary worktree's folder handed to the commit service by one rename and a durable record.
 pub(crate) mod worktree_removal_plain_folder_hand_over;
