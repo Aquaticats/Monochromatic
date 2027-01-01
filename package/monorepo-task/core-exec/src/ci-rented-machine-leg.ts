@@ -372,7 +372,10 @@ async function offerCargoThroughRustup(): Promise<void> {
   await Promise.all(links.map(async function linked({
     target,
     path,
-  },) {
+  }: {
+    readonly target: string;
+    readonly path: string;
+  },): Promise<void> {
     await runProgramOrEnd({
       file: 'ln',
       args: [
