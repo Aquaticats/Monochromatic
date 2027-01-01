@@ -543,12 +543,12 @@ internal fun applyGeneratedThemeBeforeContent(
     if (SlintPlatform.systemDark != systemDark) {
         SlintPlatform.systemDark = systemDark
     }
-    // The shared palette's dark roles in the generated record.
+    /** The shared palette's dark roles in the generated record. */
     val darkRoles = palette.dark.toSlintRoleSet()
     if (Theme.darkRoles.value != darkRoles) {
         Theme.darkRoles.value = darkRoles
     }
-    // The shared palette's light roles in the generated record.
+    /** The shared palette's light roles in the generated record. */
     val lightRoles = palette.light.toSlintRoleSet()
     if (Theme.lightRoles.value != lightRoles) {
         Theme.lightRoles.value = lightRoles

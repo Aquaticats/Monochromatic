@@ -59,7 +59,8 @@ import androidx.compose.foundation.layout.navigationBars
 // Why:      the page starts below the clock and icons.
 import androidx.compose.foundation.layout.statusBars
 
-// What:     `import androidx.compose.foundation.layout.windowInsetsPadding` applies the navigation-bar inset as padding.
+// What:     `import androidx.compose.foundation.layout.windowInsetsPadding` applies the navigation-bar inset as
+//           padding.
 // Why:      the scrollable page keeps its last row above the system bar.
 import androidx.compose.foundation.layout.windowInsetsPadding
 
@@ -67,7 +68,8 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 // Why:      the header starts below the status bar.
 import androidx.compose.foundation.layout.windowInsetsTopHeight
 
-// What:     `import androidx.compose.runtime.CompositionLocalProvider` supplies the generated focus host its window answer.
+// What:     `import androidx.compose.runtime.CompositionLocalProvider` supplies the generated focus host its window
+//           answer.
 // Why:      the wide list stands beside the right pane, so Tab hands on to that pane and back.
 import androidx.compose.runtime.CompositionLocalProvider
 
@@ -167,7 +169,8 @@ import dev.monochromatic.musicplayer.core.FULL_APP_VOLUME_PERCENT
 // Why:      the generated Settings page shows it above the list while the keystore answers unanswered.
 import dev.monochromatic.musicplayer.core.KEYSTORE_NOTICE_NO_KEYSTORE_TEXT
 
-// What:     `import dev.monochromatic.musicplayer.core.LICENSES_ROW_SUPPORTING_TEXT` is Android's Licenses row sentence.
+// What:     `import dev.monochromatic.musicplayer.core.LICENSES_ROW_SUPPORTING_TEXT` is Android's Licenses row
+//           sentence.
 // Why:      D132 keeps the platform's own wording in the shared row's supporting property.
 import dev.monochromatic.musicplayer.core.LICENSES_ROW_SUPPORTING_TEXT
 
@@ -236,13 +239,15 @@ import dev.monochromatic.musicplayer.generated.Focus
 // Why:      the Scrollbar shows its non-interactive touch bar on a phone and its pointer bar with a keyboard.
 import dev.monochromatic.musicplayer.generated.LastInput
 
-// What:     `import dev.monochromatic.musicplayer.generated.S_SettingsTemplateRow` is one generated template row record.
+// What:     `import dev.monochromatic.musicplayer.generated.S_SettingsTemplateRow` is one generated template row
+//           record.
 // Why:      every row's label, line and icon name reaches the generated page through it.
 import dev.monochromatic.musicplayer.generated.S_SettingsTemplateRow
 
 // What:     `import dev.monochromatic.musicplayer.generated.support.LocalSlintFocusWholeWindow` names the host's
 //           window decision.
-// Why:      the wide list is embedded beside the right pane, so Tab leaves it to that pane; the narrow list is the window.
+// Why:      the wide list is embedded beside the right pane, so Tab leaves it to that pane; the narrow list is the
+//           window.
 import dev.monochromatic.musicplayer.generated.support.LocalSlintFocusWholeWindow
 
 // What:     `import dev.monochromatic.musicplayer.generated.SettingsPage` is the Compose page the build writes.
@@ -253,32 +258,39 @@ import dev.monochromatic.musicplayer.generated.SettingsPage
 // Why:      the wrapper fills its rows, words, selections, ranges and callbacks.
 import dev.monochromatic.musicplayer.generated.SettingsPageState
 
-// What:     `private const val SETTINGS_LOG_TAG: String = "SettingsPage"` names the log source of this page.
+// What:     `/** Log tag of the Settings page. */
+private const val SETTINGS_LOG_TAG: String = "SettingsPage"` names the log source of this page.
 // Why:      the wide split decision is logged under one tag.
 private const val SETTINGS_LOG_TAG: String = "SettingsPage"
 
-// What:     `private const val SETTINGS_BACK_SPOKEN_NAME: String = "Back to player"` names the Back target.
+// What:     `/** Spoken name of the Settings page Back target. */
+private const val SETTINGS_BACK_SPOKEN_NAME: String = "Back to player"` names the Back target.
 // Why:      TalkBack says where the Back arrow leads on Android.
 private const val SETTINGS_BACK_SPOKEN_NAME: String = "Back to player"
 
-// What:     `private const val SETTINGS_QUEUE_MUSIC_ICON: String = "queue_music"` names the Track rows icon.
+// What:     `/** Material Symbols icon name of the Track rows row. */
+private const val SETTINGS_QUEUE_MUSIC_ICON: String = "queue_music"` names the Track rows icon.
 // Why:      the shared page picks its queue-with-note path by that name.
 private const val SETTINGS_QUEUE_MUSIC_ICON: String = "queue_music"
 
-// What:     `private const val SETTINGS_PLAY_CIRCLE_ICON: String = "play_circle"` names the Playing track icon.
+// What:     `/** Material Symbols icon name of the Playing track row. */
+private const val SETTINGS_PLAY_CIRCLE_ICON: String = "play_circle"` names the Playing track icon.
 // Why:      the shared page picks its play-circle path by that name.
 private const val SETTINGS_PLAY_CIRCLE_ICON: String = "play_circle"
 
-// What:     `private const val SETTINGS_ARROW_STEP: Int = 1` is what Left and Right move the Volume by.
+// What:     `/** Percentages Left and Right move the Volume by on Android. */
+private const val SETTINGS_ARROW_STEP: Int = 1` is what Left and Right move the Volume by.
 // Why:      Android's volume row moves by one whole percent from the keyboard, unlike the desktop's five.
 private const val SETTINGS_ARROW_STEP: Int = 1
 
-// What:     `private const val SETTINGS_VOLUME_STEP: Int = 5` is what TalkBack's increment and decrement move by.
+// What:     `/** Percentages a TalkBack volume step moves by. */
+private const val SETTINGS_VOLUME_STEP: Int = 5` is what TalkBack's increment and decrement move by.
 // Why:      Android's slider has always stepped by a twentieth of its range, five whole percent, like the desktop.
 private const val SETTINGS_VOLUME_STEP: Int = 5
 
 // What:     `internal enum class SettingsLink` is the closed set of pages a link row of the list opens.
 // Why:      the wide page must know which of them fills the right pane when no template does.
+/** A page reached from a link row of the Settings list. */
 internal enum class SettingsLink {
     /** The Licenses page. */
     LICENSES,
@@ -296,6 +308,7 @@ internal enum class SettingsLink {
 // What:     `internal class SettingsAccess` holds the generated Settings page state across visits.
 // Why:      the state is created only when the page is first shown, and the list keeps its place when a detail page
 //           opens and closes.
+/** Generated Settings page state and the row a returning detail page asks the list to focus. */
 internal class SettingsAccess {
     /** The generated page's state, or null before Settings is first shown. */
     var page: SettingsPageState? = null
@@ -305,10 +318,12 @@ internal class SettingsAccess {
 
     /** Returns the one page state, creating it only the first time Settings is shown. */
     fun pageOrCreate(): SettingsPageState {
+        /** The page state already built, or null before the first visit. */
         val existing: SettingsPageState? = page
         if (existing != null) {
             return existing
         }
+        /** The first page state built for this holder. */
         val created = SettingsPageState()
         page = created
         return created
@@ -471,12 +486,14 @@ private fun settingsListContent(
         if (page.keyringWaitingLine.value != "") page.keyringWaitingLine.value = ""
         page.back.f = { onBack() }
         page.openTemplate.f = { index ->
+            /** Template kind a tapped single-form row opens, or null for an out-of-range index. */
             val kind: TemplateKind? = TemplateKind.entries.getOrNull(index)
             if (kind != null) {
                 onOpenTemplate(kind)
             }
         }
         page.selectTemplate.f = { index ->
+            /** Template kind a chosen wide row selects, or null for an out-of-range index. */
             val kind: TemplateKind? = TemplateKind.entries.getOrNull(index)
             if (kind != null) {
                 onSelectTemplate(kind)
@@ -522,7 +539,8 @@ private fun settingsListContent(
         }
     }
     // What:     `SideEffect` follows the input mode for the generated focus ring and touch scroll bar.
-    // Why:      the shared Slint files draw the ring only while a keyboard is in use, and the fading touch bar on touch.
+    // Why:      the shared Slint files draw the ring while a keyboard is in use and fade the touch bar on touch.
+    /** True while the last input mode is a keyboard, so the generated ring and scroll bar follow it. */
     val keyboardInUse: Boolean = inputModes.inputMode == InputMode.Keyboard
     SideEffect {
         if (Focus.ringVisible.value != keyboardInUse) Focus.ringVisible.value = keyboardInUse
@@ -532,7 +550,10 @@ private fun settingsListContent(
         modifier = modifier.fillMaxSize().background(canvasColor(dark = isPlayerInDarkTheme())),
     ) {
         Box(modifier = Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars))
-        Box(modifier = Modifier.weight(1f).fillMaxWidth().imePadding().windowInsetsPadding(WindowInsets.navigationBars)) {
+        Box(
+            modifier = Modifier.weight(1f).fillMaxWidth().imePadding()
+                .windowInsetsPadding(WindowInsets.navigationBars),
+        ) {
             CompositionLocalProvider(LocalSlintFocusWholeWindow provides !wide) {
                 generatedScreenHost(fold = fold) {
                     SettingsPage(page, Modifier.fillMaxSize())

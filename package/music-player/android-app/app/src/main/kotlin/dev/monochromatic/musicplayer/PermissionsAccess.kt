@@ -440,7 +440,8 @@ import dev.monochromatic.musicplayer.generated.PermissionsPage
 // import { PermissionsPageState } from "./generated/PermissionsPage";
 // ```
 import dev.monochromatic.musicplayer.generated.PermissionsPageState
-// What:     `import dev.monochromatic.musicplayer.generated.support.LocalSlintFocusWholeWindow` names the host's window decision.
+// What:     `import dev.monochromatic.musicplayer.generated.support.LocalSlintFocusWholeWindow` names the host's
+//           window decision.
 // Why:      A wide pane hands Tab back to the Settings list, while a narrow page keeps Slint's wrapping.
 //
 // In TS you'd write (pseudocode):
