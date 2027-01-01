@@ -389,14 +389,6 @@ open class ItemState : SlintLayoutInfoSource {
     // What: `var slintTextMetrics: SlintTextMetrics?` is the measurer the composable installed for this state and its rows.
     // Why: a layout size read outside the row's own composable needs the same font metrics the row draws with.
     internal var slintTextMetrics: SlintTextMetrics? = null
-    // What: `private var textMetricsVersion by mutableStateOf(0)` changes when a new text measurer is installed.
-    // Why: a layout budget derived with the old density or text scale must recompute when the measurer changes.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const textMetricsVersion = state(0);
-    // ```
-    private var textMetricsVersion: Int by mutableStateOf(0)
     // What: `private val layoutInfoCache = LayoutInfoCache()` remembers this element's budgets for one pass.
     // Why: a layout asks this element for the same budget many times inside one pass, and each answer walked the nested tree.
     //
@@ -420,10 +412,7 @@ open class ItemState : SlintLayoutInfoSource {
     // What: `open fun applyTextMetrics` installs the composition's text measurer on this state and everything below it.
     // Why: the generated state classes override it to reach their child states and row states before a layout asks sizes.
     open fun applyTextMetrics(slintMetrics: SlintTextMetrics) {
-        if (slintTextMetrics !== slintMetrics) {
-            slintTextMetrics = slintMetrics
-            textMetricsVersion += 1
-        }
+        slintTextMetrics = slintMetrics
     }
 
     // What: `open fun syncSlintScopes` makes this state's nested `if` and `for` instances match their models.
@@ -534,8 +523,6 @@ open class ItemState : SlintLayoutInfoSource {
     // function computeLayoutInfoH(ownHeight: number): LayoutInfo { ... }
     // ```
     private fun computeLayoutInfoH(ownHeight: Float): LayoutInfo = SlintLayoutPass.run {
-        // Read the metrics version so a new measurer invalidates this cached budget.
-        check(textMetricsVersion >= 0)
         if (SlintPropEvaluations.enabled) SlintPropEvaluations.recordLayoutHorizontal(this)
         var info = if (layoutInfoAppliesOwnConstraints) {
             withHorizontalConstraints(baseInfoH(ownHeight), includeFixedSize = false)
@@ -583,8 +570,6 @@ open class ItemState : SlintLayoutInfoSource {
     // function computeLayoutInfoV(assignedWidth: number): LayoutInfo { ... }
     // ```
     private fun computeLayoutInfoV(assignedWidth: Float): LayoutInfo = SlintLayoutPass.run {
-        // Read the metrics version so a new measurer invalidates this cached budget.
-        check(textMetricsVersion >= 0)
         if (SlintPropEvaluations.enabled) SlintPropEvaluations.recordLayoutVertical(this)
         var info = if (layoutInfoAppliesOwnConstraints) {
             withVerticalConstraints(baseInfoV(assignedWidth), includeFixedSize = false)
