@@ -119,6 +119,7 @@ await describe({
           args: [
             'destroy',
             '--all',
+            '--no-enforce-one-round',
           ],
           env: fakeVirshEnv(sandbox,),
           sandbox,
@@ -189,6 +190,7 @@ await describe({
           args: [
             'destroy',
             '--all',
+            '--no-enforce-one-round',
           ],
           backendWords: ['--backend', 'ovh',],
           env: {

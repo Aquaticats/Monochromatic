@@ -820,13 +820,146 @@ await describe({
           },
         },),
         it({
-          name: 'destroys every VM when all is true',
+          name: 'with a prefix destroys only the machine whose name begins it',
           fn: async ctx => {
             const destroy = ctx.sinon.spy(fakeBackend, 'destroy',);
             const destroyAll = ctx.sinon.spy(fakeBackend, 'destroyAll',);
 
             const response = await destroyTool.handler({
               all: true,
+              prefix: 'dev-',
+              backend: FAKE_BACKEND_KIND,
+            },);
+
+            expect(destroy.callCount,).toBe(1,);
+            expect(destroy.firstCall.args,).toEqual([{ word: 'dev-01', },],);
+            expect(destroyAll.callCount,).toBe(0,);
+            expect(response.isError,).toBeUndefined();
+          },
+        },),
+        it({
+          name: 'goes on after one destroy fails and names every machine that may still stand with its provider\'s words',
+          fn: async ctx => {
+            ctx.sinon.stub(fakeBackend, 'list',).resolves([
+              { name: 'dev-01', state: 'running', },
+              { name: 'dev-02', state: 'running', },
+              { name: 'dev-03', state: 'running', },
+            ],);
+            const destroy = ctx.sinon.stub(fakeBackend, 'destroy',)
+              .callsFake(async function destroy(target,) {
+                if (target.word === 'dev-01')
+                  throw new Error('provider says dev-01 is stuck',);
+                if (target.word === 'dev-03')
+                  throw new Error('provider says dev-03 is stuck',);
+              },);
+
+            const response = await destroyTool.handler({
+              all: true,
+              prefix: 'dev-',
+              backend: FAKE_BACKEND_KIND,
+            },);
+
+            expect(destroy.callCount,).toBe(3,);
+            expect(response.isError,).toBe(true,);
+            expect(firstText(response,),).toContain('dev-01',);
+            expect(firstText(response,),).toContain('provider says dev-01 is stuck',);
+            expect(firstText(response,),).toContain('dev-03',);
+            expect(firstText(response,),).toContain('provider says dev-03 is stuck',);
+            expect(firstText(response,),).not.toContain('dev-02',);
+          },
+        },),
+        it({
+          name: 'with a prefix ends what it could list when one provider\'s listing fails, then names the missing listing',
+          fn: async ctx => {
+            ctx.sinon.stub(fakeBackend, 'list',).rejects(new IncompleteListingError({
+              machines: [
+                { name: 'dev-01', state: 'running', },
+                { name: 'win-01', state: 'running', },
+              ],
+              unavailable: 'Mac (utm)',
+            },),);
+            const destroy = ctx.sinon.spy(fakeBackend, 'destroy',);
+
+            const response = await destroyTool.handler({
+              all: true,
+              prefix: 'dev-',
+              backend: FAKE_BACKEND_KIND,
+            },);
+
+            expect(destroy.callCount,).toBe(1,);
+            expect(destroy.firstCall.args,).toEqual([{ word: 'dev-01', },],);
+            expect(response.isError,).toBe(true,);
+            expect(firstText(response,),).toContain('Mac (utm)',);
+            expect(firstText(response,),).toContain('may still stand',);
+          },
+        },),
+        it({
+          name: 'refuses an empty prefix match when a listing was incomplete',
+          fn: async ctx => {
+            ctx.sinon.stub(fakeBackend, 'list',).rejects(new IncompleteListingError({
+              machines: [{ name: 'win-01', state: 'running', },],
+              unavailable: 'Mac (utm)',
+            },),);
+            const destroy = ctx.sinon.spy(fakeBackend, 'destroy',);
+
+            const response = await destroyTool.handler({
+              all: true,
+              prefix: 'dev-',
+              backend: FAKE_BACKEND_KIND,
+            },);
+
+            expect(destroy.callCount,).toBe(0,);
+            expect(response.isError,).toBe(true,);
+            expect(firstText(response,),).toContain('Mac (utm)',);
+          },
+        },),
+        it({
+          name: 'a bare all ends nothing when a listing was incomplete',
+          fn: async ctx => {
+            ctx.sinon.stub(fakeBackend, 'list',).rejects(new IncompleteListingError({
+              machines: [{ name: 'dev-01', state: 'running', },],
+              unavailable: 'Mac (utm)',
+            },),);
+            const destroy = ctx.sinon.spy(fakeBackend, 'destroy',);
+
+            const response = await destroyTool.handler({
+              all: true,
+              backend: FAKE_BACKEND_KIND,
+            },);
+
+            expect(destroy.callCount,).toBe(0,);
+            expect(response.isError,).toBe(true,);
+          },
+        },),
+        it({
+          name: 'a bare all ends nothing, names every machine that stands and gives both ways on',
+          fn: async ctx => {
+            const destroy = ctx.sinon.spy(fakeBackend, 'destroy',);
+            const destroyAll = ctx.sinon.spy(fakeBackend, 'destroyAll',);
+
+            const response = await destroyTool.handler({
+              all: true,
+              backend: FAKE_BACKEND_KIND,
+            },);
+
+            expect(destroy.callCount,).toBe(0,);
+            expect(destroyAll.callCount,).toBe(0,);
+            expect(response.isError,).toBe(true,);
+            expect(firstText(response,),).toContain('dev-01',);
+            expect(firstText(response,),).toContain('win-01',);
+            expect(firstText(response,),).toContain('prefix',);
+            expect(firstText(response,),).toContain('no_enforce_one_round',);
+          },
+        },),
+        it({
+          name: 'destroys every VM when all is true and no_enforce_one_round is true',
+          fn: async ctx => {
+            const destroy = ctx.sinon.spy(fakeBackend, 'destroy',);
+            const destroyAll = ctx.sinon.spy(fakeBackend, 'destroyAll',);
+
+            const response = await destroyTool.handler({
+              all: true,
+              no_enforce_one_round: true,
               backend: FAKE_BACKEND_KIND,
             },);
 

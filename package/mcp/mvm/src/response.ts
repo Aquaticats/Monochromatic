@@ -36,7 +36,7 @@ const responseLogger = tagged({
  the one-element tuple is what makes a second content item a compile error here rather
  than a surprise at a client.
  */
-type TextResult = Omit<ToolCallResult, 'content'> & {
+export type TextResult = Omit<ToolCallResult, 'content'> & {
   readonly content: readonly [TextContent,];
 };
 
