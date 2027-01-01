@@ -84,6 +84,8 @@ With four or eight shells held to two processors and Enter pressed every 120 ms:
   The reviewer would take it off for bash on Linux.
   Asked on 2026-12-23,
   the owner chose to wait for a week of daily use of `0.1.0-alpha.12`.
+  On 2027-01-01 the owner had the program finished for every shell instead
+  ([decision](../decision/async-prompt-is-finished-and-bash-keeps-readline.md)).
 - **A worker killed in bash,
   zsh or PowerShell leaves its results folder** until the person logs out.
   It holds only what the prompt showed.
