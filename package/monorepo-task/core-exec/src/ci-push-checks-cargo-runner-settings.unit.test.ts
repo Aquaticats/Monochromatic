@@ -18,6 +18,7 @@ import { join, } from 'node:path';
 import {
   appendCargoSettings,
   cargoHomeOf,
+  parallelFrontendBuildLinesOf,
 } from '../dist/final/node/ci-push-checks-testing.mjs';
 
 //region Fixtures
@@ -107,6 +108,36 @@ await describe({
           fn: async () => {
             expect(cargoHomeOf({ cargoHome: '/a/cargo', home: '/a/home', },),).toBe('/a/cargo',);
             expect(cargoHomeOf({ cargoHome: '', home: '/a/home', },),).toBe('/a/home/.cargo',);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: parallelFrontendBuildLinesOf.name,
+      children: [
+        it({
+          name: 'gives a GitHub machine its processors as front-end threads, at most eight, and writes no line for a personal computer or a rented machine',
+          fn: async () => {
+            expect(parallelFrontendBuildLinesOf({
+              githubActions: 'true',
+              runnerName: 'GitHub Actions 1',
+              processors: 4,
+            },),).toEqual(['rustflags = ["-Zunstable-options", "--jobs-frontend=4"]',],);
+            expect(parallelFrontendBuildLinesOf({
+              githubActions: 'true',
+              runnerName: 'nsc-ubuntu',
+              processors: 16,
+            },),).toEqual(['rustflags = ["-Zunstable-options", "--jobs-frontend=8"]',],);
+            expect(parallelFrontendBuildLinesOf({
+              githubActions: '',
+              runnerName: 'GitHub Actions 1',
+              processors: 4,
+            },),).toEqual([],);
+            expect(parallelFrontendBuildLinesOf({
+              githubActions: 'true',
+              runnerName: '',
+              processors: 16,
+            },),).toEqual([],);
           },
         },),
       ],
