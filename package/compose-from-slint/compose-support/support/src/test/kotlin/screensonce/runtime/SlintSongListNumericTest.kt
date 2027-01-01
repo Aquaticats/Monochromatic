@@ -596,9 +596,7 @@ class SlintSongListNumericTest {
         rule.waitForIdle()
         val row3AtEnd = rule.onNodeWithTag("row-3", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         assertSongClose("End last row bottom", row3AtEnd.bottom - root.top, 160f, 2f)
-        // Go back to the top and reveal row 1, whose top can align to the viewport top.
-        rule.runOnIdle { listState.contentY = 0f }
-        rule.waitForIdle()
+        // Row 1 is partly above the viewport now, so the keyboard ring can align its top to the viewport top.
         rule.runOnIdle { listState.ensureRowVisible(1, SlintScrollBehavior.Instant) }
         rule.waitForIdle()
         if (listState.firstVisibleItemIndex != 1) {
