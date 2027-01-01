@@ -67,6 +67,28 @@ const TOLERANCE_PX: f32 = 0.75;
 /// The file size the stand-in drive answers for the File details row,
 /// chosen to word as the `635.9 KB` that was cut in the review's picture.
 const FILE_SIZE_BYTES: u64 = 651_161;
+/// The words that file size draws in the File details row.
+const FILE_SIZE_WORDS: &str = "635.9 KB";
+/// The padding a row keeps at each side of the card,
+/// from `ui/menu.slint`.
+const ROW_SIDE_PADDING: f32 = 16.0;
+/// The glyph cell's width at the row's start,
+/// from `ui/menu.slint`.
+const ROW_GLYPH_WIDTH: f32 = 24.0;
+/// The gap between a row's glyph and its text column,
+/// from `ui/menu.slint`.
+const ROW_GAP: f32 = 12.0;
+/// The gap between a label and a shortcut beside it:
+/// three row gaps,
+/// as `ui/menu.slint` sets it.
+const SHORTCUT_GAP: f32 = 3.0 * ROW_GAP;
+/// The room a row's paddings,
+/// glyph,
+/// gap and shortcut gap take from the card's width.
+const ROW_FIXED_WIDTH: f32 = 2.0 * ROW_SIDE_PADDING + ROW_GLYPH_WIDTH + ROW_GAP + SHORTCUT_GAP;
+/// How many pointer moves a drag makes,
+/// enough for the Flickable to see a flick.
+const DRAG_STEPS: u8 = 6;
 
 /// What:
 /// `opened_menu` builds a window at `width` by `height`,
@@ -123,9 +145,14 @@ fn only(
 /// row height,
 /// target size and keyboard order are read per row.
 fn rows(app: &AppWindow) -> Vec<ElementHandle> {
-    let found: Vec<ElementHandle> = ElementHandle::find_by_element_id(app, "TrackMenu::row-touch")
-        .collect();
-    assert_eq!(found.len(), 6, "the menu has six rows, found {}", found.len());
+    let found: Vec<ElementHandle> =
+        ElementHandle::find_by_element_id(app, "TrackMenu::row-touch").collect();
+    assert_eq!(
+        found.len(),
+        6,
+        "the menu has six rows, found {}",
+        found.len()
+    );
     return found;
 }
 
@@ -190,9 +217,8 @@ fn drag_from_to(
         position: from,
         button: PointerEventButton::Left,
     });
-    let steps: i32 = 6;
-    for step in 1..=steps {
-        let share = f32::from(u8::try_from(step).unwrap_or(1)) / f32::from(u8::try_from(steps).unwrap_or(1));
+    for step in 1..=DRAG_STEPS {
+        let share = f32::from(step) / f32::from(DRAG_STEPS);
         let position = LogicalPosition::new(
             from.x + (to.x - from.x) * share,
             from.y + (to.y - from.y) * share,
@@ -309,7 +335,11 @@ fn the_keyboard_keeps_the_ringed_row_in_view_and_reaches_every_row_in_order() {
             "{context}: the ringed row {index} leaves the window sideways"
         );
     };
-    assert_eq!(app.get_menu_ring(), 0, "the keyboard opens on the first row");
+    assert_eq!(
+        app.get_menu_ring(),
+        0,
+        "the keyboard opens on the first row"
+    );
     check(0, "opened");
     for index in 1..6 {
         tap(&app, "Down");
@@ -384,6 +414,41 @@ fn the_wheel_and_a_drag_scroll_the_rows_while_the_title_stays_at_the_top() {
         "the song's name moved from y {} to {} after the drag",
         heading_before.1,
         heading_dragged.1
+    );
+}
+
+/// What:
+/// `menu_scrollbar_thumb_height` gives the height of the menu's scrollbar thumb in window pixels,
+/// or zero when no thumb is drawn.
+/// Why:
+/// the bar is drawn from its thumb's height,
+/// so a zero height is no scroll bar showing.
+fn menu_scrollbar_thumb_height(app: &AppWindow) -> f32 {
+    let Some(bar) = ElementHandle::find_by_element_id(app, "TrackMenu::menu-scrollbar").next()
+    else {
+        return 0.0;
+    };
+    return bar
+        .query_descendants()
+        .match_id("Scrollbar::thumb")
+        .next()
+        .map_or(0.0, |thumb| return thumb.size().height);
+}
+
+/// No scroll bar shows when the whole menu fits and one shows when the rows scroll.
+#[test]
+fn no_scrollbar_shows_when_the_menu_fits_and_one_shows_when_the_rows_scroll() {
+    let fits = opened_menu(443.0, 900.0, 1.0);
+    assert_eq!(
+        menu_scrollbar_thumb_height(&fits),
+        0.0,
+        "a menu whose rows fit shows no scroll bar"
+    );
+    let scrolls = opened_menu(443.0, 900.0, 2.0);
+    assert!(
+        menu_scrollbar_thumb_height(&scrolls) >= TARGET_SIZE,
+        "a scrolling menu shows a scroll bar at least 48 px long, it is {} px",
+        menu_scrollbar_thumb_height(&scrolls)
     );
 }
 
@@ -502,6 +567,11 @@ fn no_label_value_or_shortcut_is_cut_and_a_shortcut_that_does_not_fit_stands_und
         settle();
         advance(200);
         open_menu(&app);
+        assert_eq!(
+            crate::ui_menu_model::human_size(FILE_SIZE_BYTES),
+            FILE_SIZE_WORDS,
+            "the stand-in size words as the reviewed file size"
+        );
         let theme = app.global::<crate::Theme>();
         let label_font = theme.get_label_large();
         let shortcut_font = theme.get_body_small();
@@ -617,10 +687,10 @@ fn no_label_value_or_shortcut_is_cut_and_a_shortcut_that_does_not_fit_stands_und
                 measure.natural_width
             };
             if let Some(box_of_shortcut) = shortcut_box {
-                // Room the row's paddings, glyph, gap to the text column and the gap between label and shortcut take
-                // from the widest card: 16 + 16 + 24 + 12 + 36.
-                let fixed_width = 16.0 + 16.0 + 24.0 + 12.0 + 36.0;
-                let needs_below = fixed_width + label_measure.natural_width + value_natural + shortcut_natural
+                let needs_below = ROW_FIXED_WIDTH
+                    + label_measure.natural_width
+                    + value_natural
+                    + shortcut_natural
                     > CARD_MAX_WIDTH + 0.5;
                 if needs_below {
                     assert!(
@@ -628,7 +698,10 @@ fn no_label_value_or_shortcut_is_cut_and_a_shortcut_that_does_not_fit_stands_und
                         "at {scale} scale row {index} shortcut {:?} stands beside its label at y {} though together they need {} px, more than the {CARD_MAX_WIDTH} px card: label y {}..{} shortcut y {}..{}",
                         shortcut_text,
                         box_of_shortcut.1,
-                        fixed_width + label_measure.natural_width + value_natural + shortcut_natural,
+                        ROW_FIXED_WIDTH
+                            + label_measure.natural_width
+                            + value_natural
+                            + shortcut_natural,
                         label_box.1,
                         label_box.1 + label_box.3,
                         box_of_shortcut.1,
@@ -643,7 +716,8 @@ fn no_label_value_or_shortcut_is_cut_and_a_shortcut_that_does_not_fit_stands_und
                 } else {
                     assert!(
                         box_of_shortcut.0 + box_of_shortcut.2
-                            <= app.get_menu_card_x() + app.get_menu_card_width() - 16.0 + TOLERANCE_PX,
+                            <= app.get_menu_card_x() + app.get_menu_card_width() - ROW_SIDE_PADDING
+                                + TOLERANCE_PX,
                         "at {scale} scale row {index} shortcut ends at x {}, past the card's 16 px end padding",
                         box_of_shortcut.0 + box_of_shortcut.2
                     );
@@ -819,7 +893,8 @@ fn a_screen_reader_hears_the_same_menu_entries_at_every_width_and_text_size() {
                     "at {width} px and {scale} scale row {index} is named as before"
                 );
                 assert_eq!(
-                    seen[index].1, item.shortcut.to_string(),
+                    seen[index].1,
+                    item.shortcut.to_string(),
                     "at {width} px and {scale} scale row {index} keeps its shortcut description"
                 );
             }

@@ -1,8 +1,12 @@
-// Track context menu body (D7, D8, D26-era menu, Android TrackMenuPopup). The caller hosts it in a PopupWindow
-// anchored to the track row; this component draws the card, the heading, the rows and the dividers only.
+// Track context menu body (D7, D8, D26-era menu, Android TrackMenuPopup, D214). The caller hosts it in a PopupWindow
+// anchored to the track row; this component draws the card, the heading, the rows and the dividers only. The card is
+// never taller than its window less 8 px above and below, and what does not fit scrolls inside the card by wheel,
+// touch and keyboard while the song's name stays at the top.
 import { Theme } from "theme.slint";
 import { StateLayer } from "state_layer.slint";
-import { FocusRing } from "focus.slint";
+import { FocusRing, FocusRingStyle } from "focus.slint";
+import { Scrollbar, LastInput } from "scrollbar.slint";
+import { RowClearOfLyingFold } from "row_clear_of_lying_fold.slint";
 
 // One menu row. `icon` indexes the glyph: 0 play, 1 shuffle, 2 file details, 3 show in file manager,
 // 4 copy filename, 5 move to trash.
@@ -32,11 +36,28 @@ export component TrackMenu inherits Rectangle {
     in property <string> title: "";
     // Rows in display order, one per action.
     in property <[TrackMenuItem]> items: [];
-    // Extra start inset for the heading, rows and dividers; 12px on the inner panel, 0px on the cover.
+    // Extra start inset for the heading, rows and dividers: 12px on the inner panel, 0px on the cover, and the fold
+    // clearance when an upright fold crosses the pane (E2).
     in property <length> start-inset: 0px;
     // Row the keyboard highlights (Up and Down move it, Enter chooses it), or -1 for none. It is drawn as the ring
     // around the row and nothing else (D117): no fill, so the row's hover and pressed layers keep their own meaning.
     in property <int> ring: -1;
+    // Height of the host window in logical pixels, so the card never grows taller than the window less 8 px above and
+    // below. Zero means a standalone use with no window bound, such as a preview, which takes its whole content height.
+    in property <length> window-height: 0px;
+    // Top edge of a lying fold's widened hinge band in this popup's pixels; zero when no lying fold crosses the window (E3).
+    in property <length> band-top: 0px;
+    // Bottom edge of the lying fold's widened hinge band in this popup's pixels; zero when no lying fold crosses the window.
+    in property <length> band-bottom: 0px;
+    // Room the card keeps above and below itself in the window.
+    in property <length> edge-margin: 8px;
+    // Least width of the card: the Android menu width of 280 px.
+    property <length> least-card-width: 280px;
+    // Widest the card may grow: 360 px, wide enough for the longest shortcut hint at the ordinary text size and still
+    // the bound at which a row keeps its shortcut beside its label or puts it under the label.
+    property <length> card-max-width: 360px;
+    // How far a row's outside focus ring reaches past the row: the ring's gap and both ring widths (D117).
+    property <length> ring-reach: FocusRingStyle.gap + FocusRingStyle.near-width + FocusRingStyle.outer-width;
 
     // Fired with the row index when a row is pressed; the menu never closes itself on selection.
     callback select(int);
@@ -50,11 +71,20 @@ export component TrackMenu inherits Rectangle {
     // Card width the host gives the popup: the width the rows need, at least 280 px (the Android menu width) and at most
     // 360 px. A fixed 280 px cut the longest shortcut hints (`Ctrl+Shift+E`) at the card edge. The heading does not count
     // toward it, because an ellipsized track name must not widen the menu.
-    out property <length> card-width: min(360px, max(280px, column.preferred-width));
+    out property <length> card-width: min(root.card-max-width, max(root.least-card-width, max(heading.preferred-width, rows.preferred-width)));
+    // Natural height of the whole menu before the window's limit: the heading and the rows without the ring room the
+    // rows layout adds above and below them.
+    property <length> natural-height: heading.preferred-height + rows.preferred-height - 2 * root.ring-reach;
+    // True when the rows are taller than the card's room in the window, so they scroll.
+    property <bool> scrollable: root.natural-height > root.height + 0.5px;
     // Fade-in progress, 0 when the menu is created and 1 after `Theme.motion-enter`, so the menu does not pop in.
     property <float> enter: 0;
+    // The card is as wide as its rows ask for, between the least and the widest width.
     width: root.card-width;
-    height: column.preferred-height;
+    // The card is as tall as its content, or the window less the 8 px above and below when that is shorter.
+    height: root.window-height > 0px
+        ? min(root.natural-height, max(0px, root.window-height - 2 * root.edge-margin))
+        : root.natural-height;
     opacity: root.enter;
     animate enter { duration: Theme.motion-enter; easing: ease-out; }
     // The card is the canvas color itself, pure white in light and pure black in dark, untinted (D119). It is told apart from
@@ -73,7 +103,8 @@ export component TrackMenu inherits Rectangle {
     accessible-delegate-focus: max(0, root.ring);
     border-radius: 12px;
     // No `clip`: a clip would cut the keyboard ring, which reaches 3 px past the edge of a row as wide as the card. The
-    // last row's layer takes the card's bottom corner radii instead, so no tint pokes out of the rounded corners.
+    // rows viewport carries the ring room on its sides and ends, and the last row's layer takes the card's bottom corner
+    // radii instead, so no tint pokes out of the rounded corners.
     forward-focus: keys;
 
     // A popup does not give itself keyboard focus: the window's focus item is taken away when the popup opens, and nothing
@@ -118,6 +149,19 @@ export component TrackMenu inherits Rectangle {
         return "M16 9 v10 H8 V9 h8 m-1.5 -6 h-5 l-1 1 H5 v2 h14 V4 h-3.5 l-1 -1 Z M18 7 H6 v12 c0 1.1 0.9 2 2 2 h8 c1.1 0 2 -0.9 2 -2 V7 Z";
     }
 
+    // Scrolls just enough to keep the ringed row and the ring around it inside the rows viewport, clamped to its range.
+    function keep-row-visible(row-absolute-y: length, height: length) {
+        if (rows-flick.height <= 0px) {
+            return;
+        }
+        let top = row-absolute-y - rows-flick.absolute-position.y - rows-flick.content-y;
+        if (top - root.ring-reach < -rows-flick.content-y) {
+            rows-flick.content-y = min(0px, -(top - root.ring-reach));
+        } else if (top + height + root.ring-reach > -rows-flick.content-y + rows-flick.height) {
+            rows-flick.content-y = min(0px, max(rows-flick.height - rows-flick.content-height, rows-flick.height - (top + height + root.ring-reach)));
+        }
+    }
+
     // The card's boundary (D119): a 1 px outline in the `outline-variant` role. A pure black card over a pure black page, or a
     // pure white card over a pure white page, has no edge without it. It is drawn under the rows, so the keyboard ring of a row
     // (which reaches past the card's edge) crosses it without a notch, and a row's hover or pressed layer, which is
@@ -129,142 +173,245 @@ export component TrackMenu inherits Rectangle {
         border-radius: 12px;
     }
 
-    column := VerticalLayout {
-        // Heading: the track name, one line, ellipsized, in the secondary role.
-        HorizontalLayout {
-            padding-left: 16px + root.start-inset;
-            padding-right: 16px;
-            padding-top: 8px;
-            padding-bottom: 8px;
-            heading-text := Text {
-                font-variations: Theme.variations(self.font-size, 0);
-                text: root.title;
-                color: Theme.on-surface-variant;
-                font-size: Theme.body-small;
-                wrap: no-wrap;
-                overflow: elide;
-                vertical-alignment: center;
-                // The name never asks for width, so a long track name is ellipsized instead of widening the card.
-                preferred-width: 0px;
-                min-width: 0px;
-                // The menu's keyboard stop carries the song's name for assistive technology, so the drawn heading adds
-                // no second accessible name.
-                accessible-role: none;
-                accessible-label: "";
+    // Heading: the track name, one line, ellipsized, in the secondary role. It stays at the top while the rows scroll.
+    heading := HorizontalLayout {
+        // The heading starts at the card's start edge.
+        x: 0px;
+        // The heading starts at the card's top edge.
+        y: 0px;
+        // The heading spans the card's width.
+        width: root.width;
+        // The heading takes the height its name line and padding ask for, never the card's height.
+        height: heading.preferred-height;
+        padding-left: 16px + root.start-inset;
+        padding-right: 16px;
+        padding-top: 8px;
+        padding-bottom: 8px;
+        heading-text := Text {
+            font-variations: Theme.variations(self.font-size, 0);
+            text: root.title;
+            color: Theme.on-surface-variant;
+            font-size: Theme.body-small;
+            wrap: no-wrap;
+            overflow: elide;
+            vertical-alignment: center;
+            // The name never asks for width, so a long track name is ellipsized instead of widening the card.
+            preferred-width: 0px;
+            min-width: 0px;
+            // The menu's keyboard stop carries the song's name for assistive technology, so the drawn heading adds
+            // no second accessible name.
+            accessible-role: none;
+            accessible-label: "";
+        }
+    }
+
+    // The rows viewport below the heading. It reaches one ring reach above the heading's bottom edge and, when the menu
+    // fits, one ring reach below the card's bottom edge, so the first and last rows' rings are whole as before when
+    // nothing scrolls; while the menu scrolls its bottom edge ends at the card's bottom edge so no row paints outside it.
+    rows-flick := Flickable {
+        // The viewport starts one ring reach left of the card so a row's ring shows past the card's side edge.
+        x: -root.ring-reach;
+        // The viewport starts one ring reach above the body's top edge, inside the heading's bottom padding.
+        y: heading.height - root.ring-reach;
+        // The viewport is the card's width plus one ring reach on each side for the rows' rings.
+        width: root.width + 2 * root.ring-reach;
+        // The viewport spans the card below the heading; while scrolling it ends at the card's bottom edge, and when the
+        // rows fit it reaches one ring reach below the card so the last row's ring shows whole.
+        height: root.scrollable
+            ? max(0px, root.height - heading.height + root.ring-reach)
+            : max(0px, root.height - heading.height + 2 * root.ring-reach);
+        // The scrolling content is the card's width plus one ring reach on each side.
+        content-width: root.width + 2 * root.ring-reach;
+        // The scrolling content is the rows with their ring room above and below.
+        content-height: rows.preferred-height;
+
+        rows := VerticalLayout {
+            // The rows start one ring reach in from the viewport's left edge so their box edges line up with the card.
+            x: root.ring-reach;
+            // The rows fill the card's width so their text wraps at the card's edges.
+            width: root.width;
+            // The top ring room keeps the first row's ring inside the viewport and the row itself at the heading's bottom edge.
+            padding-top: root.ring-reach;
+            // The bottom ring room lets the last row's ring reach the card's bottom edge when scrolled, and below it when the menu fits.
+            padding-bottom: root.ring-reach;
+
+            for item[index] in root.items : VerticalLayout {
+                // Group divider, inset 8px from the card edges (plus the start inset) with 5px margins.
+                if item.divider-before : Rectangle {
+                    // The divider cell is 11 px tall: 5 px above and below its 1 px rule.
+                    height: 11px;
+                    Rectangle {
+                        // The rule starts 8 px in from the card's start edge (plus the start inset).
+                        x: 8px + root.start-inset;
+                        // The rule sits 5 px below the cell's top edge, centered in its 11 px cell.
+                        y: 5px;
+                        // The rule runs from its start to 8 px short of the card's end edge.
+                        width: parent.width - self.x - 8px;
+                        // The rule is 1 px thick.
+                        height: 1px;
+                        background: Theme.outline-variant;
+                    }
+                }
+
+                // The row hops whole past a lying fold's hinge band when the band would cross its text (E3).
+                row-fold := RowClearOfLyingFold {
+                    at-layout-place: true;
+                    band-top: root.band-top;
+                    band-bottom: root.band-bottom;
+                    // The whole action row is the block the band keeps clear, so its box, fill and ring move with its text.
+                    text-inset: 0px;
+                    text-height: row-card.height;
+                    row-height: row-card.height;
+
+                    // One action row, pressed as a whole.
+                    row-card := Rectangle {
+                        property <color> foreground: item.destructive ? Theme.error : Theme.on-surface;
+                        // True while this row holds the keyboard's ring, so its scroll into view runs when the ring arrives.
+                        property <bool> ringed: index == root.ring;
+                        // The row is at least the 48 px touch target and grows with the lines its flexbox lays out.
+                        height: max(Theme.touch-target, row.preferred-height);
+                        changed ringed => {
+                            if (self.ringed) {
+                                root.keep-row-visible(self.absolute-position.y, self.height);
+                            }
+                        }
+                        // Rectangular hover and pressed layer over the whole action row, below its glyph and label. The last row is
+                        // rounded at the bottom like the card.
+                        StateLayer {
+                            tint: Theme.on-surface;
+                            hovered: row-touch.has-hover;
+                            pressed: row-touch.pressed;
+                            radius-bottom: index == root.items.length - 1 ? 12px : 0px;
+                        }
+                        // Keyboard ring around the row, flush outside it. A row is as wide as the card, so the ring reaches 3 px past
+                        // the card's side edges and, on the last row, its bottom edge; the popup does not clip it.
+                        FocusRing {
+                            active: index == root.ring;
+                        }
+                        row := HorizontalLayout {
+                            padding-left: 16px + root.start-inset;
+                            padding-right: 16px;
+                            padding-top: 8px;
+                            padding-bottom: 8px;
+                            spacing: 12px;
+                            alignment: stretch;
+
+                            // Glyph cell stretches to the row height so the 24px glyph centres on the label line.
+                            glyph-cell := Rectangle {
+                                // The glyph cell is 24 px wide, the grid the icon paths are drawn on.
+                                width: 24px;
+                                Path {
+                                    // The glyph is drawn 24 px wide.
+                                    width: 24px;
+                                    // The glyph is drawn 24 px tall.
+                                    height: 24px;
+                                    // The 24 px glyph centres vertically in the row's height.
+                                    y: (parent.height - self.height) / 2;
+                                    viewbox-width: 24;
+                                    viewbox-height: 24;
+                                    commands: root.icon-commands(item.icon);
+                                    fill: row-card.foreground;
+                                }
+                            }
+
+                            // Label, value and shortcut share a wrapping flexbox (D214): side by side while they fit, and the
+                            // shortcut under the label when they do not, so only then does the label wrap onto more lines.
+                            text-column := FlexboxLayout {
+                                horizontal-stretch: 1;
+                                flex-direction: row;
+                                flex-wrap: wrap;
+                                alignment: stretch;
+                                // The widest gap between the label and the shortcut: the two 12 px row gaps and the old 12 px
+                                // spacer between them, which keeps the ordinary-size shortcut at the same pixel.
+                                spacing-horizontal: 3 * row.spacing;
+                                // A wrapped shortcut stands one small gap below the label's last line.
+                                spacing-vertical: 4px;
+                                // The natural single-line width of the text column, so the card widens to fit its rows as before
+                                // and wraps a shortcut only when the widest card the window allows cannot hold both.
+                                preferred-width: label-group.preferred-width + text-column.spacing-horizontal + shortcut-slot.preferred-width;
+
+                                // Label and inline value share a zero-spacing row so the middle dot sits tight to the label.
+                                label-group := HorizontalLayout {
+                                    horizontal-stretch: 1;
+                                    spacing: 0px;
+                                    alignment: start;
+
+                                    // The label with its access letter underlined (D114).
+                                    row-label := StyledText {
+                                        default-font-variations: Theme.variations(Theme.label-large, 0);
+                                        horizontal-stretch: 0;
+                                        text: @markdown("\{item.label-before}<u>\{item.access}</u>\{item.label-after}");
+                                        default-color: row-card.foreground;
+                                        default-font-size: Theme.label-large;
+                                        vertical-alignment: center;
+                                    }
+
+                                    // Inline value, in the secondary role, separated by a middle dot.
+                                    // The row's button already speaks the label with this value, so the drawn value adds no accessible text.
+                                    if item.value != "" : row-value := Text {
+                                        font-variations: Theme.variations(self.font-size, 0);
+                                        horizontal-stretch: 0;
+                                        text: " · " + item.value;
+                                        accessible-role: none;
+                                        color: Theme.on-surface-variant;
+                                        font-size: Theme.label-large;
+                                        vertical-alignment: center;
+                                    }
+                                }
+
+                                // The shortcut's place, empty when the action has none so its width stays zero and contributes
+                                // nothing to the row's one-line width. Under a wrapped label it starts at the label's column.
+                                shortcut-slot := HorizontalLayout {
+                                    horizontal-stretch: 0;
+                                    spacing: 0px;
+                                    alignment: start;
+                                    // The row's button already speaks the shortcut as its description, so the drawn hint adds no accessible text.
+                                    if item.shortcut != "" : row-shortcut := Text {
+                                        font-variations: Theme.variations(self.font-size, 0);
+                                        horizontal-stretch: 0;
+                                        text: item.shortcut;
+                                        accessible-role: none;
+                                        color: Theme.on-surface-variant;
+                                        font-size: Theme.body-small;
+                                        vertical-alignment: center;
+                                    }
+                                }
+                            }
+                        }
+                        row-touch := TouchArea {
+                            mouse-cursor: pointer;
+                            // The scrollbar follows the kind of input the menu saw last (D22).
+                            pointer-event(event) => {
+                                LastInput.touch = event.touch-finger-id != 0;
+                            }
+                            // Each row is a button named by its label (with the inline value, such as the file size) and described
+                            // by its shortcut, so a screen reader announces the action and the key that runs it. Its item index
+                            // is what the menu's delegated focus matches, so the highlighted entry is the focused element.
+                            accessible-role: button;
+                            accessible-label: item.value == "" ? item.label : item.label + ", " + item.value;
+                            accessible-description: item.shortcut;
+                            accessible-item-index: index;
+                            accessible-action-default => { root.select(index); }
+                            clicked => { root.select(index); }
+                        }
+                    }
+                }
             }
         }
+    }
 
-        for item[index] in root.items : VerticalLayout {
-            // Group divider, inset 8px from the card edges (plus the start inset) with 5px margins.
-            if item.divider-before : Rectangle {
-                height: 11px;
-                Rectangle {
-                    x: 8px + root.start-inset;
-                    y: 5px;
-                    width: parent.width - self.x - 8px;
-                    height: 1px;
-                    background: Theme.outline-variant;
-                }
-            }
-
-            // One action row, 48px minimum, pressed as a whole.
-            row-card := Rectangle {
-                property <color> foreground: item.destructive ? Theme.error : Theme.on-surface;
-
-                height: max(48px, row.preferred-height);
-                // Rectangular hover and pressed layer over the whole action row, below its glyph and label. The last row is
-                // rounded at the bottom like the card.
-                StateLayer {
-                    tint: Theme.on-surface;
-                    hovered: row-touch.has-hover;
-                    pressed: row-touch.pressed;
-                    radius-bottom: index == root.items.length - 1 ? 12px : 0px;
-                }
-                // Keyboard ring around the row, flush outside it. A row is as wide as the card, so the ring reaches 3 px past
-                // the card's side edges and, on the last row, its bottom edge; the popup does not clip it.
-                FocusRing {
-                    active: index == root.ring;
-                }
-                row := HorizontalLayout {
-                    padding-left: 16px + root.start-inset;
-                    padding-right: 16px;
-                    padding-top: 8px;
-                    padding-bottom: 8px;
-                    spacing: 12px;
-                    alignment: stretch;
-
-                    // Glyph cell stretches to the row height so the 24px glyph centres on the label line.
-                    Rectangle {
-                        width: 24px;
-                        Path {
-                            width: 24px;
-                            height: 24px;
-                            y: (parent.height - self.height) / 2;
-                            viewbox-width: 24;
-                            viewbox-height: 24;
-                            commands: root.icon-commands(item.icon);
-                            fill: row-card.foreground;
-                        }
-                    }
-
-                    // Label and inline value share a zero-spacing row so the middle dot sits tight to the label.
-                    HorizontalLayout {
-                        horizontal-stretch: 0;
-                        spacing: 0px;
-                        alignment: start;
-
-                        // The label with its access letter underlined (D114).
-                        row-label := StyledText {
-                            default-font-variations: Theme.variations(Theme.label-large, 0);
-                            horizontal-stretch: 0;
-                            text: @markdown("\{item.label-before}<u>\{item.access}</u>\{item.label-after}");
-                            default-color: row-card.foreground;
-                            default-font-size: Theme.label-large;
-                            vertical-alignment: center;
-                        }
-
-                        // Inline value, in the secondary role, separated by a middle dot.
-                        // The row's button already speaks the label with this value, so the drawn value adds no accessible text.
-                        if item.value != "" : row-value := Text {
-                            font-variations: Theme.variations(self.font-size, 0);
-                            horizontal-stretch: 0;
-                            text: " · " + item.value;
-                            accessible-role: none;
-                            color: Theme.on-surface-variant;
-                            font-size: Theme.label-large;
-                            vertical-alignment: center;
-                        }
-                    }
-
-                    // Shortcut of the action, right-aligned in the row after the room the label leaves.
-                    Rectangle {
-                        horizontal-stretch: 1;
-                        min-width: 12px;
-                    }
-                    // The row's button already speaks the shortcut as its description, so the drawn hint adds no accessible text.
-                    if item.shortcut != "" : row-shortcut := Text {
-                        font-variations: Theme.variations(self.font-size, 0);
-                        horizontal-stretch: 0;
-                        text: item.shortcut;
-                        accessible-role: none;
-                        color: Theme.on-surface-variant;
-                        font-size: Theme.body-small;
-                        vertical-alignment: center;
-                    }
-                }
-                row-touch := TouchArea {
-                    mouse-cursor: pointer;
-                    // Each row is a button named by its label (with the inline value, such as the file size) and described
-                    // by its shortcut, so a screen reader announces the action and the key that runs it. Its item index
-                    // is what the menu's delegated focus matches, so the highlighted entry is the focused element.
-                    accessible-role: button;
-                    accessible-label: item.value == "" ? item.label : item.label + ", " + item.value;
-                    accessible-description: item.shortcut;
-                    accessible-item-index: index;
-                    accessible-action-default => { root.select(index); }
-                    clicked => { root.select(index); }
-                }
-            }
+    // Scrollbar (D22): always visible and draggable for the pointer, a fading non-interactive bar for touch, and drawn
+    // only while the rows do not fit.
+    menu-scrollbar := Scrollbar {
+        // The bar stands at the card's end edge.
+        x: root.width - self.width;
+        // The bar has the rows viewport's top and height so its range is exactly the rows' scroll range and it draws nothing while they fit.
+        y: rows-flick.y;
+        height: rows-flick.height;
+        content-y: rows-flick.content-y;
+        content-height: rows-flick.content-height;
+        scroll-to(y) => {
+            rows-flick.content-y = y;
         }
     }
 }
