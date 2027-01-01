@@ -163,6 +163,16 @@ import dev.monochromatic.musicplayer.core.PERMISSION_ALLOWED_TEXT
 // ```
 import dev.monochromatic.musicplayer.core.PermissionKind
 
+// What:     `import dev.monochromatic.musicplayer.core.CreaseSource` and `CreaseState` name the no-fold window report.
+// Why:      tests that do not exercise the fold pass one fixed report instead of reading the platform tracker.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { CreaseState } from '../core/CreaseReading';
+// ```
+import dev.monochromatic.musicplayer.core.CreaseSource
+import dev.monochromatic.musicplayer.core.CreaseState
+
 // What:     `import dev.monochromatic.musicplayer.generated.PermissionsPageState` is the generated page's state.
 // Why:      each test sets the notification row and status the Android page shows.
 //
