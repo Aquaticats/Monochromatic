@@ -32,10 +32,14 @@ pub mod text_size;
 /// Which song and place a start shows when the library changed.
 pub mod restore;
 
+/// Re-export Android's session record and first-run values at the crate root,
+/// so the UniFFI surface and its callers import them beside the shared modules.
 pub use android::{
     Session,
     default_session,
 };
+/// Re-export the start-place and Play-request answer types at the crate root,
+/// so a caller names them without reaching into the `restore` module.
 pub use restore::{
     FolderPlace,
     PlaceSource,

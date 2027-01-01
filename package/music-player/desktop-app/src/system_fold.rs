@@ -69,6 +69,7 @@ mod of_this_system;
 /// ```
 #[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
 mod of_this_system {
+    /// Import the fold answer the unsupported target's `follow` hands to its callback.
     use crate::fold::FoldAnswer;
 
     /// What:

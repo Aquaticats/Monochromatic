@@ -109,6 +109,20 @@ pub(crate) fn answered(
     window.set_reduced_motion(less);
 }
 
+/// What:
+/// Clones a reference to this thread's Slint context so it can outlive the callback that reached it.
+/// Why:
+/// `with_existing_context` hands its callback a borrowed context only,
+/// and returning the clone lets `keep_small_animations` initialize the tracker outside any closure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const existingContextClone = (context: SlintContext): SlintContext => context.clone();
+/// ```
+fn existing_context_clone(context: &SlintContext) -> SlintContext {
+    return context.clone();
+}
+
 /// Keeps Slint from dropping animations,
 /// for as long as the returned tracker lives.
 ///
@@ -120,17 +134,27 @@ pub(crate) fn keep_small_animations() -> ChangeTracker {
     // one before, so a first reading of "reduced" would hide the next time Slint says it.
     let_small_animations_run();
     let tracker = ChangeTracker::default();
+    // What:     `context` is a clone of this thread's Slint context, or the error saying none exists.
+    // Why:      matching on the clone keeps the tracker out of a callback's captures.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const context = withExistingContext(existingContextClone);
+    // ```
+    let context = match with_existing_context(existing_context_clone) {
+        Ok(context) => context,
+        Err(error) => {
+            tracing::debug!(%error, "Slint has no platform here, so it drops no animation");
+            return tracker;
+        }
+    };
     // The first function reads the preference, which makes the tracker watch it; the second runs after a change.
-    if let Err(error) = with_existing_context(|context| {
-        tracker.init(
-            context.change_handler_queue(),
-            (),
-            watched_reading,
-            after_a_change,
-        );
-    }) {
-        tracing::debug!(%error, "Slint has no platform here, so it drops no animation");
-    }
+    tracker.init(
+        context.change_handler_queue(),
+        (),
+        watched_reading,
+        after_a_change,
+    );
     return tracker;
 }
 
