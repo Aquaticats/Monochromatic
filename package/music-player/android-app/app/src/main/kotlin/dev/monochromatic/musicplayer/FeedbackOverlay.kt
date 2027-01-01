@@ -5,6 +5,15 @@
 // `generated.FeedbackOverlay`. This file supplies what only Android knows: the available width, the lying fold's
 // window band, the inset-aware screen reader hold, Android's per-kind dismiss words and the stability of old test names.
 
+// What:     `package dev.monochromatic.musicplayer` places this file beside the host and theme it works with.
+// Why:      The wrapper reads the package's theme, fold and screen-reader helpers.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // Module identity comes from the file path.
+// ```
+package dev.monochromatic.musicplayer
+
 // What:     `Imports from androidx.compose.foundation.layout` bring in the box that measures the available width.
 // Why:      The shared overlay takes its widest message as a width property, which the placement box's constraint is.
 //
@@ -221,7 +230,7 @@ private fun Prop<String>.setIfChanged(next: String) {
  * [fold] is the window's fold report; the caller passes the one the page already reads.
  */
 @Composable
-fun feedbackOverlay(
+internal fun feedbackOverlay(
     messages: List<FeedbackMessage>,
     onDismiss: (String) -> Unit,
     onAction: (String) -> Unit,
