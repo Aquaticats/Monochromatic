@@ -836,8 +836,8 @@ fn list_what_is_missing_names_every_refusal_once_without_writing() {
     // Path of the output folder the listing mode must not create.
     let output = folder.path().join("out");
     // Shared is inherited by both exported screens, so the GridLayout refusal is reached more than once.
-    // Second also carries a Timer without an interval and a function on a child element that the writer alone refuses.
-    let source = "component Shared inherits Rectangle {\n    GridLayout { Rectangle { } }\n}\nexport component First inherits Shared {\n    width: 100px;\n}\nexport component Second inherits Shared {\n    width: 100px;\n    Timer { }\n    TouchArea {\n        function helper() { }\n        clicked => { self.helper(); }\n    }\n}\n";
+    // Second also carries an accessible-id and a function on a child element that the writer alone refuses.
+    let source = "component Shared inherits Rectangle {\n    GridLayout { Rectangle { } }\n}\nexport component First inherits Shared {\n    width: 100px;\n}\nexport component Second inherits Shared {\n    width: 100px;\n    Rectangle { accessible-id: \"node\"; accessible-role: button; }\n    TouchArea {\n        function helper() { }\n        clicked => { self.helper(); }\n    }\n}\n";
     // Write the fixture.
     std::fs::write(&fixture, source).expect("writing the fixture");
     // Run the real command a person runs, with the listing flag.
@@ -875,11 +875,11 @@ fn list_what_is_missing_names_every_refusal_once_without_writing() {
         grid_lines[0].contains("missing.slint:2"),
         "listing: {listed}"
     );
-    // The Timer without an interval is refused by the checker at its own line.
+    // The accessible-id is refused by the checker at its own line.
     assert!(
         listed
             .lines()
-            .any(|line| return line.contains("missing.slint:9") && line.contains("`Timer`")),
+            .any(|line| return line.contains("missing.slint:9") && line.contains("accessible-id")),
         "listing: {listed}"
     );
     // The writer's own gaps appear even though the checker already refused the file.
