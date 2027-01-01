@@ -70,6 +70,21 @@ use crate::gcloud_sizes_answer::{
 /// ```
 use crate::beam_list_answer::answer as beam_list_answer;
 
+/// Import the beam remove-template answer.
+/// What:
+///     `answer` answers `mvm --backend beam remove-template <name>` from Beam's
+///     template and machine listings,
+///     removal call and confirming listing.
+///     Its sibling is the TypeScript command that refuses other forms in its own words.
+/// Why:
+///     The plain removal answers without Node while other forms are refused or handed over.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { beamRemoveCommitTemplate } from './backend/beam/remove-template.ts';
+/// ```
+use crate::beam_remove_template_answer::answer as beam_remove_template_answer;
+
 /// Import the beam destroy answer.
 /// What:
 ///     `answer` answers `mvm --backend beam destroy <name>` from Beam's listing,
@@ -366,6 +381,12 @@ pub(crate) fn answer_of_the_backend(
             aws_destroy_answer(matches, raw_words)
         } else if backend_word == "hyper-v" {
             hyper_v_destroy_answer(matches, raw_words)
+        } else {
+            return None;
+        }
+    } else if command == "remove-template" {
+        if backend_word == "beam" {
+            beam_remove_template_answer(matches, raw_words)
         } else {
             return None;
         }

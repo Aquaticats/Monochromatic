@@ -208,10 +208,7 @@ fn world(
     // Why:  the stand-in keys its world machines by their names.
     let mut machine_map = serde_json::Map::new();
     for (name, template) in machine_templates {
-        machine_map.insert(
-            name.to_owned(),
-            stand_in_machine(name, template),
-        );
+        machine_map.insert(name.to_owned(), stand_in_machine(name, template));
     }
     // What: the map from template name to its record marker.
     // Why:  a boolean true is the stand-in's planted-template record.
@@ -378,10 +375,7 @@ fn sorted_calls(state: &Path) -> String {
     let text: String = fs::read_to_string(state.join("calls.jsonl")).unwrap_or_default();
     // What: each finished call line.
     // Why:  sorting makes the two concurrent listing calls comparable.
-    let mut lines: Vec<&str> = text
-        .lines()
-        .filter(|line| !line.is_empty())
-        .collect();
+    let mut lines: Vec<&str> = text.lines().filter(|line| !line.is_empty()).collect();
     lines.sort();
     return lines.join("\n");
 }
@@ -493,11 +487,7 @@ fn removes_a_kept_template() {
     let (rust_sandbox, _ts_sandbox, output) = check_both(
         "a template that stands",
         &["remove-template", "wt-keep"],
-        world(
-            Vec::new(),
-            vec!["wt-keep"],
-            Vec::new(),
-        ),
+        world(Vec::new(), vec!["wt-keep"], Vec::new()),
     );
     assert_eq!(output.status.code(), Some(0));
     // What: the world left after the removal.
@@ -517,11 +507,7 @@ fn refuses_a_name_no_template_carries() {
     let (rust_sandbox, _ts_sandbox, output) = check_both(
         "a name no template carries",
         &["remove-template", "wt-missing"],
-        world(
-            Vec::new(),
-            Vec::new(),
-            Vec::new(),
-        ),
+        world(Vec::new(), Vec::new(), Vec::new()),
     );
     assert_eq!(output.status.code(), Some(1));
     let stderr: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
@@ -577,9 +563,10 @@ fn keeps_the_template_when_beam_refuses_the_removal() {
         world(
             Vec::new(),
             vec!["wt-keep"],
-            vec![
-                ("templateRmFails", Value::from("permission denied at 203.0.113.7")),
-            ],
+            vec![(
+                "templateRmFails",
+                Value::from("permission denied at 203.0.113.7"),
+            )],
         ),
     );
     assert_eq!(output.status.code(), Some(1));
@@ -629,17 +616,14 @@ fn refuses_a_name_mvm_cannot_have() {
     let (_rust_sandbox, _ts_sandbox, output) = check_both(
         "an invalid template name",
         &["remove-template", INVALID_TEMPLATE_NAME],
-        world(
-            Vec::new(),
-            Vec::new(),
-            Vec::new(),
-        ),
+        world(Vec::new(), Vec::new(), Vec::new()),
     );
     assert_eq!(output.status.code(), Some(1));
     let stderr: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
     assert!(
         stderr.contains("invalid template name \"wt_bad\"")
-            && stderr.contains("only letters, digits, and hyphens are allowed for Beam template names"),
+            && stderr
+                .contains("only letters, digits, and hyphens are allowed for Beam template names"),
         "the refusal must word the invalid name: {stderr:?}"
     );
 }
@@ -650,11 +634,7 @@ fn removes_a_long_worktree_template_name() {
     let (rust_sandbox, _ts_sandbox, output) = check_both(
         "a long worktree template name",
         &["remove-template", WORKTREE_TEMPLATE_NAME],
-        world(
-            Vec::new(),
-            vec![WORKTREE_TEMPLATE_NAME],
-            Vec::new(),
-        ),
+        world(Vec::new(), vec![WORKTREE_TEMPLATE_NAME], Vec::new()),
     );
     assert_eq!(output.status.code(), Some(0));
     assert!(
@@ -679,11 +659,7 @@ fn refuses_an_unlisted_devtools_template_name() {
     let (_rust_sandbox, _ts_sandbox, output) = check_both(
         "an unlisted dev-tools template name",
         &["remove-template", DEVTOOLS_TEMPLATE_NAME],
-        world(
-            Vec::new(),
-            Vec::new(),
-            Vec::new(),
-        ),
+        world(Vec::new(), Vec::new(), Vec::new()),
     );
     assert_eq!(output.status.code(), Some(1));
     let stderr: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
@@ -700,11 +676,7 @@ fn refuses_a_listed_devtools_template() {
     let (rust_sandbox, _ts_sandbox, output) = check_both(
         "a listed dev-tools template",
         &["remove-template", DEVTOOLS_TEMPLATE_NAME],
-        world(
-            Vec::new(),
-            vec![DEVTOOLS_TEMPLATE_NAME],
-            Vec::new(),
-        ),
+        world(Vec::new(), vec![DEVTOOLS_TEMPLATE_NAME], Vec::new()),
     );
     assert_eq!(output.status.code(), Some(1));
     let stderr: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
@@ -733,11 +705,7 @@ fn refuses_a_machine_name_and_names_destroy() {
     let (_rust_sandbox, _ts_sandbox, output) = check_both(
         "a machine name instead of a template",
         &["remove-template", "dev"],
-        world(
-            vec![("mvm-dev", None)],
-            Vec::new(),
-            Vec::new(),
-        ),
+        world(vec![("mvm-dev", None)], Vec::new(), Vec::new()),
     );
     assert_eq!(output.status.code(), Some(1));
     let stderr: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
@@ -768,10 +736,8 @@ fn stops_a_removal_that_never_answers_at_the_deadline() {
         vec!["wt-keep"],
         vec![("templateRmHangs", Value::from(true))],
     );
-    let rust_sandbox: Sandbox =
-        make_sandbox("mvm-beam-remove-template-hang-", world_value.clone());
-    let ts_sandbox: Sandbox =
-        make_sandbox("mvm-beam-remove-template-hang-ts-", world_value);
+    let rust_sandbox: Sandbox = make_sandbox("mvm-beam-remove-template-hang-", world_value.clone());
+    let ts_sandbox: Sandbox = make_sandbox("mvm-beam-remove-template-hang-ts-", world_value);
     // What: start both programs before waiting on either, timing the Rust one.
     // Why:  their deadlines run at the same time and the test waits one deadline, not two.
     let rust_started: Instant = Instant::now();
