@@ -141,8 +141,11 @@ open class ItemState {
 // function slintTestTag(state: ItemState): Modifier { const id = state.slintTestId.value; return id === '' ? this : this.testTag(id); }
 // ```
 fun Modifier.slintTestTag(state: ItemState): Modifier {
+    // The written element id, or empty when the element has none.
     val id = state.slintTestId.value
+    // Elements without a written id add no test tag.
     if (id.isEmpty()) return this
+    // Attach the id as Compose's test tag.
     return this.testTag(id)
 }
 
@@ -154,9 +157,13 @@ fun Modifier.slintTestTag(state: ItemState): Modifier {
 // function slintSemantics(state: ItemState): Modifier { return this.semantics { role = ...; contentDescription = ...; } }
 // ```
 fun Modifier.slintSemantics(state: ItemState): Modifier {
+    // An explicit none removes the element and its children from the accessibility tree.
     if (state.accessibleRole.value == AccessibleRole.None) {
+        // The written element id stays a test tag even when the element clears its semantics.
         val testId = state.slintTestId.value
+        // Keep the tag inside the clear block because a cleared node loses a tag applied after it.
         return this.clearAndSetSemantics {
+            // Attach the id only when the source wrote one.
             if (testId.isNotEmpty()) this[SemanticsProperties.TestTag] = testId
         }
     }
