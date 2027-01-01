@@ -126,13 +126,13 @@ pub(super) fn refresh_records_of_changed_files(
             continue;
         };
         let mut changed: bool = false;
-        if let Some(source_after) = source_after
+        if let Some(after) = source_after
             && let Some(source) = record.source
-            && source.device == source_after.device
-            && source.inode == source_after.inode
-            && source != source_after
+            && source.device == after.device
+            && source.inode == after.inode
+            && source != after
         {
-            record.source = Some(source_after);
+            record.source = Some(after);
             changed = true;
         }
         if let Some(placed) = record.placed

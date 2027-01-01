@@ -144,8 +144,8 @@ fn a_second_install_over_two_file_systems_copies_and_renames_nothing() {
         .collect();
     reset_placement_counts();
     fixture.install(&NAMES, &source);
-    let (copies, renames) = placement_counts();
-    assert_eq!(copies, 0, "a second install copies no starter");
+    let (second_copies, renames) = placement_counts();
+    assert_eq!(second_copies, 0, "a second install copies no starter");
     assert_eq!(renames, 0, "a second install renames no starter");
     for (index, name) in NAMES.iter().enumerate() {
         let launcher: PathBuf = fixture.launcher(name);
@@ -226,7 +226,7 @@ fn a_newer_program_replaces_all_starters_with_one_copy() {
         inodes.push((metadata.dev(), metadata.ino()));
     }
     assert!(
-        inodes.windows(2).all(|pair| pair[0] == pair[1]),
+        inodes.windows(2).all(|pair| return pair[0] == pair[1]),
         "every starter shares the one copy: {inodes:?}"
     );
 }

@@ -276,13 +276,12 @@ fn reset_placement_counts() {
 /// The copies and renames this test thread made since its last reset.
 #[cfg(test)]
 fn placement_counts() -> (usize, usize) {
-    return (
-        COPIES.with(|count| count.get()),
-        RENAMES.with(|count| count.get()),
-    );
+    let copies: usize = COPIES.with(|count| return count.get());
+    let renames: usize = RENAMES.with(|count| return count.get());
+    return (copies, renames);
 }
 
 /// The controls of launcher placement over two file systems.
-#[cfg(test)]
+#[cfg(all(test, unix))]
 #[path = "making_the_launcher_tests.rs"]
 mod tests;
