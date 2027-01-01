@@ -77,17 +77,19 @@ fn path_was_known(
         return true;
     }
     let entries = input.capture.entries.as_slice();
-    if entries
-        .binary_search_by(|entry| entry.path.as_slice().cmp(path))
-        .is_ok()
-    {
-        return true;
+    let mut low: usize = 0;
+    let mut high: usize = entries.len();
+    while low < high {
+        let middle: usize = (low + high) / 2;
+        if entries[middle].path.as_slice() < path {
+            low = middle + 1;
+        } else {
+            high = middle;
+        }
     }
-    let mut prefix: Vec<u8> = path.to_vec();
-    prefix.push(b'/');
-    let low: usize = entries.partition_point(|entry| entry.path.as_slice() < prefix.as_slice());
     if let Some(next) = entries.get(low)
-        && next.path.starts_with(prefix.as_slice())
+        && (next.path.as_slice() == path
+            || (next.path.starts_with(path) && next.path.get(path.len()) == Some(&b'/')))
     {
         return true;
     }

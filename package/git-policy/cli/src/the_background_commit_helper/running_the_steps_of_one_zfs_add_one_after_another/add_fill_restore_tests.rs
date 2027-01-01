@@ -1223,14 +1223,14 @@ fn a_tracked_file_deleted_after_the_questions_is_written_again() {
 #[test]
 fn clone_questions_with_a_prefixed_sibling_are_reused() {
     let root: PathBuf = fixture("fill-restore-prefixed-sibling");
-    let mut f: ACloneTwoCommitsApart = a_clone_two_commits_apart(root.as_path());
+    let f: ACloneTwoCommitsApart = a_clone_two_commits_apart(root.as_path());
     let repo: PathBuf = root.join("repo");
     let mut exclude: Vec<u8> =
         std::fs::read(repo.join(".git/info/exclude")).expect("the exclude file");
     exclude.extend_from_slice(b".cache/\n");
     std::fs::write(repo.join(".git/info/exclude"), exclude.as_slice()).expect("the cache rule");
-    std::fs::create_dir_all(f.slot.join("package/pack/.cache")).expect("the ignored cache");
-    std::fs::write(f.slot.join("package/pack/.cache/state"), b"cache\n").expect("the cache file");
+    std::fs::create_dir_all(f.slot.join("package/.cache")).expect("the ignored cache");
+    std::fs::write(f.slot.join("package/.cache/state"), b"cache\n").expect("the cache file");
     let log: PathBuf = root.join("git-calls.log");
     let script: PathBuf = a_git_script(
         root.as_path(),
