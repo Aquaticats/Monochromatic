@@ -258,13 +258,14 @@ class GeneratedInitFadeTest {
         // Remove the screen and let its host leave composition.
         rule.runOnIdle { shown = false }
         rule.waitForIdle()
+        rule.mainClock.advanceTimeBy(0, ignoreFrameDuration = true)
+        rule.waitForIdle()
         rule.onNodeWithTag("card", useUnmergedTree = true).assertDoesNotExist()
-        assertFalse(
-            "a removed screen asks for no frames; hosts=${SlintMotionRuntime.hasHosts()}",
-            SlintMotionRuntime.active,
-        )
+        assertFalse("a removed screen asks for no frames", SlintMotionRuntime.active)
         // Show the same screen again and let the animation finish.
         rule.runOnIdle { shown = true }
+        rule.waitForIdle()
+        rule.mainClock.advanceTimeBy(0, ignoreFrameDuration = true)
         rule.waitForIdle()
         rule.mainClock.advanceTimeBy(128)
         rule.waitForIdle()
