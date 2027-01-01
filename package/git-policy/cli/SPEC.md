@@ -5459,11 +5459,12 @@ it runs in the work after the answer,
 in the service or in the command,
 and a refusal or a partly removed tree put back calls nothing.
 When chromapm is absent,
-answers that it is too old,
-or ends with an error,
-one line says so in the service's log or,
-where there is no service,
-on standard error.
+one debug line says so,
+shown only when `MONOCHROMATIC_VERBOSE=true`;
+when it answers that it is too old or ends with an error,
+one warning line says so.
+The line goes to the service's log when the service does the removal and to standard error in the command,
+with no `at_ms`.
 The command and the service that ends its removal may both ask;
 chromapm answers the second with success,
 so nothing is kept to remember the first.
