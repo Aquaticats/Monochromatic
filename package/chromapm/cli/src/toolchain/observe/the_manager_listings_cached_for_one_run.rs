@@ -98,6 +98,25 @@ pub(super) fn listing_key(
 }
 
 /// What:
+/// Drops this run's cached listing of `manager`,
+/// so a question asked after its install reads the manager again.
+/// Why:
+/// An install changes what its manager lists,
+/// and the read-back after the install must see the new answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function forgetTheManagerListingOfThisRun(manager: string): void
+/// ```
+pub(crate) fn forget_the_manager_listing_of_this_run(manager: &str) {
+    THE_LISTINGS.with(|listings| {
+        if let Some(kept) = listings.borrow_mut().as_mut() {
+            kept.retain(|key, _| return key.0 != manager);
+        }
+    });
+}
+
+/// What:
 /// The listing this run already asked for under `key`,
 /// or the answer of `ask` stored under `key` when it has not been asked.
 /// Why:

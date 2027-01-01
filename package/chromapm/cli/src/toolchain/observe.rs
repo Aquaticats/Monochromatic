@@ -66,8 +66,12 @@ use std::cmp::Ordering;
 mod the_bin_install_record;
 /// One manager listing per run.
 mod the_manager_listings_cached_for_one_run;
-/// Re-exports the guard that keeps one manager listing per run.
-pub(crate) use self::the_manager_listings_cached_for_one_run::cache_the_manager_listings_for_this_run;
+/// Re-exports the guard that keeps one manager listing per run,
+/// and the forgetting of one manager's listing after an install.
+pub(crate) use self::the_manager_listings_cached_for_one_run::{
+    cache_the_manager_listings_for_this_run,
+    forget_the_manager_listing_of_this_run,
+};
 /// What a program prints about the tools it installed.
 mod what_a_program_prints;
 /// What the parts of a `rustup` toolchain are,
