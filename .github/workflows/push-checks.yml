@@ -66,9 +66,9 @@ on:
         default: github
       rented-machines:
         description: >-
-          Whether the Rust tests and Clippy of a branch run go to a machine rented at Google: as-set, the default, follows
-          the repository variable RENT_MACHINES_FOR_BRANCH_RUNS, yes rents for this run alone, and no stays on the other
-          machines, for example to compare times. Ignored for main and for every event other than a hand-started run.
+          Whether the Rust tests and Clippy of this run go to a machine rented at Google: as-set, the default, follows the
+          repository variable RENT_MACHINES_FOR_BRANCH_RUNS, yes rents for this run alone, and no stays on the other
+          machines, for example to compare times. Ignored for every event other than a hand-started run.
         required: false
         type: choice
         options:
@@ -545,9 +545,10 @@ jobs:
           CI_PUSH_CHECKS_PACKAGES: ${{ inputs.packages }}
           CI_PUSH_CHECKS_CASES: ${{ inputs.cases }}
           CI_PUSH_CHECKS_MACHINES: ${{ inputs.machines }}
-# A run started by hand for a branch rents the machine for its Rust tests while this repository variable is "true"
+# While RENT_MACHINES_FOR_BRANCH_RUNS is "true", a run started by hand for a branch rents the machine for its Rust tests and
+# Clippy, and so does every push to main once PUSH_CHECKS_ON_GITHUB_MACHINES says that Namespace is used up
 # (doc/decision/ci-provider.md).
-          CI_PUSH_CHECKS_RENTED: ${{ github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main' && (inputs.rented-machines == 'yes' || (inputs.rented-machines != 'no' && vars.RENT_MACHINES_FOR_BRANCH_RUNS == 'true')) }}
+          CI_PUSH_CHECKS_RENTED: ${{ (github.event_name == 'workflow_dispatch' && inputs.rented-machines == 'yes') || (inputs.rented-machines != 'no' && vars.RENT_MACHINES_FOR_BRANCH_RUNS == 'true' && ((github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main') || (vars.PUSH_CHECKS_ON_GITHUB_MACHINES == 'true' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')))) }}
         run: node package/monorepo-task/core-exec/src/choose-which-checks-a-push-needs.ts
 # A check with a known pass writes what the check chooser knows on into this run before any other work runs: an
 # unchanged check is carried as a pass at this head, and a check that runs is carried at its last observed pass so a
