@@ -38,6 +38,15 @@ import androidx.compose.runtime.Composable
 // ```
 import androidx.compose.runtime.remember
 
+// What:     `import androidx.compose.ui.platform.LocalDensity` reads the device density and text scale of this window.
+// Why:      the Roboto Flex family resolves its optical size axis with the density that draws the text.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { LocalDensity } from "compose/ui/platform";
+// ```
+import androidx.compose.ui.platform.LocalDensity
+
 // What:     `import androidx.compose.ui.text.TextStyle` is the type that carries a text style's weight and font.
 // Why:      Every list title passes this one style to Text, so changing it changes how all of them draw.
 //
@@ -73,7 +82,8 @@ private const val EMPHASIS_GRADE: Int = 150
 // In TS you'd write (pseudocode):
 // ```ts
 // function emphasisedTextStyle(base: TextStyle): TextStyle {
-//   const family = useMemo(() => robotoFlexFamily(base.fontSize, 150), [base.fontSize]);
+//   const density = useDensity();
+//   const family = useMemo(() => robotoFlexFamily(base.fontSize, density, 150), [base.fontSize, density]);
 //   return { ...base, fontWeight: 400, fontFamily: family };
 // }
 // ```
@@ -84,9 +94,11 @@ private const val EMPHASIS_GRADE: Int = 150
  */
 @Composable
 internal fun emphasisedTextStyle(base: TextStyle): TextStyle {
+    /** Device density and text scale of the window drawing this style. */
+    val density = LocalDensity.current
     /** Roboto Flex family of this text size, graded 150 for emphasised text. */
-    val family = remember(base.fontSize) {
-        robotoFlexFamily(fontSize = base.fontSize, grade = EMPHASIS_GRADE)
+    val family = remember(base.fontSize, density) {
+        robotoFlexFamily(fontSize = base.fontSize, density = density, grade = EMPHASIS_GRADE)
     }
     // What:     Emphasised text keeps weight 400 and takes grade 150 through its family.
     // Why:      The grade reads as bold without moving a letter's width, so a row's height and line breaks stay put.
