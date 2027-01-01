@@ -21,6 +21,9 @@
 /// Gives this test binary an empty home before main.
 use monochromatic_empty_home as _;
 
+/// Turns the logger's file sink off for programs this test starts.
+mod file_sink_off;
+
 /// Import the JSON value type that writes the stand-in's world.
 use serde_json::Value;
 /// Import the filesystem calls that build the sandbox and its world file.
@@ -253,7 +256,7 @@ fn program_command(
     command.env("MVM_BEAM_COMMAND", encoded);
     command.env("MVM_FAKE_BEAM_DIR", sandbox.state.as_os_str());
     command.env("MVM_PROVIDER_RECORDS_DIR", sandbox.records.as_os_str());
-    return command;
+    return file_sink_off::with_file_sink_off(command);
 }
 
 /// Read the stand-in's call log,

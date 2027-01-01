@@ -303,6 +303,19 @@ use crate::hyper_v_destroy_answer::answer as hyper_v_destroy_answer;
 /// ```
 use crate::hyper_v_list_answer::answer as hyper_v_list_answer;
 
+/// Import the UTM listing answer.
+/// What:
+///     `answer` answers `mvm --backend utm list` from the Mac's notes and UTM's list.
+///     Its sibling is the Hyper-V listing answer.
+/// Why:
+///     The dispatcher hands the parsed call to the backend's own module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { printListing } from './list-command.ts';
+/// ```
+use crate::utm_list_answer::answer as utm_list_answer;
+
 /// Import the Windows Sandbox list answer.
 /// What:
 ///     `answer` answers `mvm --backend windows-sandbox list` from the notes and open sandboxes read over SSH.
@@ -654,6 +667,8 @@ fn command_answer_of(
             libvirt_list_answer(subcommand.1, issued.raw_words.as_slice())
         } else if backend_word == "hyper-v" {
             hyper_v_list_answer(subcommand.1, issued.raw_words.as_slice())
+        } else if backend_word == "utm" {
+            utm_list_answer(subcommand.1, issued.raw_words.as_slice())
         } else if backend_word == "windows-sandbox" {
             windows_sandbox_list_answer(subcommand.1, issued.raw_words.as_slice())
         } else {

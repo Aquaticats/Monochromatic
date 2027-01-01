@@ -495,6 +495,18 @@ mod ssh_to_a_host;
 mod hyper_v_list_answer;
 
 /// What:
+///     Answers `mvm --backend utm list` from the Mac's notes and UTM's machine list.
+/// Why:
+///     The listing prints today's rows without starting Node.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { utmBackend } from './backend/utm/operations.ts';
+/// ```
+#[cfg(unix)]
+mod utm_list_answer;
+
+/// What:
 ///     Answers a host backend's `list` and its `ls` alias from the hosts file and the printed rows.
 /// Why:
 ///     Hyper-V and Windows Sandbox share the same listing flow.
