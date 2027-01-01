@@ -10,7 +10,6 @@
 
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
-import { VM_PREFIX, } from '../../config.ts';
 import { machineMayStillStandSentence, } from '../../machine-may-still-stand.ts';
 import type {
   RunCommitAttempt,
@@ -18,6 +17,7 @@ import type {
 } from '../run-commit/port.ts';
 import type { CreatedMachine, } from '../types.ts';
 import { validateGcloudName, } from './config.ts';
+import { fullNameOf, } from './full-name-of-a-google-machine.ts';
 import { pullFileFromGcloudMachine, } from './gcloud-guest-file-transfer.ts';
 import {
   GCLOUD_GUEST_IO_WEIGHT_AVAILABLE,
@@ -46,6 +46,7 @@ import {
   removeOtherGcloudRunCommitTemplateDisks,
 } from './run-commit-templates.ts';
 import { RUN_COMMIT_TEMPLATE_LABEL, } from './run-commit-disk-owner.ts';
+import { gcloudRunCommitKeptLines, } from './run-commit-kept-lines.ts';
 import { endExpiredKeptDisksInBackground, } from './run-commit-kept-disk-expiry.ts';
 import {
   isGcloudRegionDiskQuotaNear,
@@ -189,9 +190,8 @@ export function createGcloudRunCommitPort({
         },);
       }
     },
-    fullNameOf(name: string,): string {
-      return `${VM_PREFIX}${name}`;
-    },
+    fullNameOf,
+    ...gcloudRunCommitKeptLines({ machines, }),
     isRecoverableCreateFailure(error: unknown,): boolean {
       /**
        Kind of refusal this Google Cloud create ended with.

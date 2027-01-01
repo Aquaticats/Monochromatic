@@ -46,6 +46,10 @@ The first run creates the disk from `ubuntu-2604-lts-amd64` in `ubuntu-os-cloud`
 and attaches it as the instance's boot disk.
 A later run attaches the same disk with `auto-delete=no`,
 so deleting the ephemeral instance leaves the kept disk.
+Each run prints one plain line when its machine starts and one when it ends,
+saying whether it started from what was kept or from nothing and why,
+and what it kept for the next run of this name until 24 hours after the disk was made,
+or that it kept nothing and why.
 The template is saved after setup and before the command only on a first run,
 when no worktree template exists yet,
 so a first command that fails still leaves a warm setup;
@@ -89,7 +93,9 @@ at the rates of 2026-12-25 a 1003 s preparation on e2-medium spot cost 0.0024 US
 while the 0.000444 USD per hour difference from c2d-highcpu-2 needs 5.4 hours of command to match it.
 On a later run the older zone's template disk is removed once the new one is saved,
 so one kept disk remains.
-A failed command saves the template disk;
+A failed command saves the template disk when the run keeps a template;
+a container-kind job that `auto` runs on a virtual machine keeps no new template
+when no template stood before it;
 a run that failed before its command started,
 while fetching or preparing the checkout,
 exits 125 and keeps no template,
