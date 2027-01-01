@@ -4202,6 +4202,8 @@ Desktop-specific choices and facts:
   so both layouts use the default 16 and the inner panel's page already starts at the pane's left edge
   (half the window width),
   after the crease.
+  That changed later:
+  `ui/app_window.slint` gives the inner panel the room the fold needs.
 - The sentence that the kind label stays on the glyph for assistive technology (D77) has nothing to keep on desktop:
   the desktop result rows and their glyphs expose no accessible role or label today (the only accessible elements of
   `ui/search.slint` are Back and Clear),
@@ -4217,6 +4219,8 @@ Desktop-specific choices and facts:
   because `search.slint` sets `visible: root.rows.length > 0` on it,
   which replaces the bar's own `scrollable` rule.
   This predates the port and was left alone.
+  Mended on 2027-01-01:
+  the bar stands only while the results do not fit.
 
 Verification:
 `ui_search_restyle_tests.rs` (thirteen window tests on the software renderer,
