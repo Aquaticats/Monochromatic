@@ -91,8 +91,7 @@ import androidx.compose.ui.platform.LocalDensity
 // ```
 import androidx.compose.ui.platform.LocalLayoutDirection
 
-// What:     `import dev.monochromatic.musicplayer.generated.support.SlintTextScaleArea` is the shared text-scale host
-//           area.
+// What:     `import dev.monochromatic.musicplayer.generated.support.SlintTextScaleArea` is the shared text-scale host area.
 // Why:      the host sets the Sp table from Android's curve and provides font scale one to the generated screen.
 //
 // In TS you'd write (pseudocode):
@@ -110,8 +109,7 @@ import dev.monochromatic.musicplayer.generated.support.SlintTextScaleArea
 // ```
 import androidx.compose.ui.platform.LocalWindowInfo
 
-// What:     `import dev.monochromatic.musicplayer.generated.support.slintSpAt` converts Sp base sizes by Android's
-//           curve.
+// What:     `import dev.monochromatic.musicplayer.generated.support.slintSpAt` converts Sp base sizes by Android's curve.
 // Why:      the generated Sp table's `to` side takes the outer-scale length of each base size.
 //
 // In TS you'd write (pseudocode):
