@@ -1027,7 +1027,7 @@ fn answers_a_gone_podman_machine_as_today_does() {
     let mut ts_world: World = new_world("mvm-auto-podman-gone-ts-");
     add_podman(&mut ts_world, body);
     write_ready_record(&ts_world, "podman", &[]);
-    let args: [&str; 5] = ["exec", MACHINE, "--", "true"];
+    let args: [&str; 4] = ["exec", MACHINE, "--", "true"];
     let rust_output: Output = run_rust(&rust_world, args.as_slice());
     let ts_output: Output = run_typescript(&ts_world, args.as_slice());
     assert_same_answer("a gone podman machine", &rust_output, &ts_output);
@@ -1264,7 +1264,7 @@ fn hands_over_when_no_record_stands() {
         String::from("MVM_HOSTS_FILE"),
         ts_world.hosts.to_string_lossy().into_owned(),
     ));
-    let args: [&str; 5] = ["exec", MACHINE, "--", "true"];
+    let args: [&str; 4] = ["exec", MACHINE, "--", "true"];
     let rust_output: Output = program_command(Path::new(BIN), &[], args.as_slice(), &rust_world)
         .output()
         .expect("the Rust program must start");
@@ -1306,7 +1306,7 @@ fn hands_over_a_creating_record() {
         "creating",
         &[],
     );
-    let args: [&str; 5] = ["exec", MACHINE, "--", "true"];
+    let args: [&str; 4] = ["exec", MACHINE, "--", "true"];
     let rust_output: Output = program_command(Path::new(BIN), &[], args.as_slice(), &rust_world)
         .output()
         .expect("the Rust program must start");
@@ -1364,7 +1364,7 @@ fn hands_over_a_refused_record() {
         "refused",
         &[],
     );
-    let args: [&str; 5] = ["exec", MACHINE, "--", "true"];
+    let args: [&str; 4] = ["exec", MACHINE, "--", "true"];
     let rust_output: Output = program_command(Path::new(BIN), &[], args.as_slice(), &rust_world)
         .output()
         .expect("the Rust program must start");
@@ -1402,7 +1402,7 @@ fn hands_over_when_the_record_names_a_run_commit_account() {
     let mut ts_world: World = new_world("mvm-auto-run-commit-ts-");
     add_podman(&mut ts_world, body);
     write_ready_record(&ts_world, "podman", &extra);
-    let args: [&str; 5] = ["exec", MACHINE, "--", "true"];
+    let args: [&str; 4] = ["exec", MACHINE, "--", "true"];
     let rust_output: Output = program_command(Path::new(BIN), &[], args.as_slice(), &rust_world)
         .output()
         .expect("the Rust program must start");
@@ -1433,7 +1433,7 @@ fn hands_over_when_the_record_names_a_host() {
     let mut ts_world: World = new_world("mvm-auto-host-ts-");
     add_podman(&mut ts_world, body);
     write_ready_record(&ts_world, "podman", &extra);
-    let args: [&str; 5] = ["exec", MACHINE, "--", "true"];
+    let args: [&str; 4] = ["exec", MACHINE, "--", "true"];
     let rust_output: Output = program_command(Path::new(BIN), &[], args.as_slice(), &rust_world)
         .output()
         .expect("the Rust program must start");
@@ -1463,7 +1463,7 @@ fn hands_over_a_provider_the_chain_does_not_reach() {
     let mut ts_world: World = new_world("mvm-auto-hetzner-ts-");
     add_podman(&mut ts_world, body);
     write_ready_record(&ts_world, "hetzner", &[]);
-    let args: [&str; 5] = ["exec", MACHINE, "--", "true"];
+    let args: [&str; 4] = ["exec", MACHINE, "--", "true"];
     let rust_output: Output = program_command(Path::new(BIN), &[], args.as_slice(), &rust_world)
         .output()
         .expect("the Rust program must start");
