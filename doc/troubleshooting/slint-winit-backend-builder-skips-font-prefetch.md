@@ -230,8 +230,7 @@ graphics card:
 
 ### The count test, the bound and the wait
 
-The count test
-`font_thread_of_the_server::the_server_reads_fonts_off_its_main_thread`
+The count test `font_thread_of_the_server::the_server_reads_fonts_off_its_main_thread`
 in `package/browser-selector/desktop-app/tests/picker_in_a_nested_wayland_session`
 traces the server's start with `strace` and counts which thread opens fontconfig's configuration,
 its cache and installed font files.
@@ -272,14 +271,12 @@ were these on this computer with 3,205 font faces:
   without it 181.60 and 103.62.
 
 The medians were 137.53 ms with the mend and 162.68 ms without it;
-the ranges were 85.16 to 219.56 ms (slowest over fastest 2.58)
-and 66.89 to 219.66 ms (3.28).
+the ranges were 85.16 to 219.56 ms (slowest over fastest 2.58) and 66.89 to 219.66 ms (3.28).
 The computer was heavily loaded (load average 48),
 so its turns spread wide.
 
 The last five counted rounds on the rented Beam machine with 8 font faces,
-each in
-milliseconds:
+each in milliseconds:
 
 - round 1:
   with the mend 41.45 and 42.76,
@@ -298,8 +295,7 @@ milliseconds:
   without it 43.89 and 41.67.
 
 The medians were 42.76 ms with the mend and 43.31 ms without it;
-the ranges were 40.99 to 43.65 ms (slowest over fastest 1.06)
-and 41.67 to 44.82 ms (1.08).
+the ranges were 40.99 to 43.65 ms (slowest over fastest 1.06) and 41.67 to 44.82 ms (1.08).
 The rented machine's 8 fonts cost so little that its two arms nearly agree.
 The Browser Selector speed test with the mend on that rented machine gave first-link ratio 0.334,
 under the bound 0.5115,

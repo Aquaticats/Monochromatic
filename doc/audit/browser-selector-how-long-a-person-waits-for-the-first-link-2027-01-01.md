@@ -29,16 +29,13 @@ the rented machine's 8 fonts cost so little that its two arms nearly agree.
 ## How the wait was measured
 
 The release builds were the mended build at commit `54703626050`
-and a build whose only change was deleting
-`let _prefetch = i_slint_core::font_collection::prefetch();`
+and a build whose only change was deleting `let _prefetch = i_slint_core::font_collection::prefetch();`
 from `src/focus_permission_through_winit_on_linux.rs` in a rented machine's checkout.
 Each build had its own client,
 server and file-pages helper,
-so each build's client and server
-agreed on their build identity.
+so each build's client and server agreed on their build identity.
 
-The ignored test
-`first_link_wait::print_the_wait_of_the_first_link_of_two_builds`
+The ignored test `first_link_wait::print_the_wait_of_the_first_link_of_two_builds`
 in `package/browser-selector/desktop-app/tests/link_to_window_in_a_hidden_kwin`
 started the first link of each build in one hidden KWin session per machine.
 It timed from `SystemTime::now()` just before the client was spawned
@@ -98,10 +95,9 @@ The count test `the_server_reads_fonts_off_its_main_thread`
 passed with the prefetch in the rented machine's release build
 and failed with the line deleted,
 when the server's main thread opened 80 font configuration and font cache files.
-The Browser Selector speed test
-`a_link_is_answered_within_times_of_an_empty_window`
-with the mend on the rented machine passed
-with first-link ratio 0.334 against the bound 0.5115
+The Browser Selector speed test `a_link_is_answered_within_times_of_an_empty_window`
+with the mend on the rented machine passed,
+with first-link ratio 0.334 against the bound 0.5115,
 and running-server ratio 0.065 against 0.114.
 
 ## What was not shown

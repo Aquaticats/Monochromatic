@@ -214,8 +214,7 @@ const MOST_CONTROL_SPREAD: f64 = 1.25;
 /// Why:
 ///     No mended run measured comes near it,
 ///     and a first link that costs half as much again as the measured baseline still fails;
-///     the font work is held by the count test
-///     `the_server_reads_fonts_off_its_main_thread`,
+///     the font work is held by the count test `the_server_reads_fonts_off_its_main_thread`,
 ///     because this figure leaves the ended font thread out.
 ///
 /// In TS you'd write (pseudocode):
