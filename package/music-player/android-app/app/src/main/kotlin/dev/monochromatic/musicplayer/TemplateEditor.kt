@@ -170,6 +170,9 @@ internal val DESTINATION_ROW_INSET: Dp = 16.dp
 /** Height of the header band that holds the Back target and the title. */
 private val HEADER_HEIGHT: Dp = 72.dp
 
+/** Height in dp of the Settings list pane's header, which the embedded template editor matches. */
+internal val SETTINGS_HEADER_HEIGHT: Dp = 64.dp
+
 // What:     `internal val DESTINATION_TOUCH_TARGET: Dp = 48.dp` is the smallest touch target of any control.
 // Why:      Every tappable row, the Back target and the reset button keep at least this size.
 //
