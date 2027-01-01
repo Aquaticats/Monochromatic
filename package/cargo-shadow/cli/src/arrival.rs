@@ -86,8 +86,8 @@ use crate::real_binary::{
     running_image_identity,
 };
 /// What:
-/// `use monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote;` imports the one
-/// spelling of a word inside a printed shell command.
+/// `use monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote;`
+/// imports the shared spelling of a word inside a printed shell command.
 /// Why:
 /// Every command in the message is copied into a shell,
 /// and the shared quoter spells it for all four shells and pwsh alike.

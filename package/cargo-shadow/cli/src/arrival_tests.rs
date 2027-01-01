@@ -66,8 +66,8 @@ use std::time::Duration;
 /// ```
 use crate::arrival::arrival_message;
 /// What:
-/// `use crate::bounded_run::{Bound, output_within};` imports the runner that ends a child at a deadline and the
-/// deadline it takes.
+/// `use crate::bounded_run::{Bound, output_within};` imports the runner that ends a child at a deadline,
+/// and the deadline it takes.
 /// Why:
 /// The shell control must not wait without end when a spelling is wrong.
 ///
@@ -182,8 +182,8 @@ fn the_printed_export_line_quotes_a_path_an_apostrophe_makes_different() {
 #[test]
 fn sh_reads_the_shared_spelling_of_every_hostile_word_unchanged() {
     // What: the hostile words a path or a command word can hold.
-    // Why: quotes, line breaks, backslashes, substitutions, a leading dash, an empty word and bytes that are not
-    //       UTF-8 are the kinds a shell reads differently without quoting.
+    // Why: a shell reads these kinds differently without quoting: quotes, line breaks, backslashes,
+    //       substitutions, a leading dash, an empty word and bytes that are not UTF-8.
     let values: [&[u8]; 11] = [
         b"it's \"quoted\"",
         b"line one\nline two",
