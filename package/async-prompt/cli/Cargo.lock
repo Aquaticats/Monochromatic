@@ -500,6 +500,7 @@ dependencies = [
  "monochromatic-reading-a-shells-screen",
  "monochromatic-rewrite-template",
  "monochromatic-speed-comparison-in-turns",
+ "monochromatic-tool-folders",
  "monochromatic-waiting-in-tests",
  "portable-pty",
  "quick-xml",
@@ -555,6 +556,10 @@ dependencies = [
 [[package]]
 name = "monochromatic-speed-comparison-in-turns"
 version = "0.1.0-alpha.1"
+
+[[package]]
+name = "monochromatic-tool-folders"
+version = "0.1.0"
 
 [[package]]
 name = "monochromatic-waiting-in-tests"
