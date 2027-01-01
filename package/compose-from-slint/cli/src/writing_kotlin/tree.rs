@@ -392,6 +392,8 @@ impl Writer {
         let outer_field = scope.outer_field.clone();
         let model_field = scope.model_field.clone();
         let index_field = scope.index_field.clone();
+        // The row item's type decides a lazy-list key that Android can store in a Bundle.
+        let item_type = scope.item_type.clone();
         // The delegate's model expression lives on the repeated element record.
         let model = {
             let borrowed = delegate.borrow();
@@ -435,9 +437,10 @@ impl Writer {
                 // A list model is read at each row index so a million-row model stays one list, never a copy.
                 let list_value = self.ex(list_expression, ctx);
                 let item_expr = format!("({list_value})[{row_index}]");
+                let key_expr = list_key_expression(&item_expr, item_type.as_ref());
                 let body = row_body(&item_expr);
                 return format!(
-                    "SlintListViewElement(\n    element = {receiver},\n    count = ({list_value}).size,\n    modifier = Modifier,\n    key = {{ {row_index} -> {item_expr} }},\n    verticalScrollbarPolicy = {receiver}.verticalScrollbarPolicy.value,\n    horizontalScrollbarPolicy = {receiver}.horizontalScrollbarPolicy.value,\n) {{ {row_index} ->\n{body}\n}}"
+                    "SlintListViewElement(\n    element = {receiver},\n    count = ({list_value}).size,\n    modifier = Modifier,\n    key = {{ {row_index} -> {key_expr} }},\n    verticalScrollbarPolicy = {receiver}.verticalScrollbarPolicy.value,\n    horizontalScrollbarPolicy = {receiver}.horizontalScrollbarPolicy.value,\n) {{ {row_index} ->\n{body}\n}}"
                 );
             }
             None => {
@@ -559,6 +562,33 @@ fn model_loop(expression: &Expression) -> Option<ModelLoop<'_>> {
         Type::Array(_) | Type::Model => return Some(ModelLoop::List(expression)),
         // Any other model shape is refused by the writer.
         _ => return None,
+    }
+}
+
+// What: `list_key_expression(item_expr, item_type)` spells a row key Android can store in a Bundle.
+// Why: a LazyColumn key must be a Bundle value, so struct rows key by their value's hash and enum rows by name.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function listKeyExpression(itemExpr: string, itemType: Type | undefined): string {
+//   if (itemType is integer | float | string | bool) return itemExpr;
+//   if (itemType is enumeration) return `${itemExpr}.toString()`;
+//   if (itemType is struct) return `${itemExpr}.hashCode()`;
+//   return `${itemExpr}?.hashCode() ?? 0`;
+// }
+// ```
+fn list_key_expression(
+    item_expr: &str,
+    item_type: Option<&Type>,
+) -> String {
+    // Scalar items are Bundle values themselves; structs hash to an Int and enums name themselves.
+    match item_type {
+        Some(Type::Int32) | Some(Type::Float32) | Some(Type::String) | Some(Type::Bool) => {
+            return item_expr.to_string();
+        }
+        Some(Type::Enumeration(_)) => return format!("{item_expr}.toString()"),
+        Some(Type::Struct(_)) => return format!("{item_expr}.hashCode()"),
+        _ => return format!("{item_expr}?.hashCode() ?: 0"),
     }
 }
 
