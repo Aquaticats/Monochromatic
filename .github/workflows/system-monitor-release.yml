@@ -244,6 +244,17 @@ jobs:
       run: cargo build --release --locked
       working-directory: package/system-monitor/app
 
+    - name: Name the product's crates
+      id: packages
+      env:
+        RELEASED_PRODUCT: system-monitor
+      run: node package/monorepo-task/core-exec/src/product-release-tests-packages.ts
+
+    - name: Run the speed tasks of the crates this release ships
+      env:
+        PACKAGES: ${{ steps.packages.outputs.packages }}
+      run: node package/monorepo-task/core-exec/src/product-release-speed-tasks.ts
+
     - name: Show the size of the executable and the disk use
       run: |
         ls --format=long "$PROGRAM"
