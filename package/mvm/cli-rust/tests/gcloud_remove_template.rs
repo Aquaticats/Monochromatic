@@ -51,14 +51,65 @@ use gcloud_remove_template_support::{
     start_server,
     template_disk,
 };
+/// Import the C string type the Unix time call reads.
+/// What:
+///     `CString` owns bytes ending in a nul,
+///     as C functions expect;
+///     its sibling `String` carries no nul terminator.
+/// Why:
+///     `utimensat` reads the lock link's path as a C string.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // No C string in TS; the path passes as text.
+/// ```
+use std::ffi::CString;
 /// Import the filesystem calls the lock cases use.
+/// What:
+///     `std::fs` is the standard library's filesystem module;
+///     its sibling `std::io` holds streams and errors instead.
+/// Why:
+///     The test plants a lock link and ages it through a Unix call.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { lstat, mkdir, symlink } from 'node:fs/promises';
+/// ```
 use std::fs;
+/// Import the Unix extension that lends a path's raw bytes.
+/// What:
+///     `OsStrExt::as_bytes` answers the bytes of a path without copying them;
+///     its sibling `to_string_lossy` converts text and replaces invalid bytes.
+/// Why:
+///     The libc time call wants a nul-terminated byte string.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Buffer.from(path).
+/// ```
+use std::os::unix::ffi::OsStrExt as _;
 /// Import the Unix symbolic link call that plants a live lock.
 use std::os::unix::fs::symlink;
 /// Import the borrowed and owned path types.
 use std::path::{
     Path,
     PathBuf,
+};
+/// Import the clock and span types used to age a lock link.
+/// What:
+///     `SystemTime` is a moment on the wall clock and `Duration` is a span;
+///     their sibling `Instant` is monotonic rather than tied to a date.
+/// Why:
+///     A foreign namespace lock older than one day may be taken over.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Date.now() minus a day.
+/// ```
+use std::time::{
+    Duration,
+    SystemTime,
+    UNIX_EPOCH,
 };
 
 /// Write the lock link a live local run of one name would hold.
@@ -109,6 +160,90 @@ fn write_live_lock(
         directory.join(format!("{name}.lock")).as_path(),
     )
     .expect("the lock link must be creatable");
+}
+
+/// Process id no live process holds,
+/// copied from `DEAD_PID` in `package/mvm/cli/src/backend/gcloud/a-killed-run-commit-leaves-no-machine-of-any-worktree.unit.test.ts:124`.
+const DEAD_PID: i64 = 2_147_483_647;
+
+/// A namespace identity that differs from this test process's own,
+/// copied from `FOREIGN_NAMESPACE` in `package/mvm/cli/src/backend/gcloud/a-killed-run-commit-leaves-no-machine-of-any-worktree.unit.test.ts:129`.
+const FOREIGN_NAMESPACE: &str = "pid:[another-namespace]";
+
+/// Milliseconds in a minute,
+/// derived from the second and millisecond units.
+const MS_PER_MINUTE: u64 = 60_000;
+
+/// Milliseconds in a day,
+/// derived from the hour and minute units.
+const MS_PER_DAY: u64 = 24 * 60 * MS_PER_MINUTE;
+
+/// Age one lock link's modification time by the given span.
+/// What:
+///     `fn age_lock_link(path, age)` calls Unix `utimensat` with `AT_SYMLINK_NOFOLLOW`
+///     so the symbolic link's own modification time moves back by `age`.
+///     Its sibling is the TS test's `lutimes` call.
+/// Why:
+///     The old foreign namespace lock must look older than one day without waiting.
+fn age_lock_link(
+    path: &Path,
+    age: Duration,
+) {
+    let when: SystemTime = SystemTime::now() - age;
+    let since: Duration = when
+        .duration_since(UNIX_EPOCH)
+        .expect("the aged moment must lie after 1970");
+    let times: libc::timespec = libc::timespec {
+        tv_sec: libc::time_t::try_from(since.as_secs())
+            .expect("the seconds must fit the C time type"),
+        tv_nsec: libc::c_long::try_from(since.subsec_nanos())
+            .expect("the nanoseconds must fit the C long type"),
+    };
+    let c_path: CString = CString::new(path.as_os_str().as_bytes())
+        .expect("a path must carry no nul byte");
+    let moments: [libc::timespec; 2] = [times, times];
+    // What: `unsafe` calls the foreign C function `utimensat`, which no Rust borrow can check.
+    // Why:  the standard library exposes no way to set a symbolic link's own modification time.
+    let result: libc::c_int = unsafe {
+        libc::utimensat(
+            libc::AT_FDCWD,
+            c_path.as_ptr(),
+            moments.as_ptr(),
+            libc::AT_SYMLINK_NOFOLLOW,
+        )
+    };
+    assert_eq!(result, 0, "the lock link's time must be settable");
+}
+
+/// Write the lock link whose owner lives in another process namespace.
+/// What:
+///     `fn write_foreign_namespace_lock(sandbox, name, age)` links
+///     `<home>/.local/share/mvm/run-commit-locks/<name>.lock`
+///     to one dead owner record tagged with a foreign namespace,
+///     aging the link when `age` is given.
+///     Its sibling is `write_live_lock` for an owner of this namespace.
+/// Why:
+///     Both programs must refuse a fresh foreign lock and take over an old one.
+fn write_foreign_namespace_lock(
+    sandbox: &Sandbox,
+    name: &str,
+    age: Option<Duration>,
+) {
+    let directory: PathBuf = sandbox
+        .home
+        .join(".local")
+        .join("share")
+        .join("mvm")
+        .join("run-commit-locks");
+    fs::create_dir_all(directory.as_path()).expect("the lock folder must be creatable");
+    let owner: String = format!(
+        "mvm-run-commit-lock pid={DEAD_PID} start= token=test@ns={FOREIGN_NAMESPACE}"
+    );
+    let path: PathBuf = directory.join(format!("{name}.lock"));
+    symlink(owner.as_str(), path.as_path()).expect("the lock link must be creatable");
+    if let Some(span) = age {
+        age_lock_link(path.as_path(), span);
+    }
 }
 
 /// List the names left in a sandbox's run-commit lock folder.
@@ -269,6 +404,76 @@ fn refuses_a_leftover_disk_a_live_run_locks() {
     assert_eq!(
         lock_entries(&compared.sandbox),
         vec!["wt-locked.lock".to_owned()]
+    );
+}
+
+/// A leftover disk whose fresh foreign namespace lock stands is refused and left whole.
+#[test]
+fn refuses_a_leftover_disk_a_fresh_foreign_namespace_lock_holds() {
+    let mut seed: WorldSeed = empty_seed();
+    let mut disk = labelled_disk("mvm-wt-foreign", ZONE);
+    disk.labels
+        .push(("mvm-run-commit".to_owned(), "wt-foreign".to_owned()));
+    disk.labels
+        .push(("mvm-run-host".to_owned(), "ffffffffffffffff".to_owned()));
+    seed.disks.push(disk);
+    let compared = check_both_prepared(
+        "a fresh foreign namespace lock",
+        &["remove-template", "wt-foreign"],
+        &seed,
+        ZONE,
+        &[],
+        &|sandbox| {
+            write_foreign_namespace_lock(sandbox, "wt-foreign", None);
+        },
+    );
+    assert_eq!(compared.rust_output.status.code(), Some(1));
+    assert!(
+        String::from_utf8_lossy(compared.rust_output.stderr.as_slice())
+            .contains("mvm run-commit: machine wt-foreign is already running another command")
+    );
+    assert!(has_disk(&compared.rust_server, ZONE, "mvm-wt-foreign"));
+    assert_eq!(
+        count_requests(&compared.rust_server, "DELETE", "/disks/"),
+        0
+    );
+    assert_eq!(
+        lock_entries(&compared.sandbox),
+        vec!["wt-foreign.lock".to_owned()]
+    );
+}
+
+/// A leftover disk whose foreign namespace lock is older than a day is removed.
+#[test]
+fn removes_a_leftover_disk_an_old_foreign_namespace_lock_does_not_hold() {
+    let mut seed: WorldSeed = empty_seed();
+    let mut disk = labelled_disk("mvm-wt-foreign", ZONE);
+    disk.labels
+        .push(("mvm-run-commit".to_owned(), "wt-foreign".to_owned()));
+    disk.labels
+        .push(("mvm-run-host".to_owned(), "ffffffffffffffff".to_owned()));
+    seed.disks.push(disk);
+    let aged: Duration = Duration::from_millis(MS_PER_DAY + MS_PER_MINUTE);
+    let compared = check_both_prepared(
+        "an old foreign namespace lock",
+        &["remove-template", "wt-foreign"],
+        &seed,
+        ZONE,
+        &[],
+        &|sandbox| {
+            write_foreign_namespace_lock(sandbox, "wt-foreign", Some(aged));
+        },
+    );
+    assert_eq!(compared.rust_output.status.code(), Some(0));
+    assert!(!has_disk(&compared.rust_server, ZONE, "mvm-wt-foreign"));
+    assert_eq!(lock_entries(&compared.sandbox), Vec::<String>::new());
+    let stdout: String =
+        String::from_utf8_lossy(compared.rust_output.stdout.as_slice()).into_owned();
+    assert!(
+        stdout.contains(
+            "removed the Google Cloud disk mvm-wt-foreign in us-central1-a, which a run-commit left before saving it (mvm-run-commit=wt-foreign)"
+        ),
+        "{stdout:?}"
     );
 }
 
