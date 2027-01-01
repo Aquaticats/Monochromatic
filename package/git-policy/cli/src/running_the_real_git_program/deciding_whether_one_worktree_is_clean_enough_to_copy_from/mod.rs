@@ -19,10 +19,18 @@
 //! - `worktree_clean_untracked_scan.rs`:
 //!   the one question the index of a worktree cannot answer:
 //!   whether an untracked file is one Git ignores.
+//! - `worktree_clean_content_file_helpers.rs`:
+//!   the file-state comparison,
+//!   streaming SHA-256,
+//!   and the change refusal the guarded read uses.
 //! - `worktree_clean_content.rs`:
 //!   the decision,
 //!   by content and without a Git process,
 //!   whether a tracked file that its index entry's stat data cannot vouch for (a racily clean entry,
+//!   a stale stat) still equals the committed blob.
+//! - `worktree_clean_content_stable_reading.rs`:
+//!   the guarded read of one tracked file,
+//!   and the large-file pointer comparison.
 //! - `worktree_clean_tree_walk_held_paths.rs`:
 //!   the directory chain a walk keeps,
 //!   and the read of one tracked file's stat fields below a held root.
@@ -109,7 +117,16 @@ pub mod worktree_clean_tree_walk;
 
 pub mod worktree_attributes;
 
+/// The file-state comparison,
+/// streaming SHA-256,
+/// and the change refusal the guarded read uses.
+pub(crate) mod worktree_clean_content_file_helpers;
+
 pub mod worktree_clean_content;
+
+/// The guarded read of one tracked file,
+/// and the large-file pointer comparison.
+mod worktree_clean_content_stable_reading;
 
 /// The environment and attribute files a content check reads,
 /// and the attributes that convert content.

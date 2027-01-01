@@ -53,7 +53,7 @@ const REFTABLE_PLACEHOLDER: &str = "ref: refs/heads/.invalid";
 
 /// How many hexadecimal characters of a detached commit id are shown.
 /// Seven is Git's default short object id length in a small repository.
-const SHORT_OBJECT_ID_LENGTH: usize = 7;
+pub const SHORT_OBJECT_ID_LENGTH: usize = 7;
 
 /// The number of hexadecimal characters in a SHA-1 object id.
 const SHA1_OBJECT_ID_HEX_LENGTH: usize = 40;

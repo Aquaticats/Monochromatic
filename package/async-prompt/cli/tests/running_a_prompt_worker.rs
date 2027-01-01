@@ -49,6 +49,18 @@ use monochromatic_waiting_in_tests::A_HANG;
 /// ```
 use crate::account_mask_fixtures::expected_mask;
 
+/// Import how long a shown commit id is.
+/// What:
+/// `SHORT_OBJECT_ID_LENGTH` is the number of characters the prompt shows of a commit id.
+/// Why:
+/// The detached head of a reftable repository must show as many as any other.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { SHORT_OBJECT_ID_LENGTH } from '../src/reading_what_is_known_at_once/reading_the_branch_from_head.ts';
+/// ```
+use async_prompt::reading_what_is_known_at_once::reading_the_branch_from_head::SHORT_OBJECT_ID_LENGTH;
+
 /// Import the sorted results map.
 /// What:
 /// `BTreeMap` owns its keys and keeps them sorted;
@@ -459,6 +471,105 @@ fn a_git_status_result_arrives_from_a_repository() {
     });
     let status = shell.wait();
     assert!(status.success(), "bash fixture ended cleanly: {status}");
+}
+
+/// What:
+/// Runs one worker in `repository` whose line names `line_segments`,
+/// waits until `awaited` has a result,
+/// and gives every result the folder then holds.
+/// Why:
+/// The branch tests differ only in the repository and in what the line names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function resultsOfAWorker(scratch: WorkerScratch, repository: string, lineSegments: string, awaited: string): Promise<Map<string, string>>
+/// ```
+fn results_of_a_worker(
+    scratch: &mut WorkerScratch,
+    repository: &Path,
+    line_segments: &str,
+    awaited: &str,
+) -> BTreeMap<String, String> {
+    let slow_marker: PathBuf = scratch.path().join("slow-started");
+    scratch.set_variable(
+        SLOW_MARKER_VARIABLE,
+        slow_marker.to_str().expect("slow marker path is UTF-8"),
+    );
+    scratch.set_variable("ASYNC_PROMPT_TEST_SLOW", "1");
+    // The slow segment keeps the worker and its results folder there until the test has read it.
+    scratch.write_stand_in("slow-tool", SLOW_STAND_IN);
+    scratch.write_configuration(&format!(
+        r#"{{
+  "lines": [{{"start": ["slow", {line_segments}], "end": []}}],
+  "segments": {{
+    "slow": {{"when-env": ["ASYNC_PROMPT_TEST_SLOW"], "run": ["slow-tool"]}}
+  }}
+}}"#
+    ));
+    let mut shell = scratch.start_in_bash(repository, "hold", Some(&slow_marker));
+    let results_folder: PathBuf = shell.results_folder().to_path_buf();
+    let (_slow_pid, group): (i32, i32) = parse_process_and_group(&wait_for_marker(&slow_marker));
+    wait_for("the awaited result in the results folder", A_HANG, || {
+        return read_results(&results_folder).contains_key(awaited);
+    });
+    let results: BTreeMap<String, String> = read_results(&results_folder);
+    shell.close_input();
+    wait_for("worker group ended after pipe close", A_HANG, || {
+        return processes_in_group(group).is_empty();
+    });
+    let status = shell.wait();
+    assert!(status.success(), "bash fixture ended cleanly: {status}");
+    return results;
+}
+
+/// A repository that keeps its references in reftable gets its branch from `git status`,
+/// also when no line names the status marks,
+/// and a detached head there gets its short commit id.
+#[test]
+fn a_reftable_repository_gets_its_branch_from_git_status() {
+    let mut scratch = WorkerScratch::new("reftable-branch");
+    let repository: PathBuf = scratch.repository("repo");
+    scratch.git(&repository, &["refs", "migrate", "--ref-format=reftable"]);
+    scratch.write_file(&repository.join("untracked.txt"), "new\n");
+    let both = results_of_a_worker(
+        &mut scratch,
+        &repository,
+        r#""git-branch", "git-status""#,
+        "git-status",
+    );
+    assert_eq!(both.get("git-branch").map(String::as_str), Some("main"));
+    assert_eq!(both.get("git-status").map(String::as_str), Some("?"));
+    let branch_alone =
+        results_of_a_worker(&mut scratch, &repository, r#""git-branch""#, "git-branch");
+    assert_eq!(
+        branch_alone.get("git-branch").map(String::as_str),
+        Some("main")
+    );
+    assert!(!branch_alone.contains_key("git-status"));
+    scratch.git(&repository, &["switch", "--quiet", "--detach"]);
+    let detached = results_of_a_worker(&mut scratch, &repository, r#""git-branch""#, "git-branch");
+    let short_id: &str = detached
+        .get("git-branch")
+        .expect("a detached head has its short commit id")
+        .as_str();
+    assert_eq!(short_id.len(), SHORT_OBJECT_ID_LENGTH);
+    assert!(short_id.bytes().all(|byte| return byte.is_ascii_hexdigit()));
+}
+
+/// An ordinary repository gets no branch result,
+/// because `HEAD` already gave the prompt the same branch.
+#[test]
+fn an_ordinary_repository_gets_no_second_branch_result() {
+    let mut scratch = WorkerScratch::new("ordinary-branch");
+    let repository: PathBuf = scratch.repository("repo");
+    scratch.write_file(&repository.join("untracked.txt"), "new\n");
+    let results = results_of_a_worker(
+        &mut scratch,
+        &repository,
+        r#""git-branch", "git-status""#,
+        "git-status",
+    );
+    assert!(!results.contains_key("git-branch"), "{results:?}");
 }
 
 /// A failing Git status gives no result in the results folder.

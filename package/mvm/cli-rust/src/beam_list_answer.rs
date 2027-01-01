@@ -4,8 +4,11 @@
 //!     errors and exit status without starting Node.
 //! Why:
 //!     The listing reads one Beam answer,
+//!     reads the provider records for worktrees and ended owners,
 //!     masks everything that looks like an address or identifier,
-//!     and hands the call over before starting Beam when today's program reads provider records.
+//!     and hands the call over before starting Beam when a sweep line waits,
+//!     a run-owned owner has ended,
+//!     or a record or folder is not the plain case this program knows.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -42,8 +45,7 @@ use crate::gcloud_sizes_settings::SizesAnswer;
 /// Import the hand-over checks and one listing runner.
 /// What:
 ///     `run_listing` runs one Beam call,
-///     `names_verbose` and `names_host` spot calls today's program handles differently,
-///     and `reads_provider_records` spots provider-record reads.
+///     and `names_verbose` and `names_host` spot calls today's program handles differently.
 ///     Their sibling is the display module that prints the answer.
 /// Why:
 ///     Each condition hands over before Beam starts,
@@ -56,7 +58,6 @@ use crate::gcloud_sizes_settings::SizesAnswer;
 use crate::beam_list_command::{
     names_host,
     names_verbose,
-    reads_provider_records,
     run_listing,
 };
 
@@ -91,6 +92,32 @@ use crate::beam_list_reading::{
     machines_from_list_answer,
 };
 
+/// Import the shared provider-record read a listing needs.
+/// What:
+///     `worktrees_for_listing` checks the record folder,
+/// waiting sweep line,
+/// records,
+/// computer mark and ended owners,
+///     and answers the worktree words by machine name.
+///     Its sibling is the Podman listing that calls the same function with its provider word.
+/// Why:
+///     Both listings answer beside plain records and hand over under the same conditions.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { createProviderRecordStore } from './backend/provider-records.ts';
+/// ```
+use crate::reading_provider_records_for_a_listing::worktrees_for_listing;
+
+/// Provider word this listing's sweep belongs to,
+/// the backend kind word `beam` in `package/mvm/cli/src/background-sweeps-for-a-command.ts:117`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const BEAM_PROVIDER = 'beam';
+/// ```
+const BEAM_PROVIDER: &str = "beam";
+
 /// Build today's refusal answer for a message.
 /// What:
 ///     `fn refusal(message: String) -> SizesAnswer` answers exit status one
@@ -115,7 +142,10 @@ fn refusal(message: String) -> SizesAnswer {
 /// or ask for a hand-over.
 /// What:
 ///     `pub(crate) fn answer(matches: &ArgMatches, raw_words: &[String]) -> SizesAnswer` reads the optional prefix,
-///     hands over before starting Beam when today's program reads provider records or a verbose failure,
+///     reads the provider records for worktrees and ended owners,
+///     hands over before starting Beam when a sweep line waits,
+///     a run-owned owner has ended,
+///     or a record or folder is not plain,
 ///     runs one listing and prints today's rows or failure.
 ///     Its sibling is today's `printListing` with `beamList`.
 /// Why:
@@ -135,9 +165,11 @@ pub(crate) fn answer(
     if names_verbose(raw_words) || names_host(raw_words) {
         return SizesAnswer::HandOver;
     }
-    if reads_provider_records() {
+    // What: the worktree words by machine name, or a hand-over when the records need today's program.
+    // Why:  both listings share these record checks and differ only in the provider word.
+    let Some(worktrees) = worktrees_for_listing(BEAM_PROVIDER) else {
         return SizesAnswer::HandOver;
-    }
+    };
     // What: Beam's answer, or a hand-over when its command variable is malformed or it could not start.
     // Why:  today's program prints the precise configuration or missing-program refusal,
     // and no Beam call is repeated by today's program after a hand-over.
@@ -149,7 +181,7 @@ pub(crate) fn answer(
     let outcome: Result<Vec<Machine>, ListFailure> = machines_from_list_answer(&answer);
     match outcome {
         Ok(machines) => {
-            return match show_rows(machines.as_slice(), prefix.as_deref(), true) {
+            return match show_rows(machines.as_slice(), prefix.as_deref(), true, &worktrees) {
                 Ok((stdout, stderr)) => SizesAnswer::Answered {
                     stdout,
                     stderr,
@@ -168,7 +200,7 @@ pub(crate) fn answer(
             // What: the rows and side lines the incomplete listing prints before its failure.
             // Why:  today's program shows readable rows before it exits one.
             let (stdout, rows_stderr) =
-                match show_rows(machines.as_slice(), prefix.as_deref(), false) {
+                match show_rows(machines.as_slice(), prefix.as_deref(), false, &worktrees) {
                     Ok(printed) => printed,
                     Err(message) => return refusal(message),
                 };
