@@ -476,12 +476,14 @@ impl Writer {
                 } else {
                     format!("{attachments}\n{cells}")
                 };
-                let call = match builtin.name.as_str() {
+                let layout_call = match builtin.name.as_str() {
                     "HorizontalLayout" => "SlintHorizontalLayout(state, modifier)",
                     "VerticalLayout" => "SlintVerticalLayout(state, modifier)",
                     _ => "SlintFlexboxLayout(state, modifier)",
                 };
-                writeln!(out, "    {call} {{\n{body}\n    }}")
+                let call = format!("{layout_call} {{\n{body}\n    }}");
+                let call = self.wrap_layout_semantics(&component.root_element, "state", call);
+                writeln!(out, "    {call}")
                     .expect("writing into a String cannot fail");
             }
             // A drawn root draws its background and every written child inside SlintComponent.
