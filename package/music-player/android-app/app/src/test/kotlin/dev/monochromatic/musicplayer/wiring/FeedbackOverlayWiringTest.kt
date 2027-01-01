@@ -311,6 +311,16 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
+// What:     `import org.robolectric.annotation.GraphicsMode` selects native graphics for real text measurement and pixels.
+// Why:      The overlay cases read the text's drawn line heights and the card's painted fill, which legacy graphics does
+//           not measure or draw.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // No 1:1 equivalent: the browser always lays out real text and paints real pixels.
+// ```
+import org.robolectric.annotation.GraphicsMode
+
 // What:     `private const val START_MS: Long = 1_000L` is the clock value at which the cases show a message.
 // Why:      A non-zero start proves that the expiry read is the show time plus the visible time.
 //
@@ -364,6 +374,7 @@ private const val MINIMUM_TEXT_GROWTH: Float = 1.5f
 // ```
 /** Renders [playerHost] and checks the feedback messages through what the screen shows and the queue holds. */
 @RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "w411dp-h891dp-xxhdpi")
 class FeedbackOverlayWiringTest {
     /** Compose test rule that hosts each case's content in an empty activity. */

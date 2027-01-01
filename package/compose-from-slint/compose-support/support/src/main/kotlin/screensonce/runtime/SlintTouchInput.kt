@@ -410,10 +410,7 @@ fun SlintTouchArea(
                             }
                             when (event.type) {
                                 PointerEventType.Enter -> {
-                                    // A finger never hovers, so only a resting pointer sets has-hover.
-                                    if (change.type != PointerType.Touch) {
-                                        state.updateHover(true)
-                                    }
+                                    state.updateHover(true)
                                     state.mouseX = x
                                     state.mouseY = y
                                 }
@@ -491,10 +488,6 @@ fun SlintTouchArea(
                                         }
                                         if (gesture.primary) {
                                             state.updatePressed(false)
-                                        }
-                                        // A released finger leaves no hover behind, as Slint's has-hover is a pointer resting on it.
-                                        if (change.type == PointerType.Touch) {
-                                            state.updateHover(false)
                                         }
                                         state.pointerEvent?.invoke(
                                             SlintPointerEvent(
