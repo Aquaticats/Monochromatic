@@ -147,10 +147,16 @@ class AccessibilitySemanticsTest {
             listOf("Open folder", "Shows the chosen folder"),
             button.config.getOrNull(SemanticsProperties.ContentDescription),
         )
-        // A click runs the authored default action.
+        // A real click runs the authored click handler.
         composeTestRule.onNodeWithContentDescription("Open folder").performClick()
         composeTestRule.waitForIdle()
         assertEquals(1, opened)
+        // TalkBack's default action runs the same written action.
+        assertTrue(button.config.contains(SemanticsActions.OnClick))
+        composeTestRule.onNodeWithContentDescription("Open folder")
+            .performSemanticsAction(SemanticsActions.OnClick) { onClick -> check(onClick()) }
+        composeTestRule.waitForIdle()
+        assertEquals(2, opened)
     }
 
     // What: `switchAndRadioButtonsSpeakTheirCheckedState` checks checkable controls.
@@ -229,14 +235,20 @@ class AccessibilitySemanticsTest {
         )
         // Its place in the list and the whole count reach TalkBack.
         val item = selectedRow.config.getOrNull(SemanticsProperties.CollectionItemInfo)
-        assertEquals(CollectionItemInfo(rowIndex = 1, rowSpan = 1, columnIndex = 0, columnSpan = 1), item)
+        assertEquals(1, item?.rowIndex ?: -1)
+        assertEquals(1, item?.rowSpan ?: -1)
+        assertEquals(0, item?.columnIndex ?: -1)
+        assertEquals(1, item?.columnSpan ?: -1)
         // It says it is selected.
         assertEquals(true, selectedRow.config.getOrNull(SemanticsProperties.Selected))
         // The first row is not selected.
         assertEquals(false, nodeWithLabel("Alpha").config.getOrNull(SemanticsProperties.Selected))
         // The first row is at place zero.
         val first = nodeWithLabel("Alpha").config.getOrNull(SemanticsProperties.CollectionItemInfo)
-        assertEquals(CollectionItemInfo(rowIndex = 0, rowSpan = 1, columnIndex = 0, columnSpan = 1), first)
+        assertEquals(0, first?.rowIndex ?: -1)
+        assertEquals(1, first?.rowSpan ?: -1)
+        assertEquals(0, first?.columnIndex ?: -1)
+        assertEquals(1, first?.columnSpan ?: -1)
         // A tap runs the row's written action.
         composeTestRule.onNodeWithContentDescription("Alpha").performClick()
         composeTestRule.waitForIdle()

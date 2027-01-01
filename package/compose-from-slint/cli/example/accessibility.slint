@@ -38,6 +38,7 @@ export component AccessibilitySample inherits Window {
                 accessible-item-index: 0;
                 accessible-item-count: 1;
                 accessible-action-default => { root.opened(); }
+                clicked => { root.opened(); }
             }
             trigger-button := TouchArea {
                 x: 120px;
@@ -49,6 +50,7 @@ export component AccessibilitySample inherits Window {
                 accessible-expanded: root.folder-open;
                 accessible-enabled: root.enabled;
                 accessible-action-expand => { root.folder-open = !root.folder-open; }
+                clicked => { root.folder-open = !root.folder-open; }
             }
             plain-text := Text {
                 x: 240px;
@@ -70,6 +72,7 @@ export component AccessibilitySample inherits Window {
             accessible-item-index: 0;
             accessible-item-count: 2;
             accessible-action-default => { root.play-on-select = !root.play-on-select; }
+            clicked => { root.play-on-select = !root.play-on-select; }
         }
 
         folder-list := Rectangle {
@@ -89,6 +92,7 @@ export component AccessibilitySample inherits Window {
                 accessible-item-selectable: true;
                 accessible-item-selected: false;
                 accessible-action-default => { root.row-picked(0); }
+                clicked => { root.row-picked(0); }
             }
             folder-b := TouchArea {
                 x: 180px;
@@ -102,6 +106,7 @@ export component AccessibilitySample inherits Window {
                 accessible-item-selectable: true;
                 accessible-item-selected: true;
                 accessible-action-default => { root.row-picked(1); }
+                clicked => { root.row-picked(1); }
             }
         }
 
@@ -122,6 +127,7 @@ export component AccessibilitySample inherits Window {
                 accessible-item-index: 0;
                 accessible-item-count: 2;
                 accessible-action-default => { root.mode-index = 0; }
+                clicked => { root.mode-index = 0; }
             }
             shuffle-mode := TouchArea {
                 x: 180px;
@@ -134,6 +140,7 @@ export component AccessibilitySample inherits Window {
                 accessible-item-index: 1;
                 accessible-item-count: 2;
                 accessible-action-default => { root.mode-index = 1; }
+                clicked => { root.mode-index = 1; }
             }
         }
 
@@ -164,6 +171,7 @@ export component AccessibilitySample inherits Window {
             accessible-enabled: root.enabled;
             accessible-read-only: false;
             accessible-action-default => { root.opened(); }
+            clicked => { root.opened(); }
             accessible-action-increment => { root.stepped(2); }
             accessible-action-decrement => { root.stepped(-2); }
         }
