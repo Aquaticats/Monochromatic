@@ -863,3 +863,290 @@ the player still reads the fonts installed on the computer before its first wind
 and avoiding that scan could save about 44 ms of processor time and about 8 MiB of memory for Latin song names,
 and more when song names need Chinese,
 Japanese or Arabic fonts.
+
+## The remembered fallback families, 2027-01-01T07:15:00-05:00
+
+Unapproved and non-final.
+Written by Claude on 2027-01-01.
+Decided by none.
+Checked by Claude with the release measurements and the test runs named here.
+The evidence files are under
+[`music-player-desktop-what-installed-fonts-cost-at-start-evidence/`](music-player-desktop-what-installed-fonts-cost-at-start-evidence/).
+
+### Two ways tried tonight and not taken
+
+- `perf/music-player-desktop-app-names-in-other-scripts-open-few-font-files`
+  reads the coverage of all installed families through fontconfig by hand.
+  Its diff against its base changes 743 lines
+  (263 in `fallback_families_for_names.rs`,
+  318 in `fontconfig_character_coverage.rs`,
+  142 in the sidecar tests,
+  20 in `ui_lists.rs`,
+  `track_layout.rs`,
+  `track_line_measurer.rs`,
+  `Cargo.toml` and `Cargo.lock`).
+  Its own report records one timing only and that timing was slower.
+  It is not taken because it adds a hand-written fontconfig layer and
+  no measured win was shown;
+  the candidate also needs a new `unicode-script` dependency.
+- `perf/music-player-desktop-app-names-in-other-scripts-ask-the-system-once-per-script`
+  asks the system once per script through `Collection::fallback_families`.
+  It is short and has no new dependency,
+  but its answers are other fonts than today's:
+  WenQuanYi Zen Hei instead of today's Noto Sans CJK KR for Chinese,
+  Japanese and Korean,
+  Liberation Mono instead of DejaVu Sans for Hebrew,
+  Noto Kufi Arabic instead of Noto Sans Arabic UI for Arabic,
+  and Noto Sans Devanagari instead of Noto Sans Devanagari UI for Devanagari.
+  Names would look worse.
+  No release timing exists for it.
+  Its probe output is kept as
+  [`family-matrix-from-ask-the-system-once-per-script.txt`](music-player-desktop-what-installed-fonts-cost-at-start-evidence/family-matrix-from-ask-the-system-once-per-script.txt);
+  the probe ran with 2206 installed families under `LANG=C.utf8`,
+  `zh_CN.UTF-8` and `ja_JP.UTF-8`.
+
+### The most there is to gain, measured in a release build
+
+A measurement-only release build
+(commit `fc56588bc66`,
+never kept in the branch's program)
+put the two families today's long `SystemUi` walk ends with on this computer
+at the head of `SystemUi` through `set_generic_families`
+before the first row was measured:
+Noto Sans CJK KR and Noto Sans Arabic UI.
+It was built on a rented Google Cloud machine with
+`CARGO_PROFILE_RELEASE_LTO=fat`,
+`CARGO_PROFILE_RELEASE_CODEGEN_UNITS=1`,
+`CARGO_PROFILE_RELEASE_STRIP=symbols`,
+`SLINT_ENABLE_EXPERIMENTAL_FEATURES=internal-types`
+and `cargo build --release --locked`.
+Today's build is the base branch
+`feat/music-player-what-comes-before-the-next-alpha`
+at `4266c7007a8b48a9407cfdbe611878b9a16b4e22`,
+built with the same settings on the same rented machine.
+The timing ran on this computer,
+which has the fonts,
+inside one `systemd-run --user --scope --slice=agent-work.slice`
+with `CPUQuota=400%`,
+`MemoryMax=5G`,
+`TasksMax=1024`,
+`IOWeight=1`,
+in the installed nested headless Wayland session,
+with three invented libraries:
+Latin names,
+Chinese,
+Japanese and Arabic names,
+and a mixed library with names of each.
+Turns were warm (two warm-up turns for the mixed library),
+alternating arms with ten counted turns per arm in the upper-bound suites
+and fifteen counted turns per arm in the later suites,
+and today's build was also run against itself in the same suites.
+The machine-readable upper-bound results are in
+[`remembered-families-upper-timing-summary.json`](music-player-desktop-what-installed-fonts-cost-at-start-evidence/remembered-families-upper-timing-summary.json)
+and
+[`remembered-families-upper-trace-summary.json`](music-player-desktop-what-installed-fonts-cost-at-start-evidence/remembered-families-upper-trace-summary.json).
+
+The upper-bound medians in milliseconds over ten counted turns,
+with the measurement build written as current and today's build as today:
+
+- Chinese,
+  Japanese and Arabic names:
+  first picture current 149.4 [132.0,
+  185.6],
+  today 178.9 [168.1,
+  235.6];
+  main-thread processor time to the first picture
+  current 87.5 [80.7,
+  101.5],
+  today 118.9 [103.7,
+  140.2],
+  so the main thread is 31.3 ms quicker;
+  process processor time current 195 [170,
+  230] against today 215 [190,
+  280].
+- Today against itself,
+  the same library:
+  main-thread processor time 120.1 against 123.0,
+  a difference of 2.8 ms in the other direction.
+- Mixed names:
+  first picture current 191.0 [160.2,
+  1290.4],
+  today 227.5 [188.5,
+  711.1];
+  main-thread processor time
+  current 98.0 [83.6,
+  127.8],
+  today 136.9 [113.7,
+  154.8],
+  so 39.0 ms quicker;
+  process processor time current 230 against today 250.
+- Latin names:
+  the ten-turn suite gave main-thread processor time current 81.5 against today 77.9,
+  +3.6 ms,
+  while today against itself differed by +1.5 ms.
+  Because that was near the noise,
+  a second alternating suite of thirty counted turns each was run:
+  current 72.85 against today 72.06,
+  +0.79 ms,
+  and today against itself differed by +1.69 ms;
+  with the arms' names reversed the difference was -1.24 ms
+  and the same binary's own spread was 1.24 to 1.45.
+  Latin names therefore do not get slower beyond the control's own noise,
+  and their main-thread font-file opens are one in both builds.
+  Its results are
+  [`remembered-families-latin-check-summary.json`](music-player-desktop-what-installed-fonts-cost-at-start-evidence/remembered-families-latin-check-summary.json).
+
+Opened font files,
+from the upper-bound trace suites (two counted turns per arm),
+on the player process's main thread before the first picture:
+
+- Chinese,
+  Japanese and Arabic names:
+  today opened 346 font files (317 during row measuring,
+  28 after rows,
+  1 before rows);
+  the measurement build opened 50 (45 during row measuring,
+  4 after rows,
+  1 before rows).
+- Mixed names:
+  today opened 332 (317,
+  14,
+  1);
+  the measurement build opened 48 (45,
+  2,
+  1).
+- Latin names:
+  both opened 1 before rows and 0 during row measuring.
+- The separate Slint font collection thread opened 50 font files in both builds and libraries.
+
+Since the main thread is at least 20 ms quicker for Chinese,
+Japanese and Arabic names
+(31.3 ms and 39.0 ms measured) and Latin names are not slower beyond control noise,
+the player remembers the families instead of keeping a fixed head.
+
+### What the player remembers
+
+The change is in
+`package/music-player/desktop-app/src/fallback_families_for_missing_characters.rs`,
+with the timing hook in
+`package/music-player/desktop-app/src/ui_lists/track_layout_refresh.rs`
+and the startup call in
+`package/music-player/desktop-app/src/main_startup_backend.rs`.
+
+- At the next start,
+  `put_remembered_families_first` reads `font-families-that-draw-names.txt`
+  from the app's cache folder (`identity::cache_folder`),
+  keeps the names that are still installed,
+  and puts their identifiers at the head of `SystemUi` through `set_generic_families`
+  before the first row is measured.
+  A missing or broken file yields no names and no change.
+- After the first picture,
+  an 80 ms idle timer restarted by viewport changes calls
+  `remember_families_that_draw_texts` with the visible rows' texts.
+  It walks today's system `SystemUi` order after the remembered head with the attributes shaping uses,
+  finds the first family whose charmap gives a nonzero glyph for each character
+  the bundled Roboto Flex lacks,
+  and writes those family names in today's order to the same file atomically.
+  It runs only when at least one missing character is visible.
+  A script first scrolled into view is recorded when the scroll rests.
+- The window tests in
+  `package/music-player/desktop-app/src/ui_remembered_fallback_families_window_tests.rs`
+  cover no file yet,
+  seven scripts compared with today's walk,
+  a broken file,
+  a family that is gone,
+  a stale family corrected after the first picture and used at the next start
+  (the same difference a newly installed font earlier in today's order makes),
+  and a Korean row first scrolled into view through a real wheel event,
+  whose built row still gives a screen reader its whole name.
+  They were red at commit `97b57d4ebc8` (six of six failed)
+  and green at commit `f654546439d` (76 tests run,
+  76 passed;
+  Clippy and rustfmt clean).
+
+### The release measure of the remembering build
+
+The remembering build was built on the same rented machine with the same release settings.
+Each turn got a fresh `HOME` and `XDG_CONFIG_HOME`,
+and each suite shared one `XDG_CACHE_HOME`,
+so its two warm-up starts wrote the remembered file before the counted starts.
+The medians in milliseconds over fifteen counted turns are in
+[`remembered-families-final-timing-summary.json`](music-player-desktop-what-installed-fonts-cost-at-start-evidence/remembered-families-final-timing-summary.json)
+and
+[`remembered-families-final-trace-summary.json`](music-player-desktop-what-installed-fonts-cost-at-start-evidence/remembered-families-final-trace-summary.json):
+
+- Chinese,
+  Japanese and Arabic names:
+  first picture current 187.1 [161.5,
+  1262.7],
+  today 243.5 [183.1,
+  2151.1];
+  main-thread processor time
+  current 102.5 [87.4,
+  114.0],
+  today 134.2 [114.7,
+  166.4],
+  so 31.7 ms quicker;
+  process processor time current 230 against today 280.
+  Today against itself differed by +8.5 ms in these turns.
+- Mixed names:
+  first picture current 200.7 [144.0,
+  604.0],
+  today 220.8 [158.5,
+  920.0];
+  main-thread processor time
+  current 96.8 [80.7,
+  114.7],
+  today 124.2 [99.2,
+  153.4],
+  so 27.4 ms quicker;
+  process processor time current 240 against today 270.
+  Today against itself differed by +4.6 ms.
+- Latin names:
+  main-thread processor time current 84.6 against today 83.2, +1.5 ms,
+  with today against itself at -0.6 ms;
+  main-thread font opens stay one in both.
+- Previously opened font files on the final trace:
+  before the first picture,
+  Chinese,
+  Japanese and Arabic names opened 50 against today's 346,
+  and mixed names 50 against 346;
+  Latin names opened 1 in both.
+  The rest of the final trace's main-thread opens (322 against 346 in total for the fallback scripts)
+  happened after the first picture:
+  on a start that already had the remembered file,
+  the first picture opens only the remembered families' faces (45 opens during row measuring),
+  so the correction walk after it opens 272 font files of today's earlier families
+  that this start had not opened yet.
+  The walk still lands after the first picture and does not delay it,
+  but it is not cheap in opened files on such a start;
+  it is cheap on a first start,
+  where row measuring already opened those families.
+
+The remembered file written by the mixed suite was
+`Noto Sans Arabic UI` and `Noto Sans CJK KR` on this computer.
+
+### What I did not do, and limits
+
+- No Windows or macOS run was made;
+  the code uses the same std file and Slint fontique APIs on all systems,
+  and no fontconfig or new dependency was added.
+- No real font installation between two starts was run;
+  the stale-family test exercises the same order change as a newly installed earlier font.
+- The cache file is not flushed to disk because losing it costs only one start.
+- The two abandoned branches were not re-timed;
+  the reasons above are from their own report and the probe output kept here.
+
+### What came of it
+
+The owner took it on 2027-01-01,
+for about 30 ms less work before the first picture
+(D223 in [the player's decisions](../../package/music-player/design/decisions.md)).
+One thing is different from the program measured here:
+the remembered families stand first for the first picture only,
+and from then on the system's own order applies again.
+A remembered family also holds signs that an earlier one draws today,
+such as a star,
+and a name must not look different from one start to the next.
+The families are asked in plain loops now and no longer through fontique's query.
+Neither changes what happens before the first picture.

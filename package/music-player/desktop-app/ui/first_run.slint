@@ -2,6 +2,7 @@
 // edge and at the height of the first track title, so the list takes their place without a jump, with one button or
 // none. The words come from the Rust module `first_run`.
 import { Theme } from "theme.slint";
+import { HeadingText } from "heading_text.slint";
 import { TextSize } from "text_size.slint";
 import { StateLayer } from "state_layer.slint";
 import { Focus, PlayerStop, FocusRing } from "focus.slint";
@@ -26,7 +27,7 @@ export component EvenHeadline inherits Text {
 }
 
 // One node for assistive technology holding the whole message, read when it appears.
-export component FirstRunAnnouncement inherits Rectangle {
+export component FirstRunAnnouncement inherits HeadingText {
     in property <string> title;
     in property <string> body;
     accessible-role: text;

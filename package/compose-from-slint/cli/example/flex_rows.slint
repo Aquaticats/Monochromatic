@@ -1,0 +1,41 @@
+// Shows a real FlexboxLayout holding a fixed first cell, an `if` cell and `for` rows, so tests read all three from Slint.
+export component FlexRows inherits Window {
+    in-out property <bool> show-middle: true;
+    in-out property <[string]> names: ["red", "green", "blue"];
+    width: 200px;
+    height: 120px;
+
+    flex := FlexboxLayout {
+        width: 200px;
+        height: 120px;
+        flex-direction: row;
+        flex-wrap: wrap;
+        alignment: start;
+        cross-axis-alignment: start;
+        cross-axis-line-alignment: start;
+        spacing-horizontal: 10px;
+        spacing-vertical: 6px;
+        padding: 8px;
+        first := Rectangle {
+            width: 40px;
+            height: 20px;
+            background: #FF0000;
+            accessible-role: text;
+            accessible-label: "first";
+        }
+        if root.show-middle : Rectangle {
+            width: 40px;
+            height: 20px;
+            background: #00FF00;
+            accessible-role: text;
+            accessible-label: "middle";
+        }
+        for name in root.names : Rectangle {
+            width: 40px;
+            height: 20px;
+            background: #0000FF;
+            accessible-role: text;
+            accessible-label: name;
+        }
+    }
+}

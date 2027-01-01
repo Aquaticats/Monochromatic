@@ -180,6 +180,10 @@ export const WRITTEN_REPEAT_COMMANDS: ReadonlyMap<string, string> = new Map([
     'pants --no-pantsd export-codegen //package/linter/kotlin:test',
   ],
   [
+    'compose-from-slint-kotlin-tests',
+    'pants --no-pantsd export-codegen //package/compose-from-slint/compose-support:test //package/compose-from-slint/compile-test:test',
+  ],
+  [
     'oxlint-packages',
     'pants --no-pantsd export-codegen //package/<category>/<name>:lint.oxlint (for each package the log of the check step names)',
   ],

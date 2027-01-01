@@ -5125,10 +5125,17 @@ unapproved and non-final,
 written by the round of 2026-12-24 for issue 1024,
 no review by another vendor has read it.
 
-`music-player-android-app` is one of the two checks of the job `music-player-android-app`,
+`music-player-android-app` is one of the three checks of the job `music-player-android-app`,
 which needs only `quick`;
-the other is `linter-kotlin`
-(see "The Kotlin linter's tests").
+the others are `linter-kotlin`
+(see "The Kotlin linter's tests")
+and `compose-from-slint-kotlin-tests`,
+which runs `//package/compose-from-slint/compose-support:test` and
+`//package/compose-from-slint/compile-test:test` on the leg that runs `test:unit:app`,
+only when the generator,
+its support code,
+its examples,
+the compile-test module or the player's `.slint` files changed.
 It runs every host check of `package/music-player/android-app`,
 each through its own task of that package's `BUILD`:
 
@@ -6926,6 +6933,8 @@ and the id in the step's name is what tells their records apart:
   `music-player-android-device-tests`.
 - `ci-push-checks-linter-kotlin-v1`:
   `linter-kotlin`.
+- `ci-push-checks-compose-from-slint-kotlin-tests-v1`:
+  `compose-from-slint-kotlin-tests`.
 - `ci-push-checks-windows-firewall-tests-v1`:
   `windows-firewall-tests`,
   the crates the check chooser selected,
@@ -7154,7 +7163,7 @@ What it reads is the union of three things:
   and the Rust dependency catalog only by `rust-frozen-lockfile`'s own reads.
   A check whose job costs too much to start on every one of those names its own patterns in their place
   (`sharedInputs`),
-  which the two checks of the job `music-player-android-app`,
+  which the three checks of the job `music-player-android-app`,
   `music-player-android-device-tests`,
   `closure-rust`,
   `rust-lint`,

@@ -1,0 +1,21 @@
+// Right-to-left case: a padded flexbox row Slint draws physically left to right.
+export component FlexRtlRow inherits Window {
+    width: 200px;
+    height: 60px;
+    background: white;
+    FlexboxLayout {
+        width: 100%;
+        height: 100%;
+        flex-direction: row;
+        flex-wrap: no-wrap;
+        padding-left: 8px;
+        padding-right: 16px;
+        padding-top: 4px;
+        padding-bottom: 6px;
+        spacing: 10px;
+        alignment: start;
+        cross-axis-alignment: start;
+        first := Rectangle { width: 30px; height: 20px; background: #FF0000; }
+        second := Rectangle { width: 50px; height: 20px; background: #00FF00; }
+    }
+}

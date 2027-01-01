@@ -1,0 +1,55 @@
+// Shows a popup inside an `if` branch, opened from that branch's handler and closed from inside the popup.
+export component PopupInIf inherits Window {
+    width: 240px;
+    height: 180px;
+    background: white;
+    in-out property <bool> allow: true;
+    in-out property <string> note: "Alpha";
+
+    if root.allow : Rectangle {
+        width: parent.width;
+        height: parent.height;
+        background: transparent;
+
+        inner-popup := PopupWindow {
+            x: 16px;
+            y: 20px;
+            width: 120px;
+
+            body := Rectangle {
+                width: parent.width;
+                height: 48px;
+                background: #FFDDEEFF;
+                label := Text {
+                    x: 4px;
+                    y: 4px;
+                    text: root.note;
+                    font-size: 14px;
+                }
+                close-touch := TouchArea {
+                    x: 0px;
+                    y: 24px;
+                    width: parent.width;
+                    height: 24px;
+                    accessible-role: button;
+                    accessible-label: "Put note away";
+                    clicked => {
+                        inner-popup.close();
+                    }
+                }
+            }
+        }
+
+        open-touch := TouchArea {
+            x: 0px;
+            y: 0px;
+            width: 100px;
+            height: 40px;
+            accessible-role: button;
+            accessible-label: "Show note";
+            clicked => {
+                inner-popup.show();
+            }
+        }
+    }
+}

@@ -1,0 +1,40 @@
+// Numeric case: the memory page row arrangement with invented words.
+import "../../../ide/app/asset/font/InterVariable.ttf";
+
+export component PlayerMemoryRow inherits Window {
+    width: 340px;
+    height: 150px;
+    background: white;
+    rowContent := FlexboxLayout {
+        width: 100%;
+        height: 100%;
+        flex-direction: row;
+        flex-wrap: wrap;
+        alignment: stretch;
+        cross-axis-alignment: center;
+        padding: 8px;
+        spacing-horizontal: 12px;
+        spacing-vertical: 4px;
+        labelColumn := VerticalLayout {
+            horizontal-stretch: 1;
+            min-width: max(0px, 340px - 28px - 180px);
+            padding-left: 8px;
+            padding-right: 8px;
+            alignment: start;
+            spacing: 0px;
+            labelLine := Text {
+                text: "Shelf memory reserve";
+                font-family: "Inter Variable";
+                font-size: 16px;
+                color: #000000;
+                wrap: word-wrap;
+                min-height: 24px;
+            }
+        }
+        controls := Rectangle {
+            width: 180px;
+            height: 48px;
+            background: #447799;
+        }
+    }
+}

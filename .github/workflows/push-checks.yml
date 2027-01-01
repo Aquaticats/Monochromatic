@@ -191,6 +191,12 @@ jobs:
       check-committed-file-drift-carry: ${{ steps.plan.outputs.check-committed-file-drift-carry }}
       check-committed-file-drift-fail: ${{ steps.plan.outputs.check-committed-file-drift-fail }}
       check-committed-file-drift-reason: ${{ steps.plan.outputs.check-committed-file-drift-reason }}
+      check-compose-from-slint-kotlin-tests-runs: ${{ steps.plan.outputs.check-compose-from-slint-kotlin-tests-runs }}
+      check-compose-from-slint-kotlin-tests-since: ${{ steps.plan.outputs.check-compose-from-slint-kotlin-tests-since }}
+      check-compose-from-slint-kotlin-tests-record: ${{ steps.plan.outputs.check-compose-from-slint-kotlin-tests-record }}
+      check-compose-from-slint-kotlin-tests-carry: ${{ steps.plan.outputs.check-compose-from-slint-kotlin-tests-carry }}
+      check-compose-from-slint-kotlin-tests-fail: ${{ steps.plan.outputs.check-compose-from-slint-kotlin-tests-fail }}
+      check-compose-from-slint-kotlin-tests-reason: ${{ steps.plan.outputs.check-compose-from-slint-kotlin-tests-reason }}
       check-env-local-json-container-runs: ${{ steps.plan.outputs.check-env-local-json-container-runs }}
       check-env-local-json-container-since: ${{ steps.plan.outputs.check-env-local-json-container-since }}
       check-env-local-json-container-record: ${{ steps.plan.outputs.check-env-local-json-container-record }}
@@ -582,6 +588,9 @@ jobs:
       - name: record env-local-json-host ci-push-checks-env-local-json-host-v1 ${{ steps.plan.outputs.check-env-local-json-host-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-env-local-json-host-carry != '' }}
         run: echo env-local-json-host carried forward its last pass at this commit
+      - name: record compose-from-slint-kotlin-tests ci-push-checks-compose-from-slint-kotlin-tests-v1 ${{ steps.plan.outputs.check-compose-from-slint-kotlin-tests-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-compose-from-slint-kotlin-tests-carry != '' }}
+        run: echo compose-from-slint-kotlin-tests carried forward its last pass at this commit
       - name: record forbidden-strings ci-push-checks-changed-tree-v1 ${{ steps.plan.outputs.check-forbidden-strings-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-forbidden-strings-carry != '' }}
         run: echo forbidden-strings carried forward its last pass at this commit
@@ -2558,7 +2567,7 @@ jobs:
       group: ${{ ((needs.choose-checks.outputs.bounded == 'true') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, matrix.slot)) || format('push-checks-{0}-{1}-{2}', github.run_id, 'music-player-android-app', matrix.shard) }}
       cancel-in-progress: false
       queue: max
-    name: Android music player and Kotlin linter checks (${{ matrix.shard }}/${{ matrix.shards }})
+    name: Android music player, Kotlin linter and compose-from-slint Kotlin checks (${{ matrix.shard }}/${{ matrix.shards }})
     needs: choose-checks
 # The Rust inputs of build.native and lint.clippy: every crate Cargo resolves by path from the app's native crate, the one
 # file outside them their sources name, Cargo's and Clippy's configuration and the app's BUILD. Build outputs such as
@@ -2578,6 +2587,7 @@ jobs:
         package/music-player/desktop-app/fixture/**
         package/music-player/desktop-app/src/scale_library_tests.rs
         package/music-player/folder-rail/**
+        package/music-player/license-notice-blocks/**
         package/music-player/paired-text/**
         package/music-player/play-queue/**
         package/music-player/play-session/**
@@ -2601,7 +2611,7 @@ jobs:
 # selected that check: the app, a crate its native library is built from, the linter and what its tests read, their
 # toolchain, the job's own programs, and the daily run. Nothing here runs a test on a device; the instrumented APKs are
 # built alone.
-    if: ${{ !cancelled() && (needs.choose-checks.outputs.check-linter-kotlin-runs == 'true' || needs.choose-checks.outputs.check-music-player-android-app-runs == 'true') }}
+    if: ${{ !cancelled() && (needs.choose-checks.outputs.check-linter-kotlin-runs == 'true' || needs.choose-checks.outputs.check-music-player-android-app-runs == 'true' || needs.choose-checks.outputs.check-compose-from-slint-kotlin-tests-runs == 'true') }}
     runs-on: ubuntu-latest
 # The single job took 21 minutes 24 seconds in run 51681402680 on 2026-12-24; its two legs take about 16 minutes each,
 # with one setup of their own. This leaves room for one task to hang to its own step limit.
@@ -2612,6 +2622,7 @@ jobs:
         include: ${{ fromJSON(needs.choose-checks.outputs.check-music-player-android-app-matrix) }}
     outputs:
       linter-kotlin-outcome: ${{ steps.linter-kotlin.outcome }}
+      compose-from-slint-kotlin-tests-outcome: ${{ steps.compose-from-slint-kotlin-tests.outcome }}
       music-player-android-app-outcome: ${{ steps.music-player-android-app.outcome }}
     steps:
       - name: Take the stored copy of the repository
@@ -2723,6 +2734,31 @@ jobs:
           path: linter-kotlin-outcome.txt
           if-no-files-found: error
           retention-days: 1
+      - name: Test the compose-from-slint Kotlin suites
+        id: compose-from-slint-kotlin-tests
+        if: ${{ needs.choose-checks.outputs.check-compose-from-slint-kotlin-tests-runs == 'true' && matrix.composeFromSlint == true }}
+        continue-on-error: true
+        env:
+          TASKS: |
+            //package/compose-from-slint/compose-support:test
+            //package/compose-from-slint/compile-test:test
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-check-tasks.ts
+      - name: record compose-from-slint-kotlin-tests ci-push-checks-compose-from-slint-kotlin-tests-v1
+        if: ${{ !cancelled() && needs.choose-checks.outputs.check-compose-from-slint-kotlin-tests-record == 'on-success' && needs.choose-checks.outputs.check-compose-from-slint-kotlin-tests-runs == 'true' && matrix.composeFromSlint == true && steps.compose-from-slint-kotlin-tests.outcome == 'success' }}
+        run: echo The compose-from-slint Kotlin tests passed at this commit
+      - name: Write the compose-from-slint Kotlin outcome for the status job
+        if: ${{ !cancelled() && needs.choose-checks.outputs.check-compose-from-slint-kotlin-tests-runs == 'true' && matrix.composeFromSlint == true }}
+        env:
+          OUTCOME: ${{ steps.compose-from-slint-kotlin-tests.outcome }}
+        run: printf '%s\n' "$OUTCOME" > compose-from-slint-kotlin-tests-outcome.txt
+      - name: Keep the compose-from-slint Kotlin outcome for the status job
+        if: ${{ !cancelled() && needs.choose-checks.outputs.check-compose-from-slint-kotlin-tests-runs == 'true' && matrix.composeFromSlint == true }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: compose-from-slint-kotlin-tests-outcome
+          path: compose-from-slint-kotlin-tests-outcome.txt
+          if-no-files-found: error
+          retention-days: 1
 # Gradle logs the cache entries it loads and stores at info level; the check step reads those names to keep only what
 # this build used or wrote in the folder before the save.
       - name: Turn on Gradle build cache entry logging
@@ -2779,8 +2815,8 @@ jobs:
         if: ${{ !cancelled() }}
         env:
           CHECKS_RUN: ${{ needs.choose-checks.outputs.checks-run }}
-# The machine without the Kotlin linter skips its step, which is no failure there.
-          CHECKS_ELSEWHERE: ${{ matrix.linter != true && 'linter-kotlin' || '' }}
+# The machines without the Kotlin linter or compose-from-slint Kotlin suites skip those steps, which is no failure there.
+          CHECKS_ELSEWHERE: "${{ matrix.linter != true && 'linter-kotlin' || '' }} ${{ matrix.composeFromSlint != true && 'compose-from-slint-kotlin-tests' || '' }}"
           STEPS: ${{ toJSON(steps) }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   music-player-android-device-tests:
@@ -3305,6 +3341,13 @@ jobs:
         with:
           name: linter-kotlin-outcome
           path: linter-kotlin-outcome
+      - name: Download the compose-from-slint Kotlin tests outcome the Android job published
+        if: ${{ needs.choose-checks.outputs.check-compose-from-slint-kotlin-tests-runs == 'true' }}
+        continue-on-error: true
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          name: compose-from-slint-kotlin-tests-outcome
+          path: compose-from-slint-kotlin-tests-outcome
       - name: Compare what was planned with what concluded
         if: ${{ needs.choose-checks.outputs.in-scope != 'false' }}
         env:
@@ -3354,6 +3397,7 @@ jobs:
           MUSIC_PLAYER_DESKTOP_E2E_RESULT: ${{ needs.music-player-desktop-e2e.result }}
           MUSIC_PLAYER_DESKTOP_E2E_OUTPUTS: ${{ toJSON(needs.music-player-desktop-e2e.outputs) }}
           LINTER_KOTLIN_OUTCOME_FILE: linter-kotlin-outcome/linter-kotlin-outcome.txt
+          COMPOSE_FROM_SLINT_OUTCOME_FILE: compose-from-slint-kotlin-tests-outcome/compose-from-slint-kotlin-tests-outcome.txt
           SEMANTIC_BRIDGE_MACOS_RESULT: ${{ needs.semantic-bridge-macos.result }}
           SEMANTIC_BRIDGE_MACOS_OUTPUTS: ${{ toJSON(needs.semantic-bridge-macos.outputs) }}
           SEMANTIC_BRIDGE_WINDOWS_RESULT: ${{ needs.semantic-bridge-windows.result }}
