@@ -4,13 +4,15 @@
 import { Theme } from "theme.slint";
 import { Fold } from "fold.slint";
 import { StateLayer } from "state_layer.slint";
-import { Focus, FocusStop, FocusRing, Keys } from "focus.slint";
+import { Focus, FocusStop, FocusRing } from "focus.slint";
 import { Scrollbar, LastInput } from "scrollbar.slint";
+import { SettingsPageHeader } from "settings_page_header.slint";
+import { PageBodyPadding } from "page_body_padding.slint";
+import { RowClearOfLyingFold } from "row_clear_of_lying_fold.slint";
 import { FolderWriteNoticeSettingsLine } from "folder_write_failure_notice.slint";
 import { SettingsVolumeRow } from "settings_volume_row.slint";
 import { SettingsSwitchRow } from "settings_switch_row.slint";
 import { SettingsListRow } from "settings_list_row.slint";
-import { Tip } from "tip.slint";
 
 // One row of the Templates section: the template's name, the line it currently yields and its leading icon.
 export struct SettingsTemplateRow {
@@ -24,7 +26,7 @@ export struct SettingsTemplateRow {
 
 // The fixed group colors of the Settings leading icons (D109): the circle fill and the glyph on it, one pair per
 // category, shared with Android.
-global SettingsColors {
+export global SettingsColors {
     out property <color> templates: #67D4FF;
     out property <color> on-templates: #004D68;
     out property <color> playback: #FFAEE4;
@@ -319,668 +321,802 @@ export component SettingsPage inherits Rectangle {
         }
     }
 
-    // Header with the Back target and the page title, drawn on the canvas with no band and no divider.
-    header := HorizontalLayout {
+    // The page fills the Settings pane: the header stays on top and the list scrolls below it.
+    page := VerticalLayout {
+        // The page layout fills the page so the header sits on top and the list takes the height left below.
         x: 0px;
+        // The page layout starts at the page's top edge.
         y: 0px;
+        // The page layout spans the page's width.
         width: root.width;
-        height: max(64px, Theme.title-large-line + 8px);
-        padding-left: 16px;
-        padding-right: root.full-end-padding;
-        padding-top: 4px;
-        padding-bottom: 4px;
-        spacing: 26px;
-        cross-axis-alignment: center;
+        // The page layout spans the page's height.
+        height: root.height;
+        spacing: 0px;
 
-        // Circular hover and pressed layer over the 56 px Back target, 16 px from the edge.
-        back-button := Rectangle {
-            width: 56px;
-            height: 56px;
-            StateLayer {
-                width: parent.width;
-                height: parent.height;
-                radius: 28px;
-                tint: Theme.on-surface;
-                hovered: back-touch.has-hover;
-                pressed: back-touch.pressed;
-            }
-            Path {
-                x: (parent.width - 24px) / 2;
-                y: (parent.height - 24px) / 2;
-                width: 24px;
-                height: 24px;
-                viewbox-width: 24;
-                viewbox-height: 24;
-                commands: root.back-path;
-                fill: Theme.on-surface;
-            }
-            back-touch := TouchArea {
+        // Shared Settings header: the Back target and the page title, drawn on the canvas with no band and no divider.
+        header := SettingsPageHeader {
+            title: "Settings";
+            end-padding: root.full-end-padding;
+            back-label: "settings-back";
+            back => { root.back(); }
+        }
+
+        // Body below the header. The rows scroll when the text grows past the window.
+        body-flick := Flickable {
+            // The body takes the height the header leaves and scrolls its content.
+            vertical-stretch: 1;
+            min-height: 0px;
+            content-width: root.width;
+            content-height: body.preferred-height;
+
+            // The list takes the keys: Up and Down move through the rows, Home and End jump, Enter and Space activate. Keys
+            // with Control, Alt or Meta held pass on, so the window's shortcuts keep working. It is a focus stop of the
+            // Settings list zone (8), which the window's key scope leaves to the list. For assistive technology it is the
+            // named list itself, and it delegates focus to the row that has the ring: Slint finds that row among the
+            // accessible elements inside this stop by its `accessible-item-index`.
+            list-focus := FocusStop {
+                label: "settings-list";
+                spoken-name: "Settings";
+                accessible-role: list;
+                accessible-delegate-focus: root.focus-index;
+                zone: 8;
+                activates: false;
+                // The focus stop starts at the list content's top left.
                 x: 0px;
+                // The focus stop starts at the list content's top edge.
                 y: 0px;
-                width: parent.width;
-                height: parent.height;
-                mouse-cursor: pointer;
-                clicked => {
-                    Focus.ring-visible = false;
-                    root.back();
-                }
-                Tooltip {
-                    Tip {
-                        text: "Back (\{Keys.texts.back})";
+                // The focus stop spans the list's width.
+                width: root.width;
+                // The focus stop is as tall as the stacked list so it receives the list's keys everywhere.
+                height: body.preferred-height;
+                extra-key(event) => {
+                    if (event.modifiers.control || event.modifiers.alt || event.modifiers.meta) {
+                        return false;
                     }
-                }
-            }
-            back-stop := FocusStop {
-                label: "settings-back";
-                spoken-name: "Back";
-                x: 0px;
-                y: 0px;
-                width: parent.width;
-                height: parent.height;
-                activated => { root.back(); }
-            }
-            FocusRing {
-                x: 0px;
-                y: 0px;
-                width: parent.width;
-                height: parent.height;
-                round: true;
-                active: back-stop.ring;
-            }
-        }
-        header-title := Text {
-            font-variations: Theme.variations(self.font-size, 0);
-            horizontal-stretch: 1;
-            min-height: Theme.title-large-line;
-            text: "Settings";
-            font-size: Theme.title-large;
-            color: Theme.on-surface;
-            vertical-alignment: center;
-            overflow: elide;
-        }
-    }
-
-    // Body below the header. The rows scroll when the text grows past the window.
-    body-flick := Flickable {
-        x: 0px;
-        y: header.height;
-        width: root.width;
-        height: root.height - header.height;
-        content-width: root.width;
-        content-height: body.preferred-height;
-
-        // The list takes the keys: Up and Down move through the rows, Home and End jump, Enter and Space activate. Keys
-        // with Control, Alt or Meta held pass on, so the window's shortcuts keep working. It is a focus stop of the
-        // Settings list zone (8), which the window's key scope leaves to the list. For assistive technology it is the
-        // named list itself, and it delegates focus to the row that has the ring: Slint finds that row among the
-        // accessible elements inside this stop by its `accessible-item-index`.
-        list-focus := FocusStop {
-            label: "settings-list";
-            spoken-name: "Settings";
-            accessible-role: list;
-            accessible-delegate-focus: root.focus-index;
-            zone: 8;
-            activates: false;
-            x: 0px;
-            y: 0px;
-            width: root.width;
-            height: body.preferred-height;
-            extra-key(event) => {
-                if (event.modifiers.control || event.modifiers.alt || event.modifiers.meta) {
+                    if (root.focus-index == root.volume-index
+                        && (event.text == Key.LeftArrow || event.text == Key.RightArrow || event.text == Key.PageUp || event.text == Key.PageDown || event.text == Key.Home || event.text == Key.End)) {
+                        let current = root.app-volume-percent;
+                        let next = event.text == Key.Home ? 0
+                            : event.text == Key.End ? 100
+                            : event.text == Key.PageUp ? min(100, current + 10)
+                            : event.text == Key.PageDown ? max(0, current - 10)
+                            : max(0, min(100, current + (event.text == Key.LeftArrow ? -5 : 5)));
+                        if (next != current) {
+                            root.app-volume-percent = next;
+                            root.volume-changed(next);
+                            root.volume-committed(next);
+                        }
+                        return true;
+                    }
+                    if (event.text == Key.DownArrow || event.text == Key.UpArrow || event.text == Key.Home || event.text == Key.End) {
+                        if (event.text == Key.Home) {
+                            root.focus-index = 0;
+                        } else if (event.text == Key.End) {
+                            root.focus-index = root.stop-count - 1;
+                        } else if (event.text == Key.DownArrow) {
+                            root.focus-index = min(root.stop-count - 1, root.focus-index + 1);
+                        } else {
+                            root.focus-index = max(0, root.focus-index - 1);
+                        }
+                        // Moving the ring onto any row after the template rows selects nothing: the selected template and its editor
+                        // stay (D110, D129).
+                        if (root.wide && root.focus-index < root.rows.length) {
+                            root.select-template(root.focus-index);
+                        }
+                        return true;
+                    }
+                    // Left and Right do nothing on the list rows; the Text size page owns its steppers.
+                    if (event.text == Key.Return || event.text == " ") {
+                        root.activate(root.focus-index);
+                        return true;
+                    }
                     return false;
                 }
-                if (root.focus-index == root.volume-index
-                    && (event.text == Key.LeftArrow || event.text == Key.RightArrow || event.text == Key.Home || event.text == Key.End)) {
-                    let current = root.app-volume-percent;
-                    let next = event.text == Key.Home ? 0
-                        : event.text == Key.End ? 100
-                        : max(0, min(100, current + (event.text == Key.LeftArrow ? -5 : 5)));
-                    if (next != current) {
-                        root.app-volume-percent = next;
-                        root.volume-changed(next);
-                        root.volume-committed(next);
-                    }
-                    return true;
-                }
-                if (event.text == Key.DownArrow || event.text == Key.UpArrow || event.text == Key.Home || event.text == Key.End) {
-                    if (event.text == Key.Home) {
-                        root.focus-index = 0;
-                    } else if (event.text == Key.End) {
-                        root.focus-index = root.stop-count - 1;
-                    } else if (event.text == Key.DownArrow) {
-                        root.focus-index = min(root.stop-count - 1, root.focus-index + 1);
-                    } else {
-                        root.focus-index = max(0, root.focus-index - 1);
-                    }
-                    // Moving the ring onto any row after the template rows selects nothing: the selected template and its editor
-                    // stay (D110, D129).
-                    if (root.wide && root.focus-index < root.rows.length) {
-                        root.select-template(root.focus-index);
-                    }
-                    return true;
-                }
-                // Left and Right do nothing on the list rows; the Text size page owns its steppers.
-                if (event.text == Key.Return || event.text == " ") {
-                    root.activate(root.focus-index);
-                    return true;
-                }
-                return false;
-            }
 
-            body := VerticalLayout {
-                x: 0px;
-                y: 0px;
-                width: root.width;
-                spacing: 0px;
-                padding-bottom: 18px;
+                body := VerticalLayout {
+                    // The list body starts at the list content's left edge.
+                    x: 0px;
+                    // The list body starts at the list content's top edge.
+                    y: 0px;
+                    // The list body fills the list's width so rows and headings measure at the pane width.
+                    width: root.width;
+                    spacing: 0px;
+                    padding-bottom: 18px;
 
-                // The one line for a folder that cannot be written: the same title and link as the notice, no warning sign.
-                if root.folder-write-notice != "" : FolderWriteNoticeSettingsLine {
-                    band-top: Fold.band-top(root.width, root.height);
-                    band-bottom: Fold.band-bottom(root.width, root.height);
-                    // The line is the first row of the scrolling body, below the header at the body's scroll offset.
-                    top-in-window: header.height + body-flick.content-y;
-                    end-clearance: root.end-clearance;
-                    line: root.folder-write-notice;
-                    help-url: root.folder-write-notice-help-url;
-                    learn-more(url) => { root.folder-write-notice-learn-more(url); }
-                }
+                    // The one line for a folder that cannot be written: the same title and link as the notice, no warning sign.
+                    if root.folder-write-notice != "" : FolderWriteNoticeSettingsLine {
+                        band-top: Fold.band-top(root.width, root.height);
+                        band-bottom: Fold.band-bottom(root.width, root.height);
+                        // The line is the first row of the scrolling body, below the header at the body's scroll offset.
+                        top-in-window: header.height + body-flick.content-y;
+                        end-clearance: root.end-clearance;
+                        line: root.folder-write-notice;
+                        help-url: root.folder-write-notice-help-url;
+                        learn-more(url) => { root.folder-write-notice-learn-more(url); }
+                    }
 
-                // The broken-keystore line: a full-width warning card above the list, with a warning
-                // glyph and its text, so the state shows by shape and colour rather than colour alone.
-                if root.keystore-notice != "" || root.keyring-waiting-line != "" : VerticalLayout {
-                    padding-left: root.side-margin;
-                    padding-right: root.row-box-end;
-                    padding-top: 16px;
-                    keystore-notice-card := Rectangle {
-                        height: max(48px, notice-content.preferred-height);
-                        border-radius: root.group-radius;
-                        background: Theme.secondary-container;
-                        notice-content := HorizontalLayout {
-                            padding-left: 16px;
-                            padding-right: root.row-end-padding;
-                            padding-top: 12px;
-                            padding-bottom: 12px;
-                            spacing: 12px;
-                            VerticalLayout {
-                                alignment: center;
-                                Rectangle {
-                                    width: 24px;
-                                    height: 24px;
-                                    Path {
-                                        width: parent.width;
-                                        height: parent.height;
-                                        viewbox-width: 24;
-                                        viewbox-height: 24;
-                                        commands: "M1 21 h22 L12 2 L1 21 Z M13 18 h-2 v-2 h2 v2 Z M13 14 h-2 v-4 h2 v4 Z";
-                                        fill: Theme.on-secondary-container;
-                                    }
-                                }
-                            }
-                            keystore-notice-text := Text {
-                                font-variations: Theme.variations(self.font-size, 0);
-                                horizontal-stretch: 1;
-                                text: root.keyring-waiting-line != "" ? root.keyring-waiting-line : root.keystore-notice;
-                                color: Theme.on-secondary-container;
-                                font-size: Theme.body-medium;
-                                wrap: word-wrap;
-                                vertical-alignment: center;
-                            }
-                            if root.keyring-waiting-line != "" : VerticalLayout {
-                                alignment: center;
-                                Rectangle {
-                                    width: max(Theme.touch-target, unlock-text.preferred-width + 32px);
-                                    height: max(Theme.touch-target, unlock-text.preferred-height + 8px);
-                                    StateLayer {
-                                        y: 4px;
-                                        width: parent.width;
-                                        height: parent.height - 8px;
-                                        radius: 20px;
-                                        tint: Theme.primary;
-                                        hovered: unlock-touch.has-hover;
-                                        pressed: unlock-touch.pressed;
-                                    }
-                                    // The Unlock button speaks its own name, so the drawn label adds no accessible text.
-                                    unlock-text := Text {
-                                        font-variations: Theme.variations(self.font-size, 0);
-                                        text: "Unlock";
-                                        accessible-role: none;
-                                        font-size: Theme.label-large;
-                                        font-weight: 700;
-                                        color: Theme.primary;
-                                        horizontal-alignment: center;
-                                        vertical-alignment: center;
-                                    }
-                                    unlock-touch := TouchArea {
-                                        x: 0px;
-                                        y: 0px;
-                                        width: parent.width;
-                                        height: parent.height;
-                                        mouse-cursor: pointer;
-                                        clicked => {
-                                            Focus.ring-visible = false;
-                                            root.unlock-keyring();
+                    // The broken-keystore line: a full-width warning card above the list, with a warning
+                    // glyph and its text, so the state shows by shape and colour rather than colour alone.
+                    if root.keystore-notice != "" || root.keyring-waiting-line != "" : RowClearOfLyingFold {
+                        at-layout-place: true;
+                        band-top: Fold.band-top(root.width, root.height);
+                        band-bottom: Fold.band-bottom(root.width, root.height);
+                        // The card's text starts below its own top edge, inside the notice content's own top padding.
+                        text-inset: keystore-notice-card.y + notice-content.y + keystore-notice-text.y;
+                        text-height: keystore-notice-text.preferred-height;
+                        notice-pad := PageBodyPadding {
+                            side-margin: root.side-margin;
+                            end-padding: root.row-box-end;
+                            inner-start-padding: 0px;
+                            padding-top: 16px;
+                            keystore-notice-card := Rectangle {
+                                // The card is at least the 48 px touch target and grows with its text and Unlock button.
+                                height: max(48px, notice-content.preferred-height);
+                                border-radius: root.group-radius;
+                                background: Theme.secondary-container;
+                                notice-content := HorizontalLayout {
+                                    padding-left: 16px;
+                                    padding-right: root.row-end-padding;
+                                    padding-top: 12px;
+                                    padding-bottom: 12px;
+                                    spacing: 12px;
+                                    VerticalLayout {
+                                        alignment: center;
+                                        Rectangle {
+                                            // The warning glyph keeps its 24 px square at every text size.
+                                            width: 24px;
+                                            // The warning glyph keeps its 24 px square at every text size.
+                                            height: 24px;
+                                            Path {
+                                                // The warning glyph fills its 24 px square.
+                                                width: parent.width;
+                                                // The warning glyph fills its 24 px square.
+                                                height: parent.height;
+                                                viewbox-width: 24;
+                                                viewbox-height: 24;
+                                                commands: "M1 21 h22 L12 2 L1 21 Z M13 18 h-2 v-2 h2 v2 Z M13 14 h-2 v-4 h2 v4 Z";
+                                                fill: Theme.on-secondary-container;
+                                            }
                                         }
                                     }
-                                    unlock-stop := FocusStop {
-                                        label: "settings-keyring-unlock";
-                                        spoken-name: "Unlock";
-                                        activated => { root.unlock-keyring(); }
-                                        gained(reason) => { root.unlock-has-keyboard = true; }
-                                        lost(reason) => { root.unlock-has-keyboard = false; }
+                                    keystore-notice-text := Text {
+                                        font-variations: Theme.variations(self.font-size, 0);
+                                        horizontal-stretch: 1;
+                                        text: root.keyring-waiting-line != "" ? root.keyring-waiting-line : root.keystore-notice;
+                                        color: Theme.on-secondary-container;
+                                        font-size: Theme.body-medium;
+                                        wrap: word-wrap;
+                                        vertical-alignment: center;
                                     }
-                                    FocusRing {
-                                        y: 4px;
-                                        height: parent.height - 8px;
-                                        round: true;
-                                        active: unlock-stop.ring;
+                                    if root.keyring-waiting-line != "" : VerticalLayout {
+                                        alignment: center;
+                                        unlock-button := Rectangle {
+                                            // Least 48 px touch target; the label's side padding sizes the width and its line the height.
+                                            min-width: Theme.touch-target;
+                                            min-height: Theme.touch-target;
+                                            preferred-width: unlock-content.preferred-width;
+                                            preferred-height: unlock-content.preferred-height;
+                                            StateLayer {
+                                                // The shade is inset 4 px above and below inside the touch target.
+                                                y: 4px;
+                                                // The shade spans the button's width.
+                                                width: parent.width;
+                                                // The shade leaves 4 px above and below, keeping the pill inside the target.
+                                                height: parent.height - 8px;
+                                                radius: (parent.height - 8px) / 2;
+                                                tint: Theme.primary;
+                                                hovered: unlock-touch.has-hover;
+                                                pressed: unlock-touch.pressed;
+                                            }
+                                            unlock-content := HorizontalLayout {
+                                                // The label content fills the button so its padding and centring place the text.
+                                                x: 0px;
+                                                // The label content fills the button so its padding and centring place the text.
+                                                y: 0px;
+                                                // The label content fills the button so its padding and centring place the text.
+                                                width: parent.width;
+                                                // The label content fills the button so its padding and centring place the text.
+                                                height: parent.height;
+                                                padding-left: 16px;
+                                                padding-right: 16px;
+                                                padding-top: 4px;
+                                                padding-bottom: 4px;
+                                                alignment: center;
+                                                cross-axis-alignment: center;
+                                                // The Unlock button speaks its own name, so the drawn label adds no accessible text.
+                                                unlock-text := Text {
+                                                    font-variations: Theme.variations(self.font-size, 0);
+                                                    text: "Unlock";
+                                                    accessible-role: none;
+                                                    font-size: Theme.label-large;
+                                                    font-weight: 700;
+                                                    color: Theme.primary;
+                                                    horizontal-alignment: center;
+                                                    vertical-alignment: center;
+                                                }
+                                            }
+                                            unlock-touch := TouchArea {
+                                                // The whole target takes the pointer, from its top left.
+                                                x: 0px;
+                                                // The whole target takes the pointer, from its top left.
+                                                y: 0px;
+                                                // The target fills the button's width.
+                                                width: parent.width;
+                                                // The target fills the button's height, at least the 48 px touch target.
+                                                height: parent.height;
+                                                mouse-cursor: pointer;
+                                                clicked => {
+                                                    Focus.ring-visible = false;
+                                                    root.unlock-keyring();
+                                                }
+                                            }
+                                            unlock-stop := FocusStop {
+                                                label: "settings-keyring-unlock";
+                                                spoken-name: "Unlock";
+                                                activated => { root.unlock-keyring(); }
+                                                gained(reason) => { root.unlock-has-keyboard = true; }
+                                                lost(reason) => { root.unlock-has-keyboard = false; }
+                                            }
+                                            FocusRing {
+                                                // The ring hugs the pill, 4 px inset above and below inside the button.
+                                                y: 4px;
+                                                // The ring hugs the pill, 4 px inset above and below inside the button.
+                                                height: parent.height - 8px;
+                                                round: true;
+                                                active: unlock-stop.ring;
+                                            }
+                                        }
                                     }
                                 }
                             }
                         }
                     }
-                }
 
-                // Section heading: 16 px above, the 14 px primary label, then 8 px before the group.
-                VerticalLayout {
-                    padding-left: 24px;
-                    padding-right: root.heading-end-padding;
-                    padding-top: 16px;
-                    padding-bottom: 8px;
-                    alignment: start;
-                    Text {
-                        font-variations: Theme.variations(self.font-size, 0);
-                        min-height: Theme.label-large-line;
-                        text: "Templates";
-                        font-size: Theme.label-large;
-                        font-weight: 500;
-                        color: Theme.primary;
-                    }
-                }
-
-                // One group of template rows, 16 px in from each window edge, 2 px apart.
-                group := VerticalLayout {
-                    padding-left: root.side-margin;
-                    padding-right: root.row-box-end;
-                    spacing: root.row-gap;
-
-                    // One template row: icon circle, the template's name on top and the line it yields below.
-                    for row[index] in root.rows : row-box := SettingsListRow {
-                        label: row.label;
-                        supporting: row.line;
-                        icon-path: row.icon == "queue_music" ? root.queue-music-path : root.play-circle-path;
-                        icon-background: SettingsColors.templates;
-                        icon-color: SettingsColors.on-templates;
-                        selected: root.wide && !root.licenses-selected && !root.text-size-selected && !root.memory-selected && !root.permissions-selected && index == root.selected-index;
-                        keyboard-focused: list-focus.ring && index == root.focus-index;
-                        radius-top: root.wide && !root.licenses-selected && !root.text-size-selected && !root.memory-selected && !root.permissions-selected && index == root.selected-index
-                            ? root.pill-radius : (index == 0 ? root.group-radius : root.joint-radius);
-                        radius-bottom: root.wide && !root.licenses-selected && !root.text-size-selected && !root.memory-selected && !root.permissions-selected && index == root.selected-index
-                            ? root.pill-radius : (index == root.rows.length - 1 ? root.group-radius : root.joint-radius);
-                        least-height: root.row-height;
-                        icon-circle: root.icon-circle;
-                        icon-x: root.icon-x;
-                        end-padding: root.row-end-padding;
-                        hovered: row-touch.has-hover;
-                        pressed: row-touch.pressed;
-                        reveal => { root.reveal(group.y + self.y, self.height); }
-                        row-touch := TouchArea {
-                            // The whole row is the button target, from its top left.
-                            x: 0px;
-                            y: 0px;
-                            width: parent.width;
-                            height: parent.height;
-                            mouse-cursor: pointer;
-                            accessible-role: button;
-                            accessible-label: row.label + ", " + row.line;
-                            accessible-description: root.wide && !root.licenses-selected && !root.text-size-selected && !root.memory-selected && !root.permissions-selected && index == root.selected-index ? "Current page" : "";
-                            accessible-item-index: index;
-                            accessible-item-count: root.stop-count;
-                            accessible-action-default => { root.activate(index); }
-                            clicked => {
-                                Focus.ring-visible = false;
-                                root.focus-index = index;
-                                // A click takes keyboard focus from the editor's text field, so Escape closes Settings.
-                                list-focus.focus();
-                                root.activate(index);
-                            }
-                        }
-                    }
-                }
-
-                // Section heading of the switch group: 16 px above, the 14 px primary label, then 8 px before the row. The
-                // 16 px above is the gap between two groups (D109).
-                VerticalLayout {
-                    padding-left: 24px;
-                    padding-right: root.heading-end-padding;
-                    padding-top: 16px;
-                    padding-bottom: 8px;
-                    alignment: start;
-                    Text {
-                        font-variations: Theme.variations(self.font-size, 0);
-                        min-height: Theme.label-large-line;
-                        text: "Playback";
-                        font-size: Theme.label-large;
-                        font-weight: 500;
-                        color: Theme.primary;
-                    }
-                }
-
-                // The Playback group: the Auto-play on select switch row and the Volume slider row below it, 16 px in
-                // from each window edge, 2 px apart, with the group rounding over both rows (D109, D194). Neither row is
-                // a selection: neither has a pill, so the selected template and the editor beside it stay as they are.
-                switch-group := VerticalLayout {
-                    padding-left: root.side-margin;
-                    padding-right: root.row-box-end;
-                    spacing: root.row-gap;
-
-                    switch-row := SettingsSwitchRow {
-                        icon-background: SettingsColors.playback;
-                        icon-color: SettingsColors.on-playback;
-                        label: "Auto-play on select";
-                        icon-path: root.autoplay-path;
-                        checked: root.auto-play-enabled;
-                        supporting: root.auto-play-text;
-                        keyboard-focused: list-focus.ring && root.focus-index == root.switch-index;
-                        item-index: root.switch-index;
-                        item-count: root.stop-count;
-                        icon-circle: root.icon-circle;
-                        icon-x: root.icon-x;
-                        end-padding: root.row-end-padding;
-                        group-radius: root.group-radius;
-                        bottom-radius: root.joint-radius;
-                        least-height: root.row-height;
-                        reveal => { root.reveal(switch-group.y + self.y, self.height); }
-                        touched => {
-                            Focus.ring-visible = false;
-                            root.focus-index = root.switch-index;
-                            list-focus.focus();
-                        }
-                        toggle => { root.activate(root.switch-index); }
-                    }
-
-                    volume-row := SettingsVolumeRow {
-                        percent: root.app-volume-percent;
-                        volume-text: root.volume-text;
-                        keyboard-focused: list-focus.ring && root.focus-index == root.volume-index;
-                        item-index: root.volume-index;
-                        item-count: root.stop-count;
-                        icon-background: SettingsColors.playback;
-                        icon-color: SettingsColors.on-playback;
-                        volume-up-path: root.volume-up-path;
-                        volume-off-path: root.volume-off-path;
-                        end-padding: root.row-end-padding;
-                        least-height: root.row-height;
-                        radius-top: root.joint-radius;
-                        radius-bottom: root.group-radius;
-                        icon-circle: root.icon-circle;
-                        icon-x: root.icon-x;
-                        reveal => { root.reveal(switch-group.y + self.y, self.height); }
-                        changed(value) => {
-                            root.app-volume-percent = value;
-                            root.volume-changed(value);
-                        }
-                        committed(value) => { root.volume-committed(value); }
-                    }
-                }
-
-                VerticalLayout {
-                    padding-left: 24px;
-                    padding-right: root.heading-end-padding;
-                    padding-top: 16px;
-                    padding-bottom: 8px;
-                    alignment: start;
-                    Text {
-                        font-variations: Theme.variations(self.font-size, 0);
-                        min-height: Theme.label-large-line;
-                        text: "Appearance";
-                        font-size: Theme.label-large;
-                        font-weight: 500;
-                        color: Theme.primary;
-                    }
-                }
-
-                // The Text size group: one stepper row for each of four texts and the Reset text sizes row, 16 px in from each
-                // window edge and 2 px apart, with the group rounding at its two ends. Like the switch row, none of its rows is
-                // a selection, so the selected template and the editor beside it stay as they are.
-                sizes-group := VerticalLayout {
-                    padding-left: root.side-margin;
-                    padding-right: root.row-box-end;
-                    spacing: root.row-gap;
-
-                    invert-row := SettingsSwitchRow {
-                        icon-background: SettingsColors.appearance;
-                        icon-color: SettingsColors.on-appearance;
-                        label: "Invert theme";
-                        icon-path: "M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0 -20Z M12 4a8 8 0 0 1 0 16Z";
-                        checked: Theme.invert-theme;
-                        supporting: Theme.invert-theme ? "Opposite of system theme" : "Follow system theme";
-                        keyboard-focused: list-focus.ring && root.focus-index == root.invert-index;
-                        item-index: root.invert-index;
-                        item-count: root.stop-count;
-                        icon-circle: root.icon-circle;
-                        icon-x: root.icon-x;
-                        end-padding: root.row-end-padding;
-                        group-radius: root.group-radius;
-                        bottom-radius: root.joint-radius;
-                        least-height: root.row-height;
-                        reveal => { root.reveal(sizes-group.y + self.y, self.height); }
-                        touched => {
-                            Focus.ring-visible = false;
-                            root.focus-index = root.invert-index;
-                            list-focus.focus();
-                        }
-                        toggle => { root.activate(root.invert-index); }
-                    }
-
-                    size-toggle := SettingsListRow {
-                        label: "Text size";
-                        supporting: root.text-size-summary;
-                        icon-text: "Aa";
-                        icon-background: SettingsColors.appearance;
-                        icon-color: SettingsColors.on-appearance;
-                        selected: root.wide && root.text-size-selected;
-                        keyboard-focused: list-focus.ring && root.focus-index == root.size-index;
-                        radius-top: root.wide && root.text-size-selected ? root.pill-radius : root.joint-radius;
-                        radius-bottom: root.wide && root.text-size-selected ? root.pill-radius : root.group-radius;
-                        least-height: root.row-height;
-                        icon-circle: root.icon-circle;
-                        icon-x: root.icon-x;
-                        end-padding: root.row-end-padding;
-                        hovered: size-touch.has-hover;
-                        pressed: size-touch.pressed;
-                        reveal => { root.reveal(sizes-group.y + self.y, self.height); }
-                        size-touch := TouchArea {
-                            // The whole row is the button target, from its top left.
-                            x: 0px;
-                            y: 0px;
-                            width: parent.width;
-                            height: parent.height;
-                            mouse-cursor: pointer;
-                            accessible-role: button;
-                            accessible-label: "Text size";
-                            accessible-description: root.wide && root.text-size-selected ? "Current page. " + root.text-size-spoken : root.text-size-spoken;
-                            accessible-item-index: root.size-index;
-                            accessible-item-count: root.stop-count;
-                            accessible-action-default => { root.activate(root.size-index); }
-                            clicked => {
-                                Focus.ring-visible = false;
-                                root.focus-index = root.size-index;
-                                // A click takes keyboard focus from the editor's text field, so Escape closes Settings.
-                                list-focus.focus();
-                                root.activate(root.size-index);
-                            }
-                        }
-                    }
-                }
-
-                // Section heading of the Memory group, the same 44 px as the other groups.
-                VerticalLayout {
-                    padding-left: 24px;
-                    padding-right: root.heading-end-padding;
-                    padding-top: 16px;
-                    padding-bottom: 8px;
-                    alignment: start;
-                    Text {
-                        font-variations: Theme.variations(self.font-size, 0);
-                        min-height: Theme.label-large-line;
-                        text: "Memory";
-                        font-size: Theme.label-large;
-                        font-weight: 500;
-                        color: Theme.primary;
-                    }
-                }
-
-                // The Memory group: one row opening the memory limit page. Like the Text size row, it is a selection
-                // when wide and keeps the editor beside it as it was.
-                memory-group := VerticalLayout {
-                    padding-left: root.side-margin;
-                    padding-right: root.row-box-end;
-
-                    memory-row := SettingsListRow {
-                        label: "Memory for track levels";
-                        supporting: root.memory-summary;
-                        supporting-size: root.wide ? Theme.body-small : Theme.body-medium;
-                        supporting-min-height: max(20px, root.wide ? Theme.body-small-line : Theme.body-medium-line);
-                        icon-path: root.memory-path;
-                        icon-fill-rule: FillRule.evenodd;
-                        icon-background: SettingsColors.memory;
-                        icon-color: SettingsColors.on-memory;
-                        selected: root.wide && root.memory-selected;
-                        keyboard-focused: list-focus.ring && root.focus-index == root.memory-index;
-                        radius-top: root.wide && root.memory-selected ? root.pill-radius : root.group-radius;
-                        radius-bottom: root.wide && root.memory-selected ? root.pill-radius : root.group-radius;
-                        least-height: root.row-height;
-                        icon-circle: root.icon-circle;
-                        icon-x: root.icon-x;
-                        end-padding: root.row-end-padding;
-                        hovered: memory-touch.has-hover;
-                        pressed: memory-touch.pressed;
-                        reveal => { root.reveal(memory-group.y + self.y, self.height); }
-                        memory-touch := TouchArea {
-                            // The whole row is the button target, from its top left.
-                            x: 0px;
-                            y: 0px;
-                            width: parent.width;
-                            height: parent.height;
-                            mouse-cursor: pointer;
-                            accessible-role: button;
-                            accessible-label: "Memory for track levels";
-                            accessible-description: root.wide && root.memory-selected ? "Current page. " + root.memory-summary : root.memory-summary;
-                            accessible-item-index: root.memory-index;
-                            accessible-item-count: root.stop-count;
-                            accessible-action-default => { root.activate(root.memory-index); }
-                            clicked => {
-                                Focus.ring-visible = false;
-                                root.focus-index = root.memory-index;
-                                // A click takes keyboard focus from the editor's text field, so Escape closes Settings.
-                                list-focus.focus();
-                                root.activate(root.memory-index);
-                            }
-                        }
-                    }
-                }
-
-                // Section heading of the About group, the same 44 px as the other groups.
-                VerticalLayout {
-                    padding-left: 24px;
-                    padding-right: root.heading-end-padding;
-                    padding-top: 16px;
-                    padding-bottom: 8px;
-                    alignment: start;
-                    Text {
-                        font-variations: Theme.variations(self.font-size, 0);
-                        min-height: Theme.label-large-line;
-                        text: "About";
-                        font-size: Theme.label-large;
-                        font-weight: 500;
-                        color: Theme.primary;
-                    }
-                }
-
-                // Licenses selects the other pane when both the list and details fit.
-                about-group := VerticalLayout {
-                    padding-left: root.side-margin;
-                    padding-right: root.row-box-end;
-                    spacing: root.row-gap;
-
-                    // The Permissions row opens its page in both forms (D152) and is a selection when wide, like Licenses.
-                    permissions-row := SettingsListRow {
-                        label: "Permissions";
-                        supporting: "What the player may access";
-                        icon-path: root.shield-path;
-                        icon-background: SettingsColors.about;
-                        icon-color: SettingsColors.on-about;
-                        selected: root.wide && root.permissions-selected;
-                        keyboard-focused: list-focus.ring && root.focus-index == root.permissions-index;
-                        radius-top: root.wide && root.permissions-selected ? root.pill-radius : root.group-radius;
-                        radius-bottom: root.wide && root.permissions-selected ? root.pill-radius : root.joint-radius;
-                        least-height: root.row-height;
-                        icon-circle: root.icon-circle;
-                        icon-x: root.icon-x;
-                        end-padding: root.row-end-padding;
-                        hovered: permissions-touch.has-hover;
-                        pressed: permissions-touch.pressed;
-                        reveal => { root.reveal(about-group.y + self.y, self.height); }
-                        permissions-touch := TouchArea {
-                            // The whole row is the button target, from its top left.
-                            x: 0px;
-                            y: 0px;
-                            width: parent.width;
-                            height: parent.height;
-                            mouse-cursor: pointer;
-                            accessible-role: button;
-                            accessible-label: "Permissions";
-                            accessible-description: root.wide && root.permissions-selected ? "Current page. What the player may access" : "What the player may access";
-                            accessible-item-index: root.permissions-index;
-                            accessible-item-count: root.stop-count;
-                            accessible-action-default => { root.activate(root.permissions-index); }
-                            clicked => {
-                                Focus.ring-visible = false;
-                                root.focus-index = root.permissions-index;
-                                // A click takes keyboard focus from the editor's text field, so Escape closes Settings.
-                                list-focus.focus();
-                                root.activate(root.permissions-index);
+                    // Section heading: 16 px above, the 14 px primary label, then 8 px before the group.
+                    RowClearOfLyingFold {
+                        at-layout-place: true;
+                        band-top: Fold.band-top(root.width, root.height);
+                        band-bottom: Fold.band-bottom(root.width, root.height);
+                        // The heading text starts below its own top padding, inside the heading's body padding.
+                        text-inset: templates-heading.padding-top;
+                        text-height: templates-heading.preferred-height - templates-heading.padding-top
+                            - templates-heading.padding-bottom;
+                        templates-heading := PageBodyPadding {
+                            side-margin: 24px;
+                            end-padding: root.heading-end-padding;
+                            inner-start-padding: 0px;
+                            padding-top: 16px;
+                            padding-bottom: 8px;
+                            alignment: start;
+                            Text {
+                                font-variations: Theme.variations(self.font-size, 0);
+                                min-height: Theme.label-large-line;
+                                text: "Templates";
+                                font-size: Theme.label-large;
+                                font-weight: 500;
+                                color: Theme.primary;
                             }
                         }
                     }
 
-                    licenses-row := SettingsListRow {
-                        label: "Licenses";
-                        supporting: "Third-party notices";
-                        icon-path: root.license-path;
-                        icon-background: SettingsColors.about;
-                        icon-color: SettingsColors.on-about;
-                        selected: root.wide && root.licenses-selected;
-                        keyboard-focused: list-focus.ring && root.focus-index == root.licenses-index;
-                        radius-top: root.wide && root.licenses-selected ? root.pill-radius : root.joint-radius;
-                        radius-bottom: root.wide && root.licenses-selected ? root.pill-radius : root.group-radius;
-                        least-height: root.row-height;
-                        icon-circle: root.icon-circle;
-                        icon-x: root.icon-x;
-                        end-padding: root.row-end-padding;
-                        hovered: licenses-touch.has-hover;
-                        pressed: licenses-touch.pressed;
-                        reveal => { root.reveal(about-group.y + self.y, self.height); }
-                        licenses-touch := TouchArea {
-                            // The whole row is the button target, from its top left.
-                            x: 0px;
-                            y: 0px;
-                            width: parent.width;
-                            height: parent.height;
-                            mouse-cursor: pointer;
-                            accessible-role: button;
-                            accessible-label: "Licenses";
-                            accessible-description: root.wide && root.licenses-selected ? "Current page. Third-party notices" : "Third-party notices";
-                            accessible-item-index: root.licenses-index;
-                            accessible-item-count: root.stop-count;
-                            accessible-action-default => { root.open-licenses(); }
-                            clicked => {
-                                Focus.ring-visible = false;
-                                root.focus-index = root.licenses-index;
-                                // A click takes keyboard focus from the editor's text field, so Escape closes Settings.
-                                list-focus.focus();
-                                root.open-licenses();
+                    // One group of template rows, 16 px in from each window edge, 2 px apart.
+                    templates-pad := PageBodyPadding {
+                        side-margin: root.side-margin;
+                        end-padding: root.row-box-end;
+                        inner-start-padding: 0px;
+                        group := VerticalLayout {
+                            spacing: root.row-gap;
+
+                            // One template row: icon circle, the template's name on top and the line it yields below.
+                            for row[index] in root.rows : template-fold := RowClearOfLyingFold {
+                                at-layout-place: true;
+                                band-top: Fold.band-top(root.width, root.height);
+                                band-bottom: Fold.band-bottom(root.width, root.height);
+                                // The row's text block starts inside its own top padding, below the row's top edge.
+                                text-inset: row-box.text-top;
+                                text-height: row-box.text-height;
+                                row-box := SettingsListRow {
+                                    label: row.label;
+                                    supporting: row.line;
+                                    icon-path: row.icon == "queue_music" ? root.queue-music-path : root.play-circle-path;
+                                    icon-background: SettingsColors.templates;
+                                    icon-color: SettingsColors.on-templates;
+                                    selected: root.wide && !root.licenses-selected && !root.text-size-selected && !root.memory-selected && !root.permissions-selected && index == root.selected-index;
+                                    keyboard-focused: list-focus.ring && index == root.focus-index;
+                                    radius-top: root.wide && !root.licenses-selected && !root.text-size-selected && !root.memory-selected && !root.permissions-selected && index == root.selected-index
+                                        ? root.pill-radius : (index == 0 ? root.group-radius : root.joint-radius);
+                                    radius-bottom: root.wide && !root.licenses-selected && !root.text-size-selected && !root.memory-selected && !root.permissions-selected && index == root.selected-index
+                                        ? root.pill-radius : (index == root.rows.length - 1 ? root.group-radius : root.joint-radius);
+                                    least-height: root.row-height;
+                                    icon-circle: root.icon-circle;
+                                    icon-x: root.icon-x;
+                                    end-padding: root.row-end-padding;
+                                    hovered: row-touch.has-hover;
+                                    pressed: row-touch.pressed;
+                                    reveal => { root.reveal(templates-pad.y + group.y + template-fold.y + self.y, self.height); }
+                                    row-touch := TouchArea {
+                                        // The whole row is the button target, from its top left.
+                                        x: 0px;
+                                        // The whole row is the button target, from its top left.
+                                        y: 0px;
+                                        // The target fills the row's width.
+                                        width: parent.width;
+                                        // The target fills the row's height, at least the 72 px row.
+                                        height: parent.height;
+                                        mouse-cursor: pointer;
+                                        accessible-role: button;
+                                        accessible-label: row.label + ", " + row.line;
+                                        accessible-description: root.wide && !root.licenses-selected && !root.text-size-selected && !root.memory-selected && !root.permissions-selected && index == root.selected-index ? "Current page" : "";
+                                        accessible-item-index: index;
+                                        accessible-item-count: root.stop-count;
+                                        accessible-action-default => { root.activate(index); }
+                                        clicked => {
+                                            Focus.ring-visible = false;
+                                            root.focus-index = index;
+                                            // A click takes keyboard focus from the editor's text field, so Escape closes Settings.
+                                            list-focus.focus();
+                                            root.activate(index);
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Section heading of the switch group: 16 px above, the 14 px primary label, then 8 px before the row. The
+                    // 16 px above is the gap between two groups (D109).
+                    RowClearOfLyingFold {
+                        at-layout-place: true;
+                        band-top: Fold.band-top(root.width, root.height);
+                        band-bottom: Fold.band-bottom(root.width, root.height);
+                        // The heading text starts below its own top padding, inside the heading's body padding.
+                        text-inset: playback-heading.padding-top;
+                        text-height: playback-heading.preferred-height - playback-heading.padding-top
+                            - playback-heading.padding-bottom;
+                        playback-heading := PageBodyPadding {
+                            side-margin: 24px;
+                            end-padding: root.heading-end-padding;
+                            inner-start-padding: 0px;
+                            padding-top: 16px;
+                            padding-bottom: 8px;
+                            alignment: start;
+                            Text {
+                                font-variations: Theme.variations(self.font-size, 0);
+                                min-height: Theme.label-large-line;
+                                text: "Playback";
+                                font-size: Theme.label-large;
+                                font-weight: 500;
+                                color: Theme.primary;
+                            }
+                        }
+                    }
+
+                    // The Playback group: the Auto-play on select switch row and the Volume slider row below it, 16 px in
+                    // from each window edge, 2 px apart, with the group rounding over both rows (D109, D194). Neither row is
+                    // a selection: neither has a pill, so the selected template and the editor beside it stay as they are.
+                    playback-pad := PageBodyPadding {
+                        side-margin: root.side-margin;
+                        end-padding: root.row-box-end;
+                        inner-start-padding: 0px;
+                        switch-group := VerticalLayout {
+                            spacing: root.row-gap;
+
+                            switch-fold := RowClearOfLyingFold {
+                                at-layout-place: true;
+                                band-top: Fold.band-top(root.width, root.height);
+                                band-bottom: Fold.band-bottom(root.width, root.height);
+                                // The switch row's text block starts inside its own padding, below the row's top edge.
+                                text-inset: switch-row.text-top;
+                                text-height: switch-row.text-height;
+                                switch-row := SettingsSwitchRow {
+                                    icon-background: SettingsColors.playback;
+                                    icon-color: SettingsColors.on-playback;
+                                    label: "Auto-play on select";
+                                    icon-path: root.autoplay-path;
+                                    checked: root.auto-play-enabled;
+                                    supporting: root.auto-play-text;
+                                    keyboard-focused: list-focus.ring && root.focus-index == root.switch-index;
+                                    item-index: root.switch-index;
+                                    item-count: root.stop-count;
+                                    icon-circle: root.icon-circle;
+                                    icon-x: root.icon-x;
+                                    end-padding: root.row-end-padding;
+                                    group-radius: root.group-radius;
+                                    bottom-radius: root.joint-radius;
+                                    least-height: root.row-height;
+                                    reveal => { root.reveal(playback-pad.y + switch-group.y + switch-fold.y + self.y, self.height); }
+                                    touched => {
+                                        Focus.ring-visible = false;
+                                        root.focus-index = root.switch-index;
+                                        list-focus.focus();
+                                    }
+                                    toggle => { root.activate(root.switch-index); }
+                                }
+                            }
+
+                            volume-fold := RowClearOfLyingFold {
+                                at-layout-place: true;
+                                band-top: Fold.band-top(root.width, root.height);
+                                band-bottom: Fold.band-bottom(root.width, root.height);
+                                // The Volume row's text block starts inside its own top padding, below the row's top edge.
+                                text-inset: volume-row.text-top;
+                                text-height: volume-row.text-height;
+                                volume-row := SettingsVolumeRow {
+                                    percent: root.app-volume-percent;
+                                    volume-text: root.volume-text;
+                                    keyboard-focused: list-focus.ring && root.focus-index == root.volume-index;
+                                    item-index: root.volume-index;
+                                    item-count: root.stop-count;
+                                    icon-background: SettingsColors.playback;
+                                    icon-color: SettingsColors.on-playback;
+                                    volume-up-path: root.volume-up-path;
+                                    volume-off-path: root.volume-off-path;
+                                    end-padding: root.row-end-padding;
+                                    least-height: root.row-height;
+                                    radius-top: root.joint-radius;
+                                    radius-bottom: root.group-radius;
+                                    icon-circle: root.icon-circle;
+                                    icon-x: root.icon-x;
+                                    reveal => { root.reveal(playback-pad.y + switch-group.y + volume-fold.y + self.y, self.height); }
+                                    changed(value) => {
+                                        root.app-volume-percent = value;
+                                        root.volume-changed(value);
+                                    }
+                                    committed(value) => { root.volume-committed(value); }
+                                }
+                            }
+                        }
+                    }
+
+                    RowClearOfLyingFold {
+                        at-layout-place: true;
+                        band-top: Fold.band-top(root.width, root.height);
+                        band-bottom: Fold.band-bottom(root.width, root.height);
+                        // The heading text starts below its own top padding, inside the heading's body padding.
+                        text-inset: appearance-heading.padding-top;
+                        text-height: appearance-heading.preferred-height - appearance-heading.padding-top
+                            - appearance-heading.padding-bottom;
+                        appearance-heading := PageBodyPadding {
+                            side-margin: 24px;
+                            end-padding: root.heading-end-padding;
+                            inner-start-padding: 0px;
+                            padding-top: 16px;
+                            padding-bottom: 8px;
+                            alignment: start;
+                            Text {
+                                font-variations: Theme.variations(self.font-size, 0);
+                                min-height: Theme.label-large-line;
+                                text: "Appearance";
+                                font-size: Theme.label-large;
+                                font-weight: 500;
+                                color: Theme.primary;
+                            }
+                        }
+                    }
+
+                    // The Text size group: one stepper row for each of four texts and the Reset text sizes row, 16 px in from each
+                    // window edge and 2 px apart, with the group rounding at its two ends. Like the switch row, none of its rows is
+                    // a selection, so the selected template and the editor beside it stay as they are.
+                    appearance-pad := PageBodyPadding {
+                        side-margin: root.side-margin;
+                        end-padding: root.row-box-end;
+                        inner-start-padding: 0px;
+                        sizes-group := VerticalLayout {
+                            spacing: root.row-gap;
+
+                            invert-fold := RowClearOfLyingFold {
+                                at-layout-place: true;
+                                band-top: Fold.band-top(root.width, root.height);
+                                band-bottom: Fold.band-bottom(root.width, root.height);
+                                // The Invert theme row's text block starts inside its own padding, below the row's top edge.
+                                text-inset: invert-row.text-top;
+                                text-height: invert-row.text-height;
+                                invert-row := SettingsSwitchRow {
+                                    icon-background: SettingsColors.appearance;
+                                    icon-color: SettingsColors.on-appearance;
+                                    label: "Invert theme";
+                                    icon-path: "M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0 -20Z M12 4a8 8 0 0 1 0 16Z";
+                                    checked: Theme.invert-theme;
+                                    supporting: Theme.invert-theme ? "Opposite of system theme" : "Follow system theme";
+                                    keyboard-focused: list-focus.ring && root.focus-index == root.invert-index;
+                                    item-index: root.invert-index;
+                                    item-count: root.stop-count;
+                                    icon-circle: root.icon-circle;
+                                    icon-x: root.icon-x;
+                                    end-padding: root.row-end-padding;
+                                    group-radius: root.group-radius;
+                                    bottom-radius: root.joint-radius;
+                                    least-height: root.row-height;
+                                    reveal => { root.reveal(appearance-pad.y + sizes-group.y + invert-fold.y + self.y, self.height); }
+                                    touched => {
+                                        Focus.ring-visible = false;
+                                        root.focus-index = root.invert-index;
+                                        list-focus.focus();
+                                    }
+                                    toggle => { root.activate(root.invert-index); }
+                                }
+                            }
+
+                            size-fold := RowClearOfLyingFold {
+                                at-layout-place: true;
+                                band-top: Fold.band-top(root.width, root.height);
+                                band-bottom: Fold.band-bottom(root.width, root.height);
+                                // The Text size row's text block starts inside its own top padding, below the row's top edge.
+                                text-inset: size-toggle.text-top;
+                                text-height: size-toggle.text-height;
+                                size-toggle := SettingsListRow {
+                                    label: "Text size";
+                                    supporting: root.text-size-summary;
+                                    icon-text: "Aa";
+                                    icon-background: SettingsColors.appearance;
+                                    icon-color: SettingsColors.on-appearance;
+                                    selected: root.wide && root.text-size-selected;
+                                    keyboard-focused: list-focus.ring && root.focus-index == root.size-index;
+                                    radius-top: root.wide && root.text-size-selected ? root.pill-radius : root.joint-radius;
+                                    radius-bottom: root.wide && root.text-size-selected ? root.pill-radius : root.group-radius;
+                                    least-height: root.row-height;
+                                    icon-circle: root.icon-circle;
+                                    icon-x: root.icon-x;
+                                    end-padding: root.row-end-padding;
+                                    hovered: size-touch.has-hover;
+                                    pressed: size-touch.pressed;
+                                    reveal => { root.reveal(appearance-pad.y + sizes-group.y + size-fold.y + self.y, self.height); }
+                                    size-touch := TouchArea {
+                                        // The whole row is the button target, from its top left.
+                                        x: 0px;
+                                        // The whole row is the button target, from its top left.
+                                        y: 0px;
+                                        // The target fills the row's width.
+                                        width: parent.width;
+                                        // The target fills the row's height, at least the 72 px row.
+                                        height: parent.height;
+                                        mouse-cursor: pointer;
+                                        accessible-role: button;
+                                        accessible-label: "Text size";
+                                        accessible-description: root.wide && root.text-size-selected ? "Current page. " + root.text-size-spoken : root.text-size-spoken;
+                                        accessible-item-index: root.size-index;
+                                        accessible-item-count: root.stop-count;
+                                        accessible-action-default => { root.activate(root.size-index); }
+                                        clicked => {
+                                            Focus.ring-visible = false;
+                                            root.focus-index = root.size-index;
+                                            // A click takes keyboard focus from the editor's text field, so Escape closes Settings.
+                                            list-focus.focus();
+                                            root.activate(root.size-index);
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Section heading of the Memory group, the same 44 px as the other groups.
+                    RowClearOfLyingFold {
+                        at-layout-place: true;
+                        band-top: Fold.band-top(root.width, root.height);
+                        band-bottom: Fold.band-bottom(root.width, root.height);
+                        // The heading text starts below its own top padding, inside the heading's body padding.
+                        text-inset: memory-heading.padding-top;
+                        text-height: memory-heading.preferred-height - memory-heading.padding-top
+                            - memory-heading.padding-bottom;
+                        memory-heading := PageBodyPadding {
+                            side-margin: 24px;
+                            end-padding: root.heading-end-padding;
+                            inner-start-padding: 0px;
+                            padding-top: 16px;
+                            padding-bottom: 8px;
+                            alignment: start;
+                            Text {
+                                font-variations: Theme.variations(self.font-size, 0);
+                                min-height: Theme.label-large-line;
+                                text: "Memory";
+                                font-size: Theme.label-large;
+                                font-weight: 500;
+                                color: Theme.primary;
+                            }
+                        }
+                    }
+
+                    // The Memory group: one row opening the memory limit page. Like the Text size row, it is a selection
+                    // when wide and keeps the editor beside it as it was.
+                    memory-pad := PageBodyPadding {
+                        side-margin: root.side-margin;
+                        end-padding: root.row-box-end;
+                        inner-start-padding: 0px;
+                        memory-group := VerticalLayout {
+                            memory-fold := RowClearOfLyingFold {
+                                at-layout-place: true;
+                                band-top: Fold.band-top(root.width, root.height);
+                                band-bottom: Fold.band-bottom(root.width, root.height);
+                                // The Memory row's text block starts inside its own top padding, below the row's top edge.
+                                text-inset: memory-row.text-top;
+                                text-height: memory-row.text-height;
+                                memory-row := SettingsListRow {
+                                    label: "Memory for track levels";
+                                    supporting: root.memory-summary;
+                                    // The wide form keeps the full Automatic line inside the narrower list pane (README).
+                                    supporting-size: root.wide ? Theme.body-small : Theme.body-medium;
+                                    supporting-min-height: max(20px, root.wide ? Theme.body-small-line : Theme.body-medium-line);
+                                    icon-path: root.memory-path;
+                                    icon-fill-rule: FillRule.evenodd;
+                                    icon-background: SettingsColors.memory;
+                                    icon-color: SettingsColors.on-memory;
+                                    selected: root.wide && root.memory-selected;
+                                    keyboard-focused: list-focus.ring && root.focus-index == root.memory-index;
+                                    radius-top: root.wide && root.memory-selected ? root.pill-radius : root.group-radius;
+                                    radius-bottom: root.wide && root.memory-selected ? root.pill-radius : root.group-radius;
+                                    least-height: root.row-height;
+                                    icon-circle: root.icon-circle;
+                                    icon-x: root.icon-x;
+                                    end-padding: root.row-end-padding;
+                                    hovered: memory-touch.has-hover;
+                                    pressed: memory-touch.pressed;
+                                    reveal => { root.reveal(memory-pad.y + memory-group.y + memory-fold.y + self.y, self.height); }
+                                    memory-touch := TouchArea {
+                                        // The whole row is the button target, from its top left.
+                                        x: 0px;
+                                        // The whole row is the button target, from its top left.
+                                        y: 0px;
+                                        // The target fills the row's width.
+                                        width: parent.width;
+                                        // The target fills the row's height, at least the 72 px row.
+                                        height: parent.height;
+                                        mouse-cursor: pointer;
+                                        accessible-role: button;
+                                        accessible-label: "Memory for track levels";
+                                        accessible-description: root.wide && root.memory-selected ? "Current page. " + root.memory-summary : root.memory-summary;
+                                        accessible-item-index: root.memory-index;
+                                        accessible-item-count: root.stop-count;
+                                        accessible-action-default => { root.activate(root.memory-index); }
+                                        clicked => {
+                                            Focus.ring-visible = false;
+                                            root.focus-index = root.memory-index;
+                                            // A click takes keyboard focus from the editor's text field, so Escape closes Settings.
+                                            list-focus.focus();
+                                            root.activate(root.memory-index);
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Section heading of the About group, the same 44 px as the other groups.
+                    RowClearOfLyingFold {
+                        at-layout-place: true;
+                        band-top: Fold.band-top(root.width, root.height);
+                        band-bottom: Fold.band-bottom(root.width, root.height);
+                        // The heading text starts below its own top padding, inside the heading's body padding.
+                        text-inset: about-heading.padding-top;
+                        text-height: about-heading.preferred-height - about-heading.padding-top
+                            - about-heading.padding-bottom;
+                        about-heading := PageBodyPadding {
+                            side-margin: 24px;
+                            end-padding: root.heading-end-padding;
+                            inner-start-padding: 0px;
+                            padding-top: 16px;
+                            padding-bottom: 8px;
+                            alignment: start;
+                            Text {
+                                font-variations: Theme.variations(self.font-size, 0);
+                                min-height: Theme.label-large-line;
+                                text: "About";
+                                font-size: Theme.label-large;
+                                font-weight: 500;
+                                color: Theme.primary;
+                            }
+                        }
+                    }
+
+                    // Licenses selects the other pane when both the list and details fit.
+                    about-pad := PageBodyPadding {
+                        side-margin: root.side-margin;
+                        end-padding: root.row-box-end;
+                        inner-start-padding: 0px;
+                        about-group := VerticalLayout {
+                            spacing: root.row-gap;
+
+                            // The Permissions row opens its page in both forms (D152) and is a selection when wide, like Licenses.
+                            permissions-fold := RowClearOfLyingFold {
+                                at-layout-place: true;
+                                band-top: Fold.band-top(root.width, root.height);
+                                band-bottom: Fold.band-bottom(root.width, root.height);
+                                // The Permissions row's text block starts inside its own top padding, below the row's top edge.
+                                text-inset: permissions-row.text-top;
+                                text-height: permissions-row.text-height;
+                                permissions-row := SettingsListRow {
+                                    label: "Permissions";
+                                    supporting: "What the player may access";
+                                    icon-path: root.shield-path;
+                                    icon-background: SettingsColors.about;
+                                    icon-color: SettingsColors.on-about;
+                                    selected: root.wide && root.permissions-selected;
+                                    keyboard-focused: list-focus.ring && root.focus-index == root.permissions-index;
+                                    radius-top: root.wide && root.permissions-selected ? root.pill-radius : root.group-radius;
+                                    radius-bottom: root.wide && root.permissions-selected ? root.pill-radius : root.joint-radius;
+                                    least-height: root.row-height;
+                                    icon-circle: root.icon-circle;
+                                    icon-x: root.icon-x;
+                                    end-padding: root.row-end-padding;
+                                    hovered: permissions-touch.has-hover;
+                                    pressed: permissions-touch.pressed;
+                                    reveal => { root.reveal(about-pad.y + about-group.y + permissions-fold.y + self.y, self.height); }
+                                    permissions-touch := TouchArea {
+                                        // The whole row is the button target, from its top left.
+                                        x: 0px;
+                                        // The whole row is the button target, from its top left.
+                                        y: 0px;
+                                        // The target fills the row's width.
+                                        width: parent.width;
+                                        // The target fills the row's height, at least the 72 px row.
+                                        height: parent.height;
+                                        mouse-cursor: pointer;
+                                        accessible-role: button;
+                                        accessible-label: "Permissions";
+                                        accessible-description: root.wide && root.permissions-selected ? "Current page. What the player may access" : "What the player may access";
+                                        accessible-item-index: root.permissions-index;
+                                        accessible-item-count: root.stop-count;
+                                        accessible-action-default => { root.activate(root.permissions-index); }
+                                        clicked => {
+                                            Focus.ring-visible = false;
+                                            root.focus-index = root.permissions-index;
+                                            // A click takes keyboard focus from the editor's text field, so Escape closes Settings.
+                                            list-focus.focus();
+                                            root.activate(root.permissions-index);
+                                        }
+                                    }
+                                }
+                            }
+
+                            licenses-fold := RowClearOfLyingFold {
+                                at-layout-place: true;
+                                band-top: Fold.band-top(root.width, root.height);
+                                band-bottom: Fold.band-bottom(root.width, root.height);
+                                // The Licenses row's text block starts inside its own top padding, below the row's top edge.
+                                text-inset: licenses-row.text-top;
+                                text-height: licenses-row.text-height;
+                                licenses-row := SettingsListRow {
+                                    label: "Licenses";
+                                    supporting: "Third-party notices";
+                                    icon-path: root.license-path;
+                                    icon-background: SettingsColors.about;
+                                    icon-color: SettingsColors.on-about;
+                                    selected: root.wide && root.licenses-selected;
+                                    keyboard-focused: list-focus.ring && root.focus-index == root.licenses-index;
+                                    radius-top: root.wide && root.licenses-selected ? root.pill-radius : root.joint-radius;
+                                    radius-bottom: root.wide && root.licenses-selected ? root.pill-radius : root.group-radius;
+                                    least-height: root.row-height;
+                                    icon-circle: root.icon-circle;
+                                    icon-x: root.icon-x;
+                                    end-padding: root.row-end-padding;
+                                    hovered: licenses-touch.has-hover;
+                                    pressed: licenses-touch.pressed;
+                                    reveal => { root.reveal(about-pad.y + about-group.y + licenses-fold.y + self.y, self.height); }
+                                    licenses-touch := TouchArea {
+                                        // The whole row is the button target, from its top left.
+                                        x: 0px;
+                                        // The whole row is the button target, from its top left.
+                                        y: 0px;
+                                        // The target fills the row's width.
+                                        width: parent.width;
+                                        // The target fills the row's height, at least the 72 px row.
+                                        height: parent.height;
+                                        mouse-cursor: pointer;
+                                        accessible-role: button;
+                                        accessible-label: "Licenses";
+                                        accessible-description: root.wide && root.licenses-selected ? "Current page. Third-party notices" : "Third-party notices";
+                                        accessible-item-index: root.licenses-index;
+                                        accessible-item-count: root.stop-count;
+                                        accessible-action-default => { root.open-licenses(); }
+                                        clicked => {
+                                            Focus.ring-visible = false;
+                                            root.focus-index = root.licenses-index;
+                                            // A click takes keyboard focus from the editor's text field, so Escape closes Settings.
+                                            list-focus.focus();
+                                            root.open-licenses();
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
@@ -994,7 +1130,9 @@ export component SettingsPage inherits Rectangle {
     Scrollbar {
         // At the pane's end edge, moved left by half a hiding hinge's width so no part of the bar lies under it.
         x: root.width - root.hinge-half - self.width;
+        // Starts at the top edge of the list viewport below the header.
         y: body-flick.y;
+        // Spans the list viewport height.
         height: body-flick.height;
         content-y: body-flick.content-y;
         content-height: body-flick.content-height;

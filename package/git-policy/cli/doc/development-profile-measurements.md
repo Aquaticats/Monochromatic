@@ -1864,3 +1864,268 @@ whose absolute paths are hashed into their unit hashes
 `src/workspace/source_id.rs`,
 unless `trim-paths` is set).
 What that first build costs was not measured.
+
+## GitHub's Rust jobs with front-end threads, measured 2027-01-01
+
+Unapproved and non-final:
+written by Claude on 2027-01-01,
+and the two GitHub runs with the setting were green and quicker than the run without it,
+so the setting is on.
+
+### The rented machine's measurement
+
+Measured on 2027-01-01 on a rented machine with 16 processors that did nothing else
+(`n2-standard-16`,
+rustc 1.103.0-nightly of 2026-12-31,
+commit `b37bb058157`),
+with `package/git-policy/cli` compiled alone by `cargo nextest run --no-run`
+and `RUSTFLAGS=-Zthreads=<n>`,
+three rounds in turns:
+
+- 1 thread:
+  163.9,
+  163.8 and 214.1 s;
+  331,
+  331 and 414 s of user time.
+- 4 threads:
+  116.7,
+  116.6 and 120.7 s;
+  383,
+  383 and 396 s of user time.
+- 8 threads:
+  107.9,
+  113.5 and 109.8 s;
+  441,
+  456 and 447 s of user time.
+- 16 threads:
+  108.5,
+  147.8 and 108.3 s;
+  520,
+  695 and 518 s of user time.
+
+From nothing,
+once each:
+193.0,
+140.1,
+132.2 and 130.9 s,
+with 552,
+640,
+700 and 777 s of user time.
+Four threads save more than a quarter of the time and cost about a sixth more processor time.
+The printed times stood one line late in the log,
+so each was matched to its arm by its user time.
+
+On the same rented machine the library tests ran twice with `-Zthreads=1` and twice with `-Zthreads=8`:
+all four runs ran 14,258 tests,
+14,040 passed,
+218 failed,
+56 skipped,
+and the same 218 failed by name in all four,
+so those failures came from that bare machine and not from the threads.
+
+### What the compiler and Cargo say about the setting
+
+`rustc -Z help` of the locked nightly says of `threads`:
+"use `--jobs-frontend` instead".
+The compiler source (`compiler/rustc_session/src/config.rs` and `options.rs`,
+read at commit `6537fe452`)
+still accepts both `-Zthreads` and `--jobs-frontend`,
+rejects passing both,
+marks `--jobs-frontend` unstable so it needs `-Zunstable-options`,
+treats 1 as sequential and 2 to 255 as parallel,
+and defaults the front end to sequential.
+Cargo passes neither flag by itself:
+its source has no `jobs-frontend` reference
+and its build-performance guide still shows `rustflags = "-Zthreads=8"` and recommends at most eight threads.
+The front end works with Cargo's job server:
+the rustc command-line guide says its parallelism is limited dynamically by the jobserver from Cargo,
+and `compiler/rustc_interface/src/util.rs` has each front-end thread pool acquire and release a jobserver token
+through `rustc_data_structures::jobserver::Proxy`.
+So the setting is `rustflags = ["-Zunstable-options", "--jobs-frontend=<processors, at most 8>"]`
+in Cargo's configuration,
+chosen from `availableParallelism()` at run time.
+
+Cargo configuration files in this repository that hold `rustflags`
+(all target-specific;
+the root `.cargo/config.toml` holds no `rustflags`):
+`package/async-prompt/cli/.cargo/config.toml`,
+`package/audio-decode/core-rust.bench/.cargo/config.toml`,
+`package/linter/monochromatic-lint-closure/.cargo/config.toml`
+and `package/music-player/desktop-app/.cargo/config.toml`.
+The runner workspace's `build.rustflags` and a matching `target.<tuple>.rustflags` or
+`target.<cfg>.rustflags` are not joined:
+the Cargo book's `build.rustflags` section lists four mutually exclusive sources,
+checked in order:
+`CARGO_ENCODED_RUSTFLAGS`,
+`RUSTFLAGS`,
+all matching target entries joined together,
+then `build.rustflags`.
+`cargo config get` shows both keys,
+and `cargo build -v` passes only the winning source to `rustc`.
+Checked on 2027-01-01 in a temporary workspace with a `[build] rustflags` file above the packages,
+using each package's own configuration file:
+
+- `package/async-prompt/cli/.cargo/config.toml` sets one flag on each msvc triple:
+  `target.x86_64-pc-windows-msvc.rustflags` and
+  `target.aarch64-pc-windows-msvc.rustflags`,
+  each `["-C", "target-feature=+crt-static"]`.
+  On Linux neither matches,
+  so the runner workspace's `build.rustflags` applies;
+  on an msvc Windows target the target entry wins,
+  and the `+crt-static` flag stays while the front-end threads flag is not passed.
+- `package/audio-decode/core-rust.bench/.cargo/config.toml` sets one flag:
+  `target.'cfg(target_arch = "x86_64")'.rustflags`,
+  `["-C", "target-feature=+avx2"]`.
+  On an x86_64 target that entry wins,
+  and `+avx2` stays while the front-end threads flag is not passed;
+  on any other target the cfg does not match,
+  so the runner workspace's `build.rustflags` applies.
+- `package/linter/monochromatic-lint-closure/.cargo/config.toml` sets one entry:
+  `target."cfg(all())".rustflags`,
+  `["-C", "linker=dylint-link"]`.
+  `cfg(all())` matches every target,
+  so that entry wins,
+  and the `dylint-link` linker stays while the front-end threads flag is not passed.
+- `package/music-player/desktop-app/.cargo/config.toml` sets these entries:
+  `target.'cfg(target_arch = "x86_64")'.rustflags`,
+  `["-C", "target-feature=+avx2"]`,
+  and one Windows triple entry for each of `+crt-static` and `-fuse-ld=bfd`.
+  On x86_64 and on an msvc Windows target a target entry wins,
+  and its flag stays while the front-end threads flag is not passed;
+  on an arm64 Linux target none of them matches,
+  so the runner workspace's `build.rustflags` applies.
+
+So no job loses a flag it needs:
+when a target entry matches it still wins and keeps its own flag,
+and the only thing not passed there is the new front-end threads flag.
+The environment variable `RUSTFLAGS` would replace the `rustflags` of every one of them
+(`doc/book/src/reference/config.md`,
+Cargo commit `02e765c49`,
+lines 611 to 618),
+so the setting goes into a Cargo configuration file instead:
+the runner workspace's `.cargo/config.toml`,
+one folder above the checkout,
+which Pants tasks read and a test's Cargo command under `/home/runner/.cargo/build` does not.
+Cargo hashes `unit.rustflags` into `Metadata::unit_id`
+(`src/compiler/build_runner/compilation_files.rs`,
+lines 877 to 887),
+so a changed `rustflags` changes the hash in every `pkg_dir` and unit folder name
+and marks every unit dirty through `RustflagsChanged`
+(`src/compiler/fingerprint/mod.rs`,
+line 1104).
+The Namespace cache volume keeps `.cargo/build` for one toolchain generation
+(`namespace-machine-setup-cache-folders.ts`);
+both old and new hashed folders remain there until the toolchain changes and clears it.
+The target folders inside the checkout are not cached,
+and GitHub-hosted runners keep no Cargo build cache between jobs.
+
+### GitHub runs, counted and not counted
+
+Every counted run below had both jobs on Namespace machines with 16 processors
+(runner names beginning `nsc-`,
+16x32 workflow labels,
+and the logs' `namespace-machine-setup` lines).
+Machine speed beside each job is the rust-tests step's own time
+(`Passed package/git-policy/cli in ... s`) and the nextest test-only Summary time,
+and for the lint machine the `format.rust.check` time as a small speed check.
+
+- Run 53115743677 (without threads,
+  commit `e23c14bdda6`,
+  08:53:35 to 09:00:26 UTC):
+  rust-tests whole job 364 s,
+  test step 295 s,
+  Cargo `Finished test` 93 s,
+  nextest Summary 193.065 s (16,548 run,
+  16,548 passed,
+  67 skipped),
+  measured test step 291.4 s;
+  rust-lint whole job 169 s,
+  lint step 112 s,
+  Cargo `Finished dev` 56.52 s;
+  `format.rust.check` 7.1 s.
+- Run 53116942337 (with threads,
+  commit `215c79d9fdd`,
+  09:05:23 to 09:11:32 UTC):
+  rust-tests whole job 320 s,
+  test step 262 s,
+  Cargo `Finished test` 70 s,
+  nextest Summary 177.633 s (16,548 run,
+  16,547 passed,
+  1 failed,
+  67 skipped),
+  red after 255.2 s;
+  rust-lint whole job 146 s,
+  lint step 92 s,
+  Cargo `Finished dev` 43.36 s;
+  `format.rust.check` 6.9 s.
+  Its one failure was
+  `a_filled_worktree_compiles_no_registry_library_and_nothing_of_local_packages_was_cloned`:
+  the setting had been written to `/home/runner/.cargo/config.toml`,
+  which the test's Cargo command read from its folder below `/home/runner/.cargo/build`.
+  Commit `7a32016d38c` moved the setting above the checkout;
+  no GitHub run with that fix and threads on was started before the wall clock ended.
+- Run 53118490067 (started 09:19:59 UTC) is not counted:
+  it ran on a rented Google machine
+  (`n2-standard-16`,
+  no cache,
+  everything compiled from nothing),
+  because another session's switch was on for the seconds in which the run was planned.
+  Up to eleven tests can be red there for that machine's reasons;
+  the switch was off again at 09:20:30 UTC.
+
+The 2027-01-01 rerun then measured three runs in turns on Namespace machines with 16 processors
+(runner names beginning `nsc-`,
+16x32 workflow labels,
+and the logs' `namespace-machine-setup` lines),
+with checks `rust-tests rust-lint` and packages `package/git-policy/cli`:
+
+- Run 53121767344 (with threads,
+  commit `3a7c9d103f3`,
+  09:51:14 to 09:56:56 UTC):
+  rust-tests whole job 294 s,
+  test step 238 s,
+  Cargo `Finished test` 51.56 s,
+  nextest Summary 177.165 s (16,552 run,
+  16,552 passed,
+  67 skipped),
+  `Passed package/git-policy/cli in 233.9 s`;
+  rust-lint whole job 157 s,
+  lint step 99 s,
+  Cargo `Finished dev` 47.61 s;
+  `format.rust.check` 7.5 s.
+- Run 53122495757 (without threads,
+  commit `c13b5c9257c`,
+  09:58:26 to 10:04:14 UTC):
+  rust-tests whole job 315 s,
+  test step 259 s,
+  Cargo `Finished test` 70 s,
+  nextest Summary 179.504 s (16,552 passed,
+  67 skipped),
+  `Passed package/git-policy/cli in 255.2 s`;
+  rust-lint whole job 173 s,
+  lint step 118 s,
+  Cargo `Finished dev` 61 s;
+  `format.rust.check` 7.0 s.
+- Run 53123342722 (with threads again,
+  commit `df32c6a46d5`,
+  10:06:20 to 10:10:46 UTC):
+  rust-tests whole job 237 s,
+  test step 183 s,
+  Cargo `Finished test` 0.53 s,
+  because its `rustflags` hash matched the cached build of run 53121767344,
+  nextest Summary 174.301 s (16,552 passed,
+  67 skipped),
+  `Passed package/git-policy/cli in 179.5 s`;
+  rust-lint whole job 91 s,
+  lint step 22 s,
+  Cargo `Finished dev` 0.49 s,
+  `format.rust.check` 7.1 s.
+
+Both runs with threads were green and quicker than the run without it;
+in the pair where both test builds compiled,
+the test build took 51.56 s against 70 s
+and the whole rust-tests job 294 s against 315 s.
+The setting is on,
+on every CI build machine:
+GitHub's runners,
+Namespace machines and the rented machine leg.

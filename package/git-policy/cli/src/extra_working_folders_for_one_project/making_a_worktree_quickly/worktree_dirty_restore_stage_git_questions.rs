@@ -2,15 +2,19 @@
 //!  The questions the restore asks of the stage:
 //! the words of each Git run there,
 //! one captured read under the new worktree's Git directory,
-//! and the ignored paths the stage holds under the rules it has now.
+//! the untracked paths the clean removes,
+//! the ignored paths the stage holds under the rules it has now,
+//! and whether the index equals the commit and no tracked file differs from the index.
 //! Why:
 //!   Every run names the stage directory itself,
 //! so none can run in the main checkout,
-//! and the ignored paths are what the restore carries through the clean and the reset.
+//! the ignored paths are what the restore carries through the clean and the reset,
+//! and one status run answers the ignored paths and the tracked-file question beside the
+//! untracked list the clean already needed.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const carried = listedIgnored({ context, target, stage }); // throws the reason
+//! const questions = stageQuestions({ context, target, stage }); // throws the reason
 //! ```
 
 // What:
@@ -42,25 +46,60 @@ use std::path::Path;
 const TAG: &str = "stageListings";
 
 /// What:
-///  The words of the query that lists the stage's ignored paths under the stage's own rules,
-/// which are the source's until the reset brings the new commit's.
+///  The words of the one status run that answers the stage's ignored paths
+///  and whether the index equals the commit and no tracked file differs from the index.
 /// Why:
-///   `--directory` collapses a whole ignored directory into one name,
-/// so a carried `node_modules` costs one entry rather than every file in it,
-/// and every name ends with `/` when it is a directory.
+///  `--porcelain=v2 -z` names each path without quoting and marks an ignored record `!`,
+///  `--untracked-files=normal` and `--ignored=matching` name ignored paths as Git's rules match them,
+///  `--no-renames` keeps every changed tracked entry one path,
+///  `--ignore-submodules=untracked` answers the worktree against the index as `git diff-files` does,
+///  and `--no-optional-locks` keeps Git from writing the stage's index while reading it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const IGNORED_WORDS = ['ls-files', '--others', '--ignored', '--exclude-standard', '--directory', '--no-empty-directory', '-z']
+/// const STAGE_STATUS_WORDS = ['--no-optional-locks', 'status', '--porcelain=v2', '--branch', '-z', '--no-renames', '--untracked-files=normal', '--ignored=matching', '--ignore-submodules=untracked'];
 /// ```
-const IGNORED_WORDS: &[&str] = &[
-    "ls-files",
-    "--others",
-    "--ignored",
-    "--exclude-standard",
-    "--directory",
+const STAGE_STATUS_WORDS: &[&str] = &[
+    "--no-optional-locks",
+    "status",
+    "--porcelain=v2",
+    "--branch",
     "-z",
+    "--no-renames",
+    "--untracked-files=normal",
+    "--ignored=matching",
+    "--ignore-submodules=untracked",
 ];
+
+/// What:
+///  The stage's untracked paths,
+///  ignored paths and tracked-file answer.
+/// Why:
+///  The restore asks all three before the clean,
+/// and one value carries them to the steps that use each.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type StageQuestions = { untracked: string[]; ignored: string[]; trackedAgrees: boolean };
+/// ```
+pub(crate) struct StageQuestions {
+    /// What:
+    /// the untracked paths with a whole directory collapsed and its trailing slash removed.
+    /// Why:
+    /// the clean removes these and the comparison records their absence.
+    pub(crate) untracked: Vec<Vec<u8>>,
+    /// What:
+    /// the ignored paths as status names them,
+    /// a directory with its trailing slash.
+    /// Why:
+    /// the restore carries these through the clean and the reset.
+    pub(crate) ignored: Vec<Vec<u8>>,
+    /// What:
+    /// whether the index equals the commit and no tracked file differs from the index.
+    /// Why:
+    /// the reset is left out only when both hold.
+    pub(crate) tracked_agrees: bool,
+}
 
 /// What:
 ///  Whether a name split out of `-z` output holds anything.
@@ -227,7 +266,7 @@ pub(crate) fn ask_with_arguments(
 /// What:
 ///  `ask` with the child awaited on the runtime.
 /// Why:
-///  Two stage listings run at once as tasks of the runtime,
+///  The untracked list and the status run at once as tasks of the runtime,
 ///  which a synchronous start cannot do.
 async fn ask_awaiting(
     context: &GitContext,
@@ -249,10 +288,6 @@ const UNTRACKED_WORDS: &[&str] = &[
     "--directory",
     "-z",
 ];
-
-/// The untracked and ignored paths of the stage,
-/// each either its list or the refusal.
-type StageListings = (Result<Vec<Vec<u8>>, String>, Result<Vec<Vec<u8>>, String>);
 
 /// What:
 ///  The untracked paths one `-z` listing names,
@@ -279,95 +314,159 @@ fn untracked_paths_of(
 }
 
 /// What:
-///  The ignored paths one `-z` listing names.
+///  Read one status answer into the stage's ignored paths and tracked-file answer.
 /// Why:
-///  A failed listing ends the rung with the same words for both faces.
-fn ignored_paths_of(
-    answer: Result<(Option<i32>, Vec<u8>), String>
-) -> Result<Vec<Vec<u8>>, String> {
-    let (listed, names) = answer?;
-    if listed != Some(0) {
-        return Err(String::from(
-            "Git could not list the ignored files of the snapshot",
-        ));
-    }
-    return Ok(names
-        .split(is_nul_byte)
-        .filter(is_nonempty_name)
-        .map(<[u8]>::to_vec)
-        .collect());
-}
-
-/// What:
-///  The ignored paths of the stage,
-/// listed under the rules the stage has now,
-/// as the boundaries of a whole ignored directory collapse them.
-/// Why:
-///   The restore carries them through the clean and the reset,
-/// so it must know them before either runs;
-/// a query that fails ends the rung instead of guessing.
+///  The status record's first byte says which kind of path it names,
+///  and both parsers keep one set of failure words and path handling.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const carried = listedIgnored({ context, target, stage }); // throws the reason
+/// const [ignored, trackedAgrees] = statusQuestionsOf(answer);
 /// ```
-pub(crate) fn listed_ignored(
-    context: &GitContext,
-    target: &Target,
-    stage: &Path,
-) -> Result<Vec<Vec<u8>>, String> {
-    return ignored_paths_of(ask(context, target, stage, IGNORED_WORDS));
-}
-
-/// The stage's untracked and ignored paths asked at the same time on the runtime.
-/// When no runtime can be entered they run one after the other,
-/// the untracked paths first.
-pub(crate) fn listed_untracked_and_ignored(
-    context: &GitContext,
-    target: &Target,
-    stage: &Path,
-) -> StageListings {
-    return match run_on_runtime(listed_both_awaiting(context, target, stage)) {
-        Ok(answers) => answers,
-        Err(refusal) => {
-            debug(
-                TAG,
-                format!("the two listings run one after the other, because {refusal}").as_str(),
-            );
-            listed_in_turn(context, target, stage)
+fn status_questions_of(
+    answer: Result<(Option<i32>, Vec<u8>), String>,
+    target_commit: &str,
+) -> Result<(Vec<Vec<u8>>, bool), String> {
+    let (listed, status) = answer?;
+    if listed != Some(0) {
+        return Err(String::from(
+            "Git could not read the status of the snapshot's ignored files",
+        ));
+    }
+    // What: the accumulated answer starts with no ignored paths and the tracked checks agreeing.
+    // Why:  a clean entry names none and a changed or unmerged entry turns the answer false.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let ignored: string[] = []; let trackedAgrees = true;
+    // ```
+    let mut ignored: Vec<Vec<u8>> = Vec::new();
+    let mut tracked_agrees: bool = true;
+    let mut head_matches_target: bool = false;
+    for record in status.split(is_nul_byte).filter(is_nonempty_name) {
+        if let Some(oid) = record.strip_prefix(b"# branch.oid ") {
+            head_matches_target = oid == target_commit.as_bytes();
+            continue;
         }
-    };
+        if let Some(path) = record.strip_prefix(b"! ") {
+            ignored.push(path.to_vec());
+            continue;
+        }
+        if let Some(short) = record.strip_prefix(b"1 ") {
+            // What: the two letters of a version 2 porcelain entry name index and worktree status.
+            // Why:  either one other than `.` means a tracked entry differs from the commit or the file from index.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (short[0] !== '.' || short[1] !== '.') trackedAgrees = false;
+            // ```
+            if short.first() != Some(&b'.') || short.get(1) != Some(&b'.') {
+                tracked_agrees = false;
+            }
+            continue;
+        }
+        if record.starts_with(b"2 ") || record.starts_with(b"u ") {
+            tracked_agrees = false;
+        }
+    }
+    return Ok((ignored, tracked_agrees && head_matches_target));
 }
 
 /// What:
-///  Both stage listings as one join of runtime tasks.
+///  The stage's ignored paths and tracked-file answer from one status run.
+/// Why:
+///  The restore of a snapshot asks only these two questions,
+///  and its answer that the index equals the target commit needs the status's HEAD report.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const [ignored, trackedAgrees] = stageStatusQuestions({ context, target, stage });
+/// ```
+pub(crate) fn stage_status_questions(
+    context: &GitContext,
+    target: &Target,
+    stage: &Path,
+) -> Result<(Vec<Vec<u8>>, bool), String> {
+    return status_questions_of(
+        ask(context, target, stage, STAGE_STATUS_WORDS),
+        target.commit.as_str(),
+    );
+}
+
+/// What:
+///  The stage's untracked paths,
+///  ignored paths and tracked-file answer from one untracked listing and one status run.
+/// Why:
+///  The restore asks all three before the clean,
+/// so one status walk answers the ignored paths and the tracked-file question;
+///  a query that fails ends the rung instead of guessing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const questions = stageQuestions({ context, target, stage }); // throws the reason
+/// ```
+pub(crate) fn stage_questions(
+    context: &GitContext,
+    target: &Target,
+    stage: &Path,
+) -> Result<StageQuestions, String> {
+    let (untracked_answer, status) =
+        match run_on_runtime(stage_questions_awaiting(context, target, stage)) {
+            Ok(answers) => answers,
+            Err(refusal) => {
+                debug(
+                    TAG,
+                    format!("the two stage runs go one after the other, because {refusal}")
+                        .as_str(),
+                );
+                return stage_questions_in_turn(context, target, stage);
+            }
+        };
+    let untracked: Vec<Vec<u8>> = untracked_paths_of(untracked_answer)?;
+    let (ignored, tracked_agrees): (Vec<Vec<u8>>, bool) =
+        status_questions_of(status, target.commit.as_str())?;
+    return Ok(StageQuestions {
+        untracked,
+        ignored,
+        tracked_agrees,
+    });
+}
+
+/// What:
+///  Both stage runs as one join of runtime tasks.
 /// Why:
 ///  Each awaits its own Git child and neither waits on the other.
-async fn listed_both_awaiting(
+async fn stage_questions_awaiting(
     context: &GitContext,
     target: &Target,
     stage: &Path,
-) -> StageListings {
-    let (untracked, ignored) = tokio::join!(
+) -> (
+    Result<(Option<i32>, Vec<u8>), String>,
+    Result<(Option<i32>, Vec<u8>), String>,
+) {
+    return tokio::join!(
         ask_awaiting(context, target, stage, UNTRACKED_WORDS),
-        ask_awaiting(context, target, stage, IGNORED_WORDS)
+        ask_awaiting(context, target, stage, STAGE_STATUS_WORDS)
     );
-    return (untracked_paths_of(untracked), ignored_paths_of(ignored));
 }
 
 /// What:
-///  The two stage listings one after the other.
+///  The two stage runs one after the other.
 /// Why:
-///  A caller with no runtime asks for the untracked paths first and stops at the first failure.
-fn listed_in_turn(
+///  A caller with no runtime asks for the untracked paths first and stops at its failure.
+fn stage_questions_in_turn(
     context: &GitContext,
     target: &Target,
     stage: &Path,
-) -> StageListings {
-    let untracked: Result<Vec<Vec<u8>>, String> =
-        untracked_paths_of(ask(context, target, stage, UNTRACKED_WORDS));
-    if untracked.is_err() {
-        return (untracked, Ok(Vec::new()));
-    }
-    return (untracked, listed_ignored(context, target, stage));
+) -> Result<StageQuestions, String> {
+    let untracked: Vec<Vec<u8>> = untracked_paths_of(ask(context, target, stage, UNTRACKED_WORDS))?;
+    let (ignored, tracked_agrees): (Vec<Vec<u8>>, bool) = status_questions_of(
+        ask(context, target, stage, STAGE_STATUS_WORDS),
+        target.commit.as_str(),
+    )?;
+    return Ok(StageQuestions {
+        untracked,
+        ignored,
+        tracked_agrees,
+    });
 }

@@ -260,27 +260,55 @@ open class ItemState : SlintLayoutInfoSource {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // infoH(ownHeight = NaN): LayoutInfo { return withHorizontalConstraints(baseInfoH(ownHeight)); }
+    // infoH(ownHeight = NaN): LayoutInfo { return withHorizontalConstraints(baseInfoH(ownHeight), true); }
     // ```
-    override fun infoH(ownHeight: Float): LayoutInfo = withHorizontalConstraints(baseInfoH(ownHeight))
+    override fun infoH(ownHeight: Float): LayoutInfo =
+        withHorizontalConstraints(baseInfoH(ownHeight), includeFixedSize = true)
 
     // What: `override fun infoV(assignedWidth)` merges the written vertical constraints over the base info.
     // Why: a parent layout solves heights after widths, through this pure function.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // infoV(assignedWidth: number): LayoutInfo { return withVerticalConstraints(baseInfoV(assignedWidth)); }
+    // infoV(assignedWidth: number): LayoutInfo { return withVerticalConstraints(baseInfoV(assignedWidth), true); }
     // ```
-    override fun infoV(assignedWidth: Float): LayoutInfo = withVerticalConstraints(baseInfoV(assignedWidth))
+    override fun infoV(assignedWidth: Float): LayoutInfo =
+        withVerticalConstraints(baseInfoV(assignedWidth), includeFixedSize = true)
 
-    // What: `private fun withHorizontalConstraints(info)` applies width, min, max, preferred, stretch and percent overrides.
-    // Why: the cell's width limits and share weight belong to the element's horizontal budget.
+    // What: `fun intrinsicInfoH(ownHeight)` answers the element's horizontal budget without its own width binding.
+    // Why: Slint's `preferred-width` is the content's preferred width, not the element's own written width, so a
+    // width bound to a child's `preferred-width` must not read its own width back.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // function withHorizontalConstraints(info: LayoutInfo): LayoutInfo { ... }
+    // intrinsicInfoH(ownHeight = NaN): LayoutInfo { return withHorizontalConstraints(baseInfoH(ownHeight), false); }
     // ```
-    private fun withHorizontalConstraints(info: LayoutInfo): LayoutInfo {
+    fun intrinsicInfoH(ownHeight: Float = Float.NaN): LayoutInfo =
+        withHorizontalConstraints(baseInfoH(ownHeight), includeFixedSize = false)
+
+    // What: `fun intrinsicInfoV(assignedWidth)` answers the element's vertical budget without its own height binding.
+    // Why: Slint's `preferred-height` is the content's preferred height, not the element's own written height, so a
+    // row whose height follows its content does not read its own height back through the content's height binding.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // intrinsicInfoV(assignedWidth: number): LayoutInfo { return withVerticalConstraints(baseInfoV(assignedWidth), false); }
+    // ```
+    fun intrinsicInfoV(assignedWidth: Float): LayoutInfo =
+        withVerticalConstraints(baseInfoV(assignedWidth), includeFixedSize = false)
+
+    // What: `private fun withHorizontalConstraints(info, includeFixedSize)` applies the written horizontal constraints.
+    // Why: layout cells also honour the element's own width, while `preferred-width` reads leave it out.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function withHorizontalConstraints(info: LayoutInfo, includeFixedSize: boolean): LayoutInfo { ... }
+    // ```
+    private fun withHorizontalConstraints(
+        info: LayoutInfo,
+        // Whether the element's own written width becomes its fixed horizontal bounds.
+        includeFixedSize: Boolean,
+    ): LayoutInfo {
         // Start from the untouched info of this element kind.
         var min = info.min
         var preferred = info.preferred
@@ -288,12 +316,14 @@ open class ItemState : SlintLayoutInfoSource {
         var minPercent = info.minPercent
         var maxPercent = info.maxPercent
         var stretch = info.stretch
-        // A written fixed width sets all three absolute bounds.
-        val fixed = width.value
-        if (fixed > 0f) {
-            min = fixed
-            preferred = fixed
-            max = fixed
+        // A written fixed width sets all three absolute bounds when the caller asks for placement size.
+        if (includeFixedSize) {
+            val fixed = width.value
+            if (fixed > 0f) {
+                min = fixed
+                preferred = fixed
+                max = fixed
+            }
         }
         // Each explicit constraint overrides its own field when the source wrote one.
         val explicitMin = minWidth.value
@@ -313,14 +343,18 @@ open class ItemState : SlintLayoutInfoSource {
         return LayoutInfo(min, preferred, max, minPercent, maxPercent, stretch)
     }
 
-    // What: `private fun withVerticalConstraints(info)` applies height, min, max, preferred, stretch and percent overrides.
-    // Why: the cell's height limits and share weight belong to the element's vertical budget.
+    // What: `private fun withVerticalConstraints(info, includeFixedSize)` applies the written vertical constraints.
+    // Why: layout cells also honour the element's own height, while `preferred-height` reads leave it out.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // function withVerticalConstraints(info: LayoutInfo): LayoutInfo { ... }
+    // function withVerticalConstraints(info: LayoutInfo, includeFixedSize: boolean): LayoutInfo { ... }
     // ```
-    private fun withVerticalConstraints(info: LayoutInfo): LayoutInfo {
+    private fun withVerticalConstraints(
+        info: LayoutInfo,
+        // Whether the element's own written height becomes its fixed vertical bounds.
+        includeFixedSize: Boolean,
+    ): LayoutInfo {
         // Start from the untouched info of this element kind.
         var min = info.min
         var preferred = info.preferred
@@ -328,12 +362,14 @@ open class ItemState : SlintLayoutInfoSource {
         var minPercent = info.minPercent
         var maxPercent = info.maxPercent
         var stretch = info.stretch
-        // A written fixed height sets all three absolute bounds.
-        val fixed = height.value
-        if (fixed > 0f) {
-            min = fixed
-            preferred = fixed
-            max = fixed
+        // A written fixed height sets all three absolute bounds when the caller asks for placement size.
+        if (includeFixedSize) {
+            val fixed = height.value
+            if (fixed > 0f) {
+                min = fixed
+                preferred = fixed
+                max = fixed
+            }
         }
         // Each explicit constraint overrides its own field when the source wrote one.
         val explicitMin = minHeight.value
@@ -509,6 +545,7 @@ open class TextState : ItemState() {
             fontItalic = fontItalic.value,
             maxLines = maxLines.value,
             fontFamily = resolvedFontFamily,
+            lineHeightFactor = lineHeightFactor.value,
         )
     }
 }

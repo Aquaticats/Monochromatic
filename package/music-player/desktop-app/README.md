@@ -2232,6 +2232,9 @@ placed by layouts (D214):
 [one that opens a page](ui/settings_list_row.slint),
 [one with a switch](ui/settings_switch_row.slint)
 and [the volume](ui/settings_volume_row.slint) with [its slider](ui/settings_volume_slider.slint).
+With a lying fold every row,
+heading and notice whose words would lie on the hinge moves below it by itself (E3).
+In the wide form the list and the open page stand side by side in one layout.
 `src/settings_layout.rs` holds the 100 percent layout numbers as pure functions,
 and the window tests compare the real layout with them.
 Rows,
@@ -2362,6 +2365,7 @@ The slider is 48 px high.
 A screen reader hears a slider named `Volume` with its percentage.
 With the row's ring,
 Left and Right move by 5,
+Page Up and Page Down by 10,
 Home is 0 and End is 100,
 while Up and Down continue through the rows as before.
 The mouse wheel over the slider scrolls the page and changes nothing.
@@ -2641,7 +2645,13 @@ filling the window with Back in a narrow one.
 On Linux the page holds its title alone.
 On macOS and Windows it holds one row,
 **Notifications**,
-saying what notifications are for,
+whose bell and library group colours and centred icon match Android's page.
+The shared page also holds Android's music row,
+**Music on this device**,
+which no desktop system asks for and which no desktop shows.
+A row that is not shown takes no room,
+so a single row stands where the first of two would and is round at all its corners.
+The notification row says what notifications are for,
 what goes without them and whether they are allowed now,
 **Allowed** or **Not allowed**,
 or **Not known yet** on Windows before a first toast.
@@ -2673,7 +2683,8 @@ the memory page and Licenses are built from the same three,
 and Search takes the last one,
 because its header holds the query field.
 `src/ui_permissions.rs` opens and closes it,
-and `ui_permissions_window_tests` covers the row,
+and `ui_permissions_window_tests` covers both rows,
+alone and together,
 both ways of opening,
 the ways back,
 the empty body,
@@ -4145,7 +4156,8 @@ on the thread and server line of [the desktop notification crate](../../desktop-
 ### File details
 
 Choose **File details** in a track menu to inspect that file while playback continues.
-The [dialog](ui/file_details.slint) is at most 840 px wide with 16 px margins,
+The [dialog](ui/file_details.slint) is one card for windows with and without a fold,
+at most 840 px wide with 16 px margins,
 keeps its filename and full folder path,
 then one scrolling list of group headings and fact cells (D188).
 Each cell shows its label and its value right below it,

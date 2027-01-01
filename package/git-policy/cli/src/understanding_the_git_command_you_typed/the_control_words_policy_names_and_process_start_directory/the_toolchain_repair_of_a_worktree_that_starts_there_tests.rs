@@ -1444,32 +1444,6 @@ impl monochromatic_fix_packages_after_copying_a_folder::repairing_installed_pack
         };
     }
 
-    /// Hand no filling to the service,
-    /// which no control of this file asks for.
-    fn hand_the_cargo_filling_over<'a>(
-        &'a self,
-        _request: &'a monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairRequest<'_>,
-        _entries: &'a [monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_prewarm_entry::PrewarmEntry],
-        _common_dir: Option<&'a std::path::Path>,
-        _steps: &'a monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_step_times::StepTimesMeasured,
-    ) -> std::pin::Pin<
-        Box<
-            dyn std::future::Future<Output = monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_report::Finding>
-                + Send
-                + 'a,
-        >,
-    > {
-        return Box::pin(async move {
-            return monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_report::Finding {
-                tool: monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_report::Tool::Cargo,
-                outcome: monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_report::Outcome::Repaired {
-                    detail: String::from("a stand-in hands no filling to the service"),
-                    millis: 0,
-                },
-                note: None,
-            };
-        });
-    }
 }
 
 /// What:

@@ -134,6 +134,18 @@ use crate::applying_rules_to_a_line::what_a_rule_looks_at_and_changes::Offer;
 use crate::applying_rules_to_a_line::what_a_rule_looks_at_and_changes::Outcome;
 
 /// What:
+/// A rule that changed a line,
+/// with what the person may have to be told about it.
+/// Why:
+/// The warning about a clash names the rules on both sides.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { RuleBehindAChange } from './what_a_rule_looks_at_and_changes.ts';
+/// ```
+use crate::applying_rules_to_a_line::what_a_rule_looks_at_and_changes::RuleBehindAChange;
+
+/// What:
 /// Something to tell the person,
 /// printed or as a notification.
 /// Why:
@@ -304,7 +316,7 @@ pub fn evaluate(
         if is_new {
             result.offers.push(Offer {
                 line: branch.line,
-                rules: branch.changed_names,
+                rules: branch.changed_by,
             });
         }
     }
@@ -419,7 +431,7 @@ fn one_after_the_other(
     total.hold = total.hold || next.hold;
     total.warnings.extend(next.warnings);
     total.reports.extend(next.reports);
-    total.changed_names.extend(next.changed_names);
+    total.changed_by.extend(next.changed_by);
     return total;
 }
 
@@ -449,7 +461,7 @@ fn evaluate_in_parallel(
             if !outcome.edits.is_empty() {
                 changes.push(MemberChange {
                     edits: outcome.edits,
-                    authors: outcome.changed_names,
+                    authors: outcome.changed_by,
                     member,
                     holds: outcome.hold,
                 });
@@ -478,7 +490,7 @@ fn evaluate_in_parallel(
         branch.edits = changes_that_count(&line.text, &merge_changes(context.shell, &chosen));
         branch.line = write_changes(&line.text, &branch.edits);
         for change in chosen {
-            branch.changed_names.extend(change.authors.clone());
+            branch.changed_by.extend(change.authors.clone());
         }
         branches.push(branch);
     }
@@ -498,11 +510,30 @@ fn clash_warning(
         text: Some(format!(
             "before-enter: rules \"{}\" and \"{}\" changed the same text in different ways, \
              so their group changes nothing; with \"hold\": true in each of them you could choose",
-            left.authors.join("\", \""),
-            right.authors.join("\", \"")
+            quoted_names(&left.authors),
+            quoted_names(&right.authors)
         )),
         notify: None,
     };
+}
+
+/// What:
+/// The names of rules in one text,
+/// with the quotes that belong between them.
+/// Why:
+/// The sentence around it has the first and the last quote.
+fn quoted_names(rules: &[RuleBehindAChange]) -> String {
+    // What:
+    // `as_str` lends the name and `collect` makes a list of the loans.
+    // Why:
+    // `join` needs a list of texts.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return rules.map((rule) => rule.name).join('", "');
+    // ```
+    let names: Vec<&str> = rules.iter().map(|rule| return rule.name.as_str()).collect();
+    return names.join("\", \"");
 }
 
 /// What:

@@ -30,8 +30,11 @@ import { localDateString, } from '../price-lists/price-list-types.ts';
 import type { ProviderName, } from '../provider-records.ts';
 import {
   admitRunCommitWorkstation,
+  listingFailedPassover,
+  passoverReasonOf,
   runCommitPortAbsenceReason,
 } from './run-commit-disk-providers.ts';
+import type { Passover, } from '../run-commit/run-commit-plan.ts';
 import { keepingNoNewTemplate, } from '../run-commit/port-that-keeps-no-new-template.ts';
 import { keepingNoNewDisk, } from '../run-commit/port-that-keeps-no-disk.ts';
 import { runCommitWithPorts, } from '../run-commit/run-commit-core.ts';
@@ -112,7 +115,7 @@ async function buildRunCommitAttempts({
   readonly machineName: string;
   readonly needs: readonly VirtualMachineNeed[];
   readonly noteLocalHadNoRoom: () => void;
-  readonly notePassover: (reason: string,) => void;
+  readonly notePassover: (passover: Passover,) => void;
   readonly rl: { readonly info: (message: string,) => void; };
   readonly root: string;
   readonly words: string;
@@ -293,7 +296,7 @@ async function buildRunCommitAttempts({
        */
       const why = `its offers could not be listed: ${reason}`;
       rl.info(`not trying the ${provider} provider for this run-commit: ${why}`,);
-      notePassover(`the ${provider} provider: ${why}`,);
+      notePassover(listingFailedPassover(`the ${provider} provider: ${why}`,),);
     },
   },);
   for (const note of plan.notes)
@@ -403,9 +406,9 @@ export async function runCommitOverChain({
         noteLocalHadNoRoom: function noteNoRoom(): void {
           workstation.hadNoRoom = true;
         },
-        notePassover: function notePassoverTwice(reason: string,): void {
-          passovers.push(reason,);
-          notePassover(reason,);
+        notePassover: function notePassoverTwice(passover: Passover,): void {
+          passovers.push(passoverReasonOf(passover,),);
+          notePassover(passover,);
         },
         rl,
         root: plan.root,

@@ -22,6 +22,7 @@
 //! - `popup_content.rs`
 //! - `fields_and_bindings.rs`
 //! - `scopes.rs`
+//! - `app_drawn.rs`
 //! - `mod.rs`
 //!
 //! In TS you'd write (pseudocode):
@@ -106,6 +107,17 @@ mod fields_and_bindings;
 /// // import './scopes';
 /// ```
 mod scopes;
+
+/// What:
+/// `mod app_drawn;` declares the sibling file that writes an app-drawn component's state and wrapper.
+/// Why:
+/// the app draws such a component's body while the generator keeps its public state and root around it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import './app_drawn';
+/// ```
+mod app_drawn;
 
 /// What:
 /// `use self::support::component_reaches_focus_scope;` imports the component focus scope walk.
@@ -236,6 +248,8 @@ impl Writer {
         let object_name = names::type_name(&component.id);
         // Build the component's scope table; globals have only their root scope.
         let ctx = ComponentCtx::new(component);
+        // Globals need no app-drawn interfaces.
+        self.current_component_uses = std::collections::BTreeSet::new();
         // Globals write their bindings inside their root state class, not inside compose.
         self.current_scope = 0;
         self.in_composable = false;
@@ -245,13 +259,13 @@ impl Writer {
         writeln!(out, "@Stable\nobject {object_name} {{")
             .expect("writing into a String cannot fail");
         // Declare every written property and callback of the global.
-        self.emit_declared_fields(&component.root_element.borrow(), &mut *out, "    ");
+        self.emit_declared_fields(&component.root_element.borrow(), &mut *out, "    ", true);
         // Write every written function as a method of the object.
         self.emit_function_methods(&component.root_element, &ctx, &mut *out, "    ");
         // Install the written bindings once when the object is made.
         out.push_str("    init {\n");
         // Link two-way properties before ordinary bindings, as Slint does.
-        self.emit_two_way_links_for_scope(&ctx, 0, out, "        ");
+        self.emit_two_way_links_for_scope(&ctx, 0, out, "        ", false);
         for field_index in 0..ctx.scopes[0].fields.len() {
             self.emit_bindings_for_field(&ctx, 0, field_index, out, "        ");
         }
@@ -279,6 +293,12 @@ impl Writer {
     ) {
         // Collect the component's scopes and element lookup table.
         let ctx = ComponentCtx::new(component);
+        // The app-drawn interfaces every state class of this component hands down.
+        self.current_component_uses = self
+            .component_app_drawn_uses
+            .get(component.id.as_str())
+            .cloned()
+            .unwrap_or_default();
         // Animated components read element bounds in layout lambdas rather than recomposing per frame.
         self.deferred_places = super::animation::component_has_animation(component);
         // Component declarations and the root view use the root scope.
@@ -317,15 +337,19 @@ impl Writer {
             &component.root_element,
             &mut std::collections::BTreeSet::new(),
         );
+        // The state constructor takes one interface parameter per app-drawn component below this one.
+        let uses = self.app_drawn_uses_for(&component.id);
+        let constructor_params = self.constructor_params_for_uses(&uses);
+        // The base state class receives the same interface parameters by name.
+        let super_call = self.state_super_call(&base_type, &ctx.scopes[0].base_class);
         // Open the state class, marked stable for Compose.
         writeln!(
             out,
-            "@Stable\nopen class {state_class} : {}() {{",
-            ctx.scopes[0].base_class
+            "@Stable\nopen class {state_class}{constructor_params} : {super_call} {{"
         )
         .expect("writing into a String cannot fail");
         // Declare the component's own written properties and callbacks.
-        self.emit_declared_fields(&component.root_element.borrow(), &mut *out, "    ");
+        self.emit_declared_fields(&component.root_element.borrow(), &mut *out, "    ", true);
         // Declare the cell list supplied from a slot layout when the slot is inside a layout.
         if matches!(&own_slot, Some(slot) if slot.in_layout) {
             writeln!(
@@ -336,7 +360,8 @@ impl Writer {
         }
         // Declare one state field per written child element of this scope.
         for field in ctx.scopes[0].fields.iter().skip(1) {
-            writeln!(out, "    val {} = {}()", field.field, field.state_class)
+            let call = self.state_constructor_call(&field.state_class, &field.element);
+            writeln!(out, "    val {} = {call}", field.field)
                 .expect("writing into a String cannot fail");
         }
         // Declare the holders for nested `if` and `for` scopes and their sync and metrics methods.
@@ -346,7 +371,7 @@ impl Writer {
         // Install every written binding once when the state is made.
         out.push_str("\n    init {\n");
         // Link two-way properties before ordinary bindings, as Slint does.
-        self.emit_two_way_links_for_scope(&ctx, 0, out, "        ");
+        self.emit_two_way_links_for_scope(&ctx, 0, out, "        ", false);
         for index in 0..ctx.scopes[0].fields.len() {
             self.emit_bindings_for_field(&ctx, 0, index, out, "        ");
         }

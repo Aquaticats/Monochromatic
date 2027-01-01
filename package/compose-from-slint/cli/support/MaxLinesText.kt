@@ -237,6 +237,7 @@ fun MaxLinesText(
                 softWrap = softWrap,
                 maxLines = Int.MAX_VALUE,
                 constraints = Constraints(maxWidth = measureWidthPx, maxHeight = measureHeightPx),
+                density = density,
             )
         }
         // Measure the ellipsis once per style and density so its advance is known.
@@ -247,6 +248,7 @@ fun MaxLinesText(
                 overflow = TextOverflow.Clip,
                 softWrap = false,
                 maxLines = 1,
+                density = density,
             )
         }
         // Plan the last kept line's cut from the one measured layout.

@@ -102,6 +102,7 @@ impl Writer {
         let content_state_class = content_scope.state_class.clone();
         let content_view_name = content_scope.view_name.clone();
         let content_outer_field = content_scope.outer_field.clone();
+        let content_interface_arguments = self.app_interface_arguments("state.");
         let content_var = format!("popupContent{content_scope_index}");
         // The Kotlin path to the popup's open state in the owning scope's composable.
         let Some((mut popup_path, _is_root)) = self.resolved_element_prefix(&element, ctx) else {
@@ -144,7 +145,7 @@ impl Writer {
             "Float.NaN".to_string()
         };
         return format!(
-            "val {content_var} = remember({popup_path}.isOpen) {{ if ({popup_path}.isOpen) {content_state_class}({content_outer_field} = state) else null }}\nSlintPopupWindow(\n    state = {popup_path}.open,\n    x = if ({content_var} != null) {popup_path}.x.value else 0f,\n    y = if ({content_var} != null) {popup_path}.y.value else 0f,\n    windowWidth = LocalSlintContext.current.host.windowWidth,\n    windowHeight = LocalSlintContext.current.host.windowHeight,\n    width = {width_expression},\n    height = {height_expression},\n    closePolicy = {popup_path}.closePolicy.value,\n    insetLeft = LocalSlintContext.current.host.insetLeft,\n    insetRight = LocalSlintContext.current.host.insetRight,\n    insetTop = LocalSlintContext.current.host.insetTop,\n    insetBottom = LocalSlintContext.current.host.insetBottom,\n    foldTop = LocalSlintContext.current.host.foldTop,\n    foldBottom = LocalSlintContext.current.host.foldBottom,\n    foldLeft = LocalSlintContext.current.host.foldLeft,\n    foldRight = LocalSlintContext.current.host.foldRight,\n) {{\n    if ({content_var} != null) {{\n        {content_view_name}({content_var}, {element_path})\n    }}\n}}"
+            "val {content_var} = remember({popup_path}.isOpen) {{ if ({popup_path}.isOpen) {content_state_class}({content_outer_field} = state{content_interface_arguments}) else null }}\nSlintPopupWindow(\n    state = {popup_path}.open,\n    x = if ({content_var} != null) {popup_path}.x.value else 0f,\n    y = if ({content_var} != null) {popup_path}.y.value else 0f,\n    windowWidth = LocalSlintContext.current.host.windowWidth,\n    windowHeight = LocalSlintContext.current.host.windowHeight,\n    width = {width_expression},\n    height = {height_expression},\n    closePolicy = {popup_path}.closePolicy.value,\n    insetLeft = LocalSlintContext.current.host.insetLeft,\n    insetRight = LocalSlintContext.current.host.insetRight,\n    insetTop = LocalSlintContext.current.host.insetTop,\n    insetBottom = LocalSlintContext.current.host.insetBottom,\n    foldTop = LocalSlintContext.current.host.foldTop,\n    foldBottom = LocalSlintContext.current.host.foldBottom,\n    foldLeft = LocalSlintContext.current.host.foldLeft,\n    foldRight = LocalSlintContext.current.host.foldRight,\n) {{\n    if ({content_var} != null) {{\n        {content_view_name}({content_var}, {element_path})\n    }}\n}}"
         );
     }
 
@@ -195,6 +196,7 @@ impl Writer {
         let state_class = scope.state_class.clone();
         let view_name = scope.view_name.clone();
         let outer_field = scope.outer_field.clone();
+        let interface_arguments = self.app_interface_arguments("state.");
         let state_var = format!("tooltipContent{scope_index}");
         // The tooltip's declaration-order segment below its owner's path.
         let tooltip_index = element
@@ -221,7 +223,7 @@ impl Writer {
             None => String::new(),
         };
         return format!(
-            "SlintTooltip(\n    hasHover = LocalSlintContext.current.host.hasHover,\n    windowWidth = LocalSlintContext.current.host.windowWidth,\n    windowHeight = LocalSlintContext.current.host.windowHeight,\n{enabled_line}    tooltip = {{\n        val {state_var} = remember {{ {state_class}({outer_field} = state) }}\n        {view_name}({state_var}, {tooltip_path})\n    }},\n) {{\n{call}\n}}"
+            "SlintTooltip(\n    hasHover = LocalSlintContext.current.host.hasHover,\n    windowWidth = LocalSlintContext.current.host.windowWidth,\n    windowHeight = LocalSlintContext.current.host.windowHeight,\n{enabled_line}    tooltip = {{\n        val {state_var} = remember {{ {state_class}({outer_field} = state{interface_arguments}) }}\n        {view_name}({state_var}, {tooltip_path})\n    }},\n) {{\n{call}\n}}"
         );
     }
 }

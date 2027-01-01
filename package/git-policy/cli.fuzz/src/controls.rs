@@ -762,6 +762,22 @@ impl RepositoryFacts for FixedFacts {
     }
 
     /// What:
+    ///  Answer that Git recorded no result for a stopped conflict.
+    /// Why:
+    ///  The fake holds no recorded conflict result of its own,
+    ///  so a conflict's side is judged as it is when Git kept none.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// workBesideTheRecordedResult() { return undefined; }
+    /// ```
+    fn work_beside_the_recorded_result(
+        &mut self
+    ) -> Result<Option<(Vec<Vec<u8>>, Vec<Vec<u8>>)>, String> {
+        return Ok(None);
+    }
+
+    /// What:
     ///  Answer with the directory whose `.git` is the repository's common directory:
     ///  the main checkout of the linked worktree,
     ///  or the worktree itself.

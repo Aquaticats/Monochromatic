@@ -44,6 +44,20 @@ use super::super::element::{
 };
 
 /// What:
+/// `use super::super::app_drawn::{app_interface_name, app_param_name};` imports app-drawn Kotlin names.
+/// Why:
+/// nested scope constructors take the same app interfaces as their enclosing component state.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { appInterfaceName, appParamName } from '../app_drawn';
+/// ```
+use super::super::app_drawn::{
+    app_interface_name,
+    app_param_name,
+};
+
+/// What:
 /// `use super::super::names;` imports Kotlin name helpers.
 /// Why:
 /// scope classes,
@@ -129,9 +143,22 @@ impl Writer {
             // The class's own declarations use the element's written line for any refusal.
             self.current_location = location_of_element(&element.borrow());
             self.in_composable = false;
-            writeln!(out, "@Stable\nclass {state_class} : {base_class}() {{")
-                .expect("writing into a String cannot fail");
-            self.emit_declared_fields(&element.borrow(), out, "    ");
+            // An inline state over an app-drawn or written component needs that component's interfaces.
+            let base_type = element.borrow().base_type.clone();
+            let uses = match &base_type {
+                i_slint_compiler::element_type::ElementType::Component(child) => {
+                    self.app_drawn_uses_for(&child.id)
+                }
+                _ => Vec::new(),
+            };
+            let constructor_params = self.constructor_plain_params_for_uses(&uses);
+            let super_call = self.state_super_call(&base_type, &base_class);
+            writeln!(
+                out,
+                "@Stable\nclass {state_class}{constructor_params} : {super_call} {{"
+            )
+            .expect("writing into a String cannot fail");
+            self.emit_declared_fields(&element.borrow(), out, "    ", true);
             out.push_str("}\n\n");
         }
     }
@@ -160,10 +187,17 @@ impl Writer {
         let kind = scope.kind;
         let parent = scope.parent.expect("a content scope has a parent scope");
         let parent_state_class = ctx.scopes[parent].state_class.clone();
-        let child_fields: Vec<(String, String)> = ctx.scopes[scope_index]
+        let child_fields: Vec<(String, String, i_slint_compiler::object_tree::ElementRc)> = ctx
+            .scopes[scope_index]
             .fields
             .iter()
-            .map(|field| return (field.field.clone(), field.state_class.clone()))
+            .map(|field| {
+                return (
+                    field.field.clone(),
+                    field.state_class.clone(),
+                    field.element.clone(),
+                );
+            })
             .collect();
         let field_count = ctx.scopes[scope_index].fields.len();
         // Bindings in this scope are installed in its class when the popup or tip first appears.
@@ -174,9 +208,16 @@ impl Writer {
         writeln!(out, "@Stable\nclass {state_class}(").expect("writing into a String cannot fail");
         writeln!(out, "    val {outer_field}: {parent_state_class},")
             .expect("writing into a String cannot fail");
+        for id in self.current_component_uses.clone() {
+            let parameter = app_param_name(&id);
+            let interface = app_interface_name(&id);
+            writeln!(out, "    val {parameter}: {interface},")
+                .expect("writing into a String cannot fail");
+        }
         writeln!(out, ") : ItemState() {{").expect("writing into a String cannot fail");
-        for (field_name, field_state_class) in child_fields {
-            writeln!(out, "    val {field_name} = {field_state_class}()")
+        for (field_name, field_state_class, element) in child_fields {
+            let call = self.state_constructor_call(&field_state_class, &element);
+            writeln!(out, "    val {field_name} = {call}")
                 .expect("writing into a String cannot fail");
         }
         // Declare the holders for nested `if` and `for` scopes and their sync and metrics methods.
@@ -271,11 +312,18 @@ impl Writer {
         let kind = scope.kind;
         let parent = scope.parent.expect("a nested scope has a parent scope");
         let parent_state_class = ctx.scopes[parent].state_class.clone();
-        let child_fields: Vec<(String, String)> = ctx.scopes[scope_index]
+        let child_fields: Vec<(String, String, i_slint_compiler::object_tree::ElementRc)> = ctx
+            .scopes[scope_index]
             .fields
             .iter()
             .skip(1)
-            .map(|field| return (field.field.clone(), field.state_class.clone()))
+            .map(|field| {
+                return (
+                    field.field.clone(),
+                    field.state_class.clone(),
+                    field.element.clone(),
+                );
+            })
             .collect();
         let field_count = ctx.scopes[scope_index].fields.len();
         // Bindings in this scope are installed in its class, not while compose runs.
@@ -289,10 +337,30 @@ impl Writer {
             None if kind == ScopeKind::Repeater => "Any?".to_string(),
             None => String::new(),
         };
+        // The base state class receives the app-drawn interfaces it needs by name.
+        let owner_base_type = owner.borrow().base_type.clone();
+        let super_call = self.state_super_call(&owner_base_type, &base_class);
         // Open the state class with its outer state and, for a row, its first item and index.
         writeln!(out, "@Stable\nclass {state_class}(").expect("writing into a String cannot fail");
         writeln!(out, "    val {outer_field}: {parent_state_class},")
             .expect("writing into a String cannot fail");
+        let base_uses = match &owner_base_type {
+            i_slint_compiler::element_type::ElementType::Component(child) => {
+                self.app_drawn_uses_for(&child.id)
+            }
+            _ => Vec::new(),
+        };
+        for id in self.current_component_uses.clone() {
+            let parameter = app_param_name(&id);
+            let interface = app_interface_name(&id);
+            if base_uses.contains(&id) {
+                writeln!(out, "    {parameter}: {interface},")
+                    .expect("writing into a String cannot fail");
+            } else {
+                writeln!(out, "    val {parameter}: {interface},")
+                    .expect("writing into a String cannot fail");
+            }
+        }
         if kind == ScopeKind::Repeater {
             let item_parameter = names::pascal(&model_field);
             let index_parameter = names::pascal(&index_field);
@@ -301,9 +369,9 @@ impl Writer {
             writeln!(out, "    initial{index_parameter}: Int,")
                 .expect("writing into a String cannot fail");
         }
-        writeln!(out, ") : {base_class}() {{").expect("writing into a String cannot fail");
+        writeln!(out, ") : {super_call} {{").expect("writing into a String cannot fail");
         // Declare the inline properties written on the scope's root element.
-        self.emit_declared_fields(&owner.borrow(), &mut *out, "    ");
+        self.emit_declared_fields(&owner.borrow(), &mut *out, "    ", true);
         // Write every function declared on the scope's root element.
         self.emit_function_methods(&owner, ctx, &mut *out, "    ");
         // Declare the row's item and index as ordinary generated state properties.
@@ -322,8 +390,9 @@ impl Writer {
             .expect("writing into a String cannot fail");
         }
         // Declare one state field per child element owned by this scope.
-        for (field_name, field_state_class) in child_fields {
-            writeln!(out, "    val {field_name} = {field_state_class}()")
+        for (field_name, field_state_class, element) in child_fields {
+            let call = self.state_constructor_call(&field_state_class, &element);
+            writeln!(out, "    val {field_name} = {call}")
                 .expect("writing into a String cannot fail");
         }
         // Declare the holders for nested `if` and `for` scopes and their sync and metrics methods.
@@ -331,7 +400,7 @@ impl Writer {
         // Install every binding of this scope once when the row or conditional element exists.
         out.push_str("\n    init {\n");
         // Link two-way properties before ordinary bindings, as Slint does.
-        self.emit_two_way_links_for_scope(ctx, scope_index, out, "        ");
+        self.emit_two_way_links_for_scope(ctx, scope_index, out, "        ", false);
         for index in 0..field_count {
             self.emit_bindings_for_field(ctx, scope_index, index, out, "        ");
         }

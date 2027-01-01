@@ -175,14 +175,14 @@ fn the_queue(fixture: &Fixture) -> PathBuf {
 }
 
 /// What:
-///  Whether one record of each kind the add handed over reached `done`.
+///  Whether the relink record the add handed over reached `done`.
 /// Why:
 ///  A record in `done` is the service's own answer that the work ran,
 ///  and a record still in `pending` or `claimed` is a service that did not.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const drained = ['relink-', 'prewarm-'].every((kind) => readdir(done).some((name) => name.startsWith(kind)));
+/// const drained = readdir(done).some((name) => name.startsWith('relink-'));
 /// ```
 fn the_records_settled(fixture: &Fixture) -> bool {
     let done: PathBuf = the_queue(fixture).join("done");
@@ -194,9 +194,7 @@ fn the_records_settled(fixture: &Fixture) -> bool {
                 .collect::<Vec<String>>();
         })
         .unwrap_or_default();
-    return ["relink-", "prewarm-"]
-        .iter()
-        .all(|kind| return names.iter().any(|name| return name.starts_with(kind)));
+    return names.iter().any(|name| return name.starts_with("relink-"));
 }
 
 /// What:

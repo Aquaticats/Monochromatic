@@ -93,7 +93,10 @@ pub fn check_document(document: &Document) -> Result<(), String> {
 /// ```ts
 /// export function collectRefusals(components: Component[]): string[] { ... }
 /// ```
-pub fn collect_refusals(components: &[Rc<Component>]) -> Refusals {
+pub fn collect_refusals(
+    components: &[Rc<Component>],
+    app_drawn_ids: &std::collections::BTreeSet<String>,
+) -> Refusals {
     // One collected refusal line per gap.
     let mut refusals: Refusals = Vec::new();
     // Walk each selected component and its inherited base components.
@@ -103,6 +106,10 @@ pub fn collect_refusals(components: &[Rc<Component>]) -> Refusals {
         // Track visited roots so cyclic inheritance cannot repeat forever.
         let mut visited: Vec<usize> = Vec::new();
         while let Some(current_component) = current {
+            // An app-drawn component's body is not written, so its elements are not checked.
+            if app_drawn_ids.contains(current_component.id.as_str()) {
+                break;
+            }
             // Identify this root by address to avoid repeating it.
             let address = Rc::as_ptr(&current_component.root_element) as usize;
             if visited.contains(&address) {
@@ -147,8 +154,26 @@ pub fn collect_refusals(components: &[Rc<Component>]) -> Refusals {
 /// export function checkComponents(components: Component[]): void { ... }
 /// ```
 pub fn check_components(components: &[Rc<Component>]) -> Result<(), String> {
+    // No component is app-drawn in the plain document entry point.
+    return check_components_with_app_drawn(components, &std::collections::BTreeSet::new());
+}
+
+/// What:
+/// `check_components_with_app_drawn(components, app_drawn_ids)` checks selected components leaving drawn bodies alone.
+/// Why:
+/// an app-drawn component's body is never written,
+/// so its elements must not refuse the run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function checkComponentsWithAppDrawn(components: Component[], appDrawnIds: Set<string>): void { ... }
+/// ```
+pub fn check_components_with_app_drawn(
+    components: &[Rc<Component>],
+    app_drawn_ids: &std::collections::BTreeSet<String>,
+) -> Result<(), String> {
     // Collect every refusal the checker finds.
-    let refusals = collect_refusals(components);
+    let refusals = collect_refusals(components, app_drawn_ids);
     // Any gap returns the whole block of refusal lines.
     if !refusals.is_empty() {
         return Err(refusals.join("\n"));

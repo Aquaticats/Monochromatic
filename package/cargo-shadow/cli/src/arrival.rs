@@ -85,23 +85,21 @@ use crate::real_binary::{
     LAUNCH_RECORD_SUFFIX,
     running_image_identity,
 };
-
-/// The exit status of a cargo-shadow that was started by cargo-shadow itself.
-pub const ARRIVAL_EXIT_CODE: i32 = 2;
-
 /// What:
-/// `pub fn shell_quote(text: &str) -> String` quotes text for a POSIX shell inside single quotes.
+/// `use monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote;`
+/// imports the shared spelling of a word inside a printed shell command.
 /// Why:
-/// Every command in the message works as printed,
-/// whatever the paths contain.
+/// Every command in the message is copied into a shell,
+/// and the shared quoter spells it for all four shells and pwsh alike.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export const shellQuote = (text: string): string => `'${text.replaceAll("'", "'\\''")}'`;
+/// import { shell_quote } from '@monochromatic-dev/monochromatic-quoting-a-word-for-every-shell/ts';
 /// ```
-pub fn shell_quote(text: &str) -> String {
-    return format!("'{}'", text.replace('\'', "'\\''"));
-}
+use monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote;
+
+/// The exit status of a cargo-shadow that was started by cargo-shadow itself.
+pub const ARRIVAL_EXIT_CODE: i32 = 2;
 
 /// One `cargo` found on PATH,
 /// in PATH order,
@@ -342,30 +340,35 @@ pub fn arrival_message(
     };
     let steps_for_the_path: String = match first_candidate(&files) {
         Some(real) => {
-            let directory: String = match real.spelled.parent() {
-                Some(parent) => parent.display().to_string(),
-                None => String::new(),
+            let directory: &OsStr = match real.spelled.parent() {
+                Some(parent) => parent.as_os_str(),
+                None => OsStr::new(""),
             };
             format!(
                 "  Fix A, put the real cargo first (this changes only the terminal you type it in):\n\
                  \x20   1. Type this line exactly and press Enter:\n\
                  \x20        export PATH={}:\"$PATH\"\n\
                  \x20   2. Check that it worked: type `cargo --version` and press Enter. A version line such as `cargo 1.x.y` means it works.\n",
-                shell_quote(&directory)
+                shell_quote(directory.as_encoded_bytes())
             )
         }
         None => "  Fix A, put the real cargo first: no other `cargo` was found on that PATH. Install Rust (https://rustup.rs) so that a real\n    `cargo` exists, then follow Fix A again.\n".to_string(),
     };
     let steps_for_the_record: String = match chosen {
-        Some(path) => format!(
-            "  Fix B, tell cargo-shadow that the file it chose is a launcher of cargo-shadow (the permanent fix, done once):\n\
-             \x20   1. Type this line exactly and press Enter (it writes the file {record}):\n\
-             \x20        printf %s {record_text} > {record_quoted}\n\
-             \x20   2. Check that it worked: type `cargo --version` and press Enter.\n",
-            record = format_args!("{}{}", path.display(), LAUNCH_RECORD_SUFFIX),
-            record_text = shell_quote(&launch_record_text(own_executable)),
-            record_quoted = shell_quote(&format!("{}{}", path.display(), LAUNCH_RECORD_SUFFIX)),
-        ),
+        Some(path) => {
+            let mut record_name: std::ffi::OsString = path.as_os_str().to_os_string();
+            record_name.push(LAUNCH_RECORD_SUFFIX);
+            let record_text: String = launch_record_text(own_executable);
+            format!(
+                "  Fix B, tell cargo-shadow that the file it chose is a launcher of cargo-shadow (the permanent fix, done once):\n\
+                 \x20   1. Type this line exactly and press Enter (it writes the file {record}):\n\
+                 \x20        printf %s {record_text} > {record_quoted}\n\
+                 \x20   2. Check that it worked: type `cargo --version` and press Enter.\n",
+                record = record_name.to_string_lossy(),
+                record_text = shell_quote(record_text.as_bytes()),
+                record_quoted = shell_quote(record_name.as_encoded_bytes()),
+            )
+        }
         None => String::new(),
     };
     // What: `seen_list` is the paragraph that shows the list itself: the value as lossy text when the variable is set,
@@ -414,3 +417,16 @@ pub fn arrival_message(
         own = own_executable.display(),
     );
 }
+
+/// What:
+/// `mod arrival_tests;` declares the controls of the arrival message in `src/arrival_tests.rs`.
+/// Why:
+/// The tests stay beside the module they test and out of the shipped binary.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // arrival_tests.test.ts, run by the test runner only
+/// ```
+#[cfg(test)]
+#[path = "arrival_tests.rs"]
+mod arrival_tests;

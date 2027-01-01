@@ -15,14 +15,9 @@
 use super::repair_cargo_awaiting;
 /// Import the tag the Cargo repair's lines carry.
 use crate::repairing_installed_packages::package_repair_cargo_one_workspace::TAG;
-/// Import the search for a manifest above the worktree,
-/// whose end a control names.
-use crate::repairing_installed_packages::package_repair_cargo_look_split::has_manifest_above_worktree;
 /// Import the report values and renderer these controls read.
 use crate::repairing_installed_packages::package_repair_report::{
     Finding,
-    Outcome,
-    Tool,
     render,
 };
 /// Import what one repair is asked and the environment its tools read.
@@ -34,9 +29,6 @@ use crate::repairing_installed_packages::package_repair_request::{
 };
 /// Import the step record one repair measures its work in.
 use crate::repairing_installed_packages::package_repair_step_times::StepTimesMeasured;
-/// Import the program's own part of a repair,
-/// which this control's failing packages never ask for.
-use crate::repairing_installed_packages::package_repair_the_programs_own_part::TheProgramsOwnPartOfARepair;
 /// Import the disposable folder helpers that own a fixture and remove it.
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
@@ -314,66 +306,6 @@ fn cargo_repair_scene(
     };
 }
 
-/// What:
-///  The program's own part of a repair that these controls' broken packages never reach.
-/// Why:
-///  The repair takes the program's part as a value;
-///  every package in these controls either fails metadata
-///  or has no build directory to hand over,
-/// so each method here only keeps the trait complete.
-struct NoFillingIsHandedOver;
-
-impl TheProgramsOwnPartOfARepair for NoFillingIsHandedOver {
-    fn carry_the_relink_record<'a>(
-        &'a self,
-        _request: &'a RepairRequest<'_>,
-        _tools: &'a [&'a str],
-        _steps: &'a StepTimesMeasured,
-    ) -> std::pin::Pin<
-        Box<
-            dyn std::future::Future<
-                    Output = crate::repairing_installed_packages::package_repair_the_programs_own_part::WhatTheCommitServiceAnswered,
-                > + Send
-                + 'a,
-        >,
-    >{
-        return Box::pin(async move {
-            return crate::repairing_installed_packages::package_repair_the_programs_own_part::WhatTheCommitServiceAnswered::NotHeld {
-                reason: String::from("this control hands nothing over"),
-                queued: None,
-            };
-        });
-    }
-
-    fn record_a_notice(
-        &self,
-        _worktree: &Path,
-        _id: &str,
-        _text: &str,
-    ) -> Result<bool, String> {
-        return Ok(false);
-    }
-
-    fn hand_the_cargo_filling_over<'a>(
-        &'a self,
-        _request: &'a RepairRequest<'_>,
-        _entries: &'a [crate::repairing_installed_packages::package_repair_prewarm_entry::PrewarmEntry],
-        _common_dir: Option<&'a Path>,
-        _steps: &'a StepTimesMeasured,
-    ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Finding> + Send + 'a>> {
-        return Box::pin(async move {
-            return Finding {
-                tool: Tool::Cargo,
-                outcome: Outcome::Repaired {
-                    detail: String::from("no filling was handed over"),
-                    millis: 0,
-                },
-                note: None,
-            };
-        });
-    }
-}
-
 /// The answer of an ask for the common Git directory,
 /// which these controls' repairs never use.
 async fn no_common_directory() -> Result<PathBuf, String> {
@@ -430,13 +362,12 @@ fn run_cargo_repair(scene: &Scene) -> (Vec<Finding>, Vec<ASaidEvent>, String) {
         encoded_name_of_a_path: encoded_name_of,
     };
     let steps: StepTimesMeasured = StepTimesMeasured::default();
-    let program: Arc<dyn TheProgramsOwnPartOfARepair> = Arc::new(NoFillingIsHandedOver);
     let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()
         .expect("the control's current-thread runtime starts");
     let (findings, events): (Vec<Finding>, Vec<ASaidEvent>) = events_of(|| {
-        return runtime.block_on(repair_cargo_awaiting(&request, &steps, &program));
+        return runtime.block_on(repair_cargo_awaiting(&request, &steps));
     });
     let calls: String = std::fs::read_to_string(scene.calls.as_path()).unwrap_or_default();
     return (findings, events, calls);
@@ -654,32 +585,6 @@ fn one_add_reports_the_copy_broken_package_and_passes_the_source_broken_one_over
         metadata_runs_in(calls.as_str(), source_healthy.as_path()),
         0,
         "a healthy package whose copy metadata succeeded asks the source nothing for this check: {calls}"
-    );
-    remove(scene.root.as_path());
-}
-
-/// A manifest above the last folder looked into is not seen,
-/// one in that folder is,
-/// and without a last folder the search goes on above it.
-#[test]
-fn the_search_for_a_manifest_above_ends_at_the_folder_a_control_names() {
-    let scene: Scene = cargo_repair_scene("cargo-repair-manifest-above", &[]);
-    let root: PathBuf = std::fs::canonicalize(scene.root.as_path()).expect("the canonical root");
-    let inner: PathBuf = root.join("inner");
-    let worktree: PathBuf = inner.join("worktree");
-    std::fs::create_dir_all(worktree.as_path()).expect("the worktree");
-    std::fs::write(root.join("Cargo.toml"), b"[workspace]\n").expect("the manifest above");
-    assert!(
-        !has_manifest_above_worktree(worktree.as_path(), Some(inner.as_path())),
-        "a manifest above the last folder is not looked for"
-    );
-    assert!(
-        has_manifest_above_worktree(worktree.as_path(), Some(root.as_path())),
-        "a manifest in the last folder is seen"
-    );
-    assert!(
-        has_manifest_above_worktree(worktree.as_path(), None),
-        "without a last folder the search goes on above it"
     );
     remove(scene.root.as_path());
 }

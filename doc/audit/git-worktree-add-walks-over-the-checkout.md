@@ -406,22 +406,32 @@ not times.
 ### 11. Clean list of untracked paths on the clone
 
 - Doing this:
-  `listed_untracked_and_ignored` in `worktree_dirty_restore_stage_git_questions.rs:325`,
-  through `listed_both_awaiting` at `worktree_dirty_restore_stage_git_questions.rs:346`,
+  `stage_questions` in `worktree_dirty_restore_stage_git_questions.rs:408`,
+  through `stage_questions_awaiting` at `worktree_dirty_restore_stage_git_questions.rs:439`,
   starting `git ls-files --others --exclude-standard --directory -z`
-  from `UNTRACKED_WORDS` at `worktree_dirty_restore_stage_git_questions.rs:245` to line 251.
-  It is the `zfsCleanList` step at `add_fill_restore.rs:122`,
-  inside `restore_and_name_what_was_kept` (`add_fill_restore.rs:109`).
+  from `UNTRACKED_WORDS` at `worktree_dirty_restore_stage_git_questions.rs:283` to line 289.
+  It is the `zfsCleanList` step at `add_fill_restore.rs:125` to line 128,
+  inside `restore_and_name_what_was_kept` (`add_fill_restore.rs:112`).
 - Question:
   Which untracked paths and empty folders will `git clean --force -d` remove?
 - Entries looked at:
-  21,323 `getdents64`,
+  Before this change,
+  the counted cold run
+  `git -c core.untrackedCache=false ls-files --others --exclude-standard --directory -z` made 21,323 `getdents64`,
   16,404 `openat`,
   10,740 `fstat`,
   253 `statx`,
   218 `newfstatat`,
   and 123 `readlink` calls over all directories of the clone.
-  This is the counted cold run `git -c core.untrackedCache=false ls-files --others --exclude-standard --directory -z`.
+  The command and its walk are unchanged;
+  its measured count after this change on this worktree at `d7fb360c`
+  (64,049 tracked paths,
+  wrapper Git in `PATH`) is 21,463 `getdents64`,
+  16,548 `openat`,
+  10,794 `fstat`,
+  357 `statx`,
+  151 `newfstatat`,
+  and 673 `readlink` calls.
   The untracked cache never applies to `git ls-files`,
   per `dir.c:2998`.
 - Earlier answer:
@@ -434,30 +444,45 @@ not times.
   Between row 10 and this step the wrapper moves left-out directories into trash,
   so the tree is not the tree row 10 read.
 - Why it is here:
-  `add_fill_restore.rs:112` says what the clean is about to remove is asked and written down before the clean runs,
+  `add_fill_restore.rs:115` says what the clean is about to remove is asked and written down before the clean runs,
   so an add cut off anywhere after the clean can be shown untouched.
+  It runs beside the status run of row 12,
+  so the two overlap in time.
 
-### 12. Clean list of ignored paths on the clone
+### 12. Clean list of ignored paths and tracked answer on the clone
 
 - Doing this:
-  The second half of `listed_untracked_and_ignored`
-  (`worktree_dirty_restore_stage_git_questions.rs:325`),
-  through `ask_awaiting` at `worktree_dirty_restore_stage_git_questions.rs:352` and line 353,
-  starting `git ls-files --others --ignored --exclude-standard --directory -z`
-  from `IGNORED_WORDS` at `worktree_dirty_restore_stage_git_questions.rs:56` to line 63.
+  The second run of `stage_questions`
+  (`worktree_dirty_restore_stage_git_questions.rs:408`),
+  through `stage_questions_awaiting` at `worktree_dirty_restore_stage_git_questions.rs:439` and
+  `ask_awaiting` at line 449,
+  starting `git --no-optional-locks status --porcelain=v2 --branch -z --no-renames --untracked-files=normal --ignored=matching --ignore-submodules=untracked`
+  from `STAGE_STATUS_WORDS` at `worktree_dirty_restore_stage_git_questions.rs:62` to line 72.
+  It runs beside row 11's listing at `worktree_dirty_restore_stage_git_questions.rs:448` and line 449.
 - Question:
   Which ignored paths does the clone hold under the source's ignore rules,
-  to carry through clean and reset?
+  to carry through clean and reset,
+  and does the index equal `HEAD` with no tracked file differing from the index?
 - Entries looked at:
-  21,403 `getdents64`,
+  Before this change,
+  the counted cold run of
+  `git -c core.untrackedCache=false ls-files --others --ignored --exclude-standard --directory -z`
+  made 21,403 `getdents64`,
   16,465 `openat`,
   10,782 `fstat`,
   1,597 `newfstatat`,
   251 `statx`,
   and 123 `readlink` calls over all directories of the clone.
-  This is the counted cold run.
-  The command is `git -c core.untrackedCache=false` with
-  `ls-files --others --ignored --exclude-standard --directory -z`.
+  After this change the status run replaces it and row 16's two tracked questions;
+  measured on this worktree at `d7fb360c`
+  with `strace --summary-only --follow-forks git --no-optional-locks status --porcelain=v2 -z --no-renames --untracked-files=normal --ignored=matching --ignore-submodules=untracked`,
+  that one run made 21,421 `getdents64`,
+  16,506 `openat`,
+  10,806 `fstat`,
+  270 `statx`,
+  76,440 `newfstatat`,
+  and 624 `readlink` calls.
+  Its `newfstatat` calls include the tracked stat sweep row 16 used to ask in a separate program.
 - Earlier answer:
   No.
   Row 11 visited the same directories for untracked paths without `--ignored`;
@@ -466,13 +491,18 @@ not times.
   The clone is private until handed over,
   and the wrapper's row 10 moves change the tree before this step.
 - Why it is here:
-  `worktree_dirty_restore_stage_git_questions.rs:48` says `--directory` collapses
-  a whole ignored directory into one name,
-  so a carried `node_modules` costs one entry rather than every file in it.
-  `worktree_dirty_restore_stage_git_questions.rs:306` says the restore must know them before clean or reset runs.
-  Both listings run side by side at `worktree_dirty_restore_stage_git_questions.rs:351`,
-  so they overlap in time,
-  but they make two complete directory traversals.
+  `worktree_dirty_restore_stage_git_questions.rs:53` says `--ignored=matching` names
+  an ignored directory matched by a directory rule as one name,
+  and an ignored file matched by a file rule as the file alone.
+  For a folder holding only `*.log` files,
+  `ls-files --directory` named the folder and the file,
+  while status names the file alone;
+  the folder entry made `is_ignored_path` treat every later path below that folder as ignored,
+  leaving a writer's new file there for the clean to delete,
+  where the file-only list makes `set_aside_who_wrote` move it to the trash
+  (`add_fill_restore::tests::a_file_rule_ignored_folder_keeps_its_file_and_moves_a_new_file`).
+  `worktree_dirty_restore_stage_git_questions.rs:400` says the restore asks all three before the clean,
+  and line 401 says one status walk answers the ignored paths and the tracked-file question.
 
 ### 13. Writer set-aside walk on the clone
 
@@ -537,8 +567,13 @@ not times.
   and an untracked `dir/` holding `dir/untracked.txt` and `dir/ignored`,
   `git ls-files --others --exclude-standard --directory -z` printed `dir/`,
   while `git clean --dry-run --force -d` printed `dir/sub/` and `dir/untracked.txt` and kept `dir/`.
-  Git's own `builtin-clean.c:997` to line 1010 sets `DIR_SHOW_IGNORED_TOO`
-  and `DIR_KEEP_UNTRACKED_CONTENTS` to keep a directory holding an ignored file.
+  Git 2.98.0 `builtin/clean.c:958-964` sets `DIR_SKIP_NESTED_GIT` at one force,
+  and `builtin/clean.c:997-1010` sets `DIR_SHOW_IGNORED_TOO` and `DIR_KEEP_UNTRACKED_CONTENTS`;
+  `builtin/clean.c:887-917` drops an untracked directory that contains an ignored path,
+  `dir.c:2186-2233` keeps the ignored path and continues with its untracked siblings,
+  and `builtin/clean.c:176-186` with `setup.c:453-468` skips a nested repository.
+  The one status and both listings cannot hold this set;
+  the measured differences are under item 6.
 - What could change:
   The clone is private,
   but row 13 may move listed untracked paths into trash before this clean runs,
@@ -590,28 +625,33 @@ not times.
 ### 16. Tracked questions before deciding the reset
 
 - Doing this:
-  `tracked_questions_agree` in `worktree_dirty_restore_reset_questions.rs:137`.
-  It first asks `git diff-index --cached --quiet <commit>` at line 146,
-  then `git diff-files --quiet` at line 154.
-  `restore_dirty_carrying` calls it at `worktree_dirty_restore.rs:333` only when
-  no removal happened and the index does not force reset.
+  No Git run of its own.
+  The status run of row 12 answers both tracked questions,
+  and `status_questions_of` (`worktree_dirty_restore_stage_git_questions.rs:326`) reads its `1 `,
+  `2 ` and `u ` records and checks `# branch.oid` against the requested commit;
+  `restore_dirty_carrying` reads `questions.tracked_agrees` at `worktree_dirty_restore.rs:309`
+  and decides the reset at `worktree_dirty_restore.rs:344`.
 - Question:
   Does Git say the index equals the commit's tree and no tracked file differs from the index?
 - Entries looked at:
-  `git diff-files --quiet` made 74,848 `newfstatat`,
+  Before this change,
+  `git diff-index --cached --quiet <commit>` read index and tree only,
+  and `git diff-files --quiet` made 74,848 `newfstatat`,
   126 `getdents64`,
   348 `openat`,
   251 `statx`,
   129 `readlink`,
   and 127 `fstat` calls in the counted cold run.
-  The `diff-index --cached` part reads index and tree only.
+  After this change,
+  its tracked stat sweep is part of the status run of row 12,
+  whose 76,440 `newfstatat` calls are counted there,
+  and it runs before the clean rather than after it.
 - Earlier answer:
-  Not the same answer today.
-  Row 15 walked every tracked path and knows content equality,
-  and row 9 compared clone facts with the capture,
-  but neither keeps Git's stat-only difference and racy-entry content decision.
-  Row 15 could return it if its loop returned whether each entry matches its stored stat,
-  and capture digests cover the racy set.
+  Yes.
+  Row 12's status run now answers it before the clean,
+  which removes only untracked files and empty folders and leaves every tracked file and the index as they were,
+  so the answer still holds when the reset is decided,
+  and a removal of tracked files forces the reset.
 - What could change:
   Row 14 removed untracked paths only,
   and row 15 removed no tracked path when it returned empty.
@@ -620,8 +660,9 @@ not times.
   `worktree_dirty_restore_reset_questions.rs:6` says the restore may leave
   `git read-tree --reset -u` out only when the reset would write nothing
   and leave the same index.
-  `worktree_dirty_restore_reset_questions.rs:10` says these are the two tracked checks the proof asks after the reset,
-  so asking them before it trusts nothing new.
+  `worktree_dirty_restore.rs:340` through line 343 say the status ran before the clean,
+  whose removal of untracked files and empty folders leaves tracked files and the index unchanged,
+  so its tracked answer still holds at the reset decision at line 344.
 
 ### 17. Reset of the clone
 
@@ -863,10 +904,10 @@ so removing or folding the later walk is a repair of its own.
     have row 9 return which entries match the index exactly,
     and test a file with the same size,
     times and content but another inode.
-4.  The tracked question `git diff-files --quiet` before reset (row 16) walks the same paths as row 15.
+4.  The tracked question inside the status run (row 16) walks the same paths as row 15.
     Today row 15 does not return Git's stat-only and racy answer.
     Saving:
-    74,848 `newfstatat` calls.
+    76,440 `newfstatat` calls in the status run.
     What would prove removal safe:
     row 15 returns the stat-match decision for each entry,
     uses the capture digests for racy entries,
@@ -883,20 +924,43 @@ so removing or folding the later walk is a repair of its own.
     and show on fixtures with changed,
     removed and mode-changed files that `read-tree --reset -u` writes the same tree.
 6.  `git clean --force -d` (row 14) walks the same directories as the clone clean lists (rows 11 and 12).
-    The earlier listing does not hold clean's deletion set today;
-    the fixture in row 14 shows `ls-files` naming `dir/` where clean keeps the directory for its ignored child.
+    The earlier listings do not hold clean's deletion set today,
+    and no set computed from them is exact or safe on Git 2.98.0.
+    The stage status keeps `--untracked-files=normal` (`worktree_dirty_restore_stage_git_questions.rs:62-72`),
+    so it collapses an untracked folder to `dir/`,
+    and `status_questions_of` discards `?` records (`worktree_dirty_restore_stage_git_questions.rs:346-372`).
+    `wt-status.c:816-818` sets `DIR_HIDE_EMPTY_DIRECTORIES`,
+    so status never names an empty directory,
+    while `dir.c:2230-2231` makes clean remove it even under a folder that holds an ignored path;
+    `ls-files --others --exclude-standard --directory -z` collapses the same parent and hides `dir/empty_sub/`.
+    On one fixture with `dir/u.txt`,
+    `dir/ignored`,
+    `dir/empty_sub/` and `empty_dir/`,
+    status named `? dir/` or the files but not `dir/empty_sub/`,
+    `ls-files --directory` named `dir/` and `empty_dir/`,
+    and clean dry-run named `dir/empty_sub/`,
+    `dir/sub/`,
+    `dir/u.txt` and `empty_dir/`.
+    A folder without read permission is named by clean dry-run (`builtin/clean.c:188-200`)
+    but status omits it after warning `could not open directory`,
+    and below an untracked folder neither status nor a listing without `--directory` names it.
+    A nested repository is named by status with a trailing slash,
+    `? outer/inner/`,
+    while clean skips it (`builtin/clean.c:958-962`,
+    `setup.c:453-468`) and removes its untracked siblings.
+    Status also runs before row 13 moves writer files and before clean reads live ignore rules:
+    with status showing `! ignored.txt`,
+    making the tracked `.gitignore` absent makes clean dry-run remove `ignored.txt`.
+    So a deletion set built from the one status and the listings is not Git clean's set;
+    matching clean needs a live walk of untracked directories or another answer Git does not give before clean.
     Saving:
-    21,439 `getdents64` and 1,591 `newfstatat` calls if the deletion set can be computed before clean.
+    21,439 `getdents64` and 1,591 `newfstatat` calls only if a safe deletion set exists.
     What would prove removal safe:
-    compute the removals from the untracked and ignored listings with Git's
-    `DIR_SHOW_IGNORED_TOO` and `DIR_KEEP_UNTRACKED_CONTENTS` rule,
-    subtract paths row 13 moved,
-    and compare the set with `git clean --dry-run --force -d` on fixtures with an ignored child,
-    an empty directory,
-    a nested repository and a symlink.
-    The actual deletion still runs;
-    only the discovery walk is what this removes.
-7.  The untracked and ignored clean listings (rows 11 and 12) are two complete traversals of the same clone.
+    one traversal the status already made returns everything clean removes,
+    or a separate walk proves on every fixture named here that it removes the same paths,
+    keeps every path status did not name,
+    and follows no symbolic link.
+7.  The untracked listing and status run (rows 11 and 12) are two complete traversals of the same clone.
     They already run side by side,
     but each makes its own directory reads.
     Saving:
@@ -907,6 +971,37 @@ so removing or folding the later walk is a repair of its own.
     nested ignore rules,
     an ignored file inside an untracked directory,
     and an empty directory.
+
+### Calls before and after on one worktree
+
+On this worktree at `d7fb360c` (64,049 tracked paths,
+wrapper Git in `PATH`),
+`strace --summary-only --follow-forks` over the four Git programs the restore used before
+(`ls-files --others --exclude-standard --directory -z`,
+`ls-files --others --ignored --exclude-standard --directory -z`,
+`diff-index --cached --quiet HEAD`,
+and `diff-files --quiet`) totalled 76,767 `newfstatat`,
+43,388 `getdents64`,
+34,033 `openat`,
+21,927 `fstat`,
+1,445 `statx`,
+and 2,692 `readlink` calls.
+The two programs after the change
+(`ls-files --others --exclude-standard --directory -z`
+and `git --no-optional-locks status --porcelain=v2 -z --no-renames --untracked-files=normal --ignored=matching --ignore-submodules=untracked`)
+totalled 76,591 `newfstatat`,
+42,884 `getdents64`,
+33,054 `openat`,
+21,600 `fstat`,
+627 `statx`,
+and 1,297 `readlink` calls.
+The restore asks two Git programs instead of four,
+and one status walk answers the ignored and tracked questions.
+The file questions hardly fall:
+76,767 `newfstatat` before and 76,591 after.
+The gain is not a quicker add:
+it is that a folder that held only ignored files is named by its file alone,
+so a new file a writer puts in that folder is moved to the trash instead of being deleted (row 12).
 
 ## Walks that must stay
 
