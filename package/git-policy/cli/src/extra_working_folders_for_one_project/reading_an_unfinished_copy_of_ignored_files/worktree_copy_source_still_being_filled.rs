@@ -334,7 +334,7 @@ pub fn source_still_being_filled_notice(
 ) -> String {
     let shown_destination: String = quote(destination.to_string_lossy().as_ref());
     let operand_destination: String =
-        monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::operand_after_the_end_of_options(
+        monochromatic_quoting_a_word_for_every_shell::shell_quotes::operand_after_the_end_of_options(
             destination.as_os_str().as_encoded_bytes(),
         );
     let shown_source: String = quote(source.to_string_lossy().as_ref());

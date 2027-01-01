@@ -663,7 +663,7 @@ fn the_notice_names_both_worktrees_and_how_to_copy_later() {
     // const quotedTopic = operandAfterTheEndOfOptions(Buffer.from('/repo/topic'));
     // ```
     let quoted_topic: String =
-        monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::operand_after_the_end_of_options(b"/repo/topic");
+        monochromatic_quoting_a_word_for_every_shell::shell_quotes::operand_after_the_end_of_options(b"/repo/topic");
     assert_eq!(
         source_still_being_filled_notice(
             Path::new("/repo/topic"),
@@ -690,7 +690,7 @@ fn the_notice_of_a_source_a_copy_ended_in_names_the_route_that_settles_it() {
     // const quotedTopic = shellQuote(Buffer.from('/repo/topic'));
     // ```
     let quoted_topic: String =
-        monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::operand_after_the_end_of_options(b"/repo/topic");
+        monochromatic_quoting_a_word_for_every_shell::shell_quotes::operand_after_the_end_of_options(b"/repo/topic");
     assert_eq!(
         source_still_being_filled_notice(
             Path::new("/repo/topic"),
