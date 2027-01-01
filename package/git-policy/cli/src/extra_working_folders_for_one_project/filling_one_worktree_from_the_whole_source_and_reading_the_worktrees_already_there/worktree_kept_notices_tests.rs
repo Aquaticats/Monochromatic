@@ -233,7 +233,7 @@ fn a_kept_notice_that_is_a_named_pipe_is_answered_at_once() {
     let root: PathBuf = fixture("kept-notice-named-pipe");
     let directory: PathBuf = kept_notice_directory(root.as_path());
     std::fs::create_dir_all(directory.as_path()).expect("the kept-notice folder");
-    crate::converting_the_main_checkout::subvolume_sync_attrs_fifo::make_fifo(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::make_fifo(
         directory.join("kept-0123456789abcdef.txt").as_path(),
         0o600,
     )
@@ -514,7 +514,7 @@ fn a_name_that_cannot_be_read_as_a_record_is_left_as_it_is() {
     let directory: PathBuf = kept_notice_directory(root.as_path());
     std::fs::create_dir_all(directory.as_path()).expect("the notice folder");
     let written: PathBuf = directory.join(record_name(worktree.as_path()));
-    crate::converting_the_main_checkout::subvolume_sync_attrs_fifo::make_fifo(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::make_fifo(
         written.as_path(),
         0o600,
     )

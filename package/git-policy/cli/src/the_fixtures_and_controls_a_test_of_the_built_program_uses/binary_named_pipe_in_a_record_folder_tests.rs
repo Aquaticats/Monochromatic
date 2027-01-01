@@ -104,7 +104,7 @@ fn a_repository_with_a_pipe_where_a_merge_record_goes(fixture: &Fixture) -> Path
     let repo: PathBuf = repository(fixture, OsStr::new("repo"));
     let folder: PathBuf = repo.join(".git/monochromatic-git-policy-cli-merges");
     std::fs::create_dir_all(folder.as_path()).expect("the record folder");
-    git_policy_cli::converting_the_main_checkout::subvolume_sync_attrs_fifo::make_fifo(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::make_fifo(
         folder.join("x.json").as_path(),
         0o600,
     )
@@ -198,7 +198,7 @@ fn a_command_answers_at_once_with_a_named_pipe_at_the_repository_link_identity()
         .root
         .join("home/.config/monochromatic-dev/repository-link.json");
     std::fs::create_dir_all(identity.parent().expect("parent")).expect("config folder");
-    git_policy_cli::converting_the_main_checkout::subvolume_sync_attrs_fifo::make_fifo(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::make_fifo(
         identity.as_path(),
         0o600,
     )

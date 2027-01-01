@@ -1403,7 +1403,7 @@ fn a_scratch_tree_of_a_killed_command_is_swept() {
 fn renewing_a_scratch_entry_that_is_a_named_pipe_answers_at_once() {
     let root: PathBuf = fixture("scratch-renew-named-pipe");
     let entry: PathBuf = root.join("a-waiter");
-    crate::converting_the_main_checkout::subvolume_sync_attrs_fifo::make_fifo(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::make_fifo(
         entry.as_path(),
         0o600,
     )

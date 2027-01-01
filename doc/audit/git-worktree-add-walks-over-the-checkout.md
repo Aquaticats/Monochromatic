@@ -496,6 +496,21 @@ loop of the index gave these file and folder calls:
   Which directories of the clone are other checkouts,
   caches,
   run records or package build state that the new worktree must not carry?
+- Since 2027-01-01 (not in the installed build the counts below come from):
+  The walk begins at the untracked and ignored folders the clone's own `git status` names,
+  asked by `clone_questions` (`add_fill_leave_outs.rs`) before anything in the clone moves,
+  and reads those folders,
+  the folders that lead to them and the folders inside them.
+  A folder that holds only tracked files is not read.
+  The restore uses the same answer again instead of asking Git a second time
+  (`clone_changed_since_questions`,
+  `add_fill_restore_clone_changes.rs`):
+  it looks at the change time of each folder that holds a tracked,
+  untracked or ignored path,
+  lists the changed ones,
+  and asks Git again when one holds a name nobody knew,
+  or when it cannot look.
+  Without that look the clean would delete what somebody writes into the new worktree in between.
 - Entries looked at:
   The wrapper's add timing record of 2027-01-01T06:40:50Z reports
   `leaveOutFoldersListed` 26,382 (`read_dir` per folder),

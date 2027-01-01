@@ -1493,6 +1493,7 @@ version = "0.1.0-alpha.1"
 dependencies = [
  "libc",
  "monochromatic-disposable-test-folders",
+ "monochromatic-parallel-work-within-a-budget",
 ]
 
 [[package]]

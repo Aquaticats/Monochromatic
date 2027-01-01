@@ -30,6 +30,68 @@ Entries that left this file are kept whole:
 [moved out on 2026-12-25](questions-for-the-owner-moved-out-2026-12-25/README.md),
 [sorted on 2026-12-15](questions-for-the-owner-sorted-2026-12-15/README.md).
 
+## May the new mvm reach the internet, and root's copy be renewed: one touch of the key
+
+Put here on 2027-01-01.
+`mvm` is being rewritten in Rust,
+and the new program is a file the firewall on this computer does not know yet.
+When it asks Google or Amazon for a list of machines,
+the firewall shows a question on your desktop,
+and refuses when nobody answers.
+That happened on 2027-01-01 at 11:17.
+Until the answer no session starts the new program in a way that reaches the internet;
+its tests use stand-ins,
+and today's `mvm` works as before.
+
+The change is one more program in the rule that already allows this repository's own programs
+([what the rule is and why](../troubleshooting/opensnitch-1-8-auto-reject-blocks-toolchain-updates.md)).
+It lets the new `mvm` connect to any address,
+as the others of that rule may.
+The rule's file belongs to root,
+so it takes a touch of your security key.
+
+With the same touch,
+root's copy of the Git program would be renewed.
+Root uses that copy only to mount and unmount worktrees,
+and that part has changed since the copy was made.
+The old copy still works with the new program.
+
+Ranking:
+both with one touch > the firewall alone > neither.
+The first beats the second because the key is touched once either way.
+The second beats the third because the new `mvm` cannot be compared with the real providers before it.
+
+- Both with one touch (recommended).
+- The firewall alone.
+  Root's copy waits for another day.
+- Neither.
+  The new `mvm` stays with stand-ins.
+
+## May a new version of cargo-shadow be released
+
+Put here on 2027-01-01.
+`cargo-shadow` is the program that stands in front of Cargo and refuses libraries younger than a day.
+Your computer already runs a newer build from `main`.
+Rented machines and everybody else get the released version,
+0.1.5-alpha.74.
+
+What its users gain:
+
+- On a machine that has never downloaded the list of crates,
+  the released version skips the check of a library's age and compiles anyway.
+  The new one fetches what it needs or refuses.
+  Rented machines are such machines.
+- The first build in a new worktree takes over what the main checkout has compiled,
+  instead of compiling it again.
+- Two worktrees that have the same path one after the other no longer mix their compiled files.
+
+Ranking:
+release now > release with the next changes.
+The first beats the second because the skipped check matters on every rented machine until then.
+
+- Release now (recommended).
+- Release with the next changes.
+
 ## How jobs of GitHub reach the Mac
 
 Put here on 2026-12-31,
