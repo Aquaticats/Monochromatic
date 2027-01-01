@@ -144,6 +144,7 @@ class GeneratedTemplateEditorRowHeightTest {
         shown = mutableStateOf(null)
         pageWidth = mutableStateOf(PAGE_WIDTH_DP)
         table = mutableStateOf(startTable)
+        rule.mainClock.autoAdvance = false
         rule.setContent {
             MaterialTheme {
                 CompositionLocalProvider(
@@ -175,7 +176,7 @@ class GeneratedTemplateEditorRowHeightTest {
                 }
             }
         }
-        rule.waitForIdle()
+        settle()
     }
 
     private fun rowHeights(): List<String> = rule.onAllNodesWithTag("field-row", useUnmergedTree = true)
@@ -185,9 +186,16 @@ class GeneratedTemplateEditorRowHeightTest {
             "top=${box.top / rule.density.density} h=${box.height / rule.density.density}"
         }
 
+    private fun settle() {
+        repeat(20) {
+            rule.mainClock.advanceTimeBy(16L, ignoreFrameDuration = true)
+            rule.waitForIdle()
+        }
+    }
+
     private fun freshHeights(): List<String> {
         rule.runOnIdle { shown.value = newState() }
-        rule.waitForIdle()
+        settle()
         return rowHeights()
     }
 
@@ -202,24 +210,24 @@ class GeneratedTemplateEditorRowHeightTest {
         println("HEIGHTS fresh base $freshAtBase")
 
         rule.runOnIdle { table.value = largeTable() }
-        rule.waitForIdle()
+        settle()
         println("HEIGHTS standing large ${rowHeights()}")
 
         rule.runOnIdle { table.value = baseTable() }
-        rule.waitForIdle()
+        settle()
         val afterLarge = rowHeights()
         println("HEIGHTS standing back to base $afterLarge")
         assertEquals("rows after the text sizes returned", freshAtBase, afterLarge)
 
         rule.runOnIdle { Sp.to.value = baseTable().toList() }
-        rule.waitForIdle()
+        settle()
         val afterEqual = rowHeights()
         println("HEIGHTS standing equal list $afterEqual")
         assertEquals("rows after an equal text-size list", freshAtBase, afterEqual)
 
         for (width in listOf(360f, 320f, 280f, 240f, 300f, 411f, 500f, 280f, 411f)) {
             rule.runOnIdle { pageWidth.value = width }
-            rule.waitForIdle()
+            settle()
             val standing = rowHeights()
             val fresh = freshHeights()
             println("HEIGHTS standing width $width $standing fresh $fresh")
@@ -230,7 +238,7 @@ class GeneratedTemplateEditorRowHeightTest {
             Sp.to.value = largeTable()
             Sp.to.value = baseTable()
         }
-        rule.waitForIdle()
+        settle()
         val afterSameTurn = rowHeights()
         println("HEIGHTS standing same-turn back $afterSameTurn")
         assertEquals("rows after the text sizes changed and returned in one turn", freshAtBase, afterSameTurn)
@@ -239,7 +247,7 @@ class GeneratedTemplateEditorRowHeightTest {
             pageWidth.value = 300f
             table.value = largeTable()
         }
-        rule.waitForIdle()
+        settle()
         val standingNarrowLarge = rowHeights()
         val freshNarrowLarge = freshHeights()
         println("HEIGHTS standing narrow large $standingNarrowLarge fresh $freshNarrowLarge")
@@ -251,6 +259,7 @@ class GeneratedTemplateEditorRowHeightTest {
         oldTable = mutableStateOf(baseTable())
         shown = mutableStateOf(newState())
         pageWidth = mutableStateOf(PAGE_WIDTH_DP)
+        rule.mainClock.autoAdvance = false
         rule.setContent {
             MaterialTheme {
                 CompositionLocalProvider(
@@ -280,14 +289,14 @@ class GeneratedTemplateEditorRowHeightTest {
                 }
             }
         }
-        rule.waitForIdle()
+        settle()
         val freshBase = rowHeights()
         println("HEIGHTS old host fresh base $freshBase")
         rule.runOnIdle { oldTable.value = largeTable() }
-        rule.waitForIdle()
+        settle()
         println("HEIGHTS old host standing large ${rowHeights()}")
         rule.runOnIdle { oldTable.value = baseTable() }
-        rule.waitForIdle()
+        settle()
         val standing = rowHeights()
         val fresh = freshHeights()
         println("HEIGHTS old host back standing $standing fresh $fresh")
@@ -301,7 +310,7 @@ class GeneratedTemplateEditorRowHeightTest {
         val freshLarge = freshHeights()
         println("HEIGHTS fresh large $freshLarge")
         rule.runOnIdle { table.value = baseTable() }
-        rule.waitForIdle()
+        settle()
         val standing = rowHeights()
         val fresh = freshHeights()
         println("HEIGHTS from large to base standing $standing fresh $fresh")
