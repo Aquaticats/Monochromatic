@@ -436,6 +436,7 @@ fn a_broken_answer_leaves_the_store_coverage_out_in_one_line() {
         "uv\tcache\t/fixture/uv-cache\n",
         "pnpm\tstore\t/fixture/one\npnpm\tstore\t/fixture/two\n",
         "pnpm\tstore\t/fixture/bad%2\n",
+        "pnpm\tstore\t/fixture/bad%2G\n",
     ] {
         write_file(answer.as_path(), broken);
         let reason: String = unknown_reason(machine.read());
