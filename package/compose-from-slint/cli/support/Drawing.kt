@@ -327,6 +327,10 @@ fun Modifier.slintAssignedSize(state: ItemState): Modifier {
     val density = LocalDensity.current
     // Record the assigned size whenever the element is measured.
     return onSizeChanged { measured ->
+        val debugId = state.slintTestId.value
+        if (debugId == "templates-heading" || debugId == "row-box" || debugId == "templates-pad") {
+            println("SIZE $debugId ${measured.width / density.density}x${measured.height / density.density}")
+        }
         state.assignedWidth = measured.width / density.density
         state.assignedHeight = measured.height / density.density
     }
