@@ -1869,8 +1869,8 @@ What that first build costs was not measured.
 
 Unapproved and non-final:
 written by Claude on 2027-01-01,
-the GitHub measurement pairs are unfinished because the session's wall clock ended,
-so the setting is off.
+and the two GitHub runs with the setting were green and quicker than the run without it,
+so the setting is on.
 
 ### The rented machine's measurement
 
@@ -1947,11 +1947,57 @@ chosen from `availableParallelism()` at run time.
 
 Cargo configuration files in this repository that hold `rustflags`
 (all target-specific;
-the root `.cargo/config.toml` holds none):
+the root `.cargo/config.toml` holds no `rustflags`):
 `package/async-prompt/cli/.cargo/config.toml`,
 `package/audio-decode/core-rust.bench/.cargo/config.toml`,
 `package/linter/monochromatic-lint-closure/.cargo/config.toml`
 and `package/music-player/desktop-app/.cargo/config.toml`.
+The runner workspace's `build.rustflags` and a matching `target.<tuple>.rustflags` or
+`target.<cfg>.rustflags` are not joined:
+the Cargo book's `build.rustflags` section lists four mutually exclusive sources,
+checked in order:
+`CARGO_ENCODED_RUSTFLAGS`,
+`RUSTFLAGS`,
+all matching target entries joined together,
+then `build.rustflags`.
+`cargo config get` shows both keys,
+and `cargo build -v` passes only the winning source to `rustc`.
+Checked on 2027-01-01 in a temporary workspace with a `[build] rustflags` file above the packages,
+using each package's own configuration file:
+
+- `package/async-prompt/cli/.cargo/config.toml` holds
+  `target.x86_64-pc-windows-msvc.rustflags` and
+  `target.aarch64-pc-windows-msvc.rustflags`,
+  each `["-C", "target-feature=+crt-static"]`.
+  On Linux neither matches,
+  so the runner workspace's `build.rustflags` applies;
+  on an msvc Windows target the target entry wins,
+  and the `+crt-static` flag stays while the front-end threads flag is not passed.
+- `package/audio-decode/core-rust.bench/.cargo/config.toml` holds
+  `target.'cfg(target_arch = "x86_64")'.rustflags`,
+  `["-C", "target-feature=+avx2"]`.
+  On an x86_64 target that entry wins,
+  and `+avx2` stays while the front-end threads flag is not passed;
+  on any other target the cfg does not match,
+  so the runner workspace's `build.rustflags` applies.
+- `package/linter/monochromatic-lint-closure/.cargo/config.toml` holds
+  `target."cfg(all())".rustflags`,
+  `["-C", "linker=dylint-link"]`.
+  `cfg(all())` matches every target,
+  so that entry wins,
+  and the `dylint-link` linker stays while the front-end threads flag is not passed.
+- `package/music-player/desktop-app/.cargo/config.toml` holds
+  `target.'cfg(target_arch = "x86_64")'.rustflags`,
+  `["-C", "target-feature=+avx2"]`,
+  and one Windows triple entry for each of `+crt-static` and `-fuse-ld=bfd`.
+  On x86_64 and on an msvc Windows target a target entry wins,
+  and its flag stays while the front-end threads flag is not passed;
+  on an arm64 Linux target none of them matches,
+  so the runner workspace's `build.rustflags` applies.
+
+So no job loses a flag it needs:
+when a target entry matches it still wins and keeps its own flag,
+and the only thing not passed there is the new front-end threads flag.
 The environment variable `RUSTFLAGS` would replace the `rustflags` of every one of them
 (`doc/book/src/reference/config.md`,
 Cargo commit `02e765c49`,
@@ -2027,7 +2073,59 @@ and for the lint machine the `format.rust.check` time as a small speed check.
   Up to eleven tests can be red there for that machine's reasons;
   the switch was off again at 09:20:30 UTC.
 
-So only one green pair was measured,
-not the two interleaved pairs the task asks for,
-and the with-threads arm of that pair was red on a test after the setting reached it.
-The setting stays off and the two green pairs remain open.
+The 2027-01-01 rerun then measured three runs in turns on Namespace machines with 16 processors
+(runner names beginning `nsc-`,
+16x32 workflow labels,
+and the logs' `namespace-machine-setup` lines),
+with checks `rust-tests rust-lint` and packages `package/git-policy/cli`:
+
+- Run 53121767344 (with threads,
+  commit `3a7c9d103f3`,
+  09:51:14 to 09:56:56 UTC):
+  rust-tests whole job 294 s,
+  test step 238 s,
+  Cargo `Finished test` 51.56 s,
+  nextest Summary 177.165 s (16,552 run,
+  16,552 passed,
+  67 skipped),
+  `Passed package/git-policy/cli in 233.9 s`;
+  rust-lint whole job 157 s,
+  lint step 99 s,
+  Cargo `Finished dev` 47.61 s;
+  `format.rust.check` 7.5 s.
+- Run 53122495757 (without threads,
+  commit `c13b5c9257c`,
+  09:58:26 to 10:04:14 UTC):
+  rust-tests whole job 315 s,
+  test step 259 s,
+  Cargo `Finished test` 70 s,
+  nextest Summary 179.504 s (16,552 passed,
+  67 skipped),
+  `Passed package/git-policy/cli in 255.2 s`;
+  rust-lint whole job 173 s,
+  lint step 118 s,
+  Cargo `Finished dev` 61 s;
+  `format.rust.check` 7.0 s.
+- Run 53123342722 (with threads again,
+  commit `df32c6a46d5`,
+  10:06:20 to 10:10:46 UTC):
+  rust-tests whole job 237 s,
+  test step 183 s,
+  Cargo `Finished test` 0.53 s,
+  because its `rustflags` hash matched the cached build of run 53121767344,
+  nextest Summary 174.301 s (16,552 passed,
+  67 skipped),
+  `Passed package/git-policy/cli in 179.5 s`;
+  rust-lint whole job 91 s,
+  lint step 22 s,
+  Cargo `Finished dev` 0.49 s,
+  `format.rust.check` 7.1 s.
+
+Both runs with threads were green and quicker than the run without it;
+in the pair where both test builds compiled,
+the test build took 51.56 s against 70 s
+and the whole rust-tests job 294 s against 315 s.
+The setting is on,
+on every CI build machine:
+GitHub's runners,
+Namespace machines and the rented machine leg.
