@@ -224,7 +224,7 @@ class SlintFocusScopeState {
             // The next tab-eligible scope after this one, or null when there is none.
             val next = currentHost.nextTabScopeAfter(this)
             if (next == null) {
-                current?.focusManager?.clearFocus()
+                current?.focusManager?.clearFocus(force = true)
                 return
             }
             currentHost.setFocusReason(SlintFocusReason.TabNavigation)
@@ -258,7 +258,7 @@ class SlintFocusScopeState {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // clearFocus(reason) { if (!hasFocus) return; host?.currentReason = reason; focusManager?.clearFocus(); }
+    // clearFocus(reason) { if (!hasFocus) return; host?.currentReason = reason; focusManager?.clearFocus(force = true); }
     // ```
     fun clearFocus(reason: SlintFocusReason) {
         if (!hasFocus) {
@@ -266,7 +266,7 @@ class SlintFocusScopeState {
         }
         host?.setFocusReason(reason)
         pendingReason = reason
-        focusManager?.clearFocus()
+        focusManager?.clearFocus(force = true)
     }
 
     // What: `composeFocusChanged(focused)` updates hasFocus and fires Slint's three focus callbacks.
@@ -285,7 +285,7 @@ class SlintFocusScopeState {
                 return
             }
             if (!enabled) {
-                focusManager?.clearFocus()
+                focusManager?.clearFocus(force = true)
                 return
             }
             hasFocus = true

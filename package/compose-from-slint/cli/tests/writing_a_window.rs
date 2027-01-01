@@ -1406,3 +1406,28 @@ fn key_binding_is_refused_by_name_and_line() {
         "refusal: {refusal}"
     );
 }
+
+// What: Slint's PointerEvent modifiers field is refused by name and line.
+// Why: the touch support event carries the local place and finger id but no modifier flags.
+#[test]
+fn pointer_event_modifiers_is_refused_by_name_and_line() {
+    // A disposable folder for the fixture.
+    let folder = fixture_folder();
+    // Path of the fixture inside it.
+    let fixture = folder.path().join("pointer_modifiers.slint");
+    // The unsupported field read stands in the pointer-event handler on line 4.
+    let source = "export component PointerModifiers inherits Window {\n    width: 100px;\n    TouchArea {\n        pointer-event(event) => { if (event.modifiers.control) { } }\n    }\n}\n";
+    // Write the fixture.
+    std::fs::write(&fixture, source).expect("writing the fixture");
+    // Ask the generator for it.
+    let result = window_to_kotlin(&options_for(fixture));
+    // It must be refused.
+    let refusal = result.expect_err("PointerEvent.modifiers must be refused");
+    // The refusal names the field, its event and its line.
+    assert!(refusal.contains("modifiers"), "refusal: {refusal}");
+    assert!(refusal.contains("PointerEvent"), "refusal: {refusal}");
+    assert!(
+        refusal.contains("pointer_modifiers.slint:4"),
+        "refusal: {refusal}"
+    );
+}

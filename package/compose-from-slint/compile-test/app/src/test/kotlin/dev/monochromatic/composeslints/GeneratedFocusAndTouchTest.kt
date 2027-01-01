@@ -579,6 +579,9 @@ class GeneratedFocusAndTouchTest {
         composeTestRule.onNodeWithTag("probe-touch", useUnmergedTree = true).performMouseInput {
             moveTo(center)
             press()
+        }
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("probe-touch", useUnmergedTree = true).performMouseInput {
             release()
         }
         composeTestRule.waitForIdle()
