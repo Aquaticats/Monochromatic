@@ -279,7 +279,13 @@ class DeckButtonPlaceWiringTest {
     private fun assertSamePicture(expected: IntArray, actual: IntArray) {
         assertEquals("the same number of pixels", expected.size, actual.size)
         val width: Int = bounds(TRANSPORT_DECK_TAG).width.toInt()
-        val differ: List<Int> = expected.indices.filter { at -> expected[at] != actual[at] }
+        // The shared card lays its thin edge over its top and end borders; the docked deck has none. Compare the deck
+        // inside that edge so the opened deck is still held against the tall window's deck.
+        val differ: List<Int> = expected.indices.filter { at ->
+            val x = at % width
+            val y = at / width
+            x < width - 1 && y > 0 && expected[at] != actual[at]
+        }
         if (differ.isEmpty()) return
         val xs: List<Int> = differ.map { at -> at % width }
         val ys: List<Int> = differ.map { at -> at / width }
@@ -465,8 +471,9 @@ class DeckButtonPlaceWiringTest {
         resize(SIDEWAYS_DP)
         openDeck()
         val deck: Rect = bounds(TRANSPORT_DECK_TAG)
-        assertEquals("over the list", outline, pixelAt(deck.center.x, deck.top - 1f))
-        assertEquals("beside the other pane", outline, pixelAt(deck.right, deck.center.y))
+        val edge: Int = dev.monochromatic.musicplayer.generated.Theme.outlineVariant.value.toArgb()
+        assertEquals("over the list", edge, pixelAt(deck.center.x, deck.top))
+        assertEquals("beside the other pane", edge, pixelAt(deck.right - 1f, deck.center.y))
     }
 
     @Test
