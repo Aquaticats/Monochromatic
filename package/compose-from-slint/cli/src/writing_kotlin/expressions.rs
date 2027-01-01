@@ -408,7 +408,7 @@ impl Writer {
             }
             // A cast to float converts to Float, or keeps a Float as it is.
             i_slint_compiler::langtype::Type::Float32 => {
-                if is_float_model_type(from.ty()) {
+                if is_float_model_type(&from.ty()) {
                     return self.ex(from, ctx);
                 }
                 let inner = self.ex(from, ctx);
@@ -428,7 +428,7 @@ impl Writer {
                         | i_slint_compiler::langtype::Type::Int32
                 ) {
                     // A Float count needs no Float conversion before the ceiling and Int cast.
-                    let count = if is_float_model_type(from.ty()) {
+                    let count = if is_float_model_type(&from.ty()) {
                         inner
                     } else {
                         format!("({inner}).toFloat()")

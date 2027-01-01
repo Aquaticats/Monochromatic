@@ -908,7 +908,7 @@ impl Writer {
         // The rendered count value before the non-negative ceiling.
         let value = self.ex(expression, ctx);
         // A Float count is already a Float; an Int count converts before the ceiling.
-        if is_float_model_type(expression.ty()) {
+        if is_float_model_type(&expression.ty()) {
             return format!("maxOf(0f, {value}).toInt()");
         }
         return format!("maxOf(0f, ({value}).toFloat()).toInt()");
