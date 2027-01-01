@@ -11,6 +11,7 @@ import {
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
+import { nameTestsOf, } from './find-words-for-name-patterns.ts';
 import {
   requiredEnvironment,
   runProgram,
@@ -85,40 +86,6 @@ const OWN_ARTIFACT_PATTERNS: readonly string[] = [
   'libmonochromatic_desktop_notification-*',
   'monochromatic-desktop-notification-*',
 ];
-
-/**
- The words with which `find` takes an entry that has any of these names.
-
- @param patterns - The `-name` patterns to match
-
- @returns The find expression's words
-
- @example
- ```ts
- const words = nameTestsOf(['music_player-*',]);
- ```
- */
-function nameTestsOf(patterns: readonly string[],): readonly string[] {
-  return [
-    '(',
-    ...patterns.flatMap(function nameTest(
-      pattern: string,
-      at: number,
-    ): readonly string[] {
-      return at === 0
-        ? [
-          '-name',
-          pattern,
-        ]
-        : [
-          '-o',
-          '-name',
-          pattern,
-        ];
-    },),
-    ')',
-  ];
-}
 
 /**
  The artifact patterns of this repository's packages, read from the app's Cargo metadata, for the tests-only cache trim.

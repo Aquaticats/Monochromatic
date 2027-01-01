@@ -13,7 +13,12 @@ import { join, } from 'node:path';
  The player leaves its cache folder in every folder of music it opens, and the checkout's own folder is what the tests
  after these steps read: on 2026-12-31 two tests of the audio readers failed over that cache folder.
 
- @param inputs - Where the songs are, where the copy goes and what it is called
+ @param appFolder - Desktop crate folder that holds the songs
+
+ @param runnerTemp - Runner's temporary folder the copy goes into
+
+ @param name - Copy's folder name, one for each step so no two share a cache folder
+
  @returns Path of copy, for handing to player
 
  @example
