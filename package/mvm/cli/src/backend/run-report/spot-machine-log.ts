@@ -478,6 +478,8 @@ export async function appendSpotMachineEnd({
 
  @param goneReason - provider's reason when the machine was gone
 
+ @param machineTakenAway - whether the provider took the machine away, defaulting to the gone-machine status
+
  @param provider - provider word the line names
 
  @param readyAt - moment the machine was ready
@@ -492,12 +494,14 @@ export async function appendSpotMachineEnd({
 export async function recordSpotMachineEnd({
   exitCode,
   goneReason,
+  machineTakenAway,
   provider,
   readyAt,
   spot,
 }: {
   readonly exitCode?: number;
   readonly goneReason?: RunCommitMachineGoneReason;
+  readonly machineTakenAway?: boolean;
   readonly provider: string;
   readonly readyAt: string;
   readonly spot: boolean;
@@ -505,14 +509,15 @@ export async function recordSpotMachineEnd({
   if (!spot)
     return;
   /**
-   Moment the machine was confirmed ended.
+   Moment the run ended the machine.
    */
   const endedAt = new Date()
     .toISOString();
   /**
    Whether the provider took the machine away before the run's end.
    */
-  const takenAway = exitCode === RUN_COMMIT_MACHINE_GONE_EXIT_STATUS;
+  const takenAway = machineTakenAway
+    ?? (exitCode === RUN_COMMIT_MACHINE_GONE_EXIT_STATUS);
   /**
    Reason the provider gave, or unknown.
    */

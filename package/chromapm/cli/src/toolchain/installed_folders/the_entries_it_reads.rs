@@ -46,8 +46,12 @@ use super::super::scope::{
     LOCK_FILE_NAME,
     Scope,
 };
+/// Imports the clean-up of a gone folder's private allowance.
+use super::super::the_lists_a_person_allowed::remove_allowance_of_a_folder_that_is_gone;
 /// Imports the atomic write that publishes a file by rename.
 use super::super::util::write_atomically;
+/// Imports the question whether a missing folder's entry counts as deleted.
+use super::the_entry_provably_deleted::provably_deleted;
 /// Imports the entry type and its file-path builders.
 use super::{
     FOLDER_KEY,
@@ -214,7 +218,7 @@ fn read_one_entry(file: &Path) -> Option<InstalledFolderEntry> {
 /// The folders a record without the older folders takes them from:
 /// the current scope's folder,
 /// the machine-wide config folder,
-/// and every folder that has an allowed copy under this account's allowed-lists folder.
+/// and every folder that has an allowance file under this account's allowed-lists folder.
 /// Why:
 /// A folder installed for before the record existed is known by its allowed copy,
 /// and the machine-wide config folder has its lock read by every run.
@@ -226,7 +230,7 @@ fn read_one_entry(file: &Path) -> Option<InstalledFolderEntry> {
 ///   if (scope.otherScopeLock) found.add(physicalFolderPath(dirname(scope.otherScopeLock)))
 ///   else found.add(physicalFolderPath(scope.root))
 ///   const allowed = scope.allowedListsRoot
-///   for (const list of filesNamedListUnder(allowed)) { const relative = relative(allowed, dirname(list)); found.add('/' + relative) }
+///   for (const file of allowanceFilesUnder(allowed)) { const relative = relative(allowed, dirname(file)); found.add('/' + relative) }
 ///   return [...found]
 /// }
 /// ```
@@ -258,7 +262,15 @@ fn seed_folders_of(scope: &Scope) -> BTreeSet<PathBuf> {
                 pending.push(path);
                 continue;
             }
-            if !kind.is_file() || entry.file_name() != "list" {
+            // What: the entry's own name, which says whether it is an allowance file.
+            // Why: a folder is known by its allowed copy or its borrowed-allowance record.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const entryName = entry.fileName()
+            // ```
+            let entry_name: std::ffi::OsString = entry.file_name();
+            if !kind.is_file() || (entry_name != "list" && entry_name != "same-allowance-as") {
                 continue;
             }
             let Some(parent) = path.parent() else {
@@ -346,8 +358,10 @@ const OLDER_FOLDERS_TAKEN_OVER: &str = ".older-folders-taken-over";
 /// Why:
 /// Only the record keeps a tool version another folder uses,
 /// so a folder missing from it loses that version at the next cleanup.
-/// A folder that was deleted uses nothing and gets no entry;
-/// one whose parent is missing too may stand on a disk that is not mounted and gets one.
+/// A folder that was deleted uses nothing.
+/// No missing folder gets an entry whatever its parent looks like.
+/// A deleted folder loses its allowance files in a run that writes.
+/// One whose parent is missing too keeps its allowance and its next install fetches its versions again.
 /// The marker is written last,
 /// so a run killed on the way is done again.
 ///
@@ -356,11 +370,18 @@ const OLDER_FOLDERS_TAKEN_OVER: &str = ".older-folders-taken-over";
 /// function olderFoldersNotInTheRecord(scope: Scope, known: InstalledFolderEntry[], write: boolean): InstalledFolderEntry[] {
 ///   const root = installedFoldersRoot(scope.stateDir)
 ///   if (existsSync(join(root, OLDER_FOLDERS_TAKEN_OVER))) return []
-///   const found = [...seedFoldersOf(scope)]
-///     .filter((folder) => !(isDirectory(dirname(folder)) && !isDirectory(folder)))
-///     .filter((folder) => !known.some((entry) => entry.folder === folder))
-///     .map((folder) => seededEntryOf(scope, folder))
-///   if (write) { found.forEach(writeTheEntry); writeAtomically(join(root, OLDER_FOLDERS_TAKEN_OVER), '') }
+///   const found = []
+///   for (const folder of seedFoldersOf(scope)) {
+///     if (!isDirectory(folder)) {
+///       if (isDirectory(dirname(folder))) removeAllowanceOfAFolderThatIsGone(scope.allowedListsRoot, folder, write)
+///       continue
+///     }
+///     if (known.some((entry) => entry.folder === folder)) continue
+///     const entry = seededEntryOf(scope, folder)
+///     if (write) writeTheEntry(entry)
+///     found.push(entry)
+///   }
+///   if (write) writeAtomically(join(root, OLDER_FOLDERS_TAKEN_OVER), '')
 ///   return found
 /// }
 /// ```
@@ -376,7 +397,22 @@ fn older_folders_not_in_the_record(
         return Ok(found);
     }
     for folder in seed_folders_of(scope) {
-        if !folder.is_dir() && folder.parent().is_some_and(Path::is_dir) {
+        if !folder.is_dir() {
+            // What: removes the allowance files of a deleted folder when this run may write.
+            // Why: a folder whose parent stands is gone and no hook can match its copy any more;
+            //  one whose parent is missing keeps its allowance on a disk that may not be mounted.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (isDirectory(dirname(folder))) removeAllowanceOfAFolderThatIsGone(scope.allowedListsRoot, folder, write)
+            // ```
+            if folder.parent().is_some_and(Path::is_dir) {
+                remove_allowance_of_a_folder_that_is_gone(
+                    &scope.allowed_lists_root,
+                    &folder,
+                    write,
+                );
+            }
             continue;
         }
         if known.iter().any(|entry| return entry.folder == folder) {
@@ -490,44 +526,4 @@ pub fn evidence_of(
         evidence.kept.push(entry);
     }
     return Ok(evidence);
-}
-
-/// What:
-/// Whether an entry's missing folder has a parent folder that is there,
-/// readable,
-/// and still the device and inode the entry recorded.
-/// Why:
-/// A parent on the recorded file system that can be listed is the evidence the folder was deleted;
-/// a missing parent or another device is what a disk that is not mounted looks like.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function provablyDeleted(entry: InstalledFolderEntry): boolean {
-///   const parent = entry.folder.parent(); if (!parent) return false
-///   let metadata; try { metadata = statSync(parent) } catch { return false }
-///   if (!metadata.isDirectory()) return false
-///   try { readdirSync(parent) } catch { return false }
-///   return metadata.dev === entry.parentDevice && metadata.ino === entry.parentInode
-/// }
-/// ```
-fn provably_deleted(entry: &InstalledFolderEntry) -> bool {
-    let Some(parent) = entry.folder.parent() else {
-        return false;
-    };
-    let metadata: fs::Metadata = match fs::metadata(parent) {
-        Ok(found) => found,
-        Err(_) => return false,
-    };
-    if !metadata.is_dir() || fs::read_dir(parent).is_err() {
-        return false;
-    }
-    #[cfg(unix)]
-    {
-        return metadata.dev() == entry.parent_device && metadata.ino() == entry.parent_inode;
-    }
-    #[cfg(not(unix))]
-    {
-        let _ = metadata;
-        return false;
-    }
 }

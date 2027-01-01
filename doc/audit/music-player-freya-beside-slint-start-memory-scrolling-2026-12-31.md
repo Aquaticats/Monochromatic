@@ -106,7 +106,17 @@ This page gives measurements and no recommendation.
 - Harness:
   `doc/audit/freya-beside-slint-start-memory-scrolling-evidence/measure.ts`,
   committed at `bd207183923`,
-  `2530eabe84b` and `8a8bbec5a6f`.
+  `2530eabe84b` and `8a8bbec5a6f`,
+  with `bbeecd481c8` accepting the Wayland log timestamps that start with a space.
+- Diagnostic probe and invented WAV folder maker:
+  `doc/audit/freya-beside-slint-start-memory-scrolling-evidence/probe-scroll-stall.ts` and
+  `doc/audit/freya-beside-slint-start-memory-scrolling-evidence/make-invented-wav-folder.ts`,
+  committed at `04a57a2761d`,
+  with readiness and runtime fixes at `7867933aa01`,
+  `a6a9b3f3788`,
+  `49da464ccb2` and `f377055b58d`.
+- This follow-up rented Beam machines under prefix `freya-stop`;
+  every machine was destroyed and each destroy answered done.
 - Full result JSONL files and summary JSON files are in the run's `keep/` folder as
   `final-host-1000-fixed.jsonl`,
   `final-host-100000-fixed.jsonl`,
@@ -116,6 +126,23 @@ This page gives measurements and no recommendation.
   `host-100000-summary.json`,
   `software-1000-summary.json`,
   `software-100000-summary.json`.
+- The follow-up fixed scroll results are in the run's `keep/` folder as
+  `measure-software-100000-freya-fixed.jsonl` and
+  `measure-gpu-100000-freya-fixed-2.jsonl`,
+  with the first GPU run as `measure-gpu-100000-freya-fixed.jsonl`.
+  The diagnostic probe outputs are under `keep/folder-probes/` as
+  `probe-folder-10000.txt`,
+  `probe-folder-30000.txt` and
+  `probe-folder-100000.txt`,
+  and the fixed folder probes under `keep/fixed-folder-probes/`.
+- The follow-up scroll measurement used the same release settings on the same GPU host and on a rented
+  Beam software machine (7 vCPUs,
+  16 GiB,
+  Ubuntu 24.04) built at `bbeecd481c8`;
+  the machine was destroyed after the run.
+  The diagnostic stack and CPU samples came from a rented Beam machine with the window built with
+  frame pointers and debug info (`RUSTFLAGS='-C force-frame-pointers=yes'`,
+  `CARGO_PROFILE_RELEASE_DEBUG=1`).
 
 ## Changes to the trial and why
 
@@ -131,9 +158,32 @@ This page gives measurements and no recommendation.
   all 16 library tests passed,
   Clippy exited 0,
   and the locked-toolchain rustfmt check exited 0.
-- No other trial change was needed for fairness after checking the review claims;
-  the trial's own track list already uses the Fenwick tree in `src/freya_list.rs`
-  instead of Freya's from-row-zero height sum.
+- `daa1472037b` fixes the trial's 100000-song stall that the review had guessed at:
+  the engine sends one measure update per song,
+  and `Screen::view` rebuilt every row of the page (and computed every title's shared prefix)
+  for each one,
+  so a page of 100000 songs spent minutes rebuilding rows while the window answered no pointer or wheel input.
+  A measure now updates only its own row in place,
+  changes its height in the Fenwick layout in logarithmic steps,
+  and `start_update_task` builds one snapshot per batch of up to 256 updates instead of one per update.
+  Red test `2f5f81e7f82` failed with
+  `the clicked row was not shown as playing within 3 s while the measure updates arrived`;
+  the fixed test passed in 0.160 s,
+  all 26 package tests passed in 54.319 s including the real-folder engine test,
+  Clippy with `--all-targets -- -D warnings` exited 0,
+  and the locked-toolchain rustfmt check exited 0.
+  `7064633b046` removes an inner return from the new template helper.
+- The stall was in the trial and not in Freya:
+  gdb attached to the 100000-song window caught its main thread at 100% CPU in
+  `music_player_freya_trial::screen::strip_shared_prefixes`
+  called from `build_rows` from `Screen::view` from `start_update_task`;
+  another stack caught the same loop in `shared_prefix_of` collecting a title's characters.
+  With `--library 100000` the invented library has 12500 rows on its 8-folder page,
+  and even `--library 800000` (100000 rows on a page) scrolled at a 16.6 ms cadence with 0.96 to 1.11 ms callback medians.
+  Freya's `main` is still at the pinned commit `0ee44e37477b1d6198cfeb8ae074bd44dfa9fdf7`,
+  with no later commit to change this path,
+  so no Freya file and no standalone Freya program is implicated.
+- `698a8d078fb` updates the trial README's sentence on measure updates and its line counts.
 - `pants --no-pantsd export-codegen //:check.files` still reports the same five generated-file drifts
   on the trial manifests,
   licenses and `rust-catalog.toml` as the previous round;
@@ -282,19 +332,14 @@ callback to commit is the per-frame draw work.
   Slint over Freya callback median ratios 0.51 to 0.62 across the six gestures.
 - GPU host,
   100000 songs:
-  Freya start wheel 42 frames per turn,
-  interval median 16.67 ms,
-  callback median 0.48 ms,
-  p95 0.66 ms,
-  0 over 20 ms out of 122 intervals.
-  Freya start drag-to-end measured frames in one of four turns:
-  30 frames,
-  interval median 16.67 ms,
-  callback median 0.51 ms.
-  Freya middle wheel,
-  middle drag,
-  end wheel and end drag produced no commits in any counted turn:
-  the window stopped answering pointer and wheel input after the first drag to the end.
+  Freya measured all six gestures in four counted turns on the second run,
+  after the library was cached:
+  frames per turn 17 to 46,
+  changed pixels 21635 to 119324,
+  interval medians 16.62 to 16.69 ms,
+  callback medians 0.40 to 0.71 ms,
+  p95 0.52 to 15.04 ms across the six gestures,
+  and 0 to 3 intervals over 20 ms per gesture out of 16 to 45.
   Slint measured all six gestures but with fewer frames per turn:
   from 6 frames (end drag) to 18 (end wheel,
   start wheel),
@@ -316,8 +361,13 @@ callback to commit is the per-frame draw work.
   Slint over Freya callback median ratios 2.56 to 3.02 across the six gestures.
 - Software machine,
   100000 songs:
-  Freya recorded 0 frames and 0 changed pixels in all six gestures in all four counted turns;
-  the window did not answer the wheel or drag there.
+  Freya measured all six gestures in four counted turns:
+  frames per turn 18 to 46,
+  changed pixels 21636 to 119325,
+  interval medians 16.61 to 16.71 ms,
+  callback medians 0.70 to 1.17 ms,
+  p95 0.97 to 4.93 ms across the six gestures,
+  and 0 to 3 intervals over 20 ms per gesture out of 17 to 45.
   Slint callback medians 1.56 to 1.96 ms,
   intervals 16.28 to 16.62 ms,
   frames per turn 7 to 24,
@@ -328,8 +378,9 @@ the trial does not use Freya's `VirtualScrollView`,
 whose height walk from row 0 D220 measured at
 6.4 ms at the end of a million rows against 0.07 ms at the start;
 the trial's own `src/freya_list.rs` Fenwick tree gives the flat frame intervals above at 1000 songs.
-At 100000 songs the trial window itself stalled during scrolling as noted,
-so the scroll series could not be completed for Freya at that size.
+At 100000 songs the fixed trial window and Slint both measured all six gestures with the intervals above;
+the earlier stall was the trial's per-measure row rebuild,
+not Freya's height walk.
 
 ## Program size
 
@@ -339,23 +390,27 @@ bytes and MiB:
 - Slint `music-player`:
   41,982,464 bytes (40.04 MiB).
 - Freya window `music-player-freya-trial`:
-  24,672,312 bytes (23.53 MiB).
+  24,682,168 bytes (23.54 MiB).
 - Freya engine `music-player-freya-trial-engine`:
   9,427,584 bytes (8.99 MiB).
 - Freya window and engine together:
-  34,099,896 bytes (32.52 MiB).
+  34,109,752 bytes (32.53 MiB).
 
 ## What the run could not show, and open items
 
-- Freya's 100000-song scroll series is incomplete:
-  the trial stopped processing input after the first drag on the GPU host and before the first gesture on
-  the software machine,
-  even after the quadratic measure lookup was fixed and the window was left
-  four seconds after its first picture for the list to settle.
-  The remaining likely cost is the trial's `TrackList` copying all 100000 rows on every render
-  (`src/window.rs`,
-  `rows.slice().to_vec()`);
-  that was observed in code and not mended here.
+- The 2026-12-31 guess about the stall was wrong:
+  the trial's `TrackList` copying all rows per render (`rows.slice().to_vec()`) was not its cause.
+  On the rented software machine the window's main thread burned 100% of one processor inside
+  `music_player_freya_trial::screen::strip_shared_prefixes`,
+  reached from `build_rows` and `Screen::view` for each per-song measure update,
+  as the gdb stacks in the probe output show;
+  perf was unavailable there because `linux-tools` had no package for the guest's 6.18.64 kernel,
+  so the stack is the proof.
+- A first GPU host run of the fixed branch had two cold-cache turns with frames delayed past the collection
+  window while the engine still measured the 100000 files;
+  the second run,
+  on the cached library,
+  had all six gestures in all four counted turns at the numbers above.
 - The GPU host was heavily shared;
   its control spreads of 1.39 to 1.74 hide start differences
   and its scroll frames had occasional host pauses.
@@ -368,7 +423,8 @@ bytes and MiB:
 - The software machine's stream link check via `pw-link` returned false while Slint logged
   `playing:true`;
   the private server and sink were created,
-  but the link could not be confirmed there.
+  but the link could not be confirmed there,
+  and the fixed Freya run's four counted turns also reported no link.
 - AppArmor denied a private PipeWire server in the scratch runtime folder:
   at 2026-12-31T21:00:42-05:00 a run of
   `systemd-run --user --scope ... node probe.ts` with `XDG_RUNTIME_DIR=/home/user/temp/agent/fp-probe-a`
@@ -397,15 +453,13 @@ software) and 547 to 573 ms
 (100000 songs,
 software),
 hold 159 to 188 MiB and 718 to 737 MiB resident with the engine counted,
-and Freya draws each scroll frame in about 0.5 ms against Slint's 1.3 to 2.0 ms on software and
-0.5 ms against 0.3 ms on the GPU host,
-while the Freya trial's 100000-song scroll stalled
-before the middle of the list on both machines.
+and after the trial's measure-update fix Freya draws each 100000-song scroll frame in 0.7 to 1.2 ms against Slint's 1.6 to 2.0 ms on software and
+0.4 to 0.7 ms against Slint's 0.3 ms on the GPU host,
+with all six gestures reaching the end and back.
 
 One sentence a listener would understand:
 the Freya window starts sooner on a machine without a graphics card,
 holds about the same memory
 for a huge library once its engine is added,
-and its scrolling is smooth until the list reaches
-a hundred thousand songs,
-where it stops responding.
+and scrolls smoothly through a hundred thousand songs
+to the end and back.

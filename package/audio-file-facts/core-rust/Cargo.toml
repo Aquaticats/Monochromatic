@@ -56,5 +56,5 @@ shadow_unrelated = "deny"
 base64 = ">=0.23.1"
 flate2 = ">=1.2.0"
 image = { version = ">=0.25.10", default-features = false }
-serde_json = ">=1.0.157"
-uniffi = { git = "https://github.com/mozilla/uniffi-rs", rev = "3c41e07ccb2e576b955ef0a3b5db4e652844b51c", default-features = false }
+serde_json = ">=1.0.158"
+uniffi = { git = "https://github.com/mozilla/uniffi-rs", rev = "c463de29bf4bd26a14fd692d85077476d6624dc8", default-features = false }

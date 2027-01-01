@@ -16,6 +16,7 @@ import {
   googleSignInConfigurationOf,
   isSafeInACommandLine,
   MOST_MACHINES,
+  PREPARATION_FAILED_STATUS,
   rentalOf,
   RENTED_CHECK_ID,
   RENTED_MATRIX,
@@ -196,6 +197,16 @@ await describe({
               tested: true,
               machine: MOST_MACHINES,
             },),).toBe('ended',);
+          },
+        },),
+        it({
+          name: 'rents no second machine for crates the first one could not be prepared for',
+          fn: async () => {
+            expect(afterAMachine({
+              status: PREPARATION_FAILED_STATUS,
+              tested: false,
+              machine: 1,
+            },),).toBe('cannot-be-prepared',);
           },
         },),
         it({

@@ -30,21 +30,28 @@ So the text asks about the form before anything else,
 and the pull request is a draft.
 #11960 began the same way and was welcomed.
 
-## What has to be true before it is sent
+## Ready to be sent
 
-- Skia and Qt draw a text at the axis values it was measured at,
-  also for a font that bends an axis in its `avar` table.
-  On 2026-12-31 our branch turned those values back by a straight line,
-  which would also change plain `font-weight` there.
-  The player uses neither renderer.
-- The text tests of Skia and Qt and Clippy have run;
-  until then only the interpreter,
-  Rust,
-  the software renderer and FemtoVG have.
-- The commits each hold one concern,
-  as Slint asks.
+The commits stand on `font-variations-in-whole-commits` in `Aquaticat/slint`,
+three of them,
+each for one concern,
+from Slint's main branch of 2026-12-31.
 
-The paragraph "Tests" of the text then names what ran.
+Our first version drew text with Skia and Qt at other axis values than it was measured at,
+also plain `font-weight: 700` in a font that bends an axis in its `avar` table.
+That was mended before anybody saw it:
+Skia draws such a text as it did before our change,
+to the pixel,
+and Qt differs in two color channels by one step
+([what was found](../troubleshooting/slint-cannot-set-a-font-axis.md),
+on `main` with the player's next version).
+
+Not run:
+Slint's own whole test suite,
+its C++,
+Node and Python tests,
+and anything on Windows and the Mac.
+Slint's checks do that once a pull request is open.
 
 ## The text
 
@@ -71,5 +78,5 @@ Measuring, wrapping, eliding, the text cursor and drawing use the same axis valu
 
 Open: an entry that cannot be read as a setting is skipped without a message.
 
-Tests: to be filled in with what ran on the final commits.
+Tests: cases for the interpreter and Rust cover measuring, wrapping, eliding and the cursor. The software renderer, FemtoVG, Skia and Qt (6.8.3) each draw a text and compare it. Two small fonts are added with their licenses: a subset of Roboto Flex, and a Noto Sans without its `avar` mapping, which shows that Skia and Qt draw at the values the layout measured. I ran these on Linux only. Anyrender is changed and compiled but has no drawing test.
 ````

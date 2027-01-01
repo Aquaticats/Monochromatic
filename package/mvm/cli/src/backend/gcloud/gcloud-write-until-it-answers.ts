@@ -318,6 +318,9 @@ async function writeResourceIsGone({
  answers not found on a repeat is done, and a delete still unanswered at the
  bound is settled by one read of the listing.
 
+ @param answerWhenAccepted - whether a delete is answered when Google returned
+ its operation, without waiting for the operation to finish
+
  @param args - gcloud words after the executable
 
  @param confirmGone - resource a delete names, whose listing decides an
@@ -344,6 +347,7 @@ async function writeResourceIsGone({
  ```
  */
 export async function sendGcloudWriteUntilItAnswers({
+  answerWhenAccepted,
   args,
   confirmGone,
   deadlineMs,
@@ -351,6 +355,7 @@ export async function sendGcloudWriteUntilItAnswers({
   signal,
   what,
 }: {
+  readonly answerWhenAccepted?: boolean;
   readonly args: readonly string[];
   readonly confirmGone?: GcloudDeleteConfirmGone;
   readonly deadlineMs?: number;
@@ -378,6 +383,7 @@ export async function sendGcloudWriteUntilItAnswers({
          What this try answered.
          */
         const answer = await runGcloud({
+          ...((answerWhenAccepted === true) ? { answerWhenAccepted: true, } : {}),
           args,
           ...((deadlineMs === undefined) ? {} : { deadlineMs, }),
           requestId,

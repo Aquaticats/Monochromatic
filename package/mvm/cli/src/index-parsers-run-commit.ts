@@ -54,6 +54,22 @@ const commandToken = string({ metavar: 'COMMAND', },);
 
 /**
  TODO: deprecate Optique
+ Option parser for `--again-when-taken-away`, which runs the command again
+ from the beginning on another machine when its provider takes the machine back.
+ */
+const againWhenTakenAwayOption = withDefault(
+  flag(
+    '--again-when-taken-away',
+    {
+      description:
+        message`Run the command again from the beginning on another machine when its provider took the machine back or it went away for a reason that is not the command's own; after a second machine is taken away the next is not spot unless --rental spot was asked, and a provider that answers only a status cannot tell the command's own 121 apart from a gone machine; runs only with --backend auto`,
+    },
+  ),
+  false,
+);
+
+/**
+ TODO: deprecate Optique
  Option parser for `--as-normal-user`, which runs the command as the normal
  account instead of root and leaves the default root.
  */
@@ -191,6 +207,7 @@ export const runCommitCmd: SubcommandParser = command(
   'run-commit',
   map(
     object({
+      againWhenTakenAway: againWhenTakenAwayOption,
       asNormalUser: asNormalUserOption,
       commitOption,
       imageOption,
@@ -238,6 +255,7 @@ export const runCommitCmd: SubcommandParser = command(
         cmd: 'runCommit',
         words: v.args,
         needs: v.needs,
+        ...(v.againWhenTakenAway ? { againWhenTakenAway: true, } : {}),
         ...(v.asNormalUser ? { asNormalUser: true, } : {}),
         ...(v.commitOption === undefined ? {} : { commit: v.commitOption, }),
         ...(v.imageOption === undefined ? {} : { image: v.imageOption, }),
