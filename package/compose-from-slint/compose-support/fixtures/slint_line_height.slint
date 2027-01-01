@@ -1,5 +1,5 @@
 // Shows the line height factor of a wrapped text: three rows with the same words, font and width, one at the
-// font's natural line height, one taller and one tighter, each with a probe rectangle below so the layout height
+// font's natural line height, one at a middle height and one taller, each with a probe rectangle below so the layout height
 // the text asks for is visible too.
 import "../../../ide/app/asset/font/InterVariable.ttf";
 
@@ -36,14 +36,14 @@ export component LineHeight inherits Window {
         }
         tall-probe := Rectangle { height: 4px; background: #0000FF; }
 
-        compact-text := Text {
+        middle-text := Text {
             text: "Alba Bera Cora Duna Elva Fira";
             font-family: "Inter Variable";
             font-size: 16px;
             color: #000000;
             wrap: word-wrap;
-            line-height-factor: 0.75;
+            line-height-factor: 1.25;
         }
-        compact-probe := Rectangle { height: 4px; background: #00AA00; }
+        middle-probe := Rectangle { height: 4px; background: #00AA00; }
     }
 }

@@ -97,15 +97,13 @@ export component PermissionsPage inherits Rectangle {
                 // The row's top is the top of the scrolled body; its words start below its top padding.
                 row-top: header.height + body-flick.content-y;
                 row-height: root.music-row ? music.height : 0px;
-                text-inset: music.text-top;
-                text-height: root.music-row ? music.text-height : 0px;
+                // Top of the row's words below its top edge and their height, as the layout placed them.
+                text-inset: music-content.padding-top
+                    + max(0px, (music.height - music-content.padding-top - music-content.padding-bottom
+                        - music-words.preferred-height) / 2);
+                text-height: root.music-row ? music-words.preferred-height : 0px;
 
                 music := Rectangle {
-                    // Top of the row's text below its top edge and the height of its words, as the layout placed them.
-                    property <length> text-top: music-content.padding-top
-                        + max(0px, (music.height - music-content.padding-top - music-content.padding-bottom
-                            - music-words.preferred-height) / 2);
-                    property <length> text-height: music-words.preferred-height;
                     // The row fills the padded body width and is at least 72 px tall, growing with its text.
                     width: parent.width;
                     height: max(72px, music-content.preferred-height);
@@ -233,16 +231,14 @@ export component PermissionsPage inherits Rectangle {
                 // The notification row starts one row gap below the music row's unshifted bottom when shown.
                 row-top: fold-music-row.next-row-top + (root.music-row ? body.spacing : 0px);
                 row-height: root.notifications-row ? notifications.height : 0px;
-                text-inset: notifications.text-top;
-                text-height: root.notifications-row ? notifications.text-height : 0px;
+                // Top of the row's words below its top edge and their height, as the layout placed them.
+                text-inset: notice-content.padding-top
+                    + max(0px, (notifications.height - notice-content.padding-top
+                        - notice-content.padding-bottom - words.preferred-height) / 2);
+                text-height: root.notifications-row ? words.preferred-height : 0px;
                 strip-taken: fold-music-row.strip-taken-after;
 
                 notifications := Rectangle {
-                    // Top of the row's text below its top edge and the height of its words, as the layout placed them.
-                    property <length> text-top: notice-content.padding-top
-                        + max(0px, (notifications.height - notice-content.padding-top
-                            - notice-content.padding-bottom - words.preferred-height) / 2);
-                    property <length> text-height: words.preferred-height;
                     // The row fills the padded body width and is at least 72 px tall, growing with its text.
                     width: parent.width;
                     height: max(72px, notice-content.preferred-height);

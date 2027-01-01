@@ -28,15 +28,15 @@
         "width": 224,
         "height": 4
       },
-      "compact-text": {
+      "middle-text": {
         "x": 8,
         "y": 154,
         "width": 224,
-        "height": 30
+        "height": 49
       },
-      "compact-probe": {
+      "middle-probe": {
         "x": 8,
-        "y": 194,
+        "y": 213,
         "width": 224,
         "height": 4
       }

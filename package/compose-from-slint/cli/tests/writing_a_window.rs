@@ -1584,7 +1584,7 @@ fn line_height_factor_is_written_as_a_text_binding() {
     );
     // The tight text binds its own factor.
     assert!(
-        text.contains("compactText.lineHeightFactor.bind { 0.75f }"),
+        text.contains("middleText.lineHeightFactor.bind { 1.25f }"),
         "text: {text}"
     );
 }

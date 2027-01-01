@@ -131,8 +131,8 @@ class GeneratedLineHeightTest {
             "natural-probe",
             "tall-text",
             "tall-probe",
-            "compact-text",
-            "compact-probe",
+            "middle-text",
+            "middle-probe",
         )) {
             // Slint's bounds of this element.
             val slint = expected.getJSONObject(tag)
