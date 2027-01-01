@@ -93,10 +93,10 @@ use super::super::literals::kotlin_string;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { fillsParentCrossAxis, sourceBindingIsPercent } from '../element_sizes_and_addresses';
+/// import { fillsParentSize, sourceBindingIsPercent } from '../element_sizes_and_addresses';
 /// ```
 use super::super::element_sizes_and_addresses::{
-    fills_parent_cross_axis,
+    fills_parent_size,
     source_binding_is_percent,
 };
 
@@ -283,7 +283,7 @@ impl Writer {
         };
         // Mark a child filled on the parent layout's cross axis so its binding does not cap the parent's size.
         for name in ["width", "height"] {
-            if fills_parent_cross_axis(&element, name, None) {
+            if fills_parent_size(&element, name, None) {
                 let flag = if name == "width" {
                     "widthFillsParent"
                 } else {

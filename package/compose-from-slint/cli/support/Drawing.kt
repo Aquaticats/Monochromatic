@@ -214,6 +214,17 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 // ```ts
 // import { onGloballyPositioned } from '@compose/ui/layout';
 // ```
+// What: `import androidx.compose.ui.layout.Layout`, `Measurable`, `ParentDataModifier` and `Placeable` build the root box.
+// Why: the root box measures its fill-parent children again at the final box height after the content children sized it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { Layout, ParentDataModifier } from '@compose/ui/layout';
+// ```
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.ParentDataModifier
+import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.layout.onGloballyPositioned
 // What: `import androidx.compose.ui.layout.positionInRoot` reads the node's offset inside the activity window.
 // Why: Slint's `absolute-position` is measured from the window's top left corner.
@@ -306,6 +317,15 @@ import androidx.compose.ui.text.style.TextOverflow as ComposeTextOverflow
 // ```ts
 // import { TextUnit, dp, sp } from '@compose/ui/unit';
 // ```
+// What: `import androidx.compose.ui.unit.Constraints` and `Density` type the root box's child constraints and parent data.
+// Why: the root box measures its children twice at most, once for their content size and once filled to the final box.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { Constraints, Density } from '@compose/ui/unit';
+// ```
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -446,6 +466,126 @@ private fun DrawScope.drawSlintBackground(state: RectangleState, density: Float)
     drawPath(path = path, brush = brush)
 }
 
+// What: `class SlintFillParentData(fillWidth, fillHeight)` marks a child whose written size follows its parent's box.
+// Why: the parent box fills such a child to its final size without taking that child's old assigned size as its own.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// class SlintFillParentData implements ParentDataModifier {
+//   constructor(readonly fillWidth: boolean, readonly fillHeight: boolean) {}
+//   modifyParentData() { return this; }
+// }
+// ```
+private class SlintFillParentData(
+    // True when the child's width fills its parent.
+    val fillWidth: Boolean,
+    // True when the child's height fills its parent.
+    val fillHeight: Boolean,
+) : ParentDataModifier {
+    // What: `modifyParentData` hands this marker to the parent box's measure pass.
+    // Why: Compose parent data is the way the box reads a child's fill request during measure.
+    override fun Density.modifyParentData(parentData: Any?): Any? = this@SlintFillParentData
+}
+
+// What: `Modifier.slintFillParent(fillWidth, fillHeight)` attaches the fill marker to one placed child.
+// Why: a child written `width: parent.width` or `height: parent.height` fills the parent's final box.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function slintFillParent(fillWidth: boolean, fillHeight: boolean): Modifier {
+//   return fillWidth || fillHeight ? Modifier.then(new SlintFillParentData(fillWidth, fillHeight)) : Modifier;
+// }
+// ```
+internal fun Modifier.slintFillParent(
+    fillWidth: Boolean,
+    fillHeight: Boolean,
+): Modifier = if (!fillWidth && !fillHeight) {
+    this
+} else {
+    this.then(SlintFillParentData(fillWidth, fillHeight))
+}
+
+// What: `@Composable fun SlintChildrenBox(modifier, content)` sizes a component root from its children's content.
+// Why: a child that fills the root is measured from its own content first, then filled to the final box;
+//      a root in a lazy list thereby grows with its lines instead of pinning its first assigned height.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// @Composable function SlintChildrenBox(modifier: Modifier, content: () => void) {
+//   Layout(modifier, content, (measurables, constraints) => {
+//     const child = constraints.copy(minWidth = 0, minHeight = 0);
+//     const natural = measurables.map((m) => m.measure(child));
+//     const boxWidth = max(constraints.minWidth, maxWidth(natural)).coerceAtMost(constraints.maxWidth);
+//     const boxHeight = max(constraints.minHeight, maxHeight(natural)).coerceAtMost(constraints.maxHeight);
+//     const placeables = measurables.map((m, i) => fillTo(m, natural[i], i.parentData, boxWidth, boxHeight, child));
+//     return layout(boxWidth, boxHeight) { placeables.forEach((p) => p.place(0, 0)); };
+//   });
+// }
+// ```
+@Composable
+internal fun SlintChildrenBox(
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    Layout(modifier = modifier, content = content) { measurables, constraints ->
+        // Children see at least zero on each axis, as Compose's Box measures its own children.
+        val childConstraints = Constraints(
+            minWidth = 0,
+            maxWidth = constraints.maxWidth,
+            minHeight = 0,
+            maxHeight = constraints.maxHeight,
+        )
+        // What: `natural` is each child's first measure at its own content size.
+        // Why: a content child gives the box its height, while an empty fill-parent overlay reports zero height.
+        val natural: List<Placeable> = measurables.map { measurable -> measurable.measure(childConstraints) }
+        // Widest child at its own content size, or zero for no children.
+        var widest = 0
+        // Tallest child at its own content size, or zero for no children.
+        var tallest = 0
+        for (placeable in natural) {
+            widest = maxOf(widest, placeable.width)
+            tallest = maxOf(tallest, placeable.height)
+        }
+        // Final box width, kept inside the parent's bounds.
+        val boxWidth: Int = maxOf(constraints.minWidth, widest).coerceAtMost(constraints.maxWidth)
+        // Final box height, kept inside the parent's bounds.
+        val boxHeight: Int = maxOf(constraints.minHeight, tallest).coerceAtMost(constraints.maxHeight)
+        // One placeable per child, with fill-parent children measured again at the final box size.
+        val placeables: MutableList<Placeable> = ArrayList(measurables.size)
+        for (index in measurables.indices) {
+            // The child's own measurable.
+            val measurable: Measurable = measurables[index]
+            // The child's first measure at its content size.
+            val first: Placeable = natural[index]
+            // The fill request this child carries, or null for an ordinary child.
+            val fill = measurable.parentData as? SlintFillParentData
+            // A child already at the final box size on every filled axis keeps its first measure.
+            val needsFill = fill != null && (
+                (fill.fillWidth && first.width != boxWidth) ||
+                    (fill.fillHeight && first.height != boxHeight)
+                )
+            if (!needsFill) {
+                placeables.add(first)
+                continue
+            }
+            // Width bounds of this child: filled to the final box width, or its content width bounds.
+            val minWidth = if (fill != null && fill.fillWidth) boxWidth else 0
+            // Widest width this child may take: the final box width when filled.
+            val maxWidth = if (fill != null && fill.fillWidth) boxWidth else childConstraints.maxWidth
+            // Height bounds of this child: filled to the final box height, or its content height bounds.
+            val minHeight = if (fill != null && fill.fillHeight) boxHeight else 0
+            // Tallest height this child may take: the final box height when filled.
+            val maxHeight = if (fill != null && fill.fillHeight) boxHeight else childConstraints.maxHeight
+            placeables.add(measurable.measure(Constraints(minWidth, maxWidth, minHeight, maxHeight)))
+        }
+        layout(boxWidth, boxHeight) {
+            for (placeable in placeables) {
+                placeable.place(0, 0)
+            }
+        }
+    }
+}
+
 // What: `@Composable fun SlintComponent(state, modifier, content)` wraps a component's written children.
 // Why: it draws the root's background and border, tracks its assigned size and applies root semantics.
 //
@@ -465,9 +605,32 @@ fun SlintComponent(
     FlushSlintChanges()
     // Current density to convert the assigned pixel size to logical dp.
     val density = LocalDensity.current
+    // What: `fillsWidth` and `fillsHeight` say whether this component's written size follows its parent's box.
+    // Why: filling the parent keeps the component as tall as the final box instead of pinning its old assigned height.
+    val fillsWidth: Boolean = state.widthFillsParent
+    // True when this component's height follows its parent's box.
+    val fillsHeight: Boolean = state.heightFillsParent
     // The box's size from its caller, shared by the hidden measuring box and the drawn root.
     val sizedModifier = modifier.then(
-        if (state.width.value > 0f && state.height.value > 0f) {
+        if (fillsWidth || fillsHeight) {
+            // Fill an axis that follows the parent, keep a written length, and fill any axis the source left open.
+            var sized: Modifier = Modifier
+            if (fillsWidth) {
+                sized = sized.fillMaxWidth()
+            } else if (state.width.value > 0f) {
+                sized = sized.width(state.width.value.dp)
+            } else {
+                sized = sized.fillMaxWidth()
+            }
+            if (fillsHeight) {
+                sized = sized.fillMaxHeight()
+            } else if (state.height.value > 0f) {
+                sized = sized.height(state.height.value.dp)
+            } else {
+                sized = sized.fillMaxHeight()
+            }
+            sized
+        } else if (state.width.value > 0f && state.height.value > 0f) {
             Modifier.size(state.width.value.dp, state.height.value.dp)
         } else {
             Modifier.fillMaxSize()
@@ -540,7 +703,9 @@ fun SlintComponent(
                 }
                 SlintHostAnswersHost {
                     SlintMotionHost(reducedMotion = LocalSlintContext.current.host.reducedMotion) {
-                        content()
+                        SlintChildrenBox(modifier = Modifier.fillMaxSize()) {
+                            content()
+                        }
                     }
                 }
             }
@@ -770,6 +935,10 @@ fun SlintPlace(
     height: Float,
     widthPercent: Float = Float.NaN,
     heightPercent: Float = Float.NaN,
+    // True when the written width follows the parent's box, so this child fills the parent's final width.
+    fillWidth: Boolean = false,
+    // True when the written height follows the parent's box, so this child fills the parent's final height.
+    fillHeight: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     // A written width or height is finite, including zero; NaN means the source gave that axis no length.
@@ -782,10 +951,12 @@ fun SlintPlace(
         fixedHeight -> Modifier.requiredHeight(height.dp)
         else -> Modifier
     }
-    // Percent sizing reads the parent's bounded width and height directly, without unbounded wrapping.
+    // Percent and fill sizing read the parent's bounded width and height directly, without unbounded wrapping.
     val percentSized = Modifier
         .then(if (!widthPercent.isNaN()) Modifier.fillMaxWidth(widthPercent / 100f) else Modifier)
         .then(if (!heightPercent.isNaN()) Modifier.fillMaxHeight(heightPercent / 100f) else Modifier)
+        .then(if (fillWidth) Modifier.fillMaxWidth() else Modifier)
+        .then(if (fillHeight) Modifier.fillMaxHeight() else Modifier)
         .then(sized)
     // Offset the cell at its physical top-left even when it is larger than its parent.
     // An axis without a length of its own stays bounded by the parent, as Slint fills the parent there;
@@ -795,7 +966,8 @@ fun SlintPlace(
             .absoluteOffset(x.dp, y.dp)
             .wrapContentWidth(AbsoluteAlignment.Left, unbounded = fixedWidth)
             .wrapContentHeight(Alignment.Top, unbounded = fixedHeight)
-            .then(percentSized),
+            .then(percentSized)
+            .slintFillParent(fillWidth, fillHeight),
     ) {
         content()
     }

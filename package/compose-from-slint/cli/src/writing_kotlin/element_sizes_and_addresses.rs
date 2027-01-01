@@ -173,24 +173,65 @@ fn is_cross_layout_base(
 }
 
 /// What:
-/// `fills_parent_cross_axis(element, property, parent_layout)` says whether a layout child only fills its parent
-/// on the cross axis.
+/// `parent_element_of(element)` returns the element whose children list holds `element`.
 /// Why:
-/// a child written `width: parent.width`,
-/// or `width: root.width` inside a layout slot,
-/// reads the parent size the
-/// layout is still solving;
-/// passing that as a fixed Cell width makes the child's zero first reading cap the parent at zero.
+/// `width: parent.width` and `height: parent.height` fill the parent only when the reference names that parent,
+/// and a child that fills its parent must not fix its own size from the parent's previous assigned size.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function fillsParentCrossAxis(element: ElementRc, property: string, parentLayout?: ElementRc): boolean { ... }
+/// function parentElementOf(element: ElementRc): ElementRc | undefined { ... }
 /// ```
-pub(crate) fn fills_parent_cross_axis(
+fn parent_element_of(element: &ElementRc) -> Option<ElementRc> {
+    // The component root holds the tree below it.
+    let component = element.borrow().enclosing_component.upgrade()?;
+    let root = component.root_element.clone();
+    return find_parent_in(&root, element);
+}
+
+/// `find_parent_in(parent, target)` searches `parent`'s children for `target`.
+/// Why:
+/// the element tree keeps only child links,
+/// so the enclosing parent is found by walking down from the component root.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function findParentIn(parent: ElementRc, target: ElementRc): ElementRc | undefined { ... }
+/// ```
+fn find_parent_in(
+    parent: &ElementRc,
+    target: &ElementRc,
+) -> Option<ElementRc> {
+    // Walk each direct child before descending, so the nearest parent answers first.
+    let children = parent.borrow().children.clone();
+    for child in &children {
+        if Rc::ptr_eq(child, target) {
+            return Some(parent.clone());
+        }
+        if let Some(found) = find_parent_in(child, target) {
+            return Some(found);
+        }
+    }
+    return None;
+}
+
+/// `fills_parent_size(element, property, parent_layout)` says whether an element fills its parent on one axis.
+/// Why:
+/// a child written `width: parent.width` or `height: parent.height` takes the parent's final size by filling it,
+/// so a content-driven parent in a list grows with its content instead of being fixed to its first assigned height;
+/// the layout-slot rule also keeps such a child from capping a layout's first solve at zero.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function fillsParentSize(element: ElementRc, property: string, parentLayout?: ElementRc): boolean { ... }
+/// ```
+pub(crate) fn fills_parent_size(
     element: &ElementRc,
     property: &str,
     parent_layout: Option<&ElementRc>,
 ) -> bool {
+    // The parent element whose assigned size the written `parent.width` or `parent.height` follows.
+    let parent = parent_element_of(element);
     // The property name each parent layout owns on its cross axis.
     let borrowed = element.borrow();
     for (name, cell) in borrowed.real_bindings() {
@@ -217,6 +258,13 @@ pub(crate) fn fills_parent_cross_axis(
             let target = reference.element();
             if std::rc::Rc::ptr_eq(&target, element) {
                 continue;
+            }
+            // A child whose written size follows its parent fills that parent's final box.
+            if parent
+                .as_ref()
+                .is_some_and(|found| Rc::ptr_eq(found, &target))
+            {
+                return true;
             }
             let target_base = target.borrow().base_type.clone();
             let target_root_base = match &target_base {
@@ -297,8 +345,8 @@ pub(crate) fn cell_constraint_arguments(
     let mut arguments: Vec<String> = Vec::new();
     // A written fixed width or height is an explicit override, never a zero default.
     // One that only follows its parent's cross size is left to the parent to solve.
-    let width_fills = fills_parent_cross_axis(element, "width", parent_layout);
-    let height_fills = fills_parent_cross_axis(element, "height", parent_layout);
+    let width_fills = fills_parent_size(element, "width", parent_layout);
+    let height_fills = fills_parent_size(element, "height", parent_layout);
     if source_binding_is_length(element, "width") && !width_fills {
         arguments.push(format!("width = {receiver}.width.value"))
     }

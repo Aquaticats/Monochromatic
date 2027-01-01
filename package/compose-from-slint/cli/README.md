@@ -725,11 +725,16 @@ so a row whose height follows its content and whose width its parent layout assi
 An element's `width` or `height` read by a child resolves to the length Compose assigned
 when no fixed binding is written,
 so a `parent.width` or `parent.height` expression follows the solved cell.
-A layout child whose width or height binding follows its parent layout's cross size is marked
-`widthFillsParent` or `heightFillsParent`,
-so the parent layout solves that axis without reading the binding back as the child's fixed size;
+A child whose width or height binding names its parent's own size is marked
+`widthFillsParent` or `heightFillsParent`:
+a layout solves that axis without reading the binding back as the child's fixed size,
 its cell is stretched there whatever the layout's own alignment says,
-because nothing else gives it a size.
+and a placed child fills the parent's final box,
+measured at its content size first.
+A component root that draws its children sizes its box from their content,
+then fills each child that follows the parent to that final box;
+a root in a lazy list therefore grows and shrinks with its lines
+instead of pinning the height it was first assigned.
 A non-layout element with unplaced children merges its layout info into its own,
 as Slint does:
 its minimum and preferred size take the largest child values,

@@ -41,6 +41,17 @@ use super::super::writer_state::Writer;
 use super::super::element::ComponentCtx;
 
 /// What:
+/// `use super::super::element_sizes_and_addresses::fills_parent_size;` imports the parent-fill check.
+/// Why:
+/// an element whose written size follows its parent fills the parent's final box instead of a fixed length.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { fillsParentSize } from '../element_sizes_and_addresses';
+/// ```
+use super::super::element_sizes_and_addresses::fills_parent_size;
+
+/// What:
 /// `use super::super::expressions::is_float_model_type;` imports the float model check.
 /// Why:
 /// a Float count needs no Float conversion while an Int count does before the ceiling.
@@ -227,9 +238,9 @@ impl Writer {
                 "SlintPlaced({{ {state_path}.x.value }}, {{ {state_path}.y.value }}, {{ {state_path}.width.value }}, {{ {state_path}.height.value }}) {{\n{call}\n}}"
             );
         }
-        let (width, height) = slint_place_size_arguments(&state_path, element);
+        let (width, height, fill_arguments) = slint_place_size_arguments(&state_path, element);
         return format!(
-            "SlintPlace({state_path}.x.value, {state_path}.y.value, {width}, {height}, widthPercent = {state_path}.widthPercent.value, heightPercent = {state_path}.heightPercent.value) {{\n{call}\n}}"
+            "SlintPlace({state_path}.x.value, {state_path}.y.value, {width}, {height}, widthPercent = {state_path}.widthPercent.value, heightPercent = {state_path}.heightPercent.value{fill_arguments}) {{\n{call}\n}}"
         );
     }
 }
@@ -348,31 +359,44 @@ pub(crate) fn element_has_length_binding(
 }
 
 /// What:
-/// `slint_place_size_arguments(state_path, element)` spells the width and height arguments of SlintPlace.
+/// `slint_place_size_arguments(state_path, element)` spells the width,
+/// height and fill arguments of SlintPlace.
 /// Why:
 /// a written zero length must draw at zero,
-/// while an unset or percent axis must still fill the parent.
+/// an unset or percent axis must still fill the parent,
+/// and an axis written as the parent's own size fills the parent's final box rather than pinning a fixed length.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function placeSizeArgs(statePath: string, element: ElementRc): [string, string] { ... }
+/// function placeSizeArgs(statePath: string, element: ElementRc): [string, string, string] { ... }
 /// ```
 pub(crate) fn slint_place_size_arguments(
     state_path: &str,
     element: &ElementRc,
-) -> (String, String) {
-    // A written fixed length reads the element's Prop; an unset or percent axis passes NaN.
-    let width = if element_has_length_binding(element, "width") {
+) -> (String, String, String) {
+    // An axis that follows the parent's size fills that box instead of taking a fixed length.
+    let fills_width = fills_parent_size(element, "width", None);
+    let fills_height = fills_parent_size(element, "height", None);
+    // A written fixed length reads the element's Prop; a filled, unset or percent axis passes NaN.
+    let width = if !fills_width && element_has_length_binding(element, "width") {
         format!("{state_path}.width.value")
     } else {
         "Float.NaN".to_string()
     };
-    let height = if element_has_length_binding(element, "height") {
+    let height = if !fills_height && element_has_length_binding(element, "height") {
         format!("{state_path}.height.value")
     } else {
         "Float.NaN".to_string()
     };
-    return (width, height);
+    // Named arguments SlintPlace takes after the size and percent arguments for each filled axis.
+    let mut fill_arguments = String::new();
+    if fills_width {
+        fill_arguments.push_str(", fillWidth = true");
+    }
+    if fills_height {
+        fill_arguments.push_str(", fillHeight = true");
+    }
+    return (width, height, fill_arguments);
 }
 
 /// What:
