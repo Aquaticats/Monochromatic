@@ -434,13 +434,14 @@ impl Writer {
                 );
             }
             Some(ModelLoop::List(list_expression)) => {
-                // A list model is read at each row index so a million-row model stays one list, never a copy.
+                // One list snapshot serves the count, the keys and the rows so a shrinking model never indexes past its end.
                 let list_value = self.ex(list_expression, ctx);
-                let item_expr = format!("({list_value})[{row_index}]");
+                let items_var = format!("rowList{scope_index}");
+                let item_expr = format!("{items_var}[{row_index}]");
                 let key_expr = list_key_expression(&item_expr, item_type.as_ref());
                 let body = row_body(&item_expr);
                 return format!(
-                    "SlintListViewElement(\n    element = {receiver},\n    count = ({list_value}).size,\n    modifier = Modifier,\n    key = {{ {row_index} -> {key_expr} }},\n    verticalScrollbarPolicy = {receiver}.verticalScrollbarPolicy.value,\n    horizontalScrollbarPolicy = {receiver}.horizontalScrollbarPolicy.value,\n) {{ {row_index} ->\n{body}\n}}"
+                    "val {items_var} = {list_value}\nSlintListViewElement(\n    element = {receiver},\n    count = {items_var}.size,\n    modifier = Modifier,\n    key = {{ {row_index} -> {key_expr} }},\n    verticalScrollbarPolicy = {receiver}.verticalScrollbarPolicy.value,\n    horizontalScrollbarPolicy = {receiver}.horizontalScrollbarPolicy.value,\n) {{ {row_index} ->\n{body}\n}}"
                 );
             }
             None => {

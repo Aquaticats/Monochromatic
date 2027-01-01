@@ -338,15 +338,13 @@ fn a_list_view_is_written_as_a_keyed_list_of_its_model() {
         text.contains("state.results.attach(listStateResults)"),
         "text: {text}"
     );
-    // The row count is the model size, and every row keyed by its item read at the row index.
+    // One list snapshot serves the count, the keys and the rows, so a shrinking model stays in bounds.
     assert!(text.contains("element = state.results"), "text: {text}");
-    assert!(
-        text.contains("count = (state.songs.value).size"),
-        "text: {text}"
-    );
+    assert!(text.contains("val rowList"), "text: {text}");
+    assert!(text.contains("count = rowList"), "text: {text}");
     assert!(text.contains("key = { rowIndex"), "text: {text}");
     assert!(
-        text.contains("-> (state.songs.value)[rowIndex"),
+        text.contains("-> rowList") && text.contains(".hashCode()"),
         "text: {text}"
     );
     // Each row is its own remembered scope with the model item and its index.
