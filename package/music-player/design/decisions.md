@@ -7470,7 +7470,7 @@ No review of this revision by the owner is recorded.
   Avoiding a PCM copy alone left that result unchanged.
   At that revision the synthesis filter bank in `src/vendor/aac-decoder/src/sbr/qmf.rs`
   computed independent samples in parallel without changing the order of operations for a sample.
-  The [current AAC source](../../audio-decode/core-rust/src/vendor/rusty-aac-decoder) replaced it on 2026-12-31.
+  The [current AAC source](../../audio-decode/aac) replaced it on 2026-12-31.
   Keeping a source copy adds maintenance work.
   The registry version remains a separate control for every output sample.
 - `9b42485ecc4` connected both players.

@@ -70,6 +70,7 @@ const config: NodeFlavorConfig = nodeConfig({
     './src/testing-step-support.ts',
     './src/testing-crate-release.ts',
     './src/testing-release-step-programs.ts',
+    './src/namespace-plan-limit-testing.ts',
     './src/package-test-kinds-testing.ts',
     './src/testing-publish-and-cache-steps.ts',
     './src/quick-checks-testing.ts',

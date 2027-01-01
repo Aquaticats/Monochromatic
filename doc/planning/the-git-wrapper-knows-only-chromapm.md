@@ -263,8 +263,9 @@ then remove the dependency and the crate.
   the trace recorded in `doc/planning/cli-git-worktree-add-package-repair.md` put 111 s in one workspace's clone;
   today the add hands it over (`cargoPrewarmHandOver` median 2.4 ms).
   Decision:
-  moves to chromapm's background worker;
-  its leave-out answer reports the folders a copy may leave out.
+  goes to `cargo-shadow`,
+  which copies one package's build folder at its first build
+  ([the owner's decision](../decision/a-build-folder-is-copied-at-the-first-build-of-its-package.md)).
 - `package_repair.rs:380` is the repair's entry point,
   called by the wrapper at `package/git-policy/cli/src/the_background_commit_helper/`
   `running_the_steps_of_one_zfs_add_one_after_another/add_route_run_end.rs:350`
@@ -398,15 +399,14 @@ Command:
 ```sh
 # doc/planning/the-git-wrapper-knows-only-chromapm.md
 chromapm install --frozen-lockfile --folder <folder> \
-  --reuse-from <source> --same-allowance-as <source> \
+  --same-allowance-as <source> \
   --tracked-paths <file> --background
 ```
 
 Its synchronous face does only local work:
 
-- It reads the lock and probes every tool in the current data home,
-  the account's default data home,
-  and the source folder's launcher and link records before deciding a tool is missing.
+- It reads the lock and probes every tool in the current data home
+  and the account's default data home before deciding a tool is missing.
 - It links or reuses every present tool,
   repairs copied toolchain links and launchers,
   and writes the folder's allowance record that says this folder may do what the source folder may.
@@ -433,7 +433,7 @@ A missing tool is not an error of the answer.
 
 Called after a merge for a folder that already exists,
 the same command runs as `chromapm install --frozen-lockfile --folder <folder> --tracked-paths <file> --background`,
-without `--reuse-from` and without `--same-allowance-as`.
+without `--same-allowance-as`.
 It compares the folder's locks with the digest it recorded at its last install.
 When nothing is stale it changes nothing and exits 0;
 otherwise it records and runs the repair in the background.
@@ -558,10 +558,13 @@ and uses a copy only when its version matches the lock:
 - The machine-wide lock at `$HOME/.config/monochromatic-dev/toolchain/chromapm.lock.json`
   and the locks of folders chromapm installed for,
   to learn what the account already holds.
-- The source folder's own copy:
-  its `.cache/chromapm-bin` links,
-  its `.cache/chromapm-launchers/*.launch` records,
-  and the package files a manager store already holds.
+- The source folder is not looked through.
+  It holds links and launcher records and no program:
+  each launcher record of the main checkout names a program in one of the two roots
+  (read on 2026-12-31),
+  so a `--reuse-from <source>` option was built,
+  found nothing the roots do not already give,
+  and was taken out before it reached `main`.
 - The package stores the pinned managers name,
   including the pnpm store under `$HOME/.local/share/pnpm/store`,
   Cargo's registry cache,
@@ -571,12 +574,11 @@ and uses a copy only when its version matches the lock:
 
 When the caller's data folder is empty or wrong,
 chromapm can still find the account's real tools in the default roots,
-in the machine-wide lock and in the source folder.
+and in the machine-wide lock.
 It may read them,
 run them through a link,
 or hard link them into the configured root when both are on one file system.
 It may not delete or rewrite a copy outside the configured root.
-A tool that exists only in the source folder is reused there rather than fetched.
 Only a locked version found in none of these places is downloaded.
 
 ### A worktree's add and the network
@@ -587,7 +589,7 @@ Only a locked version found in none of these places is downloaded.
 - The repair command opens no connection when every tool it needs is reusable.
   It starts the background worker only for a missing version or for package repair.
 - The background worker uses the network only for a version it could not reuse.
-  It never downloads a tool whose version is already on the machine or in the source folder.
+  It never downloads a tool whose version is already on the machine.
 - A download that fails or finds the machine offline records the cause,
   such as a refused connection or a name that did not resolve,
   and does not damage a version directory or a launcher.
@@ -921,8 +923,8 @@ none is published here.
 ### Part 1, first: reuse on an empty or wrong data folder
 
 Result:
-a frozen install with an empty or wrong data folder reuses the account's tools from the default roots,
-the source folder and the package stores,
+a frozen install with an empty or wrong data folder reuses the account's tools from the default roots
+and the package stores,
 probes before building any HTTP client,
 and opens no connection when every tool is reusable.
 Nothing stands against it,
@@ -1025,7 +1027,6 @@ chromapm.
 
 Result:
 `--folder`,
-`--reuse-from`,
 `--tracked-paths` and `--background` on `install`,
 `chromapm fetch status`,
 a background worker that downloads only missing versions,
@@ -1056,12 +1057,13 @@ chromapm.
 
 Result:
 the pnpm relink,
-Cargo look,
-Cargo prewarm and Cargo clean move from `fix-packages-after-copying-a-folder`
+Cargo look and Cargo clean move from `fix-packages-after-copying-a-folder`
 into chromapm's background worker under `install --background`;
+the copying of Cargo's build folders goes to `cargo-shadow` instead
+([the owner's decision](../decision/a-build-folder-is-copied-at-the-first-build-of-its-package.md));
 the old `install --frozen-lockfile` stays as it is.
 Proof:
-a copied fixture worktree relinks its pnpm links and fills its Cargo build directory;
+a copied fixture worktree relinks its pnpm links;
 an old wrapper `0.6.1-alpha.154` with new chromapm still installs and relinks a fixture.
 Depends:
 parts 3 and 5.

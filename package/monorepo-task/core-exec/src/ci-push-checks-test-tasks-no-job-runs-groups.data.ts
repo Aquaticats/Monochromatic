@@ -62,6 +62,10 @@ export const TEST_TASKS_NO_JOB_RUNS_GROUPS: readonly TestTasksNoJobRuns[] = [
     ],
   },
   {
+    reason: 'needs a KWin that can draw, and fcitx with its Chinese add-ons installed, which no job installs',
+    tasks: ['//package/hidden-kwin-session/starting-a-program-in-a-test-rust:test.kwin.input-method',],
+  },
+  {
     reason: 'needs root, active swap and a writable memory controller of its own; no job sets them up yet',
     tasks: ['//package/browser-selector/desktop-app:test.memory-taken',],
   },
@@ -161,6 +165,15 @@ export const TEST_TASKS_NO_JOB_RUNS_GROUPS: readonly TestTasksNoJobRuns[] = [
       '//package/test-harness/core:test.browser',
       '//:test.unit',
       '//package/*/*:test.debug',
+      // The release runs start these on the optimised program; the test task of each package runs the same tests.
+      '//package/audio-decode/aac:test.speed',
+      '//package/audio-file-facts/core-rust:test.speed',
+      '//package/cpu-temperature/cli:test.speed',
+      '//package/folder-variables/cli:test.speed',
+      '//package/fs-id/c-library:test.speed',
+      '//package/fy/cli-rust:test.speed',
+      '//package/secret-store/cli:test.speed',
+      '//package/sound-engine/core-rust:test.speed',
       '//package/advisor/pi-plugin:verify.source-lint',
       '//package/cargo-shadow/cli:{test.archive,test.prepare-archive,test.replay}',
       '//package/config/tofu:test',

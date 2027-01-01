@@ -10,6 +10,7 @@
  */
 const PLAYER_LIBRARIES = [
   'package/audio-decode/aac/',
+  'package/audio-decode/mp3/',
   'package/audio-decode/core-rust/',
   'package/audio-file-facts/core-rust/',
   'package/file-read-ahead/core-rust/',

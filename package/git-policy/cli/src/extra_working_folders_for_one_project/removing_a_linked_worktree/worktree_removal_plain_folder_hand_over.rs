@@ -317,7 +317,7 @@ pub(crate) fn hand_over_plain_removal_with(
     parent_path: &Path,
     name: &OsStr,
     identity: &ObjectId,
-    admin_identity: &ObjectId,
+    admin_identity: Option<&ObjectId>,
     target: &Path,
     registration: &OsStr,
     told: &dyn ToldOfHandOver,
@@ -329,19 +329,21 @@ pub(crate) fn hand_over_plain_removal_with(
             target.display()
         ));
     }
-    if let Err(reason) = record_destroy(common_dir, registration, admin_identity, target) {
-        warn(
-            TAG,
-            format!(
-                "the destroy of {} is not recorded, so a command that dies before its registration is removed leaves it to `git worktree prune`: {reason}",
-                target.display()
-            )
-            .as_str(),
-        );
-    }
     let deleting: OsString = deleting_name(plain_folder_id(identity));
     let hidden_path: PathBuf = parent_path.join(deleting.as_os_str());
-    record_leaving(common_dir, registration, hidden_path.as_path());
+    if let Some(admin_identity) = admin_identity {
+        if let Err(reason) = record_destroy(common_dir, registration, admin_identity, target) {
+            warn(
+                TAG,
+                format!(
+                    "the destroy of {} is not recorded, so a command that dies before its registration is removed leaves it to `git worktree prune`: {reason}",
+                    target.display()
+                )
+                .as_str(),
+            );
+        }
+        record_leaving(common_dir, registration, hidden_path.as_path());
+    }
     if let Err(error) = reach_transaction_phase(Phase::PlainRemovalRecorded, None) {
         warn(
             TAG,
@@ -354,7 +356,9 @@ pub(crate) fn hand_over_plain_removal_with(
     }
     if let Err(error) = rename_at(parent, name, parent, deleting.as_os_str(), false) {
         forget_the_leaving(common_dir, item.id().as_str());
-        forget_destroy(common_dir, registration);
+        if admin_identity.is_some() {
+            forget_destroy(common_dir, registration);
+        }
         return Err(format!(
             "the folder of {} cannot be renamed out of the way ({error})",
             target.display()
@@ -373,7 +377,9 @@ pub(crate) fn hand_over_plain_removal_with(
     if let Err(reason) = queue_the_removal(common_dir, &item) {
         if rename_back(parent, deleting.as_os_str(), name).is_ok() {
             forget_the_leaving(common_dir, item.id().as_str());
-            forget_destroy(common_dir, registration);
+            if admin_identity.is_some() {
+                forget_destroy(common_dir, registration);
+            }
             return Err(format!(
                 "the delete of {} cannot be recorded: {reason}",
                 target.display()
@@ -387,7 +393,9 @@ pub(crate) fn hand_over_plain_removal_with(
             )
             .as_str(),
         );
-        record_destroyed(common_dir, registration);
+        if admin_identity.is_some() {
+            record_destroyed(common_dir, registration);
+        }
         return Ok(());
     }
     if let Err(why) = told.told(common_dir) {
@@ -410,7 +418,9 @@ pub(crate) fn hand_over_plain_removal_with(
         if taken_back {
             if rename_back(parent, deleting.as_os_str(), name).is_ok() {
                 forget_the_leaving(common_dir, item.id().as_str());
-                forget_destroy(common_dir, registration);
+                if admin_identity.is_some() {
+                    forget_destroy(common_dir, registration);
+                }
                 return Err(format!(
                     "the delete of {} is recorded and not woken ({why})",
                     target.display()
@@ -444,7 +454,9 @@ pub(crate) fn hand_over_plain_removal_with(
             .as_str(),
         );
     }
-    record_destroyed(common_dir, registration);
+    if admin_identity.is_some() {
+        record_destroyed(common_dir, registration);
+    }
     debug(
         TAG,
         format!(
@@ -483,7 +495,7 @@ pub(crate) fn hand_over_plain_removal(
         parent_path,
         name,
         identity,
-        admin_identity,
+        Some(admin_identity),
         target,
         registration,
         &ThroughTheService {

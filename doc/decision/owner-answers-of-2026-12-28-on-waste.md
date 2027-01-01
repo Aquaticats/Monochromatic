@@ -455,6 +455,27 @@ The linter's tests and Clippy compile the same source,
 the linter has no code that exists only in a release build,
 and `cargo-publish.yml` compiles it for every system before it publishes.
 
+## Rust tests are not compiled for release
+
+Over forty packages compiled their tests with `--release`.
+It had come over package by package in the move to Pants in December,
+and no reason was recorded anywhere.
+On 2026-12-31 the tests of `package/cargo-shadow/cli` were the first to lose it.
+Told that the same pattern stood in about fifty packages,
+the owner said:
+
+> And this one needs a more permanent fix.
+
+So every package changed at once,
+and the check `package-test-kinds` refuses `--release` in a task that runs or packs Rust tests.
+A task that measures speed keeps it,
+and so does a task named with its reason in `unit_test_exempt_packages.json`.
+A test that is too slow without optimisation gets a longer time limit
+or `opt-level = 1` for its crate's tests.
+The rule and its measurements stand in the
+[README of core-exec](../../package/monorepo-task/core-exec/README.md),
+under "Rust tests compiled for release".
+
 ## Small easy wins count
 
 On 2026-12-31 the owner was told that one repair saves only about 6 seconds in each job,

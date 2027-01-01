@@ -60,10 +60,16 @@ use anyhow::{
     Result,
 };
 
-/// Imports the error text helper and the child lifetime hook.
+/// Imports the error text helper,
+///  the child lifetime hook,
+///  and the private bus configuration.
 use crate::{
     helper_process_lifetime::end_with_the_parent,
     lazy_error_text::with_message,
+    private_bus_configuration::{
+        PRIVATE_BUS_CONFIG,
+        xml_escape,
+    },
 };
 
 /// Bounds time spent waiting for private bus startup address.
@@ -71,73 +77,6 @@ const PRIVATE_BUS_ADDRESS_TIMEOUT: Duration = Duration::from_secs(2);
 
 /// Produces collision-free paths when tests start more than one private bus.
 static PRIVATE_BUS_SEQUENCE: AtomicU64 = AtomicU64::new(0);
-
-/// Configuration of the private bus:
-///  the stock session bus minus every service directory.
-///
-/// What:
-///      `const PRIVATE_BUS_CONFIG: &str = r#"..."#;`.
-///  A string baked into the binary.
-///           `r#"..."#` is a raw string literal:
-///  backslashes and quotes inside it are literal text,
-///  so the XML needs no escaping.
-///  It keeps the stock `session.conf` elements that make this a session bus (`<type>`,
-///  `<keep_umask/>`,
-///  `<auth>`,
-///  the allow-all policy,
-///  the `<limit>` values,
-///  without which the daemon's built-in limits apply and Orca runs out of pending replies) and omits `<standard_session_servicedirs/>`,
-///  every `<servicedir>`,
-///  and every `<include>`/`<includedir>`,
-///  which could add service directories back.
-/// Why:
-///       Without a service directory the daemon has no `.service` file to read,
-///  so a hosted client asking it to start a name (as `slint-viewer` did for `org.a11y.Bus`)
-///           gets `org.freedesktop.DBus.Error.ServiceUnknown` at once,
-///  and no host program is ever executed for it.
-///  `dbus-daemon` refuses a configuration without `<listen>`,
-///           so the element names a path that cannot be bound;
-///  the `--address` option,
-///  which the daemon documents as overriding `<listen>`,
-///  supplies the real socket.
-/// Gotcha:
-///    No path is interpolated into this text,
-///  so no XML escaping is needed.
-///  Adding one later would make the text a syntax boundary.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const PRIVATE_BUS_CONFIG = `<busconfig>...</busconfig>`;
-/// ```
-const PRIVATE_BUS_CONFIG: &str = r#"<!DOCTYPE busconfig PUBLIC "-//freedesktop//DTD D-Bus Bus Configuration 1.0//EN"
- "http://www.freedesktop.org/standards/dbus/1.0/busconfig.dtd">
-<busconfig>
-  <type>session</type>
-  <keep_umask/>
-  <listen>unix:path=/dev/null/replaced-by-the-address-option</listen>
-  <auth>EXTERNAL</auth>
-  <policy context="default">
-    <allow send_destination="*" eavesdrop="true"/>
-    <allow eavesdrop="true"/>
-    <allow own="*"/>
-  </policy>
-  <limit name="max_incoming_bytes">1000000000</limit>
-  <limit name="max_incoming_unix_fds">250000000</limit>
-  <limit name="max_outgoing_bytes">1000000000</limit>
-  <limit name="max_outgoing_unix_fds">250000000</limit>
-  <limit name="max_message_size">1000000000</limit>
-  <limit name="service_start_timeout">120000</limit>
-  <limit name="auth_timeout">240000</limit>
-  <limit name="pending_fd_timeout">150000</limit>
-  <limit name="max_completed_connections">100000</limit>
-  <limit name="max_incomplete_connections">10000</limit>
-  <limit name="max_connections_per_user">100000</limit>
-  <limit name="max_pending_service_starts">10000</limit>
-  <limit name="max_names_per_connection">50000</limit>
-  <limit name="max_match_rules_per_connection">50000</limit>
-  <limit name="max_replies_per_connection">50000</limit>
-</busconfig>
-"#;
 
 /// Reads one printed private-bus address from daemon stdout.
 fn read_bus_address(stdout: ChildStdout) -> std::io::Result<String> {
@@ -174,6 +113,24 @@ impl PrivateBus {
         return Self::start_labelled("", "starting private dbus-daemon for the nested session");
     }
 
+    /// Starts a private session bus whose only service entry starts fcitx.
+    ///
+    /// What:
+    ///      `pub fn start_with_fcitx_service(exec_line: &str) -> Result<Self>`.
+    ///  Adds a private service directory holding one `org.fcitx.Fcitx5.service`
+    ///  whose `Exec=` line starts fcitx with the session's private HOME and XDG folders.
+    /// Why:
+    ///       fcitx's Wayland launcher asks the session bus to start `org.fcitx.Fcitx5`
+    ///  when no fcitx owns that name yet;
+    ///  the service entry must point at the isolated environment and never at the owner's bus.
+    pub fn start_with_fcitx_service(exec_line: &str) -> Result<Self> {
+        return Self::start_labelled_with_service(
+            "ime-",
+            "starting private dbus-daemon for the input method",
+            Some(("org.fcitx.Fcitx5", exec_line)),
+        );
+    }
+
     /// Starts the private bus that carries only the accessibility registry daemon.
     ///
     /// What:
@@ -196,6 +153,21 @@ impl PrivateBus {
         label: &str,
         spawn_context: &str,
     ) -> Result<Self> {
+        return Self::start_labelled_with_service(label, spawn_context, None);
+    }
+
+    /// Starts a private `dbus-daemon` with an optional single D-Bus service entry.
+    ///
+    /// What:
+    ///      `fn start_labelled_with_service(label, spawn_context, service: Option<(name, exec)>) -> Result<Self>`.
+    /// Why:
+    ///       The input method session's launcher needs D-Bus activation of fcitx,
+    ///  while every other private bus stays service-free.
+    fn start_labelled_with_service(
+        label: &str,
+        spawn_context: &str,
+        service: Option<(&str, &str)>,
+    ) -> Result<Self> {
         let runtime_directory = std::env::var_os("XDG_RUNTIME_DIR").map(PathBuf::from).context(
             "XDG_RUNTIME_DIR is not set; the private D-Bus socket needs the per-user runtime directory",
         )?;
@@ -206,7 +178,7 @@ impl PrivateBus {
         // ```ts
         // return startUnder(runtimeDirectory, label, spawnContext);
         // ```
-        return Self::start_under(&runtime_directory, label, spawn_context);
+        return Self::start_under_with_service(&runtime_directory, label, spawn_context, service);
     }
 
     /// Starts a private `dbus-daemon` under `runtime_directory`,
@@ -225,16 +197,40 @@ impl PrivateBus {
     /// ```ts
     /// function startUnder(runtimeDirectory: string, label: string, spawnContext: string): PrivateBus
     /// ```
+    #[cfg(test)]
     fn start_under(
         runtime_directory: &Path,
         label: &str,
         spawn_context: &str,
     ) -> Result<Self> {
+        return Self::start_under_with_service(runtime_directory, label, spawn_context, None);
+    }
+
+    /// Starts a private `dbus-daemon` under `runtime_directory` with an optional service.
+    ///
+    /// What:
+    ///      `fn start_under_with_service(runtime_directory, label, spawn_context, service) -> Result<Self>`.
+    /// Why:
+    ///       One construction serves the service-free buses and the input method bus,
+    ///  so socket,
+    ///      address and cleanup logic stay identical.
+    fn start_under_with_service(
+        runtime_directory: &Path,
+        label: &str,
+        spawn_context: &str,
+        service: Option<(&str, &str)>,
+    ) -> Result<Self> {
         let sequence = PRIVATE_BUS_SEQUENCE.fetch_add(1, Ordering::Relaxed);
-        let directory = runtime_directory.join(format!(
-            "monochromatic-nested-wayland-session-{label}{}-{sequence}",
-            std::process::id(),
-        ));
+        // What: The input method bus uses a shorter directory name because its socket sits in
+        //       the same short runtime directory as the session's Wayland socket.
+        // Why: Unix socket paths hold 107 bytes and a longer prefix pushes it over the limit.
+        let prefix = if service.is_some() {
+            "nws-im"
+        } else {
+            "monochromatic-nested-wayland-session"
+        };
+        let directory =
+            runtime_directory.join(format!("{prefix}-{label}{}-{sequence}", std::process::id(),));
         let created = std::fs::create_dir(&directory);
         with_message(
             created,
@@ -242,8 +238,31 @@ impl PrivateBus {
         )?;
         let socket_path = directory.join("bus");
         let config_path = directory.join("bus.conf");
-        // Write the service-free configuration beside the socket; clean the directory on failure.
-        if let Err(error) = std::fs::write(&config_path, PRIVATE_BUS_CONFIG) {
+        let mut config_text = PRIVATE_BUS_CONFIG.to_string();
+        if let Some((service_name, exec_line)) = service {
+            let services = directory.join("services");
+            if let Err(error) = std::fs::create_dir(&services) {
+                let _ = std::fs::remove_dir_all(&directory);
+                return Err(anyhow::Error::new(error).context(format!(
+                    "creating private D-Bus service directory: {}",
+                    services.display()
+                )));
+            }
+            let service_path = services.join(format!("{service_name}.service"));
+            let service_text = format!("[D-BUS Service]\nName={service_name}\nExec={exec_line}\n");
+            if let Err(error) = std::fs::write(&service_path, service_text) {
+                let _ = std::fs::remove_dir_all(&directory);
+                return Err(anyhow::Error::new(error).context(format!(
+                    "writing private D-Bus service entry: {}",
+                    service_path.display()
+                )));
+            }
+            let escaped = xml_escape(&services.to_string_lossy());
+            let with_service = format!("  <servicedir>{escaped}</servicedir>\n</busconfig>\n");
+            config_text = config_text.replacen("</busconfig>\n", &with_service, 1);
+        }
+        // Write the configuration beside the socket; clean the directory on failure.
+        if let Err(error) = std::fs::write(&config_path, config_text) {
             if let Err(cleanup_error) = std::fs::remove_dir_all(&directory) {
                 tracing::warn!(
                     %cleanup_error,

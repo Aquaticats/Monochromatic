@@ -1,7 +1,8 @@
 /**
  The repository's one list of packages excused from a kind of test, `unit_test_exempt_packages.json`, each with why.
  A Rust crate that cannot have its format check yet is excused there too, and so is one whose code for Windows or macOS
- the Rust lint job does not run Clippy over, and one whose Rust tests no push check runs yet.
+ the Rust lint job does not run Clippy over, one whose Rust tests no push check runs yet, and a task whose tests are
+ compiled for release for a reason of its own.
 
  The unit test runner reads it for a package with no unit test to run, and the package test kinds check reads all of it.
  An entry is keyed by package folder and then by what is excused:
@@ -15,6 +16,7 @@
      "unrun-test-files": { "app/src/test/**": "why no task runs these" },
      "rust-format-check": "who is changing the crate, so it cannot be formatted yet",
      "rust-tests-not-run": "why no push check runs the crate's Rust tests yet",
+     "rust-tests-for-release": { "test.window": "why this task's tests are compiled for release" },
      "rust-windows-clippy": "why Clippy is not run for Windows over the crate's Windows code",
      "rust-macos-clippy": "why Clippy is not run for macOS over the crate's macOS code"
    }
@@ -48,11 +50,12 @@ export const PACKAGE_EXCUSE_KINDS = [
 ] as const;
 
 /**
- The kinds excused one command or one file pattern at a time.
+ The kinds excused one command, one file pattern or one task at a time.
  */
 export const NAMED_EXCUSE_KINDS = [
   'starts-the-command',
   'unrun-test-files',
+  'rust-tests-for-release',
 ] as const;
 
 /**
@@ -68,7 +71,7 @@ export type Excuse = {
    */
   readonly kind: string;
   /**
-   The command or file pattern, empty for a kind excused package by package.
+   The command, file pattern or task, empty for a kind excused package by package.
    */
   readonly name: string;
   /**

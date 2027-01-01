@@ -260,3 +260,138 @@ The implementation is recorded in `package/linter/monochromatic-lint/README.md`,
 section "Machine requirements and skips".
 
 [proposal]: ../planning/linter-selective-anonymous-functions.md
+
+## Amendment of 2026-12-31T17:02:27-05:00: only avoidable closures and fast help
+
+Status:
+unapproved until the owner accepts it.
+Written by Claude:
+the rule change,
+the callee list,
+the help words and the prose of this section.
+
+After agents replaced a binary search over packets with a loop over all packets because this rule reported the closure,
+the owner wrote:
+
+- "our lint rules wouldn't prevent fast or faster methods.
+  If it does,
+  we're not understanding Rust enough."
+- "The rule should only flag closures that are avoidable."
+- "If the fast algorithm is truly impossible to write w/o closures
+  (which I don't believe?
+  show me evidence and talk to me like you're talk to a Rusted monkey),
+  fix the rule."
+
+### What was tried
+
+A small program compared closure forms and closure-free forms of each shape the rule reported:
+
+- A search in a sorted list:
+  `binary_search_by_key(&target, Packet::end)` for `partition_point(|p| p.end() <= target)`.
+  595085 searches agreed.
+  Packets looked at per search for 50,
+  255 and 100000 packets:
+  closure 7,
+  9,
+  18;
+  named function 7,
+  9,
+  18;
+  loop 25.3,
+  127.2,
+  49099.2.
+  Time against the closure stayed at about 1.0 for the named search and rose to 2.28,
+  7.71 and 598.07 for the loop.
+- Thinning a map:
+  `std::mem::take(&mut map).into_iter().step_by(2).collect()` for `retain`
+  with a counter kept the same entries and took 1.05 times the closure time.
+- An order by a captured table:
+  a key-and-item list followed by `sort`;
+  and `retain` on a list:
+  one pass with `swap` and `truncate`.
+- `LocalKey::with`:
+  `take` and `set`.
+
+All of those compile and do the same or less work,
+so the rule is right to report those closures.
+The impossible ones all fail to compile when a named function tries to read the captured local:
+
+- `std::thread::scope`,
+  its `Scope::spawn` and `Builder::spawn_scoped`,
+  and `std::panic::catch_unwind` with a named function that reads a local:
+  `error[E0434]: can't capture dynamic environment in a fn item`.
+- A hand-written `FnOnce` value in place of the closure:
+  `E0658` for `extern "rust-call"`,
+  `fn_traits` and manual `FnOnce` implementations.
+- A `thread::scope` closure that captures nothing,
+  even one containing `spawn` calls,
+  compiles as a named function
+  `fn work<'scope, 'env>(s: &'scope thread::Scope<'scope, 'env>)`,
+  so that closure stays reported.
+- Tokio's `AsyncFdReadyGuard::try_io` and `AsyncFd::try_io` take only the descriptor
+  (`tokio-1.55.1/src/io/async_fd.rs`,
+  lines 879 and 1186),
+  so a closure that carries caller state has the same E0434 refusal;
+  it was the only other callee of this kind among the rule's reports on `package/git-policy/cli`.
+
+The Git wrapper's `closure-lint-suppressions.md` lists `tokio::task::LocalKey::sync_scope`
+and `LocalKey::try_with` as impossible.
+The rule still reports those closures:
+they are ordinary inherent methods of Tokio's `LocalKey`,
+and neither takes a state parameter,
+so the generic help applies.
+The owner's trial replaced `LocalKey::with` with `take` and `set`;
+no replacement was tried for the Tokio task-local methods here.
+
+### Converting a block of samples (measured 2026-12-31)
+
+Measured in `pcm.rs` because the closure rule had turned `iter().map(closure).collect()`
+into `Vec::with_capacity` with a `push` in a loop:
+for 16-bit samples the push loop took 14.5 to 15.2 times the collect time,
+for a table 3.7 to 3.9 times,
+and for 24-bit samples 1.25 to 1.66 times.
+The closure-free fast forms:
+
+- A named function by its path,
+  with what the closure captured carried alongside:
+  `values.iter().zip(std::iter::repeat(setting)).map(convert).collect()` took 1.01 times the closure time
+  (range 0.75 to 1.35) for 16-bit samples.
+  The same form took 1.46 to 1.71 times for 24-bit and table inputs in the same run,
+  and a 32-bit intermediate took 0.78 to 0.80 times for 24-bit samples.
+- A table that never changes as a `const` inside the named function took 1.00 times the closure time.
+- Into a buffer that already exists,
+  `for (out, value) in buffer.iter_mut().zip(values)` was fine;
+  an index with a bounds check in the loop was not.
+
+No such loop was added on this branch.
+
+### What holds now
+
+A closure is left alone when it captures something and either its declared callee parameter requires `'static`,
+or its callee is one that accepts only a closure:
+`std::panic::catch_unwind`,
+`std::thread::scope`,
+`std::thread::Scope::spawn`,
+`std::thread::Builder::spawn_scoped`,
+and Tokio's `try_io` methods.
+The callee is matched by the compiler's resolved definition path (crate name plus module and item segments),
+not by a name spelled in source;
+`AssertUnwindSafe` is looked through because that is how `catch_unwind` receives most of its closures.
+A capture-free closure to these callees is still reported because a named function works there.
+
+The help no longer says "or with a loop" for every callee.
+It names the fast form for the callee it stands at:
+the search by key,
+`step_by`,
+the list of keys,
+the one pass,
+`let ... else` for `ok_or_else`,
+`match` for `map` on an `Option`,
+a `for` loop for a walk over all items,
+and at `map`,
+`filter_map` or `flat_map` feeding `collect`,
+`sum` or `extend`,
+a named function by path with the captured value zipped in by `std::iter::repeat`
+(a loop with `push` was measured at 15 times the time).
+For an unknown callee it says the replacement must do no more work than the closure did.
+The fixtures `impossible_to_replace.rs` and `fast_form_help.rs` hold the criterion and the help.

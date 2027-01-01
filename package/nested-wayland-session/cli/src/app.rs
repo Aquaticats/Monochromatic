@@ -10,26 +10,22 @@
 //!  state,
 //!  child,
 //!  rendering,
-//!  per-event handling) lives in its own module,
+//!  nested window events) lives in its own module,
 //!  and this file only connects them and owns the event loop.
 
 /// What:
 ///      Grouped `use` of the shared-memory import trait,
-///  the winit event enum,
 ///  the event loop,
 ///  and the display.
 /// Why:
-///       `run` and `handle_winit_event` reference these.
+///       `run` references these.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { ImportMemWl, WinitEvent, EventLoop, Display } from "smithay";
+/// import { ImportMemWl, EventLoop, Display } from "smithay";
 /// ```
 use smithay::{
-    backend::{
-        renderer::ImportMemWl,
-        winit::WinitEvent,
-    },
+    backend::renderer::ImportMemWl,
     reexports::{
         calloop::EventLoop,
         wayland_server::Display,
@@ -78,9 +74,9 @@ use crate::{
     control,
     launcher_listen::LauncherLog,
     lazy_error_text::failed_error,
+    nested_window_events::on_winit_event,
     plasma_services::PlasmaServices,
     private_bus::PrivateBus,
-    render::redraw,
     state::Compositor,
     systemd::Isolation,
 };
@@ -118,6 +114,17 @@ use tracing::info;
 /// const code = run(parseArgs(argv));
 /// ```
 pub fn run(config: Config) -> Result<i32> {
+    // What:     Resolve the chosen input method's programs before any display or event loop.
+    // Why:      A missing fcitx or Pinyin fails with one sentence and starts nothing,
+    //           not even a window or a backend.
+    let input_method_programs = match config.input_method {
+        Some(choice) => Some((
+            choice,
+            crate::input_method_environment::find_programs(choice).map_err(anyhow::Error::msg)?,
+        )),
+        None => None,
+    };
+
     // What:     `let mut event_loop: EventLoop<Compositor> = EventLoop::try_new()
     //           .context("creating the calloop event loop")?;`. Creates the loop whose
     //           shared data type is `Compositor`. `mut` because sources are registered
@@ -198,11 +205,40 @@ pub fn run(config: Config) -> Result<i32> {
     // Why:      Stop the loop when the hosted client exits.
     register_exit_poll(&loop_handle);
 
+    // What:     Make the private HOME and XDG folders before the bus starts.
+    // Why:      D-Bus activation needs the service entry to carry those folders.
+    let mut input_method_environment = match input_method_programs.as_ref() {
+        Some((input_choice, _programs)) => {
+            let runtime_directory = std::env::var_os("XDG_RUNTIME_DIR")
+                .map(std::path::PathBuf::from)
+                .context(
+                    "XDG_RUNTIME_DIR is not set; the input method's private folders need the per-user runtime directory",
+                )?;
+            Some(
+                crate::input_method_environment::create_environment(
+                    &runtime_directory,
+                    *input_choice,
+                )
+                .map_err(anyhow::Error::msg)?,
+            )
+        }
+        None => None,
+    };
+
     // What:     `let private_bus = if ... { Some(Arc::new(PrivateBus::start()?)) } else { None };`.
     //           Starts one private session bus when either option needs one.
     // Why:      The appearance portal and the taskbar listener share this bus,
     //           so the compositor starts only one `dbus-daemon`.
-    let private_bus = if config.color_scheme.is_some()
+    let private_bus = if let (Some((_choice, programs)), Some(environment)) = (
+        input_method_programs.as_ref(),
+        input_method_environment.as_ref(),
+    ) {
+        let exec_line = crate::input_method::fcitx_service_exec(environment, programs);
+        Some(Arc::new(
+            PrivateBus::start_with_fcitx_service(&exec_line)
+                .context("starting the private session bus for the input method")?,
+        ))
+    } else if config.color_scheme.is_some()
         || config.accent_color.is_some()
         || config.launcher_log
         || config.accessibility
@@ -282,6 +318,31 @@ pub fn run(config: Config) -> Result<i32> {
     state.private_bus = private_bus;
     state.launcher = launcher;
 
+    // What:     Register the text-input-v3 globals and start fcitx beside the hosted program.
+    // Why:      The globals must exist before fcitx connects, and the private bus and folders
+    //           keep the owner's fcitx session untouched.
+    if let Some((input_choice, programs)) = input_method_programs.as_ref() {
+        state.enable_input_method();
+        let bus = state
+            .private_bus
+            .as_ref()
+            .context("the private session bus is missing for the input method")?;
+        let environment = input_method_environment
+            .take()
+            .context("the private input method environment is missing")?;
+        let socket_name = state.socket_name.to_string_lossy().into_owned();
+        let session = crate::input_method::start(
+            *input_choice,
+            programs,
+            environment,
+            bus,
+            &socket_name,
+            &mut state.display_handle,
+        )
+        .context("starting the input method")?;
+        state.input_method = Some(session);
+    }
+
     if config.screen_reader.is_some() {
         let accessibility = state
             .a11y
@@ -344,14 +405,18 @@ pub fn run(config: Config) -> Result<i32> {
         memory_max: config.app_memory_max.clone(),
         tasks_max: config.app_tasks_max,
     };
-    if config.screen_reader.is_some() {
+    if config.screen_reader.is_some() || config.input_method.is_some() {
         state.pending_hosted_child = Some(crate::screen_reader_startup::PendingHostedChild {
             command: config.child_command.clone(),
             isolation,
             session_bus_address: private_bus_address,
             accessibility_bus_address,
         });
-        crate::screen_reader_startup::register(&loop_handle);
+        if config.screen_reader.is_some() {
+            crate::screen_reader_startup::register(&loop_handle);
+        } else {
+            crate::input_method_startup::register(&loop_handle);
+        }
     } else {
         spawn_child(
             &mut state,
@@ -387,32 +452,6 @@ pub fn run(config: Config) -> Result<i32> {
     //           or 0 if the loop stopped for another reason. Tail expression.
     // Why:      Propagate the hosted app's exit status as our own.
     return Ok(state.child_exit_code.unwrap_or(0));
-}
-
-/// Dispatch one winit event:
-///  resize the output,
-///  redraw,
-///  or stop on close.
-///
-/// What:
-///      `fn on_winit_event(event: WinitEvent, _metadata: &mut (), state: &mut Compositor)`.
-///  The event-loop callback of the winit source.
-///  The unit-typed `_metadata` is the source's per-event metadata slot,
-///  which the winit source leaves empty.
-/// Why:
-///       The loop takes a callable with this signature;
-///  naming the function replaces a closure that only forwarded to `handle_winit_event`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function onWinitEvent(event, _metadata, state) { handleWinitEvent(event, state); }
-/// ```
-fn on_winit_event(
-    event: WinitEvent,
-    _metadata: &mut (),
-    state: &mut Compositor,
-) {
-    handle_winit_event(event, state);
 }
 
 /// What:
@@ -459,61 +498,4 @@ fn accessibility_address_of(service: &Arc<Mutex<crate::a11y_service::A11yService
 /// ```
 fn flush_after_dispatch(current: &mut Compositor) {
     crate::protocol_flush::finish_dispatch(&mut current.display_handle);
-}
-
-/// What:
-///      `fn handle_winit_event(event: WinitEvent, state: &mut Compositor)`.
-///  Private per-event handler.
-/// Why:
-///       Keep the event match out of `run` so `run` reads as pure orchestration.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function handleWinitEvent(event, state) { ... }
-/// ```
-fn handle_winit_event(
-    event: WinitEvent,
-    state: &mut Compositor,
-) {
-    // What:     `match event { ... }`. Match the winit event enum. Only the variants the
-    //           fixture cares about are handled; `_ => {}` ignores the rest (including
-    //           `Input`, since the fixture injects its own input via the control API).
-    // Why:      React to the parent window being resized or closed, and to redraw ticks.
-    match event {
-        WinitEvent::Resized {
-            size,
-            ..
-        } => {
-            // What:     `WinitEvent::Resized { size, .. }` binds the new framebuffer size and
-            //           ignores the other field (`..`), the parent output's scale.
-            // Why:      The parent changed the nested window's size. `parent_resized` keeps
-            //           the logical size through the parent's rounding and follows a real
-            //           change at the current nested scale. The parent's own scale is never
-            //           adopted, so the nested scale stays what `--scale` and `scale` set.
-            crate::screen::parent_resized(state, size);
-        }
-        WinitEvent::Redraw => {
-            // What:     `redraw(state)`. Composite and present one frame; a failure ends the session.
-            // Why:      A redraw was requested (by us or the parent).
-            if let Err(error) = redraw(state) {
-                state.fail(error);
-            }
-        }
-        WinitEvent::CloseRequested => {
-            // What:     Ask the child module what closing the window should do and follow
-            //           the answer: request graceful client shutdown while a child lives,
-            //           otherwise stop the loop.
-            // Why:      Stopping the loop with a live child dropped its handle without
-            //           killing it, leaving the hosted app and its wrapper running.
-            match crate::child::window_close_action(state.child.is_some()) {
-                crate::child::WindowCloseAction::RequestShutdown => {
-                    crate::child::request_hosted_client_shutdown(state);
-                }
-                crate::child::WindowCloseAction::StopLoop => {
-                    state.loop_signal.stop();
-                }
-            }
-        }
-        _ => {}
-    }
 }

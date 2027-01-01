@@ -84,6 +84,14 @@ export type Finding =
       readonly folder: string;
     }
     | {
+      readonly problem: 'rust-tests-for-release';
+      readonly folder: string;
+      /**
+       The task, or the program's path from the package folder.
+       */
+      readonly place: string;
+    }
+    | {
       readonly problem: 'stale';
       readonly folder: string;
       readonly excuse: Excuse;
