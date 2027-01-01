@@ -9,6 +9,8 @@ import {
 } from '@monochromatic-dev/mcp-stdio/ts';
 
 import {
+  destroyListedMachines,
+  IncompleteListingError,
   isNetworkMode,
   isScreenMode,
   isVirtualMachineNeed,
@@ -20,6 +22,7 @@ import {
   screenOnACloneMessage,
   type ScreenMode,
   VIRTUAL_MACHINE_NEEDS,
+  type VmInfo,
 } from '@monochromatic-dev/mvm-cli/ts';
 import * as v from 'valibot';
 
@@ -375,20 +378,32 @@ export const destroyTool: ToolEntry = defineTool({
             await backend.destroyAll();
             return textResponse('All VMs destroyed.',);
           }
-          const machines = await backend.list();
           if (prefix !== undefined) {
+            let machines: readonly VmInfo[];
+            let listingFailure: string | undefined;
+            try {
+              machines = await backend.list();
+            }
+            catch (error: unknown) {
+              if (!(error instanceof IncompleteListingError))
+                throw error;
+              machines = error.machines;
+              listingFailure = error.summary;
+            }
             const { shown, } = machinesOfRound({
               machines,
               prefix,
             },);
-            if (shown.length === 0)
+            if ((shown.length === 0) && (listingFailure === undefined))
               return textResponse('No VM begins this round\'s prefix.',);
-            for (const machine of shown) {
-              // oxlint-disable-next-line no-await-in-loop -- one machine at a time, so a failure names its own machine
-              await backend.destroy({ word: machine.name, },);
-            }
+            await destroyListedMachines({
+              backend,
+              machines: shown,
+              ...(listingFailure === undefined ? {} : { listingFailure, }),
+            },);
             return textResponse('The round\'s VMs destroyed.',);
           }
+          const machines = await backend.list();
           if (machines.length === 0)
             return textResponse('No VMs found.',);
           const listing = machines.map(function row(vm,) {

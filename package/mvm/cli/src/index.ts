@@ -414,6 +414,12 @@ export { printListing, } from './list-command.ts';
  @internal
  */
 export { runDestroy, } from './destroy-command.ts';
+/**
+ Ending listed machines one at a time, exposed for the MCP destroy tool and built-artifact tests.
+
+ @internal
+ */
+export { destroyListedMachines, } from './destroy-listed-machines.ts';
 export * from './listing-states.ts';
 export * from './machines-of-round.ts';
 export * from './meta.ts';

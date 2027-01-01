@@ -174,6 +174,11 @@ fails,
 and names both ways on.
 When no machine stands,
 a bare `--all` says so and exits 0.
+`--prefix` or `--no-enforce-one-round` without `--all` fails and says both forms to write.
+A sweep goes on past a machine it could not end,
+and past an incomplete listing,
+then fails naming every machine that may still stand and every listing it could not read.
+A prefix that matches nothing still fails when a listing was incomplete.
 `rm` takes the same forms.
 
 `create`,

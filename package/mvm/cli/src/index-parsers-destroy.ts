@@ -150,6 +150,8 @@ const destroyNameParser = map(
   object({
     name: argument(name,),
     by: byOption,
+    noEnforceOneRound: noEnforceOneRoundOption,
+    prefix: destroyPrefixOption,
   },),
   function toDestroyNameArgs(v,): MvmArgs {
     return {
@@ -157,6 +159,32 @@ const destroyNameParser = map(
       name: v.name,
       all: false,
       ...(v.by === undefined ? {} : { by: v.by, }),
+      ...(v.noEnforceOneRound ? { noEnforceOneRound: true, } : {}),
+      ...(v.prefix === undefined ? {} : { prefix: v.prefix, }),
+    };
+  },
+);
+
+/**
+ TODO: deprecate Optique
+ Parser for sweep words that stand without --all, so their refusal names both ways on.
+ */
+const destroySweepWordsParser = map(
+  object(
+    {
+      by: byOption,
+      noEnforceOneRound: noEnforceOneRoundOption,
+      prefix: destroyPrefixOption,
+    },
+    { hidden: true, },
+  ),
+  function toDestroySweepWordsArgs(v,): MvmArgs {
+    return {
+      cmd: 'destroy',
+      all: false,
+      ...(v.by === undefined ? {} : { by: v.by, }),
+      ...(v.noEnforceOneRound ? { noEnforceOneRound: true, } : {}),
+      ...(v.prefix === undefined ? {} : { prefix: v.prefix, }),
     };
   },
 );
@@ -168,6 +196,7 @@ const destroyNameParser = map(
 export const destroyCmd: SubcommandParser = command(
   'destroy',
   or(
+    destroySweepWordsParser,
     destroyAllParser,
     destroyNameParser,
   ),
@@ -181,6 +210,7 @@ export const destroyCmd: SubcommandParser = command(
 export const rmCmd: SubcommandParser = command(
   'rm',
   or(
+    destroySweepWordsParser,
     destroyAllParser,
     destroyNameParser,
   ),

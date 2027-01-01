@@ -100,6 +100,9 @@ MCP server that exposes [mvm](../../mvm/cli/) VM management operations to AI age
    names every machine that stands and names both ways on:
    `prefix` for one round's machines,
    or `no_enforce_one_round: true` to end every managed VM on purpose.
+   A sweep with `prefix` goes on past a failed machine and past an incomplete listing,
+   then fails naming every machine that may still stand and every listing it could not read;
+   a prefix matching nothing still fails when a listing was incomplete.
    What one name ends is the selected backend's own reading of it:
    on OVHcloud every instance the project's listing holds under that name ends,
    so a name two machines carry ends both and frees the name,

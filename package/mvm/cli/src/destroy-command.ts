@@ -12,8 +12,9 @@
  */
 
 import type { Backend, } from './backend/types.ts';
+import { destroyListedMachines, } from './destroy-listed-machines.ts';
 import type { MvmArgs, } from './index-parsers.ts';
-import { printListing, } from './list-command.ts';
+import { printListing, printListingOutcome, } from './list-command.ts';
 
 //region The command
 
@@ -68,16 +69,17 @@ export async function runDestroy({
     }
     if (args.prefix !== undefined) {
       /**
-       The machines this round's prefix names, printed and then ended.
+       The machines this round's prefix names, printed and then ended, and why a listing was incomplete.
        */
-      const machines = await printListing({
+      const { incomplete, machines, } = await printListingOutcome({
         backend,
         prefix: args.prefix,
       },);
-      for (const machine of machines) {
-        // oxlint-disable-next-line no-await-in-loop -- one machine at a time, so a failure names its own machine
-        await backend.destroy({ word: machine.name, },);
-      }
+      await destroyListedMachines({
+        backend,
+        machines,
+        ...(incomplete === undefined ? {} : { listingFailure: incomplete.summary, }),
+      },);
       return;
     }
     /**
@@ -88,6 +90,11 @@ export async function runDestroy({
       return;
     throw new Error(
       'destroy --all ends no machine without a prefix: the machines above stand. End one round\'s machines with `mvm destroy --all --prefix <words>` (the same prefix `mvm list --prefix` takes), or end every machine this backend manages with `mvm destroy --all --no-enforce-one-round`',
+    );
+  }
+  if ((args.prefix !== undefined) || (args.noEnforceOneRound === true)) {
+    throw new Error(
+      '--prefix and --no-enforce-one-round choose what an --all sweep ends, so neither works without --all: write mvm destroy --all --prefix <words> to end one round\'s machines, or mvm destroy --all --no-enforce-one-round to end every machine this backend manages',
     );
   }
   if (args.name === undefined) {

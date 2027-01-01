@@ -190,30 +190,30 @@ function showRows({
 }
 
 /**
- Prints the machines a backend lists.
-
- @param backend - the backend asked
-
- @param prefix - a round's own prefix, or omitted to print every machine
-
- @returns the machines this listing showed, after the same prefix filter
-
- @throws IncompleteListingError after displaying readable rows when the inventory remains uncertain
-
- @example
- ```ts
- await printListing({ backend, prefix: 'yd-' });
- ```
+ What a listing print asks for.
  */
-export async function printListing({
-  backend,
-  host,
-  prefix,
-}: {
+type ListingRequest = {
   readonly backend: Backend;
   readonly host?: string;
   readonly prefix?: string;
-},): Promise<readonly VmInfo[]> {
+};
+
+/**
+ Prints the readable rows and answers what it showed, keeping why a listing was incomplete.
+
+ @param args - backend, host and round prefix to list
+
+ @returns machines shown and, when a provider failed, the error naming the missing listing
+
+ @example
+ ```ts
+ const { incomplete, machines } = await printListingOutcome({ backend, prefix: 'yd-' });
+ ```
+ */
+export async function printListingOutcome({ backend, host, prefix, }: ListingRequest,): Promise<{
+  readonly incomplete?: IncompleteListingError;
+  readonly machines: readonly VmInfo[];
+}> {
   /**
    Keep the display filter identical on success and failure.
    */
@@ -240,26 +240,51 @@ export async function printListing({
     }
   }
   try {
-    return showRows({
-      vms: await backend.list(host === undefined ? {} : { host, },),
-      ...filter,
-      complete: true,
-      worktrees,
-    },);
+    return {
+      machines: showRows({
+        vms: await backend.list(host === undefined ? {} : { host, },),
+        ...filter,
+        complete: true,
+        worktrees,
+      },),
+    };
   }
   catch (error: unknown) {
     if (!(error instanceof IncompleteListingError))
       throw error;
-    showRows({
-      vms: error.machines,
-      ...filter,
-      complete: false,
-      worktrees,
-    },);
-    if (prefix !== undefined) {
-      // A provider's detailed error can include another round's machine names.
-      throw error.forPrefix();
-    }
-    throw error;
+    return {
+      incomplete: error,
+      machines: showRows({
+        vms: error.machines,
+        ...filter,
+        complete: false,
+        worktrees,
+      },),
+    };
   }
+}
+
+/**
+ Prints the machines a backend lists.
+
+ @param args - backend, host and round prefix to list
+
+ @returns the machines this listing showed, after the same prefix filter
+
+ @throws IncompleteListingError after displaying readable rows when the inventory remains uncertain
+
+ @example
+ ```ts
+ await printListing({ backend, prefix: 'yd-' });
+ ```
+ */
+export async function printListing(args: ListingRequest,): Promise<readonly VmInfo[]> {
+  const { incomplete, machines, } = await printListingOutcome(args,);
+  if (incomplete === undefined)
+    return machines;
+  if (args.prefix !== undefined) {
+    // A provider's detailed error can include another round's machine names.
+    throw incomplete.forPrefix();
+  }
+  throw incomplete;
 }

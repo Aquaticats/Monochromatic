@@ -311,7 +311,7 @@ await describe({
     },),
 
     it({
-      name: 'says what to write when --prefix stands without --all',
+      name: 'says what to write when --prefix stands beside a machine name but without --all',
       fn: async () => {
         await using sandbox = await createSandbox({},);
         const state = await writeServers({
@@ -323,6 +323,7 @@ await describe({
             'destroy',
             '--prefix',
             'yd-',
+            'x',
           ],
           backendWords: HETZNER_BACKEND,
           env: {
