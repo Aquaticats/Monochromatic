@@ -634,8 +634,8 @@ impl Writer {
             let slot_insertion = self
                 .current_slot
                 .as_ref()
-                .filter(|slot| slot.parent_ptr == element_ptr(&element))
-                .map(|slot| slot.insertion_index);
+                .filter(|slot| return slot.parent_ptr == element_ptr(&element))
+                .map(|slot| return slot.insertion_index);
             if let Some(insertion_index) = slot_insertion {
                 let mut before: Vec<String> = Vec::new();
                 let mut after: Vec<String> = Vec::new();

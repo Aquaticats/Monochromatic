@@ -114,18 +114,18 @@ impl Writer {
         let slot_index = self
             .current_slot
             .as_ref()
-            .filter(|slot| slot.parent_ptr == element_ptr(parent))
-            .map(|slot| slot.insertion_index);
+            .filter(|slot| return slot.parent_ptr == element_ptr(parent))
+            .map(|slot| return slot.insertion_index);
         // The parent's Kotlin field, used to center an implicit-size child in the parent.
         let parent_field = ctx.lookup(parent).cloned();
         // The number of written children decides whether a slot sits at the end.
         let child_count = children.len();
-        for (child_index, child) in children.iter().enumerate() {
+        for (child_index, child_element) in children.iter().enumerate() {
             // A supplied children slot is inserted at its written place among the parent's children.
             if slot_index == Some(child_index) {
                 lines.push("content()".to_string());
             }
-            let child = child.clone();
+            let child = child_element.clone();
             let child_ptr = element_ptr(&child);
             let nested =
                 ctx.scopes[self.current_scope]
@@ -469,14 +469,14 @@ impl Writer {
         let slot_index = self
             .current_slot
             .as_ref()
-            .filter(|slot| slot.parent_ptr == element_ptr(parent))
-            .map(|slot| slot.insertion_index);
-        for (child_index, child) in children.iter().enumerate() {
+            .filter(|slot| return slot.parent_ptr == element_ptr(parent))
+            .map(|slot| return slot.insertion_index);
+        for (child_index, child_element) in children.iter().enumerate() {
             // Supplied children become cells at the slot's written place among the layout's own cells.
             if slot_index == Some(child_index) {
                 cells.push("content()".to_string());
             }
-            let child = child.clone();
+            let child = child_element.clone();
             // A nested scope renders its own conditional branch or keyed loop, already wrapped in a Cell.
             let child_ptr = element_ptr(&child);
             let nested =
