@@ -1,12 +1,9 @@
 //! What:
-//!     Times the line classifiers over one long line of near misses with a live
-//!     label at its end.
+//!     Times the line classifiers over one long line of near misses with a live label at its end.
 //! Why:
 //!     Every classifier reads a line once,
-//!     so four times the line takes about four
-//!     times as long;
-//!     a reader that starts over at each token would grow with the
-//!     square of its length.
+//!     so four times the line takes about four times as long;
+//!     a reader that starts over at each token would grow with the square of its length.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
