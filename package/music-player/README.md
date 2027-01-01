@@ -1753,5 +1753,8 @@ from `symbols/web/<name>/materialsymbolsoutlined/<name>_24px.svg` at commit `49d
 
 Each app embeds the path data as vector code,
 with no icon font and no network access at run time.
-The Android copy is `android-app/app/src/main/kotlin/dev/monochromatic/musicplayer/SettingsIcons.kt`.
-The desktop copy is `desktop-app/ui/settings.slint`.
+Both apps read it from the desktop's shared Slint files,
+including `desktop-app/ui/settings.slint`,
+`desktop-app/ui/setting_switch.slint`,
+`desktop-app/ui/memory_page.slint`
+and `desktop-app/ui/permissions_page.slint`.
