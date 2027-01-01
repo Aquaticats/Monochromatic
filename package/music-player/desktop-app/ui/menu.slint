@@ -268,8 +268,52 @@ export component TrackMenu inherits Rectangle {
                         property <color> foreground: item.destructive ? Theme.error : Theme.on-surface;
                         // True while this row holds the keyboard's ring, so its scroll into view runs when the ring arrives.
                         property <bool> ringed: index == root.ring;
+                        // The gap between a label and a shortcut beside it: the two 12 px row gaps and the old 12 px spacer.
+                        property <length> shortcut-gap: 3 * row.spacing;
+                        // The width the row's paddings, glyph, gap and texts take on one line, with the shortcut beside the label.
+                        property <length> natural-width: row.padding-left + row.padding-right + glyph-cell.width + row.spacing
+                            + label-measure.preferred-width + value-measure.preferred-width
+                            + (item.shortcut == "" ? 0px : self.shortcut-gap + shortcut-measure.preferred-width);
+                        // True when the shortcut does not fit beside the label in the widest card the window allows, so it wraps under the label.
+                        property <bool> shortcut-below: item.shortcut != "" && self.natural-width > root.card-max-width;
+                        // The row's preferred width keeps the card as wide as its rows ask for, or the widest card when a row wraps.
+                        preferred-width: self.shortcut-below ? root.card-max-width : self.natural-width;
                         // The row is at least the 48 px touch target and grows with the lines its flexbox lays out.
                         height: max(Theme.touch-target, row.preferred-height);
+                        // Hidden copies of the row's texts measure their one-line widths for the row's preferred width and
+                        // for where its shortcut wraps. The box sits at the row's origin with no size and takes no layout cell.
+                        measure-box := Rectangle {
+                            // The hidden box sits at the row's start edge.
+                            x: 0px;
+                            // The hidden box sits at the row's top edge.
+                            y: 0px;
+                            // The hidden box takes no width so the row's layout ignores it.
+                            width: 0px;
+                            // The hidden box takes no height so the row's layout ignores it.
+                            height: 0px;
+                            visible: false;
+                            label-measure := Text {
+                                font-variations: Theme.variations(self.font-size, 0);
+                                text: item.label;
+                                accessible-role: none;
+                                font-size: Theme.label-large;
+                                wrap: no-wrap;
+                            }
+                            value-measure := Text {
+                                font-variations: Theme.variations(self.font-size, 0);
+                                text: item.value == "" ? "" : " · " + item.value;
+                                accessible-role: none;
+                                font-size: Theme.label-large;
+                                wrap: no-wrap;
+                            }
+                            shortcut-measure := Text {
+                                font-variations: Theme.variations(self.font-size, 0);
+                                text: item.shortcut;
+                                accessible-role: none;
+                                font-size: Theme.body-small;
+                                wrap: no-wrap;
+                            }
+                        }
                         changed ringed => {
                             if (self.ringed) {
                                 root.keep-row-visible(self.absolute-position.y, self.height);
@@ -314,21 +358,18 @@ export component TrackMenu inherits Rectangle {
                                 }
                             }
 
-                            // Label, value and shortcut share a wrapping flexbox (D214): side by side while they fit, and the
-                            // shortcut under the label when they do not, so only then does the label wrap onto more lines.
+                            // Label, value and shortcut share a flexbox (D214): side by side while they fit, and the shortcut
+                            // under the label when they do not, so only then does the label wrap onto more lines.
                             text-column := FlexboxLayout {
                                 horizontal-stretch: 1;
                                 flex-direction: FlexboxLayoutDirection.row;
-                                flex-wrap: wrap;
+                                flex-wrap: row-card.shortcut-below ? wrap : no-wrap;
                                 alignment: stretch;
-                                // The widest gap between the label and the shortcut: the two 12 px row gaps and the old 12 px
-                                // spacer between them, which keeps the ordinary-size shortcut at the same pixel.
-                                spacing-horizontal: 3 * row.spacing;
+                                // The gap between the label and the shortcut: the old spacer's distance, so the ordinary-size
+                                // shortcut stays at the same pixel; none when the row has no shortcut.
+                                spacing-horizontal: item.shortcut == "" ? 0px : row-card.shortcut-gap;
                                 // A wrapped shortcut stands one small gap below the label's last line.
                                 spacing-vertical: 4px;
-                                // The natural single-line width of the text column, so the card widens to fit its rows as before
-                                // and wraps a shortcut only when the widest card the window allows cannot hold both.
-                                preferred-width: label-group.preferred-width + text-column.spacing-horizontal + shortcut-slot.preferred-width;
 
                                 // Label and inline value share a zero-spacing row so the middle dot sits tight to the label.
                                 label-group := HorizontalLayout {
