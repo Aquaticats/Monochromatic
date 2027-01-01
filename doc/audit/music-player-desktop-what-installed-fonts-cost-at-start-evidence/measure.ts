@@ -193,8 +193,8 @@ function lineEpochMs(
   dateBase: Date,
   clockOffset?: { value?: number },
 ): number | undefined {
-  const iso = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d+)Z/.exec(line);
-  if (iso) return Date.parse(iso[1] + 'Z');
+  const iso = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})\.(\d+)Z/.exec(line);
+  if (iso) return Date.parse(iso[1] + 'Z') + Number('0.' + iso[2]) * 1000;
   const time = /^\[(\d{2}):(\d{2}):(\d{2})\.(\d+)\]/.exec(line);
   if (time) {
     const millis = Number(('0.' + time[4]) as string) * 1000;
