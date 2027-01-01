@@ -1250,7 +1250,7 @@ fn clone_questions_with_a_prefixed_sibling_are_reused() {
             .expect("the leave-out");
     let changed: bool = clone_changed_since_questions(&input, &questions).expect("the look");
     assert!(
-        changed == false,
+        !changed,
         "the questions still hold after the leave-out"
     );
     let restored = restore_the_clone(&input, false, left_out, Some(questions));
