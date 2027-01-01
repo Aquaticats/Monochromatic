@@ -206,6 +206,63 @@ What stays on GitHub's machines:
   while the repository variable `PUSH_CHECKS_ON_GITHUB_MACHINES` is `true`.
   That is the way back when Namespace is down or the month's minutes are used up:
   `gh variable set PUSH_CHECKS_ON_GITHUB_MACHINES --body true`.
+  When the plan is nearly used up,
+  a timer sets it by itself.
+  The music player's Windows and Mac test workflow follows it too:
+  Windows takes GitHub's `windows-2025`,
+  the Mac takes GitHub's arm64 `macos-15` when started by hand,
+  and the Mac job does not start on the nightly schedule.
+  A release of the player takes GitHub's arm64 `macos-15` for its Mac leg too.
+  The nightly check records no pass for the skipped Mac,
+  so the first night after the variable is cleared runs both systems.
+
+## The machines stop when the plan is used up
+
+On 2026-12-31,
+the sixth day of the billing period,
+60% of the unit minutes and 88% of the cache GB-hours were used.
+Everything beyond the plan is charged
+($0.0015 a unit minute, $0.002 a GB-hour),
+and by Namespace's own projection that was about $930 for the period.
+The owner said:
+
+> And please set my namespace to just stop when overaging.
+
+> There might be no ready made switch,
+> but we can emulate one.
+
+So `package/monorepo-task/core-exec/src/namespace-plan-limit.ts` asks Namespace every ten minutes what the period has used,
+from a timer on the owner's computer.
+Shortly before either amount runs out it sets `PUSH_CHECKS_ON_GITHUB_MACHINES`
+and notes in `NAMESPACE_STOPPED_UNTIL` the day the next period starts,
+when it takes the stop back.
+A stop somebody set by hand has no such day and is never taken back.
+What is kept free for the jobs that still run stands in `namespace-plan-limit-rules.ts`.
+
+The two amounts run out at different times:
+on 2026-12-31 the cache was to run out within the night and the unit minutes about 5 January.
+Shown that the cache alone costs about $5 a day beyond the plan,
+and that a stop makes agents wait,
+the owner chose in the question tool:
+
+> 1. Let only the cache run over (Recommended)
+
+So the machines go on until $25 of cache are used beyond the plan or the unit minutes run out,
+whichever comes first
+(`ALLOWED_BEYOND` in the rules).
+
+- Install the timer from the main checkout:
+  `node package/monorepo-task/core-exec/src/namespace-plan-limit-install.ts`.
+- See what it would do now:
+  `node package/monorepo-task/core-exec/src/namespace-plan-limit.ts --look-only`.
+- Use the machines beyond the plan all the same:
+  `systemctl --user disable --no-reload --now namespace-plan-limit.timer`,
+  then `gh variable set PUSH_CHECKS_ON_GITHUB_MACHINES --body false`.
+
+Namespace can enforce a limit of its own (`usageLimits` of a `UsagePolicy`),
+but only for a token with administrator rights:
+the owner's sign-in may read that policy and was refused when it tried to set it on 2026-12-31.
+That limit knows only unit minutes and not the cache.
 
 What it costs:
 the plan holds 160 Linux processors at once and 250,000 unit minutes a month,
@@ -425,6 +482,173 @@ This stays within hosted-runner limits if the workflows follow three rules:
   because publishes must not race;
    that exception stands.
   )
+
+## The large Rust jobs are to rent spot machines
+
+When the plan of Namespace is used up,
+the owner did not want to pay for more of it and said on 2026-12-31:
+
+> My current thinking is to use mvm to route stuff to spot for gh CI.
+
+`mvm sizes` named these prices for 16 processors and 32 GB that day:
+$0.065 an hour on Google Cloud,
+$0.091 on Amazon,
+$0.144 on Beam,
+all spot,
+and $0.056 to $0.21 on Hetzner.
+Namespace takes $1.44 for the same hour beyond the plan.
+About 21 such hours a day were used on the two days before,
+85% of the counted ones by the Rust tests and 14% by Clippy.
+
+The owner was shown three ways in the question tool and chose:
+
+> 1. The job rents it (Recommended)
+
+A small job on a GitHub machine calls `mvm`,
+which rents the spot machine,
+runs the tests there and gives it back.
+GitHub gets no stored key for that,
+only a sign-in that is valid for one job.
+When no spot machine is free or it is taken away,
+the job asks the next provider or does the work itself.
+
+The other two were machines that sign in at GitHub as our own runners for one job each,
+which needs a key that can also change the repository's settings,
+and to use GitHub's machines alone.
+The question called the last one free.
+The owner corrected that:
+
+> yes,
+> gh doesn't bill this,
+> but I believe this is cheaper still when "counted your way",
+> because we're counting gh as if it has no free tier.
+
+At $0.006 a minute the waiting GitHub machine counts for about $7.50 a day and the spot machine for $1.50 to $3.
+The same tests on GitHub's machines would count for about $45 a day,
+because they take six times as long there
+(`RUST_TESTS_TIMES_FASTER_ON_NAMESPACE` in `ci-push-checks-rust-tests-shards.ts`).
+
+> And you should have counted agents' time spent on waiting for gh.
+
+A main agent counts for $5 an hour,
+and a run without the large machines ends at least twelve minutes later,
+which is $1 for each run an agent waits for.
+On 2026-12-31 about 60 runs with large jobs were started by hand
+(29 were counted in runs that used about half of the day's units),
+so the waiting counts for up to $60 a day,
+twice what Namespace charges beyond the plan.
+It is less where agents do other work meanwhile,
+which nobody has measured.
+So each minute a spot machine takes to be ready counts for up to $5 a day,
+more than its rent,
+and the time until it is ready decides between the providers before the price does.
+
+The owner named what the way has to do:
+
+> 1. We on average don't wait for spot machines for a long time.
+> 2. gh often has no mac/win
+> 3. gh runners' perf are bad
+> 4. a job should be able to request non-spot.
+> Example:
+> Releases.
+
+So a job that finds no spot machine asks the next provider,
+then takes a machine that is not spot,
+and only then a GitHub machine.
+A Mac cannot be rented as spot,
+and Windows can.
+The owner has two machines of their own for both,
+reached over SSH from the owner's computer,
+which `mvm` knows as the backends `utm` and `hyper-v`:
+an M1 with 16 GB,
+whose work belongs on its external drive (`/Volumes/MacData`),
+and a Windows 11 computer with 16 threads and 32 GB.
+A job at GitHub cannot reach them,
+only the owner's computer can.
+
+### What the trial on Google Cloud measured
+
+On 2026-12-31 `mvm run-commit` ran three packages there
+(`package/chromapm/cli`,
+`package/folder-variables/cli` and `package/fy/cli-rust`)
+on a spot machine with 16 processors and 64 GB.
+
+- Every test passes there,
+  but only as a normal user and after the preparation the job on GitHub does first
+  (`ci-push-checks-rust-tests-prepare-runner.ts` and the steps after it).
+  `mvm` runs a command as `root`,
+  and 29 of the 81 failures of `chromapm` were due to that alone.
+- From the moment `mvm` asks for the machine until the tests begin:
+  133 s without a prepared disk,
+  101 s with one,
+  of which 27 s were the trial's own copy of the checkout for the normal user.
+  Four jobs on Namespace took 90 to 118 s from being queued.
+- The tests took 131 s without a prepared disk and 89 s with one.
+- `mvm` gave the cost of a run as $0.002 to $0.006.
+- A machine that Google takes away
+  (`gcloud compute instances simulate-maintenance-event`) is noticed within 42 s,
+  and `mvm` ends with status 121,
+  so a job can tell it from a failed test and rent the next one.
+- On a prepared disk the second run failed at first,
+  because a step of the job appends to `~/.cargo/config.toml` and expects a new machine.
+- Before its first line `mvm` took between 6 s and 113 s on the owner's computer,
+  which had a load above 100.
+  Nobody has measured that on a GitHub machine.
+
+Each of these was measured once,
+so small differences between them say nothing.
+
+### The first run from GitHub, and what moves when
+
+On 2026-12-31 a job on a GitHub machine signed in to Google,
+rented a spot machine and tested the same three packages there,
+all green.
+Its tests began about 240 s after the job did,
+of which 172 s were the renting and the preparation there.
+`mvm` stood 35 s of those while it looked for a region with a router.
+
+Asked which jobs go first,
+the owner answered:
+
+> 1,
+> and namespace is gonna be used up very soon and I'm not renewing.
+
+The first answer was "Branch runs first":
+runs started by hand for a branch go to spot machines,
+and `main` stays on Namespace until the plan is used up and then goes to spot too.
+The plan ends on 2027-01-26,
+so by then no job may need a Namespace machine,
+the small ones and those of the music player included.
+
+### How a job signs in to Google
+
+No key is stored at GitHub.
+GitHub gives a running job a signed note,
+and Google takes it only from this repository,
+only from `push-checks.yml` and only for a push or a run started by hand
+(`ci-google-sign-in.ts`).
+A pull request from a stranger gets nothing.
+The access runs out within an hour,
+and the job renews it while it runs.
+The job may create and delete machines,
+reach them through Google's tunnel,
+and set up the routers `mvm` uses,
+and nothing else.
+A rented machine itself carries no account at Google,
+and `ci-rented-machine-leg.ts` refuses to test on one that does.
+
+Asked whether CI should get a Google project of its own,
+the owner answered on 2026-12-31:
+
+> A project of its own if limit problem swap.
+
+> There's nothing I care about that isn't by mvm on my gcp anyway.
+
+A new project may rent 32 processors at once and the one `mvm` uses 128.
+One large run takes up to four machines of 16,
+so CI uses the project `mvm` uses,
+and the new one was deleted again.
+The 128 are shared with the machines of the agents.
 
 ## Kept open: GitHub self-hosted runners for ubuntu x86
 

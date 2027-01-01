@@ -302,7 +302,7 @@ fn encoding(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Format = { channels: number; frames: number; rate: number; frameBytes: number; encoding: Encoding; mask: bigint };
+/// type Format = { channels: number; frames: number; rate: number; frameBytes: number; encoding: Encoding; mask: number };
 /// ```
 pub struct Format {
     /// What:
@@ -372,9 +372,9 @@ pub struct Format {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// mask: bigint;
+    /// mask: number;
     /// ```
-    mask: i64,
+    mask: i32,
 }
 
 /// What:
@@ -683,25 +683,27 @@ impl Format {
         // ```
         let padding = (bytes * u8::BITS).saturating_sub(u32::from(bits));
         // What:
-        //     The `if matches!(encoding, Encoding::Signed8 | ... | Encoding::Signed32) { -1_i64 << padding } else { -1 }`
+        //     The `if matches!(encoding, Encoding::Signed8 | ... | Encoding::Signed32) { -1_i32 << padding } else { -1 }`
         //     expression builds the significant-bit mask.
         //     For signed integers it shifts all-ones left by the padding bits,
         //     and every other encoding gets the all-ones mask `-1`.
-        //     `-1_i64` is a typed literal: the `_i64` suffix picks signed 64-bit.
+        //     `-1_i32` is a typed literal: the `_i32` suffix picks signed 32-bit.
         // Why:
         //     The mask matters only for signed integers,
         //     all at most 32 bits wide,
-        //     and the shift clears exactly the unused low bits.
+        //     and a 32-bit shift keeps the mask narrow for the shared converter.
+        //     At the edges, 32 significant bits of 32 shift by zero and keep `-1`,
+        //     while 1 of 32 shifts by 31 and keeps only the sign bit.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const mask = isSignedInteger(encoding) ? (-1n << BigInt(padding)) : -1n;
+        // const mask = isSignedInteger(encoding) ? (-1 << padding) : -1;
         // ```
         let mask = if matches!(
             encoding,
             Encoding::Signed8 | Encoding::Signed16 | Encoding::Signed24 | Encoding::Signed32
         ) {
-            -1_i64 << padding
+            -1_i32 << padding
         } else {
             -1
         };
@@ -763,18 +765,18 @@ impl Format {
         // }
         // ```
         let result = match self.encoding {
-            Encoding::Signed8 => pcm::integers(bytes, mask, signed8),
+            Encoding::Signed8 => pcm::integers(bytes, mask, pcm::signed8),
             Encoding::Signed16 => pcm::signed16(bytes, mask, i16::from_be_bytes),
-            Encoding::Signed24 => pcm::integers(bytes, mask, signed24_big),
-            Encoding::Signed32 => pcm::integers(bytes, mask, signed32_big),
+            Encoding::Signed24 => pcm::integers(bytes, mask, pcm::signed24_big),
+            Encoding::Signed32 => pcm::integers(bytes, mask, pcm::signed32_big),
             Encoding::Little16 => pcm::signed16(bytes, mask, i16::from_le_bytes),
-            Encoding::Little32 => pcm::integers(bytes, mask, signed32_little),
-            Encoding::Unsigned8 => pcm::integers(bytes, mask, unsigned8),
+            Encoding::Little32 => pcm::integers(bytes, mask, pcm::signed32_little),
+            Encoding::Unsigned8 => pcm::integers(bytes, mask, pcm::unsigned8),
             // Floats can fail the finite check, so return their result directly.
             Encoding::Float32 => return pcm::floats(bytes, f32::from_be_bytes),
-            // Double precision narrows to the player's single precision inside `float64_big`.
+            // Double precision narrows to the player's single precision inside `pcm::float64_big`.
             Encoding::Float64 => {
-                return pcm::floats(bytes, float64_big);
+                return pcm::floats(bytes, pcm::float64_big);
             }
             // The two G.711 laws expand one byte per sample through shared tables.
             Encoding::ALaw => pcm::alaw(bytes),
@@ -787,113 +789,4 @@ impl Format {
         //     and the caller expects one result type for every layout.
         return Ok(result);
     }
-}
-
-/// What:
-///     `signed8` reads one stored signed byte and widens it to the shared integer sample type.
-/// Why:
-///     `pcm::integers` takes an unpacking function,
-///     and a named function gives the same conversion for every caller.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function signed8(sample: Uint8Array): bigint { return BigInt(new Int8Array(sample.buffer)[0]); }
-/// ```
-fn signed8(sample: [u8; 1]) -> i64 {
-    // What:
-    //     `i64::from(i8::from_be_bytes(sample))` reads the byte as signed `i8`
-    //     and widens it to signed 64-bit.
-    //     A one-byte array has no byte order, but the constructor keeps every width uniform.
-    // Why:
-    //     The shared integer converter works in signed 64-bit values.
-    return i64::from(i8::from_be_bytes(sample));
-}
-
-/// What:
-///     `signed24_big` reads one three-byte big-endian integer and sign-extends it by its high byte.
-///     Its input is a three-byte array (a fixed-size array whose length is part of the type).
-/// Why:
-///     AIFF's 24-bit samples are packed without a fourth byte,
-///     and the integer converter needs a signed 64-bit value at the right scale.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function signed24Big([high, middle, low]: Uint8Array): bigint {
-///   return BigInt((high << 24 | middle << 16 | low << 8) >> 8);
-/// }
-/// ```
-fn signed24_big([high, middle, low]: [u8; 3]) -> i64 {
-    // What:
-    //     `i32::from_be_bytes([high, middle, low, 0])` puts the three bytes in the top of a 32-bit word,
-    //     then `>> u8::BITS` shifts right eight bits with sign extension.
-    //     `u8::BITS` is 8,
-    //     and `i64::from(...)` widens the signed result.
-    // Why:
-    //     Filling the low byte with zero and shifting back repeats the high byte's sign bit,
-    //     which turns a packed 24-bit value into a signed 32-bit one.
-    let aligned = i32::from_be_bytes([high, middle, low, 0]);
-    return i64::from(aligned >> u8::BITS);
-}
-
-/// What:
-///     `signed32_big` reads one four-byte big-endian integer as signed 64-bit.
-/// Why:
-///     `pcm::integers` expects a named unpacking function of this shape.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function signed32Big(sample: Uint8Array): bigint { return BigInt(new DataView(sample.buffer).getInt32(0, false)); }
-/// ```
-fn signed32_big(sample: [u8; 4]) -> i64 {
-    // Read four bytes big-endian as signed 32-bit, then widen to signed 64-bit.
-    return i64::from(i32::from_be_bytes(sample));
-}
-
-/// What:
-///     `signed32_little` reads one four-byte little-endian integer as signed 64-bit.
-/// Why:
-///     The `23ni` and `SOWT` tags store samples least-significant byte first.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function signed32Little(sample: Uint8Array): bigint { return BigInt(new DataView(sample.buffer).getInt32(0, true)); }
-/// ```
-fn signed32_little(sample: [u8; 4]) -> i64 {
-    // Read four bytes little-endian as signed 32-bit, then widen to signed 64-bit.
-    return i64::from(i32::from_le_bytes(sample));
-}
-
-/// What:
-///     `unsigned8` moves an unsigned eight-bit sample's midpoint to signed silence at zero.
-/// Why:
-///     The `RAW ` tag stores unsigned bytes with 128 as silence,
-///     while the shared converter expects signed integers.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function unsigned8([sample]: Uint8Array): bigint { return BigInt(sample) + -128n; }
-/// ```
-fn unsigned8([sample]: [u8; 1]) -> i64 {
-    // What:
-    //     `i64::from(sample) + i64::from(i8::MIN)` subtracts 128 by adding the most negative signed byte.
-    // Why:
-    //     Unsigned bytes above the midpoint must become small negative signed values,
-    //     and adding the signed minimum performs that bias shift.
-    return i64::from(sample) + i64::from(i8::MIN);
-}
-
-/// What:
-///     `float64_big` reads one big-endian double-precision sample and narrows it to the player's single precision.
-/// Why:
-///     The float converter works on 32-bit floats,
-///     and a double-precision sample must lose its excess precision here.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function float64Big(sample: Uint8Array): number { return Math.fround(new DataView(sample.buffer).getFloat64(0, false)); }
-/// ```
-fn float64_big(sample: [u8; 8]) -> f32 {
-    // `f64::from_be_bytes(sample) as f32` reinterprets the eight bytes as a double and narrows it to single precision.
-    // The narrowing can turn a finite double into an infinity, which `pcm::floats` then rejects.
-    return f64::from_be_bytes(sample) as f32;
 }

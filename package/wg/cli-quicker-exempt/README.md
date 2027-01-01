@@ -250,6 +250,7 @@ the update-host list is enforced by `wg-quicker`'s route watcher
   `update` with or without `-g`,
   pnpm's own aliases `up` and `upgrade` of `update`,
   `outdated`,
+  `fetch`,
   `node` running the TypeScript `chromapm` launcher,
   `package/monorepo-task/core-exec/src/chromapm.ts` or its built entry,
   which every root `chromapm:*` task runs and which downloads the locked archive when no installed copy is new enough.
@@ -271,7 +272,7 @@ the update-host list is enforced by `wg-quicker`'s route watcher
   so `exec -a pi /usr/bin/curl` does not match,
   and a checkout of that package runs the same entry and matches too.
   Tests read the root and package `BUILD` files,
-  the verb grammar in `package/chromapm/cli/src/toolchain/verb_grammar.rs` and `cli.rs`,
+  the verb grammar in `package/chromapm/cli/src/toolchain/verb_grammar.rs` with the file its other verbs stand in and `cli.rs`,
   and the launcher script.
   They fail when a fetching task or verb is missing from the list,
   when a listed name no longer exists,

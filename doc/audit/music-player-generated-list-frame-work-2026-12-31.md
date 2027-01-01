@@ -12,6 +12,10 @@ and the planning page
 [at which stage of Slint's compiler the generator reads a `.slint` file][stage-page].
 No file of the trial branch was changed.
 
+A later measurement of the same two lists,
+splitting each frame into its steps and thread CPU time,
+is in [what a frame of a fling costs][frame-costs].
+
 ## The answer
 
 On a scroll step that moves the first visible row,
@@ -53,7 +57,7 @@ The per-step tables are in
 
 Counters were added only in the scratch copy:
 
-- **compositions**:
+- compositions:
   for the generated list,
   one for each generated element body and each repeater body;
   for the handwritten list,
@@ -66,7 +70,7 @@ Counters were added only in the scratch copy:
   one per counted layout modifier on the item box,
   row box,
   text column and the two texts.
-- **text layouts**:
+- text layouts:
   for the generated list,
   every call to Compose's text measurer made by the support text engine;
   for the handwritten list,
@@ -75,7 +79,7 @@ Counters were added only in the scratch copy:
   the generated Kotlin box-layout solver calls and the two list or array objects counted per call
   (result array and cell list);
   the handwritten list has none.
-- **allocated bytes**:
+- allocated bytes:
   `ThreadMXBean.getThreadAllocatedBytes` on the test thread around one step,
   which includes Compose,
   Robolectric and test overhead.
@@ -257,9 +261,9 @@ The fixed APK's two lists were also opened and switched once on the emulator bef
 
 ## The suggestions checked against the code
 
-1. **Rows numbered from the first one in view,
+1. Rows numbered from the first one in view,
    so every row gets another song when one row leaves
-   the top**:
+   the top:
    holds.
    The built rows are slots zero to `built_count` minus one,
    and a slot binds its row to `first_row + slot`
@@ -268,7 +272,7 @@ The fixed APK's two lists were also opened and switched once on the emulator bef
    `:668` on the trial commit).
    The count shows all 72 text layouts on every row-changing step,
    and stable song keys remove 68 of them.
-2. **A row's place is read while composing instead of while placing**:
+2. A row's place is read while composing instead of while placing:
    does not hold in the trial.
    The generated element reads its size inside its layout modifier's measure block
    and its place inside the placement block
@@ -279,7 +283,7 @@ The fixed APK's two lists were also opened and switched once on the emulator bef
    the row root composes 0 times on a row-changing step
    while measures and placements run.
    No change was made for this claim.
-3. **The layout solver runs in Kotlin for every row and allocates lists**:
+3. The layout solver runs in Kotlin for every row and allocates lists:
    holds,
    and is smaller
    than the text work.
@@ -291,7 +295,7 @@ The fixed APK's two lists were also opened and switched once on the emulator bef
    and 4 counted list or array objects.
    The solver is still called per new row and per window change,
    and the window solver still runs whenever the set of kept rows changes.
-4. **The texts are measured again each time**:
+4. The texts are measured again each time:
    holds.
    A built row calls the text engine's layout query for two widths and two heights,
    and the text engine in turn calls Compose's text measurer for each
@@ -305,42 +309,45 @@ The fixed APK's two lists were also opened and switched once on the emulator bef
 
 ## Rules the generator has to follow
 
-- **ROWBYKEY**:
+- ROWBYKEY:
   give every row of a repeated list its own identity from the model item,
   never from its slot in the visible window,
   and keep its composition and state with that item while it stays in view.
-- **WINDOWSHIFT**:
+- WINDOWSHIFT:
   when the first visible row advances,
   drop the leaving row from the built window and build only the entering row;
   do not rebind the song,
   text or height of every row still in view.
-- **PLACEINPLACEMENT**:
+- PLACEINPLACEMENT:
   read row positions and the scroll offset during placement,
   not during composition;
   the trial already does this and the generator must preserve it.
-- **MEASUREONCE**:
+- MEASUREONCE:
   measure a text once for its style,
   content and assigned width,
   and cache its preferred width,
   wrapped height and ellipsis width;
   do not ask the same text engine for them in separate layout-info queries on every row frame.
-- **WINDOWBYROWHEIGHT**:
+- WINDOWBYROWHEIGHT:
   size the built window from the measured or best-known row heights in view,
   not from the minimum touch height multiplied into the pane,
   so a pane builds the visible rows and a small lookahead rather than 18 slots for 8 rows.
-- **SOLVEONCELIKEWISE**:
+- SOLVEONCELIKEWISE:
   reuse a row's solved layout while its cells,
   text and width are unchanged,
   and do not allocate a cell list and result array for every row on every window change;
   better,
   emit Compose layouts and a keyed lazy list rather than solving each row in Kotlin.
-- **KEEPPLACEMENTLIGHT**:
+- KEEPPLACEMENTLIGHT:
   keep the per-row element tree small,
   because the generated row adds many empty,
   clip and ring elements around two texts
   and those elements are measured and placed on every frame even when the text is cached.
 
 ## What still differs
+
+The follow-up audit that takes each remaining difference away in turn is
+[which difference costs how much][diff-cost].
 
 - The fixed generated list is still about twice the handwritten p95 on this emulator
   (33 ms median against 17 ms for the handwritten control) and allocates more per row-changing step
@@ -352,6 +359,12 @@ The fixed APK's two lists were also opened and switched once on the emulator bef
   and its element tree counts 12 to 13 elements per row against five counted nodes in the handwritten row.
 - Draw counts were not available under Robolectric in this run,
   so the share of frame time spent drawing the extra rows and elements is not measured here.
+- The list in the new generator's form was written by hand and measured beside the other two:
+  it draws the same 16 to 17 ms frames as the handwritten list,
+  while the trial generated list stays slower.
+  The form,
+  the emulator numbers and the baseline profile check are in
+  [the new song list form record][new-form].
 
 ## What the generator has to do differently, in one sentence for a decision record
 
@@ -380,3 +393,7 @@ and any change to the trial branch or the player's shipping code.
 [stable-counts-evidence]: music-player-generated-list-frame-work-2026-12-31-evidence/counts-stable-row-keys.csv
 [emulator-evidence]: music-player-generated-list-frame-work-2026-12-31-evidence/emulator-fling-rounds.csv
 [ratio-evidence]: music-player-generated-list-frame-work-2026-12-31-evidence/emulator-fling-ratios.csv
+[new-form]: the-new-song-list-form-is-as-fast-as-the-handwritten-one-2026-12-31.md
+[diff-cost]: music-player-generated-list-which-difference-costs-how-much-2026-12-31.md
+
+[frame-costs]: music-player-what-a-frame-of-each-list-costs-2026-12-31.md

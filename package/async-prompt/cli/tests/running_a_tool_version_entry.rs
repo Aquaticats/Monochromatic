@@ -13,6 +13,21 @@ use monochromatic_empty_home as _;
 
 mod tool_version_entry_fixtures;
 
+/// Import the hang limit every test of this repository waits under.
+/// What:
+/// `monochromatic_waiting_in_tests` is this repository's own library for tests that wait.
+/// `A_HANG` is how long a test waits for something that has to come before it says that it never came.
+/// Why:
+/// The waits here are for real shells and processes,
+/// and on a busy computer PowerShell alone took longer than the ten seconds these tests once gave it.
+/// A test that passes never waits longer than it has to.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { A_HANG } from '../../../waiting-in-tests/core-rust/src/lib.ts';
+/// ```
+use monochromatic_waiting_in_tests::A_HANG;
+
 /// Import the file functions.
 /// What:
 /// `fs` is the part of the standard library that makes and removes folders.
@@ -179,7 +194,7 @@ use crate::tool_version_entry_fixtures::{
 /// ```ts
 /// const CHILD_START_DEADLINE_MS = 5_000;
 /// ```
-const CHILD_START_DEADLINE: Duration = Duration::from_secs(5);
+const CHILD_START_DEADLINE: Duration = A_HANG;
 
 /// What:
 /// The pause between looks for the stand-in's start marker.

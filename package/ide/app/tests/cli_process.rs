@@ -161,6 +161,158 @@ fn missing_project_opens_the_home_folder_or_reports_its_absence() {
     );
 }
 
+/// What:
+///  Starts the built program where neither `WAYLAND_DISPLAY` nor `WAYLAND_SOCKET` is set,
+///  with `DISPLAY` set to offer an X11 server.
+/// Why:
+///  The program speaks Wayland alone,
+///  so a start on X11 must tell the person what it needs instead of trying X11.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a start without Wayland says it needs a Wayland desktop', () => {
+///   const output = runBuiltProgram({ DISPLAY: ':99' });
+///   expect(output.status).not.toBe(0);
+/// });
+/// ```
+#[test]
+fn a_start_without_wayland_says_it_needs_a_wayland_desktop() {
+    // What: a disposable folder holds the project and the XDG folders the program writes.
+    // Why: nothing of the person's home or desktop is touched.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const fixture = mkdtempSync(join(CARGO_TARGET_TMPDIR, 'ide-wayland-'));
+    // ```
+    let fixture =
+        tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).expect("disposable CLI environment");
+    // What: the project argument names an existing folder so the program passes its project checks.
+    // Why: startup reaches the display check itself and not a usage error.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const project = join(fixture, 'project');
+    // mkdirSync(project);
+    // ```
+    let project = fixture.path().join("project");
+    fs::create_dir(&project).expect("project fixture");
+    // What: `Command` starts the built executable as a person does.
+    // Why: the test checks the status and message the person meets.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const command = spawn(binary, [project]);
+    // ```
+    let mut command = Command::new(env!("CARGO_BIN_EXE_monochromatic-ide"));
+    // What: `current_dir` sets where the child starts.
+    // Why: relative paths in any diagnostic resolve inside the fixture.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // command.cwd = fixture.path();
+    // ```
+    command.current_dir(fixture.path());
+    // What: `arg` passes the project path.
+    // Why: an explicit project keeps startup past the home-folder default.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // command.args.push(project);
+    // ```
+    command.arg(&project);
+    // What: `env_clear` removes every inherited variable, the Wayland ones included.
+    // Why: no Wayland display is offered even when the test runs on a Wayland desktop.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // command.env = {};
+    // ```
+    command.env_clear();
+    // What: `env` sets one variable of the child's environment.
+    // Why: an X11 server is offered and must not be taken.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // command.env.DISPLAY = ':99';
+    // ```
+    command.env("DISPLAY", ":99");
+    // What: `env` sets the private home.
+    // Why: the program never reads or writes the person's home.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // command.env.HOME = join(fixture, 'home');
+    // ```
+    command.env("HOME", fixture.path().join("home"));
+    // What: `env` sets the cache folder.
+    // Why: a start that gets past the display check writes only inside the fixture.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // command.env.XDG_CACHE_HOME = join(fixture, 'cache');
+    // ```
+    command.env("XDG_CACHE_HOME", fixture.path().join("cache"));
+    // What: `env` sets the config folder.
+    // Why: the program looks for no configuration of the person.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // command.env.XDG_CONFIG_HOME = join(fixture, 'config');
+    // ```
+    command.env("XDG_CONFIG_HOME", fixture.path().join("config"));
+    // What: `env` sets the data folder.
+    // Why: the program looks for no data of the person.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // command.env.XDG_DATA_HOME = join(fixture, 'data');
+    // ```
+    command.env("XDG_DATA_HOME", fixture.path().join("data"));
+    // What: `output` runs the program to its end and collects its status and streams.
+    // Why: the test reads the failing status and the message the person meets.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const output = await execFile(binary, [project], { env: { DISPLAY: ':99' } });
+    // ```
+    let output = command.output().expect("run native CLI without Wayland");
+    // What: `assert!` fails the test when the condition is false.
+    // Why: a start with no Wayland must end with a failing status.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(output.status).not.toBe(0);
+    // ```
+    assert!(!output.status.success(), "{:?}", output.status);
+    // What: `assert_eq!` compares the two values.
+    // Why: the message belongs on standard error and nothing on standard output.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(output.stdout).toEqual(Buffer.alloc(0));
+    // ```
+    assert_eq!(output.stdout, b"");
+    // What: `String::from_utf8` checks the bytes are UTF-8 and gives text.
+    // Why: the test reads the plain sentence the person sees.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const stderr = output.stderr.toString('utf8');
+    // ```
+    let stderr = String::from_utf8(output.stderr).expect("UTF-8 diagnostic");
+    // What: `assert!` with a message shows the text when the sentence is missing.
+    // Why: the person must be told that a Wayland desktop is required.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(stderr).toContain('needs a Wayland desktop');
+    // ```
+    assert!(
+        stderr.contains("needs a Wayland desktop"),
+        "the message does not say it needs a Wayland desktop: {stderr}"
+    );
+}
+
 /// Every file below `directory`,
 ///  as (path relative to it with `/` separators,
 ///  full path),

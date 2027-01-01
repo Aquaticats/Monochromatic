@@ -152,6 +152,8 @@ async function needsOfPassedRun({
   const planned: Readonly<Record<string, number>> = {
     'test-crate': plan.tests
       .length,
+    'speed-crate': plan.speedTests
+      .length,
     'publish-crate': plan.publishStages[0]?.length ?? 0,
     'publish-crate-stage-2': plan.publishStages[1]?.length ?? 0,
     'publish-crate-stage-3': plan.publishStages[2]?.length ?? 0,

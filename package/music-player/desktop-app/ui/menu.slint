@@ -239,7 +239,7 @@ export component TrackMenu inherits Rectangle {
                         min-width: 12px;
                     }
                     // The row's button already speaks the shortcut as its description, so the drawn hint adds no accessible text.
-                    row-shortcut := Text {
+                    if item.shortcut != "" : row-shortcut := Text {
                         horizontal-stretch: 0;
                         text: item.shortcut;
                         accessible-role: none;

@@ -62,6 +62,11 @@
 //! - `worktree_removal_already_the_state.rs`:
 //!   the answer for a removal whose worktree and registration are gone before Git is started for it.
 //!
+//! - `worktree_removal_of_a_folder_whose_registration_is_gone.rs`:
+//!   the removal of a folder whose `.git` file names a missing entry of this repository's `worktrees` directory,
+//!   which Git refuses as no working tree,
+//!   and its refusal without a force.
+//!
 //! - `worktree_copy_forward_the_removal_a_command_serves.rs`:
 //!   the two answers a removal asks before Git may take a worktree:
 //!   the refusal of a typed removal whose destroy would leave Git work named by nothing,
@@ -558,6 +563,11 @@ pub mod worktree_copy_forward_the_name_a_removal_freed;
 /// The answer for a removal whose worktree and registration are gone before Git is started for it.
 #[cfg(unix)]
 pub mod worktree_removal_already_the_state;
+
+/// The removal of a folder whose `.git` file names a missing entry of this repository's `worktrees` directory,
+/// and its refusal without a force.
+#[cfg(all(unix, target_os = "linux"))]
+pub mod worktree_removal_of_a_folder_whose_registration_is_gone;
 
 /// The two answers a removal asks before Git may take a worktree:
 /// the refusal of a typed removal whose destroy would leave Git work named by nothing,

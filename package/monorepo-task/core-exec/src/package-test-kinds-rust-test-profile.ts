@@ -84,12 +84,12 @@ export function measuresSpeed(name: string,): boolean {
     '.',
   )
     .replaceAll(
-      '-',
-      '.',
+    '-',
+    '.',
     )
     .replaceAll(
-      '_',
-      '.',
+    '_',
+    '.',
     )
     .split('.',)
     .some(function isSpeedWord(word,): boolean {

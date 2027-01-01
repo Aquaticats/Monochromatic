@@ -19,6 +19,8 @@ The [command guide](#command-names-follow-pnpm) explains how they apply to devel
 - `install` (alias `i`) and `add` bring the lock's tools to this machine:
   `add` is the spelling that requires at least one request on its command line,
   and `install` given tools does the same work.
+  `install --frozen-lockfile --background` does only local work and starts one worker for the missing locked tools,
+  and `fetch status [--folder <folder>]` reports those workers' tools (see "Background downloads and fetch status").
   `install --folder <folder>` works on that checkout instead of the one the command was started in.
 - `update` (aliases `up` and `upgrade`),
   `outdated`,
@@ -30,6 +32,10 @@ The [command guide](#command-names-follow-pnpm) explains how they apply to devel
 - `store status` checks a downloaded archive against the lock,
   `store prune` deletes what a store keeps no more,
   and `cache delete` cleans cargo's registry cache.
+- `cache-folders` prints the cache,
+  store and build folders of `uv`,
+  `cargo` and `pnpm`
+  for its environment.
 - `allow` shows the folders a checkout's list adds to `PATH`,
   asks,
   and records that this computer allows the list,
@@ -42,9 +48,10 @@ The [command guide](#command-names-follow-pnpm) explains how they apply to devel
   a line whose `chromapm` a new terminal cannot find,
   or a start-file block that loads an old `.cache/path` file.
 - `setup` writes the two user units that start one store's cleanup pass.
-- `catalog-specifiers --folder <folder> [<manifest>...]` judges the manifest bytes a caller sends on standard
-  input against the `pnpm-workspace.yaml` bytes it sends there too,
-  and prints one JSON object per finding.
+- `catalog-specifiers --folder <folder> --which [--unfinished] [--all-tracked <file>]` names the paths whose
+  snapshot bytes the check wants,
+  and `catalog-specifiers --folder <folder>` judges those framed bytes against the workspace catalog and
+  prints one JSON object per finding.
 - `leaves-out` prints the NUL-terminated relative paths of package and build state a copy may leave out,
   with no network and no Git command.
 
@@ -570,7 +577,8 @@ A PowerShell that is not interactive loads no profile;
 a script that needs the hook runs the text with `. (chromapm init pwsh | Out-String)`.
 
 The hook runs no program on an ordinary prompt or `cd`,
-and the package's speed test compares a shell with the hook against one without it in alternating turns.
+and the package's speed tests compare a shell with the hook against one without it in alternating turns,
+and a launcher start and an in-sync install against their controls (`test.speed`).
 
 ## The C library the Linux archive needs
 
@@ -1909,6 +1917,27 @@ llama-cpu-cli \
   It exits 1 when the record entry cannot be removed.
 - `chromapm store status <tool> <file> [--platform <id>]`:
   hashes a downloaded file and compares it with the lock's SHA-256 for that tool and platform.
+- `chromapm cache-folders [--folder <folder>]`:
+  prints one line for each cache,
+  store and build folder of `uv`,
+  `cargo` and `pnpm`
+  for the environment the command starts in,
+  with the owner,
+  the kind and the percent-encoded folder separated by tabs:
+  `uv`'s cache,
+  `cargo`'s build folder,
+  build-script output and registry cache,
+  and `pnpm`'s store.
+  A folder that does not exist yet is still printed.
+  It starts no other program,
+  uses no network,
+  writes nothing and exits 0.
+  `--folder <folder>` sets the folder that pnpm workspace files and relative paths resolve against,
+  defaulting to the current folder.
+  It reads no Cargo configuration file,
+  as the wrapper's guard reads only the environment today.
+  It compares device numbers instead of pnpm's hard-link probe,
+  so it does not see a folder on the same file system that refuses a write.
 - `chromapm bin [--json]`:
   prints the directory the executables are linked into;
   with `--json`,
@@ -1916,27 +1945,53 @@ llama-cpu-cli \
   `pathDirs`
   and `bins` as JSON for the IDE launcher.
   It reads only the plan and the file system.
-- `chromapm catalog-specifiers --folder <folder> [<manifest>...]`:
-  judges each manifest path against the catalog-specifier rule with the workspace bytes the caller supplies,
-  and prints one JSON object on each line for every finding.
-  It exits 0 also when it finds some,
-  and exits 1 with one `chromapm catalog-specifiers: <reason>` line on standard error when the workspace bytes
-  or the input frames cannot be read,
+- `chromapm catalog-specifiers --folder <folder> --which [--unfinished] [--all-tracked <file>]`:
+  reads changed paths on standard input,
+  each ended by a NUL byte and relative to `<folder>` with any bytes,
+  and prints on standard output the paths whose content the check wants,
+  each ended by NUL,
+  in the order the second call takes them.
+  Nothing wanted prints nothing and exits 0.
+  A wanted path need not be among the changed ones:
+  the workspace file is wanted whenever a manifest is judged as a whole.
+  When the workspace file `pnpm-workspace.yaml` is among the changed paths,
+  the first call needs every tracked path:
+  it prints nothing and exits 4,
+  `CATALOG_SPECIFIERS_NEEDS_ALL_TRACKED_EXIT_CODE` in `src/constants.rs`,
+  and the caller calls again with `--which --all-tracked <file>`,
+  a file of NUL-ended relative paths,
+  to get the wanted workspace file and every tracked `package.json` beside the changed unsupported manifests.
+  `--unfinished` says the paths are one step of a commit that is not whole (`git add`):
+  only spelling is judged,
+  the workspace file is not wanted and every tracked path is not needed.
+  It exits 1 with one `chromapm catalog-specifiers: <reason>` line on standard error
+  when the changed paths or the all-tracked file cannot be read,
+  or when the wanted paths did not reach standard output whole.
+- `chromapm catalog-specifiers --folder <folder>`:
+  reads one frame for each path the first call named,
+  in that order:
+  a big-endian 64-bit path byte count,
+  the path bytes,
+  one presence byte,
+  `0` when the file does not exist in the snapshot and `1` when a big-endian 64-bit content byte count and
+  that many content bytes follow;
+  the paths leave the command line,
+  because a commit can touch more manifests than a command line holds.
+  It finds the workspace file among the frames by its name `pnpm-workspace.yaml`.
+  It judges each present manifest against the catalog-specifier rule,
+  prints one JSON object on each line for every finding,
+  exits 0 also when it finds some,
+  and exits 1 with one `chromapm catalog-specifiers: <reason>` line on standard error
+  when the workspace bytes or the frames cannot be read,
   or when the report did not reach standard output whole.
+  An absent frame reports nothing,
+  as a deleted manifest cannot add a literal version.
   It starts no program,
   uses no network and writes no file.
   It reads no file under `<folder>`:
-  the folder is the workspace root relative manifest paths are named from,
-  and an absolute path under it is named by its relative part in the finding.
+  the folder is the workspace root the relative paths are named from.
   The bytes come on standard input because the Git wrapper judges a commit snapshot,
   which can differ from the files in the folder.
-  The standard input is a sequence of frames:
-  first one presence byte,
-  `0` when the snapshot has no `pnpm-workspace.yaml` and `1` when a big-endian 64-bit byte count and that
-  many bytes follow it;
-  then for each manifest path on the command line,
-  in the same order,
-  one big-endian 64-bit byte count and that many bytes.
   Each finding is a JSON object with `kind`,
   `path` (with undecodable path bytes shown as the replacement character),
   `pathBytes` (the exact path bytes as an array of numbers),
@@ -1949,12 +2004,8 @@ llama-cpu-cli \
   so `package.json5`,
   `package.yaml` and `package.yml` are reported and any other file is ignored,
   as in the wrapper's policy.
-  A caller that judges a push passes `0` for the workspace presence byte,
+  A caller that judges a push or an unfinished commit wants no workspace file,
   which checks specifiers by spelling only.
-  Deleted candidates and submodule entries are not sent,
-  as the wrapper's policy does not look at them,
-  and a caller whose workspace file changed sends every tracked manifest,
-  as that policy does.
 - `chromapm setup [--global] [--no-enable] [--unit-directory <folder>]`:
   writes the two systemd user units that start one store's cleanup pass when an install leaves the marker in that
   store,
@@ -2652,6 +2703,45 @@ The entry the command writes carries the three fields a request and its route se
   `install --lockfile-only --offline` resolves nothing,
   so it adds nothing either.
   Both refuse before the plan is touched and name the switch to drop.
+
+### Background downloads and fetch status
+
+`chromapm install --frozen-lockfile --background` links and reuses every tool that is already on this computer,
+and for each locked tool whose version is nowhere here it starts one background worker that downloads it.
+It requires `--frozen-lockfile` and refuses without it in one line.
+The command returns 0 without opening a connection,
+and prints one line per missing tool:
+
+`chromapm install: fetching <id> <version> in the background; status: chromapm fetch status --folder <folder>`
+
+Without `--background` an install is unchanged and downloads missing tools itself.
+
+The worker keeps one record per folder and lock digest under `<data home>/monochromatic-dev/chromapm/fetches/`,
+with a lock file beside the record and the worker's output in the log file there.
+It downloads missing tools one by one into the existing staging directory,
+publishes each with the existing completion marker and rename,
+and then links what is installed with a local sync.
+A failure records its cause in the record and leaves any existing version directory and links untouched.
+
+`chromapm fetch status [--folder <folder>]` reads that folder's record and prints one line per tracked tool:
+`waiting`,
+`downloading`,
+`done`,
+or `failed` followed by the cause.
+A failed or offline fetch is not retried by a loop that runs on.
+The next `chromapm install` tries again;
+`fetch status` only tells and starts nothing.
+
+The worker starts in a session of its own with `setsid`,
+no standard input,
+and its output in the record's log file,
+so it outlives the command,
+its terminal,
+and a caller that ends its own process group.
+It does not leave the caller's cgroup:
+where a caller kills its whole cgroup and no user service manager exists to give the worker a transient scope,
+the worker is ended with it.
+No unit file is written.
 
 ### Installing a plan that is ahead of the lock
 
@@ -6137,7 +6227,18 @@ pants --no-pantsd export-codegen //package/chromapm/cli:lint
 pants --no-pantsd export-codegen //package/chromapm/cli:lint.types
 pants --no-pantsd export-codegen //package/chromapm/cli:lint.clippy
 pants --no-pantsd export-codegen //package/chromapm/cli:test
+pants --no-pantsd export-codegen //package/chromapm/cli:test.speed
 ```
+
+`test.speed` runs the package's speed tests on an optimized build:
+`tests/how_fast_the_shell_hooks_are.rs`,
+which compares each shell with its hook against one without it,
+and `tests/how_fast_the_launcher_and_an_install_are.rs`,
+which compares a launcher start against the same program started directly
+and an in-sync `install --frozen-lockfile` against the same binary printing its version.
+Each test takes turns with its control and holds the ratio to a bound written beside its measurement,
+so it measures the program rather than a loaded computer.
+The ordinary `test` task excludes the same `binary(/^how_fast_/)` filter that `test.speed` selects.
 
 `format:rust` lays the crate's Rust out as the root `rustfmt.toml` says,
 and `pants --no-pantsd run //package/chromapm/cli:format.rust -- --check` prints every file it would rewrite,

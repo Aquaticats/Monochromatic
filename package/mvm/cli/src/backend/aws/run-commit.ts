@@ -77,6 +77,7 @@ function awsAttempts(input: RunCommitAttemptsInput,): readonly RunCommitAttempt[
  ```
  */
 export async function awsRunCommit({
+  commit,
   location,
   memoryGiB,
   name,
@@ -88,6 +89,7 @@ export async function awsRunCommit({
   vcpus,
   words,
 }: {
+  readonly commit?: string;
   readonly location?: string;
   readonly memoryGiB?: number;
   readonly name?: string;
@@ -107,6 +109,7 @@ export async function awsRunCommit({
    */
   const outcome = await runCommitWithPorts({
     args: {
+      ...((commit === undefined) ? {} : { commit, }),
       ...((location === undefined) ? {} : { location, }),
       ...((memoryGiB === undefined) ? {} : { memoryGiB, }),
       ...((name === undefined) ? {} : { name, }),

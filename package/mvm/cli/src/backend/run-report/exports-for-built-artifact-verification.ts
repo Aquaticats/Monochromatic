@@ -32,6 +32,17 @@ export {
   execWithGuestMetrics,
 } from './measured-exec.ts';
 export {
+  SPOT_MACHINE_LOG_DIR_ENV,
+  SPOT_MACHINE_LOG_FILE_NAME,
+  SPOT_MACHINE_LOG_MAX_BYTES,
+  SPOT_MACHINE_LOG_OLDER_FILE_NAME,
+  SPOT_PROVIDER_NAUGHTY_WINDOW_MS,
+  appendSpotMachineEnd,
+  spotProviderVerdictAt,
+  type SpotMachineEndLine,
+  type SpotProviderVerdict,
+} from './spot-machine-log.ts';
+export {
   RUN_RECORDS_DIR_ENV,
   RUN_RECORDS_FOLDER_NAME,
   RUN_RECORDS_KEPT_PER_JOB,

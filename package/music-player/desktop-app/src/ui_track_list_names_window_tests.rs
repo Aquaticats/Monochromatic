@@ -47,8 +47,6 @@ const TITLE_LINE_PX: f32 = 24.0;
 const SMALL_LINE_PX: f32 = 16.0;
 /// The default subfolder heading line height in logical pixels.
 const LABEL_LINE_PX: f32 = 20.0;
-/// The least height of a one-line track row without a second line.
-const ONE_LINE_ROW_PX: f32 = 48.0;
 /// The least height of a track row with a second line.
 const TWO_LINE_ROW_PX: f32 = 72.0;
 /// The least height of a subfolder heading.
@@ -209,9 +207,9 @@ fn a_title_that_fits_keeps_one_line_and_its_row_height() {
 /// A title that needs two lines takes a second one and its row grows to hold it.
 #[test]
 fn a_title_that_needs_two_lines_takes_a_second_line_and_its_row_grows() {
-    let title = long_word();
+    let long_title = long_word();
     let names = vec![
-        format!("Aster Vale/{title}.flac"),
+        format!("Aster Vale/{long_title}.flac"),
         "Aster Vale/Still Water.flac".to_owned(),
     ];
     let (app, _host) = fresh_window_at(WIDE_WINDOW.0, WIDE_WINDOW.1);
@@ -240,9 +238,9 @@ fn a_title_that_needs_two_lines_takes_a_second_line_and_its_row_grows() {
 /// and the row holds both.
 #[test]
 fn a_title_and_the_line_under_it_both_wrap_and_the_row_holds_both() {
-    let title = long_word();
+    let long_title = long_word();
     let names = vec![
-        format!("Aster Vale/{title}.flac"),
+        format!("Aster Vale/{long_title}.flac"),
         "Aster Vale/Still Water.flac".to_owned(),
     ];
     let (app, _host) = fresh_window_at(WIDE_WINDOW.0, WIDE_WINDOW.1);

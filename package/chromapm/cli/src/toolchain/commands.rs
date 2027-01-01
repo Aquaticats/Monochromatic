@@ -37,10 +37,14 @@ pub use super::verb_grammar::build_command;
 mod the_allow_and_forbid_verbs;
 /// The `bin` verb.
 mod the_bin_verb;
+/// The `cache-folders` verb.
+mod the_cache_folders_verb;
 /// The `catalog-specifiers` verb.
 mod the_catalog_specifiers_verb;
 /// The `doctor` verb.
 mod the_doctor_verb;
+/// The `fetch` verb.
+mod the_fetch_verb;
 /// The `forget` verb.
 mod the_forget_verb;
 /// The `init` verb.
@@ -77,6 +81,8 @@ use self::the_bin_verb::bin_verb;
 use self::the_catalog_specifiers_verb::catalog_specifiers_verb;
 /// Imports the `doctor` verb.
 use self::the_doctor_verb::doctor_verb;
+/// Imports the `fetch` verb.
+use self::the_fetch_verb::fetch_verb;
 /// Imports the `forget` verb.
 use self::the_forget_verb::forget_verb;
 /// Imports the `init` verb.
@@ -137,6 +143,9 @@ pub fn dispatch(
     name: &str,
     matches: &ArgMatches,
 ) -> Option<i32> {
+    if name == "cache-folders" {
+        return Some(self::the_cache_folders_verb::cache_folders_verb(matches));
+    }
     let mut env: EnvMap = EnvMap::from_process();
     if let Some(home) = crate::privileges::dropped_sudo_caller_home() {
         env = env.with("HOME", &home);
@@ -149,6 +158,9 @@ pub fn dispatch(
     }
     if name == "leaves-out" {
         return Some(leaves_out_verb(matches));
+    }
+    if name == "fetch" {
+        return Some(fetch_verb(matches, &env));
     }
     let home: PathBuf = match home_dir(&env) {
         Ok(found) => found,

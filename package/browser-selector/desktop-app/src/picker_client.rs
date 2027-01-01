@@ -256,6 +256,19 @@ fn main() -> ExitCode {
         );
         return ExitCode::SUCCESS;
     }
+    // What:     `!desktop_session::wayland_desktop_is_available()` is true when neither `WAYLAND_DISPLAY` nor
+    //           `WAYLAND_SOCKET` is set; `write_line(...)` writes a line to standard error.
+    // Why:      The windows speak Wayland alone, so a link started without one says what it needs and ends
+    //           failing instead of starting a server that cannot open a window.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!desktopSession.waylandDesktopIsAvailable()) { console.error(desktopSession.NEEDS_WAYLAND_DESKTOP); return 1; }
+    // ```
+    if !desktop_session::wayland_desktop_is_available() {
+        write_line(desktop_session::NEEDS_WAYLAND_DESKTOP);
+        return ExitCode::FAILURE;
+    }
     // What:     `let Err(reason) = ... else { ... };` takes the words out of a failure, or runs the block for a
     //           success. `&arguments` lends the list.
     // Why:      A success is the end of the work.
