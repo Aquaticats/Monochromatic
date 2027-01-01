@@ -275,12 +275,17 @@ pub fn fixture_in(
     std::fs::write(cache_answer.as_path(), b"").expect("empty cache-folders answer");
     let cache_calls: PathBuf = root.join("chromapm-cache-folders-calls");
     let calls: PathBuf = root.join("chromapm-forget-calls");
+    let package_links_calls: PathBuf = root.join("chromapm-package-links-calls");
+    let package_links_action: PathBuf = root.join("bin/chromapm-package-links");
     let script: String = format!(
-        "#!/bin/sh\nif [ \"$1\" = \"leaves-out\" ]; then exec cat '{}'; fi\nif [ \"$1\" = \"cache-folders\" ]; then printf '%s\\n' \"$*\" >> '{}'; while IFS= read -r line || [ -n \"$line\" ]; do printf '%s\\n' \"$line\"; done < '{}'; exit 0; fi\nif [ \"$1\" = \"fetch\" ] && [ \"$2\" = \"status\" ]; then printf '%s\\n' \"chromapm fetch: nothing is being fetched in $4\"; exit 0; fi\nif [ \"$1\" = \"forget\" ]; then printf '%s\\n' \"$2\" >> '{}'; exit 0; fi\nexit 1\n",
+        "#!/bin/sh\nif [ \"$1\" = \"leaves-out\" ]; then exec cat '{}'; fi\nif [ \"$1\" = \"cache-folders\" ]; then printf '%s\\n' \"$*\" >> '{}'; while IFS= read -r line || [ -n \"$line\" ]; do printf '%s\\n' \"$line\"; done < '{}'; exit 0; fi\nif [ \"$1\" = \"fetch\" ] && [ \"$2\" = \"status\" ]; then printf '%s\\n' \"chromapm fetch: nothing is being fetched in $4\"; exit 0; fi\nif [ \"$1\" = \"forget\" ]; then printf '%s\\n' \"$2\" >> '{}'; exit 0; fi\nif [ \"$1\" = \"package-links\" ]; then printf '%s\\n' \"$*\" >> '{}'; if [ -x '{}' ]; then exec '{}' \"$@\"; fi; exit 0; fi\nexit 1\n",
         answer.display(),
         cache_calls.display(),
         cache_answer.display(),
-        calls.display()
+        calls.display(),
+        package_links_calls.display(),
+        package_links_action.display(),
+        package_links_action.display()
     );
     executable(root.join("bin/chromapm").as_path(), script.as_bytes());
     return Fixture {
@@ -401,6 +406,27 @@ pub fn record_chromapm_leaves_out(
 /// ```
 pub fn chromapm_forget_calls(fixture: &Fixture) -> Vec<String> {
     let Ok(text) = std::fs::read_to_string(fixture.root.join("chromapm-forget-calls")) else {
+        return Vec::new();
+    };
+    return text
+        .lines()
+        .filter(|line| return !line.is_empty())
+        .map(str::to_owned)
+        .collect();
+}
+
+/// What:
+///  The `package-links` calls the fixture's stand-in `chromapm` was started with.
+/// Why:
+///  A control checks that one merge asks chromapm once for its build folder's package links.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const calls = readFileSync(join(fixture.root, 'chromapm-package-links-calls'), 'utf8').trim().split('\n');
+/// ```
+pub fn chromapm_package_links_calls(fixture: &Fixture) -> Vec<String> {
+    let Ok(text) = std::fs::read_to_string(fixture.root.join("chromapm-package-links-calls"))
+    else {
         return Vec::new();
     };
     return text
