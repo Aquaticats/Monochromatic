@@ -559,15 +559,20 @@ files(
 
 files(
     name="workspace_sources_package_cargo-build-folder-copy_core-rust",
-    sources=["package/disposable-test-folders/core-rust/**"],
+    sources=[
+        "package/disposable-test-folders/core-rust/**",
+        "package/parallel-work-within-a-budget/core-rust/**",
+    ],
 )
 
 files(
     name="workspace_sources_package_cargo-shadow_cli",
     sources=[
+        "package/cargo-build-folder-copy/core-rust/**",
         "package/dependency-catalog/core-native/**",
         "package/installing-a-user-unit/core-rust/**",
         "package/old-leftover-removal/core-rust/**",
+        "package/parallel-work-within-a-budget/core-rust/**",
     ],
 )
 
