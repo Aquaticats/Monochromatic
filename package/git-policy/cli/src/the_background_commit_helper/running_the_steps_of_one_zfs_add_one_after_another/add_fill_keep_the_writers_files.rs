@@ -31,6 +31,27 @@ use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::MetadataExt;
 use std::path::Path;
 
+/// What:
+///  What a look at the clone found against its capture:
+///  the paths to set aside,
+///  and whether every tracked file still stands as it was captured or as the commit has it.
+/// Why:
+///  A tracked file that was changed is moved away,
+///  and one that was deleted is not there,
+///  so the reset has to write both again,
+///  whatever Git answered about the tracked files before.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type WhatDiffers = { paths: Uint8Array[]; trackedFilesStand: boolean };
+/// ```
+pub(super) struct WhatDiffers {
+    /// The paths to set aside.
+    pub(super) paths: Vec<Vec<u8>>,
+    /// Whether no tracked file was changed or deleted since the capture.
+    pub(super) tracked_files_stand: bool,
+}
+
 /// The paths below the clone root whose facts differ from the capture,
 /// or whose untracked bytes the clean removes,
 /// skipping the files the restore wrote and the entries the clone took over from its origins.
@@ -38,7 +59,7 @@ fn differing_paths(
     input: &FillInput<'_>,
     listed: &[Vec<u8>],
     ignored: &[Vec<u8>],
-) -> Result<Vec<Vec<u8>>, String> {
+) -> Result<WhatDiffers, String> {
     let format: ObjectFormat = if input.hash_length == 32 {
         ObjectFormat::Sha256
     } else {
@@ -62,7 +83,7 @@ fn differing_paths_between(
     capture: &[CapturedEntry],
     listed: &[Vec<u8>],
     ignored: &[Vec<u8>],
-) -> Result<Vec<Vec<u8>>, String> {
+) -> Result<WhatDiffers, String> {
     let root: std::fs::File = open_root(clone_root)
         .map_err(|error| return format!("the clone root cannot be opened ({error})"))?;
     // A place that cannot be opened tells nothing, and what no place can tell counts as written.
@@ -76,6 +97,7 @@ fn differing_paths_between(
         return Err(String::from("the clone root cannot be walked"));
     };
     let mut paths: Vec<Vec<u8>> = Vec::new();
+    let mut tracked_files_stand: bool = true;
     for entry in capture {
         let shown: String = String::from_utf8_lossy(entry.path.as_slice()).into_owned();
         let Ok(names) = plain_components(Path::new(OsStr::from_bytes(entry.path.as_slice())))
@@ -87,7 +109,10 @@ fn differing_paths_between(
         };
         let parent = match chain.directory(parents) {
             Ok(found) => found,
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                tracked_files_stand = tracked_files_stand && entry.kind == CapturedKind::Absent;
+                continue;
+            }
             Err(error) => {
                 return Err(format!(
                     "{shown} cannot be reached without following a link ({error})"
@@ -110,6 +135,7 @@ fn differing_paths_between(
             continue;
         }
         let Ok(meta) = looked else {
+            tracked_files_stand = false;
             continue;
         };
         let kind: CapturedKind = if meta.file_type().is_symlink() {
@@ -146,6 +172,8 @@ fn differing_paths_between(
             paths.push(entry.path.clone());
         }
     }
+    // Each path named so far is a tracked one that no longer holds what it held.
+    tracked_files_stand = tracked_files_stand && paths.is_empty();
     let mut seen: std::collections::HashSet<Vec<u8>> = paths.iter().cloned().collect();
     for path in listed {
         if seen.contains(path) {
@@ -159,10 +187,14 @@ fn differing_paths_between(
             }
         }
     }
-    return Ok(paths);
+    return Ok(WhatDiffers {
+        paths,
+        tracked_files_stand,
+    });
 }
 
-/// Move each differing path into a new trash entry and say where it went.
+/// Move each differing path into a new trash entry and say where it went;
+/// the second value says whether every tracked file still stands.
 ///
 /// # Errors
 /// A path cannot be examined,
@@ -174,9 +206,11 @@ pub(crate) fn set_aside_who_wrote(
     carried: Option<TrashManifest>,
     listed: &[Vec<u8>],
     ignored: &[Vec<u8>],
-) -> Result<Option<TrashManifest>, String> {
-    let paths: Vec<Vec<u8>> = differing_paths(input, listed, ignored)?;
-    return set_aside_paths(input.clone_root, carried, paths.as_slice());
+) -> Result<(Option<TrashManifest>, bool), String> {
+    let found: WhatDiffers = differing_paths(input, listed, ignored)?;
+    let kept: Option<TrashManifest> =
+        set_aside_paths(input.clone_root, carried, found.paths.as_slice())?;
+    return Ok((kept, found.tracked_files_stand));
 }
 
 /// Move each path of `paths` into a new trash entry under `clone_root` and say where it went.

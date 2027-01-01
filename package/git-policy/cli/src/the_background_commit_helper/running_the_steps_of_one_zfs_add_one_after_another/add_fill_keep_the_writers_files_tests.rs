@@ -75,7 +75,8 @@ fn a_new_file_below_an_inherited_untracked_folder_is_set_aside() {
         listed.as_slice(),
         &[],
     )
-    .expect("the clone is read");
+    .expect("the clone is read")
+    .paths;
     assert_eq!(paths, vec![b"loose/new.txt".to_vec()]);
     let manifest = set_aside_paths(clone.as_path(), None, paths.as_slice())
         .expect("the new file is set aside")
@@ -110,7 +111,8 @@ fn a_changed_inherited_untracked_file_is_set_aside() {
         listed.as_slice(),
         &[],
     )
-    .expect("the clone is read");
+    .expect("the clone is read")
+    .paths;
     assert_eq!(paths, vec![b"notes.txt".to_vec()]);
     let manifest = set_aside_paths(clone.as_path(), None, paths.as_slice())
         .expect("the changed file is set aside")
@@ -147,7 +149,8 @@ fn an_unchanged_inherited_untracked_file_stays_for_the_clean() {
         listed.as_slice(),
         &[],
     )
-    .expect("the clone is read");
+    .expect("the clone is read")
+    .paths;
     assert!(paths.is_empty());
     assert_eq!(
         set_aside_paths(clone.as_path(), None, paths.as_slice())
@@ -188,7 +191,8 @@ fn an_unchanged_inherited_file_stays_when_no_snapshot_is_mounted() {
         listed.as_slice(),
         &[],
     )
-    .expect("the clone is read");
+    .expect("the clone is read")
+    .paths;
     assert_eq!(paths, vec![b"loose/new.txt".to_vec()]);
     remove(root.as_path());
 }
@@ -245,7 +249,8 @@ fn a_file_of_the_commit_below_an_inherited_untracked_folder_stays() {
         &[b"loose".to_vec()],
         &[],
     )
-    .expect("the clone is read");
+    .expect("the clone is read")
+    .paths;
     assert_eq!(paths, vec![b"loose/new.txt".to_vec()]);
     remove(root.as_path());
 }
@@ -274,7 +279,8 @@ fn an_untracked_file_written_after_the_listing_and_before_the_snapshot_is_not_se
         listed.as_slice(),
         &[],
     )
-    .expect("the clone is read");
+    .expect("the clone is read")
+    .paths;
     assert!(
         paths.is_empty(),
         "the file came from the snapshot, not a writer: {:?}",
