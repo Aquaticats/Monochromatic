@@ -132,16 +132,16 @@ class GeneratedRowsAndConditionsTest {
         assertTopLeft(composeTestRule.onNodeWithText("last").fetchSemanticsNode(), 0f, 136f, "last back")
     }
 
-    // What: `repeatedRowsKeepSwappedRowsStateAndChangeOneRowAlone` drives clicks and list updates.
-    // Why: keyed rows keep what is toggled in them across a swap, show their new position, and one changed
-    // row appears with fresh state while the untouched rows keep theirs.
+    // What: `repeatedRowsKeepStateAtTheirPlaceAndUpdateTheItemThere` drives clicks and list updates.
+    // Why: Slint rows have no keys; a row's toggle belongs to its place in the model, a swapped item moves its
+    // content to that place, and a changed item updates the state already at that place.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // test('keyed rows keep state across a swap', () => { ... });
+    // test('rows keep state at their place and update the item there', () => { ... });
     // ```
     @Test
-    fun repeatedRowsKeepSwappedRowsStateAndChangeOneRowAlone() {
+    fun repeatedRowsKeepStateAtTheirPlaceAndUpdateTheItemThere() {
         // The generated state holding the five-row model.
         val state = RepeatedRowsState()
         // Counts each time a row state is made, which is one composition of a new row.
@@ -170,11 +170,11 @@ class GeneratedRowsAndConditionsTest {
         composeTestRule.onNodeWithContentDescription("Alpha off").performClick()
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithContentDescription("Alpha on").assertExists()
-        // Click Gamma's row too, so its toggle would be lost if its row were rebuilt.
+        // Click Gamma's row too, so its toggle shows whether place two kept its state.
         composeTestRule.onNodeWithContentDescription("Gamma off").performClick()
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithContentDescription("Gamma on").assertExists()
-        // Swap the first two rows: Alpha and Beta change position but keep their items.
+        // Swap the first two rows: the items move to other places while each place keeps its own toggle.
         composeTestRule.runOnIdle {
             state.rows.set(
                 listOf(
@@ -187,17 +187,17 @@ class GeneratedRowsAndConditionsTest {
             )
         }
         composeTestRule.waitForIdle()
-        // Alpha kept its toggle and now reads its new position; Beta is still off at position zero.
-        composeTestRule.onNodeWithContentDescription("Alpha on").assertExists()
+        // Place zero keeps the on toggle the first row was switched on with, and place one keeps its off toggle.
+        composeTestRule.onNodeWithContentDescription("Beta on").assertExists()
         // The swapped rows are still the real layout's cells at their Slint places.
-        assertPlace(composeTestRule.onNodeWithContentDescription("Beta off").fetchSemanticsNode(), 0f, 0f, 140f, 24f, "Beta swapped")
-        assertPlace(composeTestRule.onNodeWithContentDescription("Alpha on").fetchSemanticsNode(), 0f, 26f, 140f, 24f, "Alpha swapped")
-        composeTestRule.onNodeWithText("Alpha 1").assertExists()
-        composeTestRule.onNodeWithContentDescription("Beta off").assertExists()
+        assertPlace(composeTestRule.onNodeWithContentDescription("Beta on").fetchSemanticsNode(), 0f, 0f, 140f, 24f, "Beta swapped")
+        assertPlace(composeTestRule.onNodeWithContentDescription("Alpha off").fetchSemanticsNode(), 0f, 26f, 140f, 24f, "Alpha swapped")
         composeTestRule.onNodeWithText("Beta 0").assertExists()
-        // The swapped rows moved their state without making a new row state.
+        composeTestRule.onNodeWithContentDescription("Alpha off").assertExists()
+        composeTestRule.onNodeWithText("Alpha 1").assertExists()
+        // The swapped rows moved their content without making a new row state.
         assertEquals(5, rowStatesMade)
-        // Change only the third row's label: its key changes, so its state starts fresh while the others stay.
+        // Change only the third row's label: the item at place two changes while that place keeps its state.
         composeTestRule.runOnIdle {
             state.rows.set(
                 listOf(
@@ -210,13 +210,12 @@ class GeneratedRowsAndConditionsTest {
             )
         }
         composeTestRule.waitForIdle()
-        // Exactly one row state was made for the one changed row.
-        assertEquals(6, rowStatesMade)
-        // The changed row was drawn fresh with its toggle off, and the untouched rows kept their state.
+        // No new row state was made; the existing state at place two shows the changed item and its on toggle.
+        assertEquals(5, rowStatesMade)
         composeTestRule.onNodeWithText("Gamma changed 2").assertExists()
-        composeTestRule.onNodeWithContentDescription("Gamma changed off").assertExists()
-        composeTestRule.onNodeWithContentDescription("Alpha on").assertExists()
-        composeTestRule.onNodeWithContentDescription("Beta off").assertExists()
+        composeTestRule.onNodeWithContentDescription("Gamma changed on").assertExists()
+        composeTestRule.onNodeWithContentDescription("Beta on").assertExists()
+        composeTestRule.onNodeWithContentDescription("Alpha off").assertExists()
     }
 
     // What: `flexRowsPlaceIfAndForCellsLikeSlint` checks an `if` cell and `for` rows in a real flexbox.
@@ -273,7 +272,7 @@ class GeneratedRowsAndConditionsTest {
         composeTestRule.onNodeWithText("three").assertExists()
         composeTestRule.onNodeWithText("first note").assertExists()
         composeTestRule.onNodeWithText("third note").assertExists()
-        // Give the second line a note; its row is replaced and the note now draws.
+        // Give the second line a note; the item at its place updates and the note now draws.
         composeTestRule.runOnIdle {
             state.lines.set(
                 listOf(

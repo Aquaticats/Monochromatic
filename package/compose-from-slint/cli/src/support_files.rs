@@ -56,6 +56,25 @@ pub const SUPPORT_FILES: &[(&str, &str)] = &[
     ("Changes.kt", include_str!("../support/Changes.kt")),
     // The enum classes the support item properties use.
     ("Enums.kt", include_str!("../support/Enums.kt")),
+    // The ListView element state and its live list properties.
+    (
+        "ListViewElement.kt",
+        include_str!("../support/ListViewElement.kt"),
+    ),
+    // The list runtime state, its scroll projections and its lazy list with Slint's row places.
+    (
+        "SlintListView.kt",
+        include_str!(
+            "../../compose-support/support/src/main/kotlin/screensonce/runtime/SlintListView.kt"
+        ),
+    ),
+    // The list's drawn scroll bar, thumb drag and page clicks.
+    (
+        "SlintScrollbar.kt",
+        include_str!(
+            "../../compose-support/support/src/main/kotlin/screensonce/runtime/SlintScrollbar.kt"
+        ),
+    ),
     // The generated-state wrappers around the real box layout support.
     (
         "LayoutStates.kt",

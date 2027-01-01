@@ -154,20 +154,6 @@ enum class ImageFit {
     Preserve,
 }
 
-// What: `enum class SlintScrollBehavior` names instant or animated programmatic scrolling.
-// Why: Slint's ScrollBehavior values map by name onto this enum for scroll calls.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// enum SlintScrollBehavior { Instant, Animated }
-// ```
-enum class SlintScrollBehavior {
-    // Jump immediately to the target offset.
-    Instant,
-    // Animate to the target offset.
-    Animated,
-}
-
 // What: `enum class MouseCursor` is Slint's built-in mouse cursor names.
 // Why: a touch area's `mouse-cursor` property holds it.
 //

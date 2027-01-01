@@ -232,7 +232,7 @@ impl Writer {
             // A drawn root draws its background and every written child inside SlintComponent.
             _ => {
                 self.in_composable = true;
-                let attachments = self.flickable_attachments(&ctx, 0);
+                let attachments = self.scope_attachments(&ctx, 0);
                 let children = self.render_children(&component.root_element, &ctx);
                 self.in_composable = false;
                 let body = if attachments.is_empty() {
@@ -378,7 +378,7 @@ impl Writer {
         // Read every property with a changed callback so its change is seen during composition.
         self.emit_changed_observes(ctx, scope_index, out, "    ");
         self.in_composable = true;
-        let attachments = self.flickable_attachments(ctx, scope_index);
+        let attachments = self.scope_attachments(ctx, scope_index);
         let root_field = ctx.scopes[scope_index].fields[0].clone();
         let root_view = self.render_view_call(&root_field, ctx);
         self.in_composable = false;
@@ -391,6 +391,70 @@ impl Writer {
         out.push_str("}\n\n");
         // Return to the component root scope for any further emission.
         self.current_scope = 0;
+    }
+
+    // What: `scope_attachments(ctx, scope_index)` writes the list and scroll runtime lines of one scope.
+    // Why: a ListView, Flickable or ScrollView needs its live Compose state before any binding in the scope reads it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // scopeAttachments(ctx: ComponentCtx, scopeIndex: number): string {
+    //   return [listViewAttachments(ctx, scopeIndex), flickableAttachments(ctx, scopeIndex)].filter(Boolean).join('\n');
+    // }
+    // ```
+    fn scope_attachments(
+        &self,
+        ctx: &ComponentCtx,
+        scope_index: usize,
+    ) -> String {
+        // Both runtimes are remembered once, and an empty set contributes no line.
+        let mut lines: Vec<String> = Vec::new();
+        let list_lines = self.list_view_attachments(ctx, scope_index);
+        if !list_lines.is_empty() {
+            lines.push(list_lines);
+        }
+        let flickable_lines = self.flickable_attachments(ctx, scope_index);
+        if !flickable_lines.is_empty() {
+            lines.push(flickable_lines);
+        }
+        return lines.join("\n");
+    }
+
+    // What: `list_view_attachments(ctx, scope_index)` writes the `rememberSlintListViewState` and `attach` lines of one scope.
+    // Why: a listed element needs its live Compose list state before any binding in the scope reads it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // listViewAttachments(ctx: ComponentCtx, scopeIndex: number): string {
+    //   return ctx.scopes[scopeIndex].fields.filter(isListView).map(f => `val s = rememberSlintListViewState()\nstate.${f.field}.attach(s)`).join('\n');
+    // }
+    // ```
+    fn list_view_attachments(
+        &self,
+        ctx: &ComponentCtx,
+        scope_index: usize,
+    ) -> String {
+        // One pair of lines per ListView element owned by this scope.
+        let mut lines: Vec<String> = Vec::new();
+        for field in &ctx.scopes[scope_index].fields {
+            if crate::checking_what_can_be_written::list_view_delegate(&field.element.borrow())
+                .is_none()
+            {
+                continue;
+            }
+            // The local variable and state path of a named field or the scope's root element.
+            let (variable, target) = if field.field.is_empty() {
+                ("listStateRoot".to_string(), "state".to_string())
+            } else {
+                (
+                    format!("listState{}", names::pascal(&field.field)),
+                    format!("state.{}", field.field),
+                )
+            };
+            lines.push(format!("val {variable} = rememberSlintListViewState()"));
+            lines.push(format!("{target}.attach({variable})"));
+        }
+        return lines.join("\n");
     }
 
     // What: `flickable_attachments(ctx, scope_index)` writes the remembered scroll runtime and attach lines of one scope.

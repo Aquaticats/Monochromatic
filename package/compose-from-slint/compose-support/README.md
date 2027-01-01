@@ -6,7 +6,7 @@ the flexbox layout,
 the pure layout-info functions for texts,
 rectangles,
 boxes and flexboxes,
-Slint's vertical `ListView` as a keyed Compose `LazyColumn` with a scroll bar,
+Slint's vertical `ListView` as a Compose `LazyColumn` with a scroll bar,
 and a state-based Compose text field matching Slint's `TextInput`.
 
 Unapproved and non-final (rule `SGO`).
@@ -94,20 +94,34 @@ All public names live in package `screensonce.runtime`.
   `visibleRowCount`,
   `firstVisibleItemIndex` and
   `firstVisibleItemScrollOffset` answer the same units.
-- `SlintListView(state, count, modifier, key, contentType, row)` draws the keyed `LazyColumn`.
+  `viewportY` reads and writes the same offset as `contentY`,
+  `visibleHeight` and `visibleWidth` are the viewport's own sizes,
+  and `viewportWidth` reads the content width as Slint's deprecated alias does.
+- `SlintListView(state, count, modifier, key, contentType, verticalScrollbarPolicy,
+  horizontalScrollbarPolicy, row)` draws the `LazyColumn`.
   It takes a row count,
   never a list of rows,
   and adds the list's `CollectionInfo(rowCount, 1)` semantics.
-  A generated screen passes the row key for every row;
-  a fixed list may key by index.
+  A generated screen passes no row key,
+  as Slint rows have none,
+  so a row's state belongs to its place in the model and equal rows draw;
+  without a key rows are keyed by index.
+  A hand-written screen may pass row keys,
+  and they must differ across rows.
+  Its own vertical scroll bar is drawn at the end edge when the policy is
+  `ScrollBarPolicy.AlwaysOn`,
+  or `AsNeeded` while the measured rows overflow;
+  `ScrollBarPolicy.AlwaysOff` draws no bar.
 - Writing `contentY` resolves to a small `scrollBy` for a line or page step
   and to `scrollToItem` or `animateScrollToItem` against measured row heights for a long jump.
   Row heights come from the list's assigned width through the row's own layout;
   `contentHeight` sums the measured rows and adds a frozen estimate for rows not measured yet.
-- `ensureRowVisible(row, SlintScrollBehavior.Instant)` or `Animated` aligns an off-screen or partially visible row
-  to the viewport top,
+- `ensureRowVisible(row, SlintScrollBehavior.Instant)`,
+  `Animated` or `Smooth` aligns an off-screen or
+  partially visible row to the viewport top,
   leaves a fully visible row alone,
   and aligns a row taller than the viewport to its top.
+  `scrollTo(top, behavior)` moves the list so a content position sits at its top.
 - `SlintScrollbar(state, modifier, minThumb, touch)` draws Slint's track and thumb,
   pages by a click on the track,
   drags to a fraction of the range,
@@ -125,8 +139,8 @@ the Compose list is right and not equal:
 
 - Slint's large random seek discards the within-row offset
   and its average-height estimate moves `content-y` while rows of other heights come into view.
-  This list keeps the first row by its stable key,
-  index and offset,
+  This list keeps the first row by its index and offset,
+  or by its stable key when a hand-written screen passes one,
   and it uses one frozen estimate for unmeasured rows,
   so a newly measured row never moves the viewport or rewrites `content-y` for the same top row.
   The Slint fault is described in [the Slint list offset report][slint-list-offset].
@@ -148,7 +162,9 @@ the page,
 Home and End steps,
 the three `ensureRowVisible` cases,
 rotation and text-size changes keeping row 40,
-rows prepended above the top key,
+rows prepended above the top key of a hand-written keyed list,
+equal rows and two different rows whose hashes are equal in a keyless list,
+one row inserted above a focused keyless list,
 opening at row 5000 of 10000,
 a drawn-pixel check,
 the two-way scroll bar over a million rows,
@@ -173,6 +189,14 @@ the green Robolectric run measured:
 
 The compiled claims above rest on that rented Robolectric run;
 the Slint fault comparison rests on the design and troubleshooting record.
+
+On the rented 4-vCPU Beam machine on 2027-01-01,
+a keyless list of 100 uniform 20 px rows scrolled to `content-y` -800 with row 40 focused
+inserted one row above it and measured:
+`content-y` stayed -800 with first visible index 40 and offset 0;
+keyboard focus and TalkBack's item index stayed at place 40 while the row there changed from `item-00040` to `item-00039`;
+TalkBack read 101 rows;
+and the 10 visible rows composed again.
 
 ## Numeric tests and Slint's numbers
 
@@ -251,6 +275,38 @@ The module builds with AGP 9.5.3,
 Kotlin 2.5.0,
 Compose BOM 2026.12.00 and Robolectric 4.18.1,
 the versions the music player's Android app uses.
+
+## The song list shape and viewport properties
+
+`fixtures/player_song_list.slint` is a list cut down from the player's track pane with invented songs:
+a heading row between the tracks,
+a playing row with its 4 px bar,
+a title that wraps onto two lines,
+a second line on every row,
+and a tap that plays the song.
+`fixtures/slint_song_list_measurements.json` holds the row,
+title,
+second-line and bar bounds that
+`slint-viewer 1.19.1` drew inside the nested headless session.
+`SlintSongListNumericTest` draws the same rows with `SlintListView` and `SlintBoxLayout`,
+holds each bound against that file,
+checks the drawn bar pixel and the playing-row fill,
+clicks a row to play it,
+reads the list count,
+row order,
+single row label and `Current track` state for TalkBack,
+mirrors the bar on a right-to-left device,
+and grows rows at 200 percent text while keeping the top row.
+`SlintListViewViewportTest` checks `viewportY`,
+`visibleHeight`,
+`visibleWidth`,
+`viewportWidth`,
+`scrollTo` and the three scroll bar policies on a real list.
+
+`SlintListView` now draws its own vertical bar from the policy,
+so the list bar follows Slint's default as-needed and the written policies,
+and the bar is its own composable so a scroll recomposes only the bar and never the rows.
+Existing tests still draw a separate `SlintScrollbar` where they drive the bar directly.
 
 ## The popup and the tooltip
 

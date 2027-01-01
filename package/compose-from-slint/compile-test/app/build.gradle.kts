@@ -93,6 +93,8 @@ abstract class GenerateKotlinTask @Inject constructor(
             "color_channels.slint" to "*",
             "max_lines.slint" to "*",
             "styled_text.slint" to "*",
+            "list_view.slint" to "*",
+            "million_rows.slint" to "*",
         )
         for ((name, component) in files) {
             execOperations.exec {
@@ -180,6 +182,8 @@ tasks.withType<Test>().configureEach {
     outputs.upToDateWhen { false }
     testLogging {
         events("passed", "skipped", "failed")
+        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+        showStandardStreams = true
     }
     maxHeapSize = "1g"
     jvmArgs("-XX:+UseSerialGC")

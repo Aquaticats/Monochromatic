@@ -26,7 +26,15 @@ use super::{
     element_ptr,
     names,
 };
+// What: `use std::rc::Rc;` imports the shared pointer compiler components live in.
+// Why: a repeated or conditional root is told from the component root by pointer equality.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // Objects are garbage collected; no reference-count type is needed.
+// ```
 use i_slint_compiler::expression_tree::Expression;
+use std::rc::Rc;
 
 impl Writer {
     // What: `property_value(reference, ctx)` reads a property's `Prop` value, or calls an info function.
@@ -84,14 +92,27 @@ impl Writer {
             ));
             return "0f".to_string();
         };
-        // A read of a scope root's own width or height uses the size Compose assigned to this call.
-        if is_root {
+        // A read of a component root's own width or height uses the size Compose assigned to this call.
+        if is_root && (name == "width" || name == "height") {
+            // A repeated or conditional scope root keeps its written size binding, which is the size it was drawn at.
+            let component_root = element
+                .borrow()
+                .enclosing_component
+                .upgrade()
+                .is_some_and(|component| return Rc::ptr_eq(&component.root_element, &element));
+            let written_size = !component_root && {
+                let borrowed = element.borrow();
+                borrowed.real_bindings().any(|(binding_name, cell)| {
+                    return binding_name.as_str() == name && cell.borrow().from_source;
+                })
+            };
+            if written_size {
+                return format!("{prefix}{}.value", names::property_field(&name));
+            }
             if name == "width" {
                 return format!("{prefix}assignedWidth");
             }
-            if name == "height" {
-                return format!("{prefix}assignedHeight");
-            }
+            return format!("{prefix}assignedHeight");
         }
         return format!("{prefix}{}.value", names::property_field(&name));
     }

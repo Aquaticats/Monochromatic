@@ -50,6 +50,15 @@ use i_slint_compiler::object_tree::Component;
 // ```
 use std::rc::Rc;
 
+// What: `use std::cell::RefCell;` imports the interior-mutability cell compiler element records live in.
+// Why: a list view's repeated child is another `Rc<RefCell<Element>>` in the same tree.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // Objects are mutable references in JS; no RefCell wrapper is needed.
+// ```
+use std::cell::RefCell;
+
 // What: `ALLOWED_ELEMENTS` lists the builtin element kinds the writer has item classes for.
 // Why: any other builtin, including GridLayout, ListView, Timer, TextInput and PopupWindow,
 // is refused by its own name at its own line.
@@ -163,6 +172,16 @@ const FLICKABLE_PROPERTIES: &str = "x y width height visible opacity accessible-
 // const SCROLLVIEW_PROPERTIES = COMMON + ' enabled content-x content-y content-width content-height viewport-x viewport-y viewport-width viewport-height visible-width visible-height vertical-scrollbar-policy horizontal-scrollbar-policy mouse-drag-pan-enabled';
 // ```
 const SCROLLVIEW_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-checkable accessible-checked accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step enabled content-x content-y content-width content-height viewport-x viewport-y viewport-width viewport-height visible-width visible-height vertical-scrollbar-policy horizontal-scrollbar-policy mouse-drag-pan-enabled";
+
+// What: `LISTVIEW_PROPERTIES` lists the properties of Slint's ListView the generator writes.
+// Why: the player's lists use content-y, content-height, visible-height, viewport-y, viewport-width,
+// viewport-height, visible-width and the two scroll bar policies.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const LISTVIEW_PROPERTIES = COMMON + ' content-y content-height content-width viewport-y viewport-width viewport-height visible-height visible-width vertical-scrollbar-policy horizontal-scrollbar-policy';
+// ```
+const LISTVIEW_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-checkable accessible-checked accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step content-y content-height content-width viewport-y viewport-width viewport-height visible-height visible-width vertical-scrollbar-policy horizontal-scrollbar-policy";
 
 // What: `WINDOW_PROPERTIES` adds window settings to the common ones.
 // Why: a window's size, title and background are Compose window settings and root fills.
@@ -299,6 +318,10 @@ pub fn check_components(components: &[Rc<Component>]) -> Result<(), String> {
 // function builtinProperties(className: string): string | undefined
 // ```
 fn builtin_properties(class_name: &str) -> Option<&'static str> {
+    // The std-widgets ListView is a component, but its properties have a checked list of their own.
+    if class_name == "ListView" {
+        return Some(LISTVIEW_PROPERTIES);
+    }
     // A Flickable and the std-widget ScrollView have checked property lists of their own.
     if class_name == "Flickable" {
         return Some(FLICKABLE_PROPERTIES);
@@ -364,10 +387,18 @@ fn check_element(
             return;
         }
     };
+    // A list view is written when it owns one `for` row model.
+    if class_name == "ListView" && list_view_delegate(element).is_none() {
+        refusals.push(format!(
+            "{}: `ListView` can't be written as Compose yet without one `for` row model",
+            location_of_element(element)
+        ));
+        return;
+    }
     // Features left out for now are refused by their own written name and line.
     if matches!(
         class_name.as_str(),
-        "GridLayout" | "ListView" | "Timer" | "TextInput" | "PopupWindow"
+        "GridLayout" | "Timer" | "TextInput" | "PopupWindow"
     ) {
         refusals.push(format!(
             "{}: `{class_name}` can't be written as Compose yet",
@@ -389,6 +420,8 @@ fn check_element(
     }
     // The property table of a builtin; user components have none.
     let properties = builtin_properties(&class_name);
+    // The list view's delegate child gives the one allowed model row shape.
+    let list_view = list_view_delegate(element).is_some();
     // Check every source-written binding on this element.
     for (name, cell) in element.real_bindings() {
         // Borrow the binding record; the borrow ends with this loop iteration.
@@ -399,6 +432,19 @@ fn check_element(
         }
         // The property or callback name as written.
         let name_text = name.as_str();
+        // A list view computes its content extent, so an explicit content size is refused by its line.
+        if list_view
+            && matches!(
+                name_text,
+                "content-height" | "content-width" | "viewport-height" | "viewport-width"
+            )
+        {
+            refusals.push(format!(
+                "{}: `ListView` property `{name_text}` can't be written as Compose yet because the list measures its own content",
+                location_of_binding(&binding, element)
+            ));
+            continue;
+        }
         // A library style component's inherited bindings are not the screen's source.
         if class_name == "ScrollView"
             && location_of_binding(&binding, element).starts_with("builtin:")
@@ -457,6 +503,36 @@ fn check_element(
             location_of_element(element)
         ));
     }
+}
+
+// What: `list_view_delegate(element)` returns the repeated child whose `repeated.is_listview` marks a ListView delegate.
+// Why: the early document marks a ListView's `for` child with ListViewInfo, which identifies the list container.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function listViewDelegate(element: Element): ElementRc | undefined {
+//   return element.children.find(child => child.repeated?.is_listview !== undefined);
+// }
+// ```
+pub(crate) fn list_view_delegate(
+    element: &i_slint_compiler::object_tree::Element
+) -> Option<Rc<RefCell<i_slint_compiler::object_tree::Element>>> {
+    // Clone the children list so the caller's element borrow can end before the loop.
+    let children = element.children.clone();
+    // Return the first child the compiler marked as a ListView delegate.
+    for child in children {
+        let is_list_view = match &child.borrow().repeated {
+            // A repeated child is a list view delegate when its ListViewInfo is present.
+            Some(repeated) => repeated.is_listview.is_some(),
+            // Any other child is not a delegate.
+            None => false,
+        };
+        if is_list_view {
+            return Some(child);
+        }
+    }
+    // No ListView delegate child exists.
+    return None;
 }
 
 // What: `is_callback_name(class_name, name)` says whether a name is a builtin callback of that element class.

@@ -53,9 +53,9 @@ The supported subset of this piece:
   and a false condition contributes no layout cell or spacing;
   a `for` element walks a number,
   an array or a model,
-  keys each row by its model item,
-  holds its item and index as ordinary state properties,
-  and draws each row as its own composable so a moved row keeps its state and a changed row alone is drawn again
+  gives each row its state at its place in the model,
+  holds its item and index as ordinary state properties that update when the model changes,
+  and draws each row as its own composable so a changed model row updates its place
 - layouts:
   `HorizontalLayout`,
   `VerticalLayout` and `FlexboxLayout`,
@@ -65,6 +65,23 @@ The supported subset of this piece:
   solvers and pure layout-info functions are copied into the output from
   `package/compose-from-slint/compose-support`,
   and both `compile-test` and the conformance bench compile and draw them directly
+- `ListView`:
+  one `for` row model becomes `SlintListViewElement` over `SlintListView`,
+  with live content-y,
+  content-height,
+  content-width,
+  viewport-y,
+  viewport-width,
+  viewport-height,
+  visible-height,
+  visible-width and both scroll bar policies;
+  a count model stays one count and an array or model is read at the row index,
+  never copied into rows;
+  `ensure-row-visible` becomes a call that reveals the named row
+- scroll bar policies:
+  `ScrollBarPolicy.as-needed`,
+  `always-off` and `always-on`,
+  and `ScrollBehavior.instant` and `smooth`
 - properties:
   place,
   size,
@@ -147,9 +164,13 @@ Everything else is refused with its file and line,
 never skipped:
 
 - `GridLayout`,
-  `ListView`,
   `Timer`,
   `TextInput` and `PopupWindow`
+- a `ListView` with no `for` row model,
+  one that sets `content-height`,
+  `content-width`,
+  `viewport-height` or `viewport-width`,
+  and any other ListView property or function outside the list above
 - states,
   transitions and animations,
   two-way bindings
@@ -253,6 +274,34 @@ cd ../compile-test
 Unapproved and non-final (rule `SGO`).
 Written by Pi on 2026-12-31;
 no reviewer from another vendor has read it.
+
+## List views
+
+A `ListView` is written as one `SlintListViewElement` call with one row at each place in its model.
+The row count is the model size as a number and each row reads its item at the row index,
+so a list of a million rows never becomes a million objects.
+Each row becomes its own remembered scope at its place in the model,
+with the item and its index as ordinary properties and a `SideEffect` that updates both when the model changes.
+Slint rows carry no keys,
+so equal rows,
+two headings and different rows with the same hash all draw,
+and a row's state belongs to its place in the model as it does in Slint.
+This is the lazy form the song-list audit names as fast as the handwritten list.
+
+The generated scope creates the runtime list state with `rememberSlintListViewState` and attaches it
+before any binding in that scope reads the list.
+The written properties map to the list's live projections:
+`content-y` and `viewport-y` read and write the list offset,
+`content-height` and `content-width` read the measured content,
+`visible-height` and `viewport-width` read the viewport,
+and `vertical-scrollbar-policy` and `horizontal-scrollbar-policy` set the scroll bar policies.
+`list.ensure-row-visible(row, behavior)` becomes `ensureRowVisible` with the row and behavior.
+
+`SlintListViewElement` and `ListViewElementState` live in `support/ListViewElement.kt`,
+copied with the other support files.
+The runtime list and its scroll bar come from `compose-support`.
+`compile-test` provides a small stand-in for them and draws `example/list_view.slint` and
+`example/million_rows.slint`.
 
 ## What a screen reader hears
 

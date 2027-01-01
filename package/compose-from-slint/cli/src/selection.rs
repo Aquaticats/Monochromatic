@@ -70,7 +70,11 @@ pub fn select(
     // Walk the documents sorted by path text so selection is deterministic.
     let mut documents = read.all_documents();
     documents.sort_by_key(|(path, _document)| return path.to_string());
-    for (_path, document) in documents {
+    for (path, document) in documents {
+        // Builtin style documents hold Slint's own widgets, which this generator replaces or maps itself.
+        if path.is_builtin() {
+            continue;
+        }
         for component in &document.inner_components {
             // Style-library components are never written.
             if component.from_library.get() {
