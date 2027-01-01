@@ -71,6 +71,14 @@ import androidx.compose.ui.semantics.selectableGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
+// What: `import androidx.compose.ui.semantics.traversalIndex` names Compose's order key for screen-reader traversal.
+// Why: an item with an authored place keeps that reading order even when the visual layout wraps it into rows.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { traversalIndex } from '@compose/ui/semantics';
+// ```
+import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.semantics.selected
@@ -344,6 +352,8 @@ private fun SemanticsPropertyReceiver.applySlintAccessibility(
             columnIndex = 0,
             columnSpan = 1,
         )
+        // The authored place also orders TalkBack's traversal when the layout wraps the items into rows.
+        traversalIndex = itemIndex.toFloat()
     }
     // A radio group says it is one selectable group.
     if (roleValue == AccessibleRole.RadioGroup) selectableGroup()
