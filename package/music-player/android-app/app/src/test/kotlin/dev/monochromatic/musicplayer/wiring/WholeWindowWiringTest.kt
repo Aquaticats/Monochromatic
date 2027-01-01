@@ -251,7 +251,7 @@ class WholeWindowWiringTest {
     @Test(timeout = CASE_LIMIT_MS)
     fun talkBackWalksTheWindowInOrder() {
         controller.openLibrary(library())
-        showWindow()
+        showWindow(widthDp = 851)
         /** Stops of Android's TalkBack traversal, in reading order. */
         val stops: List<WholeWindowStop> = traversalStops()
         /** Index of the first stop whose words hold [words], or -1. */
