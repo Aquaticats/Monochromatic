@@ -94,6 +94,7 @@ import dev.monochromatic.composeslints.player.TrackListPaneApp
 import dev.monochromatic.composeslints.player.TrackListPaneState
 import dev.monochromatic.composeslints.player.support.LocalSlintContext
 import dev.monochromatic.composeslints.player.support.SlintContext
+import dev.monochromatic.composeslints.player.support.SlintMeasurement
 import dev.monochromatic.composeslints.player.support.SlintPropEvaluations
 // What: `ThreadMXBean` reports the test thread's allocated bytes.
 // Why: each move's allocation cost is part of the measurement.
@@ -343,7 +344,7 @@ class GeneratedPlayerPropsPerformanceTest {
         rule.waitForIdle()
         val openBytes = playerAllocatedBytes() - allocatedBeforeOpen
         val openNanos = System.nanoTime() - openStart
-        println("PERF player settings-open allocationsBytes=$openBytes nanos=$openNanos")
+        println("PERF player settings-open allocationsBytes=$openBytes nanos=$openNanos lateWrites=${SlintMeasurement.lateWrites}")
         rule.onNodeWithTag("list-focus", useUnmergedTree = true).assertExists()
         measures[0] = 0
         draws[0] = 0
@@ -360,7 +361,7 @@ class GeneratedPlayerPropsPerformanceTest {
         println(
             "PERF player settings-swipe screenCompositions=$screenCompositions readerCompositions=$readerCompositions " +
                 "windowMeasures=${measures[0]} draws=${draws[0]} allocationsBytes=$swipeBytes nanos=$swipeNanos " +
-                "totalBindingEvaluations=${SlintPropEvaluations.total()}",
+                "lateWrites=${SlintMeasurement.lateWrites} totalBindingEvaluations=${SlintPropEvaluations.total()}",
         )
         assertEquals(
             "the scroll bar follows the scroll",
@@ -389,7 +390,7 @@ class GeneratedPlayerPropsPerformanceTest {
         println(
             "PERF player settings-pixel-steps screenCompositions=$screenCompositions readerCompositions=$readerCompositions " +
                 "windowMeasures=${measures[0]} draws=${draws[0]} allocationsBytes=$stepsBytes nanos=$stepsNanos " +
-                "totalBindingEvaluations=${SlintPropEvaluations.total()}",
+                "lateWrites=${SlintMeasurement.lateWrites} totalBindingEvaluations=${SlintPropEvaluations.total()}",
         )
         println("PERF player settings-pixel-steps contentY=${state.bodyFlick.contentY.value}")
         // None of these bindings reads the scroll place, so a scroll must leave them at zero evaluations.
@@ -471,6 +472,7 @@ class GeneratedPlayerPropsPerformanceTest {
         println(
             "PERF player app-window-first-draw screenCompositions=$screenCompositions windowMeasures=${measures[0]} " +
                 "draws=${draws[0]} allocationsBytes=$allocatedBytes nanos=$nanos " +
+                "lateWrites=${SlintMeasurement.lateWrites} " +
                 "elements=${owners.size} layoutInfoHTotal=${SlintPropEvaluations.totalLayoutHorizontal()} " +
                 "layoutInfoVTotal=${SlintPropEvaluations.totalLayoutVertical()} " +
                 "largestLayoutInfoH=$largestHorizontal largestLayoutInfoV=$largestVertical",

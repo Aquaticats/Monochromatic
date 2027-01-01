@@ -373,6 +373,7 @@ class GeneratedOpeningBookkeepingTest {
             "PERF opening generated licenses layoutNodes=${nodes.layoutNodes} modifierNodes=${nodes.modifierNodes} " +
                 "mutableStates=${SlintMeasurement.mutableStates} derivedStates=${SlintMeasurement.derivedStates} " +
                 "stateReads=${SlintMeasurement.stateReads} compositionLocals=${SlintMeasurement.compositionLocals} " +
+                "lateWrites=${SlintMeasurement.lateWrites} " +
                 "allocationsBytes=$allocatedBytes nanos=$openNanos",
         )
         assertTrue(
@@ -405,6 +406,7 @@ class GeneratedOpeningBookkeepingTest {
             "PERF opening handwritten licenses layoutNodes=${nodes.layoutNodes} modifierNodes=${nodes.modifierNodes} " +
                 "mutableStates=${SlintMeasurement.mutableStates} derivedStates=${SlintMeasurement.derivedStates} " +
                 "stateReads=${SlintMeasurement.stateReads} compositionLocals=${SlintMeasurement.compositionLocals} " +
+                "lateWrites=${SlintMeasurement.lateWrites} " +
                 "allocationsBytes=$allocatedBytes nanos=$openNanos",
         )
         assertTrue("the hand-written Licenses page drew layout nodes", nodes.layoutNodes > 0)
@@ -436,6 +438,7 @@ class GeneratedOpeningBookkeepingTest {
             "PERF opening generated permissions layoutNodes=${nodes.layoutNodes} modifierNodes=${nodes.modifierNodes} " +
                 "mutableStates=${SlintMeasurement.mutableStates} derivedStates=${SlintMeasurement.derivedStates} " +
                 "stateReads=${SlintMeasurement.stateReads} compositionLocals=${SlintMeasurement.compositionLocals} " +
+                "lateWrites=${SlintMeasurement.lateWrites} " +
                 "allocationsBytes=$allocatedBytes nanos=$openNanos",
         )
         assertTrue(
@@ -468,6 +471,7 @@ class GeneratedOpeningBookkeepingTest {
             "PERF opening handwritten permissions layoutNodes=${nodes.layoutNodes} modifierNodes=${nodes.modifierNodes} " +
                 "mutableStates=${SlintMeasurement.mutableStates} derivedStates=${SlintMeasurement.derivedStates} " +
                 "stateReads=${SlintMeasurement.stateReads} compositionLocals=${SlintMeasurement.compositionLocals} " +
+                "lateWrites=${SlintMeasurement.lateWrites} " +
                 "allocationsBytes=$allocatedBytes nanos=$openNanos",
         )
         assertTrue("the hand-written Permissions page drew layout nodes", nodes.layoutNodes > 0)

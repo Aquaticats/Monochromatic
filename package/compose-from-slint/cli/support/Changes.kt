@@ -124,8 +124,6 @@ object SlintChangeQueue {
 // ```
 @Composable
 fun FlushSlintChanges() {
-    // Reading the late-write version wakes this screen when a plain property is written after a read.
-    SlintLateWrites.version
     // Reading the version subscribes this composition to newly queued checks.
     val version = SlintChangeQueue.pendingVersion
     // Flush after the composition completes so no property is written while Compose composes.

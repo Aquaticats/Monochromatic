@@ -123,9 +123,10 @@ pub(crate) fn mapped_scroll_field_is_not_prop(
 /// `property_is_assigned_in_component(element, name)` says whether any written expression in the component assigns
 /// this element's property.
 /// Why:
-/// a private or output property written by a callback after the screen reads it needs a Compose state cell,
-/// while a
-/// bound output property reads its inputs and needs none.
+/// this scan is only a shortcut for speed:
+/// it gives a property a Compose state cell before its first read,
+/// while a missed property still gets one on its first write after a read and wakes its readers then,
+/// so correctness does not depend on the scan.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

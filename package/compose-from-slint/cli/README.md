@@ -59,6 +59,11 @@ which clears the binding as Slint does.
 Only an input property,
 a property written at runtime or an animated property owns a Compose state cell;
 a plain constant or bound property holds a plain field or closure.
+Reading a plain value also reads one shared late-write state,
+and a write after that read gives the property its own cell and bumps that state once,
+so every reader notices without a cell in the normal case.
+The assignment scan in `values_that_never_change.rs` is only a shortcut for speed;
+correctness does not depend on it.
 An assigned width or height cell is created when a binding first reads that size.
 No property is written while Compose composes.
 

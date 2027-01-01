@@ -297,18 +297,28 @@ object SlintMeasurement {
     // ```
     var compositionLocals: Long = 0
 
+    // What: `var lateWrites: Long = 0` counts writes that had to wake the shared late-write state.
+    // Why: a rare late write costs one shared wake, while frequent ones would wake every reader again and again.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let lateWrites = 0;
+    // ```
+    var lateWrites: Long = 0
+
     // What: `fun reset()` clears the counts and starts counting.
     // Why: each measured opening starts from zero.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // function reset() { mutableStates = 0; derivedStates = 0; stateReads = 0; compositionLocals = 0; enabled = true; }
+    // function reset() { mutableStates = 0; derivedStates = 0; stateReads = 0; compositionLocals = 0; lateWrites = 0; enabled = true; }
     // ```
     fun reset() {
         mutableStates = 0
         derivedStates = 0
         stateReads = 0
         compositionLocals = 0
+        lateWrites = 0
         enabled = true
     }
 
@@ -365,6 +375,17 @@ object SlintMeasurement {
     // ```
     fun recordCompositionLocals(count: Int) {
         if (enabled) compositionLocals += count
+    }
+
+    // What: `fun recordLateWrite()` adds one wake of the shared late-write state.
+    // Why: the count shows whether normal screens and scrolling keep late writes rare.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function recordLateWrite() { if (enabled) lateWrites += 1; }
+    // ```
+    fun recordLateWrite() {
+        if (enabled) lateWrites += 1
     }
 }
 
@@ -555,7 +576,7 @@ object SlintPropEvaluations {
 // ```
 object SlintLateWrites {
     // What: `var version: Int by slintMutableStateOf(0)` changes on each late write of a plain property.
-    // Why: every generated screen root reads it so a late write recomposes the screen.
+    // Why: every read of a plain property reads it, so a late write reaches every reader.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -565,14 +586,15 @@ object SlintLateWrites {
         // Only `bump` changes the version.
         private set
 
-    // What: `fun bump()` tells generated screens that a plain property changed.
-    // Why: a reader of a plain property did not subscribe to a per-property state cell.
+    // What: `fun bump()` tells every reader of a plain property that a late write changed what it shows.
+    // Why: a reader of a plain property subscribed to this one shared version instead of a per-property cell.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // function bump() { version += 1; }
+    // function bump() { SlintMeasurement.recordLateWrite(); version += 1; }
     // ```
     fun bump() {
+        SlintMeasurement.recordLateWrite()
         version += 1
     }
 }
@@ -783,7 +805,7 @@ class Prop<T>(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // function makeLive() { const owner = root(); if (!owner.storedState) owner.storedState = state(owner.storedValue); }
+    // function makeLive() { const owner = root(); if (!owner.storedState) { owner.storedState = state(owner.storedValue); if (owner.hasBeenRead) SlintLateWrites.bump(); } }
     // ```
     fun makeLive() {
         // Give the property that owns the shared value its cell once.
@@ -792,6 +814,10 @@ class Prop<T>(
             return
         }
         owner.storedState = slintMutableStateOf(owner.storedValue)
+        // Readers that read the plain value before the cell existed must be told to read the cell.
+        if (owner.hasBeenRead) {
+            SlintLateWrites.bump()
+        }
     }
 
     // What: `fun isConstantValue(expected)` says whether this plain property holds one constant value with no cell.
@@ -826,27 +852,54 @@ class Prop<T>(
         return storedValue
     }
 
-    // What: `private fun storeValue(newValue)` stores one value and wakes readers when a plain property changed.
-    // Why: a live property writes its Compose state, while a plain property bumps the late-write version only after
-    // someone read it.
+    // What: `private fun storeValue(newValue, forceLate)` stores one value and says whether the shared late-write state must wake readers.
+    // Why: a live property writes only its own Compose state, while a plain property written after a read needs a cell and one shared wake.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // function storeValue(newValue: T) { storedValue = newValue; const s = storedState; if (s) s.value = newValue; else if (hasBeenRead) SlintLateWrites.bump(); }
+    // function storeValue(newValue: T, forceLate: boolean): boolean {
+    //   const s = storedState; if (s) { s.value = newValue; return forceLate && hasBeenRead; }
+    //   const changed = storedValue !== newValue; storedValue = newValue;
+    //   if (!hasBeenRead || (!changed && !forceLate)) return false;
+    //   storedState = state(newValue); return true;
+    // }
     // ```
-    private fun storeValue(newValue: T) {
-        // Remember the plain value, so a later live upgrade starts from it.
-        val changed = storedValue != newValue
-        storedValue = newValue
-        // The Compose state cell notifies its readers on a write.
+    private fun storeValue(
+        newValue: T,
+        forceLate: Boolean,
+    ): Boolean {
+        // A live property notifies its own cell readers when the value changes.
         val state = storedState
         if (state != null) {
             state.value = newValue
-            return
+            return forceLate && hasBeenRead
         }
-        // A plain value that somebody read wakes the generated screens so they see the new value.
-        if (changed && hasBeenRead) {
-            SlintLateWrites.bump()
+        // Remember the plain value, so a later live upgrade starts from it.
+        val changed = storedValue != newValue
+        storedValue = newValue
+        // A change nobody read yet keeps the plain field with no cell and no shared wake.
+        if (!hasBeenRead || (!changed && !forceLate)) {
+            return false
+        }
+        // The first late write gives the property its own cell, so later writes wake only its readers.
+        storedState = slintMutableStateOf(newValue)
+        return true
+    }
+
+    // What: `private fun storeForAnimation(newValue)` keeps the stored value current for an animated property without waking plain readers.
+    // Why: an animated property's readers follow the animation version cell, not its stored value.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function storeForAnimation(newValue: T) { storedValue = newValue; const s = storedState; if (s) s.value = newValue; }
+    // ```
+    private fun storeForAnimation(newValue: T) {
+        // Keep the fallback value that a later removed animation or binding starts from.
+        storedValue = newValue
+        // Update the live cell when one exists, without a shared late-write wake.
+        val state = storedState
+        if (state != null) {
+            state.value = newValue
         }
     }
 
@@ -900,7 +953,7 @@ class Prop<T>(
         // An animated property animates to an assigned value with its written animation, as Slint does.
         val animated = owner.animatedTrack
         if (animated != null) {
-            owner.storeValue(newValue)
+            owner.storeForAnimation(newValue)
             owner.bumpAnimationVersion()
             animated.setConstantValue(newValue)
             SlintPropTracking.notifyChanged(owner)
@@ -916,10 +969,7 @@ class Prop<T>(
         owner.animatedTrack = null
         owner.hasAnimatedTrack = false
         // The new value goes into the stored state or plain value.
-        val previous = owner.storedValue
-        owner.storeValue(newValue)
-        // A bound property whose readers did not read its own cell still need to see the removed binding.
-        if (wasBoundOrAnimated && owner.hasBeenRead && (owner.storedState == null || previous == newValue)) {
+        if (owner.storeValue(newValue, wasBoundOrAnimated)) {
             SlintLateWrites.bump()
         }
         if (owner.animationVersionState != null) {
@@ -948,6 +998,9 @@ class Prop<T>(
             owner.hasBeenRead = true
             // A read during an animated or state-selection evaluation records the owner as a dependency.
             SlintPropTracking.recordRead(owner)
+            // Every read subscribes to one shared state so every later write that lacks a cell of its own wakes it.
+            SlintMeasurement.recordStateRead()
+            SlintLateWrites.version
             // A plain stored property needs no external, animation or binding lookup.
             if (!owner.hasBinding && !owner.hasAnimatedTrack && owner.externalRead == null) {
                 return owner.readStored()
@@ -1010,10 +1063,7 @@ class Prop<T>(
         owner.animatedTrack = null
         owner.hasAnimatedTrack = false
         // The constant becomes the stored value.
-        val previous = owner.storedValue
-        owner.storeValue(initial)
-        // A bound property whose readers did not read its own cell still need to see the removed binding.
-        if (wasBoundOrAnimated && owner.hasBeenRead && (owner.storedState == null || previous == initial)) {
+        if (owner.storeValue(initial, wasBoundOrAnimated)) {
             SlintLateWrites.bump()
         }
         if (owner.animationVersionState != null) {
@@ -1112,6 +1162,10 @@ class Prop<T>(
         owner.hasAnimatedTrack = false
         owner.delegate = null
         owner.bumpAnimationVersion()
+        // Readers of the plain property before the link must follow the list's version cell from now on.
+        if (owner.hasBeenRead) {
+            SlintLateWrites.bump()
+        }
         // Whoever read this property before follows the list from now on.
         SlintPropTracking.notifyChanged(owner)
     }
@@ -1141,6 +1195,10 @@ class Prop<T>(
         owner.animatedTrack = SlintAnimatedProp(compute, spec)
         owner.hasAnimatedTrack = true
         owner.bumpAnimationVersion()
+        // Readers of the plain or bound value before the animation must follow the version cell from now on.
+        if (owner.hasBeenRead) {
+            SlintLateWrites.bump()
+        }
         // Tell anything that read this prop before the binding was installed that it changed.
         SlintPropTracking.notifyChanged(owner)
     }
