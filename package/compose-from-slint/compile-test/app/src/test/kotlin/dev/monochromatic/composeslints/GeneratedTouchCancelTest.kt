@@ -213,7 +213,22 @@ private fun dragTo(
             }
         }
     }
-    rule.waitForIdle()
+    flushChangedFrames(rule)
+}
+
+// What: `flushChangedFrames(rule)` runs two short frames while the manual clock is paused.
+// Why: a generated `changed pressed` callback settles through the change queue and a recomposition after a pointer edge.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function flushChangedFrames(rule) { for (let i = 0; i < 2; i++) { rule.mainClock.advanceTimeBy(16, { ignoreFrameDuration: true }); rule.waitForIdle(); } }
+// ```
+private fun flushChangedFrames(rule: ComposeContentTestRule) {
+    // Two 16 ms frames run the pointer change and the queued changed callback's recomposition.
+    repeat(2) {
+        rule.mainClock.advanceTimeBy(16L, ignoreFrameDuration = true)
+        rule.waitForIdle()
+    }
 }
 
 // What: `pressAt` sends the pointer down at `point` and leaves it down.
@@ -247,7 +262,7 @@ private fun pressAt(
             dispatchStylus(rule, node, MotionEvent.ACTION_DOWN, point, downTime, downTime, MotionEvent.BUTTON_PRIMARY)
         }
     }
-    rule.waitForIdle()
+    flushChangedFrames(rule)
 }
 
 // What: `liftAt` releases the pressed pointer at `point`.
@@ -279,7 +294,7 @@ private fun liftAt(
             dispatchStylus(rule, node, MotionEvent.ACTION_UP, point, downTime, eventTime, 0)
         }
     }
-    rule.waitForIdle()
+    flushChangedFrames(rule)
 }
 
 // What: `midpoint(from, to, step, steps)` returns the point a fraction of the way from `from` to `to`.
@@ -463,7 +478,7 @@ private fun checkWithinSlopKeepsPressAndTimer(
             dispatchStylus(rule, node, MotionEvent.ACTION_MOVE, slight, downTime, downTime + 20L, MotionEvent.BUTTON_PRIMARY)
         }
     }
-    rule.waitForIdle()
+    flushChangedFrames(rule)
     // The small move did not scroll or cancel the press.
     assertTrue("$kind press stays inside slop", probe.pressed())
     assertEquals("$kind no cancel inside slop", 0, probe.cancels())
