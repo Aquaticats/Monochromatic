@@ -415,7 +415,6 @@ class GeneratedTextRoomTest {
                     val metrics = rememberSlintTextMetrics()
                     plain.metrics = metrics
                     limited.metrics = metrics
-                    styled.metrics = metrics
                     Box(Modifier.requiredSize(300.dp, 500.dp).testTag("column")) {
                         SlintVerticalLayout(alignment = BoxAlignment.Start) {
                             Cell(
@@ -438,8 +437,8 @@ class GeneratedTextRoomTest {
                                 infoH = { height -> infoH[2] += 1; styled.infoH(height) },
                                 infoV = { width -> infoV[2] += 1; styled.infoV(width) },
                             ) {
-                                Box(Modifier.countingLayout(measures, 2).testTag("styledContent")) {
-                                    SlintText(styled)
+                                Box(Modifier.countingLayout(measures, 2)) {
+                                    StyledText(styled)
                                 }
                             }
                         }
