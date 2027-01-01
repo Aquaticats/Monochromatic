@@ -30,6 +30,7 @@ import {
   type ScannerSearch,
 } from './forbidden-strings-scan-fixture-machine-reads.ts';
 import {
+  collect,
   writeScript,
 } from './github-actions-step-fixture-process.ts';
 
@@ -72,8 +73,8 @@ async function writeScanner(path: string,): Promise<void> {
 }
 
 /**
- A disposable checkout root with a programs folder beside it. Its `.git` folder makes it a main checkout, so no search
- walks on to the checkout these tests run in.
+ A disposable checkout root with a programs folder beside it. It is a repository of its own, so Git never answers with
+ the checkout these tests run in.
 
  @returns The checkout root and programs folder, removed when the case ends
  */
@@ -105,10 +106,7 @@ async function scannerFolders(): Promise<{
   );
   await Promise.all([
     mkdir(
-      join(
-        checkout,
-        '.git',
-      ),
+      checkout,
       { recursive: true, },
     ),
     mkdir(
@@ -116,6 +114,24 @@ async function scannerFolders(): Promise<{
       { recursive: true, },
     ),
   ],);
+  /**
+   How making the repository ended.
+   */
+  const made = await collect({
+    command: [
+      'git',
+      'init',
+      '--quiet',
+    ],
+    env: {
+      HOME: directory.path,
+      PATH: process.env
+        .PATH
+        ?? '',
+    },
+    cwd: checkout,
+  },);
+  if (made.status !== 0) throw new Error(`git init in ${checkout} ended with ${String(made.status,)}: ${made.stderr}`,);
   return {
     checkout,
     programs,
@@ -231,26 +247,62 @@ await describe({
       fn: async function scannerOfTheMainCheckout() {
         await using folders = await scannerFolders();
         /**
-         The linked worktree, as `git worktree add` leaves it: a `.git` file that points into the main checkout.
+         The linked worktree, with the files `git worktree add` leaves there and in the repository folder.
          */
         const worktree = join(
           folders.checkout,
           '.claude/worktrees/fresh',
         );
-        await mkdir(
-          worktree,
-          { recursive: true, },
+        /**
+         The worktree's own record inside the main checkout's repository folder.
+         */
+        const record = join(
+          folders.checkout,
+          '.git/worktrees/fresh',
         );
-        await writeFile(
-          join(
+        await Promise.all([
+          mkdir(
             worktree,
-            '.git',
+            { recursive: true, },
           ),
-          `gitdir: ${join(
-            folders.checkout,
-            '.git/worktrees/fresh',
-          )}\n`,
-        );
+          mkdir(
+            record,
+            { recursive: true, },
+          ),
+        ],);
+        await Promise.all([
+          writeFile(
+            join(
+              worktree,
+              '.git',
+            ),
+            `gitdir: ${record}\n`,
+          ),
+          writeFile(
+            join(
+              record,
+              'gitdir',
+            ),
+            `${join(
+              worktree,
+              '.git',
+            )}\n`,
+          ),
+          writeFile(
+            join(
+              record,
+              'commondir',
+            ),
+            '../..\n',
+          ),
+          writeFile(
+            join(
+              record,
+              'HEAD',
+            ),
+            'ref: refs/heads/fresh\n',
+          ),
+        ],);
         /**
          The main checkout's built scanner.
          */

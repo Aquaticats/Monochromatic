@@ -18,10 +18,10 @@ import {
 } from 'node:fs/promises';
 import {
   delimiter,
+  dirname,
   join,
 } from 'node:path';
 
-import { mainCheckoutOf, } from './daily-update-state-checkout.ts';
 import {
   collect,
 } from './github-actions-step-fixture-process.ts';
@@ -47,7 +47,7 @@ const BUILT_SCANNER_PATH = 'package/forbidden-strings/cli/target/release/forbidd
 /**
  The answer when no place holds an executable scanner.
  */
-const NO_SCANNER: unique symbol = Symbol('no executable forbidden-strings scanner',);
+const NO_SCANNER: unique symbol = Symbol('the forbidden-strings scanner stands neither on PATH nor built in a checkout',);
 
 /**
  The scanner choices this process made, so the scanner is found and reported once per test file.
@@ -159,6 +159,43 @@ async function firstScannerOf(candidates: readonly string[],): Promise<string | 
 }
 
 /**
+ The main checkout of the repository a folder stands in, which every linked worktree of it shares.
+
+ @param folder - The folder to ask about
+
+ @returns The main checkout, or the folder itself when Git knows no repository there, as in a packed test sandbox
+
+ @example
+ ```ts
+ const main = await mainCheckoutOf('/r/.claude/worktrees/fresh'); // '/r'
+ ```
+ */
+async function mainCheckoutOf(folder: string,): Promise<string> {
+  /**
+   Git's answer: the repository folder all worktrees share, `<main checkout>/.git`.
+   */
+  const asked = await collect({
+    command: [
+      'git',
+      'rev-parse',
+      '--path-format=absolute',
+      '--git-common-dir',
+    ],
+    env: {
+      HOME: process.env
+        .HOME
+        ?? '',
+      PATH: process.env
+        .PATH
+        ?? '',
+    },
+    cwd: folder,
+  },);
+  return (asked.status === 0) ? dirname(asked.stdout
+    .trim(),) : folder;
+}
+
+/**
  Runs the scanner's `--version` and answers the line it printed.
 
  @param binary - The scanner's path
@@ -239,7 +276,7 @@ export async function findScanner(search: ScannerSearch = {},): Promise<ScannerC
    The main checkout's built scanner, which is the same path in the main checkout itself.
    */
   const builtInMainCheckout = join(
-    await mainCheckoutOf({ start: repositoryRoot, },),
+    await mainCheckoutOf(repositoryRoot,),
     BUILT_SCANNER_PATH,
   );
   /**
