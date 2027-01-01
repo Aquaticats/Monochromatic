@@ -232,6 +232,18 @@ when it takes the stop back.
 A stop somebody set by hand has no such day and is never taken back.
 What is kept free for the jobs that still run stands in `namespace-plan-limit-rules.ts`.
 
+The two amounts run out at different times:
+on 2026-12-31 the cache was to run out within the night and the unit minutes about 5 January.
+Shown that the cache alone costs about $5 a day beyond the plan,
+and that a stop makes agents wait,
+the owner chose in the question tool:
+
+> 1. Let only the cache run over (Recommended)
+
+So the machines go on until $25 of cache are used beyond the plan or the unit minutes run out,
+whichever comes first
+(`ALLOWED_BEYOND` in the rules).
+
 - Install the timer from the main checkout:
   `node package/monorepo-task/core-exec/src/namespace-plan-limit-install.ts`.
 - See what it would do now:
@@ -467,6 +479,95 @@ This stays within hosted-runner limits if the workflows follow three rules:
   because publishes must not race;
    that exception stands.
   )
+
+## The large Rust jobs are to rent spot machines
+
+When the plan of Namespace is used up,
+the owner did not want to pay for more of it and said on 2026-12-31:
+
+> My current thinking is to use mvm to route stuff to spot for gh CI.
+
+`mvm sizes` named these prices for 16 processors and 32 GB that day:
+$0.065 an hour on Google Cloud,
+$0.091 on Amazon,
+$0.144 on Beam,
+all spot,
+and $0.056 to $0.21 on Hetzner.
+Namespace takes $1.44 for the same hour beyond the plan.
+About 21 such hours a day were used on the two days before,
+85% of the counted ones by the Rust tests and 14% by Clippy.
+
+The owner was shown three ways in the question tool and chose:
+
+> 1. The job rents it (Recommended)
+
+A small job on a GitHub machine calls `mvm`,
+which rents the spot machine,
+runs the tests there and gives it back.
+GitHub gets no stored key for that,
+only a sign-in that is valid for one job.
+When no spot machine is free or it is taken away,
+the job asks the next provider or does the work itself.
+
+The other two were machines that sign in at GitHub as our own runners for one job each,
+which needs a key that can also change the repository's settings,
+and to use GitHub's machines alone.
+The question called the last one free.
+The owner corrected that:
+
+> yes,
+> gh doesn't bill this,
+> but I believe this is cheaper still when "counted your way",
+> because we're counting gh as if it has no free tier.
+
+At $0.006 a minute the waiting GitHub machine counts for about $7.50 a day and the spot machine for $1.50 to $3.
+The same tests on GitHub's machines of four processors would count for about $30 a day,
+if they take four times as long there,
+which is assumed and not measured.
+
+> And you should have counted agents' time spent on waiting for gh.
+
+A main agent counts for $5 an hour,
+and a run without the large machines ends at least twelve minutes later,
+which is $1 for each run an agent waits for.
+On 2026-12-31 about 60 runs with large jobs were started by hand
+(29 were counted in runs that used about half of the day's units),
+so the waiting counts for up to $60 a day,
+twice what Namespace charges beyond the plan.
+It is less where agents do other work meanwhile,
+which nobody has measured.
+So each minute a spot machine takes to be ready counts for up to $5 a day,
+more than its rent,
+and the time until it is ready decides between the providers before the price does.
+
+The owner named what the way has to do:
+
+> 1. We on average don't wait for spot machines for a long time.
+> 2. gh often has no mac/win
+> 3. gh runners' perf are bad
+> 4. a job should be able to request non-spot.
+> Example:
+> Releases.
+
+So a job that finds no spot machine asks the next provider,
+then takes a machine that is not spot,
+and only then a GitHub machine.
+A Mac cannot be rented as spot,
+and Windows can.
+The owner has two machines of their own for both,
+reached over SSH from the owner's computer,
+which `mvm` knows as the backends `utm` and `hyper-v`:
+an M1 with 16 GB,
+whose work belongs on its external drive (`/Volumes/MacData`),
+and a Windows 11 computer with 16 threads and 32 GB.
+A job at GitHub cannot reach them,
+only the owner's computer can.
+
+A trial with one Rust test job comes first:
+how long the machine takes to be ready,
+what the job costs,
+and what happens when the machine is taken away in the middle.
+Nothing is switched over before the owner has seen that.
 
 ## Kept open: GitHub self-hosted runners for ubuntu x86
 
