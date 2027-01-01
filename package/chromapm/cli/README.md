@@ -2743,6 +2743,14 @@ where a caller kills its whole cgroup and no user service manager exists to give
 the worker is ended with it.
 No unit file is written.
 
+A launcher whose tool is still downloading prints one line on standard error naming the tool and its locked version,
+waits on the record's lock with no deadline of its own,
+and then runs the tool;
+a failed download ends the call with the recorded cause.
+When the record says the tool is unfinished and no worker holds the lock,
+the launcher runs the worker itself in the foreground and then runs the tool.
+Ctrl-C while waiting ends the call and leaves the background worker downloading.
+
 ### Installing a plan that is ahead of the lock
 
 `chromapm install` mirrors `pnpm install` after a dependency was added to `package.json`:

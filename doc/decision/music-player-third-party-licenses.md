@@ -938,6 +938,11 @@ adapted AAC and MP3 implementations,
 Vorbis data and Opus authors.
 The [AAC decoder package](../../package/audio-decode/aac/README.md) keeps its Apache-2.0 `LICENSE`,
 names the `rusty_aac` 2.3.1 source and records its local changes.
+The [MP3 decoder package](../../package/audio-decode/mp3/README.md) is the decoding part of `rusty_mp3` 1.9.0.
+It keeps the Apache-2.0 `LICENSE` of that source,
+the LGPL 2.1 text for the cosine transform adapted from FFmpeg
+and the MIT notices of its math functions,
+and records its local changes.
 The [generator](../../package/music-player/desktop-app/bin/third-party-notices.ts) includes the local credits.
 Matching license texts grouped by `cargo-about` can otherwise leave out the original authors.
 Commit `89ecb9ee325` checks the new names and notices during packaging.

@@ -1,6 +1,18 @@
 //! Compare real MP4 playback with the retired desktop FFmpeg source.
 //! Linux and Windows can run this when a reference FFmpeg is installed.
 //! The comparison includes starting FFmpeg and draining its pipe.
+//!
+//! What it answers:
+//! whether the shared decoder's first sound and whole stream for both HE-AAC profiles take at most as long as
+//! the FFmpeg process the desktop player used to start.
+//! When to run it:
+//! after a change to HE-AAC decoding or to the shared decoder's buffers,
+//! on a machine with an installed FFmpeg
+//! and in a release build;
+//! never in the ordinary suite,
+//! which has neither FFmpeg nor a quiet machine assured.
+//! How:
+//! `cargo nextest run --release --lib --run-ignored only --no-capture -E 'test(both_he_aac_profiles_match_or_beat_the_retired_source)'`.
 
 use crate::decode::{
     PlayerError,
@@ -88,7 +100,7 @@ impl TakeATurn for Comparison<'_> {
 }
 
 #[test]
-#[ignore = "compares optimized playback against an installed FFmpeg using the release profile"]
+#[ignore = "needs an installed FFmpeg and the release profile: compares HE-AAC playback in turns against the retired FFmpeg source; run after a change to HE-AAC decoding"]
 fn both_he_aac_profiles_match_or_beat_the_retired_source() {
     for path in ["fixture/tone.he-aac.m4a", "fixture/ticks.he-aac-v2.m4a"] {
         let name = Path::new(path);

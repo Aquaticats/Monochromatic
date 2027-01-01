@@ -722,7 +722,8 @@ which is the pair libadwaita 1.10 unwraps before it applies a color scheme or an
 A GTK 4 dialog such as `zenity` reads that pair and draws its window in the nested session.
 
 Normal shutdown removes the private socket directory.
-A forced `SIGKILL` bypasses process cleanup and can leave its PID-named temporary directory behind.
+A forced `SIGKILL` bypasses directory cleanup and can leave its PID-named temporary directory behind,
+though the process group the session started ends with it.
 
 #### Switch appearance while the client runs
 
@@ -1708,8 +1709,11 @@ startup fails before any backend with one sentence naming what is missing.
 The desktop entry's `org_kde_plasma_window_management` interface is not advertised:
 one fullscreen program has no window list to manage.
 
-Keys from `key` and `type` reach fcitx's keyboard grab first,
-as in a real session.
+Keys from `key` and `type` reach fcitx's keyboard grab first
+while a text field is enabled,
+as in a real session;
+before any text field is enabled they reach the focused window,
+so shortcuts work before a field takes the keyboard.
 Fcitx commits text through `input-method-v2` to the client's `text-input-v3`
 and forwards unconsumed keys through the virtual keyboard.
 The `ime` control command reports what the compositor observed:
@@ -1910,9 +1914,13 @@ and a helper that exits while the session runs ends the session with an error na
 and makes `a11y` answer `err`.
 No helper process outlives the session,
 also when the compositor is killed:
-the private `dbus-daemon` processes receive the kernel's parent-death signal,
-and `at-spi2-registryd` runs under a supervisor process of the session binary that kills it when the session's pipe closes,
-because its AppArmor profile clears the parent-death signal at exec
+the session leads a process group of its own,
+and a guard process of the session binary kills that whole group when the session's pipe closes.
+The private `dbus-daemon` processes,
+`at-spi2-registryd`,
+fcitx and its launcher,
+and the hosted program all end with the session;
+the guard also covers helpers whose AppArmor profile clears the parent-death signal at exec
 (see `doc/troubleshooting/at-spi2-registryd-apparmor-profile-clears-the-parent-death-signal.md`).
 
 `a11y` asks the registry for the registered applications and walks each tree depth first,

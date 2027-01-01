@@ -5,8 +5,8 @@ package dev.monochromatic.musicplayer
 
 import android.Manifest
 import android.app.Application
+import android.database.AbstractCursor
 import android.database.Cursor
-import android.database.MatrixCursor
 import android.net.Uri
 import android.os.Looper
 import android.provider.DocumentsContract
@@ -27,12 +27,33 @@ internal const val LISTED_PER_FOLDER: Int = 1_000
 /** Whole-second modification time of the first invented song; each later one is a second newer. */
 internal const val LISTED_FIRST_SECOND: Long = 1_700_000_000L
 
+/** Appends [value] in decimal with at least [width] digits, padded with zeroes on the left. */
+private fun appendNumber(builder: StringBuilder, value: Int, width: Int) {
+    /** Decimal digits of [value]. */
+    val digits: String = value.toString()
+    repeat(width - digits.length) { builder.append('0') }
+    builder.append(digits)
+}
+
 /** Folder of an invented song, below the storage root, with the slash the media index ends it with. */
-internal fun listedFolderOf(song: Int): String = "Music/Album ${song / LISTED_PER_FOLDER}/"
+internal fun listedFolderOf(song: Int): String {
+    /** Folder being built without a format string's temporary objects. */
+    val folder = StringBuilder("Music/Album ")
+    folder.append(song / LISTED_PER_FOLDER)
+    folder.append('/')
+    return folder.toString()
+}
 
 /** File name of an invented song. */
-internal fun listedNameOf(song: Int): String =
-    "%02d - A Track Title %07d.flac".format(song % LISTED_PER_FOLDER, song)
+internal fun listedNameOf(song: Int): String {
+    /** Name being built without a format string's temporary objects. */
+    val name = StringBuilder()
+    appendNumber(name, song % LISTED_PER_FOLDER, 2)
+    name.append(" - A Track Title ")
+    appendNumber(name, song, 7)
+    name.append(".flac")
+    return name.toString()
+}
 
 /** Byte size of an invented song. */
 internal fun listedSizeOf(song: Int): Long = 1_000L + song
@@ -48,14 +69,69 @@ private fun listedValue(column: String, row: Int, song: Int, volume: String): An
     else -> 0
 }
 
-/** Returns a cursor of the invented songs [songs] in the asked columns; a row's media ID is its place among them. */
-private fun listedCursor(columns: List<String>, songs: Iterable<Int>, volumeOf: (Int) -> String): Cursor =
-    MatrixCursor(columns.toTypedArray()).apply {
-        for ((row, song) in songs.withIndex()) {
-            val volume: String = volumeOf(row)
-            addRow(columns.map { column -> listedValue(column, row, song, volume) }.toTypedArray())
+/** A cursor that makes each invented row's values as the reading asks for them, holding no row objects. */
+private class ListedCursor(
+    /** Column names the query asked for. */
+    private val columns: List<String>,
+    /** Song numbers of the rows. */
+    private val songs: IntArray,
+    /** Volume of the row at an index. */
+    private val volumeOf: (Int) -> String,
+) : AbstractCursor() {
+    /** Column names as an array, for [getColumnNames]. */
+    private val names: Array<String> = columns.toTypedArray()
+
+    /** Field type of each column. */
+    private val types: IntArray = IntArray(columns.size) { at ->
+        when (columns[at]) {
+            MediaStore.Audio.Media._ID, MediaStore.Audio.Media.SIZE, MediaStore.Audio.Media.DATE_MODIFIED ->
+                Cursor.FIELD_TYPE_INTEGER
+            else -> Cursor.FIELD_TYPE_STRING
         }
     }
+
+    /** Value of [column] at the current row. */
+    private fun value(column: Int): Any? =
+        listedValue(names[column], position, songs[position], volumeOf(position))
+
+    override fun getCount(): Int = songs.size
+
+    override fun getColumnNames(): Array<String> = names
+
+    override fun getType(column: Int): Int = types[column]
+
+    override fun getString(column: Int): String = value(column)?.toString() ?: ""
+
+    override fun getShort(column: Int): Short = numberIn(column).toInt().toShort()
+
+    override fun getInt(column: Int): Int = numberIn(column).toInt()
+
+    override fun getLong(column: Int): Long = numberIn(column).toLong()
+
+    override fun getFloat(column: Int): Float = numberIn(column).toFloat()
+
+    override fun getDouble(column: Int): Double = numberIn(column).toDouble()
+
+    /** Value of [column] as a number, reading digits of a text value as a cursor does. */
+    private fun numberIn(column: Int): Double {
+        /** Raw value of the column. */
+        val raw: Any? = value(column)
+        return (raw as? Number)?.toDouble() ?: raw?.toString()?.toDouble() ?: 0.0
+    }
+
+    override fun isNull(column: Int): Boolean = false
+}
+
+/** Returns a cursor of the invented songs [songs] in the asked columns; a row's media ID is its place among them. */
+private fun listedCursor(columns: List<String>, songs: Iterable<Int>, volumeOf: (Int) -> String): Cursor {
+    /** Song numbers of the rows, without boxing a range. */
+    val numbers: IntArray = if (songs is IntRange) {
+        IntArray(songs.last - songs.first + 1) { at -> songs.first + at * songs.step }
+    } else {
+        songs.toList().toIntArray()
+    }
+    return ListedCursor(columns, numbers, volumeOf)
+}
 
 /** Grants the audio permission and installs a media index that answers every query with the invented songs. */
 internal fun installListing(songs: Iterable<Int>, volumeOf: (Int) -> String = { "external_primary" }) {

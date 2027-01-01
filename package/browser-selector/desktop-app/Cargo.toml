@@ -43,7 +43,12 @@ monochromatic-debounced-folder-watch = { path = "../../debounced-folder-watch/co
 rusqlite = { workspace = true }
 rustix = { workspace = true, features = ["fs", "mm", "param", "stdio"] }
 serde_json = { workspace = true }
-slint = { workspace = true, features = ["std", "backend-winit", "renderer-software", "accessibility", "compat-1-2", "unstable-winit-030"], default-features = false }
+# `backend-winit-wayland` is the feature for Wayland alone; `backend-winit`, `backend-default` and Slint
+# 1.19.1's `unstable-winit-030` would bring X11 too, because those features enable `i-slint-backend-winit/x11`.
+slint = { workspace = true, features = ["std", "backend-winit-wayland", "renderer-software", "accessibility", "compat-1-2"], default-features = false }
+# Slint's winit backend built directly so its window-settings hook gives each window its request's focus
+# permission without `slint::winit_030`, whose feature turns X11 on.
+i-slint-backend-winit = { workspace = true }
 
 [build-dependencies]
 sha2 = { workspace = true }
@@ -81,6 +86,7 @@ shadow_unrelated = "deny"
 anyhow = ">=1.0.105"
 clap = ">=4.6.10"
 gio = ">=0.22.11"
+i-slint-backend-winit = ">=1.19.1"
 libc = ">=0.2.192"
 rusqlite = ">=0.44.0"
 rustix = ">=1.1.7"

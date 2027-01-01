@@ -87,12 +87,14 @@ async function runPlan(
     ref,
     shouldBuild = true,
     answers = {},
+    onGitHubMachines,
   }: {
     readonly platforms: string;
     readonly dryRun: boolean;
     readonly ref: string;
     readonly shouldBuild?: boolean;
     readonly answers?: GitAnswers;
+    readonly onGitHubMachines?: boolean;
   },
 ): Promise<ReleaseStepRun> {
   await using fixture = await createReleaseStepFixture();
@@ -107,6 +109,7 @@ async function runPlan(
       BASE_SHA: '',
       REPO_URL: 'https://example.invalid/owner/repository',
       VERSION,
+      ...(onGitHubMachines === undefined ? {} : { PUSH_CHECKS_ON_GITHUB_MACHINES: String(onGitHubMachines), }),
     },
   },);
 }
@@ -649,6 +652,27 @@ await describe({
               'windows-11-arm': ['primary', 'runner',],
               'windows-2025': ['gnu', 'primary', 'runner',],
             },);
+          },
+        },),
+        it({
+          name: 'moves the Mac leg to GitHub\'s arm64 macos-15 while PUSH_CHECKS_ON_GITHUB_MACHINES is true, so a release starts no Namespace machine',
+          fn: async function macOnGitHubWhileTheVariableIsTrue() {
+            const run = await runPlan({
+              platforms: 'all',
+              dryRun: true,
+              ref: BRANCH_REF,
+              onGitHubMachines: true,
+            },);
+            expect(run.status,).toBe(0,);
+            const legs = matrixOf(run, 'desktop_matrix',);
+            const mac = legs.find(function isMac(leg,) {
+              return (leg.primary ?? '').includes('aarch64-apple-darwin',);
+            },);
+            expect(mac?.runner,).toBe('macos-15',);
+            const macPrimary = JSON.parse(mac?.primary ?? '{}',) as Readonly<Record<string, string>>;
+            expect(macPrimary.runner,).toBe('macos-15',);
+            expect(JSON.stringify(legs,),).not.toContain('nscloud-',);
+            expect(run.outputs.desktop_matrix,).not.toContain('nscloud-',);
           },
         },),
         it({

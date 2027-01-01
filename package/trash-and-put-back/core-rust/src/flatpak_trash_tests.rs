@@ -207,6 +207,7 @@ impl Stage {
         return Surroundings {
             bus: Some(self.bus.address.clone()),
             trash: Some(self.trash.clone()),
+            runtime: Some(self.root.clone()),
             sandbox_root: PathBuf::from("/proc"),
             bound: Duration::from_secs(10),
         };
@@ -468,6 +469,52 @@ fn a_file_below_run_without_a_host_path_is_not_taken_from_here() {
         ))
     );
     assert!(stays && stage.in_trash("info").is_empty());
+}
+
+/// A folder chosen in the desktop's dialog lies below the document portal,
+/// and a portal that writes no host path cannot trash it either way.
+#[test]
+fn a_file_of_a_chosen_folder_without_a_host_path_is_told_before_the_portal_is_asked() {
+    let stage = Stage::new("unused.flac");
+    let _portal = stage.portal(Portal::Refuses);
+    let served = stage.root.join("doc").join("1a2b3c4d");
+    let folder = served.join("Chosen folder");
+    std::fs::create_dir_all(&folder).expect("a folder of the document portal");
+    let track = folder.join("a.flac");
+    std::fs::write(&track, b"the sound").expect("track");
+    let told = move_to_trash(&track, &stage.surroundings());
+    let stays = track.exists();
+    std::fs::remove_dir_all(&served).expect("removed");
+    assert_eq!(
+        told.err(),
+        Some(MoveFailure::ChosenFolder),
+        "the file must not be asked of the trash portal first"
+    );
+    assert!(stays && stage.in_trash("info").is_empty());
+}
+
+#[test]
+fn only_a_path_below_the_document_portal_is_a_chosen_folders_song() {
+    let runtime = Path::new("/run/user/1000");
+    for (path, lent) in [
+        ("/run/flatpak/doc/abc123/Tunes/a.flac", true),
+        ("/run/user/1000/doc/abc123/Tunes/a.flac", true),
+        ("/run/flatpak/doc", false),
+        ("/run/user/1000/doc", false),
+        ("/run/flatpak/documents/abc123/a.flac", false),
+        ("/run/user/1000/documents/abc123/a.flac", false),
+        ("/home/someone/Music/a.flac", false),
+    ] {
+        assert_eq!(
+            flatpak_home_trash::lies_below_document_portal(Path::new(path), Some(runtime)),
+            lent,
+            "{path}"
+        );
+    }
+    assert!(!flatpak_home_trash::lies_below_document_portal(
+        Path::new("/run/user/1000/doc/abc123/Tunes/a.flac"),
+        None
+    ));
 }
 
 /// The person's trash is given,

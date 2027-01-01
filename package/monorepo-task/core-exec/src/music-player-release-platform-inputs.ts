@@ -14,9 +14,13 @@ const PLAYER_LIBRARIES = [
   'package/audio-decode/core-rust/',
   'package/audio-file-facts/core-rust/',
   'package/file-read-ahead/core-rust/',
+  'package/music-player/folder-rail/',
+  'package/music-player/play-queue/',
   'package/music-player/paired-text/',
+  'package/music-player/row-templates/',
   'package/music-player/search-core/',
   'package/music-player/sound-output-recovery/',
+  'package/music-player/theme-roles/',
   'package/music-player/truepeak-core/',
   'package/sound-engine/core-rust/',
 ] as const;

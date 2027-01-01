@@ -439,14 +439,3 @@ mod tests;
 #[cfg(test)]
 #[path = "controller_refresh_tests.rs"]
 mod refresh_tests;
-
-/// Unit tests of `controller_measures`,
-/// in the sidecar file `refresh_cost_tests.rs`.
-/// Role of the module:
-/// controller side of the per-track measures:
-/// forwards sweep reports,
-/// refreshes them when files change,
-/// and names the opened folder.
-#[cfg(test)]
-#[path = "refresh_cost_tests.rs"]
-mod refresh_cost_tests;

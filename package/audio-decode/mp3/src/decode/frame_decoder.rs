@@ -1,4 +1,4 @@
-//! The decoder state and the two public entry points that turn one frame into audio or granule work.
+//! The decoder state and the public entry point that turns one frame into audio.
 //!
 //! What:
 //!     `Mp3Decode` owns everything a streaming decoder must remember between frames:
@@ -8,10 +8,6 @@
 //!     the per-channel watermark of its zero tail and the last concealment flag.
 //!     `decode_frame` runs one frame through the entropy stage and the transform stage per granule
 //!     and returns interleaved PCM floats.
-//!     `decode_frame_entropy` runs only the entropy stage and returns owned [`GranuleWork`] values
-//!     for a caller that wants to hand granules to another thread;
-//!     no caller in this repository uses it,
-//!     and the shared player calls `decode_frame`.
 //!     Example:
 //!     an MPEG-1 stereo frame has two granules of 576 lines per channel,
 //!     so `decode_frame` returns `2 * 576 * 2 = 2304` floats:
@@ -22,7 +18,7 @@
 //!     and so on.
 //! Why:
 //!     This file is the boundary the shared music player calls through [`crate::Mp3Decode`].
-//!     Keeping the state structure and the two entry points together makes clear which state a frame changes
+//!     Keeping the state structure and the entry point together makes clear which state a frame changes
 //!     (the reservoir stays on a refused frame's main data,
 //!     the transform history resets only when a decoded frame exceeds the output bound).
 //! Gotcha:
@@ -35,7 +31,6 @@
 //!   reservoir = new Reservoir(); transform = new TransformState();
 //!   lastConcealed = false; spectrum = new GranuleSpectrum(); dirty = [0, 0];
 //!   decodeFrame(header: FrameHeader, sideInfo: Uint8Array, mainData: Uint8Array): Float32Array;
-//!   decodeFrameEntropy(header: FrameHeader, sideInfo: Uint8Array, mainData: Uint8Array): GranuleWork[];
 //!   lastFrameConcealed(): boolean;
 //! }
 //! ```
@@ -91,7 +86,7 @@ use crate::header::FrameHeader;
 ///     and `TransformState` is the stage-2 state this file drives per granule.
 /// Why:
 ///     `decode_frame` lends the transform state and output vector to `entropy`'s granule callback,
-///     while `decode_frame_entropy` only needs the entropy stage and the reservoir.
+///     so the entropy loop reaches the transform stage without a closure capturing those variables.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -157,81 +152,6 @@ fn write_granule(
     // What: run the transform stage for this granule with the factored synthesis kernel.
     // Why: the serial frame path writes samples directly into the frame's PCM vector.
     transform.granule_to_pcm::<true>(side, spectrum, *channels, pcm);
-}
-
-/// Copy one finished granule into an owned work record for `decode_frame_entropy`.
-///
-/// What:
-///     `fn collect_granule(out, side, spectrum)` pushes a [`GranuleWork`] cloning the side information and spectrum
-///     into `out`.
-/// Why:
-///     `decode_frame_entropy` hands this named function path plus the output vector to `entropy`;
-///     no closure needs to capture the output vector.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function collectGranule(out: GranuleWork[], side: [GranuleSideInfo, GranuleSideInfo], spectrum: GranuleSpectrum): void {
-///   out.push({ side: clone(side), spectrum: clone(spectrum) });
-/// }
-/// ```
-fn collect_granule(
-    out: &mut Vec<GranuleWork>,
-    side: &[GranuleSideInfo; 2],
-    spectrum: &mut GranuleSpectrum,
-) {
-    // What: append one owned work record with clones of the side info and spectrum.
-    // Why: a caller of `decode_frame_entropy` keeps these records after `entropy` returns and may send them to another thread.
-    out.push(GranuleWork {
-        side: side.clone(),
-        spectrum: spectrum.clone(),
-    });
-}
-
-/// One granule handed from the entropy stage to the transform stage.
-///
-/// What:
-///     `struct GranuleWork` owns one granule's per-channel side information and its finished dequantized spectrum.
-///     Its sibling `&GranuleSpectrum` would borrow the decoder's reusable buffer;
-///     this type exists for callers that want owned granules to send to another thread,
-///     so it clones the spectrum out of the reusable buffer.
-/// Why:
-///     `decode_frame_entropy` returns a vector of these records;
-///     `decode_frame` avoids building them and hands the buffer straight to the transform instead.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type GranuleWork = { side: [GranuleSideInfo, GranuleSideInfo]; spectrum: GranuleSpectrum };
-/// ```
-pub struct GranuleWork {
-    /// The two channels' side information for this granule.
-    ///
-    /// What:
-    ///     `side: [GranuleSideInfo; 2]` holds one side-information record per channel in a fixed two-element array.
-    ///     Its sibling `Vec<GranuleSideInfo>` would allocate and allow a length other than two;
-    ///     the format has at most two channels per frame,
-    ///     so the array is exact.
-    /// Why:
-    ///     The transform stage reads each channel's window shape and mixed-block flag from these records.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// side: [GranuleSideInfo, GranuleSideInfo];
-    /// ```
-    pub side: [GranuleSideInfo; 2],
-    /// The dequantized spectrum of this granule's two channels.
-    ///
-    /// What:
-    ///     `spectrum: GranuleSpectrum` owns the 576 dequantized lines per channel plus each channel's nonzero count.
-    ///     Its sibling `&mut GranuleSpectrum` would borrow the decoder's reusable buffer;
-    ///     this record owns its spectrum so it can outlive the call and travel to another thread.
-    /// Why:
-    ///     The transform stage reads these lines to produce PCM.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// spectrum: GranuleSpectrum;
-    /// ```
-    pub spectrum: GranuleSpectrum,
 }
 
 /// Persistent decoder state across frames.
@@ -350,14 +270,11 @@ pub struct Mp3Decode {
 ///
 /// What:
 ///     This block holds `new`,
-///     `decode_frame`,
-///     `decode_frame_entropy` and `last_frame_concealed`.
-///     `decode_frame` is the full pipeline;
-///     `decode_frame_entropy` exposes the first stage alone for owned granules,
-///     with no caller in this repository;
-///     `last_frame_concealed` reports whether the last frame was only concealment silence.
+///     `decode_frame` and `last_frame_concealed`.
+///     `decode_frame` is the full pipeline,
+///     and `last_frame_concealed` reports whether the last frame was only concealment silence.
 /// Why:
-///     All four act on `Mp3Decode`'s persistent state,
+///     All three act on `Mp3Decode`'s persistent state,
 ///     so they sit beside the one structure that defines that state.
 ///
 /// In TS you'd write (pseudocode):
@@ -402,10 +319,9 @@ impl Mp3Decode {
     ///     Running each granule straight from entropy into transform avoids allocating and copying a work record per granule.
     ///
     /// # Errors
-    /// Whatever [`decode_frame_entropy`](Self::decode_frame_entropy) returns
-    /// (a frame whose side information is invalid),
-    /// and [`Error::InvalidData`](crate::Error::InvalidData) for a frame that
-    /// decodes beyond [`MAX_OUTPUT_AMPLITUDE`](crate::MAX_OUTPUT_AMPLITUDE).
+    /// [`Error::InvalidData`](crate::Error::InvalidData) when the side information is invalid
+    /// or its granule bit budgets exceed the main data the frame can reach,
+    /// and for a frame that decodes beyond [`MAX_OUTPUT_AMPLITUDE`](crate::MAX_OUTPUT_AMPLITUDE).
     /// Such a frame is to be dropped;
     /// the decoder stays usable.
     ///
@@ -426,11 +342,10 @@ impl Mp3Decode {
         // Why: reserving the exact capacity lets the transform write directly into spare slots without reallocation.
         let mut pcm = Vec::with_capacity(header.version.granules() * GRANULE_LINES * channels);
         // Each granule goes from the entropy stage straight into the transform
-        // stage, by reference. The serial path used to collect the frame's
-        // granules into a `Vec<GranuleWork>` first -- an allocation per frame,
-        // and every granule's spectrum (4.6 KB) copied in and copied out again.
-        // The two stages own disjoint state, so running them per granule rather
-        // than per frame changes nothing they compute.
+        // stage, by reference. Collecting a frame's granules into a vector first
+        // would allocate per frame and copy every granule's 4.6 KB spectrum in
+        // and out again. The two stages own disjoint state, so running them per
+        // granule rather than per frame changes nothing they compute.
         // What: destructure the decoder state into mutable borrows of its fields.
         // Why: `entropy` borrows the reservoir and spectrum while the callback borrows the transform and output.
         let Self {
@@ -494,72 +409,7 @@ impl Mp3Decode {
         return Ok(pcm);
     }
 
-    /// Stage 1 (entropy):
-    /// side info → reservoir → Huffman → scalefactors → requantize → joint stereo,
-    /// producing one [`GranuleWork`] per granule.
-    ///
-    /// What:
-    ///     `fn decode_frame_entropy` runs only the entropy half of a frame and returns owned [`GranuleWork`] records,
-    ///     one per granule.
-    ///     Each record owns a clone of the granule's side information and dequantized spectrum.
-    /// Why:
-    ///     A caller could hand its owned granules to another thread ahead of the transform stage;
-    ///     no caller in this repository uses this method.
-    ///     This function touches only the bit reservoir,
-    ///     never the IMDCT overlap or synthesis FIFO,
-    ///     which is what makes it safe to run on its own thread ahead of stage 2.
-    ///
-    /// # Errors
-    /// [`Error::InvalidData`](crate::Error::InvalidData) when the side information
-    /// is malformed (see [`sideinfo::parse`]).
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// decodeFrameEntropy(header: FrameHeader, sideInfoBytes: Uint8Array, frameMainData: Uint8Array): GranuleWork[]
-    /// ```
-    pub fn decode_frame_entropy(
-        &mut self,
-        header: &FrameHeader,
-        side_info_bytes: &[u8],
-        frame_main_data: &[u8],
-    ) -> Result<Vec<GranuleWork>> {
-        // This entry point exists for a caller that wants OWNED granules to send to another
-        // thread; no caller in this repository uses it.
-        // What: allocate one work slot capacity per granule in this frame.
-        // Why: the callback pushes one owned record per granule and returns them as a vector.
-        let mut out = Vec::with_capacity(header.version.granules());
-        // What: clear the previous concealment flag before attempting this frame.
-        // Why: a refused frame must report false even after a concealed frame.
-        self.last_concealed = false;
-        // What: run the entropy loop over the reservoir, spectrum and dirty watermark, collecting owned work records.
-        // Why: this is the owned-granule entry point;
-        // each granule's side info and spectrum are cloned because the records outlive the call.
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // self.lastConcealed = entropy(self.reservoir, [self.spectrum, self.dirty], header,
-        //   sideInfoBytes, frameMainData, (side, s) => out.push({ side: clone(side), spectrum: clone(s) }));
-        // ```
-        self.last_concealed = entropy(
-            &mut self.reservoir,
-            (&mut self.spectrum, &mut self.dirty),
-            header,
-            side_info_bytes,
-            frame_main_data,
-            &mut out,
-            collect_granule,
-        )?;
-        // What: return the vector of owned granule work records.
-        // Why: the caller can send each record to another thread for the transform stage.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return out;
-        // ```
-        return Ok(out);
-    }
-
-    /// Whether every granule of the frame the last successful [`decode_frame`](Self::decode_frame) (or
-    /// [`decode_frame_entropy`](Self::decode_frame_entropy)) returned is
+    /// Whether every granule of the frame the last successful [`decode_frame`](Self::decode_frame) returned is
     /// silence standing in for main data that is not there.
     ///
     /// What:

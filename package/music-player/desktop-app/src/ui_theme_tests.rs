@@ -2,14 +2,14 @@
 // Why:      The window must show the roles Rust derives, follow an accent change while running, and keep the baseline
 //           literals in `ui/theme.slint` equal to the derivation, so a viewer without Rust still renders the baseline.
 
-use music_player::oklch::Srgb8;
-use music_player::theme_roles::{
-    self,
-    ThemePalette,
-};
 use slint::{
     Color,
     ComponentHandle,
+};
+use theme_roles::oklch::Srgb8;
+use theme_roles::{
+    self,
+    ThemePalette,
 };
 
 use super::*;
@@ -158,6 +158,36 @@ fn a_running_window_follows_an_accent_change_and_a_return_to_the_system() {
     theme.set_accent_override(Color::from_argb_u8(0, 0, 0, 0));
     settle();
     assert_eq!(theme.get_primary(), baseline_primary);
+}
+
+#[test]
+fn the_window_shows_the_colors_the_shared_crate_derives() {
+    let accent = color_of(0x6060C0);
+    let palette = ::theme_roles::derive_roles(Some(::theme_roles::oklch::Srgb8 {
+        red: 0x60,
+        green: 0x60,
+        blue: 0xC0,
+    }));
+    let dark_app = window_with_scheme(2);
+    dark_app.global::<Theme>().set_accent_override(accent);
+    install_accent_tracking(&dark_app);
+    assert_eq!(
+        dark_app.global::<Theme>().get_primary(),
+        slint_color(palette.dark.primary)
+    );
+    assert_eq!(
+        dark_app.global::<Theme>().get_match_fill(),
+        slint_color(palette.dark.match_fill)
+    );
+    let light_app = window_with_scheme(1);
+    light_app.global::<Theme>().set_accent_override(accent);
+    install_accent_tracking(&light_app);
+    assert_eq!(
+        light_app
+            .global::<Theme>()
+            .get_secondary_container_hovered(),
+        slint_color(palette.light.secondary_container_hovered)
+    );
 }
 
 #[test]

@@ -74,7 +74,7 @@ import dev.monochromatic.musicplayer.TransportDeckModel
 import dev.monochromatic.musicplayer.closesDeckButton
 import dev.monochromatic.musicplayer.core.DeckButtonValues
 import dev.monochromatic.musicplayer.core.DeckStatus
-import dev.monochromatic.musicplayer.core.PlaybackMode
+import dev.monochromatic.musicplayer.queue.PlaybackMode
 import dev.monochromatic.musicplayer.core.PlayerContentModel
 import dev.monochromatic.musicplayer.deckStage
 import dev.monochromatic.musicplayer.firstShownCharacter

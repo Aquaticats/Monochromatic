@@ -138,6 +138,16 @@ await describe({
             },)?.releaseFiles,).toEqual(['macos-arm64.dmg',],);
           },
         },),
+        it({
+          name: 'names GitHub\'s arm64 macos-15 for the Mac while PUSH_CHECKS_ON_GITHUB_MACHINES is true, and Namespace\'s Mac otherwise',
+          fn: async function macRunnersAskTheVariable() {
+            const macos = PLATFORMS.find(function isMacos(platform: Platform,): boolean {
+              return platform.id === MACOS_PLATFORM_ID;
+            },);
+            expect(macos?.family === 'desktop' ? macos.leg.runner : '',).toBe('nscloud-macos-sequoia-arm64-6x14',);
+            expect(macos?.family === 'desktop' ? macos.githubRunner : '',).toBe('macos-15',);
+          },
+        },),
       ],
     },),
 

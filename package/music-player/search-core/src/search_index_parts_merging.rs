@@ -472,16 +472,3 @@ fn snapshot_with_merged_tail(
 #[cfg(test)]
 #[path = "search_index_parts_merging_tests.rs"]
 mod tests;
-
-/// What:
-/// `mod measurement_tests;` pulls in the ignored scale measurement from its sidecar file.
-/// Why:
-/// the measurement stays out of the normal test compilation and under the code-line limit.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // measurement is in search_index_parts_merging_measurement_tests.rs
-/// ```
-#[cfg(test)]
-#[path = "search_index_parts_merging_measurement_tests.rs"]
-mod measurement_tests;

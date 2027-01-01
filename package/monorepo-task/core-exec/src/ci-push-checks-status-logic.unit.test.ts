@@ -919,6 +919,8 @@ await describe({
               'heavy-linux',
               'host-evidence-linux',
               'music-player-android-app',
+              'music-player-android-device-tests',
+              'music-player-desktop-e2e',
               'music-player-desktop-tests',
               'mvm-cli-unit-tests-under-node',
               'oxlint-packages',

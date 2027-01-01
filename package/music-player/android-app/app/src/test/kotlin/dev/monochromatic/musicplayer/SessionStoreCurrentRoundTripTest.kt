@@ -28,14 +28,14 @@ import android.content.Context
 // ```
 import androidx.test.core.app.ApplicationProvider
 
-// What:     `import dev.monochromatic.musicplayer.core.PlaybackMode` brings the stored mode values.
+// What:     `import dev.monochromatic.musicplayer.queue.PlaybackMode` brings the stored mode values.
 // Why:      the case saves a non-default mode and checks it comes back.
 //
 // In TS you'd write (pseudocode):
 // ```ts
 // import { PlaybackMode } from "./core/PlaybackMode";
 // ```
-import dev.monochromatic.musicplayer.core.PlaybackMode
+import dev.monochromatic.musicplayer.queue.PlaybackMode
 
 // What:     `import dev.monochromatic.musicplayer.core.Session` brings the pure session value.
 // Why:      the case saves one and reads it back.

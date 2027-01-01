@@ -291,7 +291,20 @@ pub(crate) fn read_folder_listing_telling(
     };
     // Opening a folder reads none of its entries yet: the watch stands before the first one is read.
     if let Some(teller) = known {
-        teller.about_to_list(dir);
+        // What:     `watched` is whether the watch of this folder stands now; a refusal is kept in the handle.
+        // Why:      The log names the folder, and the walk's end asks `was_refused()` for the notice.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const watched = teller.aboutToList(dir); if (!watched) log.debug('not watched');
+        // ```
+        let watched: bool = teller.about_to_list(dir);
+        if !watched {
+            tracing::debug!(
+                dir = %dir.display(),
+                "the folder is not watched; changes there may not be told"
+            );
+        }
     }
     return read_entries(entries, dir, opened);
 }

@@ -29,14 +29,16 @@
 import { Theme } from "theme.slint";
 import { StateLayer } from "state_layer.slint";
 import { Focus, FocusRing, KeyBadge, Keys, PlayerStop } from "focus.slint";
-import { DeckStatus, RoundButtonFace } from "round_button_face.slint";
+import { DeckStatus, RoundButtonFace, RoundButtonMeasure } from "round_button_face.slint";
+import { Tip } from "tip.slint";
 
 export component DeckAsAButton inherits Rectangle {
     // True to show the full deck. The host sets it, from the two requests below.
     in property <bool> open;
     in property <bool> reduced-motion;
-    // The button's diameter (D162, the owner: "56px is enough").
-    out property <length> button-size: 56px;
+    // The button's diameter (D162, the owner: "56px is enough"): D162's 56 px disc for its 20 px letter box, and the same
+    // proportion for a larger text size.
+    out property <length> button-size: max(56px, letter-measure.box * 2.8);
     // How far the button floats from the edges of the area the deck takes.
     out property <length> edge: 16px;
     // What the button takes at the foot of its list: its own height and its distance from the edge.
@@ -54,6 +56,13 @@ export component DeckAsAButton inherits Rectangle {
     in property <string> track;
     in property <DeckStatus> status;
     in property <int> mode;
+
+    // The letter box of the face, so the button's diameter follows the tallest letter line.
+    letter-measure := RoundButtonMeasure {
+        opacity: 0;
+        album: root.album;
+        track: root.track;
+    }
 
     // The button was pressed, by pointer, key or screen reader.
     callback open-requested();
@@ -256,7 +265,9 @@ export component DeckAsAButton inherits Rectangle {
                 root.open-requested();
             }
             Tooltip {
-                text: @markdown("\{"Show the playback controls (" + Keys.texts.play + " plays or pauses)"}");
+                Tip {
+                    text: "\{"Show the playback controls (" + Keys.texts.play + " plays or pauses)"}";
+                }
             }
         }
         button-stop := PlayerStop {

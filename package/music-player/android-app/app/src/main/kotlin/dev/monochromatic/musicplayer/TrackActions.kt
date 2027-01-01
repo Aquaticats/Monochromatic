@@ -51,7 +51,7 @@ import androidx.core.net.toUri
 import android.provider.DocumentsContract
 import android.provider.MediaStore
 import android.util.Log
-import dev.monochromatic.musicplayer.core.PlaybackMode
+import dev.monochromatic.musicplayer.queue.PlaybackMode
 import dev.monochromatic.musicplayer.core.TRASH_SAF_AUTHORITY
 import dev.monochromatic.musicplayer.core.TrackActionFailure
 // What:     `TrashRoute` names the ways a track can be trashed.

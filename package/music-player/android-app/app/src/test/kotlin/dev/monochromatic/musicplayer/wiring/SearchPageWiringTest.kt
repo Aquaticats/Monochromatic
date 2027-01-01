@@ -62,6 +62,8 @@ import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import dev.monochromatic.musicplayer.LocalThemeRoles
+import dev.monochromatic.musicplayer.PLAYING_ROW_BAR_TAG
+import dev.monochromatic.musicplayer.PLAYING_ROW_BAR_WIDTH
 import dev.monochromatic.musicplayer.SEARCH_DIVIDER_TAG
 import dev.monochromatic.musicplayer.SEARCH_EDGE_INSET
 import dev.monochromatic.musicplayer.SEARCH_HEADER_TAG
@@ -86,7 +88,8 @@ import dev.monochromatic.musicplayer.core.SEARCH_FIELD_LABEL
 import dev.monochromatic.musicplayer.core.SEARCH_NO_MATCH_DETAIL
 import dev.monochromatic.musicplayer.core.SEARCH_PROMPT_DETAIL
 import dev.monochromatic.musicplayer.core.SEARCH_PROMPT_TITLE
-import dev.monochromatic.musicplayer.core.deriveRoles
+import dev.monochromatic.musicplayer.core.SEARCH_STATE_PLAYING
+import dev.monochromatic.musicplayer.theme.deriveRoles
 import dev.monochromatic.musicplayer.core.searchRowSemantics
 import dev.monochromatic.musicplayer.focusRingTheme
 import dev.monochromatic.musicplayer.playerColorScheme
@@ -178,6 +181,8 @@ class SearchPageWiringTest {
         crease: Float? = null,
         fontScale: Float = 1f,
         ringTheme: Boolean = true,
+        currentTrackIndex: Int? = null,
+        isPlaying: Boolean? = null,
     ) {
         composeTestRule.setContent {
             composeView = LocalView.current
@@ -201,8 +206,9 @@ class SearchPageWiringTest {
                             onBack = { },
                             onClear = { },
                             onOpenResult = { },
-                            currentTrackIndex = null,
+                            currentTrackIndex = currentTrackIndex,
                             deck = { Box(modifier = Modifier) },
+                            isPlaying = isPlaying,
                         )
                     }
                 }
@@ -501,6 +507,94 @@ class SearchPageWiringTest {
         assertTrue(detailBottom <= keyboardTop)
     }
 
+    // What:     `@Test fun thePlayingResultDrawsAFourDpAccentBarAndABoldTitle()` checks the playing result's marker.
+    // Why:      Choosing the playing song's result pauses the music, unlike every other result (D73, D127), and the
+    //           row looked like every other result. It now carries the track list's mark: the soft current-row fill on
+    //           its rounded shape, a 4 dp primary bar clipped to that shape's left edge, and a bold title.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test("playing result marked", () => {
+    //   render(results, { currentTrackIndex: 1001 });
+    //   expect(accentRun(playingRow)).toBe(4 * PX_PER_DP);
+    //   expect(fillBesideBar(playingRow)).toBe(currentRow);
+    //   expect(corner(playingRow)).toBe(canvas);
+    //   expect(styleOf("Lantern Season").fontWeight).toBe(400);
+    //   expect(styleOf("Lantern Season").fontFamily).not.toBe(styleOf("Dune Lantern").fontFamily);
+    // });
+    // ```
+    /** The playing result has the soft fill and clipped bar, and its name takes the graded font; others stay plain. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun thePlayingResultDrawsAFourDpAccentBarAndABoldTitle() {
+        show(threeResults(), query = "lan", currentTrackIndex = 1001, isPlaying = true)
+        assertNotEquals(
+            "the playing-row fill and the canvas must differ for this check to mean anything",
+            scheme.surfaceContainerLowest.toArgb(),
+            scheme.surfaceContainerLow.toArgb(),
+        )
+        /** The playing row's drawn shape. */
+        val playingRow = composeTestRule.onNode(hasClickAction().and(hasText("Lantern Season", substring = true)))
+        /** Bounds of the playing row's rounded shape. */
+        val playingBounds = playingRow.getUnclippedBoundsInRoot()
+        /** Bounds of the drawn bar. */
+        val bar = boundsOf(PLAYING_ROW_BAR_TAG)
+        assertEquals("the bar is 4 dp wide", PLAYING_ROW_BAR_WIDTH.value, bar.width.value, 0.01f)
+        assertEquals("the bar spans the row's height", playingBounds.height.value, bar.height.value, 0.01f)
+        assertEquals("the bar sits on the row's left edge", playingBounds.left.value, bar.left.value, 0.01f)
+        assertEquals("the bar starts at the row's top", playingBounds.top.value, bar.top.value, 0.01f)
+        /** Pixels of the playing row as drawn. */
+        val playingImage = playingRow.captureToImage().toPixelMap()
+        /** Middle height of the playing row's capture, in pixels. */
+        val middle: Int = playingImage.height / 2
+        /** Width in pixels of the primary-colored run that starts at the row's left edge. */
+        var accentWidth: Int = 0
+        while (accentWidth < playingImage.width &&
+            playingImage[accentWidth, middle].toArgb() == scheme.primary.toArgb()
+        ) {
+            accentWidth += 1
+        }
+        assertEquals(
+            "the playing row starts with the accent-colored bar",
+            (PLAYING_ROW_BAR_WIDTH.value * PX_PER_DP).toInt(),
+            accentWidth,
+        )
+        assertEquals(
+            "the playing row's rounded shape carries the song list's fill beside the bar",
+            scheme.surfaceContainerLow.toArgb(),
+            playingImage[((PLAYING_ROW_BAR_WIDTH.value + 2f) * PX_PER_DP).toInt(), middle].toArgb(),
+        )
+        assertEquals(
+            "the rounded corner cuts both the bar and its fill",
+            scheme.surfaceContainerLowest.toArgb(),
+            playingImage[1, 1].toArgb(),
+        )
+        /** Pixels of the first, non-playing row. */
+        val otherImage = composeTestRule.onNode(hasClickAction().and(hasText("Dune Lantern", substring = true)))
+            .captureToImage().toPixelMap()
+        /** Middle height of the non-playing row's capture, in pixels. */
+        val otherMiddle: Int = otherImage.height / 2
+        assertNotEquals(
+            "another row does not start with the accent bar",
+            scheme.primary.toArgb(),
+            otherImage[0, otherMiddle].toArgb(),
+        )
+        assertEquals(
+            "another row stays flat on the canvas",
+            scheme.surfaceContainerLowest.toArgb(),
+            otherImage[otherImage.width - 3, otherMiddle].toArgb(),
+        )
+        assertEquals("the playing row's name keeps weight 400", FontWeight.Normal, textStyleOf("Lantern Season").fontWeight)
+        assertEquals("another row's name keeps weight 400", FontWeight.Normal, textStyleOf("Dune Lantern").fontWeight)
+        assertNotEquals(
+            "the playing row's name takes the graded Roboto Flex family (D218)",
+            textStyleOf("Dune Lantern").fontFamily,
+            textStyleOf("Lantern Season").fontFamily,
+        )
+        playingRow.assert(
+            SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, SEARCH_STATE_PLAYING),
+        )
+    }
+
     // What:     `@Test fun keyboardRingSitsJustInsideARoundedRow()` checks the ring after Tab.
     // Why:      D117 and D120 draw the ring only for keyboard focus and just inside the row's edge; the rounded shape
     //           must be the one the ring follows.
@@ -597,10 +691,13 @@ class SearchPageWiringTest {
     }
 
     /** Layout style of the empty-state headline, read from its text layout result. */
-    private fun titleStyle(): TextStyle {
-        /** Layout results the headline reports. */
+    private fun titleStyle(): TextStyle = textStyleOf(SEARCH_PROMPT_TITLE)
+
+    /** Layout style of the text node carrying [text], read from its text layout result. */
+    private fun textStyleOf(text: String): TextStyle {
+        /** Layout results the text reports. */
         val results = mutableListOf<TextLayoutResult>()
-        composeTestRule.onNodeWithText(SEARCH_PROMPT_TITLE).fetchSemanticsNode().config
+        composeTestRule.onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode().config
             .getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(results)
         return results.single().layoutInput.style
     }

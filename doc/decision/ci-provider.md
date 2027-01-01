@@ -208,6 +208,13 @@ What stays on GitHub's machines:
   `gh variable set PUSH_CHECKS_ON_GITHUB_MACHINES --body true`.
   When the plan is nearly used up,
   a timer sets it by itself.
+  The music player's Windows and Mac test workflow follows it too:
+  Windows takes GitHub's `windows-2025`,
+  the Mac takes GitHub's arm64 `macos-15` when started by hand,
+  and the Mac job does not start on the nightly schedule.
+  A release of the player takes GitHub's arm64 `macos-15` for its Mac leg too.
+  The nightly check records no pass for the skipped Mac,
+  so the first night after the variable is cleared runs both systems.
 
 ## The machines stop when the plan is used up
 
@@ -256,10 +263,6 @@ Namespace can enforce a limit of its own (`usageLimits` of a `UsagePolicy`),
 but only for a token with administrator rights:
 the owner's sign-in may read that policy and was refused when it tried to set it on 2026-12-31.
 That limit knows only unit minutes and not the cache.
-
-The jobs that name a Namespace machine without asking the variable go on after a stop:
-the Mac and Windows jobs of the music player
-(`music-player-release.yml` and `music-player-tests-on-windows-and-mac.yml`).
 
 What it costs:
 the plan holds 160 Linux processors at once and 250,000 unit minutes a month,

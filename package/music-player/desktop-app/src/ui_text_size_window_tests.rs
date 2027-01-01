@@ -223,7 +223,7 @@ fn sizes() -> TextSizes {
 
 /// What:
 /// `global_sizes` reads the four sizes the `TextSize` global holds,
-/// in pixels.
+/// in sp.
 /// Why:
 /// the markup starts from its own defaults,
 /// and the live window must show the state in the global.
@@ -238,7 +238,7 @@ fn global_sizes(app: &AppWindow) -> [f32; 4] {
 }
 
 /// What:
-/// `all_at` gives sizes with every element at `px`.
+/// `all_at` gives sizes with every element at `sp`.
 /// Why:
 /// a test sets one size for all four without stepping each.
 fn all_at(px: u16) -> TextSizes {
@@ -275,12 +275,12 @@ fn click_center(
 /// What:
 /// `number_label` builds the accessible label of one text-size number.
 /// Why:
-/// the label carries the name of the text it sizes and the size in pixels.
+/// the label carries the name of the text it sizes and the size in sp.
 fn number_label(
     element: TextElement,
     pixels: u16,
 ) -> String {
-    return format!("{}, {pixels} pixels", element.label());
+    return format!("{}, {pixels} sp", element.label());
 }
 
 /// What:
@@ -391,11 +391,11 @@ fn the_text_size_row_opens_the_page_beside_the_list_in_a_wide_window() {
     );
     let spoken = app.get_text_size_spoken().to_string();
     assert!(
-        spoken.contains("Pane titles 20 pixels"),
+        spoken.contains("Pane titles 20 sp"),
         "the row speaks each name, got {spoken:?}"
     );
     assert!(
-        spoken.contains("Track titles 14 pixels"),
+        spoken.contains("Track titles 14 sp"),
         "the row speaks the last size, got {spoken:?}"
     );
     assert_eq!(app.get_route(), Route::Settings.to_int());
@@ -586,19 +586,19 @@ fn a_size_change_shows_at_once_in_the_page_and_the_list_beside_it() {
         labelled(&app, "Text size")
             .accessible_description()
             .unwrap_or_default()
-            .contains("Pane titles 20 pixels")
+            .contains("Pane titles 20 sp")
     );
     labelled(&app, "Larger Pane titles").invoke_accessible_default_action();
     settle();
     assert_eq!(
         number_of(&app, row(0), 21).accessible_value().as_deref(),
-        Some("21 pixels")
+        Some("21 sp")
     );
     let summary = labelled(&app, "Text size")
         .accessible_description()
         .unwrap_or_default();
     assert!(
-        summary.contains("Pane titles 21 pixels"),
+        summary.contains("Pane titles 21 sp"),
         "the list row speaks the new value at once, got {summary:?}"
     );
     assert_eq!(
@@ -662,7 +662,7 @@ fn clicking_the_number_starts_typing_with_the_old_value_selected_and_enter_appli
         labelled(&app, "Text size")
             .accessible_description()
             .unwrap_or_default()
-            .contains("Pane titles 15 pixels")
+            .contains("Pane titles 15 sp")
     );
 }
 
@@ -767,7 +767,7 @@ fn a_number_out_of_range_becomes_the_nearest_allowed_one() {
     );
     assert_eq!(
         number_of(&app, row(3), 10).accessible_value().as_deref(),
-        Some("10 pixels")
+        Some("10 sp")
     );
 }
 
@@ -898,7 +898,7 @@ fn typing_does_not_fire_player_shortcuts() {
 /// `the_focused_number_announces_its_name_and_value` checks the accessible name and value.
 /// Why:
 /// D145 requires the keyboard holder to read like "Track titles,
-/// 14 pixels" with the value;
+/// 14 sp" with the value;
 /// the page opens with the first number focused.
 #[test]
 fn the_focused_number_announces_its_name_and_value() {
@@ -908,12 +908,12 @@ fn the_focused_number_announces_its_name_and_value() {
     assert_eq!(number.accessible_role(), Some(AccessibleRole::Spinbox));
     assert_eq!(
         number.accessible_label().as_deref(),
-        Some("Pane titles, 20 pixels")
+        Some("Pane titles, 20 sp")
     );
-    assert_eq!(number.accessible_value().as_deref(), Some("20 pixels"));
+    assert_eq!(number.accessible_value().as_deref(), Some("20 sp"));
     assert_eq!(focus_label(&app), "text-size-0-number");
     for element in [row(1), row(2), row(3)] {
-        let value = format!("{} pixels", element.default_px());
+        let value = format!("{} sp", element.default_px());
         let label = format!("{}, {value}", element.label());
         let handle = number_of(&app, element, element.default_px());
         assert_eq!(handle.accessible_label().as_deref(), Some(label.as_str()));
@@ -930,10 +930,7 @@ fn reset_puts_all_four_back_and_does_nothing_at_the_defaults() {
     let app = page_at(WIDE_WIDTH);
     let reset = labelled(&app, "Reset text sizes");
     assert!(
-        reset.absolute_position().y
-            > labelled(&app, "Track titles, 14 pixels")
-                .absolute_position()
-                .y
+        reset.absolute_position().y > labelled(&app, "Track titles, 14 sp").absolute_position().y
     );
     reset.invoke_accessible_default_action();
     assert!(saves().is_empty(), "Reset at the defaults changes nothing");
@@ -1026,14 +1023,14 @@ fn a_saved_typed_size_is_the_same_record_as_a_button_change() {
     );
     assert_eq!(
         number_of(&app, row(2), 17).accessible_label().as_deref(),
-        Some("Folder names, 17 pixels")
+        Some("Folder names, 17 sp")
     );
     assert_eq!(app.get_text_size_summary(), "Custom sizes");
     assert!(
         labelled(&app, "Text size")
             .accessible_description()
             .unwrap_or_default()
-            .contains("Folder names 17 pixels")
+            .contains("Folder names 17 sp")
     );
 }
 
@@ -1064,19 +1061,13 @@ fn the_window_starts_at_the_default_sizes_and_saves_nothing() {
     assert_eq!(sizes(), TextSizes::default());
     assert!(app.get_text_sizes_default());
     assert_eq!(app.get_text_size_summary(), "Default sizes");
-    assert!(app.get_text_size_spoken().contains("Pane titles 20 pixels"));
+    assert!(app.get_text_size_spoken().contains("Pane titles 20 sp"));
     assert!(
         app.get_text_size_spoken()
-            .contains("Group heading letter 20 pixels")
+            .contains("Group heading letter 20 sp")
     );
-    assert!(
-        app.get_text_size_spoken()
-            .contains("Folder names 14 pixels")
-    );
-    assert!(
-        app.get_text_size_spoken()
-            .contains("Track titles 14 pixels")
-    );
+    assert!(app.get_text_size_spoken().contains("Folder names 14 sp"));
+    assert!(app.get_text_size_spoken().contains("Track titles 14 sp"));
     assert!(saves().is_empty());
 }
 
@@ -1461,6 +1452,7 @@ fn a_long_title_at_32_px_ends_in_an_ellipsis_inside_the_pane() {
     );
     let titles = visible(&app, "TrackListPane::title-text");
     assert_eq!(titles.len(), 2);
+    let line_height = f32::from(MAX_TEXT_SIZE_PX) * 1.3;
     for title in &titles {
         let (x, _y, width, height) = box_of(title);
         assert!(
@@ -1469,8 +1461,8 @@ fn a_long_title_at_32_px_ends_in_an_ellipsis_inside_the_pane() {
             x + width
         );
         assert!(
-            height <= 42.0 + 0.01,
-            "the title is one line of at most 42 px, not {height}"
+            height <= (2.0 * line_height).ceil() + 0.01,
+            "the title takes at most two lines of {line_height} px, not {height}"
         );
     }
 }
@@ -1523,10 +1515,10 @@ fn folder_name_rows_keep_their_48_px_height() {
     for px in [MIN_TEXT_SIZE_PX, MAX_TEXT_SIZE_PX] {
         let app = window_at(1200.0);
         show_sizes(&app, TextSizes::default().with(TextElement::FolderName, px));
-        let labels = visible(&app, "FolderPickerPane::name-label");
-        assert!(!labels.is_empty());
-        for label in &labels {
-            assert_eq!(box_of(label).3, 48.0, "name label height at {px} px");
+        let targets = visible(&app, "FolderPickerPane::name-touch");
+        assert!(!targets.is_empty());
+        for target in &targets {
+            assert_eq!(box_of(target).3, 48.0, "name target height at {px} px");
         }
     }
 }
@@ -1597,17 +1589,23 @@ fn the_five_text_sites_read_the_global_and_hold_no_literal_size() {
     let folders = read("folders.slint");
     let tracks = read("tracks.slint");
     assert_eq!(
-        count(&bars, "font-size: TextSize.pane-title;"),
+        count(&bars, "font-size: Sp.of(TextSize.pane-title / 1px);"),
         3,
         "both pane titles and the left pane title's width probe, which D139 needs to tell a cut title from a whole one"
     );
-    assert_eq!(count(&folders, "font-size: TextSize.group-heading;"), 1);
     assert_eq!(
-        count(&folders, "font-size: TextSize.folder-name;"),
-        1,
-        "the visible name reads the setting; the Rust side measures it at the same size (ui_picker/widths.rs)"
+        count(&folders, "font-size: Sp.of(TextSize.group-heading / 1px);"),
+        1
     );
-    assert_eq!(count(&tracks, "font-size: TextSize.track-title;"), 1);
+    assert_eq!(
+        count(&folders, "font-size: Sp.of(TextSize.folder-name / 1px);"),
+        2,
+        "the visible name and its invisible copy, which tells a cut name from a whole one for the tooltip; the Rust side measures the name at the same size (ui_picker/widths.rs)"
+    );
+    assert_eq!(
+        count(&tracks, "font-size: Sp.of(TextSize.track-title / 1px);"),
+        1
+    );
     for (file, text) in [
         ("bars.slint", &bars),
         ("folders.slint", &folders),

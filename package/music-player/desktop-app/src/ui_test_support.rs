@@ -260,6 +260,7 @@ pub(crate) fn advance(milliseconds: u64) {
 /// the focus tests and the rendered tests share one setup of callbacks,
 /// so a callback added for one is present in the other.
 pub(crate) fn wire_test_window(app: &AppWindow) -> Rc<RecordingHost> {
+    crate::ui_text_scale::reset_factor();
     let host = Rc::new(RecordingHost::default());
     let as_host: Rc<dyn Host> = Rc::clone(&host) as Rc<dyn Host>;
     crate::ui_wire::wire_host_callbacks(app, &as_host);
