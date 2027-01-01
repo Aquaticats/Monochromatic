@@ -35,7 +35,7 @@ struct FixedGit {
 impl GitQueries for FixedGit {
     fn query(
         &self,
-        _root: &str,
+        root: &str,
         args: &[&str],
     ) -> GitQueryOutcome {
         return match args.first() {
@@ -47,6 +47,15 @@ impl GitQueries for FixedGit {
                 status: self.diff.status,
                 stdout: self.diff.stdout.clone(),
             },
+            Some(first) if *first == "cat-file" => {
+                let spec: &str = args.get(2).copied().unwrap_or_default();
+                let relative: &str = spec
+                    .split_once(':')
+                    .map(|(_commit, path)| return path)
+                    .unwrap_or_default();
+                let exists: bool = Path::new(root).join(relative).is_file();
+                return outcome_of(if exists { 0 } else { 1 }, "");
+            }
             other => panic!("unexpected Git question: {other:?}"),
         };
     }
@@ -96,7 +105,13 @@ fn selected_for(
         .iter()
         .map(|word| return String::from(*word))
         .collect();
-    return selected_tests_for_commit(&git, root.as_str(), "the-commit", owned_words.as_slice());
+    return selected_tests_for_commit(
+        &git,
+        root.as_str(),
+        root.as_str(),
+        "the-commit",
+        owned_words.as_slice(),
+    );
 }
 
 #[test]
@@ -273,6 +288,7 @@ fn a_changed_library_file_names_its_rust_package() {
     let packages: Vec<String> = crate::remote_try_changed_source_files::changed_packages_of(
         &git,
         root.as_str(),
+        root.as_str(),
         "the-commit",
     )
     .expect("the changed packages read");
@@ -291,6 +307,7 @@ fn a_changed_wrapper_file_names_only_the_wrapper_package() {
     let packages: Vec<String> = crate::remote_try_changed_source_files::changed_packages_of(
         &git,
         root.as_str(),
+        root.as_str(),
         "the-commit",
     )
     .expect("the changed packages read");
@@ -308,6 +325,7 @@ fn unreadable_changed_files_leave_the_words_alone_and_mark_a_problem() {
     let selection = selected_tests_for_commit(
         &no_merge_base,
         root.as_str(),
+        root.as_str(),
         "the-commit",
         words.as_slice(),
     );
@@ -322,6 +340,7 @@ fn unreadable_changed_files_leave_the_words_alone_and_mark_a_problem() {
     };
     let diff_selection = selected_tests_for_commit(
         &no_origin_main,
+        root.as_str(),
         root.as_str(),
         "the-commit",
         words.as_slice(),

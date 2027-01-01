@@ -49,8 +49,9 @@ mod bit_reader;
 ///     because this crate ships the decoder without an encoder.
 ///     The type is likewise re-exported only under `#[cfg(test)]`.
 /// Why:
-///     Decoder tests build bitstreams with the writer,
-///     but release binaries contain no encoder code.
+///     `huffman_tests.rs` and `scalefactors_tests.rs` build bitstreams with the writer,
+///     and `bitio_tests.rs::write_matches_bit_loop` checks the writer itself;
+///     release binaries contain no encoder code.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -75,7 +76,9 @@ pub use bit_reader::BitReader;
 ///     `#[cfg(test)] pub use bit_writer::BitWriter;` re-exports the test-only writer
 ///     at the `crate::bitio::BitWriter` path in test builds.
 /// Why:
-///     The decoder tests import `BitWriter` from the same path they used before the split,
+///     `huffman_tests.rs`,
+///     `scalefactors_tests.rs` and `bitio_tests.rs` import `BitWriter`
+///     from the same path they used before the split,
 ///     and a release build does not compile the writer at all.
 ///
 /// In TS you'd write (pseudocode):

@@ -71,12 +71,10 @@ use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_dec
 ///  which the lifecycle settles before the commit path.
 use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::wrapped_command_notices_snapshots_and_manual_push_the_held_commits::show_held_commits;
 /// The snapshot a removal owes before Git runs,
-///  the sweep of a gone worktree's pools,
 ///  and the discovery a manual push's scope comes from.
 use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::wrapped_command_notices_snapshots_and_manual_push_the_snapshot_and_the_manual_push::{
     prepare_manual_push,
     snapshot_before_worktree_removal,
-    sweep_shadow_pools_of_gone_worktrees,
 };
 use crate::extra_working_folders_for_one_project::reading_the_wrapper_words_out_of_one_invocation::wrapper_invocation::{
     StrippedInvocation,
@@ -185,11 +183,8 @@ pub fn run_wrapped_command<F: RepositoryFacts>(
     if loaded.is_none() {
         show_held_commits(stripped, checks);
     }
-    // A worktree a person removed by a route this program does not see keeps its pool of finished shadows, and the pool is
-    //  named after that worktree's own Git directory: the command is what collects it, once and for good.
-    sweep_shadow_pools_of_gone_worktrees(checks);
     // What: The repository's folder of unanswered requests is read once, here, before the child Git starts.
-    // Why:  The design puts this check on the forwarded path at the point the shadow sweep runs, after configuration and
+    // Why:  The design puts this check on the forwarded path at the point the commit service's sweeps run, after configuration and
     //       before the commit path, so the trigger for a lost event is the command a person already runs
     //       (`doc/planning/cli-git-zfs-lost-last-event-triggers-design.md`, "Which commands, and where"). A repository
     //       whose request was answered holds no folder, and the one `stat` that finds none is all this costs. Everything

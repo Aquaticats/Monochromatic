@@ -234,7 +234,6 @@
 //!
 //! - `wrapped_command_notices_snapshots_and_manual_push_the_snapshot_and_the_manual_push.rs`:
 //!   the snapshot taken before a linked worktree is removed,
-//!   the sweep of the shadow pools a gone worktree left,
 //!   and the discovery a manual push's scope is read from.
 //!
 //! - `wrapped_command_notices_snapshots_and_manual_push_git_short_name.rs`:

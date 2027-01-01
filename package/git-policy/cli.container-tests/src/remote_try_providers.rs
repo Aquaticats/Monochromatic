@@ -98,11 +98,18 @@ fn provider_args_of(
     memory_gib: u32,
     wait_seconds: u32,
     script: &str,
+    commit: Option<&str>,
 ) -> Vec<String> {
-    return vec![
+    let mut args: Vec<String> = vec![
         String::from("--backend"),
         backend.to_owned(),
         String::from("run-commit"),
+    ];
+    if let Some(named) = commit {
+        args.push(String::from("--commit"));
+        args.push(named.to_owned());
+    }
+    args.extend([
         String::from("--name"),
         name.to_owned(),
         String::from("--quota-wait-seconds"),
@@ -113,7 +120,8 @@ fn provider_args_of(
         memory_gib.to_string(),
         String::from("--"),
         script.to_owned(),
-    ];
+    ]);
+    return args;
 }
 
 /// Run one provider attempt and answer its full output text.
@@ -124,9 +132,17 @@ fn run_provider_attempt(
     memory_gib: u32,
     wait_seconds: u32,
     script: &str,
+    commit: Option<&str>,
 ) -> String {
-    let mvm_args: Vec<String> =
-        provider_args_of(backend, name, vcpus, memory_gib, wait_seconds, script);
+    let mvm_args: Vec<String> = provider_args_of(
+        backend,
+        name,
+        vcpus,
+        memory_gib,
+        wait_seconds,
+        script,
+        commit,
+    );
     let mut runner: CliRemoteMachineProgramRunner = CliRemoteMachineProgramRunner::new();
     let outcome = runner.run_command("mvm", mvm_args.as_slice(), PROVIDER_ATTEMPT_TIMEOUT_MS);
     // What: a program that could not be started or did not end in time says so in the text the caller reads.
@@ -163,13 +179,19 @@ pub(crate) fn rent_through_providers(
     package_checks: &[PackageCheck],
     name: &str,
     log_path: &str,
+    commit: &str,
+    commit_option: Option<&str>,
+    notice: Option<&str>,
 ) -> Result<ProviderOutcome, String> {
     let script: String = guest_script_with_packages_of(step, package_checks);
     // What: every attempt's text stays in the log, each behind a line with its provider.
     // Why:  an attempt that ended early is only understood from its own text,
     // and the next provider's text must not replace it.
     // In TS: `let kept = '';`
-    let mut kept: String = String::new();
+    let mut kept: String = format!("COMMIT {commit}\n");
+    if let Some(line) = notice {
+        kept.push_str(format!("NOTICE {line}\n").as_str());
+    }
     let (vcpus, memory_gib): (u32, u32) = size_of(step);
     for backend in PROVIDERS {
         let raw: String = run_provider_attempt(
@@ -179,6 +201,7 @@ pub(crate) fn rent_through_providers(
             memory_gib,
             PROVIDER_ROOM_WAIT_SECONDS,
             script.as_str(),
+            commit_option,
         );
         kept.push_str(attempt_text_of(backend, raw.as_str()).as_str());
         write_log(log_path, kept.as_str())?;
@@ -206,6 +229,7 @@ pub(crate) fn rent_through_providers(
         memory_gib,
         FIRST_PROVIDER_FINAL_WAIT_SECONDS,
         script.as_str(),
+        commit_option,
     );
     kept.push_str(attempt_text_of(first, raw.as_str()).as_str());
     write_log(log_path, kept.as_str())?;

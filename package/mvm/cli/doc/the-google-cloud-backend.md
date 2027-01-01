@@ -83,6 +83,16 @@ When the project's router quota leaves no room,
 mvm leaves out the region,
 says which region it left out and that the quota can be raised,
 and takes its cheapest fitting option in a region that already has a NAT.
+That line is no sign of a wait:
+Google is asked for no router then.
+Traced on 2026-12-31,
+the time after it went into the disk and the machine:
+in one first call Google took 26.8 s for the disk and 5.6 s for the machine,
+in another 0.6 s and 5.8 s.
+Asking regions with a router first was written and left out,
+because the quota is small,
+idle pairs stay until somebody removes them,
+and the router had cost no time.
 
 An idle pair costs nothing for the Cloud Router,
 which Google's price list says is provided free of charge

@@ -150,6 +150,11 @@ const NAMESPACE_CACHE_TAG_OF_JOB = new Map<string, string>([
  */
 const RUNNER_OF_CHECK = new Map<string, string>([
   ['fs-id-macos', 'macos-latest',],
+  // The keyboard suite's Ubuntu packages (libpipewire-0.3-0t64, libasound2t64) and its release job's runner are
+  // Ubuntu 24.04's, not ubuntu-latest's Ubuntu 26.04.
+  ['music-player-desktop-e2e', 'ubuntu-24.04',],
+  // The sound tests run in the same job and read the same Ubuntu 24.04 packages.
+  ['music-player-desktop-sound', 'ubuntu-24.04',],
 ]);
 
 /**
@@ -336,8 +341,13 @@ function stepsOf({ job, }: { readonly job: WorkflowJob; },): readonly WorkflowSt
    Where each step begins, in the order the job declares them.
    */
   const opens: number[] = [];
-  for (let at = 0; at < job.lines.length; at += 1) {
-    if ((job.lines[at] ?? '').startsWith(STEP_LEAD,)) opens.push(at,);
+  /**
+   Where the steps begin. A list before that line, as the jobs under `needs:`, looks like steps and holds none.
+   */
+  const stepsAt = job.lines.indexOf('    steps:',);
+  for (const [at, line,] of job.lines
+    .entries()) {
+    if ((stepsAt !== (-1)) && (at > stepsAt) && line.startsWith(STEP_LEAD,)) opens.push(at,);
   }
   return opens.map(function stepAt(open: number,): WorkflowStep {
     /**
@@ -720,6 +730,14 @@ const HEAVY_JOB_IDS: readonly string[] = [...new Set(HEAVY_CHECKS.map(function j
 },);
 
 //endregion Reading the workflow as the runner does
+
+/**
+ The jobs that call a workflow for a check, by the check's own job, which waits for them and takes over their result.
+ */
+const CALLED_JOB_OF: ReadonlyMap<string, readonly string[]> = new Map([
+  ['music-player-desktop-tests', ['music-player-desktop-tests-run',],],
+  ['rust-tests', ['rust-tests-rented-run',],],
+],);
 
 await describe({
   name: 'push-checks workflow',
@@ -1724,6 +1742,53 @@ await describe({
       ],
     },),
     //endregion The heavy jobs' conditions
+    //region The desktop player tests judge
+    describe({
+      name: 'the desktop player tests judge',
+      children: [
+        it({
+          name: 'fails and records no pass when the Mac job was skipped for the night while PUSH_CHECKS_ON_GITHUB_MACHINES is true',
+          fn: async function skippedMacIsNoPass() {
+            /**
+             The job that carries the check's record.
+             */
+            const job = jobOf({ id: 'music-player-desktop-tests', },);
+            /**
+             The job's steps.
+             */
+            const steps = stepsOf({ job, },);
+            /**
+             The step that judges the called workflow's result.
+             */
+            const judge = steps.find(function isJudge(step: WorkflowStep,): boolean {
+              return (step.fields.get('id',) ?? '') === 'music-player-desktop-tests';
+            },);
+            expect(judge,).toBeDefined();
+            const judgeText = (judge?.lines ?? []).join('\n',);
+            expect(judgeText,).toContain("(vars.PUSH_CHECKS_ON_GITHUB_MACHINES == 'true' && github.event_name == 'schedule') && 'failure' || needs.music-player-desktop-tests-run.result");
+            /**
+             The step that says why no pass is written.
+             */
+            const notice = steps.find(function isNotice(step: WorkflowStep,): boolean {
+              return (step.fields.get('name',) ?? '') === 'Say why the desktop player tests did not run';
+            },);
+            expect(notice?.fields.get('if',),)
+              .toBe(`\${{ vars.PUSH_CHECKS_ON_GITHUB_MACHINES == 'true' && github.event_name == 'schedule' }}`,);
+            expect((notice?.fields.get('run',) ?? ''),).toContain('no pass is recorded');
+            /**
+             The record step of this check.
+             */
+            const record = recordStepsOf({ job, },)
+              .find(function isThisCheck(candidate,) {
+                return candidate.check.id === 'music-player-desktop-tests';
+              },);
+            expect(record?.step.fields.get('if',) ?? '',)
+              .toContain("!(vars.PUSH_CHECKS_ON_GITHUB_MACHINES == 'true' && github.event_name == 'schedule')",);
+          },
+        },),
+      ],
+    },),
+    //endregion The desktop player tests judge
     //region The small Linux host-evidence checks share one job
     describe({
       name: 'the four small Linux host-evidence checks',
@@ -2413,12 +2478,13 @@ await describe({
               ...HEAVY_JOB_IDS.map(function planOnly(id: string,): readonly [string, readonly string[]] {
                 return [
                   id,
-                  id === 'music-player-desktop-tests'
-                    ? ['choose-checks', 'music-player-desktop-tests-run',]
-                    : ['choose-checks',],
+                  ['choose-checks', ...(CALLED_JOB_OF.get(id,) ?? []),],
                 ];
               },),
-              ['music-player-desktop-tests-run', ['choose-checks',],],
+              ...[...CALLED_JOB_OF.values(),].flat()
+                .map(function planAlone(id: string,): readonly [string, readonly string[]] {
+                  return [id, ['choose-checks',],];
+                },),
               ['start-publish-after-package-tests', ['choose-checks', 'quick', 'package-tests', 'browser-tests',],],
               ['start-publish-after-the-other-package-checks', [
                 'choose-checks', 'quick', 'package-tests', 'browser-tests', 'heavy-linux', 'host-evidence-linux',

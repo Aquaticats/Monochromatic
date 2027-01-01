@@ -5341,8 +5341,8 @@ pants --no-pantsd run //package/ide/app:test -- 'not test(/every_row_of_real_sou
 With a filter the run does not stop at the first failure.
 Without one the task runs what it always ran.
 
-On the `rust-lint`,
-`rust-tests` and `tests` jobs of the push checks,
+On the `rust-lint` and `rust-tests` jobs of the push checks
+and the `tests` job of the release,
 which `bin/ci-job-runs-without-a-container.ts` lists,
 `fetch`,
 `runtime`,
@@ -5350,12 +5350,11 @@ which `bin/ci-job-runs-without-a-container.ts` lists,
 `lint.clippy` and `test` run on the runner itself without the container image.
 `runtime` and `notices` write the same `target` files,
 and `test` runs the release profile with `cpu-vulkan-for-tests`
-(whose default `gui` feature is on)
-in the package's `target` folder,
+(whose default `gui` feature is on) in the package's `target` folder,
 then the program's own tests in the test profile with `cpu-vulkan-for-tests` and `SLINT_EMIT_DEBUG_INFO=1`.
 That is the profile,
-the features and the place of `test.wayland`,
-so the window test reuses the dependencies,
+the features and the place of `test.speed`,
+so the speed test reuses the dependencies,
 the library and the `monochromatic-ide` binary the release tests built.
 The program's tests need the test profile because they read debug-only state and Slint element names;
 their dependencies do not share the release build.
@@ -5399,16 +5398,36 @@ and that the timeout terminates a test that sleeps for a minute.
 
 ### First-picture speed test
 
-`pants --no-pantsd export-codegen //package/ide/app:test.wayland` runs the window test
-`tests/how_fast_the_first_picture_shows.rs` on the host.
+`pants --no-pantsd export-codegen //package/ide/app:test.speed` runs the window test
+`tests/how_fast_the_first_picture_shows.rs` on the host,
+the release's speed step runs it,
+and the ordinary test run does not.
 It starts the built `monochromatic-ide` in the repository's headless nested compositor over a one-line fixture file
 in a disposable project and throwaway `HOME`,
 with no language server and no request.
 Readiness is the line `the frame drew the source text` naming the fixture text in the program's log;
 the test prints that line with `FIRST PICTURE | the source navigator |`.
 The subject and an empty Slint window run by `slint-viewer` in the same compositor take turns,
-and each turn is the processor time of every thread of the program until readiness.
-The bound `MOST_TIMES` is `8.142`,
+and each turn is the processor time of every thread of the program until readiness,
+not elapsed time,
+so a wait put into the program cannot turn it red.
+The bound `MOST_TIMES` is `6.524` on x64 and `8.832` on arm64,
+one and a half times the highest ratio measured on GitHub's runners of that kind,
+where the test runs,
+in six dry-run release workflows on 2027-01-01:
+six x64 runs gave 3.571 to 4.349,
+and two arm64 runs gave 5.551 to 5.888;
+the control against itself differed by at most 1.109.
+One bound for both would let an x64 start take twice as long unseen.
+The x64 runs were:
+53085966431 (3.686),
+53085968746 (3.571),
+53085971262 (4.349),
+53085973628 (4.292),
+53085976030 (4.034) and 53085979300 (3.843);
+the arm64 runs were:
+53085966431 (5.551) and 53085968746 (5.888).
+An earlier bound was 8.142 for both,
 one and a half times the highest of five ratios measured on 2026-12-25 on a rented Google Cloud machine,
 c3-standard-4 with 4 vCPUs and 16 GiB and an Intel Xeon Platinum 8481C CPU @ 2.70GHz:
 ratios 5.333 to 5.428,
@@ -5421,7 +5440,7 @@ The task depends on `runtime` and `notices`,
 and keeps Cargo's build dir at the package's `target` folder,
 so the build script finds `target/release/runtime` and `target/crate-licenses.json` there
 even where a machine or runner sets a shared Cargo build dir.
-On the `rust-tests` job of the push checks,
+On the `tests` job of the release,
 the `test` task builds the same release profile,
 features and `target/release` folder first,
 so this task links no dependency again and starts the program the tests built.

@@ -1,0 +1,6 @@
+# UniFFI settings for the generated Kotlin theme-role bindings.
+[bindings.kotlin]
+package_name = "dev.monochromatic.musicplayer.theme"
+android = true
+java_8_compatible = true
+loader_function = "dev.monochromatic.musicplayer.loadPlayerLibrary"

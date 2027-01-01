@@ -13,11 +13,12 @@ import {
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
-import { MS_PER_DAY, MS_PER_HOUR, } from '@monochromatic-dev/const-core/ts';
 import {
   describe,
   expect,
 } from '@monochromatic-dev/test-harness-core/ts';
+
+import { MS_PER_DAY, MS_PER_HOUR, } from '@monochromatic-dev/const-core/ts';
 
 import { SPOT_MACHINE_LOG_FILE_NAME, SPOT_MACHINE_LOG_OLDER_FILE_NAME, } from '../dist/final/node/index.mjs';
 import {
@@ -93,7 +94,7 @@ await describe({
         expect(result.exitCode,).toBe(0,);
         expect(result.stderr,).toBe('',);
         expect(result.stdout,).toBe([
-          `aws: good; last day 1 kept, 0 taken away; all lines 1 kept, 1 taken away; last taken away ${olderAt}, naughty until ${new Date(Date.parse(olderAt,) + MS_PER_HOUR,).toISOString()}`,
+          `aws: good; last day 1 kept, 0 taken away; all lines 1 kept, 1 taken away; last taken away ${olderAt}`,
           `beam: naughty; last day 1 kept, 1 taken away; all lines 2 kept, 2 taken away; last taken away ${recentTakenAt}, naughty until ${new Date(Date.parse(recentTakenAt,) + MS_PER_HOUR,).toISOString()}`,
           'gcloud: good; last day 0 kept, 0 taken away; all lines 1 kept, 0 taken away; no machine taken away',
         ].join('\n',),);

@@ -1,0 +1,6 @@
+# package/music-player/play-queue/uniffi.toml
+[bindings.kotlin]
+package_name = "dev.monochromatic.musicplayer.queue"
+android = true
+java_8_compatible = true
+loader_function = "dev.monochromatic.musicplayer.loadPlayerLibrary"

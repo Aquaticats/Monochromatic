@@ -451,7 +451,7 @@ pub fn libraries_named_in(text: &str) -> Vec<String> {
 ///     The libraries of `loaded` that are not the C library's own:
 ///     the C library,
 ///     its mathematics library (which the linker names on arm64 and not on x64),
-///     its loader,
+///     its loader and the index of libraries that loader reads,
 ///     the kernel's shared page and the compiler's runtime library,
 ///     which the C library's own build and Rust's standard library use.
 /// Why:
@@ -472,6 +472,7 @@ pub fn libraries_beyond_the_c_library_s_own(loaded: &[String]) -> Vec<String> {
                 || *name == "libm.so.6"
                 || *name == "libgcc_s.so.1"
                 || name.starts_with("ld-linux")
+                || *name == "ld.so.cache"
                 || name.starts_with("linux-vdso"));
         })
         .cloned()
@@ -520,8 +521,11 @@ fn a_client_with_no_server_program_beside_it_says_why_and_fails() {
     std::fs::create_dir_all(&runtime).expect("make a runtime folder");
     let alone = home.join("monochromatic-browser-selector");
     std::fs::copy(CLIENT_PROGRAM, &alone).expect("copy the client");
+    // The client asks for a Wayland desktop first and only looks at the name of one,
+    // so a name is enough to reach the start of the server.
     let answered = isolated(alone.to_str().expect("a UTF-8 path"), &home)
         .env("XDG_RUNTIME_DIR", &runtime)
+        .env("WAYLAND_DISPLAY", "wayland-0")
         .arg("https://example.test/alone")
         .output()
         .expect("run the client");

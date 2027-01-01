@@ -130,6 +130,11 @@ export type DesktopPlatform = PlatformCommon & {
    */
   readonly leg: DesktopLeg;
   /**
+   Runner label the build job takes while the repository variable `PUSH_CHECKS_ON_GITHUB_MACHINES` is `true`, for a
+   platform whose usual runner is a Namespace machine; absent when its runner is GitHub's either way.
+   */
+  readonly githubRunner?: string;
+  /**
    The platform's leg of the Windows checks, for the three Windows platforms; a Linux or macOS platform has none.
    */
   readonly windowsTest?: WindowsTestLeg;

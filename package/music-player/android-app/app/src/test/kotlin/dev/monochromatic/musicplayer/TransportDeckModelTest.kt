@@ -14,7 +14,7 @@ package dev.monochromatic.musicplayer
 // ```ts
 // import { PlaybackMode } from "core/PlaybackMode";
 // ```
-import dev.monochromatic.musicplayer.core.PlaybackMode
+import dev.monochromatic.musicplayer.queue.PlaybackMode
 
 // What:     Imports from JUnit bring in the assertions and the test annotation.
 // Why:      Each helper outcome is compared with an explicit expected value.

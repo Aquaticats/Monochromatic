@@ -317,7 +317,7 @@ internal fun purgeTrashCopies(context: Context) {
 /** Name, MIME type, and size of one document as its provider reports them. */
 internal data class TrashDocument(
     // What:     `val name: String` is the display name the provider reports.
-    // Why:      Undo recreates the document under exactly this name.
+    // Why:      Undo asks the provider to recreate the document under this name; the provider may choose another.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -560,20 +560,21 @@ internal suspend fun trashSaf(context: Context, track: Track, treeUri: Uri, id: 
 }
 
 // What:     `internal suspend fun restoreSaf(...)` recreates a trashed picked-folder document from its cache copy.
-// Why:      Undo must put back the same name and bytes, and a restore that cannot be verified is removed rather than
-//           kept.
+// Why:      Undo must put back bytes the provider can verify, and a restore that cannot be verified is removed rather
+//           than kept; the created document's address is answered because the provider may give it a new identity or
+//           name.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// async function restoreSaf(context, record): Promise<void> { /* create, write, verify, remove copy */ }
+// async function restoreSaf(context, record): Promise<Uri> { /* create, write, verify, remove copy */ }
 // ```
 /**
- * Creates the document again under its original name, writes the cached bytes, verifies name and size, and removes the
- * cache copy.
+ * Creates the document again, writes the cached bytes, verifies the size, removes the cache copy, and returns the
+ * address of the created document.
  *
  * @throws TrackActionException with RESTORE_FAILED when any step fails; the cache copy is kept in that case
  */
-internal suspend fun restoreSaf(context: Context, record: TrashRecord) {
+internal suspend fun restoreSaf(context: Context, record: TrashRecord): Uri {
     /** Tree the document belonged to, from the record. */
     val treeUri: Uri = Uri.parse(record.treeUri ?: trackActionFailure(TrackActionFailure.RESTORE_FAILED))
     /** Folder id the document belonged to, from the record. */
@@ -602,17 +603,19 @@ internal suspend fun restoreSaf(context: Context, record: TrashRecord) {
     }
     source.delete()
     Log.i(TRASH_FLOW_TAG, "document restored id=${record.id}")
+    return created
 }
 
-// What:     `private suspend fun writeAndVerify(...)` writes the cache bytes into the created document and checks name
-//           and size.
-// Why:      The restore counts as done only when the provider reports the original name and the original byte count.
+// What:     `private suspend fun writeAndVerify(...)` writes the cache bytes into the created document and checks its
+//           size.
+// Why:      The restore counts as done only when the provider reports the original byte count; a provider that chooses
+//           another name still brings the file back, and the caller chooses the song by the returned address.
 //
 // In TS you'd write (pseudocode):
 // ```ts
 // async function writeAndVerify(created, source, record): Promise<boolean> { ... }
 // ```
-/** Writes the cached bytes into the created document and returns true only when its name and size match the record. */
+/** Writes the cached bytes into the created document and returns true only when its size matches the record. */
 private suspend fun writeAndVerify(context: Context, created: Uri, source: File, record: TrashRecord): Boolean =
     withContext(Dispatchers.IO) {
         try {
@@ -621,7 +624,7 @@ private suspend fun writeAndVerify(context: Context, created: Uri, source: File,
             } ?: return@withContext false
             /** Facts of the created document, or null when the provider gives none. */
             val facts: TrashDocument = queryDocument(context, created) ?: return@withContext false
-            facts.name == record.displayName && facts.sizeBytes == record.sizeBytes
+            facts.sizeBytes == record.sizeBytes
         } catch (cancellation: CancellationException) {
             throw cancellation
         } catch (expectedFailure: Exception) {

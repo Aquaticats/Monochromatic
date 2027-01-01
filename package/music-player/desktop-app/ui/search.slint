@@ -6,6 +6,7 @@ import { StateLayer } from "state_layer.slint";
 import { ListView } from "std-widgets.slint";
 import { Focus, FocusStop, FocusRing, Keys } from "focus.slint";
 import { Scrollbar } from "scrollbar.slint";
+import { Tip } from "tip.slint";
 
 // One piece of a result line. The Rust side splits every line at each visible query match, so a line is a
 // sequence of plain and emphasized pieces that together read as the full text.
@@ -20,11 +21,23 @@ export struct SearchSegment {
 export struct SearchRow {
     // 0 for a folder result, 1 for a track result.
     kind: int,
-    // Title line: the folder name or the track file name without its extension, split into segments.
-    title-segments: [SearchSegment],
-    // Second line: the parent folder of a track, split into segments. Empty when `has-parent` is false.
-    parent-segments: [SearchSegment],
-    // Whether the second line is shown. A folder has none.
+    // First line of the title: the folder name or the track file name without its extension, split into segments.
+    title-first: [SearchSegment],
+    // Second line of the title, split into segments; empty when the title fits one line.
+    title-second: [SearchSegment],
+    // Whether the title needs more than two lines and ends in an ellipsis on the second.
+    title-cut: bool,
+    // The whole title, shown as the tooltip only while the title is cut.
+    title-full: string,
+    // First line of the parent folder of a track, split into segments; empty when `has-parent` is false.
+    parent-first: [SearchSegment],
+    // Second line of the parent folder, split into segments; empty when the folder fits one line.
+    parent-second: [SearchSegment],
+    // Whether the parent folder needs more than two lines and ends in an ellipsis on the second.
+    parent-cut: bool,
+    // The whole parent folder, shown as the tooltip only while the folder is cut.
+    parent-full: string,
+    // Whether the folder line is shown. A folder result has none.
     has-parent: bool,
     // Whether this track is the current track. Reported to assistive technology only.
     current: bool,
@@ -73,10 +86,13 @@ export component SearchPage inherits Rectangle {
     // Fires with the `index` of a result row when the row is tapped.
     callback open(int);
 
-    // Header height, the full-content Search header from the Android layout.
-    property <length> header-height: 72px;
-    // Minimum height of one result row.
-    property <length> row-height: 72px;
+    // Header height, the full-content Search header from the Android layout. It grows with the body line when the
+    // query field's line plus 24 px is taller.
+    property <length> header-height: max(72px, Theme.body-large * 1.5 + 24px);
+    // Height of one title line and one folder line at the current text scale; a result row is as tall as its own lines
+    // make it, at least 72 px (D207).
+    property <length> title-line-height: Theme.body-large-line;
+    property <length> folder-line-height: Theme.body-medium * 1.5;
     // Inset between the page's right edge and the Clear target.
     property <length> end-inset: 16px;
     // Nominal glyph size, drawn inside its 48 px target.
@@ -95,10 +111,12 @@ export component SearchPage inherits Rectangle {
     property <length> status-glyph: 32px;
     // Distance from the bottom of the divider to the status circle on both layouts (D126).
     property <length> status-top: 72px;
-    // Height of the status headline line, the Material 3 title medium line.
-    property <length> status-title-height: 24px;
-    // Height of the status support line, the Material 3 body medium line.
-    property <length> status-detail-height: 20px;
+    // Height of the status headline line, the Material 3 title medium line. 24 px at the default size, and every
+    // step of the scaled title size adds 1.5 px so a Japanese headline never meets its support line.
+    property <length> status-title-height: 24px + (Theme.title-medium - 16px) * 1.5;
+    // Height of the status support line, the Material 3 body medium line. 20 px at the default size, and every step
+    // of the scaled body size adds 1.55 px (the tallest fallback line).
+    property <length> status-detail-height: 20px + (Theme.body-medium - 14px) * 1.55;
     // Gap between the status circle and the headline.
     property <length> status-title-gap: 24px;
     // Gap between the headline and the support line: 8 px on the cover and 12 px on the inner panel.
@@ -174,7 +192,9 @@ export component SearchPage inherits Rectangle {
                 root.back();
             }
             Tooltip {
-                text: @markdown("Back (\{Keys.texts.back})");
+                Tip {
+                    text: "Back (\{Keys.texts.back})";
+                }
             }
         }
         back-stop := FocusStop {
@@ -219,6 +239,8 @@ export component SearchPage inherits Rectangle {
                 accessible-role: none;
                 font-size: Theme.body-large;
                 color: Theme.on-surface;
+                selection-background-color: Theme.primary;
+                selection-foreground-color: Theme.on-primary;
                 single-line: true;
                 vertical-alignment: center;
                 // Where the keyboard goes back to when a message that holds it goes (see `Focus.before-message`).
@@ -260,18 +282,25 @@ export component SearchPage inherits Rectangle {
 
                 for row[i] in root.rows: result-row := Rectangle {
                     width: results.width;
-                    height: root.row-height;
+                    // A row measures its own lines: 72 px at the default size for one title line and one folder line,
+                    // and taller for a second line in either, or at a larger text scale (D205, D207).
+                    property <length> title-lines-height: (row.title-second.length > 0 ? 2 : 1) * root.title-line-height;
+                    property <length> folder-lines-height: row.has-parent ? ((row.parent-second.length > 0 ? 2 : 1) * root.folder-line-height) : 0px;
+                    height: max(72px, 24px + self.title-lines-height + self.folder-lines-height);
 
-                    // The row is flat on the canvas. Its rounded shape starts one margin before the content and ends one margin after
-                    // the end inset, and it bounds the hover and pressed layer, the keyboard ring and the pointer target (D126). The
-                    // page's right edge is the window's edge on the folded layout and the pane's edge on the unfolded one, and the
-                    // scrollbar's 4 px track starts where the shape ends.
+                    // A row that is not the playing track is flat on the canvas; the playing track carries the track list's soft
+                    // fill (D36). Its rounded shape starts one margin before the content and ends one margin after the end inset,
+                    // and it bounds the fill, the bar, the hover and pressed layer, the keyboard ring and the pointer target
+                    // (D126); its corners cut every one of them. The page's right edge is the window's edge on the folded layout
+                    // and the pane's edge on the unfolded one, and the scrollbar's 4 px track starts where the shape ends.
                     result-shape := Rectangle {
                         x: root.content-start-x - root.row-shape-margin;
                         y: 0px;
                         width: parent.width - self.x - root.end-inset + root.row-shape-margin;
                         height: parent.height;
                         border-radius: root.row-radius;
+                        clip: true;
+                        background: row.current ? Theme.current-row : transparent;
 
                         // Hover and pressed layer, rounded like the shape so it never leaves it.
                         StateLayer {
@@ -297,7 +326,7 @@ export component SearchPage inherits Rectangle {
                             // A result is one list item that opens it, announced with its name, kind and parent folder;
                             // the current track says "Current track, playing" or "Current track, paused" in its
                             // description, like the Android search row's state description, and no row is a toggle button.
-                            // The pieces of the title and the parent line stay as they are and add no label of their own.
+                            // The pieces of the title and the parent line add no accessibility stop of their own.
                             accessible-role: list-item;
                             accessible-label: row.spoken;
                             accessible-description: row.current ? (row.playing ? "Current track, playing" : "Current track, paused") : "";
@@ -307,6 +336,26 @@ export component SearchPage inherits Rectangle {
                             accessible-item-selected: row.current;
                             accessible-action-default => { root.open(row.index); }
                             clicked => { root.open(row.index); }
+                            // The full name only while the name or its folder is cut; the spoken row always carries the
+                            // whole name (D115, D207).
+                            if row.title-cut || row.parent-cut : Tooltip {
+                                Tip {
+                                    text: row.title-cut ? row.title-full : row.parent-full;
+                                }
+                            }
+                        }
+
+                        // Playing-track marker (D36, D115, VD6): a 4 px bar in the primary role on the row's left edge, inside the text
+                        // inset so it takes no title width. The bold title and the soft row fill are the other two channels, but bold
+                        // shows only in the scripts whose font has a bold face and the fill is faint on black, so a title in kana,
+                        // Hangul or Han would otherwise read as nearly plain. Position and color do not depend on the script of the title.
+                        // The bar stands at the left edge of the rounded shape, so the shape's corners cut it like the fill.
+                        if row.current : current-bar := Rectangle {
+                            x: 0px;
+                            y: 0px;
+                            width: 4px;
+                            height: parent.height;
+                            background: Theme.primary;
                         }
                     }
 
@@ -341,7 +390,7 @@ export component SearchPage inherits Rectangle {
 
                         HorizontalLayout {
                             alignment: stretch;
-                            for segment[position] in row.title-segments: Rectangle {
+                            for segment[position] in row.title-first: Rectangle {
                                 // Only the last piece may shrink: it takes the whole deficit and ends in an ellipsis (OV1), and every
                                 // earlier piece keeps its full width so a highlighted match is never cut in the middle.
                                 preferred-width: title-text.preferred-width;
@@ -349,8 +398,8 @@ export component SearchPage inherits Rectangle {
                                 // collapsed to nothing and the title and the parent line were drawn on top of each other.
                                 preferred-height: title-text.preferred-height;
                                 min-height: title-text.preferred-height;
-                                min-width: position == row.title-segments.length - 1 ? 0px : title-text.preferred-width;
-                                horizontal-stretch: position == row.title-segments.length - 1 ? 1 : 0;
+                                min-width: position == row.title-first.length - 1 ? 0px : title-text.preferred-width;
+                                horizontal-stretch: position == row.title-first.length - 1 ? 1 : 0;
                                 Rectangle {
                                     x: 0px;
                                     width: min(parent.width, title-text.preferred-width);
@@ -360,8 +409,37 @@ export component SearchPage inherits Rectangle {
                                     x: 0px;
                                     width: parent.width;
                                     text: segment.text;
+                                    accessible-role: none;
                                     font-size: Theme.body-large;
-                                    font-weight: segment.emphasized ? 700 : 400;
+                                    // The playing track's name is bold like the song list's, and a match stays bold on its fill.
+                                    font-weight: (row.current || segment.emphasized) ? 700 : 400;
+                                    color: Theme.on-surface;
+                                    vertical-alignment: center;
+                                    wrap: no-wrap;
+                                    overflow: elide;
+                                }
+                            }
+                        }
+                        if row.title-second.length > 0 : HorizontalLayout {
+                            alignment: stretch;
+                            for segment[position] in row.title-second: Rectangle {
+                                preferred-width: title-second-text.preferred-width;
+                                preferred-height: title-second-text.preferred-height;
+                                min-height: title-second-text.preferred-height;
+                                min-width: position == row.title-second.length - 1 ? 0px : title-second-text.preferred-width;
+                                horizontal-stretch: position == row.title-second.length - 1 ? 1 : 0;
+                                Rectangle {
+                                    x: 0px;
+                                    width: min(parent.width, title-second-text.preferred-width);
+                                    background: segment.emphasized ? root.match-fill : transparent;
+                                }
+                                title-second-text := Text {
+                                    x: 0px;
+                                    width: parent.width;
+                                    text: segment.text;
+                                    accessible-role: none;
+                                    font-size: Theme.body-large;
+                                    font-weight: (row.current || segment.emphasized) ? 700 : 400;
                                     color: Theme.on-surface;
                                     vertical-alignment: center;
                                     wrap: no-wrap;
@@ -371,12 +449,12 @@ export component SearchPage inherits Rectangle {
                         }
                         if row.has-parent : HorizontalLayout {
                             alignment: stretch;
-                            for segment[position] in row.parent-segments: Rectangle {
+                            for segment[position] in row.parent-first: Rectangle {
                                 preferred-width: parent-text.preferred-width;
                                 preferred-height: parent-text.preferred-height;
                                 min-height: parent-text.preferred-height;
-                                min-width: position == row.parent-segments.length - 1 ? 0px : parent-text.preferred-width;
-                                horizontal-stretch: position == row.parent-segments.length - 1 ? 1 : 0;
+                                min-width: position == row.parent-first.length - 1 ? 0px : parent-text.preferred-width;
+                                horizontal-stretch: position == row.parent-first.length - 1 ? 1 : 0;
                                 Rectangle {
                                     x: 0px;
                                     width: min(parent.width, parent-text.preferred-width);
@@ -386,6 +464,34 @@ export component SearchPage inherits Rectangle {
                                     x: 0px;
                                     width: parent.width;
                                     text: segment.text;
+                                    accessible-role: none;
+                                    font-size: Theme.body-medium;
+                                    font-weight: segment.emphasized ? 700 : 400;
+                                    color: Theme.on-surface-variant;
+                                    vertical-alignment: center;
+                                    wrap: no-wrap;
+                                    overflow: elide;
+                                }
+                            }
+                        }
+                        if row.has-parent && row.parent-second.length > 0 : HorizontalLayout {
+                            alignment: stretch;
+                            for segment[position] in row.parent-second: Rectangle {
+                                preferred-width: parent-second-text.preferred-width;
+                                preferred-height: parent-second-text.preferred-height;
+                                min-height: parent-second-text.preferred-height;
+                                min-width: position == row.parent-second.length - 1 ? 0px : parent-second-text.preferred-width;
+                                horizontal-stretch: position == row.parent-second.length - 1 ? 1 : 0;
+                                Rectangle {
+                                    x: 0px;
+                                    width: min(parent.width, parent-second-text.preferred-width);
+                                    background: segment.emphasized ? root.match-fill : transparent;
+                                }
+                                parent-second-text := Text {
+                                    x: 0px;
+                                    width: parent.width;
+                                    text: segment.text;
+                                    accessible-role: none;
                                     font-size: Theme.body-medium;
                                     font-weight: segment.emphasized ? 700 : 400;
                                     color: Theme.on-surface-variant;
@@ -502,14 +608,11 @@ export component SearchPage inherits Rectangle {
         results.content-y = 0px;
     }
 
-    // Scrolls just enough to keep the highlighted result inside the list when the keyboard moves it.
+    // Scrolls just enough to keep the highlighted result inside the list when the keyboard moves it; the list
+    // measures each row itself, so nothing counts in equal rows.
     changed ring => {
         if (root.ring >= 0) {
-            if (root.ring * root.row-height < -results.content-y) {
-                results.content-y = -(root.ring * root.row-height);
-            } else if ((root.ring + 1) * root.row-height > -results.content-y + results.visible-height) {
-                results.content-y = results.visible-height - (root.ring + 1) * root.row-height;
-            }
+            results.ensure-row-visible(root.ring, ScrollBehavior.instant);
         }
     }
 
@@ -559,7 +662,7 @@ export component SearchPage inherits Rectangle {
             Rectangle { height: root.status-title-gap; }
             status-title-text := Text {
                 text: root.status-title;
-                height: root.status-title-height;
+                min-height: root.status-title-height;
                 font-size: Theme.title-medium;
                 font-weight: 500;
                 letter-spacing: 0.15px;
@@ -574,7 +677,7 @@ export component SearchPage inherits Rectangle {
             if root.status-detail != "" : Rectangle { height: root.status-detail-gap; }
             if root.status-detail != "" : status-detail-text := Text {
                 text: root.status-detail;
-                height: root.status-detail-height;
+                min-height: root.status-detail-height;
                 font-size: Theme.body-medium;
                 color: Theme.on-surface-variant;
                 horizontal-alignment: root.compact ? TextHorizontalAlignment.center : TextHorizontalAlignment.left;

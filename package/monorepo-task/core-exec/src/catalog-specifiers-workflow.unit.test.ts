@@ -44,8 +44,10 @@ await describe({
       fn: async function usesRepositoryToolsAction() {
         expect(WORKFLOW,).toContain('uses: ./.github/actions/repo-tools-setup',);
         expect(WORKFLOW,).toContain('tools: git-policy-cli',);
-        expect(WORKFLOW,).not.toContain('binstall',);
-        expect(WORKFLOW,).not.toContain('cargo-bins',);
+        // A `TOOLS` line hands tool ids to chromapm, which takes cargo-binstall for the crates it installs itself.
+        expect(WORKFLOW.split('\n',).filter(function namesItOutsideChromapm(line: string,): boolean {
+          return (line.includes('binstall',) || line.includes('cargo-bins',)) && (!line.trimStart().startsWith('TOOLS:',));
+        },),).toEqual([],);
       },
     },),
     it({

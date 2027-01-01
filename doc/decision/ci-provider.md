@@ -208,6 +208,13 @@ What stays on GitHub's machines:
   `gh variable set PUSH_CHECKS_ON_GITHUB_MACHINES --body true`.
   When the plan is nearly used up,
   a timer sets it by itself.
+  The music player's Windows and Mac test workflow follows it too:
+  Windows takes GitHub's `windows-2025`,
+  the Mac takes GitHub's arm64 `macos-15` when started by hand,
+  and the Mac job does not start on the nightly schedule.
+  A release of the player takes GitHub's arm64 `macos-15` for its Mac leg too.
+  The nightly check records no pass for the skipped Mac,
+  so the first night after the variable is cleared runs both systems.
 
 ## The machines stop when the plan is used up
 
@@ -256,10 +263,6 @@ Namespace can enforce a limit of its own (`usageLimits` of a `UsagePolicy`),
 but only for a token with administrator rights:
 the owner's sign-in may read that policy and was refused when it tried to set it on 2026-12-31.
 That limit knows only unit minutes and not the cache.
-
-The jobs that name a Namespace machine without asking the variable go on after a stop:
-the Mac and Windows jobs of the music player
-(`music-player-release.yml` and `music-player-tests-on-windows-and-mac.yml`).
 
 What it costs:
 the plan holds 160 Linux processors at once and 250,000 unit minutes a month,
@@ -617,12 +620,34 @@ The plan ends on 2027-01-26,
 so by then no job may need a Namespace machine,
 the small ones and those of the music player included.
 
+### How a branch run rents its machine
+
+The check chooser decides it
+(`ci-push-checks-rents-the-rust-tests.ts`):
+for a run started by hand for a branch,
+while the repository variable `BRANCH_RUNS_ON_RENTED_MACHINES` is `true`.
+The check `rust-tests` keeps its one job.
+That job then has one leg,
+waits for the workflow `rust-tests-on-rented-machines.yml` and takes over its result.
+
+The workflow rents up to three machines one after another,
+spot for the first two and one that nobody takes back for the last,
+and moves on only when a machine brought no test result.
+It is a file of its own so that Google can take the sign-in from it alone,
+and it runs no test on its own machine.
+An earlier draft gave the sign-in to the job that also tests on the usual machines,
+where every test could have fetched it.
+
+On 2026-12-31 such a run with three packages was green:
+$0.0047 for the machine,
+and about 410 s from the start to the overall status.
+
 ### How a job signs in to Google
 
 No key is stored at GitHub.
 GitHub gives a running job a signed note,
 and Google takes it only from this repository,
-only from `push-checks.yml` and only for a push or a run started by hand
+only from `rust-tests-on-rented-machines.yml` and only for a push or a run started by hand
 (`ci-google-sign-in.ts`).
 A pull request from a stranger gets nothing.
 The access runs out within an hour,

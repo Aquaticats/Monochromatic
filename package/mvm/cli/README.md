@@ -183,7 +183,8 @@ is in [What each backend needs first](doc/what-each-backend-needs-first.md).
 whether it is good or naughty now,
 how many machines were kept and taken away over the last day and over all log lines,
 when one was last taken away,
-and the moment its naughty window ends.
+and for a naughty one the moment its window ends.
+A provider is good again as soon as it lets a later machine end by itself.
 
 ```sh
 # package/mvm/cli/README.md

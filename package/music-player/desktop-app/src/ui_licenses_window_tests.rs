@@ -21,14 +21,14 @@ use i_slint_backend_testing::{
     ElementHandle,
 };
 use music_player::settings_layout::{
-    HEADER_HEIGHT,
     ICON_DIAMETER,
     ICON_X_FROM_EDGE,
     ROW_GAP,
-    ROW_HEIGHT,
     SIDE_MARGIN,
     TITLE_X_FROM_EDGE,
+    header_height,
     list_pane_width,
+    row_height,
     row_width,
 };
 use slint::platform::{
@@ -234,7 +234,11 @@ fn the_licenses_row_is_a_labelled_button_under_an_about_heading_in_both_forms() 
         let (switch_x, _switch_y, switch_width, _switch_height) = box_of(&switch);
         let (_memory_x, memory_y, _memory_width, memory_height) = box_of(&memory);
         let (x, y, row_wide, row_high) = box_of(&touch);
-        assert_eq!((x, row_high), (SIDE_MARGIN, ROW_HEIGHT), "width {width}");
+        assert_eq!(
+            (x, row_high),
+            (SIDE_MARGIN, row_height(1.0)),
+            "width {width}"
+        );
         assert_eq!(x, switch_x, "width {width}");
         assert_eq!(
             row_wide,
@@ -268,7 +272,7 @@ fn the_licenses_row_icon_and_title_sit_where_a_template_row_puts_them() {
     );
     assert_eq!(
         icon_y,
-        row_y + (ROW_HEIGHT - ICON_DIAMETER) / 2.0,
+        row_y + (row_height(1.0) - ICON_DIAMETER) / 2.0,
         "the circle is centered on the row"
     );
     assert_eq!(
@@ -358,7 +362,7 @@ fn the_page_shows_the_made_with_slint_widget_the_royalty_free_license_asks_for()
             "the widget is inside the window at width {width}"
         );
         assert!(
-            y >= HEADER_HEIGHT,
+            y >= header_height(1.0),
             "the widget is below the header at width {width}"
         );
         let mut labels = Vec::new();
@@ -939,16 +943,15 @@ fn px_property(
 /// derived from the UI sources.
 #[test]
 fn the_notice_rule_fits_the_narrowest_licenses_pane() {
-    let _app = fresh_window_at(360.0, 1800.0);
+    let (app, _host) = fresh_window_at(360.0, 1800.0);
     let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"));
     let window = std::fs::read_to_string(root.join("ui/app_window.slint")).expect("window source");
     let licenses =
         std::fs::read_to_string(root.join("ui/licenses.slint")).expect("licenses source");
-    let theme = std::fs::read_to_string(root.join("ui/theme.slint")).expect("theme source");
     let min_width = px_property(&window, "min-width");
     let text_inset = px_property(&licenses, "text-inset");
     let scrollbar_room = px_property(&licenses, "scrollbar-room");
-    let body_small = px_property(&theme, "body-small");
+    let body_small = app.global::<crate::Theme>().get_body_small();
     let pane_width = min_width - text_inset - scrollbar_room;
     let script = std::fs::read_to_string(root.join("../../third-party-notices/core/src/format.ts"))
         .expect("notices format source");

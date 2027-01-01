@@ -16,23 +16,16 @@ use std::time::{
     Instant,
 };
 
-use crate::change_plan::{
-    Plan,
-    apply_plan,
-};
 use crate::command::{
     Command,
     Update,
 };
 use crate::controller::Controller;
-use crate::page_index::PageIndex;
 use crate::peakcache::CacheHandle;
-use crate::prepared_track_list::PreparedList;
 use crate::refresh_scale_support::{
     ROOT,
     million_library,
 };
-use crate::relpath::display_names_below;
 use crate::sweep_report::SweepReport;
 /// Holds a time to its limit in a release build and only prints it in the ordinary suite.
 use crate::time_limits_for_tests::hold_to_the_limit;
@@ -451,45 +444,6 @@ fn one_added_and_one_deleted_file_in_a_million_tracks_edit_the_list_in_place() {
         TURN_BAR,
         "the longest turn for a deleted file",
     );
-}
-
-/// Where the time of the thread that makes a list goes:
-/// each step of one added file,
-/// timed on its own.
-/// `#[ignore]` leaves it out of a run unless it is asked for by name.
-#[test]
-#[ignore = "a measurement, run by name on a release build"]
-fn measure_the_parts_of_a_list_with_one_more_track() {
-    let folder: PathBuf = PathBuf::from(ROOT);
-    let tracks: Vec<PathBuf> = million_library();
-    let added: PathBuf = tracks[tracks.len() / 2].with_file_name("zz added.wav");
-    // `Plan { .. }` builds the record; `..Default::default()` leaves the other fields empty.
-    let plan: Plan = Plan {
-        added: vec![added],
-        ..Plan::default()
-    };
-    for run in 0..5 {
-        let started = Instant::now();
-        let copy: Vec<PathBuf> = tracks.to_vec();
-        let copied = started.elapsed();
-        let edited: Vec<PathBuf> = apply_plan(copy, &folder, &plan);
-        let applied = started.elapsed();
-        let unnamed: PreparedList = PreparedList::prepare_unnamed(edited, Some(&folder));
-        let paged = started.elapsed();
-        let names: Vec<String> = display_names_below(&unnamed.tracks, unnamed.index.prefix_len);
-        let named = started.elapsed();
-        let index: PageIndex = PageIndex::build(&names);
-        let indexed = started.elapsed();
-        println!(
-            "REFRESH parts, run {run}: copy {} ms, edit {} ms, pages and order {} ms, names {} ms, page index of the names {} ms, {} pages",
-            copied.as_millis(),
-            (applied - copied).as_millis(),
-            (paged - applied).as_millis(),
-            (named - paged).as_millis(),
-            (indexed - named).as_millis(),
-            index.page_count(),
-        );
-    }
 }
 
 /// The changes a person makes to a library,

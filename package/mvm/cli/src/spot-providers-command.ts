@@ -28,12 +28,14 @@ export async function printSpotProviders(): Promise<void> {
   }
   for (const summary of summaries) {
     /**
-     Clause naming the newest taken-away moment and when its naughty window ends.
+     When the last machine was taken away, and for a naughty provider when its window ends.
      */
     const lastTakenAway = (summary.lastTakenAwayAt === undefined)
       ? 'no machine taken away'
-      : `last taken away ${summary.lastTakenAwayAt}, naughty until ${
-        new Date(Date.parse(summary.lastTakenAwayAt,) + SPOT_PROVIDER_NAUGHTY_WINDOW_MS,).toISOString()
+      : `last taken away ${summary.lastTakenAwayAt}${
+        summary.naughty
+          ? `, naughty until ${new Date(Date.parse(summary.lastTakenAwayAt,) + SPOT_PROVIDER_NAUGHTY_WINDOW_MS,).toISOString()}`
+          : ''
       }`;
     console.log(
       `${summary.provider}: ${summary.naughty ? 'naughty' : 'good'}; last day ${String(summary.keptLastDay)} kept, ${String(summary.takenAwayLastDay)} taken away; all lines ${String(summary.keptTotal)} kept, ${String(summary.takenAwayTotal)} taken away; ${lastTakenAway}`,

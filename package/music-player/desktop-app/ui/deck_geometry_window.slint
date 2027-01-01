@@ -1,7 +1,6 @@
 // One transport deck filling a window, so the window tests can build the deck alone and read the geometry D135 and D136
-// decide. The player draws the deck at 100 percent text inside its cover and unfolded layouts, where the 2×2 and the
-// one-per-row arrangements of a larger text scale never appear together; this window lets a test choose the width, the
-// text scale and the folder name, and read the deck's own boxes. The app never instantiates it.
+// decide. The player draws the deck inside its cover and unfolded layouts; this window lets a test choose the width, the
+// system text scale (through the Sp table) and the folder name, and read the deck's own boxes. The app never instantiates it.
 import { TransportDeck } from "deck.slint";
 
 export component DeckGeometryWindow inherits Window {
@@ -9,8 +8,6 @@ export component DeckGeometryWindow inherits Window {
     in property <string> shuffle-folder-label;
     // Selected playback mode: 0 repeat, 1 in order, 2 shuffle folder, 3 shuffle all.
     in property <int> mode;
-    // Multiplier for the deck's fonts; 2.0 reproduces the 200 percent capture, whose labels take four rows.
-    in property <float> text-scale: 1.0;
     // Typeface of the deck's labels, the bundled font the app draws them with.
     in property <string> font-family: "Inter Variable";
     // The bundled font the deck is drawn with, so texts that take the window default use it too.
@@ -32,7 +29,6 @@ export component DeckGeometryWindow inherits Window {
         duration-seconds: root.duration;
         mode: root.mode;
         shuffle-folder-label: root.shuffle-folder-label;
-        text-scale: root.text-scale;
         font-family: root.font-family;
     }
 }

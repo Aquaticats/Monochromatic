@@ -646,6 +646,15 @@ import androidx.compose.ui.text.input.ImeAction
 // ```
 import androidx.compose.ui.text.style.TextAlign
 
+// What:     `import androidx.compose.ui.text.style.TextOverflow` names how a name ends when it exceeds two lines.
+// Why:      D207 ends a name that needs more than two lines with an ellipsis on the second.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { TextOverflow } from "compose/ui/text";
+// ```
+import androidx.compose.ui.text.style.TextOverflow
+
 // What:     `import androidx.compose.ui.unit.Dp` and `dp` name every size and inset in density-independent units.
 // Why:      Insets and targets use dp, and the crease converts from physical pixels at runtime.
 //
@@ -745,6 +754,15 @@ import dev.monochromatic.musicplayer.core.SearchRowSemantics
 // import { isClearVisible } from "dev.monochromatic.musicplayer/core/SearchPageModel";
 // ```
 import dev.monochromatic.musicplayer.core.isClearVisible
+
+// What:     `import dev.monochromatic.musicplayer.core.isCurrentTrackResult` finds the result of the playing song.
+// Why:      That result carries the row mark (D36) and pauses the music when activated (D73, D127).
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { isCurrentTrackResult } from "dev.monochromatic.musicplayer/core/SearchPageModel";
+// ```
+import dev.monochromatic.musicplayer.core.isCurrentTrackResult
 
 // What:     `import dev.monochromatic.musicplayer.core.searchEmphasisSpans` keeps only the valid highlight ranges.
 // Why:      The annotated string must never receive a range outside its text.
@@ -1740,8 +1758,10 @@ private fun searchResultList(
  * Draws one result row with its glyph in a 40 dp circle, highlighted title, optional parent line, and one merged
  * accessible action.
  *
- * The row is flat on the canvas. Its rounded 21.3 dp shape bounds the press indication and the keyboard ring just
- * inside its edge (D120), and starts 8 dp before the content, so the glyph and the title keep the header's columns.
+ * A row that is not the current track is flat on the canvas. Its rounded 21.3 dp shape bounds its fill, the press
+ * indication and the keyboard ring just inside its edge (D120), and starts 8 dp before the content, so the glyph and
+ * the title keep the header's columns. A result for the current track carries the same mark as that row in the track
+ * list: the soft fill, a 4 dp primary bar on its start edge cut by the shape's corners, and a bold name (D36).
  *
  * @param child index of this row among the list's rows, which is the unit the hinge strip moves (E3).
  * @param rowText where the rows report their own text, which the list answers its strip from (E3).
@@ -1759,6 +1779,8 @@ private fun searchResultRow(
     rowText: TabletopChildHop,
     hop: TabletopRowHop,
 ) {
+    /** Whether this result is the current track, which the row marks with a bar and a bold name (D36). */
+    val current: Boolean = isCurrentTrackResult(result = result, currentTrackIndex = currentTrackIndex)
     /** Spoken kind, action and playback state of this row; with the setting on, another track is played. */
     val rowSpeech: SearchRowSemantics = searchRowSemantics(
         result = result,
@@ -1766,21 +1788,41 @@ private fun searchResultRow(
         isPlaying = isPlaying,
         autoPlayOnSelect = LocalAutoPlayOnSelect.current,
     )
+    /** Whether the name is emphasised by the font's grade, true for the playing song (D36, D218). */
+    val titleEmphasised: Boolean = current
     /** Match fill derived from the accent in OKLCH and fitted for contrast by the theme (D59, D108). */
     val fill: Color = LocalThemeRoles.current.matchFill.toComposeColor()
     /** Ink color for the emphasized and plain text of this row. */
     val ink: Color = MaterialTheme.colorScheme.onSurface
     /** Margins of the rounded shape and the padding that returns the content to the page insets. */
     val insets = searchRowInsets(startInsetDp = startInset.value, endInsetDp = endInset.value)
-    /** Rounded shape of the press indication and the keyboard ring. */
+    /** Rounded shape of the fill, the press indication and the keyboard ring. */
     val shape = RoundedCornerShape(SEARCH_ROW_RADIUS_DP.dp)
-    Row(
+    /** Surface role behind the current track's row (D36), and transparent behind every other row. */
+    val rowBackground: Color = if (current) {
+        MaterialTheme.colorScheme.surfaceContainerLow
+    } else {
+        Color.Transparent
+    }
+    // What:     `Box(...)` is the row's rounded, clickable shape, with the fill, the content `Row` and the playing bar
+    //           inside.
+    // Why:      The shape's clip cuts the fill and the bar, which takes the row's measured height through
+    //           `matchParentSize` without adding to the layout, to the same rounded edge.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // <div class="row-shape" style={{ background: current ? currentRow : "transparent" }}>
+    //   <div class="row-content">{icon}{text}</div>
+    //   {current && <PlayingRowBar />}
+    // </div>
+    // ```
+    Box(
         modifier = Modifier
             .fillMaxWidth()
             .padding(start = insets.outerStartDp.dp, end = insets.outerEndDp.dp)
-            .heightIn(min = SEARCH_ROW_MIN_HEIGHT)
             .focusRing(shape, placement = FocusRingPlacement.INSIDE)
             .clip(shape)
+            .background(rowBackground)
             .clickable(role = Role.Button, onClickLabel = rowSpeech.actionLabel) { onOpenResult(result) }
             .semantics(mergeDescendants = true) {
                 /** Current-track state read from the row's speech, or null when the row is not current. */
@@ -1788,54 +1830,87 @@ private fun searchResultRow(
                 if (state != null) {
                     stateDescription = state
                 }
-            }
-            .padding(horizontal = insets.innerDp.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            },
     ) {
-        Box(modifier = Modifier.size(SEARCH_ROW_ICON_SLOT_DP.dp), contentAlignment = Alignment.Center) {
-            Box(
-                modifier = Modifier.size(SEARCH_ROW_ICON_CIRCLE_DP.dp).clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.secondaryContainer).testTag(SEARCH_ROW_CIRCLE_TAG),
-                contentAlignment = Alignment.Center,
+        // What:     The `Row` holds the icon slot and the title column, padded 8 dp inside the rounded shape (D126).
+        // Why:      It keeps the 72 dp minimum height and one vertical center line for the glyph and the two text
+        //           lines, as it did before the bar joined the shape.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // <div style={{ display: "flex", alignItems: "center", padding: "0 8px", minHeight: 72 }}>
+        // ```
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = SEARCH_ROW_MIN_HEIGHT)
+                .padding(horizontal = insets.innerDp.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(modifier = Modifier.size(SEARCH_ROW_ICON_SLOT_DP.dp), contentAlignment = Alignment.Center) {
+                Box(
+                    modifier = Modifier.size(SEARCH_ROW_ICON_CIRCLE_DP.dp).clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.secondaryContainer).testTag(SEARCH_ROW_CIRCLE_TAG),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = if (result.kind == SearchResultKind.FOLDER) {
+                            FOLDER_OPEN_ICON
+                        } else {
+                            SEARCH_TRACK_ICON
+                        },
+                        contentDescription = rowSpeech.kindLabel,
+                        modifier = Modifier.size(SEARCH_ICON_DP),
+                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                    )
+                }
+            }
+            Column(
+                modifier = Modifier.weight(1f)
+                    // What:     The column of this row's two lines reports the row's own text (E3).
+                    // Why:      The band may not cut a glyph, and the title is centred in a row taller than its text,
+                    //           so the
+                    //           measured text edges are what the strip is answered from.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // <div ref={measure(child)}>{title}{context}</div>
+                    // ```
+                    .tabletopChildBounds(child = child, hop = rowText, drawnUnder = hop),
             ) {
-                Icon(
-                    imageVector = if (result.kind == SearchResultKind.FOLDER) FOLDER_OPEN_ICON else SEARCH_TRACK_ICON,
-                    contentDescription = rowSpeech.kindLabel,
-                    modifier = Modifier.size(SEARCH_ICON_DP),
-                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                Text(
+                    text = searchHighlightedText(result.name, result.nameHighlights, fill, ink),
+                    style = listNameStyle(emphasised = titleEmphasised),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                 )
+                searchRowSecondLine(result)?.let { context ->
+                    Text(
+                        text = searchHighlightedText(
+                            text = context,
+                            highlights = result.parentHighlights,
+                            fill = fill,
+                            ink = MaterialTheme.colorScheme.onSurfaceVariant,
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
-        Column(
-            modifier = Modifier.weight(1f)
-                // What:     The column of this row's two lines reports the row's own text (E3).
-                // Why:      The band may not cut a glyph, and the title is centred in a row taller than its text,
-                //           so the
-                //           measured text edges are what the strip is answered from.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // <div ref={measure(child)}>{title}{context}</div>
-                // ```
-                .tabletopChildBounds(child = child, hop = rowText, drawnUnder = hop),
-        ) {
-            Text(
-                text = searchHighlightedText(result.name, result.nameHighlights, fill, ink),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            searchRowSecondLine(result)?.let { context ->
-                Text(
-                    text = searchHighlightedText(
-                        text = context,
-                        highlights = result.parentHighlights,
-                        fill = fill,
-                        ink = MaterialTheme.colorScheme.onSurfaceVariant,
-                    ),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+        // What:     The bar sits over the row's shape at its start edge when this result is the current track.
+        // Why:      It marks the song whose activation pauses the music (D73, D127), as the track list marks its
+        //           playing row (D36), without taking any width from the title.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // {current && <PlayingRowBar />}
+        // ```
+        if (current) {
+            playingRowBar()
         }
     }
 }

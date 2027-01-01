@@ -201,6 +201,44 @@ data class TemplateEditorState(
     /** Note drawn under the preview while it shows stand-in values, which says why they are shown. */
     val sampleNote: String = TEMPLATE_SAMPLE_NOTE,
 ) {
+    // What:     `private var cachedSnapshot` holds the derived values of this exact state.
+    // Why:      One edit reads every drawn value from one native call instead of one call per property.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let cachedSnapshot: TemplateSnapshot | null = null;
+    // ```
+    /** Derived values of this state, read from the shared crate once. */
+    private var cachedSnapshot: TemplateSnapshot? = null
+
+    // What:     `private fun snapshot()` returns this state's derived values.
+    // Why:      Validation, mistakes, preview rows, fields, help and Settings lines share one native call.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const snapshot = () => cachedSnapshot ??= readSnapshot(
+    //   text, kind, lastValid, lastValid, previewTracks, selectionEnd, fieldFocused);
+    // ```
+    /** Returns the shared crate's whole answer for this state, computing it on first read. */
+    private fun snapshot(): TemplateSnapshot {
+        /** The held snapshot, or null on this state's first read. */
+        val held: TemplateSnapshot? = cachedSnapshot
+        if (held != null) {
+            return held
+        }
+        /** A fresh snapshot read from the shared crate in one call. */
+        val read: TemplateSnapshot = TemplateBridge.editorSnapshot(
+            text = text,
+            kindIndex = kind.ordinal,
+            lastTrackRows = lastValid.getValue(TemplateKind.TRACK_ROWS),
+            lastPlaying = lastValid.getValue(TemplateKind.PLAYING_TRACK),
+            tracks = previewTracks,
+            selectionEnd = selectionEnd,
+            focused = fieldFocused,
+        )
+        cachedSnapshot = read
+        return read
+    }
     // What:     `val text: String` is the open template's current text.
     // Why:      The field, the validation and the help all read the same text.
     //
@@ -212,40 +250,27 @@ data class TemplateEditorState(
     val text: String
         get() = drafts.getValue(kind)
 
-    // What:     `val errors: List<TemplateError>` lists every mistake of the open template's current text.
-    // Why:      A template is valid only if it applies to every preview track, so each track is checked.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // get errors(): TemplateError[] { return unique(previewTracks.flatMap(t => refusals(evaluate(text, t)))); }
-    // ```
-    /** Every distinct mistake of the open template's current text, over all preview tracks. */
-    val errors: List<TemplateError>
-        get() = previewTracks
-            .flatMap { track -> templateMistakes(text, templateTrackFor(kind, track), kind.fields) }
-            .distinct()
-
     // What:     `val isValid: Boolean` tells whether the open template's current text applies.
     // Why:      Validity decides whether the text becomes the applied template and whether errors show.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // get isValid(): boolean { return this.errors.length === 0; }
+    // get isValid(): boolean { return this.snapshot.applies; }
     // ```
     /** Whether the open template's current text applies to every preview track. */
     val isValid: Boolean
-        get() = errors.isEmpty()
+        get() = snapshot().applies
 
-    // What:     `val mistakeLines: List<String>` formats the current mistakes as one line each.
-    // Why:      The editor shows the mistakes in template order, named by the function at fault.
+    // What:     `val mistakeLines: List<String>` formats the current mistakes as plain sentences.
+    // Why:      The editor shows every mistake in template order, named by the function at fault.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // get mistakeLines(): string[] { return errorLines(this.errors); }
+    // get mistakeLines(): string[] { return [...this.snapshot.mistakeLines]; }
     // ```
-    /** One line per mistake of the open template's current text, in template order. */
+    /** One plain sentence per mistake of the open template's current text, in template order. */
     val mistakeLines: List<String>
-        get() = errorSentences(errors, ParsedTemplateCache.parsedFor(text))
+        get() = snapshot().mistakeLines.toList()
 
     // What:     `val previewRows: List<TemplatePreviewRow>` gives each preview track its applied line.
     // Why:      The rows keep the last template that applied, so a mistake never changes what the rows show.
@@ -256,8 +281,24 @@ data class TemplateEditorState(
     // ```
     /** Rows the preview draws, each with the last applied template's line for its track. */
     val previewRows: List<TemplatePreviewRow>
-        get() = previewTracks.map { track ->
-            TemplatePreviewRow(title = track.track.title, supporting = appliedLine(kind, track))
+        get() {
+            /** The held snapshot of this state. */
+            val held: TemplateSnapshot = snapshot()
+            /** The rows paired with their snapshot entries. */
+            val rows: MutableList<TemplatePreviewRow> = mutableListOf()
+            for (index in previewTracks.indices) {
+                /** Whether the applied template showed text for this track. */
+                val shown: Boolean = held.previewSupported.getOrElse(index) { 0 } != 0.toByte()
+                /** Shown line or refusal text for this track. */
+                val text: String = held.previewLines.getOrElse(index) { "" }
+                if (!shown) {
+                    throw TemplateEditorStateError(
+                        "The applied " + kind.label + " template no longer applies: " + text,
+                    )
+                }
+                rows.add(TemplatePreviewRow(title = previewTracks[index].track.title, supporting = text))
+            }
+            return rows
         }
 
     // What:     `val previewNotes: List<String>` gives the notes drawn under the preview.
@@ -286,16 +327,14 @@ data class TemplateEditorState(
     /** The insertable fields of the open template, each with its value for the first preview track. */
     val fields: List<TemplateEditorFieldEntry>
         get() {
-            /** The first preview track, whose field values the list shows. */
-            val firstTrack: PlayingTrackFields = previewTracks.first()
-            /** The first track as the open template reads it. */
-            val source: TemplateTrack = templateTrackFor(kind, firstTrack)
-            return kind.fields.map { field ->
+            /** The field values the shared crate computed for the first preview track. */
+            val values: Array<String> = snapshot().fieldValues
+            return kind.fields.mapIndexed { index, field ->
                 TemplateEditorFieldEntry(
                     label = field.label,
                     mode = field.mode,
                     insert = "mi(" + field.mode + ")",
-                    value = fieldValueText(field.mode, source),
+                    value = values.getOrElse(index) { "" },
                 )
             }
         }
@@ -309,7 +348,22 @@ data class TemplateEditorState(
     // ```
     /** Help for the call around the caret, or null when the field has no focus or the caret is outside a call. */
     val help: TemplateHelp?
-        get() = if (fieldFocused) helpAt(text, selectionEnd, kind.fields) else null
+        get() {
+            if (!fieldFocused) {
+                return null
+            }
+            /** The held snapshot of this state. */
+            val held: TemplateSnapshot = snapshot()
+            if (!held.helpPresent) {
+                return null
+            }
+            return TemplateHelp(
+                name = held.helpName,
+                signature = held.helpSignature,
+                parameter = held.helpParameter,
+                description = held.helpDescription,
+            )
+        }
 
     // What:     `val canReset: Boolean` tells whether the open template differs from its default.
     // Why:      The way back to the default is offered only when there is something to go back from.
@@ -331,7 +385,16 @@ data class TemplateEditorState(
     // ```
     /** The line each template currently yields for the first preview track, keyed by template. */
     val settingsLines: Map<TemplateKind, String>
-        get() = TemplateKind.entries.associateWith { template -> settingsLine(template) }
+        get() {
+            /** The held snapshot of this state. */
+            val held: TemplateSnapshot = snapshot()
+            /** Lines of both templates keyed by their kind. */
+            val result: MutableMap<TemplateKind, String> = linkedMapOf()
+            for (template in TemplateKind.entries) {
+                result[template] = settingsLineFrom(held, template)
+            }
+            return result
+        }
 
     // What:     `fun settingsLine(template: TemplateKind): String` gives one template's current line.
     // Why:      Settings shows the applied template on the first preview track, so its effect is visible.
@@ -341,7 +404,30 @@ data class TemplateEditorState(
     // settingsLine(template: TemplateKind): string { return applied(template, this.previewTracks[0]); }
     // ```
     /** The line one template currently yields for the first preview track. */
-    fun settingsLine(template: TemplateKind): String = appliedLine(template, previewTracks.first())
+    fun settingsLine(template: TemplateKind): String = settingsLineFrom(snapshot(), template)
+
+    // What:     `private fun settingsLineFrom(snapshot, template)` reads one template's Settings line from a snapshot.
+    // Why:      Both settingsLines and settingsLine share which snapshot slot and which error message to use.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const settingsLineFrom = (snapshot, template) => snapshot.settingsLines[template];
+    // ```
+    /** Returns one template's line, or throws when the stored applied template no longer applies. */
+    private fun settingsLineFrom(held: TemplateSnapshot, template: TemplateKind): String {
+        /** Index of the template in the snapshot arrays. */
+        val index: Int = template.ordinal
+        /** Whether the template showed a line. */
+        val shown: Boolean = held.settingsSupported.getOrElse(index) { 0 } != 0.toByte()
+        /** Shown line or refusal text. */
+        val text: String = held.settingsLines.getOrElse(index) { "" }
+        if (!shown) {
+            throw TemplateEditorStateError(
+                "The applied " + template.label + " template no longer applies: " + text,
+            )
+        }
+        return text
+    }
 
     // What:     `fun withEdit(edit: TemplateEditorEdit): TemplateEditorState` applies one field edit.
     // Why:      The typed text always becomes the draft, and it becomes the applied template only when it applies.
@@ -352,14 +438,29 @@ data class TemplateEditorState(
     // ```
     /** Applies one edit from the field; the last template that applied stays when the new text does not. */
     fun withEdit(edit: TemplateEditorEdit): TemplateEditorState {
-        /** Whether the edited text applies to every preview track. */
-        val applies: Boolean = resultsFor(kind, edit.text).all { result -> result is TemplateResult.Shown }
-        return copy(
-            drafts = drafts + (kind to edit.text),
-            lastValid = if (applies) lastValid + (kind to edit.text) else lastValid,
-            selectionStart = clampOffset(edit.selectionStart, edit.text),
-            selectionEnd = clampOffset(edit.selectionEnd, edit.text),
+        /** Caret start clamped into the edited text. */
+        val start: Int = clampOffset(edit.selectionStart, edit.text)
+        /** Caret end clamped into the edited text. */
+        val end: Int = clampOffset(edit.selectionEnd, edit.text)
+        /** One native call giving validation and every drawn value for the edited text. */
+        val read: TemplateSnapshot = TemplateBridge.editorSnapshot(
+            text = edit.text,
+            kindIndex = kind.ordinal,
+            lastTrackRows = lastValid.getValue(TemplateKind.TRACK_ROWS),
+            lastPlaying = lastValid.getValue(TemplateKind.PLAYING_TRACK),
+            tracks = previewTracks,
+            selectionEnd = end,
+            focused = fieldFocused,
         )
+        /** The next state; its cached snapshot avoids a second call on its first read. */
+        val next: TemplateEditorState = copy(
+            drafts = drafts + (kind to edit.text),
+            lastValid = if (read.applies) lastValid + (kind to edit.text) else lastValid,
+            selectionStart = start,
+            selectionEnd = end,
+        )
+        next.cachedSnapshot = read
+        return next
     }
 
     // What:     `fun insertField(mode: String): TemplateEditorState` puts one field's call at the caret.
@@ -458,42 +559,6 @@ data class TemplateEditorState(
         return withEdit(TemplateEditorEdit(text = next, selectionStart = caret, selectionEnd = caret))
     }
 
-    // What:     `private fun resultsFor(...)` evaluates one template text against every preview track.
-    // Why:      Validation and the preview both need the engine's result for each track.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // function resultsFor(template, text) { return previewTracks.map(t => evaluate(text, t, template.fields)); }
-    // ```
-    /** The engine's result for one template text on each preview track. */
-    private fun resultsFor(template: TemplateKind, text: String): List<TemplateResult> =
-        previewTracks.map { track ->
-            evaluateTemplate(text, templateTrackFor(template, track), template.fields)
-        }
-
-    // What:     `private fun appliedLine(...)` gives the last applied template's line for one track.
-    // Why:      The applied template always applies, so a refusal here means the stored state is broken.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // function appliedLine(template, track): string { /* the shown text, or throw */ }
-    // ```
-    /** The last applied template's line for one track; throws when a stored template no longer applies. */
-    private fun appliedLine(template: TemplateKind, track: PlayingTrackFields): String {
-        /** The engine's result for the last applied text on this track. */
-        val result: TemplateResult = evaluateTemplate(
-            lastValid.getValue(template),
-            templateTrackFor(template, track),
-            template.fields,
-        )
-        return when (result) {
-            is TemplateResult.Shown -> result.text
-            is TemplateResult.Refused -> throw TemplateEditorStateError(
-                "The applied " + template.label + " template no longer applies: " +
-                    errorLines(result.errors).joinToString("; "),
-            )
-        }
-    }
 
     // What:     `companion object` holds the constructor that starts an editor.
     // Why:      Starting the editor needs the library's tracks, which only the caller knows.
@@ -543,19 +608,6 @@ data class TemplateEditorState(
 //endregion
 
 //region Private helpers
-// What:     `private fun templateTrackFor(...)` picks the track value a template reads.
-// Why:      Track rows read the track alone, and the playing track also reads its place in the folder.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function templateTrackFor(kind, track) { return kind === "playing" ? track : track.track; }
-// ```
-/** The source of field text that one template reads for a preview track. */
-private fun templateTrackFor(template: TemplateKind, track: PlayingTrackFields): TemplateTrack = when (template) {
-    TemplateKind.TRACK_ROWS -> track.track
-    TemplateKind.PLAYING_TRACK -> track
-}
-
 // What:     `private fun clampOffset(...)` keeps a caret offset inside the text.
 // Why:      The field can report offsets past the end after an edit, and the state must never hold them.
 //
@@ -574,27 +626,5 @@ private fun clampOffset(offset: Int, text: String): Int = offset.coerceIn(0, tex
 // const insideFormula = (text, caret) => parse(text).parts.some(p => isFormula(p) && inSpan(caret, p));
 // ```
 /** Whether the caret offset sits inside one of the text's formulas. */
-private fun insideFormula(text: String, caret: Int): Boolean = parseTemplate(text).parts.any { part ->
-    part is FormulaPart && caret > part.start && caret <= (if (part.closed) part.end - 1 else part.end)
-}
+private fun insideFormula(text: String, caret: Int): Boolean = TemplateBridge.insideFormula(text, caret)
 //endregion
-
-// What:     `private fun fieldValueText(mode: String, source: TemplateTrack): String` gives the sample value of a
-//           field.
-// Why:      The Duration field holds a number of seconds in templates, but the list of fields shows it as minutes and
-//           seconds, the way the rows show it.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const fieldValueText = (mode: string, source: TemplateTrack) => mode === "len" ? duration(source.len) :
-// source.field(mode) ?? "";
-// ```
-/** Sample value of one field: the duration as m:ss, everything else as the track states it. */
-private fun fieldValueText(mode: String, source: TemplateTrack): String {
-    /** The field as the track states it, or null when the track has no value. */
-    val raw: String? = source.fieldText(mode)
-    if (mode == "len") {
-        return raw?.toDoubleOrNull()?.let { seconds -> durationText(seconds) }.orEmpty()
-    }
-    return raw.orEmpty()
-}

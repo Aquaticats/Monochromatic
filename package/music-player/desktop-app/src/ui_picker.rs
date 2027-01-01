@@ -81,8 +81,9 @@ pub struct PickerBuilt {
     /// The names of that list;
     /// a weak handle keeps its address from being taken by a later list.
     of: Weak<Vec<String>>,
-    /// The size of a folder name it was measured at.
-    size: u16,
+    /// The scaled pixel size of a folder name it was measured at,
+    /// stored as its `f32` bits so a change of the system text scale rebuilds the widths.
+    size: u32,
 }
 
 /// Two records are the same when they were built from the same list at the same size.
@@ -106,8 +107,9 @@ struct Order {
     names: Arc<Vec<String>>,
     /// Measures the names.
     widths: widths::NameWidths,
-    /// The width and heading height to break the lines at ahead of the pane asking.
-    lines_at: Option<(f32, f32)>,
+    /// The width,
+    /// heading height and name height to break the lines at ahead of the pane asking.
+    lines_at: Option<(f32, f32, f32)>,
 }
 
 /// A finished build.
@@ -137,12 +139,17 @@ fn make(mut order: Order) -> Made {
     };
     let data = PickerData::build(&pages, &mut order.widths);
     let mut lines: Option<Arc<flow::Flow>> = None;
-    if let Some((line_width, heading_height)) = order.lines_at {
+    if let Some((line_width, heading_height, name_line_height)) = order.lines_at {
         let rows = flow::Rows {
             widths: &data.widths,
             rows: &data.rows,
         };
-        lines = Some(Arc::new(flow::Flow::new(rows, line_width, heading_height)));
+        lines = Some(Arc::new(flow::Flow::new(
+            rows,
+            line_width,
+            heading_height,
+            name_line_height,
+        )));
     }
     tracing::debug!(
         rows = data.rows.len(),
@@ -185,9 +192,11 @@ pub(crate) fn show(app: &AppWindow) {
 /// and whether it has it.
 fn wanted_now() -> (PickerBuilt, bool) {
     let state = read_screen();
+    let saved: f32 = f32::from(state.text_sizes.get(TextElement::FolderName));
+    let scaled: f32 = crate::ui_text_scale::scaled_px_at_factor(saved);
     let wanted = PickerBuilt {
         of: Arc::downgrade(&state.names),
-        size: state.text_sizes.get(TextElement::FolderName),
+        size: scaled.to_bits(),
     };
     let built: bool = state.picker_built == wanted;
     return (wanted, built);
@@ -235,7 +244,7 @@ fn build(
     let order = Order {
         pages,
         names,
-        widths: widths::NameWidths::new(f32::from(wanted.size)),
+        widths: widths::NameWidths::new(f32::from_bits(wanted.size)),
         lines_at: None,
     };
     if folders <= INLINE_FOLDERS {
@@ -244,8 +253,15 @@ fn build(
         install(app, make(order), wanted);
         return;
     }
+    let name_line_height: f32 = flow::name_line_height_for_scaled_px(f32::from_bits(wanted.size));
+    // What:
+    // `lines_at` carries the width and heading height the pane last asked at,
+    // with this build's name line height.
+    // Why:
+    // a build started ahead breaks its lines at the size the pane will ask for.
+    let lines_at: Option<(f32, f32, f32)> = drawn::last_asked(name_line_height);
     let ahead = Order {
-        lines_at: drawn::last_asked(),
+        lines_at,
         ..order
     };
     let (send, receive) = channel::<Made>();
@@ -308,39 +324,6 @@ pub(crate) fn show_built(
     if let Some((wanted, made)) = sent {
         take(app, wanted, made);
     }
-}
-
-/// What the other thread's whole build of the held list takes with lines `line_width` wide,
-/// and what one more breaking of the lines takes at each of `widths`,
-/// which is what the window's thread pays for a new width.
-#[cfg(test)]
-pub(crate) fn time_the_build(
-    line_width: f32,
-    widths_asked: &[f32],
-) -> (std::time::Duration, Vec<std::time::Duration>) {
-    let state = read_screen();
-    let order = Order {
-        pages: Some(Arc::clone(&state.page_index)),
-        names: Arc::clone(&state.names),
-        widths: widths::NameWidths::new(f32::from(state.text_sizes.get(TextElement::FolderName))),
-        lines_at: Some((line_width, 38.0)),
-    };
-    drop(state);
-    let started = std::time::Instant::now();
-    let (data, _lines) = make(order);
-    let build = started.elapsed();
-    let mut passes: Vec<std::time::Duration> = Vec::with_capacity(widths_asked.len());
-    for width in widths_asked {
-        let rows = flow::Rows {
-            widths: &data.widths,
-            rows: &data.rows,
-        };
-        let pass = std::time::Instant::now();
-        let lines = std::hint::black_box(flow::Flow::new(rows, *width, 38.0));
-        passes.push(pass.elapsed());
-        drop(lines);
-    }
-    return (build, passes);
 }
 
 /// Waits for the builds that are running and shows them.

@@ -573,6 +573,20 @@ fn a_path_that_only_looks_like_a_lent_song_is_no_lent_opening() {
 }
 
 #[test]
+fn a_chosen_folders_songs_are_not_lent_songs() {
+    let runtime = PathBuf::from("/run/user/1000");
+    let folder = runtime.join("doc").join("abc123").join("Chosen Tunes");
+    let song = folder.join("01 Morning.flac");
+    assert!(!has_lent_song(std::slice::from_ref(&song), Some(&runtime)));
+    assert!(!has_lent_song(
+        std::slice::from_ref(&folder),
+        Some(&runtime)
+    ));
+    let lent = runtime.join("doc").join("abc123").join("01 Morning.flac");
+    assert!(has_lent_song(std::slice::from_ref(&lent), Some(&runtime)));
+}
+
+#[test]
 fn a_lent_song_makes_the_opening_a_list_even_beside_a_folder() {
     let tree = TempTree::new("lent-opening");
     let runtime = tree.path("runtime");

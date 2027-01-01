@@ -58,7 +58,7 @@ fn the_users_own_offline_option_is_kept_when_locked_is_added() {
 fn an_explicit_offline_request_keeps_the_wrappers_own_cargo_calls_offline_in_ci() {
     assert!(
         wrapper_offline(false, false),
-        "a local run keeps its checks offline"
+        "a local run keeps its update and verification calls offline"
     );
     assert!(
         !wrapper_offline(false, true),

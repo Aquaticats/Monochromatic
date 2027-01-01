@@ -252,6 +252,7 @@ pub(crate) fn settle_the_unfinished_adds_with_nudge(
         std::slice::from_ref(&common_dir.to_path_buf()),
         &[],
         &mut Vec::new(),
+        None,
     ) {
         Ok(found) => found,
         Err(reason) => {

@@ -1,29 +1,112 @@
 # Music player: current state and open work
 
-State of 2026-12-28 04:06 (UTC-05:00).
-The coordinating session wrote it at 03:25 of that day,
-when the owner closed it;
-the section "Before 1.0" came after that.
+State of 2026-12-31T23:43:00-05:00.
 Whoever works on the player next keeps this current,
 and an item that lands is deleted here.
-Nothing was half done at that time:
-no unit,
-agent,
-workflow run or rented machine of that session was left running.
 The decisions are in [`decisions.md`](../../package/music-player/design/decisions.md),
 the text of the release in [`changelog/0.2.0.md`](../../package/music-player/changelog/0.2.0.md),
 the steps in [the release runbook](../runbook/release-the-music-player.md).
 
-## Embedded audio, 2026-12-31T13:31:34-05:00
+## What is being worked on
 
-The [shared Rust reader](../../package/audio-decode/core-rust/README.md) runs in both apps on `main`.
-Codex implemented playback,
-peak scanning and [File details](../../package/audio-file-facts/core-rust/README.md) under
-[decisions D202 to D204](../../package/music-player/design/decisions.md).
-The [library pass](../../package/audio-decode/core-rust/fixture-audit.md) decoded all 4,431 local files.
-The [timing record](../../package/audio-decode/core-rust.bench/README.md) distinguishes the device revisions.
-The owner said “No need to recheck.”
-No release was requested or published.
+The review of 2026-12-31 is on `main` since 2026-12-31T21:10
+(the owner's answers are D205 to D216,
+D218,
+D220 and D221,
+what Claude settled is D217 and D219).
+No release has it.
+The issues 7340,
+7347,
+7349,
+7354 and 7355 say so and stay open until one does.
+
+One alpha comes when everything of this stretch is finished,
+by the owner's word
+([D221](../../package/music-player/design/decisions.md) lists what that is).
+What is still missing for it:
+
+- The changes that gather on `feat/music-player-what-comes-before-the-next-alpha`.
+  It holds Roboto Flex on the desktop with our copy of Slint (D218;
+  `Aquaticat/slint`,
+  branch `music-player`,
+  and `Aquaticat/accesskit`),
+  the desktop player on Wayland alone ([no X11](../decision/no-x11.md)),
+  the place on each desktop system that names a fold (D210),
+  one saved session for both apps (D222),
+  both mends of Search,
+  Android rows compiled at install,
+  and Android text that turns bold and back in the same width.
+  Its whole desktop suite was green at `c2eb06e2cff`;
+  its whole Android suite runs at `c5701f54d0b`.
+  One branch is still to come in:
+  a song change that does not measure the list again,
+  `perf/music-player-desktop-app-a-song-change-touches-two-rows-and-not-the-whole-list`.
+  Then Windows,
+  the Mac and the push checks run once,
+  and it lands on `main`.
+- The offer of `font-variations` to Slint.
+  Our change draws text with Skia and Qt at other values than it measures with,
+  which is being mended on `font-variations` in `Aquaticat/slint`;
+  the player uses neither.
+  The text and the question wait for the owner
+  ([the draft](../planning/our-font-axis-property-offered-to-slint.md)).
+- A lying fold on the desktop moves rows in the song list only;
+  on Android it does so on the other pages too.
+- Android's screens written from the desktop's `.slint` files
+  ([plan](../planning/compose-screens-from-slint-files.md)).
+  Everything of the generator gathers on `feat/compose-from-slint-the-generator-and-all-its-layouts-together`.
+  Counted at 2026-12-31T23:39,
+  111 places of the player's screens were still refused,
+  of 695 in the afternoon;
+  6 of them on the permissions page,
+  the first screen to move.
+  Text fields,
+  animations,
+  timers and every icon are in.
+  On branches of their own,
+  each with a run:
+  touch and focus (`feat/compose-from-slint-cli-writes-touch-keys-and-keyboard-focus`),
+  popups and tooltips beside all of that
+  (`feat/compose-from-slint-cli-writes-popups-beside-text-fields-timers-and-contents`),
+  text measured as it is drawn (`fix/compose-from-slint-a-layout-gives-a-text-the-room-it-is-drawn-in`),
+  and the files read with our copy of Slint (`feat/compose-from-slint-cli-reads-the-players-files-with-our-copy-of-slint-and-writes-font-variations`),
+  without which the files on the branch for the alpha are refused.
+  Then the player's `.slint` files stop naming places by hand (D214),
+  and the screens move one by one,
+  the whole window last.
+  The owner said "yes" on 2026-12-31 to the generated list going on their phone
+  once the generator has written it and its tests are green.
+  The repository linter still finds errors in `package/compose-from-slint/cli`
+  (rustdoc,
+  files that are too long).
+
+Freya beside Slint (D220) is not part of the alpha.
+It is measured,
+and the owner's choice waits in [the questions](questions-for-the-owner.md).
+Until then the trial stays on its branches,
+`try/music-player-desktop-window-in-freya-…` and `docs/audit-the-freya-window-beside-the-slint-window-…`,
+which never land;
+its four records are on `main`.
+
+## The Rust decoder
+
+The [shared Rust reader](../../package/audio-decode/core-rust/README.md) runs in both apps on `main`
+([D202 to D204](../../package/music-player/design/decisions.md)).
+No release has it.
+AAC and MP3 are packages of ours
+(`package/audio-decode/aac`,
+`package/audio-decode/mp3`).
+All of it is explained line by line for somebody who knows only TypeScript.
+
+"Fast enough" means faster than Symphonia on the same device,
+by the owner's word of 2026-12-31.
+MP3 is,
+in every case measured,
+on x86,
+on ARM and on a Snapdragon 835
+([the record](../audit/player-mp3-decoder-speed-comparison-2026-12-31.md)).
+On agents who go through this code the owner said:
+"Authorize the agent(s) to change/fix/improve as they go."
 
 ## Before 1.0
 
@@ -66,9 +149,8 @@ and no release has it:
 
 What is left is a plain release with everything the alphas brought,
 when the owner says so.
-The work after 0.2.1-alpha.6 gets no release of its own,
-not even an alpha
-([D200](../../package/music-player/design/decisions.md)).
+The work after 0.2.1-alpha.6 gets one alpha once all of it is finished
+([D221](../../package/music-player/design/decisions.md)).
 
 What else is known to be wrong with the player stands in the open issues with the label `app:music-player`.
 Those from 7339 to 7371 were each checked in the code or by a run before they were opened on 2026-12-28,
@@ -327,25 +409,49 @@ silent" and back.
 The phone's own volume still stands at 0,
 where the owner put it on 2026-12-27:
 the owner turns it up.
-0.2.1-alpha.6 is on the phone and on the computer.
+0.2.1-alpha.6 is on the phone.
+The computer has the player built from `main` since 2026-12-31T21:18
+([why](../decision/our-own-programs-are-installed-from-main-on-the-owners-computer.md)),
+in `~/.local/bin/music-player`,
+with the version number of the alpha.
 
 - One write of levels opens its file once and comes at most every half minute.
   What that saves there is measured the next time songs are measured,
   with [the program beside the first measurement](../audit/music-player-what-writing-levels-costs-on-the-owners-phone-2026-12-25.md):
   the version that takes Symphonia from the fork measures every song once more.
 
+## The owner's tablet for tests
+
+A Samsung Galaxy Tab S4 with a Snapdragon 835 and Android 17,
+given on 2026-12-31 with
+"feel free to do whatever you want with it".
+Nobody switches its screen off,
+and every volume stands at 0.
+It holds the reviewed player and the library of invented songs
+(`package/music-player/android-app/tools/invented-library-provider`).
+Measured there so far:
+the MP3 decoder,
+and the song list while it scrolls
+(three rounds of about 860 frames,
+1.4,
+0.6 and 0.2 percent of them late).
+
 ## To look at once
 
-- The nightly run of 2026-12-27
-  ([run](https://github.com/Aquaticats/Monochromatic/actions/runs/52099269565))
-  was red for the desktop player in Clippy and in `test.alpine`.
-  Both were mended the same morning (`5059485ed45`,
-  `a7e14f6e7e6`);
-  no nightly run has ended since,
-  so look at the next one.
-- The icon for macOS 27 landed on 2026-12-28 without its own run on Windows and the Mac.
-  The nightly check `music-player-desktop-tests` of `push-checks` runs those tests:
-  look whether it is green.
+- The nightly run of 2026-12-31
+  ([run](https://github.com/Aquaticats/Monochromatic/actions/runs/52962732618))
+  was red for the player:
+  `ANDROID_APP_RUST_INPUTS` missed the test sounds,
+  a name was shadowed in `licenses_tests.rs`,
+  and `decode.rs` held avoidable closures.
+  All of it was green again in the push checks of the shared play queue
+  ([run](https://github.com/Aquaticats/Monochromatic/actions/runs/53076699148)).
+  The nightly run of 2027-01-01 is the first one after that:
+  look whether it agrees.
+- Before 2027-01-26 the repository variable `PUSH_CHECKS_ON_GITHUB_MACHINES` has to become `true`,
+  because the plan at Namespace ends that day.
+  Both workflows of the player already follow it:
+  their Mac jobs then run on GitHub's `macos-15`.
 - The trials of notifications and media keys on a rented Mac are on the branch
   `ci/desktop-notification-tried-on-a-mac-with-a-free-signature`,
   which is not for `main`.
@@ -389,7 +495,7 @@ the owner turns it up.
   which is more code than it saves,
   and nobody has reported it
   (found on 2026-12-27,
-  **Written by Claude**).
+  Written by Claude).
 - A read that the Flatpak's document portal never answered,
   once in the running player and not in 800 rounds without it:
   [the record](../troubleshooting/xdg-document-portal-a-read-that-is-never-answered.md).
