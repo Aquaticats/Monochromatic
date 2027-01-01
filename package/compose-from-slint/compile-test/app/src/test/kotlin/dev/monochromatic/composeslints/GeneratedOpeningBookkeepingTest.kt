@@ -27,7 +27,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
-import androidx.compose.foundation.layout.weight
 // What: `androidx.compose.foundation.lazy.*` draws the hand-written notice list lazily.
 // Why: the old Licenses page listed only the blocks on screen.
 //
@@ -85,6 +84,7 @@ import androidx.compose.ui.unit.dp
 // import { createComposeRule } from '@compose/ui-test-junit4';
 // ```
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onRoot
 import dev.monochromatic.composeslints.player.E_LicenseBlockKind
 import dev.monochromatic.composeslints.player.LicensesPage
 import dev.monochromatic.composeslints.player.LicensesPageState
