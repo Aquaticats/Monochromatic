@@ -46,6 +46,10 @@ import type {
   SizesRequest,
 } from '../types.ts';
 import {
+  refuseSpotOnOnDemandBackend,
+  type RentalKind,
+} from '../rental-kind.ts';
+import {
   describeCandidate,
   planOfStep,
   refusedRegionLine,
@@ -119,10 +123,12 @@ export async function ovhCreate({
   needs,
   network,
   overrideFlag,
+  rental,
   serverType,
   vcpus,
 }: {
   readonly name: string;
+  readonly rental?: RentalKind;
   readonly image?: string;
   readonly memoryGiB?: number;
   readonly needs?: readonly VirtualMachineNeed[];
@@ -138,6 +144,11 @@ export async function ovhCreate({
     backend: 'ovh',
     ...(network === undefined ? {} : { network, }),
   },);
+  if (rental !== undefined)
+    refuseSpotOnOnDemandBackend({
+      backend: 'ovh',
+      rental,
+    },);
   validateOvhName(name,);
   /**
    Logger scoped to this create so steps are namespaced.
@@ -197,11 +208,13 @@ export async function ovhCreate({
     backend: 'ovh',
     ip: target.ip,
     name,
+    rental: 'on-demand',
     user: target.user,
   },),);
   return {
     machineKind: 'virtual-machine',
     osFamily: 'linux',
+    rental: 'on-demand',
     size: {
       ...((flavor.price === undefined) || (currency === '')
         ? {}
@@ -258,9 +271,15 @@ export async function ovhSizes({
   location,
   memoryGiB,
   overrideFlag,
+  rental,
   serverType,
   vcpus,
 }: SizesRequest,): Promise<SizesAnswer> {
+  if (rental !== undefined)
+    refuseSpotOnOnDemandBackend({
+      backend: 'ovh',
+      rental,
+    },);
   /**
    Logger scoped to this listing so the lines it shares with a create are
    namespaced the same way.

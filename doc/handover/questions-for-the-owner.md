@@ -161,6 +161,39 @@ The records:
   so the generator would have to write Freya from them as well,
   or each app gets screens of its own again.
 
+## Our font axis property for Slint: in which form is it offered
+
+Put here on 2026-12-31 while the owner slept;
+nothing waits for it.
+The owner said yes to a pull request once the property runs in the player,
+and wanted to read the text first.
+The text,
+and what has to be true before it is sent,
+is in [our font axis property, offered to Slint](../planning/our-font-axis-property-offered-to-slint.md).
+
+New since that yes:
+Slint's maintainers want such settings as a list,
+which ours is,
+but one of them wants all font properties gathered into one value first,
+and their rules ask to talk about a new public property before it is built.
+
+Ranking:
+a draft pull request that asks > an issue that asks > waiting.
+The first beats the second because they can try the code while they answer.
+The second beats the third because we learn whether our copy has to last.
+
+- A draft pull request whose first paragraph asks about the form (recommended).
+  They see what it does and answer with the code in front of them.
+  They may say no to work that is already done.
+- An issue that asks,
+  and the code after their answer.
+  It follows their rules to the letter.
+  It takes one more round,
+  and the code stays unseen until then.
+- Wait until Slint has its single font value.
+  Nothing is sent.
+  Our copy of Slint has to be kept up for longer.
+
 ## Ask on 2027-01-31: does the owner want the Apple developer account
 
 Asked on 2026-12-25;

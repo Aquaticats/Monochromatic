@@ -171,7 +171,7 @@ function fakeSpotPort({
         provider: PROVIDER,
         providerName: `mvm-${request.name}`,
         sizeLine: 'made-up size line',
-        ...(spot ? { spot: true, } : {}),
+        ...(spot ? { rental: 'spot' as const, } : {}),
       };
     },
     createTemplate: async () => {},

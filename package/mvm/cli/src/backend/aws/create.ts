@@ -18,6 +18,7 @@ import {
   refuseNetworkNoneOnRentedMachine,
 } from '../../network-mode.ts';
 import type { VirtualMachineNeed, } from '../machine-kind.ts';
+import type { RentalKind, } from '../rental-kind.ts';
 import { readyLine, } from '../../ready-line.ts';
 import { keepCleaningUpThroughSignals, } from '../run-commit/keep-cleaning-up-through-signals.ts';
 import type { CreatedMachine, } from '../types.ts';
@@ -141,12 +142,14 @@ export async function awsCreate({
   needs,
   network,
   overrideFlag,
+  rental,
   serverType,
   storedDevToolsImage,
   vcpus,
   onStoredImageChoice,
 }: {
   readonly awsMarket?: AwsMarket;
+  readonly rental?: RentalKind;
   readonly name: string;
   readonly deleteAfter?: string;
   readonly image?: string;
@@ -223,6 +226,10 @@ export async function awsCreate({
       await removeTemplates(templates,);
     },
   };
+  /**
+   Market asked for: a pinned one, else the one the rental kind asks for.
+   */
+  const market = awsMarket ?? (rental === undefined ? undefined : (rental === 'spot' ? 'spot' as const : 'on-demand' as const));
   try {
     /**
      The offers and the key, read at once.
@@ -232,7 +239,7 @@ export async function awsCreate({
       publicKey,
     ] = await Promise.all([
       readAwsCreateOffers({
-        ...((awsMarket === undefined) ? {} : { awsMarket, }),
+        ...((market === undefined) ? {} : { awsMarket: market, }),
         ...((image === undefined) ? {} : { image, }),
         ...((location === undefined) ? {} : { location, }),
         ...((memoryGiB === undefined) ? {} : { memoryGiB, }),
@@ -329,6 +336,7 @@ export async function awsCreate({
         machineType: offer.name,
         name,
         notes: [offer.market,],
+        rental: (offer.market === 'spot') ? 'spot' : 'on-demand',
         zone: (zone === '') ? region : zone,
       },),);
       return {
@@ -336,7 +344,7 @@ export async function awsCreate({
         osFamily: 'linux',
         provider: 'aws',
         providerName: `${VM_PREFIX}${name}`,
-        spot: offer.market === 'spot',
+        rental: (offer.market === 'spot') ? 'spot' : 'on-demand',
         size: {
           ...((offer.usdPerHour === undefined) ? {} : { hourlyPrice: {
             amount: offer.usdPerHour,
