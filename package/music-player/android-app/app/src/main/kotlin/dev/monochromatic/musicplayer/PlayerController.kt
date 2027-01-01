@@ -27,6 +27,7 @@
 // // No `package` line in TS; the file path is the module identity.
 // ```
 package dev.monochromatic.musicplayer
+import dev.monochromatic.musicplayer.core.playSession
 
 // What:     `import androidx.compose.runtime.getValue` imports the `getValue` OPERATOR
 //           function. It is what makes the `by mutableStateOf(...)` property DELEGATION
@@ -1508,7 +1509,7 @@ class PlayerController(
      * Defines current session behavior for this music-player component; the TypeScript-oriented notes above
      * explain its call shape and effects.
      */
-    fun currentSession(): Session = Session(
+    fun currentSession(): Session = playSession(
         selected = shownUri(),
         // What:     `selectedDisplay = currentDisplayPath()` passes the current track's display path by name.
         // Why:      A Play request that reaches a restarted service before any scan names the track it resumes from

@@ -104,6 +104,7 @@ export async function runWideSession(context: RunContext,): Promise<void> {
       accent: '3B82F6',
       library: context.library,
       label: 'wide',
+      extraEnv: { WAYLAND_DEBUG: 'client', },
     },
   },);
   await session.waitState({

@@ -173,13 +173,11 @@ pub(crate) fn is_press(event: &winit::event::WindowEvent) -> bool {
     use winit::event::{
         ElementState,
         KeyEvent,
-        Touch,
-        TouchPhase,
         WindowEvent,
     };
     return matches!(
         event,
-        WindowEvent::MouseInput {
+        WindowEvent::PointerButton {
             state: ElementState::Pressed,
             ..
         } | WindowEvent::KeyboardInput {
@@ -190,10 +188,7 @@ pub(crate) fn is_press(event: &winit::event::WindowEvent) -> bool {
             },
             is_synthetic: false,
             ..
-        } | WindowEvent::Touch(Touch {
-            phase: TouchPhase::Started,
-            ..
-        })
+        }
     );
 }
 

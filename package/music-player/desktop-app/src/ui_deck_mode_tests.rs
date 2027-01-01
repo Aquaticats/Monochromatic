@@ -492,7 +492,6 @@ fn short_clock_digits_reach_the_mode_control_edges_without_moving_the_slider() {
         .set_size(slint::PhysicalSize::new(width, height));
     deck.global::<crate::Theme>().set_scheme_override(1);
     deck.set_shuffle_folder_label(REFERENCE_FOLDER.into());
-    deck.set_font_family("Inter Variable".into());
     deck.set_elapsed(100.0);
     deck.set_duration(215.0);
     deck.show().expect("the deck opens");
@@ -557,7 +556,6 @@ fn the_long_heading_and_its_hit_targets_obey_the_mode_control_edges() {
         let deck = deck_at(placement, REFERENCE_FOLDER, 1);
         // The column widths and whole-word cuts must be those of the app.
         // The host default can leave an entire word outside the tracking range.
-        deck.set_font_family("Inter Variable".into());
         crate::ui_test_support::settle();
         let control = box_one(&deck, "TransportDeck::mode-control");
         let short = box_one(&deck, "TransportDeck::title-text");
@@ -1272,7 +1270,6 @@ fn a_one_per_row_cell_shows_a_name_the_reference_cap_would_cut() {
     let deck = deck_at(placement, WIDER_FOLDER, 1);
     // This claim concerns the app's 200% capture. A platform default such as
     // DejaVu Math can make the name wider than the entire available cell.
-    deck.set_font_family("Inter Variable".into());
     crate::ui_test_support::settle();
     assert!(
         Arrangement::OnePerRow.holds_for(&deck),

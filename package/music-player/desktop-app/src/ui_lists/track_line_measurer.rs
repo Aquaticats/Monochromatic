@@ -9,6 +9,8 @@
 //! the one-line widths and line breaks must agree with the drawn text,
 //! and only a row in view asks Parley whether its second line was cut for the tooltip.
 
+/// Imports the shared vector type that carries the variation settings of a font request.
+use i_slint_core::SharedVector;
 /// Imports the Slint context type through which the window fonts are reached.
 use i_slint_core::context::SlintContext;
 /// Reaches the window's Slint font context without creating a platform.
@@ -29,6 +31,8 @@ use std::borrow::Cow;
 
 /// Imports the width pair kept beside each row.
 use super::track_lines::RowTextWidths;
+/// Builds the optical size axis setting at a drawn font size.
+use crate::ui_deck_labels::optical_size_variation;
 /// Imports the plain track-list row type whose widths are measured.
 use crate::ui_screen_rows::ListRow;
 /// Imports the line count and text metrics of the current sizes.
@@ -38,13 +42,11 @@ use crate::ui_screen_scroll::{
 };
 
 /// The family the window draws with (`default-font-family` in `app_window.slint`).
-const FONT_FAMILY: &str = "Inter Variable";
+const FONT_FAMILY: &str = "Roboto Flex";
 /// The weight of plain track titles and supporting lines.
 const WEIGHT_REGULAR: i32 = 400;
 /// The weight of subfolder heading names.
 const WEIGHT_HEADING: i32 = 500;
-/// The weight of the playing track's title until Roboto Flex's grade keeps one width for both weights (D218).
-const WEIGHT_PLAYING: i32 = 700;
 
 /// What:
 /// `RowLineFactors` holds the `line-height-factor` of the three text kinds,
@@ -85,20 +87,30 @@ fn natural_line_px(
     weight: i32,
 ) -> Option<f32> {
     // What:
-    // the font request names the bundled family, the weight and the logical pixel size.
+    // the font request names the bundled family, the weight, the logical pixel size and the optical size at that size.
     // Why:
-    // the lines are measured and drawn with the window's default family and the size of the text kind.
+    // the lines are measured and drawn with the window's default family, the size of the text kind and the same
+    // optical size axis.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const request = { family: "Inter Variable", weight, pixelSize: size, italic: false };
+    // const request = {
+    //   family: "Roboto Flex",
+    //   weight,
+    //   pixelSize: size,
+    //   italic: false,
+    //   variations: [`'opsz' ${size}`],
+    // };
     // ```
+    let variations: SharedVector<SharedString> =
+        [SharedString::from(format!("'opsz' {size}"))].into();
     let request: FontRequest = FontRequest {
         family: Some(SharedString::from(FONT_FAMILY)),
         weight: Some(weight),
         pixel_size: Some(LogicalLength::new(size)),
         letter_spacing: None,
         italic: false,
+        variations: Some(variations),
     };
     // Slint reports the line height of a one-line text with the natural factor as a logical length.
     let mut wrapper: sharedparley::FontContext =
@@ -137,7 +149,7 @@ fn shape_wrapped(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const families = ["Inter Variable", "system-ui", "sans-serif"];
+    // const families = ["Roboto Flex", "system-ui", "sans-serif"];
     // ```
     let families: Vec<parley::style::FontFamilyName> = vec![
         parley::style::FontFamilyName::Named(Cow::Borrowed(FONT_FAMILY)),
@@ -170,6 +182,20 @@ fn shape_wrapped(
         parley::style::FontStyle::Normal,
     ));
     builder.push_default(parley::StyleProperty::FontSize(size));
+    // What:
+    // `variations` holds the optical size axis setting at the drawn size.
+    // Why:
+    // Roboto Flex's glyph shapes follow its optical size, so the measured widths and line breaks need the same axis.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const variations = [{ tag: "opsz", value: size }];
+    // builder.pushDefault(StyleProperty.fontVariations(variations));
+    // ```
+    let variations: [parley::style::FontVariation; 1] = [optical_size_variation(size)];
+    builder.push_default(parley::StyleProperty::FontVariations(
+        parley::style::FontVariations::from(&variations[..]),
+    ));
     builder.push_default(parley::StyleProperty::WordBreak(
         parley::style::WordBreak::Normal,
     ));
@@ -328,10 +354,10 @@ pub(crate) fn measure_row_widths(
 ) -> RowTextWidths {
     // What:
     // a subfolder heading's name uses the label size and medium weight,
-    // while a track's title uses the title size at regular weight;
-    // the playing track's bold width is measured separately for its one row.
+    // while a track's title uses the title size at regular weight.
     // Why:
-    // each drawn text has its own font size and weight.
+    // each drawn text has its own font size and weight,
+    // and the playing row's grade keeps that same width, so one width serves both states.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -363,19 +389,6 @@ pub(crate) fn measure_row_widths(
 }
 
 /// What:
-/// `measure_playing_title_width` measures one track title at the playing row's bold weight.
-/// Why:
-/// with Inter the bold title is wider than the regular one (D218),
-/// so the playing row needs one extra width until the desktop draws with Roboto Flex's grade.
-pub(crate) fn measure_playing_title_width(
-    measurer: &mut TrackLineMeasurer,
-    title: &str,
-    metrics: &TrackTextMetrics,
-) -> f32 {
-    return measurer.width_of(title, metrics.title_size, WEIGHT_PLAYING);
-}
-
-/// What:
 /// `add_cut_flags` fills the tooltip cut flags of a row whose title or supporting line takes two lines.
 /// Why:
 /// whether a third line was cut off needs Parley's line breaking,
@@ -402,8 +415,6 @@ pub(crate) fn add_cut_flags(
         };
         let title_weight: i32 = if heading {
             WEIGHT_HEADING
-        } else if row.current {
-            WEIGHT_PLAYING
         } else {
             WEIGHT_REGULAR
         };

@@ -43,6 +43,7 @@ export type WorldInstance = {
   readonly machineType?: string;
   readonly labels?: Readonly<Record<string, string>>;
   readonly disks?: readonly string[];
+  readonly autoDeleteDisks?: readonly string[];
   readonly image?: string;
   readonly terminationTimestamp?: string;
   readonly halted?: boolean;
@@ -285,6 +286,11 @@ export type GcloudWorld = {
    */
   readonly guestFolder?: string;
   readonly guestVanishesWithTheCommand?: boolean;
+  /**
+   Whether the command phase removes the machine from the world just after
+   the pretend guest answers it, once, as Google taking it back before a pull.
+   */
+  readonly guestVanishesAfterCommand?: boolean;
 };
 
 /**

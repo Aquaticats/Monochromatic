@@ -62,6 +62,7 @@ use crate::ui_text_scale::{
 /// Imports the window under test and the standalone tip and badge window.
 use crate::{
     AppWindow,
+    TextMeasureProbe,
     TipWindow,
 };
 
@@ -99,37 +100,6 @@ const TOLERANCE_PX: f32 = 0.75;
 /// for the shared
 /// hairline between stacked mode segments.
 const OVERLAP_TOLERANCE_PX: f32 = 2.0;
-
-// What:
-// `TextMeasureProbe` is a bare text with the drawn font size, weight, family and width.
-// Why:
-// the height and width a text needs at the width it was given cannot be read from its box, so the
-// page tests measure the same string in this window.
-// It loads the font the player brings along: without it a computer that has no Inter of its own measures another font.
-slint::slint! {
-    // The edition has to be the first item.
-    #[edition = "1.19"]
-    import "../ui/fonts/InterVariable.ttf";
-
-    export component TextMeasureProbe inherits Window {
-        in property <string> content;
-        in property <length> font-size;
-        in property <int> font-weight: 400;
-        in property <length> text-width;
-        in property <bool> wrap-lines;
-        default-font-family: "Inter Variable";
-        out property <length> needed-height: text-item.preferred-height;
-        out property <length> needed-width: text-item.preferred-width;
-        text-item := Text {
-            width: root.text-width;
-            text: root.content;
-            font-size: root.font-size;
-            font-weight: root.font-weight;
-            font-family: "Inter Variable";
-            wrap: root.wrap-lines ? word-wrap : no-wrap;
-        }
-    }
-}
 
 /// What:
 /// `Flow` says how a text box may handle a text wider than itself.
@@ -257,8 +227,8 @@ fn measure_texts(requests: Vec<MeasureRequest>) -> Vec<MeasureResult> {
 /// What:
 /// `load_japanese_library` fills the window with invented Japanese folder and track names.
 /// Why:
-/// the fallback font of Japanese has a taller line than Inter,
-/// so a box that fits Inter can still
+/// the fallback font of Japanese has a taller line than Roboto Flex,
+/// so a box that fits Roboto Flex can still
 /// cut a Japanese line.
 fn load_japanese_library(app: &AppWindow) {
     let names: Vec<String> = vec![

@@ -67,7 +67,7 @@
 //! - `the_saved_backup_job.rs`:
 //!   the saved Kopia unit with its mount check and the corresponding mount row.
 //! - `the_sanoid_coverage_read.rs`:
-//!   the configuration and the dataset that holds the pnpm store.
+//!   the configuration and the dataset that holds the package store folders chromapm names.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

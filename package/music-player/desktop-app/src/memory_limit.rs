@@ -53,7 +53,7 @@ pub const MEGABYTE_BYTES: usize = 1 << 20;
 /// ```ts
 /// const SESSION_KEY = "memory_limit_mb";
 /// ```
-pub const SESSION_KEY: &str = "memory_limit_mb";
+pub const SESSION_KEY: &str = play_session::keys::desktop::MEMORY_LIMIT_MB;
 
 /// What:
 /// `DeviceMemory` holds the device's automatic and largest whole-MB sizes read once.
@@ -581,97 +581,8 @@ pub fn reset_line(
     };
 }
 
-/// What:
-/// `stored_or_automatic` reads one session field:
-/// a whole number from one MB to the device's memory is the chosen limit,
-/// and a missing field is Automatic quietly;
-/// anything else is logged and becomes Automatic.
-/// Why:
-/// one unreadable field must never cost the other session settings,
-/// and a file written before the setting existed still loads as Automatic.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function storedOrAutomatic(stored: JsonValue | undefined, largest: number): number | null {
-///   if (stored === undefined || stored === null) return null;
-///   const n = typeof stored === "number" && Number.isInteger(stored) && stored >= 1 && stored <= largest ? stored : null;
-///   if (n === null) console.warn(`memory_limit_mb: ${stored} is not a whole number of MB from 1 to ${largest}; using Automatic`);
-///   return n;
-/// }
-/// ```
-pub fn stored_or_automatic(
-    stored: Option<&serde_json::Value>,
-    largest: usize,
-) -> Option<usize> {
-    // What:     Answer Automatic quietly when the file has no field.
-    // Why:      An old session file has none and must load unchanged.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (stored === undefined) return null;
-    // ```
-    let value = stored?;
-    // What:     Treat an explicit null as Automatic as quietly as a missing key.
-    // Why:      Null is the natural way to write "no chosen size".
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (value === null) return null;
-    // ```
-    if value.is_null() {
-        return None;
-    }
-    // What:     Accept only an unsigned whole number inside the device's range.
-    // Why:      Fractions, strings, zero and sizes past the device's memory are unreadable values.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const held = typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= largest ? value : null;
-    // ```
-    let largest_number: u64 = u64::try_from(largest).unwrap_or(u64::MAX);
-    // What:     Extract the stored number as a non-negative 64-bit integer, if it is one.
-    // Why:      JSON numbers arrive as 64-bit or floating values and only whole ones are valid.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const number = typeof value === "number" ? value : null;
-    // ```
-    let held: Option<usize> = match value.as_u64() {
-        Some(number) if (1..=largest_number).contains(&number) => usize::try_from(number).ok(),
-        Some(_) | None => None,
-    };
-    // What:     Return the valid whole number when there is one. Tail guard.
-    // Why:      The caller needs no warning for a good value.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (held !== null) return held;
-    // ```
-    if let Some(megabytes) = held {
-        return Some(megabytes);
-    }
-    // What:     Log the unreadable field with its key and value.
-    // Why:      A person can find and fix the stored value.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // console.warn(`saved memory limit is not a whole number of MB from 1 to ${largest}; using Automatic`);
-    // ```
-    tracing::warn!(
-        key = SESSION_KEY,
-        %value,
-        largest,
-        "the saved memory limit is not a whole number of MB on this device; using Automatic",
-    );
-    // What:     Answer Automatic after the warning. Tail expression.
-    // Why:      An unreadable value means Automatic.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return null;
-    // ```
-    return None;
-}
+/// The stored-field rule and key come from the shared session crate.
+pub use play_session::stored::stored_or_automatic;
 
 /// Tests for the limits,
 /// the power-of-two steps,

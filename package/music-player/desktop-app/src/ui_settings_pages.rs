@@ -439,15 +439,17 @@ pub(super) fn toggle_auto_play_on_select(window: &AppWindow) {
 /// a template editor page only exists in the single form;
 /// when the window widens while it is open,
 /// the same editor continues in the right pane of the two-pane Settings,
-/// so the route becomes Settings and the template stays selected.
+/// so the route becomes Settings and the template stays selected;
+/// when the window narrows while the template field holds the keyboard,
+/// the narrow editor page takes it so the field keeps the keyboard,
+/// its text,
+/// its caret and its selection.
 pub(super) fn layout_changed(
     window: &AppWindow,
     wide: bool,
 ) {
-    let on_editor_page = {
-        let state = read_screen();
-        state.route == Route::TemplateEditor
-    };
+    let route = read_screen().route;
+    let on_editor_page = route == Route::TemplateEditor;
     tracing::debug!(
         wide,
         on_editor_page,
@@ -460,17 +462,19 @@ pub(super) fn layout_changed(
         }
         project(window);
     }
-    if !wide {
-        // Narrowing destroys the right pane's text field, which may never report that it lost focus, and a focus left
-        // set would make Escape on the list page look like typing in a template line.
-        if let Some(editor) = current_editor() {
-            store_editor(editor.with_focus(false));
-        }
-        // The template line's focus zone went with it.
-        let focus = window.global::<crate::Focus>();
-        if focus.get_zone() == 7 {
-            focus.set_zone(0);
-            focus.set_label("".into());
+    if !wide && route == Route::Settings {
+        // The right pane goes away below the breakpoint. A template field that had the keyboard moves
+        // onto the narrow editor page, so its keyboard, caret and selection stay with it.
+        let field_had_keyboard = {
+            let focus = window.global::<crate::Focus>();
+            focus.get_zone() == 7 && focus.get_label().as_str() == "template-field"
+        };
+        if field_had_keyboard {
+            {
+                let mut state = write_screen();
+                state.route = Route::TemplateEditor;
+            }
+            project(window);
         }
     }
     // The end-to-end run waits for the layout it asked for before it presses keys.

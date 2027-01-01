@@ -35,7 +35,7 @@ class SessionTest {
     /** Confirms a fresh session starts in In order with no selected track. */
     @Test
     fun defaultsUseOneInOrderMode() {
-        val session = Session()
+        val session = playSession()
         assertNull(session.selected)
         assertEquals(0.0, session.positionSecs, 0.0)
         assertEquals(PlaybackMode.IN_ORDER, session.playbackMode)
@@ -44,7 +44,7 @@ class SessionTest {
     /** Confirms every current-format field survives a structural copy. */
     @Test
     fun copyPreservesCurrentFields() {
-        val original = Session(
+        val original = playSession(
             selected = "content://media/external/audio/media/42",
             positionSecs = 12.5,
             playbackMode = PlaybackMode.SHUFFLE_PAGE,
@@ -57,7 +57,7 @@ class SessionTest {
     /** Confirms Repeat is represented by the mode rather than another field. */
     @Test
     fun repeatRoundTripsAsPlaybackMode() {
-        val original = Session(playbackMode = PlaybackMode.REPEAT)
+        val original = playSession(playbackMode = PlaybackMode.REPEAT)
         assertEquals(PlaybackMode.REPEAT, original.copy().playbackMode)
     }
 }

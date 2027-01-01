@@ -1,0 +1,15 @@
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <string name="selected_sealed">AQIDBA==</string>
+    <long name="position_bits" value="4623226492472524800" />
+    <string name="place_library">invented-library-mark</string>
+    <long name="place_written_at" value="1700000000000000000" />
+    <string name="playback_mode">shuffle_page</string>
+    <string name="template_TRACK_ROWS">$mi(title)$ by $mi(folder)$</string>
+    <string name="template_PLAYING_TRACK">$mi(track)$ of $mi(total)$</string>
+    <boolean name="auto_play_on_select" value="false" />
+    <int name="app_volume_percent" value="40" />
+    <boolean name="invert_theme" value="true" />
+    <int name="track_level_memory_limit" value="64" />
+    <boolean name="audio_access_requested" value="true" />
+</map>

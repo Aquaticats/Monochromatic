@@ -19,9 +19,9 @@ pub const WIDE_FROM_WIDTH: f32 = 600.0;
 /// Share of the window width that the list pane takes in the wide form:
 /// the stock Settings `config_activity_embed_split_ratio` (D110),
 /// 0.3636 rather than the 0.3632 the stock panes measure.
-/// A PC can have a screen that folds,
-/// but no desktop system tells the app where the fold is yet (D210),
-/// so no other split applies.
+/// It applies whenever no upright fold crosses the window;
+/// when one does,
+/// `Fold.split-x` in `ui/fold.slint` and `music_player::fold::pane_split_x` move the split to its centre (D210).
 pub const LIST_SPLIT_RATIO: f32 = 0.3636;
 
 /// Gap between two rows of one group (D109).

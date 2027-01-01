@@ -1,4 +1,5 @@
 package dev.monochromatic.musicplayer
+import dev.monochromatic.musicplayer.core.playSession
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
@@ -82,7 +83,7 @@ class SessionStoreAutoPlayTest {
         SessionStore.openBytes = { _, sealed -> sealed.reversedArray() }
         try {
             SessionStore.saveAutoPlayOnSelect(context, enabled = false)
-            SessionStore.save(context, Session(selected = "content://invented/alpha/1", positionSecs = 3.0))
+            SessionStore.save(context, playSession(selected = "content://invented/alpha/1", positionSecs = 3.0))
             SessionStore.awaitPendingSaves()
             assertFalse(SessionStore.loadAutoPlayOnSelect(context))
             assertEquals(false, rawValue())
@@ -102,7 +103,7 @@ class SessionStoreAutoPlayTest {
         SessionStore.openBytes = { _, sealed -> sealed.reversedArray() }
         try {
             SessionStore.saveTemplate(context, TemplateKind.TRACK_ROWS, "\$mi(title)\$")
-            SessionStore.save(context, Session(selected = "content://invented/alpha/2"))
+            SessionStore.save(context, playSession(selected = "content://invented/alpha/2"))
             SessionStore.awaitPendingSaves()
             SessionStore.saveAutoPlayOnSelect(context, enabled = false)
             assertEquals("\$mi(title)\$", SessionStore.loadTemplate(context, TemplateKind.TRACK_ROWS))
@@ -113,6 +114,39 @@ class SessionStoreAutoPlayTest {
             SessionStore.sealBytes = prevSeal
             SessionStore.openBytes = prevOpen
         }
+    }
+
+    /** A wrong-typed stored switch costs only that setting and never crashes or resets the session. */
+    @Test
+    fun aBrokenSwitchValueKeepsTheOtherSettingsAndSession() {
+        context.getSharedPreferences(SETTINGS_PREFS_NAME, Context.MODE_PRIVATE).edit()
+            .putString(KEY, "perhaps")
+            .putBoolean("invert_theme", true)
+            .commit()
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
+            .putLong("position_bits", 12.5.toRawBits())
+            .putString("playback_mode", "repeat")
+            .commit()
+        assertTrue(SessionStore.loadAutoPlayOnSelect(context))
+        assertTrue(SessionStore.loadInvertTheme(context))
+        val session: Session = SessionStore.load(context)
+        assertEquals(12.5, session.positionSecs, 0.0)
+        assertEquals(PlaybackMode.REPEAT, session.playbackMode)
+    }
+
+    /** The released 0.2.1-alpha.6 reads every setting the new build writes, because its store is the session file. */
+    @Test
+    fun aNewSaveStaysReadableByTheReleasedStore() {
+        SessionStore.saveAutoPlayOnSelect(context, enabled = false)
+        SessionStore.saveAppVolumePercent(context, percent = 40)
+        SessionStore.saveInvertTheme(context, enabled = true)
+        SessionStore.saveTemplate(context, TemplateKind.TRACK_ROWS, "\$mi(title)\$")
+        val released: android.content.SharedPreferences =
+            context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        assertEquals(false, released.getBoolean(KEY, true))
+        assertEquals(40, released.getInt("app_volume_percent", 100))
+        assertEquals(true, released.getBoolean("invert_theme", false))
+        assertEquals("\$mi(title)\$", released.getString("template_TRACK_ROWS", null))
     }
 
     /** Names of the preference file and key, spelled out so a rename in the store fails here. */

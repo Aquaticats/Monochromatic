@@ -1,7 +1,7 @@
 //! The window font context and the shaped clusters of the Search names it measured (D207).
 //!
 //! What:
-//! `shape_clusters` shapes one name at one weight into grapheme clusters,
+//! `shape_clusters` shapes one name at its drawn size into grapheme clusters,
 //! `ellipsis_width` measures the ellipsis at one size,
 //! and `SearchWrapCache` keeps the window's fonts and the measured names on the window thread.
 //! Why:
@@ -25,12 +25,9 @@ use search_core::non_spacing_mark::cluster_starts;
 /// so a measured width matches the drawn one.
 use crate::ui_deck_labels::layout_text;
 
-/// The family the window draws with.
-const FONT_FAMILY: &str = "Inter Variable";
-/// The weight of plain text.
-pub(super) const NORMAL_WEIGHT: f32 = 400.0;
-/// The weight of a matched or playing piece.
-pub(super) const BOLD_WEIGHT: f32 = 700.0;
+/// The weight of every piece;
+/// a matching or playing piece adds the font's grade without changing its weight or width.
+const WEIGHT: f32 = 400.0;
 /// The ellipsis a cut second line ends in.
 pub(super) const ELLIPSIS: &str = "…";
 
@@ -45,13 +42,11 @@ pub(super) struct ClusterMetric {
     pub(super) advance: f32,
 }
 
-/// The shaped clusters of one name at both weights.
+/// The shaped clusters of one name at the weight it is drawn with.
 #[derive(Clone, Debug)]
 pub(super) struct CachedName {
-    /// Clusters at weight 400.
-    pub(super) regular: Vec<ClusterMetric>,
-    /// Clusters at weight 700.
-    pub(super) bold: Vec<ClusterMetric>,
+    /// Advances of the name's clusters.
+    pub(super) clusters: Vec<ClusterMetric>,
 }
 
 /// The window thread's measuring context and the names it has measured.
@@ -92,16 +87,10 @@ pub(super) fn forget_cache() {
     CACHE.set(None);
 }
 
-/// The context handle,
-/// cloned so it outlives the callback that lends it.
-fn context_clone(context: &SlintContext) -> SlintContext {
-    return context.clone();
-}
-
 /// Clones the window's font context,
 /// or `None` without a platform.
 fn fonts_of_window() -> Option<parley::FontContext> {
-    return match with_existing_context(context_clone) {
+    return match with_existing_context(SlintContext::clone) {
         Ok(context) => Some(context.font_context().borrow().inner.clone()),
         Err(error) => {
             tracing::warn!(%error, "no font context, so Search names are measured approximately");
@@ -146,18 +135,23 @@ fn clusters_of(layout: &parley::Layout<()>) -> Vec<ClusterMetric> {
     return clusters;
 }
 
-/// Clusters for one name at one weight,
+/// Clusters for one name at its drawn size,
 /// or approximate ones without a platform.
 pub(super) fn shape_clusters(
     fonts: &mut Option<parley::FontContext>,
     layouts: &mut parley::LayoutContext<()>,
     name: &str,
     size_px: f32,
-    weight: parley::style::FontWeight,
 ) -> Vec<ClusterMetric> {
     if let Some(context) = fonts.as_mut() {
-        let layout: parley::Layout<()> =
-            layout_text(context, layouts, name, size_px, FONT_FAMILY, weight, 0.0);
+        let layout: parley::Layout<()> = layout_text(
+            context,
+            layouts,
+            name,
+            size_px,
+            parley::style::FontWeight::new(WEIGHT),
+            0.0,
+        );
         let clusters: Vec<ClusterMetric> = clusters_of(&layout);
         if !clusters.is_empty() {
             return clusters;
@@ -210,8 +204,7 @@ pub(super) fn ellipsis_width(
             layouts,
             ELLIPSIS,
             size_px,
-            FONT_FAMILY,
-            parley::style::FontWeight::new(NORMAL_WEIGHT),
+            parley::style::FontWeight::new(WEIGHT),
             0.0,
         )
         .full_width()

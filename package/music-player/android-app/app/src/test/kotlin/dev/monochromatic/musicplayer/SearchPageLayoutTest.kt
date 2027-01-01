@@ -18,6 +18,15 @@ package dev.monochromatic.musicplayer
 // ```
 import androidx.compose.ui.graphics.Color
 
+// What:     `import androidx.compose.ui.text.TextStyle` carries the emphasis style the page hands the highlighter.
+// Why:      The helper takes the whole style whose weight and family its match spans use, with no Compose theme here.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { TextStyle } from "compose/ui/text";
+// ```
+import androidx.compose.ui.text.TextStyle
+
 // What:     `import androidx.compose.ui.text.buildAnnotatedString` builds the highlighted text under test.
 // Why:      The span count and text are read from the same annotated string the page draws.
 //
@@ -216,6 +225,7 @@ class SearchPageLayoutTest {
             highlights = listOf(SearchHighlight(0, 3)),
             fill = Color.Yellow,
             ink = Color.Black,
+            emphasis = TextStyle.Default,
         )
         assertEquals("Cam Cam", annotated.text)
     }
@@ -236,6 +246,7 @@ class SearchPageLayoutTest {
             highlights = listOf(SearchHighlight(0, 3), SearchHighlight(5, 8), SearchHighlight(6, 12)),
             fill = Color.Yellow,
             ink = Color.Black,
+            emphasis = TextStyle.Default,
         )
         assertEquals(2, annotated.spanStyles.size)
     }
@@ -256,6 +267,7 @@ class SearchPageLayoutTest {
             highlights = emptyList(),
             fill = Color.Yellow,
             ink = Color.Black,
+            emphasis = TextStyle.Default,
         )
         assertEquals(0, annotated.spanStyles.size)
     }

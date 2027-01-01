@@ -181,4 +181,10 @@ export global Theme {
     // decorative motion), and it is one token so the app has one place to change or switch it off. A short fade is a
     // small animation, so it stays when the system asks for less motion (D172, src/system_motion.rs).
     out property <duration> motion-enter: 120ms;
+
+    // The OpenType variation settings for Roboto Flex text drawn at `size` with `grade`: the optical size follows the
+    // drawn size and the grade adds stroke weight without moving any glyph's width (D218).
+    public pure function variations(size: length, grade: int) -> [string] {
+        return ["'opsz' \{size / 1px}", "'GRAD' \{grade}"];
+    }
 }
