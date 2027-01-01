@@ -319,9 +319,9 @@ val generatePlayerScreens: TaskProvider<GeneratePlayerScreensTask> = tasks.regis
         include("package/music-player/desktop-app/asset/icon.svg")
     })
     screens.set(playerScreens)
-    // What: `appDrawn.set(listOf("TrackListPane"))` leaves the song list's body to the app (D214).
-    // Why: the whole window is written around Android's own list.
-    appDrawn.set(listOf("TrackListPane"))
+    // What: `appDrawn.set(listOf("TrackListPane", "FolderNames"))` leaves the song list and folder names list bodies to the app (D214).
+    // Why: the whole window is written around Android's own lists.
+    appDrawn.set(listOf("TrackListPane", "FolderNames"))
     outputDirectory.set(generatedPlayerKotlinDir)
     // The generator binary is named by path only, so a rebuilt binary must always rerun generation.
     outputs.upToDateWhen { false }

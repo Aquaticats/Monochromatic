@@ -15,26 +15,18 @@ package dev.monochromatic.musicplayer
 // ```ts
 // import { useState, useEffect } from "react";
 // ```
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListLayoutInfo
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -44,27 +36,21 @@ import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.snapshots.Snapshot
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.focus.focusProperties
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.CollectionInfo
-import androidx.compose.ui.semantics.CollectionItemInfo
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.collectionInfo
-import androidx.compose.ui.semantics.collectionItemInfo
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.monochromatic.musicplayer.generated.FolderNameHeading
+import dev.monochromatic.musicplayer.generated.FolderNameHeadingState
+import dev.monochromatic.musicplayer.generated.FolderNameLine
+import dev.monochromatic.musicplayer.generated.FolderNameLineState
+import dev.monochromatic.musicplayer.generated.S_FolderName
 import dev.monochromatic.musicplayer.core.FolderNameRows
 import dev.monochromatic.musicplayer.core.FolderNamesPlace
 import dev.monochromatic.musicplayer.core.HostKeyZone
@@ -405,6 +391,7 @@ internal fun folderNameList(
     onSelectFolder: (String) -> Unit,
     onLettersInView: (first: Int, last: Int) -> Unit,
     modifier: Modifier = Modifier,
+    onViewportHeight: (Float) -> Unit = { },
 ) {
     /** Focus state of the folder name list as one keyboard stop, whose focus ring marks one name. */
     val namesZone: ListZoneState = rememberListZone(HostKeyZone.NAMES)
@@ -432,6 +419,10 @@ internal fun folderNameList(
     BoxWithConstraints(modifier = modifier.fillMaxHeight()) {
         /** Space around a line of names, which is the padding the line is drawn with. */
         val endInset: Dp = paneEndInset(NAMES_END)
+        // The viewport height feeds the shared rail's follow rule, written after composition.
+        SideEffect {
+            onViewportHeight(with(LocalDensity.current) { constraints.maxHeight.toDp().value })
+        }
         /** Width one line of names has, in pixels. */
         val availablePx: Int = with(LocalDensity.current) {
             (constraints.maxWidth - NAMES_START.roundToPx() - endInset.roundToPx()).coerceAtLeast(1)
@@ -585,14 +576,19 @@ internal fun folderNameList(
                 val at: Int = rows.cellOf(row)
                 Box(modifier = Modifier.fillMaxWidth().tabletopRowOffset(child = row, hop = gridHop)) {
                     if (rows.isHeading(row)) {
-                        folderNameHeading(label = rows.cells[at].label)
+                        folderNameHeadingRow(
+                            label = rows.cells[at].label,
+                            endClearance = LocalPaneEndClearance.current,
+                        )
                     } else {
-                        folderNameLine(
+                        folderNameLineRow(
                             names = rows.namesOn(row),
                             firstPlace = namesBefore.getOrElse(at) { 0 } + rows.fromOf(row),
                             last = rows.isLastOfCell(row),
                             currentFolder = currentFolder,
                             ringName = if (namesZone.focused) ringName else null,
+                            nameCount = names.size,
+                            endClearance = LocalPaneEndClearance.current,
                             onSelectFolder = onSelectFolder,
                         )
                     }
@@ -602,140 +598,81 @@ internal fun folderNameList(
     }
 }
 
-/** Draws one letter's heading. */
+/** Draws one letter's heading from the shared Slint row component. */
 @Composable
-private fun folderNameHeading(label: String) {
-    Text(
-        text = label,
-        // The heading keeps its padding; the hinge rule measures the text from these insets (E3).
-        modifier = Modifier
-            .semantics { heading() }
-            .padding(
-                start = HEADING_START,
-                top = HEADING_TOP,
-                end = paneEndInset(HEADING_END),
-                bottom = HEADING_BOTTOM,
-            ),
-        color = MaterialTheme.colorScheme.primary,
-        style = scaledTextStyle(
-            base = MaterialTheme.typography.titleLarge,
-            sizeSp = LocalAppTextSizes.current.groupHeadingSp,
-        ),
-    )
+private fun folderNameHeadingRow(
+    label: String,
+    endClearance: Dp,
+) {
+    /** Shared heading state, remembered across redraws of this row. */
+    val state: FolderNameHeadingState = remember(label, endClearance) {
+        FolderNameHeadingState().apply {
+            this.label.init(label)
+            leading.init(HEADING_START.value)
+            topGap.init(HEADING_TOP.value)
+            trailing.init(maxOf(HEADING_END.value, endClearance.value))
+            bottomGap.init(HEADING_BOTTOM.value)
+        }
+    }
+    SideEffect {
+        if (state.label.value != label) state.label.value = label
+        if (state.leading.value != HEADING_START.value) state.leading.value = HEADING_START.value
+        if (state.topGap.value != HEADING_TOP.value) state.topGap.value = HEADING_TOP.value
+        val trailing = maxOf(HEADING_END.value, endClearance.value)
+        if (state.trailing.value != trailing) state.trailing.value = trailing
+        if (state.bottomGap.value != HEADING_BOTTOM.value) state.bottomGap.value = HEADING_BOTTOM.value
+    }
+    FolderNameHeading(state, Modifier.fillMaxWidth())
 }
 
-// What:     `@OptIn(ExperimentalLayoutApi::class)` allows the `FlowRow` used to wrap names.
-// Why:      The line breaks are computed beforehand, and `FlowRow` still wraps a line that would not fit after all,
-//           so a name is never cut off.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// // Wrapping flex rows need no opt-in in TypeScript.
-// ```
-/** Draws the names of one line. */
-@OptIn(ExperimentalLayoutApi::class)
+/** Draws one line of folder names from the shared Slint row component. */
 @Composable
-private fun folderNameLine(
+private fun folderNameLineRow(
     names: List<String>,
     firstPlace: Int,
     last: Boolean,
     currentFolder: String?,
     ringName: String?,
+    nameCount: Int,
+    endClearance: Dp,
     onSelectFolder: (String) -> Unit,
 ) {
-    FlowRow(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = NAMES_START, end = paneEndInset(NAMES_END), bottom = if (last) NAMES_BOTTOM else 0.dp),
-        horizontalArrangement = Arrangement.spacedBy(NAME_SPACING),
-    ) {
-        names.forEachIndexed { at, name ->
-            folderNameTarget(
+    /** Shared entries for the names on this line, each with its place among all file names. */
+    val entries: List<S_FolderName> = remember(names, firstPlace) {
+        names.mapIndexed { at, name ->
+            S_FolderName(
                 name = name,
+                sectionStart = false,
+                heading = "",
                 place = firstPlace + at,
-                selected = name == currentFolder,
-                ringed = name == ringName,
-                onClick = { onSelectFolder(name) },
             )
         }
     }
-}
-
-// What:     `@Composable private fun folderNameTarget(...)` draws one plain-text folder name as a 48dp target.
-// Why:      The chosen name is marked by primary color, the font's bold grade and a bar on its bottom edge.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function folderNameTarget(props: { name: string; selected: boolean; onClick(): void }): UIElement;
-// ```
-/**
- * Draws one folder name with the selection bar on the bottom edge of its target.
- *
- * The target takes no keyboard focus of its own; [ringed] draws the name list's focus ring on it while the list is
- * focused.
- */
-@Composable
-private fun folderNameTarget(
-    name: String,
-    place: Int,
-    selected: Boolean,
-    ringed: Boolean,
-    onClick: () -> Unit,
-) {
-    /** Color of the name text and the selection bar, both taken from the primary role when selected. */
-    val accentColor: Color = MaterialTheme.colorScheme.primary
-    /** Text color of the name, primary when it is the current folder and on-surface otherwise. */
-    val textColor: Color = if (selected) accentColor else MaterialTheme.colorScheme.onSurface
-    /** Text style of the name, graded bold when it is the current folder (D218). */
-    val textStyle = listNameStyle(
-        emphasised = selected,
-        sizeSp = LocalAppTextSizes.current.folderNameSp,
-    )
-    Box(
-        modifier = Modifier
-            .defaultMinSize(minWidth = NAME_TARGET_MIN, minHeight = NAME_TARGET_MIN)
-            .keyboardFocusRing(visible = ringed, shape = RectangleShape)
-            .focusProperties { canFocus = false }
-            .selectable(selected = selected, onClick = onClick, role = Role.RadioButton)
-            // What:     `collectionItemInfo` tells a screen reader which item of the list this name is.
-            // Why:      Only the names in view exist, so the place cannot be counted from them.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // <div aria-posinset={place + 1}>{name}</div>
-            // ```
-            .semantics {
-                collectionItemInfo = CollectionItemInfo(rowIndex = place, rowSpan = 1, columnIndex = 0, columnSpan = 1)
-            }
-            .drawBehind {
-                if (selected) {
-                    /** Bar thickness in pixels, converted from the Dp constant for the current density. */
-                    val indicatorHeight: Float = SELECTED_INDICATOR_HEIGHT.toPx()
-                    drawRect(
-                        color = accentColor,
-                        topLeft = Offset(0f, size.height - indicatorHeight),
-                        size = Size(size.width, indicatorHeight),
-                    )
-                }
-            },
-        contentAlignment = Alignment.Center,
-    ) {
-        // What:     The name is drawn once in the style its target's width comes from.
-        // Why:      The selected grade changes no letter's width, so one text sizes the target the same whichever
-        //           folder is selected, and the flow's line breaks never move.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // <div style={textStyle}>{name}</div>
-        // ```
-        Text(
-            text = name,
-            // The name keeps its padding; the cell it belongs to moves whole when the band would cut it (E3).
-            modifier = Modifier.padding(horizontal = NAME_TEXT_PADDING),
-            color = textColor,
-            style = textStyle,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
+    /** Shared line state, remembered across redraws of this row. */
+    val state: FolderNameLineState = remember(names, firstPlace) {
+        FolderNameLineState().apply {
+            this.entries.init(entries)
+            this.currentFolder.init(currentFolder.orEmpty())
+            this.ringFolder.init(ringName.orEmpty())
+            listFocused.init(ringName != null)
+            this.nameCount.init(nameCount)
+            this.endClearance.init(endClearance.value)
+            this.last.init(last)
+            selectFolder.f = { name -> onSelectFolder(name) }
+        }
     }
+    SideEffect {
+        if (state.entries.value != entries) state.entries.value = entries
+        val folder = currentFolder.orEmpty()
+        if (state.currentFolder.value != folder) state.currentFolder.value = folder
+        val ring = ringName.orEmpty()
+        if (state.ringFolder.value != ring) state.ringFolder.value = ring
+        val focused = ringName != null
+        if (state.listFocused.value != focused) state.listFocused.value = focused
+        if (state.nameCount.value != nameCount) state.nameCount.value = nameCount
+        if (state.endClearance.value != endClearance.value) state.endClearance.value = endClearance.value
+        if (state.last.value != last) state.last.value = last
+        state.selectFolder.f = { name -> onSelectFolder(name) }
+    }
+    FolderNameLine(state, Modifier.fillMaxWidth())
 }

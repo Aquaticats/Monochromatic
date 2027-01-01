@@ -656,7 +656,18 @@ val composeFromSlintInputs: FileTree = fileTree(repositoryRoot) {
 // ```ts
 // const composeFromSlintScreens = ['QuarterMark'];
 // ```
-val composeFromSlintScreens: List<String> = listOf("QuarterMark", "PermissionsPage", "LicensesPage", "TextSizePage", "FileDetailsDialog")
+val composeFromSlintScreens: List<String> = listOf("QuarterMark", "PermissionsPage", "LicensesPage", "TextSizePage", "FileDetailsDialog", "FolderPickerPane")
+
+// What:
+// `composeFromSlintAppDrawn` names the components whose bodies the app draws itself with its own Compose parts.
+// Why:
+// Android hosts the folder names list in its own lazy list while its rows still come from the shared Slint file.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const composeFromSlintAppDrawn = ['FolderNames'];
+// ```
+val composeFromSlintAppDrawn: List<String> = listOf("FolderNames")
 
 // What:
 // `composeFromSlintWindow` is the desktop window the generator reads, and `composeFromSlintScreenInputs` lists every `.slint` file and embedded picture it can read.
@@ -758,6 +769,10 @@ abstract class GenerateComposeFromSlintKotlinTask @Inject constructor(
     @get:Input
     abstract val components: ListProperty<String>
 
+    /** Component names the app draws itself instead of the generated body. */
+    @get:Input
+    abstract val appDrawn: ListProperty<String>
+
     /** The Kotlin `package` of the generated files. */
     @get:Input
     abstract val kotlinPackage: Property<String>
@@ -800,6 +815,10 @@ abstract class GenerateComposeFromSlintKotlinTask @Inject constructor(
         for (component in components.get()) {
             arguments.add("--component")
             arguments.add(component)
+        }
+        for (name in appDrawn.get()) {
+            arguments.add("--app-drawn")
+            arguments.add(name)
         }
         arguments.add("--kotlin-package")
         arguments.add(kotlinPackage.get())
@@ -844,6 +863,7 @@ val generateComposeFromSlintKotlin: TaskProvider<GenerateComposeFromSlintKotlinT
     sources.from(composeFromSlintScreenInputs)
     sources.from(composeFromSlintInputs)
     components.set(composeFromSlintScreens)
+    appDrawn.set(composeFromSlintAppDrawn)
     kotlinPackage.set("dev.monochromatic.musicplayer.generated")
     rustToolchain.set(rustCompiler)
     cargoEnvironment.set(rustEnvironment)
