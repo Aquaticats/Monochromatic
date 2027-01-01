@@ -70,7 +70,6 @@ import androidx.compose.ui.semantics.semantics
 // ```ts
 // import { assertDoesNotExist, assertIsFocused, assertIsNotFocused, assertTextEquals, click, createAndroidComposeRule, onNodeWithTag, performClick, performKeyInput, performTouchInput, pressKey, requestFocus } from '@compose/ui-test';
 // ```
-import androidx.compose.ui.test.assertDoesNotExist
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertTextEquals
