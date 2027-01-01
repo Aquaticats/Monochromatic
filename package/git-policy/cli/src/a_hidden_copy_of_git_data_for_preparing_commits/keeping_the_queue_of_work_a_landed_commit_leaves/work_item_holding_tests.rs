@@ -339,7 +339,7 @@ fn a_held_record_that_is_a_named_pipe_is_answered_at_once() {
         "{}-{OID}",
         crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind::Push.name()
     ));
-    crate::converting_the_main_checkout::subvolume_sync_attrs_fifo::make_fifo(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::make_fifo(
         record.as_path(),
         0o600,
     )

@@ -1456,7 +1456,7 @@ fn a_directory_of_a_worktree_the_variables_select_stages_no_untracked_file() {
 fn a_pathspec_file_that_is_a_named_pipe_is_not_waited_for() {
     let root: PathBuf = fixture("commit-index-pathspec-named-pipe");
     let pipe: PathBuf = root.join("pathspec.fifo");
-    crate::converting_the_main_checkout::subvolume_sync_attrs_fifo::make_fifo(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::make_fifo(
         pipe.as_path(),
         0o600,
     )

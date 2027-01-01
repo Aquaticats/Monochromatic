@@ -972,8 +972,7 @@ fn set_the_lfs_store(
 /// Through the wrapper every arm lands `owned.txt` and leaves the large file as it was;
 /// real Git lands the writable arm and,
 /// where it re-reads the unrelated entry,
-/// refuses an unwritable arm
-/// with the LFS clean-filter error.
+/// refuses an unwritable arm with the LFS clean-filter error.
 #[test]
 fn the_three_scoped_commit_arms_beside_an_lfs_asset_match_real_git() {
     let Some(program) = super::real_git_lfs_the_run_requires::required(
@@ -1917,7 +1916,7 @@ fn a_merge_commit_keeps_its_parents_where_a_variable_moves_the_objects() {
     let repo: PathBuf = fixture.root.join("repo");
     std::fs::create_dir(repo.as_path()).expect("repository directory");
     let release: Option<(u64, u64, u64)> =
-        git_policy_cli::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::git_version::parse_git_version(
+        git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_chain_of_starts_and_the_cached_git_version::git_version_cache::parse_git_version(
             query(&fixture, repo.as_path(), &["--version"]).as_bytes(),
         );
     if release.expect("a release number") < (2, 98, 0) {
