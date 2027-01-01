@@ -226,10 +226,12 @@ class GeneratedPopupAndTooltipTest {
         composeTestRule.waitForIdle()
         // The 160 by 80 menu is clamped to x 210 and y 180; its row starts 40 px into the card.
         val density = composeTestRule.density.density
+        val origin = composeTestRule.onNodeWithContentDescription("Open menu")
+            .fetchSemanticsNode().positionOnScreen
         val row = composeTestRule.onNodeWithContentDescription("Choose first")
-            .fetchSemanticsNode().boundsInRoot
-        assertEquals(210.0, (row.left / density).toDouble(), 1.5)
-        assertEquals(220.0, (row.top / density).toDouble(), 1.5)
+            .fetchSemanticsNode().positionOnScreen
+        assertEquals(210.0, ((row.x - origin.x) / density).toDouble(), 1.5)
+        assertEquals(220.0, ((row.y - origin.y) / density).toDouble(), 1.5)
     }
 
     // What: `popupInsideAnIfAndAForOpensItsOwnPopup` checks the two nested scopes.
