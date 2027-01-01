@@ -1,0 +1,89 @@
+// Shows a song list as a keyed ListView with invented songs, a heading row, a playing row and a tap that plays.
+export struct SongRow {
+    kind: int,
+    title: string,
+    supporting: string,
+    current: bool,
+    index: int,
+}
+
+export component ListViewExample inherits Window {
+    in-out property <[SongRow]> songs: [
+        { kind: 1, title: "Harbour Songs", supporting: "2 tracks", current: false, index: -1 },
+        { kind: 0, title: "Paper Harbour", supporting: "2:10", current: true, index: 4 },
+        { kind: 0, title: "Moss and Lantern", supporting: "3:45", current: false, index: 5 },
+    ];
+    in-out property <length> top-offset: 0px;
+    in-out property <length> total-height: 0px;
+    in-out property <length> list-width: 0px;
+    in-out property <length> shown-height: 0px;
+    in-out property <int> reveal-row: 2;
+    callback played(int);
+    width: 320px;
+    height: 240px;
+
+    results := ListView {
+        x: 0px;
+        y: 0px;
+        width: parent.width;
+        height: parent.height;
+        vertical-scrollbar-policy: ScrollBarPolicy.always-off;
+        horizontal-scrollbar-policy: ScrollBarPolicy.always-off;
+        for song[place] in root.songs : Rectangle {
+            width: results.width;
+            height: song.kind == 1 ? 56px : 72px;
+            background: song.current ? #DDE8F5 : transparent;
+            if song.current : Rectangle {
+                x: 0px;
+                y: 0px;
+                width: 4px;
+                height: parent.height;
+                background: #1B4F8A;
+            }
+            Text {
+                x: 16px;
+                y: 8px;
+                width: parent.width - 32px;
+                text: song.title;
+                font-size: 16px;
+                wrap: word-wrap;
+                accessible-role: none;
+            }
+            if song.kind == 0 && song.supporting != "" : Text {
+                x: 16px;
+                y: 36px;
+                width: parent.width - 32px;
+                text: song.supporting;
+                font-size: 12px;
+                accessible-role: none;
+            }
+            if song.kind == 0 : TouchArea {
+                width: parent.width;
+                height: parent.height;
+                accessible-role: list-item;
+                accessible-label: song.title;
+                clicked => { root.played(song.index); }
+            }
+        }
+    }
+
+    // Reads content-y, content-height, viewport-width and visible-height through bindings.
+    top-offset: -results.content-y;
+    total-height: results.content-height;
+    list-width: results.viewport-width;
+    shown-height: results.visible-height;
+
+    // Reads and writes viewport-y and reveals a row by its index.
+    TouchArea {
+        x: 0px;
+        y: 0px;
+        width: 24px;
+        height: 24px;
+        accessible-role: button;
+        accessible-label: "Reveal second song";
+        clicked => {
+            results.viewport-y = 24px;
+            results.ensure-row-visible(root.reveal-row, ScrollBehavior.instant);
+        }
+    }
+}

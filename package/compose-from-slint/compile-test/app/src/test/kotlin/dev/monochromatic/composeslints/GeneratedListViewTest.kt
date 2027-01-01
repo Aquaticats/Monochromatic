@@ -1,0 +1,127 @@
+package dev.monochromatic.composeslints
+
+// What: `import androidx.compose.ui.test.*` brings the Compose test rule, finders and click action.
+// Why: the test draws the generated ListView, reads its rows and taps one as a listener does.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { createComposeRule, onNodeWithContentDescription, performClick } from '@compose/ui/test';
+// ```
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+
+// What: `import dev.monochromatic.composeslints.screens.*` imports the generated windows.
+// Why: each case renders the exact Kotlin the generator wrote from its `.slint` example.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { ListViewExample, ListViewExampleState, MillionRows, MillionRowsState } from './screens';
+// ```
+import dev.monochromatic.composeslints.screens.ListViewExample
+import dev.monochromatic.composeslints.screens.ListViewExampleState
+import dev.monochromatic.composeslints.screens.MillionRows
+import dev.monochromatic.composeslints.screens.MillionRowsState
+import dev.monochromatic.composeslints.screens.S_SongRow
+
+// What: `import org.junit.*` brings assertions and the Robolectric runner.
+// Why: the generated list is drawn under Robolectric's Compose renderer.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { expect, test, Rule } from 'test';
+// ```
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+// What: `class GeneratedListViewTest` holds the drawn checks for a generated ListView.
+// Why: a listener sees the song rows, taps one to play and can load a million-row list without a million objects.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// describe('generated ListView', () => { it('draws and plays', () => {}); });
+// ```
+@RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "w411dp-h891dp-xxhdpi")
+class GeneratedListViewTest {
+    // What: `composeTestRule` hosts one generated window per case.
+    // Why: the generated list composes inside a real Compose test rule.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const composeTestRule = createComposeRule();
+    // ```
+    @get:Rule
+    val composeTestRule = createComposeRule()
+
+    // What: `listViewDrawsRowsTapsToPlayAndReadsItsScrollState` drives the generated song list.
+    // Why: the model rows, the tap callback, content-y and ensure-row-visible must all work from generated code.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test('draws and plays', () => { ... });
+    // ```
+    @Test
+    fun listViewDrawsRowsTapsToPlayAndReadsItsScrollState() {
+        // The generated state of the song list.
+        val state = ListViewExampleState()
+        // The library index the played callback receives.
+        var played = -1
+        state.played.f = { index -> played = index }
+        // Draw the generated window.
+        composeTestRule.setContent {
+            ListViewExample(state)
+        }
+        composeTestRule.waitForIdle()
+        // The heading and both songs draw as rows.
+        composeTestRule.onNodeWithText("Harbour Songs").assertExists()
+        composeTestRule.onNodeWithText("Paper Harbour").assertExists()
+        composeTestRule.onNodeWithText("Moss and Lantern").assertExists()
+        // Tapping the playing song's touch area reports its library index.
+        composeTestRule.onNodeWithContentDescription("Paper Harbour").performClick()
+        composeTestRule.waitForIdle()
+        assertEquals(4, played)
+        // Writing viewport-y and revealing a row reach the attached list state.
+        composeTestRule.onNodeWithContentDescription("Reveal second song").performClick()
+        composeTestRule.waitForIdle()
+        assertEquals(-24f, state.topOffset.value)
+        assertEquals(2, state.results.runtimeState?.ensuredRow)
+        // Changing the model updates the rows without a rebuild of the window values.
+        state.songs.set(
+            listOf(
+                S_SongRow(kind = 0, title = "New Song", supporting = "1:00", current = false, index = 9),
+            ),
+        )
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithText("New Song").assertExists()
+        composeTestRule.onNodeWithText("Paper Harbour").assertDoesNotExist()
+    }
+
+    // What: `aMillionRowListViewDrawsFromACountWithNoSizedRowList` draws a million-row list from a number.
+    // Why: a list of a million rows must stay one count in memory, not a million row objects.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test('million rows stay a count', () => { ... });
+    // ```
+    @Test
+    fun aMillionRowListViewDrawsFromACountWithNoSizedRowList() {
+        // The generated state of the million-row window.
+        val state = MillionRowsState()
+        // Draw the generated window.
+        composeTestRule.setContent {
+            MillionRows(state)
+        }
+        composeTestRule.waitForIdle()
+        // The list drew from one count and only its visible rows exist.
+        composeTestRule.onNodeWithText("Row 0").assertExists()
+        composeTestRule.onNodeWithText("Row 1").assertExists()
+        assertTrue(state.rows.runtimeState != null)
+    }
+}
