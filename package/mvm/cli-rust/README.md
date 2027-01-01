@@ -386,7 +386,8 @@ or the socket folder is unusable.
 `--backend gcloud list` and its `ls` alias are answered here from Compute Engine's HTTPS API,
 with the sign-in read from gcloud's configuration files and token command,
 the ordered zones,
-the paginated instances per zone and the machine types the rows name:
+when no zones are named one aggregated instances request for every project zone (two calls and one kept connection instead of one call per zone) and otherwise the paginated instances per zone,
+and the machine types the rows name:
 the same rows,
 sizes,
 gone times,
