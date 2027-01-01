@@ -1227,10 +1227,7 @@ fn killing_the_session_leaves_none_of_its_tree_running() -> Result<()> {
 #[test]
 fn a_key_before_any_text_field_reaches_the_hosted_program() -> Result<()> {
     let client = client_binary()?;
-    let program = vec![
-        client.display().to_string(),
-        "--no-text-input".to_string(),
-    ];
+    let program = vec![client.display().to_string(), "--no-text-input".to_string()];
     let session = start_program(Some("fcitx-pinyin"), "1", &program)?;
     wait_ready(&session)?;
     let reply = ask(&session, "key f")?;
