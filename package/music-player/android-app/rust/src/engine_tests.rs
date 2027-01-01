@@ -137,7 +137,10 @@ fn a_track_is_played_paused_sought_and_ended_through_the_engine() {
 
     engine.pause();
     let paused_at = engine.position_sec();
-    assert_eq!(speaker.pull(4), Some(vec![0.0; 4]));
+    wait_for("the stream to rest", || {
+        return speaker.is_resting().then_some(());
+    });
+    assert_eq!(speaker.pull(4), None, "a paused stream takes no callback");
     assert_eq!(engine.position_sec(), paused_at);
     assert!(!engine.is_playing());
     assert!(!engine.play_when_ready());

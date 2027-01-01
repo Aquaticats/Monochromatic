@@ -37,16 +37,19 @@ use std::sync::atomic::{
 };
 
 /// What:
-///      `use crate::engine_worker::AudioOutput;`.
-///      The interface the worker opens its output through.
+///      `use crate::engine_worker::{AudioOutput, OutputStream};`.
+///      The interfaces the worker opens its output through and starts or pauses it through.
 /// Why:
-///      This stand-in implements it.
+///      This stand-in implements them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { AudioOutput } from "./engine_worker";
+/// import type { AudioOutput, OutputStream } from "./engine_worker";
 /// ```
-use crate::engine_worker::AudioOutput;
+use crate::engine_worker::{
+    AudioOutput,
+    OutputStream,
+};
 
 /// What:
 ///      `use crate::error::PlayerError;`.
@@ -202,6 +205,16 @@ impl FakeSpeaker {
         {
             return None;
         }
+        // What:     `if !self.is_started() { return None; }` makes a resting stream ask for no block.
+        // Why:      AAudio calls the data callback only while the stream is started.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (!this.isStarted()) return undefined;
+        // ```
+        if !self.is_started() {
+            return None;
+        }
         let mut render = self.render_slot();
         // What:     `render.as_mut()?` borrows the stored function, or returns `None` from here when there is none.
         // Why:      No open output means no block.
@@ -264,11 +277,34 @@ impl AudioOutput for FakeSpeaker {
             .lock()
             .expect("no test panics while holding this") = Some(lost);
         *self.render_slot() = Some(Box::new(render));
-        // Before this change an opened stream was started at once, so the stand-in starts here too.
-        self.shared.started.store(true, Ordering::Release);
+        // Opening leaves the stream resting until the worker starts it, as AAudio does.
+        self.shared.started.store(false, Ordering::Release);
         return Ok(FakeStream {
             speaker: self.clone(),
         });
+    }
+}
+
+/// What:
+///      `impl OutputStream for FakeStream` records the worker's start and pause asks.
+/// Why:
+///      A test can tell a started stream from a resting one and sees that no callback is asked while resting.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // FakeStream implements OutputStream
+/// ```
+impl OutputStream for FakeStream {
+    /// Marks the open output as started.
+    fn start(&self) -> Result<(), PlayerError> {
+        self.speaker.shared.started.store(true, Ordering::Release);
+        return Ok(());
+    }
+
+    /// Marks the open output as resting.
+    fn pause(&self) -> Result<(), PlayerError> {
+        self.speaker.shared.started.store(false, Ordering::Release);
+        return Ok(());
     }
 }
 

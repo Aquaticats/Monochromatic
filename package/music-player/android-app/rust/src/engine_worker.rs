@@ -83,6 +83,7 @@ use std::sync::atomic::Ordering;
 /// ```
 use std::sync::mpsc::{
     Receiver,
+    RecvTimeoutError,
     TryRecvError,
 };
 
@@ -284,7 +285,10 @@ mod engine_worker_audio_output;
 /// ```ts
 /// export type { AudioOutput } from "./engine_worker_audio_output";
 /// ```
-pub(crate) use engine_worker_audio_output::AudioOutput;
+pub(crate) use engine_worker_audio_output::{
+    AudioOutput,
+    OutputStream,
+};
 
 /// What:
 ///      What fills one block of the output lives in a sibling module.
@@ -431,6 +435,14 @@ use engine_worker_new_ring::new_ring;
 /// ```
 const IDLE_SLEEP: Duration = Duration::from_millis(5);
 
+/// How long a resting player waits for a command before it looks at the device again.
+///
+/// One second matches the lost-output check's second:
+/// a device that leaves while the player rests is noticed within this wait,
+/// while the worker takes no timer turn per audio buffer and so uses next to nothing.
+/// A command wakes it at once.
+const IDLE_RESTING_WAIT: Duration = Duration::from_secs(1);
+
 /// What:
 ///     `#[path = "engine_worker_state.rs"] mod engine_worker_state;`
 ///     declares the sibling module that holds the worker's owned playback state.
@@ -494,6 +506,16 @@ pub(crate) fn worker_run<O: AudioOutput>(
     // let state = WorkerState.create();
     // ```
     let mut state = WorkerState::new(output);
+    // What:     `let mut waiting_command: Option<Command> = None;` keeps a command a resting
+    //           worker took from the blocking wait for the drain loop below.
+    // Why:      A paused worker waits on the channel instead of sleeping 5 ms, so a command
+    //           wakes it at once and is then handled in the same one place as any other.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let waitingCommand: Command | undefined;
+    // ```
+    let mut waiting_command: Option<Command> = None;
     // What:     `loop { ... }`. Rust's infinite loop (equivalent to `while (true)`). It
     //           runs until something inside `return`s out of the function.
     // Why:      The worker runs forever, one iteration per "drain commands, pump, maybe
@@ -528,7 +550,11 @@ pub(crate) fn worker_run<O: AudioOutput>(
             // ```ts
             // const res = rx.tryRecv(); // { ok: true, value } | { ok: false, error }
             // ```
-            match rx.try_recv() {
+            let next_command = match waiting_command.take() {
+                Some(command) => Ok(command),
+                None => rx.try_recv(),
+            };
+            match next_command {
                 // What:     `Ok(Command::Load(file, starting_gain)) => handle_load(...)`.
                 //           One match arm. `Ok(...)` is the success case of `Result`;
                 //           inside it `Command::Load(file, starting_gain)` matches the `Load`
@@ -598,6 +624,15 @@ pub(crate) fn worker_run<O: AudioOutput>(
                 // if (cmd.kind === "play") askForOutput(state, control, performance.now());
                 // ```
                 Ok(Command::Play) => ask_for_output(&mut state, &control, Instant::now()),
+                // What:     `Ok(Command::Pause) => sync_stream_running(&mut state, &control)` pauses
+                //           the stream on the worker thread when the play wish is false.
+                // Why:      Pausing wakes a resting worker and keeps every device state request here.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // if (cmd.kind === "pause") syncStreamRunning(state, control);
+                // ```
+                Ok(Command::Pause) => sync_stream_running(&mut state, &control),
                 Ok(Command::Quit) => return,
                 // What:     `Err(TryRecvError::Empty) => break`. Match the failure case
                 //           `Err(...)` whose inner error is `TryRecvError::Empty` (the
@@ -665,7 +700,35 @@ pub(crate) fn worker_run<O: AudioOutput>(
         // if (!didWork) await new Promise(r => setTimeout(r, IDLE_SLEEP));
         // ```
         if !did_work {
-            thread::sleep(IDLE_SLEEP);
+            // What:     `let rests = !control.playing.load(...) || control.ended.load(...)` says the
+            //           player is paused or its track ended, so no callback will wake the worker.
+            // Why:      A resting player waits on the command channel, not a 5 ms timer, so it uses
+            //           next to nothing while a load, seek or play wakes it at once.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const rests = !Atomics.load(control.playing, 0) || Atomics.load(control.ended, 0);
+            // ```
+            let rests =
+                !control.playing.load(Ordering::Acquire) || control.ended.load(Ordering::Acquire);
+            if rests {
+                // What:     `rx.recv_timeout(IDLE_RESTING_WAIT)` waits for one command up to the
+                //           resting wait, and keeps any command in `waiting_command` for the drain loop.
+                // Why:      A command wakes the worker at once, while the wait still lets it notice a
+                //           device that left while resting within the lost-output check's second.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const command = rx.recvTimeout(IDLE_RESTING_WAIT);
+                // ```
+                match rx.recv_timeout(IDLE_RESTING_WAIT) {
+                    Ok(command) => waiting_command = Some(command),
+                    Err(RecvTimeoutError::Timeout) => {}
+                    Err(RecvTimeoutError::Disconnected) => return,
+                }
+            } else {
+                thread::sleep(IDLE_SLEEP);
+            }
         }
     }
 }
@@ -1160,7 +1223,70 @@ fn open_output<O: AudioOutput>(
     )?;
     state.stream = Some(stream);
     state.lost = Some(flag);
+    state.stream_started = false;
+    sync_stream_running(state, control);
     return Ok(());
+}
+
+/// What:
+///      `pub(super) fn sync_stream_running<O: AudioOutput>(state: &mut WorkerState<O>, control: &Control)`
+///      asks the open output to start when the player is to play and is neither paused nor ended,
+///      and to pause when it rests.
+///      `&mut WorkerState<O>` lends the worker's state to be changed;
+///      `&Control` lends the shared flags to read.
+/// Why:
+///      Starting and pausing are asked for on the worker's thread,
+///      never in the audio callback,
+///      and this one place keeps the stream's state matched to the player's wish.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function syncStreamRunning(state: WorkerState, control: Control): void {
+///   if (!state.stream) { state.streamStarted = false; return; }
+///   const play = Atomics.load(control.playing) && !Atomics.load(control.ended);
+///   if (play && !state.streamStarted) { state.stream.start(); state.streamStarted = true; }
+///   else if (!play && state.streamStarted) { state.stream.pause(); state.streamStarted = false; }
+/// }
+/// ```
+pub(super) fn sync_stream_running<O: AudioOutput>(
+    state: &mut WorkerState<O>,
+    control: &Control,
+) {
+    if state.stream.is_none() {
+        state.stream_started = false;
+        return;
+    }
+    let should_play =
+        control.playing.load(Ordering::Acquire) && !control.ended.load(Ordering::Acquire);
+    if should_play && !state.stream_started {
+        let result = match state.stream.as_ref() {
+            Some(stream) => stream.start(),
+            None => return,
+        };
+        match result {
+            Ok(()) => state.stream_started = true,
+            Err(error) => {
+                tracing::warn!(cause = %error, "the output would not start");
+                if let Some(flag) = state.lost.as_ref() {
+                    flag.store(true, Ordering::Release);
+                }
+            }
+        }
+    } else if !should_play && state.stream_started {
+        let result = match state.stream.as_ref() {
+            Some(stream) => stream.pause(),
+            None => return,
+        };
+        match result {
+            Ok(()) => state.stream_started = false,
+            Err(error) => {
+                tracing::warn!(cause = %error, "the output would not pause");
+                if let Some(flag) = state.lost.as_ref() {
+                    flag.store(true, Ordering::Release);
+                }
+            }
+        }
+    }
 }
 
 /// What:

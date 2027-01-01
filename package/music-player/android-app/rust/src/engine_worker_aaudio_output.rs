@@ -62,19 +62,23 @@ use ndk::audio::{
     AudioPerformanceMode,
     AudioStream,
     AudioStreamBuilder,
+    AudioStreamState,
 };
 
 /// What:
-///      `use super::AudioOutput;`.
-///      The interface the worker opens its output through.
+///      `use super::{AudioOutput, OutputStream};`.
+///      The interfaces the worker opens its output through and starts or pauses it through.
 /// Why:
-///      This file is its implementation for the device.
+///      This file is their implementation for the device.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { AudioOutput } from "./engine_worker_audio_output";
+/// import type { AudioOutput, OutputStream } from "./engine_worker_audio_output";
 /// ```
-use super::AudioOutput;
+use super::{
+    AudioOutput,
+    OutputStream,
+};
 
 /// What:
 ///     A shared pointer,
@@ -144,7 +148,7 @@ impl AudioOutput for AaudioOutput {
     type Stream = AudioStream;
 
     /// What:
-    ///      `fn open<Render>(...)` opens and starts a stream of float samples at this rate and channel count.
+    ///      `fn open<Render>(...)` opens a resting stream of float samples at this rate and channel count.
     ///      `<Render>` is a type parameter standing for the function handed in:
     ///      `FnMut(&mut [f32])` is a function that may change what it holds and fills a lent run of floats,
     ///      `Send` allows it to move to another thread,
@@ -351,25 +355,132 @@ impl AudioOutput for AaudioOutput {
             // // openStream throws a PlayerError on failure
             // ```
             .map_err(audio_error)?;
-        // What:     `stream.request_start().map_err(audio_error)?;`. `request_start()` asks
-        //           AAudio to start playing the stream (it returns a `Result`). `.map_err(audio_error)`
-        //           converts a failure into our `PlayerError`, and `?` propagates it early.
-        // Why:      The callback only fires once the stream is started; start it now. The play
-        //           GATE (the `playing` atomic) decides whether the callback actually sounds.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // stream.requestStart(); // throws a PlayerError on failure
-        // ```
-        stream.request_start().map_err(audio_error)?;
-        // What:     `return Ok(stream);` wraps the started stream in the success variant of `Result`.
-        // Why:      The worker owns it from here.
+        // What:     `return Ok(stream);` wraps the resting stream in the success variant of `Result`.
+        // Why:      Opening only makes the stream ready; the worker starts it on the worker thread
+        //           when the player is to play, so a loaded or paused player leaves AAudio resting
+        //           and no wake lock is held.
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // return stream;
         // ```
         return Ok(stream);
+    }
+}
+
+/// What:
+///      `impl OutputStream for AudioStream { ... }` gives one open AAudio stream the worker's
+///      start and pause actions.
+/// Why:
+///      AAudio's `request_start` and `request_pause` are the device calls behind them,
+///      and this file is where the device lives.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // AudioStream implements OutputStream
+/// ```
+impl OutputStream for AudioStream {
+    /// What:
+    ///      `fn start(&self) -> Result<(), PlayerError>` asks AAudio to take samples,
+    ///      or answers success when the stream already runs.
+    /// Why:
+    ///      A stream that pauses and plays again must not call `request_start` on a stream
+    ///      that is already starting or started,
+    ///      because AAudio answers that with an invalid-state error.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// start(): void {
+    ///   if (state() === "starting" || state() === "started") return;
+    ///   requestStart(); // throws a PlayerError on failure
+    /// }
+    /// ```
+    fn start(&self) -> Result<(), PlayerError> {
+        match self.state() {
+            AudioStreamState::Starting | AudioStreamState::Started => return Ok(()),
+            _ => {}
+        }
+        // What:     `self.request_start().map_err(audio_error)` starts the stream and turns an AAudio
+        //           refusal into the player's error.
+        // Why:      Starting is asynchronous; the state becomes Starting or Started at once.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // try { requestStart(); } catch (error) { throw toPlayerError(error); }
+        // ```
+        match self.request_start().map_err(audio_error) {
+            Ok(()) => return Ok(()),
+            Err(error) => {
+                // What:     A second state read tells a lost race from a real refusal.
+                // Why:      Another transition may have started the stream between the read above and the call.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // if (state() === "starting" || state() === "started") return;
+                // throw error;
+                // ```
+                match self.state() {
+                    AudioStreamState::Starting | AudioStreamState::Started => return Ok(()),
+                    _ => return Err(error),
+                }
+            }
+        }
+    }
+
+    /// What:
+    ///      `fn pause(&self) -> Result<(), PlayerError>` asks AAudio to freeze the stream's data flow
+    ///      without flushing its buffers,
+    ///      or answers success when it does not run.
+    /// Why:
+    ///      AAudio documents that pause keeps buffered data and `request_start` resumes after it,
+    ///      so Play goes on with the next sample and nothing is lost or repeated.
+    ///      `request_stop` would play the buffered data out first,
+    ///      so the player would keep sounding
+    ///      after Pause;
+    ///      a stream already resting needs no call.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// pause(): void {
+    ///   if (state() !== "starting" && state() !== "started") return;
+    ///   requestPause(); // throws a PlayerError on failure
+    /// }
+    /// ```
+    fn pause(&self) -> Result<(), PlayerError> {
+        match self.state() {
+            AudioStreamState::Starting | AudioStreamState::Started => {}
+            _ => return Ok(()),
+        }
+        // What:     `self.request_pause().map_err(audio_error)` freezes the stream and turns an AAudio
+        //           refusal into the player's error.
+        // Why:      The callback stops being asked for samples, so Android's AudioMix wake lock is released.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // try { requestPause(); } catch (error) { throw toPlayerError(error); }
+        // ```
+        match self.request_pause().map_err(audio_error) {
+            Ok(()) => return Ok(()),
+            Err(error) => {
+                // What:     A second state read tells a race into a resting state from a real refusal.
+                // Why:      AAudio may have reached a resting state while the request was refused.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // if (isResting(state())) return;
+                // throw error;
+                // ```
+                match self.state() {
+                    AudioStreamState::Pausing
+                    | AudioStreamState::Paused
+                    | AudioStreamState::Open
+                    | AudioStreamState::Stopped
+                    | AudioStreamState::Flushed
+                    | AudioStreamState::Stopping => return Ok(()),
+                    _ => return Err(error),
+                }
+            }
+        }
     }
 }
 

@@ -216,6 +216,7 @@ impl<O: AudioOutput> LoadOutput for NativeLoadOutput<'_, O> {
         // ```
         self.state.stream = None;
         self.state.lost = None;
+        self.state.stream_started = false;
         self.state.asks_unchanged_since = None;
         self.state.ring_home = None;
         // What:     `self.state.producer.clear_track();` forgets the format, staged song, ring and carryover.
