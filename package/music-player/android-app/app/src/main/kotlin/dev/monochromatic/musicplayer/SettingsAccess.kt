@@ -175,9 +175,17 @@ import dev.monochromatic.musicplayer.core.CreaseState
 // Why:      the slider's default value is 100%.
 import dev.monochromatic.musicplayer.core.FULL_APP_VOLUME_PERCENT
 
+// What:     `import dev.monochromatic.musicplayer.core.KEYSTORE_NOTICE_NO_KEYSTORE_TEXT` is the broken-keystore line.
+// Why:      the generated Settings page shows it above the list while the keystore answers unanswered.
+import dev.monochromatic.musicplayer.core.KEYSTORE_NOTICE_NO_KEYSTORE_TEXT
+
 // What:     `import dev.monochromatic.musicplayer.core.LICENSES_ROW_SUPPORTING_TEXT` is Android's Licenses row sentence.
 // Why:      D132 keeps the platform's own wording in the shared row's supporting property.
 import dev.monochromatic.musicplayer.core.LICENSES_ROW_SUPPORTING_TEXT
+
+// What:     `import dev.monochromatic.musicplayer.core.ReadOnlyFolderNotice` carries the read-only folder line.
+// Why:      the shared Settings page shows its title and hands its help address to Learn more.
+import dev.monochromatic.musicplayer.core.ReadOnlyFolderNotice
 
 // What:     `import dev.monochromatic.musicplayer.core.PERMISSIONS_ROW_SUPPORTING_TEXT` is Android's Permissions row
 //           sentence.
