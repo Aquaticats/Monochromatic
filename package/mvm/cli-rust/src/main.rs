@@ -233,8 +233,8 @@ mod destroy_text;
 mod beam_destroy_waiting;
 
 /// What:
-///     Forwards the streams of one streaming Beam exec,
-///     strips the guest script's end marker from standard error,
+///     Strips the guest script's end marker from one streaming Beam exec's standard error,
+///     forwards the rest of its bytes to the caller,
 ///     and keeps the tails that recognise Beam's refusals.
 /// Why:
 ///     `exec` forwards the guest command's bytes as they arrive.
@@ -247,18 +247,42 @@ mod beam_destroy_waiting;
 mod beam_streamed_stderr;
 
 /// What:
-///     Runs one streaming Beam exec command,
-///     forwards its output bytes as they arrive,
-///     and waits for it with a deadline.
+///     Forwards a program's output streams as bytes arrive and holds the shared streaming answer types.
 /// Why:
-///     `exec` streams the guest command's output without starting Node.
+///     Beam's and Podman's `exec` read their pipes and word their messages from these types.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { forwardBeamStderr } from './backend/beam/beam-stream-stderr.ts';
+/// ```
+#[cfg(unix)]
+mod streaming_a_programs_output;
+
+/// What:
+///     Starts one program with streamed output and a deadline,
+///     forwards both streams while it runs,
+///     and answers its bounded tails and status.
+/// Why:
+///     Beam's and Podman's `exec` show a command's output while it runs without starting Node.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { spawnBeamSending } from './backend/beam/beam-command-sending.ts';
 /// ```
 #[cfg(unix)]
-mod beam_exec_streaming;
+mod running_a_program_with_streamed_output;
+
+/// What:
+///     Builds the one shell line a Linux guest's shell reads from a caller's words.
+/// Why:
+///     Beam's and Podman's `exec` quote their command words the same way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { shellLineFromWords } from './exec-shell.ts';
+/// ```
+#[cfg(unix)]
+mod shell_line_from_exec_words;
 
 /// What:
 ///     Answers `mvm --backend beam exec <name> -- <command…>` itself,
@@ -302,6 +326,21 @@ mod podman_command;
 /// ```
 #[cfg(unix)]
 mod podman_destroy_answer;
+
+/// What:
+///     Answers `mvm --backend podman exec <name> -- <command…>` from one streaming `podman exec` call,
+///     keeping today's quoting,
+///     deadline sentence and exit status without starting Node.
+/// Why:
+///     The ordinary exec passes the command's bytes through while it runs,
+///     and every other form is handed over before Podman is asked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { podmanExec } from './backend/podman/exec.ts';
+/// ```
+#[cfg(unix)]
+mod podman_exec_answer;
 
 /// What:
 ///     Reads Podman's listing answer into displayed machines and failure sentences.
