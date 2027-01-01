@@ -3,6 +3,7 @@
 Unapproved and non-final.
 Written by Pi (model Writer) on 2027-01-01.
 Updated by Claude on 2027-01-01 with the hidden-layout and assigned-width mends;
+updated by Pi (Writer) on 2027-01-01 with the motion-host mend;
 still unapproved and non-final.
 Decided by none;
 this is an audit record,
@@ -31,48 +32,54 @@ not as separate tasks.
 
 ## What a person meets, worst first
 
-### `AppWindow`: the folded layout draws alone now, and the deck is still gone at the captured frame
+### `AppWindow`: the folded layout and the settled deck both draw now
 
 Observed at 100 percent light,
 left to right,
-before and after the mend of 2027-01-01
+before and after the animation mend of 2027-01-01
 (the new picture pair beside the old one).
-Before the mend Compose drew both layouts at once:
-the folded header and both unfolded pane headers overlapped in the top 56 dp,
-the folded list and the unfolded folder and track panes all appeared,
-and the bottom 287 dp where Slint puts the deck was blank.
-Compose had 148 named elements against Slint's 159,
-and 142 comparison lines failed.
-After the mend Compose draws only the folded layout:
+The hidden-layout mend had already made Compose draw only the folded layout:
 the unfolded headers,
-rail column and track list are gone from its tree,
-and the comparison lines fell from 142 to 109.
-The top 56 dp,
-the folded list rows and their wording match Slint.
-The deck is still hidden at the captured frame because its `deck-in-place`
-follows the 333 ms travel animation,
-which is still at 0,
-so the bottom 287 dp is blank and the deck button's round face stands instead,
-and the folded list stop is still 510 dp high where Slint's is 548 dp.
-Everything else that still differs sits beneath that:
-the shared text line-height rounding,
+rail column and track list are gone from its tree.
+Against base `f14b54a9dbe` before this mend,
+101 comparison lines failed;
+after it 28 failed.
+The deck now draws at its settled place:
+you see its heading,
+seek row,
+three transport buttons and both mode rows in both pictures,
+and the selected "In order" segment shows its check mark and its label stands at x 281 dp as Slint's does.
+The folded list stop is 548 dp high as Slint's is,
+ending the 510 dp capture.
+Remaining differences are the shared text width and line-height rounding on the list titles and headers,
 the screen-reader roles,
-descriptions and states,
-and the missing test tags of Paths,
-Flickables and lists.
+names,
+descriptions and states (a list has no Compose list role,
+rows report click,
+descriptions merge into names,
+and the slider and radio group have no Compose roles),
+the shifted `m-time` at (52, 661) dp against Slint's (193,
+684.5) dp,
+Compose's extra hidden measure nodes,
+the order line,
+and the draw time:
+Compose took 21855 ms against the bench's 10000 ms limit.
+Verdict:
+**same** to the eye for the folded list and settled deck;
+**worse** to a screen reader for the roles and names,
+and the window is still marked as taking too long.
 Source:
-the hidden layout check now in
+the hidden layout check in
 `package/compose-from-slint/cli/support/LayoutStates.kt`
 (`a1832b3e707`),
-which returns before drawing a hidden `VerticalLayout`,
-`HorizontalLayout` or `FlexboxLayout`;
-the remaining deck capture gap and the shared support faults below.
-Slint took 15810 ms to draw this window,
-more than the bench's 10000 ms limit,
-so the screen is also marked as taking too long.
+the motion-host mend in `SlintMotion.kt` (`1859d4d4874`,
+`073d323b3e1`),
+and the shared support faults below.
 Picture:
-`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/app-window-slint-left-compose-right-after-hidden-layouts-hide.webp`
+`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/app-window-slint-left-compose-right-after-motion-host-keeps-init-animations.webp`
 (before:
+`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/app-window-slint-left-compose-right-after-hidden-layouts-hide.webp`,
+and earlier:
 `compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/app-window-slint-left-compose-right.webp`).
 
 ### `SettingsPage`: the Templates heading and first template row stand as Slint places them
@@ -199,35 +206,42 @@ which is the animation capture task below.
 Picture:
 `compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/feedback-overlay-slint-left-compose-right.webp`.
 
-### `TrackMenu`: the card is 111 dp taller and its rows wrap; the captured frame is transparent
+### `TrackMenu`: the card is 3 dp wider and 122 dp taller, and its rows wrap
 
 Observed at 100 percent light,
-left to right.
-The Compose picture is one solid colour:
-the menu fades in from opacity 0 over 120 ms and this capture is its first frame,
-so the pair shows Slint's settled card on the left and an empty frame on the right.
-The Compose element bounds still show the layout:
-the card is 280 by 452 dp where Slint's is 298 by 341 dp,
-18 dp narrower and 111 dp taller.
-The six rows grow from 48 dp to 64 or 80 dp:
-"Start shuffle from here" and "Show in file manager" take two 32 dp lines.
+left to right,
+before and after the animation mend of 2027-01-01
+(the new picture pair beside the old one).
+Before the mend the Compose picture was one solid colour:
+the menu's 120 ms enter animation was cleared when `SlintMotionHost` composed,
+so the pair showed Slint's settled card on the left and an empty frame on the right.
+After the mend the menu draws its settled card on the right.
+The card is 301 by 463 dp where Slint's is 298 by 341 dp,
+3 dp wider and 122 dp taller.
+The first row is 48 dp high as Slint's is;
+the other five rows grow to 66 or 82 dp:
+"Start shuffle from here" and "Show in file manager" take two lines.
 The inline value and shortcuts (`row-value`,
-`row-shortcut`) are absent from
-Compose's named tree,
-and every row keeps its shortcut as its state description instead of its name;
-the card is a named traversal group.
-Each label is a readable text node in Compose where Slint draws it inside its row button,
+`row-shortcut`) are in Compose's named tree at those shifted heights,
+and every row folds its shortcut into its name ("Play Enter") where Slint keeps it as the row's description.
+Each label is still a readable text node in Compose where Slint draws it inside its row button,
 so a screen reader meets the words twice.
+Comparison lines fell from 57 to 56:
+the empty-picture line went and no new line appeared.
 Verdict:
 **worse** in Compose for card size,
-wrapping and doubled reading.
+wrapping and doubled reading;
+the menu itself now appears.
 Source:
 support `StyledText.kt`,
-whose text always word-wraps,
-plus the conditional-root test id;
-the transparent frame comes from the animation not advancing before capture.
+whose text always word-wraps;
+the motion-host mend in `SlintMotion.kt` (`1859d4d4874`,
+`073d323b3e1`),
+with `example/init_fade.slint` and `GeneratedInitFadeTest` in `compile-test` checking the host orders and drawn pixel.
 Picture:
-`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/track-menu-slint-left-compose-right.webp`.
+`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/track-menu-slint-left-compose-right-after-motion-host-keeps-init-animations.webp`
+(before:
+`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/track-menu-slint-left-compose-right.webp`).
 
 ### `FileDetailsDialog`: the card is 6 dp short now, and a screen reader hears another grouping
 
@@ -361,32 +375,43 @@ the merged preferred-height fix `781a3e70d09` lets the screen draw.
 Picture:
 `compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/deck-as-a-button-slint-left-compose-right.webp`.
 
-### `TransportDeck`: the same picture except the check mark is at its first frame
+### `TransportDeck`: the same picture now, while the screen reader still misses roles
 
 Observed at 100 percent light,
-left to right.
-Compose matches Slint's deck except the selected "In order" segment
-shows no check mark and its label stands 13 dp left,
-at x 268 dp instead of 281 dp.
-The check mark's opacity and the label's offset follow the 150 ms check animation,
-still at its first frame in this capture;
-the mark is also missing from Compose's named tree because Paths carry no test id.
+left to right,
+before and after the animation mend of 2027-01-01
+(the new picture pair beside the old one).
+Before the mend the selected "In order" segment showed no check mark and its label stood 13 dp left,
+at x 268 dp instead of 281 dp,
+because the 150 ms check animation was cleared when the host composed.
+After the mend the check mark draws in both pictures and the label stands at x 281 dp as Slint's does;
+the two decks match.
+Comparison lines fell from 18 to 16:
+the missing check mark and the shifted label went,
+and the order line changed only because it now lists the drawn check mark.
 The elapsed time reads 1:00 in both pictures,
 but `seek-stop` says "0:00 of 3:35" in Slint and "1:00 of 3:35" in Compose;
 that is **better** in Compose.
-`seek-stop` has no Compose slider role (Compose has none),
-keeps its range and progress action,
-and offers no click;
-`mode-control` has no Compose radiogroup role and is a selectable group;
-each segment reports selected or not selected instead of checked and keeps its click;
-the folder and title touches keep their descriptions as state descriptions,
-and `glyph` is missing from the named tree (Path tag).
-Mode labels are 1 dp lower and 1 dp shorter (line-height rounding).
+Remaining differences are the hidden empty title texts in Compose's measure,
+`m-time` at (52, 57) dp against Slint's (193,
+80.5) dp,
+the `seek-stop` value and description,
+`seek-stop` without a Compose slider role (Compose has none),
+`mode-control` without a Compose radiogroup role,
+segments reporting selected instead of checked with their click,
+the folder and title touches folding their descriptions into their names,
+and the order line.
 Verdict:
-**same** to the eye once the animation settles,
-**worse** to a screen reader for the missing roles.
+**same** to the eye;
+**worse** to a screen reader for the missing roles and descriptions.
+Source:
+the motion-host mend in `SlintMotion.kt` (`1859d4d4874`,
+`073d323b3e1`),
+with `example/init_fade.slint` and `GeneratedInitFadeTest` in `compile-test`.
 Picture:
-`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/transport-deck-slint-left-compose-right.webp`.
+`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/transport-deck-slint-left-compose-right-after-motion-host-keeps-init-animations.webp`
+(before:
+`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/transport-deck-slint-left-compose-right.webp`).
 
 ### `PermissionsPage`: the row is 2 dp shorter and the description is merged
 
@@ -829,6 +854,30 @@ or before `init`.
   which rose from 35 to 59 because the merged shared branch changed `menu.slint` and not this mend;
   `FeedbackOverlay` still never rests,
   so no pair was drawn for it.
+- `draw-pairs` over all nineteen screens at base `f14b54a9dbe` before the motion-host mend and after it at `e7b5dd3c5f3`:
+  differing lines before and after were
+  `AppWindow` 101 and 28,
+  `CoverTopRow` 1 and 1,
+  `DeckAsAButton` 13 and 13,
+  `FeedbackOverlay` 0 and 0,
+  `FileDetailsDialog` 15 and 15,
+  `FirstRunPane` 0 and 0,
+  `FolderPickerPane` 19 and 19,
+  `HeaderActions` 0 and 0,
+  `LicensesPage` 25 and 25,
+  `MemoryPage` 6 and 6,
+  `PermissionsPage` 5 and 5,
+  `SearchPage` 8 and 8,
+  `SettingsPage` 46 and 46,
+  `TemplateEditor` 32 and 32,
+  `TextSizePage` 11 and 11,
+  `TrackMenu` 57 and 56,
+  `TransportDeck` 18 and 16,
+  `UnfoldedFoldersHeader` 1 and 1 and
+  `UnfoldedTrackHeader` 1 and 1.
+  No screen outside those three gained a differing line;
+  `AppWindow`'s one extra timing line is Compose's 21855 ms draw warning,
+  and its settled deck removed the hidden-deck lines.
 
 ## Mends in order, one task each
 
@@ -941,11 +990,21 @@ or before `init`.
     and `LicensesPage`'s blank line-box is 15 dp high at y 250 dp with the next line at y 265 dp;
     the fixture and `GeneratedEmptyTextTest` hold the Slint 1.19.1 boxes.
     The `ListView` row root's written `min-height` is still not applied when its content is shorter than the minimum.
-12. **Capture Compose animations settled**.
-    `TrackMenu` is transparent,
-    `TransportDeck`'s check mark is missing and
-    `AppWindow`'s deck is hidden at the first frame;
-    place the bench's Compose test wait or support `SlintMotionHost`.
+12. **Capture Compose animations settled** (mended).
+    `TrackMenu` was transparent,
+    `TransportDeck`'s check mark was missing and
+    `AppWindow`'s deck was hidden at the first frame;
+    `SlintMotionRuntime` now counts composed hosts,
+    so a state made before its host keeps an animation started in `init`,
+    two hosts at once keep each other's animations,
+    and the clock clears only when the last host leaves;
+    a retained screen registers its unfinished animation again when shown (`1859d4d4874`,
+    `073d323b3e1`).
+    `example/init_fade.slint` and `GeneratedInitFadeTest` check a state made before and after the host,
+    a second host coming and going,
+    and a screen removed and shown again,
+    by value and drawn pixel;
+    the red test failed before the mend and passes after it.
 13. **Wire the bench variants in the example wrappers**.
     `bench-text-scale` and `bench-dark` change no drawing today;
     place the wrappers under
@@ -1016,11 +1075,11 @@ or before `init`.
 
 ## One sentence a listener would understand
 
-On Compose the whole window draws its folded and unfolded parts on top of each other
-and loses its deck,
+On Compose the whole window draws its folded layout and settled deck,
+TrackMenu's card now appears while it grows and wraps,
 SearchPage now puts its header and result rows where Slint draws them while its named tree and screen reader still differ,
 SettingsPage keeps its Templates heading and two template rows at Slint's places,
-FirstRunPane loses its headline and TrackMenu's card grows and wraps,
+FirstRunPane loses its headline,
 while the screen reader now gets the roles,
 names and states that the hand-written app gives it,
 and CoverTopRow,
