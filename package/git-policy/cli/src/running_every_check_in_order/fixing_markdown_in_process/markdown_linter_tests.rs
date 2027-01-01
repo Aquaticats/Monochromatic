@@ -48,9 +48,7 @@ use crate::running_every_check_in_order::fixing_markdown_in_process::policy_mark
     MarkdownLinter,
 };
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
-    remove,
-};
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::wait_until;
 use monochromatic_lint::run_embedded::{
     EmbeddedFailure,

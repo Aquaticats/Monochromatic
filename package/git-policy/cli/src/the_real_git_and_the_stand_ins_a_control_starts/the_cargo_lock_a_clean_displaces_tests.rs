@@ -20,9 +20,7 @@ use monochromatic_cargo_build_folder_copy::copying_a_build_folder::cargo_lock_ne
 #[cfg(test)]
 use monochromatic_cargo_build_folder_copy::copying_a_build_folder::cargo_lock_never_replacing::THE_NEXT_EXCHANGE_FINDS_ANOTHER_FILESYSTEM;
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
-    remove,
-};
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 /// The extension trait that adds a mode to a path's permissions,
 /// which the two controls below set.
 #[cfg(test)]

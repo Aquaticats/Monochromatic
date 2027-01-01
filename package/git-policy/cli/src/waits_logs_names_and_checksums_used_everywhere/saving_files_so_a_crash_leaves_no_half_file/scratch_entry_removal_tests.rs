@@ -26,9 +26,7 @@ use super::{
 /// The record's count of removals that did not finish.
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::time_spent_outside_the_phases::outside_the_phases;
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
-    remove,
-};
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 /// Holding the process's places for blocking work to one,
 /// so a stalled removal has nowhere to go.
 /// The setter refuses outside the child this control runs its body in,

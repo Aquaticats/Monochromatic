@@ -29,9 +29,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_s
     state_directory,
 };
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
-    remove,
-};
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use std::path::Path;
 
 /// The bound that ends a control which waits for a renewal thread to run:

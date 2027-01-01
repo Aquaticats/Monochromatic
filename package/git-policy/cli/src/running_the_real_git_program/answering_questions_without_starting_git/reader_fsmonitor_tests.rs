@@ -26,9 +26,7 @@ use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repository_l
     read_layout_after_success_for,
 };
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
-    remove,
-};
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::fixture_environment_naming_a_cache_place::isolated_overlay;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::recording_git::{
     recorded_starts,

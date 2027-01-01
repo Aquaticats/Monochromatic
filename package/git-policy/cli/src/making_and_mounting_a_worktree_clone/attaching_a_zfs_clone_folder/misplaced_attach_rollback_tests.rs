@@ -11,9 +11,7 @@ use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::
 };
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root;
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
-    remove,
-};
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::attach_post_check::{
     MisplacedAttach,
     MisplacedReason,

@@ -13,10 +13,8 @@ use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_start
     git_output,
 };
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
-use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::{
-    git_text,
-};
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::{ git_context };
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::git_text;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context;
 use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_state::head_commit;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_clone_partial_staged::a_staged_path_among_the_clones;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_clone_slices::{

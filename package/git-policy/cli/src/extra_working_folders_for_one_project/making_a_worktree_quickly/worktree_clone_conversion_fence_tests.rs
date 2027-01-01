@@ -5,9 +5,7 @@
 use super::*;
 use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::subvolume_index_rewrite_contract::StoredStat;
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
-    remove,
-};
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_stat_verdicts::StatEntry;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_clone_conversion_decline::DECLINE_PATHS_FLOOR;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_clone_conversion_decline::DECLINE_SHARE_DIVISOR;

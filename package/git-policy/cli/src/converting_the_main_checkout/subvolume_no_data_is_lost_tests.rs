@@ -51,9 +51,7 @@ use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_start
 /// The wait one command of a control is given,
 /// which is the crate's own bound for a child that never answers (`child_test_process`).
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::CHILD_TEST_DEADLINE;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
-    remove,
-};
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 /// The wait that runs one command of a control under a ceiling of the crate's own,
 /// so a tool that never answers fails the control instead of holding the run.
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;

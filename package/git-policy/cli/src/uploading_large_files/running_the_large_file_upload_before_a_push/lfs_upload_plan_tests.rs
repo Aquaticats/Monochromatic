@@ -11,9 +11,7 @@ use crate::uploading_large_files::reading_what_a_push_would_upload::settings_the
 use crate::uploading_large_files::reading_what_a_push_would_upload::settings_the_upload_plan_reads::Settings;
 use crate::uploading_large_files::reading_what_a_push_would_upload::settings_the_upload_plan_reads::read_settings;
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
-    remove,
-};
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::REAL_GIT;
 use std::path::PathBuf;
 

@@ -40,9 +40,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_socket_
     SOCKET_DIRECTORY,
     socket_path,
 };
-use std::ffi::{
-    OsString,
-};
+use std::ffi::OsString;
 use std::path::{
     Path,
     PathBuf,
