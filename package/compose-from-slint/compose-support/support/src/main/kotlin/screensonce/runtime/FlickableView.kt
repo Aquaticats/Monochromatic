@@ -291,6 +291,10 @@ private fun SlintFlickableSurface(
     val contentHeight = element.contentHeight.value
     val viewportWidth = runtime.viewportWidthPx
     val viewportHeight = runtime.viewportHeightPx
+    // Whether the content overflows each axis, so only a scrollable axis can take a drag from its children.
+    val canScrollHorizontally = runtime.contentRangeX() > viewportWidth + 0.5f
+    // Whether vertical content overflows the viewport.
+    val canScrollVertically = runtime.contentRangeY() > viewportHeight + 0.5f
     LaunchedEffect(contentWidth, contentHeight, viewportWidth, viewportHeight) {
         runtime.clampScroll()
     }
@@ -384,8 +388,8 @@ private fun SlintFlickableSurface(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .verticalScroll(scrollY, enabled = element.interactive.value)
-                    .horizontalScroll(scrollX, enabled = element.interactive.value)
+                    .verticalScroll(scrollY, enabled = element.interactive.value && canScrollVertically)
+                    .horizontalScroll(scrollX, enabled = element.interactive.value && canScrollHorizontally)
                     .pointerInput(runtime, element.interactive.value, element.mouseDragPanEnabled.value) {
                         awaitPointerEventScope {
                             var lastMousePosition: Offset? = null
@@ -418,14 +422,24 @@ private fun SlintFlickableSurface(
                                     }
                                     val deltaX = change.position.x - previous.x
                                     val deltaY = change.position.y - previous.y
+                                    // Whether each axis has content to pan now, as Slint's mouse drag checks.
+                                    val canPanX = runtime.contentRangeX() > runtime.viewportWidthPx + 0.5f ||
+                                        abs(runtime.contentOffsetX()) > 0.5f
+                                    // Whether vertical content can pan now.
+                                    val canPanY = runtime.contentRangeY() > runtime.viewportHeightPx + 0.5f ||
+                                        abs(runtime.contentOffsetY()) > 0.5f
+                                    // Only drag on an axis that can pan, so a control's own drag is not consumed.
+                                    val panX = canPanX && abs(deltaX) > 0.5f
+                                    // Only vertical movements with vertical room pan.
+                                    val panY = canPanY && abs(deltaY) > 0.5f
                                     if (
                                         element.interactive.value &&
                                         element.mouseDragPanEnabled.value &&
-                                        abs(deltaX) + abs(deltaY) > 0.5f
+                                        (panX || panY)
                                     ) {
                                         runtime.scrollByLogical(
-                                            -deltaX / density.density,
-                                            -deltaY / density.density,
+                                            if (panX) -deltaX / density.density else 0f,
+                                            if (panY) -deltaY / density.density else 0f,
                                         )
                                         change.consume()
                                     }

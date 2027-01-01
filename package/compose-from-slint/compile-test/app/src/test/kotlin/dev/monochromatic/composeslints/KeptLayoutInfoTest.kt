@@ -7,9 +7,12 @@ import androidx.compose.ui.text.font.FontFamily
 // What: `createComposeRule` runs a composition in a Compose test activity.
 // Why: the text measurer comes out of a composition.
 import androidx.compose.ui.test.junit4.createComposeRule
-// What: `ItemState`, `StyledTextState`, `TextInputState` and `TextState` are the support classes behind generated texts.
+// What: `HorizontalLayoutState` and `SlintBoxCell` are a generated row and one place in it, and `ItemState`,
+// `TextInputState` and `TextState` are the support classes behind generated texts.
 // Why: the check asks them for their sizes the way a layout does.
+import dev.monochromatic.composeslints.screens.support.HorizontalLayoutState
 import dev.monochromatic.composeslints.screens.support.ItemState
+import dev.monochromatic.composeslints.screens.support.SlintBoxCell
 import dev.monochromatic.composeslints.screens.support.TextInputState
 import dev.monochromatic.composeslints.screens.support.TextState
 // What: `SlintTextMetrics` measures texts, and `rememberSlintTextMetrics` makes one for a composition.
@@ -88,6 +91,25 @@ class KeptLayoutInfoTest {
         val late = field().apply { applyTextMetrics(metrics) }
         assertNotEquals("the estimate must differ from the measured width, or this shows nothing", estimate, widthOf(late))
         assertEquals("width after the measurer arrived", widthOf(late), widthOf(early), 0.01f)
+    }
+
+    // What: a row inside another row follows a text that both of them show.
+    // Why: while the outer row asks, the text has already answered once, and an answer given again without being
+    // noticed as read left the inner row with its old width for good.
+    @Test
+    fun aRowInsideAnotherFollowsATextBothShow() {
+        val metrics = measurer()
+        val text = words().apply { applyTextMetrics(metrics) }
+        fun row(vararg shown: ItemState) = HorizontalLayoutState().apply {
+            cells = { shown.map { item -> SlintBoxCell(infoH = item::infoH, infoV = item::infoV) } }
+        }
+        val inner = row(text)
+        val outer = row(text, inner)
+        widthOf(outer)
+        val before = widthOf(inner)
+        rule.runOnIdle { text.text.set("Auto-play on select, and on every other row too") }
+        assertNotEquals("the longer words must need more room, or this shows nothing", before, widthOf(row(text)))
+        assertEquals("width of the inner row after its text changed", widthOf(row(text)), widthOf(inner), 0.01f)
     }
 
     // What: a text asked before its font is resolved answers with the width in that font once it is.

@@ -984,6 +984,11 @@ window place and wheel events;
 the row rejects the wheel so the list scrolls.
 `example/touch_long_press.slint` is a row whose `Timer` opens a menu on a long press,
 while a right press opens it at once and a release plays no row.
+`example/touch_cancel.slint` puts such a row inside a generated `ListView` and inside vertical and sideways
+`Flickable`s,
+and `GeneratedTouchCancelTest` checks that a slow drag cancels the press once,
+clears `pressed` and opens no timer,
+while a move inside the touch slop keeps its press and a lift clicks.
 `compose-support/fixtures/slint_focus_touch_examples_measurements.json` holds the bounds and
 `@testable` property snapshots `slint-viewer 1.19.1` drew for those examples in the nested headless session.
 `tests/writing_a_window.rs` checks the written Kotlin for every example and the refusal fixtures;

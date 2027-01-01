@@ -397,6 +397,15 @@ object SlintPropEvaluations {
     // ```
     var enabled: Boolean = false
 
+    // What: `var keepsLayoutInfo: Boolean` says whether an element keeps its layout info until an input changes.
+    // Why: a test turns it off once to work out every size anew, and the kept sizes must be exactly those.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let keepsLayoutInfo = true;
+    // ```
+    var keepsLayoutInfo: Boolean = true
+
     // What: `private val counts = IdentityHashMap<Any, Long>()` counts evaluations per owning property.
     // Why: one test reads a chosen binding's count by its property object.
     //
