@@ -1620,12 +1620,8 @@ fn the_wide_memory_page_starts_on_the_heading_edge() {
         let label = ElementHandle::find_by_element_id(&app, "MemoryRow::label-line")
             .next()
             .expect("the row label");
-        let reset = page
-            .query_descendants()
-            .match_inherits("Text")
-            .find_all()
-            .into_iter()
-            .find(|element| return element.accessible_label().as_deref() == Some("Reset to Automatic"))
+        let reset = ElementHandle::find_by_element_id(&app, "MemoryPage::reset-title")
+            .next()
             .expect("the reset title");
         let heading_x = box_of(&heading).0;
         for (name, element) in [("row label", &label), ("reset title", &reset)] {
