@@ -1,6 +1,6 @@
 # Music player: current state and open work
 
-State of 2027-01-01T08:19:17-05:00.
+State of 2027-01-01T13:29:59-05:00.
 Whoever works on the player next keeps this current,
 and an item that lands is deleted here.
 The decisions are in [`decisions.md`](../../package/music-player/design/decisions.md),
@@ -43,77 +43,100 @@ the Mac and the push checks ran;
 the one red check was the Browser Selector's own speed test,
 which was red on `main` before.
 
-What is still missing for the alpha stands on one branch,
-`feat/music-player-android-app-its-screens-come-from-the-desktops-files`
-("the shared branch" here):
+What was "the shared branch",
+`feat/music-player-android-app-its-screens-come-from-the-desktops-files`,
+is on `main` since 2027-01-01T13:29:59-05:00 (`5928fb7e1a9`),
+and goes on as the branch where the next pieces meet.
+It brought,
+in no release yet:
 
-- Layouts that place everything on every desktop page (D214),
-  clear of a fold.
-  Done there:
-  every page,
-  File details written down once,
-  the two rows of Permissions in both apps,
-  the remembered fonts for names in other scripts (D223),
-  and no finding of the repository linter in the Rust files.
-  Windows and the Mac were green at `6034804e67c`
-  ([run](https://github.com/Aquaticats/Monochromatic/actions/runs/53137120084)).
-  Left before `main`:
-  the song list's first row that is set and not computed
-  (`perf/music-player-desktop-app-a-scroll-frame-without-a-new-row-recalculates-no-row`,
-  which takes back what the row components cost in a slow drag);
-  the song menu in a window lower than the menu
-  ([issue 7391](https://github.com/Aquaticats/Monochromatic/issues/7391),
-  `fix/music-player-desktop-app-the-song-menu-fits-every-window`);
-  the last look at every page beside `main`
-  (`docs/music-player-the-finished-pages-beside-main-at-both-text-sizes`);
-  then the whole suites,
-  Windows,
-  the Mac and the push checks.
-  The push checks of `6034804e67c`
-  ([run](https://github.com/Aquaticats/Monochromatic/actions/runs/53138315586))
-  were red only for the package `package/compose-from-slint`:
-  task names and a path are mended,
-  a speed test is being written
-  (`test/compose-from-slint-cli-how-fast-the-players-screens-are-written`),
-  and `package/compose-from-slint/cli.conformance` needs `monochromatic-nested-wayland-session` and `slint-viewer`,
-  which GitHub's machines don't have:
-  its test needs a place among the checks that has them,
-  once `test/compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint` is in.
-  When the branch is on `main`,
-  write to the session "Waste reduction and prevention plan":
-  it then moves the player's release and test programs out of `package/monorepo-task/core-exec`
-  ([why](../decision/core-exec-is-split-by-job-and-a-change-starts-only-the-tests-that-can-notice.md))
-  and shows a dry run of the alpha's release from the new place before the old files go.
-  One gap stays:
-  the player panel does not move below a lying fold,
-  because it stands at the window's foot and grows upwards;
-  Android's stands below the fold and scrolls.
-  No desktop system reports a fold today.
-- Android's screens written from the desktop's `.slint` files
-  ([plan](../planning/compose-screens-from-slint-files.md)).
-  The generator writes all twenty screens without a refusal,
-  the whole window included,
-  and their Kotlin compiles together;
-  that does not mean that they work.
-  The Android app shows the first one,
+- every desktop page placed by layouts and clear of a fold (D214);
+- a song list that calculates no row in a frame that stays within one (D223),
+  and a song menu that fits every window and takes the keyboard and the mouse in a real KWin;
+- license notices in titles and paragraphs in both apps,
+  cut by `package/music-player/license-notice-blocks`;
+- a folder that refused a write is asked again by itself (D224);
+- a paused Android player that lets its sound output rest,
+  so the phone can sleep (D225,
+  on the shared branch);
+- in the Android app four pages written from the desktop's `.slint` files:
   Permissions,
-  since `e05c5006ac1`;
-  its run's report is the pattern for the others.
-  Going:
-  Licenses,
-  Text size and File details,
-  each on a branch `feat/music-player-android-app-shows-the-generated-…`,
-  and titles that TalkBack knows as headings
-  (`feat/compose-from-slint-titles-are-headings-for-talkback`):
-  Slint has no role for them,
-  so a generated title is none until that is in.
-  Then the other screens one after the other,
+  Text size,
+  File details and Licenses.
+
+Before it landed,
+2,831 desktop tests,
+2,851 tests of the Android app,
+259 Compose tests,
+Windows and the Mac were green.
+The push checks of the tested state
+([run](https://github.com/Aquaticats/Monochromatic/actions/runs/53175572210))
+were red for four tests of the Git wrapper,
+which this landing does not touch,
+and for a test that runs only on a device and did not compile;
+that one was mended before the landing.
+
+What is still missing for the alpha,
+on the shared branch or on branches based on it:
+
+- **The other Android screens** ([plan](../planning/compose-screens-from-slint-files.md)).
+  All nineteen are drawn beside Slint's own by `package/compose-from-slint/cli.conformance`
+  ([record](../audit/compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01.md)).
+  Going into the app now,
+  each on a branch `feat/music-player-android-app-…`:
+  Memory (gives way to another row while a number is typed),
+  the first start (the old drawing goes),
+  the messages (six of their tests were red),
+  the song menu,
+  the template page and Settings.
+  Then Search,
+  the folder list,
+  the player panel,
+  the headers and the round button,
   the whole window last.
-  The song list does not move:
-  Android keeps its own list and puts the desktop's song row into it
-  (D214 on that branch,
-  with the record of the trial).
-  The folder links `uses/` that the generator's crate needs are missing.
+  The Tab key must get out of a generated area that stands beside hand-written ones
+  (`fix/compose-from-slint-the-tab-key-leaves-a-generated-area`).
+- **The song list with the desktop's rows** in Android's own list.
+  All tests were green,
+  and the test tablet showed two faults on 2027-01-01:
+  rows of the first drawing are about 49 dp tall where they need 72
+  (`fix/music-player-android-app-the-song-rows-hold-both-lines`),
+  and a slow swipe opens the song menu
+  (`fix/compose-from-slint-a-press-that-becomes-a-scroll-is-cancelled`).
+  When both are mended,
+  the profile for compiling ahead is recorded on the tablet
+  (`node bin/record-baseline-profile.ts --keep-app-data`),
+  and the list goes in when it scrolls as smoothly as today's.
+- **What the generated screens cost.**
+  On the shared branch,
+  not on `main`:
+  a swipe through Settings takes 135 ms instead of 499
+  and the whole window's first drawing 1.5 s instead of 17,
+  measured in turns on a rented machine.
+  The Licenses page opens on the tablet with a longest frame of about 60 ms before and after that;
+  the hand-written page had 25.
+  The time goes into what Compose records about each property
+  (`perf/compose-from-slint-opening-a-generated-page-does-less-bookkeeping`).
+  At the end the generated classes go into the profile for compiling ahead.
+- **Opacity** dims only an element's content in Compose,
+  not its background
+  (`fix/compose-from-slint-opacity-dims-an-elements-own-background-too`).
+- **A paused desktop player** lets its sound output rest too:
+  done on the shared branch.
+- The folder links `uses/` that the generator's crate needs are missing.
+
+Questions for the owner,
+to be asked with pictures when the screens are ready:
+the line height of Android or the desktop's;
+the card of File details tinted as Android had it or plain with an outline as on the desktop;
+whether `monochromatic-nested-wayland-session` gets a release,
+which the keyboard checks at GitHub need to be green.
+
+One gap stays:
+the player panel does not move below a lying fold,
+because it stands at the window's foot and grows upwards;
+Android's stands below the fold and scrolls.
+No desktop system reports a fold today.
 
 On `main` since the landing of 2027-01-01T02:38,
 and in no release:
@@ -492,11 +515,12 @@ and the song list while it scrolls
   Since Slint 1.20 the menu is a window of its own on Wayland,
   which asks for the keyboard,
   and the compositor of those checks ignores that.
-  Whether a real KWin passes the keys on is being shown
-  (`test/music-player-desktop-app-the-song-menu-obeys-the-keyboard-in-a-real-kwin`),
-  the compositor is being mended
-  (`fix/nested-wayland-session-cli-a-popup-that-asks-for-the-keyboard-gets-it`),
-  and a check that took an announced clipboard manager for a used one is mended on the shared branch.
+  A real KWin passes the keys on,
+  and a test shows it
+  ([record](../troubleshooting/slint-popup-windows-and-the-keyboard-on-wayland.md)).
+  The compositor of the checks does so too on `main`;
+  the job downloads its released version,
+  so it stays red until that has a release.
 - Before 2027-01-26 the repository variable `PUSH_CHECKS_ON_GITHUB_MACHINES` has to become `true`,
   because the plan at Namespace ends that day.
   Both workflows of the player already follow it:
