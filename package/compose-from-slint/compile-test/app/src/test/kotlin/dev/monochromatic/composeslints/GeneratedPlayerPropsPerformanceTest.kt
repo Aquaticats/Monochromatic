@@ -210,6 +210,14 @@ class GeneratedPlayerPropsPerformanceTest {
         ) {
             Box(modifier)
         }
+
+        override fun requestScroll(state: FolderNamesState, key: String) = Unit
+
+        override fun revealCurrent(state: FolderNamesState) = Unit
+
+        override fun revealRing(state: FolderNamesState): Unit = Unit
+
+        override fun focusList(state: FolderNamesState) = Unit
     }
 
     // What: `newSettingsState()` builds the Settings page state with twelve invented template rows.
