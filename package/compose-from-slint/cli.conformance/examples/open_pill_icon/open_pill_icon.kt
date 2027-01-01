@@ -23,9 +23,10 @@ import androidx.compose.ui.unit.Density
 @Composable
 fun OpenPillIconOnly(dark: Boolean, rtl: Boolean, textScale: Float) {
     // The generated state carries the bench properties the `.slint` file declares.
-    val state = remember(dark, textScale,) {
+    val state = remember(dark, rtl, textScale,) {
         OpenPillState().apply {
             benchDark.set(dark,)
+            benchRtl.set(rtl,)
             benchTextScale.set(textScale,)
             iconOnly.set(true,)
         }

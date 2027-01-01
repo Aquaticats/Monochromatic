@@ -43,6 +43,7 @@ import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentSize
 
 // What: `import androidx.compose.foundation.shape.RoundedCornerShape` builds a rounded rectangle shape.
 // Why: Slint's border-radius maps onto a rounded shape.
@@ -570,8 +571,13 @@ fun SlintPlace(
         height > 0f -> Modifier.requiredHeight(height.dp)
         else -> Modifier
     }
-    // Offset the cell and draw its content.
-    Box(modifier = Modifier.absoluteOffset(x.dp, y.dp).then(sized)) {
+    // Offset the cell at its physical top-left even when it is larger than its parent.
+    Box(
+        modifier = Modifier
+            .absoluteOffset(x.dp, y.dp)
+            .wrapContentSize(AbsoluteAlignment.TopLeft, unbounded = true)
+            .then(sized),
+    ) {
         content()
     }
 }
