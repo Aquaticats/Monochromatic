@@ -1,7 +1,7 @@
 //! What:
 //!  Consumer-level controls for the person's own `git fetch` after a Git was killed while it held reference locks.
 //! Why:
-//!  The wrapper relays a plain fetch as its child,
+//!  The wrapper becomes Git for a plain fetch,
 //! so what the person sees is the wrapper's notice and then Git's own words.
 //! The locks come from a real Git killed with `SIGKILL`,
 //! the command is the built wrapper,

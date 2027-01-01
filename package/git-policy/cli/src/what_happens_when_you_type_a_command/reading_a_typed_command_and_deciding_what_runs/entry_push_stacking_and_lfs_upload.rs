@@ -436,7 +436,7 @@ pub(crate) fn stack_if_push(
             stderr: format!("{stderr_with_warning}{notice}"),
         };
     }
-    // A plain forwarded fetch is relayed and retried, and a plain forwarded push becomes Git itself, so the reference locks of a killed Git are judged here, before.
+    // A plain forwarded fetch or push becomes Git itself, so the reference locks of a killed Git are judged here, before.
     let lock_notice: String = if is_covered(command.word()) {
         forwarded_lock_notice(
             command.word(),

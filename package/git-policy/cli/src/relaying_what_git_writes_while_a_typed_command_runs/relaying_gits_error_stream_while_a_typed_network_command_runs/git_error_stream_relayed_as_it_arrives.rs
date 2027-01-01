@@ -107,7 +107,7 @@ pub(super) const CHUNK_BYTES: usize = 8192;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type RelayedErrorStream = { outcome: ChildOutcome; childNumber: number; kept: Buffer; stdout: Buffer };
+/// type RelayedErrorStream = { outcome: ChildOutcome; childNumber: number; kept: Buffer };
 /// ```
 pub struct RelayedErrorStream {
     /// How the child ended.
@@ -119,9 +119,6 @@ pub struct RelayedErrorStream {
     /// and no more than `KEPT_TAIL_BYTES` of them,
     /// which `the_relayed_bytes.rs` trims to.
     pub kept: Vec<u8>,
-    /// Every byte the child wrote to a standard output the caller piped,
-    /// and nothing when the child inherited the caller's standard output.
-    pub(crate) stdout: Vec<u8>,
 }
 
 /// What:
@@ -195,9 +192,6 @@ pub struct RelayedStart {
     /// The token that points the signal relay at the child until the read is over,
     /// or nothing when no guard was given.
     relayed: Option<RelayedChild>,
-    /// The child's standard output when the caller piped it,
-    /// or nothing when the child inherited the caller's standard output.
-    stdout: Option<OwnedFd>,
 }
 
 /// What:
@@ -313,16 +307,6 @@ pub fn start_relaying(
     };
     // The relay waits with `poll` and reads only what is there; a blocking read would hold this process past the child's end.
     make_non_blocking(source.as_fd()).map_err(GitRunFailure::AfterStart)?;
-    // What: `stdout` is the pipe the caller asked the command to write its standard output into, made non-blocking.
-    // Why:  A fetch whose failed try must not print keeps its standard output until the try's answer is known.
-    let stdout: Option<OwnedFd> = match child.stdout.take() {
-        Some(piped) => {
-            let descriptor: OwnedFd = OwnedFd::from(piped);
-            make_non_blocking(descriptor.as_fd()).map_err(GitRunFailure::AfterStart)?;
-            Some(descriptor)
-        }
-        None => None,
-    };
     // What: `drop(command)` closes the wrapper's own handles on the child's streams, which is the terminal's slave here.
     // Why:  A slave this process still held would keep the master from reporting the child's end, so the read would wait a
     //        whole poll slice after Git ended (measured: about 94 ms on a typed ssh command at a terminal).
@@ -343,7 +327,6 @@ pub fn start_relaying(
         child: Some(child),
         source: Some(source),
         relayed,
-        stdout,
     });
 }
 
@@ -418,15 +401,6 @@ pub fn read_to_the_child_s_end(
     // ```
     let mut kept: Vec<u8> = Vec::new();
     let mut buffer: [u8; CHUNK_BYTES] = [0u8; CHUNK_BYTES];
-    // What: `stdout_source` is the child's piped standard output, when the caller asked for it.
-    // Why:  The relay keeps its bytes apart from the error stream so they reach the caller's own stream.
-    let stdout_source: Option<OwnedFd> = held.stdout.take();
-    // What: `stdout` is every byte the child wrote there, and `stdout_tail` is the scratch tail one copy trims.
-    // Why:  One reader serves both streams, which adds no second reading loop.
-    let mut stdout: Vec<u8> = Vec::new();
-    let mut stdout_tail: Vec<u8> = Vec::new();
-    let mut stderr_open: bool = true;
-    let mut stdout_open: bool = stdout_source.is_some();
     loop {
         // What: `PollFd` is one descriptor and the events asked of it; `PollFlags::IN` is "readable".
         // Why:  The relay waits for bytes without blocking this thread, so it can also look at the child.
@@ -435,23 +409,12 @@ pub fn read_to_the_child_s_end(
         // ```ts
         // poll([{ fd: source, events: IN }], 100ms);
         // ```
-        let mut watched: Vec<rustix::event::PollFd<'_>> = Vec::new();
-        if stderr_open {
-            watched.push(rustix::event::PollFd::new(
-                &source,
-                rustix::event::PollFlags::IN,
-            ));
-        }
-        if stdout_open && let Some(standard_output) = stdout_source.as_ref() {
-            watched.push(rustix::event::PollFd::new(
-                standard_output,
-                rustix::event::PollFlags::IN,
-            ));
-        }
-        if !watched.is_empty() {
-            let _ready: rustix::io::Result<usize> =
-                rustix::event::poll(watched.as_mut_slice(), Some(&POLL_SLICE));
-        }
+        let mut watched: [rustix::event::PollFd<'_>; 1] = [rustix::event::PollFd::new(
+            &source,
+            rustix::event::PollFlags::IN,
+        )];
+        let _ready: rustix::io::Result<usize> =
+            rustix::event::poll(&mut watched, Some(&POLL_SLICE));
         // What: The answer says whether the stream reached its end, which a writer's closing brings.
         // Why:  After that nothing more arrives, and the wait left is the child's own.
         //
@@ -459,38 +422,24 @@ pub fn read_to_the_child_s_end(
         // ```ts
         // const eof = copyWhatIsReadable(source, buffer, kept);
         // ```
-        if stderr_open && copy_what_is_readable(&source, &mut buffer, &mut kept, out)? {
-            // One last look at whatever the stream still holds, and then that stream is done.
+        let eof: bool = copy_what_is_readable(&source, &mut buffer, &mut kept, out)?;
+        if eof {
+            // One last look at whatever the stream still holds, and then the child's own wait: no process holds this wrapper
+            //  past the child's end.
             drain_what_is_left(&source, &mut buffer, &mut kept, out);
-            stderr_open = false;
-        }
-        if stdout_open && let Some(standard_output) = stdout_source.as_ref() {
-            let eof: bool =
-                copy_what_is_readable(standard_output, &mut buffer, &mut stdout_tail, &mut stdout)?;
-            if eof {
-                drain_what_is_left(standard_output, &mut buffer, &mut stdout_tail, &mut stdout);
-                stdout_open = false;
-            }
+            let status: std::process::ExitStatus = owned.wait()?;
+            return finish(status, child_number, kept, relayed);
         }
         // What: `try_wait` asks whether the child has ended without waiting for it.
-        // Why:  Once it has, the relay takes what is still in the streams and stops.
+        // Why:  Once it has, the relay takes what is still in the stream and stops.
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // const status = child.tryWait(); if (status) { drain(); return { status, kept }; }
         // ```
         if let Some(status) = owned.try_wait()? {
-            if stderr_open {
-                drain_what_is_left(&source, &mut buffer, &mut kept, out);
-            }
-            if let Some(standard_output) = stdout_source.as_ref() {
-                drain_what_is_left(standard_output, &mut buffer, &mut stdout_tail, &mut stdout);
-            }
-            return finish(status, child_number, kept, stdout, relayed);
-        }
-        if !stderr_open && !stdout_open {
-            let status: std::process::ExitStatus = owned.wait()?;
-            return finish(status, child_number, kept, stdout, relayed);
+            drain_what_is_left(&source, &mut buffer, &mut kept, out);
+            return finish(status, child_number, kept, relayed);
         }
     }
 }
@@ -509,7 +458,6 @@ fn finish(
     status: std::process::ExitStatus,
     child_number: u32,
     kept: Vec<u8>,
-    stdout: Vec<u8>,
     relayed: Option<RelayedChild>,
 ) -> io::Result<RelayedErrorStream> {
     // The token goes here, after the child was reaped, so the relay stops pointing at a number the kernel may hand again.
@@ -533,7 +481,6 @@ fn finish(
         outcome,
         child_number,
         kept,
-        stdout,
     });
 }
 

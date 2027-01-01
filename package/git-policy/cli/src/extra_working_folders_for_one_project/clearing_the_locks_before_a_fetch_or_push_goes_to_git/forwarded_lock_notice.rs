@@ -2,9 +2,9 @@
 //!  The clearing of stale reference locks for the person's own `git fetch` and `git push`,
 //! and the notice that goes before Git's own words.
 //! Why:
-//!  A forwarded plain fetch or push reaches Git after this notice:
-//! a push replaces the wrapper's process with Git and a fetch relays Git as its child,
-//! so the wrapper judges the locks before Git runs.
+//!  A forwarded plain fetch or push replaces the wrapper's process with Git,
+//! so there is no "after" to look at:
+//! the wrapper can only judge the locks before it hands over.
 //! Locks it removes are said,
 //! and locks it will not remove are described with the command that clears them,
 //! so the notice precedes Git's refusal instead of leaving the person with "File exists" alone.
