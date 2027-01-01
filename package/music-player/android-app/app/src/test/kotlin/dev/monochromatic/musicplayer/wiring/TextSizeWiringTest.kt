@@ -427,6 +427,9 @@ class TextSizeWiringTest {
         composeTestRule.waitForIdle()
         assertEquals(25, prefs().getInt(KEY_PANE_TITLE, -1))
         numberNode(PANE_TITLE_LABEL, 25).assertDoesNotExist()
+        composeTestRule.onNode(hasText("Track rows") and hasClickAction())
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Selected, true))
+        composeTestRule.onNodeWithText("Fields").assertExists()
     }
 
     @Test

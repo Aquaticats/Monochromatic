@@ -82,6 +82,17 @@ internal const val TRACK_LEVEL_MEMORY_GROUP_HEADING: String = "Memory"
 /** Title of the memory limit row. */
 internal const val TRACK_LEVEL_MEMORY_SETTING_TITLE: String = "Memory for track levels"
 
+// What:     `internal const val TRACK_LEVEL_MEMORY_BACK_DESCRIPTION: String = "Back to Settings"` names the Back
+//           target.
+// Why:      Android's detail pages say where Back leads, so TalkBack reads "Back to Settings" on the memory page.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const TRACK_LEVEL_MEMORY_BACK_DESCRIPTION = "Back to Settings";
+// ```
+/** Spoken name of the Back target of the Memory for track levels page. */
+internal const val TRACK_LEVEL_MEMORY_BACK_DESCRIPTION: String = "Back to Settings"
+
 // What:     `sealed interface TrackLevelMemoryLimit` is either Automatic or one chosen whole-MB size.
 // Why:      The setting has two kinds of answer, and the applier function takes exactly that answer: Automatic, or a
 //           number of megabytes, so the mode is never lost in a plain optional number.
@@ -525,6 +536,97 @@ internal fun trackLevelMemorySupportingLine(limit: TrackLevelMemoryLimit, device
             "Automatic, up to $shownMb $TRACK_LEVEL_MEMORY_UNIT on this device"
         is TrackLevelMemoryLimit.Chosen -> "Up to $shownMb $TRACK_LEVEL_MEMORY_UNIT"
     }
+}
+
+// What:     `internal fun trackLevelMemoryResetLine(limit, deviceMemoryMb): String` words the line under the reset row.
+// Why:      The generated page says whether Automatic is already in use or what the reset restores, as the
+//           desktop page does.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const resetLine = (limit, deviceMemoryMb) => limit.kind === "automatic"
+//   ? "Automatic is already in use"
+//   : `Use the automatic limit, up to ${automatic(deviceMemoryMb)} MB on this device`;
+// ```
+/**
+ * Line under the Reset to Automatic row for [limit]: whether Automatic holds, or the automatic size a reset restores.
+ *
+ * @param limit the setting's current choice.
+ * @param deviceMemoryMb the device's total memory in whole megabytes, as the app read it from the system.
+ */
+internal fun trackLevelMemoryResetLine(limit: TrackLevelMemoryLimit, deviceMemoryMb: Int): String {
+    // What:     `automaticMb` is the size Automatic uses on this device.
+    // Why:      The chosen state names the limit a reset returns to.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const automaticMb = automatic(deviceMemoryMb);
+    // ```
+    /** `automaticMb` is the size Automatic uses on this device. */
+    val automaticMb: Int = automaticTrackLevelMemoryLimitMb(deviceMemoryMb = deviceMemoryMb)
+    return when (limit) {
+        TrackLevelMemoryLimit.Automatic -> "Automatic is already in use"
+        is TrackLevelMemoryLimit.Chosen ->
+            "Use the automatic limit, up to $automaticMb $TRACK_LEVEL_MEMORY_UNIT on this device"
+    }
+}
+
+// What:     `internal fun trackLevelMemoryStepMb(limit, deviceMemoryMb): Int` gives the step a screen reader announces.
+// Why:      The generated stepper reports one increment that follows the powers of two its buttons lead to, as
+//           desktop does.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const stepMb = (limit, deviceMemoryMb) => {
+//   const shown = effective(limit, deviceMemoryMb);
+//   const next = nextLarger(shown, deviceMemoryMb);
+//   if (next !== null) return next - shown;
+//   const previous = nextSmaller(shown);
+//   return previous !== null ? shown - previous : 1;
+// };
+// ```
+/**
+ * Step in whole megabytes a screen reader reports for one increment of [limit] on a device with [deviceMemoryMb]
+ * megabytes.
+ *
+ * @param limit the setting's current choice.
+ * @param deviceMemoryMb the device's total memory in whole megabytes, as the app read it from the system.
+ */
+internal fun trackLevelMemoryStepMb(limit: TrackLevelMemoryLimit, deviceMemoryMb: Int): Int {
+    // What:     `shownMb` is the whole-MB size both buttons step from.
+    // Why:      The step follows the same power-of-two targets the buttons use.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const shownMb = effective(limit, deviceMemoryMb);
+    // ```
+    /** `shownMb` is the whole-MB size both buttons step from. */
+    val shownMb: Int = effectiveTrackLevelMemoryLimitMb(limit = limit, deviceMemoryMb = deviceMemoryMb)
+    // What:     `largerMb` is the next larger power of two, or null at the top of the range.
+    // Why:      A larger target gives the announced step first, as desktop reports it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const largerMb = nextLarger(shownMb, deviceMemoryMb);
+    // ```
+    /** `largerMb` is the next larger power of two, or null at the top of the range. */
+    val largerMb: Int? = nextLargerPowerOfTwoMb(megabytes = shownMb, deviceMemoryMb = deviceMemoryMb)
+    if (largerMb != null) {
+        return largerMb - shownMb
+    }
+    // What:     `smallerMb` is the next smaller power of two, or null at the one-megabyte floor.
+    // Why:      At the top of the range the distance to the smaller target is the step, and both ends use one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const smallerMb = nextSmaller(shownMb);
+    // ```
+    /** `smallerMb` is the next smaller power of two, or null at the one-megabyte floor. */
+    val smallerMb: Int? = nextSmallerPowerOfTwoMb(megabytes = shownMb)
+    if (smallerMb != null) {
+        return shownMb - smallerMb
+    }
+    return 1
 }
 
 // What:     `internal fun trackLevelMemoryStepDescription(larger, targetMb, deviceMemoryMb): String` names a button.

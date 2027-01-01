@@ -656,7 +656,16 @@ val composeFromSlintInputs: FileTree = fileTree(repositoryRoot) {
 // ```ts
 // const composeFromSlintScreens = ['QuarterMark'];
 // ```
-val composeFromSlintScreens: List<String> = listOf("QuarterMark", "PermissionsPage", "LicensesPage", "TextSizePage", "FileDetailsDialog")
+val composeFromSlintScreens: List<String> = listOf(
+    "QuarterMark",
+    "PermissionsPage",
+    "LicensesPage",
+    "TextSizePage",
+    "MemoryPage",
+    "FileDetailsDialog",
+    "FirstRunPane",
+    "FeedbackOverlay",
+)
 
 // What:
 // `composeFromSlintWindow` is the desktop window the generator reads, and `composeFromSlintScreenInputs` lists every `.slint` file and embedded picture it can read.

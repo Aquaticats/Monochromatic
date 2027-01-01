@@ -45,16 +45,22 @@ import androidx.compose.runtime.remember
 // ```
 import androidx.compose.ui.platform.LocalView
 
-// What:     `internal fun feedbackPartTag(messageId: String): String` names the controls and words of one message.
-//           `"...$messageId"` puts the value into the string, as a TS template literal does.
-// Why:      The screen reader's focus is answered as a name, and the name has to say which message it is inside.
+// What:     `internal const val FEEDBACK_PART_TAG_PREFIX` is the leading part of a message's part tag, and
+//           `feedbackPartTag(messageId)` appends the message's id to it; `+` joins two strings as a TS template
+//           literal does.
+// Why:      The screen reader's focus is answered as a name, and the wrapper reads the message id back out of that
+//           name, so both ends share one prefix.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// const feedbackPartTag = (messageId: string): string => `feedback-part:${messageId}`;
+// const FEEDBACK_PART_TAG_PREFIX = "feedback-part:";
+// const feedbackPartTag = (messageId: string): string => `${FEEDBACK_PART_TAG_PREFIX}${messageId}`;
 // ```
+/** Leading part of every drawn message part's test tag. */
+internal const val FEEDBACK_PART_TAG_PREFIX: String = "feedback-part:"
+
 /** Returns the test tag of the parts of the message with [messageId], which a screen reader also sees as their name. */
-internal fun feedbackPartTag(messageId: String): String = "feedback-part:$messageId"
+internal fun feedbackPartTag(messageId: String): String = FEEDBACK_PART_TAG_PREFIX + messageId
 
 // What:     `private fun screenReaderFocusName(view: View): String?` asks the view what the screen reader is on.
 //           `String?` is a string or nothing. `?.` stops with nothing when its left side is nothing.
