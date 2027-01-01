@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -39,6 +40,7 @@ import dev.monochromatic.musicplayer.generated.E_LicenseBlockKind
 import dev.monochromatic.musicplayer.generated.LicensesPage
 import dev.monochromatic.musicplayer.generated.LicensesPageState
 import dev.monochromatic.musicplayer.generated.S_LicenseBlock
+import dev.monochromatic.musicplayer.generated.support.LocalSlintFocusWholeWindow
 import dev.monochromatic.musicplayer.notices.splitLicenseNoticeTexts
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -271,8 +273,11 @@ internal fun licensesRoute(
     ) {
         Box(modifier = Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars))
         Box(modifier = Modifier.weight(1f).fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars)) {
-            generatedScreenHost(fold = fold) {
-                LicensesPage(page, Modifier.fillMaxSize())
+            // The embedded wide page is an area beside the Settings list, while the narrow page is the whole window.
+            CompositionLocalProvider(LocalSlintFocusWholeWindow provides !isEmbedded) {
+                generatedScreenHost(fold = fold) {
+                    LicensesPage(page, Modifier.fillMaxSize())
+                }
             }
         }
     }
