@@ -67,20 +67,27 @@ It's not this simple."
   so that median says nothing about a build.
 
 Machines taken back,
-from the log `mvm` keeps of its spot machines since 2027-01-01T01:24Z:
+from the log `mvm` keeps of its spot machines since 2027-01-01T01:24Z
+and,
+for Google,
+from Google's own list of the machines it took
+(operations of the type `compute.instances.preempted`):
 
-- At Google 6 of 557,
-  2 in the first ten minutes of their lives (57 hours of standing)
-  and 4 after that (14 hours).
-- At Beam 25 of 1,990,
-  15 of them in the first two minutes.
-- For 15 of the 31 the log does not know the reason,
-  so a lost connection or a destroy by ourselves can be among them.
+- At Google 3 of 557,
+  after 2.2,
+  3.4 and 11.0 minutes.
+  The log called 6 taken,
+  and Google's list does not hold the other 3,
+  so they ended in some other way.
+- At Beam 16 of 1,991 by Beam's own answer,
+  and 9 more for which the log knows no reason.
+- They come in bunches:
+  three that Google took the same day went within 28 seconds in one zone.
 
 Had every agent kept a spot machine with ten minutes of waiting,
-Google's rates would have taken about 64 of some 500.
-The cases are few,
-and the real number can be quite different.
+Google's confirmed cases would mean about 14 taken of some 500.
+Three cases are too few for more than an order of magnitude,
+and they do not show whether the risk of a machine rises the longer it stands.
 
 ## What it costs
 
