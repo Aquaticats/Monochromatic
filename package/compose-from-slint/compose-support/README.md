@@ -421,7 +421,11 @@ All public names live in package `screensonce.runtime`.
 - `clicked` fires before `pointerEvent` `Up` and only when the release is inside the target
   and no parent scroll consumed the movement;
   a drag released inside still clicks as Slint measured;
-  a drag that scrolls a list cancels the row click without sending `Cancel`.
+  a drag that scrolls a list cancels the press once,
+  clears `pressed` and reports `pointerEvent` with `Cancel`,
+  as Slint's `TouchArea` does when its parent takes the pointer,
+  with no `Up`,
+  click or timer left after it.
 - A wheel calls `scrollEvent`;
   `Accept` consumes it so the parent does not scroll,
   and `Reject` lets it through.

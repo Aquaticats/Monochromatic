@@ -97,7 +97,7 @@ import kotlin.math.max
 // enum SlintPointerEventKind { Cancel, Down, Up, Move }
 // ```
 enum class SlintPointerEventKind {
-    // The press was cancelled, such as when the area became disabled.
+    // The press was cancelled, such as when the area became disabled or a scroll took the pointer.
     Cancel,
     // A button or finger went down.
     Down,
@@ -264,7 +264,7 @@ class SlintTouchAreaState {
 }
 
 // What: `class SlintTouchGesture` keeps one pressed pointer's state between the Main and Final pointer passes.
-// Why: the Final pass sees whether a scrollable parent consumed the drag, so a scrolled row is not clicked.
+// Why: the Final pass sees whether a scrollable parent consumed the drag, so a scrolled row cancels its press and is not clicked.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -301,6 +301,34 @@ private class SlintTouchGesture {
         clickCandidate = false
         cancelledByParent = false
         touchFingerId = 0
+    }
+}
+
+// What: `endActivePressAsCancelled(state)` clears pressed and hover and reports one Cancel pointer event.
+// Why: Slint's TouchArea on MouseEvent::Exit sets pressed false and, when it was grabbed, sends Cancel with button Other.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function endActivePressAsCancelled(state) { const wasPressed = state.pressed; state.updatePressed(false); state.updateHover(false); if (wasPressed) state.pointerEvent?.(new SlintPointerEvent(Cancel, Other, state.mouseX, state.mouseY, 0)); }
+// ```
+private fun endActivePressAsCancelled(state: SlintTouchAreaState) {
+    // Whether this press had set the pressed property before it was taken away.
+    val wasPressed = state.pressed
+    // Slint clears pressed on Exit before its Cancel callback.
+    state.updatePressed(false)
+    // Slint clears hover on Exit too.
+    state.updateHover(false)
+    // A pressed area reports Cancel once, with no finger id, as Slint's TouchArea does.
+    if (wasPressed) {
+        state.pointerEvent?.invoke(
+            SlintPointerEvent(
+                kind = SlintPointerEventKind.Cancel,
+                button = SlintPointerEventButton.Other,
+                x = state.mouseX,
+                y = state.mouseY,
+                touchFingerId = 0,
+            ),
+        )
     }
 }
 
@@ -472,18 +500,20 @@ fun SlintTouchArea(
                                 PointerEventType.Move -> {
                                     state.mouseX = x
                                     state.mouseY = y
-                                    if (gesture.active && gesture.pointerId == change.id.value) {
-                                        // A held pointer reports the moved callback and its move event.
-                                        state.moved?.invoke()
-                                        state.pointerEvent?.invoke(
-                                            SlintPointerEvent(
-                                                kind = SlintPointerEventKind.Move,
-                                                button = gesture.button,
-                                                x = x,
-                                                y = y,
-                                                touchFingerId = gesture.touchFingerId,
-                                            ),
-                                        )
+                                    if (gesture.active) {
+                                        // A held pointer reports moves until a scrolling parent cancels its press.
+                                        if (gesture.pointerId == change.id.value && !gesture.cancelledByParent) {
+                                            state.moved?.invoke()
+                                            state.pointerEvent?.invoke(
+                                                SlintPointerEvent(
+                                                    kind = SlintPointerEventKind.Move,
+                                                    button = gesture.button,
+                                                    x = x,
+                                                    y = y,
+                                                    touchFingerId = gesture.touchFingerId,
+                                                ),
+                                            )
+                                        }
                                     } else {
                                         // A hovering mouse also reports pointer-event move.
                                         state.pointerEvent?.invoke(
@@ -501,31 +531,35 @@ fun SlintTouchArea(
                                     state.mouseX = x
                                     state.mouseY = y
                                     if (gesture.active && gesture.pointerId == change.id.value) {
-                                        // The target's logical size, to tell a release inside from one outside.
-                                        val width = size.width / scale
-                                        val height = size.height / scale
-                                        // Whether this release is on the target and not cancelled by a parent scroll.
-                                        val inside = x >= 0f && x <= width && y >= 0f && y <= height
-                                        val clicks = gesture.clickCandidate && gesture.primary &&
-                                            !gesture.cancelledByParent && inside
-                                        if (clicks) {
-                                            state.clicked?.invoke()
+                                        if (gesture.cancelledByParent) {
+                                            // A cancelled press already reported Cancel and has no up or click.
+                                            gesture.reset()
+                                        } else {
+                                            // The target's logical size, to tell a release inside from one outside.
+                                            val width = size.width / scale
+                                            val height = size.height / scale
+                                            // Whether this release is on the target.
+                                            val inside = x >= 0f && x <= width && y >= 0f && y <= height
+                                            val clicks = gesture.clickCandidate && gesture.primary && inside
+                                            if (clicks) {
+                                                state.clicked?.invoke()
+                                            }
+                                            if (gesture.primary) {
+                                                state.updatePressed(false)
+                                            }
+                                            state.pointerEvent?.invoke(
+                                                SlintPointerEvent(
+                                                    kind = SlintPointerEventKind.Up,
+                                                    button = gesture.button,
+                                                    x = x,
+                                                    y = y,
+                                                    touchFingerId = gesture.touchFingerId,
+                                                ),
+                                            )
+                                            // The release is claimed like the press.
+                                            change.consume()
+                                            gesture.reset()
                                         }
-                                        if (gesture.primary) {
-                                            state.updatePressed(false)
-                                        }
-                                        state.pointerEvent?.invoke(
-                                            SlintPointerEvent(
-                                                kind = SlintPointerEventKind.Up,
-                                                button = gesture.button,
-                                                x = x,
-                                                y = y,
-                                                touchFingerId = gesture.touchFingerId,
-                                            ),
-                                        )
-                                        // The release is claimed like the press.
-                                        change.consume()
-                                        gesture.reset()
                                     }
                                 }
                                 PointerEventType.Scroll -> {
@@ -555,20 +589,10 @@ fun SlintTouchArea(
                     } finally {
                         // Becoming disabled while pressed cancels the press and clears hover, as Slint documents.
                         if (gesture.active) {
-                            // Whether the press set the pressed property before the cancellation.
-                            val wasPressed = state.pressed
-                            state.updatePressed(false)
-                            state.updateHover(false)
-                            if (wasPressed) {
-                                state.pointerEvent?.invoke(
-                                    SlintPointerEvent(
-                                        kind = SlintPointerEventKind.Cancel,
-                                        button = SlintPointerEventButton.Other,
-                                        x = state.mouseX,
-                                        y = state.mouseY,
-                                        touchFingerId = 0,
-                                    ),
-                                )
+                            if (!gesture.cancelledByParent) {
+                                endActivePressAsCancelled(state)
+                            } else {
+                                state.updateHover(false)
                             }
                             gesture.reset()
                         }
@@ -580,10 +604,15 @@ fun SlintTouchArea(
                         while (true) {
                             // The pointer event after all Main handlers ran.
                             val event = awaitPointerEvent(PointerEventPass.Final)
-                            if (gesture.active && event.type == PointerEventType.Move &&
-                                event.changes.any { consumedChange -> consumedChange.isConsumed }
+                            if (gesture.active && !gesture.cancelledByParent &&
+                                event.type == PointerEventType.Move &&
+                                event.changes.any { consumedChange ->
+                                    consumedChange.id.value == gesture.pointerId && consumedChange.isConsumed
+                                }
                             ) {
+                                // A scrolling parent took this press: report Slint's Cancel once and keep ignoring it.
                                 gesture.cancelledByParent = true
+                                endActivePressAsCancelled(state)
                             }
                         }
                     }
