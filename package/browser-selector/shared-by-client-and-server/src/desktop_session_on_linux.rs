@@ -28,6 +28,19 @@
 /// // Built in, so there is nothing to import: a `string`.
 /// ```
 use std::ffi::OsString;
+/// Ask a file whether it is a socket.
+/// What:
+///     `FileTypeExt` is the Unix addition to a file's kind that gives it `is_socket`,
+///     because the standard library knows only file,
+/// folder and symbolic link.
+/// Why:
+///     Only a socket named `wayland-0` in the runtime folder reaches a compositor.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Stats } from 'node:fs';
+/// ```
+use std::os::unix::fs::FileTypeExt;
 /// A borrowed path.
 /// What:
 ///     `Path` is a path someone else owns,
@@ -52,19 +65,6 @@ use std::path::Path;
 /// // Built in, so there is nothing to import: a `string`.
 /// ```
 use std::path::PathBuf;
-/// Ask a file whether it is a socket.
-/// What:
-///     `FileTypeExt` is the Unix addition to a file's kind that gives it `is_socket`,
-///     because the standard library knows only file,
-/// folder and symbolic link.
-/// Why:
-///     Only a socket named `wayland-0` in the runtime folder reaches a compositor.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Stats } from 'node:fs';
-/// ```
-use std::os::unix::fs::FileTypeExt;
 
 /// What:
 ///     The constant `wayland-0`:
@@ -352,8 +352,8 @@ fn usual_wayland_socket_name(variable: &impl Fn(&str) -> Option<OsString>) -> Op
     // try { standsASocket = statSync(socket).isSocket(); } catch {}
     // if (!standsASocket) return undefined;
     // ```
-    let stands_a_socket = std::fs::metadata(&socket)
-        .is_ok_and(|metadata| return metadata.file_type().is_socket());
+    let stands_a_socket =
+        std::fs::metadata(&socket).is_ok_and(|metadata| return metadata.file_type().is_socket());
     if !stands_a_socket {
         return None;
     }

@@ -3,6 +3,17 @@
 //! a choice opens the browser from the picker's own process,
 //! which then ends.
 
+/// A desktop for the picker that runs without a server.
+/// What:
+///     `Desk` is the compositor with its folders and fixture browsers.
+/// Why:
+///     It gives the picker a home and runtime folder with the usual socket in it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Desk } from './running_client.ts';
+/// ```
+use crate::running_client::Desk;
 /// The harness,
 /// from the file beside this one.
 /// What:
@@ -15,17 +26,6 @@
 /// import * as runningServer from './running_server.ts';
 /// ```
 use crate::running_server;
-/// Waiting without a compositor.
-/// What:
-///     `wait_without_a_session` of the harness.
-/// Why:
-///     The browser records after the picker has ended.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { waitWithoutASession } from './running_server.ts';
-/// ```
-use crate::running_server::wait_without_a_session;
 /// The server program.
 /// What:
 ///     The path Cargo built it at.
@@ -37,17 +37,17 @@ use crate::running_server::wait_without_a_session;
 /// import { SERVER_PROGRAM } from './running_server.ts';
 /// ```
 use crate::running_server::SERVER_PROGRAM;
-/// A desktop for the picker that runs without a server.
+/// Waiting without a compositor.
 /// What:
-///     `Desk` is the compositor with its folders and fixture browsers.
+///     `wait_without_a_session` of the harness.
 /// Why:
-///     It gives the picker a home and runtime folder with the usual socket in it.
+///     The browser records after the picker has ended.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Desk } from './running_client.ts';
+/// import { waitWithoutASession } from './running_server.ts';
 /// ```
-use crate::running_client::Desk;
+use crate::running_server::wait_without_a_session;
 /// The argument that makes the server program the picker on its own.
 /// What:
 ///     A fixed text of the shared crate.
@@ -59,17 +59,6 @@ use crate::running_client::Desk;
 /// import { PICKER_ON_ITS_OWN_ARGUMENT } from '@monochromatic-dev/browser-selector-shared/command-line';
 /// ```
 use browser_selector_shared_by_client_and_server::command_line_of_the_server_program::PICKER_ON_ITS_OWN_ARGUMENT;
-/// A borrowed path.
-/// What:
-///     `Path` is a path someone else owns.
-/// Why:
-///     Programs are described by their path.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in, so there is nothing to import: a `string`.
-/// ```
-use std::path::Path;
 /// The methods of a file object.
 /// What:
 ///     `FileExt` gives `gio::File` its `uri`.
@@ -81,6 +70,17 @@ use std::path::Path;
 /// import { pathToFileURL } from 'node:url';
 /// ```
 use gio::prelude::FileExt;
+/// A borrowed path.
+/// What:
+///     `Path` is a path someone else owns.
+/// Why:
+///     Programs are described by their path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import: a `string`.
+/// ```
+use std::path::Path;
 
 /// What:
 ///     A web link with quotes,

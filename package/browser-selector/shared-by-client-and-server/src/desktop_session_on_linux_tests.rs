@@ -197,7 +197,11 @@ fn the_usual_socket_wayland_0_stands_for_a_missing_or_empty_variable() {
     }
     // With `WAYLAND_SOCKET` naming the display, the usual socket is not taken and the session has no path.
     assert_eq!(
-        session(&[("WAYLAND_SOCKET", "3"), ("XDG_RUNTIME_DIR", runtime_text), HOME]),
+        session(&[
+            ("WAYLAND_SOCKET", "3"),
+            ("XDG_RUNTIME_DIR", runtime_text),
+            HOME
+        ]),
         OsString::new()
     );
 }
@@ -248,5 +252,8 @@ fn an_explicit_wayland_display_is_not_replaced_by_the_usual_socket() {
         HOME,
     ]);
     assert_eq!(explicit, session(&[("WAYLAND_DISPLAY", other_text), HOME]));
-    assert_ne!(explicit, session(&[("XDG_RUNTIME_DIR", runtime_text), HOME]));
+    assert_ne!(
+        explicit,
+        session(&[("XDG_RUNTIME_DIR", runtime_text), HOME])
+    );
 }
