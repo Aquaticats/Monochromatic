@@ -46,7 +46,7 @@ use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_
 /// ```ts
 /// import { fixture } from './gitFixtures';
 /// ```
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture;
 /// Import the maker of a fixture repository.
 /// What:
 ///     `repository` runs `git init` in a new folder.
@@ -57,7 +57,7 @@ use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_
 /// ```ts
 /// import { repository } from './fixtureRepositoryMakers';
 /// ```
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
 /// Import the runner of one Git command in a fixture.
 /// What:
 ///     `git` runs Git with no setting of the account.
@@ -68,7 +68,7 @@ use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_
 /// ```ts
 /// import { git } from './fixtureGitCommands';
 /// ```
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
 /// Import the removal of a test's folder.
 /// What:
 ///     `remove` deletes a fixture,

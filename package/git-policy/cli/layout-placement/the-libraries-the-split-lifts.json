@@ -4,7 +4,8 @@
     "parallel-work-within-a-budget",
     "dependent-version-bump-check",
     "starting-and-watching-programs",
-    "fix-packages-after-copying-a-folder"
+    "fix-packages-after-copying-a-folder",
+    "git-policy-test-fixtures"
   ],
   "folded into the program": [
     "safe-file-saving",

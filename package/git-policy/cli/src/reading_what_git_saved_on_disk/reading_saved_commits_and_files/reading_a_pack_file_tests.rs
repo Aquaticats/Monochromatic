@@ -53,7 +53,7 @@ fn a_bad_delta_is_refused() {
 /// An index with a bad magic or a short size is refused without panicking.
 #[test]
 fn a_bad_index_is_refused() {
-    let root = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("repo-read-pack-bad");
+    let root = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("repo-read-pack-bad");
     let index = root.join("pack-x.idx");
     std::fs::write(&index, b"not an index").expect("write");
     std::fs::write(root.join("pack-x.pack"), b"PACK").expect("write");
@@ -73,7 +73,7 @@ fn a_bad_index_is_refused() {
 /// as the pack's index path,
 /// and the names of its objects.
 fn packed_repository(root: &std::path::Path) -> (std::path::PathBuf, Vec<Vec<u8>>) {
-    use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::{
+    use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::{
         git,
         git_output,
     };
@@ -133,7 +133,7 @@ fn packed_repository(root: &std::path::Path) -> (std::path::PathBuf, Vec<Vec<u8>
 /// so a name the pack does not hold costs one read.
 #[test]
 fn a_lookup_reads_the_index_a_few_times() {
-    let root = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("repo-read-pack-reads");
+    let root = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("repo-read-pack-reads");
     let (index, names) = packed_repository(root.as_path());
     let pack = Pack::open(index.as_path(), 20).expect("pack");
     let opened = pack.index_reads();
@@ -186,7 +186,7 @@ fn a_lookup_reads_the_index_a_few_times() {
 /// and each open used to read the table in 256 pieces of four bytes.
 #[test]
 fn opening_a_pack_reads_its_index_a_few_times() {
-    let root = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("repo-read-pack-open");
+    let root = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("repo-read-pack-open");
     let (index, _names) = packed_repository(root.as_path());
     let pack = Pack::open(index.as_path(), 20).expect("pack");
     // Positive control: the counter counts what the open read, so an open that read the table piece by piece is seen.

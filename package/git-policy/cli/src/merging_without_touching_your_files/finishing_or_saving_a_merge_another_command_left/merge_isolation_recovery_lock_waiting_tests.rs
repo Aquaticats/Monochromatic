@@ -39,15 +39,15 @@ use crate::waiting_your_turn_to_change_git_files::looking_at_the_index_lock_anot
     look_at_the_index_lock_once_with,
 };
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::watching_the_lock_folder::wakes_by_the_timer_on_this_thread;
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture;
 /// The three facts that decide what a command says about an index it cannot write.
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_record::IndexHeldAt;
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_record::MergeRecoveryAction;
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_record::MergeRefusal;
 use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_records::recover_interrupted_merges;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_text;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::git_text;
 use std::path::{
     Path,
     PathBuf,
@@ -612,7 +612,7 @@ fn a_live_git_lock_at_the_index_write_gets_a_second_look_and_the_merge_finishes(
     );
     let mut live_git: std::process::Child = {
         let mut command: std::process::Command = std::process::Command::new(
-            crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT,
+            monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::REAL_GIT,
         );
         command
             .current_dir(world.repo.as_path())
@@ -697,7 +697,7 @@ fn a_live_git_lock_that_stays_at_the_index_write_leaves_the_saved_merge_whole() 
     );
     let mut live_git: std::process::Child = {
         let mut command: std::process::Command = std::process::Command::new(
-            crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT,
+            monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::REAL_GIT,
         );
         command
             .current_dir(world.repo.as_path())
@@ -979,7 +979,7 @@ fn a_real_git_killed_between_its_files_and_its_index_leaves_a_refused_half_insta
             format!(
                 "echo $$ > '{}'; exec {} read-tree -u -m {} {}",
                 pid_file.display(),
-                crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT,
+                monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::REAL_GIT,
                 world.old_oid,
                 world.new_oid
             )

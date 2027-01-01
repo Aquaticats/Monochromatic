@@ -160,7 +160,7 @@ fn the_kept_tail_is_the_stream_s_end_and_no_more() {
 #[test]
 fn a_process_that_outlives_the_child_does_not_hold_the_relay() {
     let root: std::path::PathBuf =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("relay-ends-with-the-child");
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("relay-ends-with-the-child");
     let group_file: std::path::PathBuf = root.join("group");
     // What: `$$` is the shell's own process number, which is also the number of the group it leads, and the job it puts
     //  in the background stays in that group.

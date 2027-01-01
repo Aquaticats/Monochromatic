@@ -109,7 +109,7 @@ fn a_recorded_filesystem_identifier_the_live_folder_lacks_is_a_difference() {
 #[test]
 fn a_folder_descriptor_gives_its_identity() {
     let root: std::path::PathBuf =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_root().join("staging-folder-identity");
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_root().join("staging-folder-identity");
     std::fs::create_dir_all(root.as_path()).expect("the fixture folder is made");
     let folder: std::fs::File =
         std::fs::File::open(root.as_path()).expect("the fixture folder opens");
