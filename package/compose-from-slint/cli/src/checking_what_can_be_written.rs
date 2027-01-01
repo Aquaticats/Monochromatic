@@ -222,6 +222,8 @@ pub fn collect_refusals(components: &[Rc<Component>]) -> Refusals {
                 break;
             }
             visited.push(address);
+            // Refuse named slots and forwarding that the writer does not place.
+            crate::children_slots::collect_slot_refusals(&current_component, &mut refusals);
             // Visit the root element and every element beneath it.
             i_slint_compiler::object_tree::recurse_elem(
                 &current_component.root_element,
@@ -389,15 +391,35 @@ fn check_element(
                 location_of_binding(&binding, element)
             ));
         }
-        // A two-way binding would silently lose writes in a one-way writer.
+        // Refuse two-way targets outside a plain property link, naming the feature at its line.
         if !binding.two_way_bindings.is_empty() {
-            refusals.push(format!(
-                "{}: two-way binding on `{name_text}` can't be written as Compose yet",
-                location_of_binding(&binding, element)
-            ));
+            crate::checking_two_way_bindings::check_two_way_bindings(
+                &binding,
+                &location_of_binding(&binding, element),
+                refusals,
+            );
         }
-        // Walk the binding's expression tree.
-        check_expression(&binding.expression, &binding, element, refusals);
+        // A two-way binding leaves an Invalid placeholder expression, which the writer links instead.
+        let invalid_placeholder = !binding.two_way_bindings.is_empty()
+            && matches!(
+                binding.value_expression(),
+                i_slint_compiler::expression_tree::Expression::Invalid
+            );
+        if !invalid_placeholder {
+            // Walk the binding's expression tree.
+            check_expression(&binding.expression, &binding, element, refusals);
+        }
+    }
+    // Children supplied to a component that has no default slot would be silently dropped.
+    if let i_slint_compiler::element_type::ElementType::Component(component) = &element.base_type
+        && !element.children.is_empty()
+        && crate::children_slots::accepted_default_slot(component).is_none()
+    {
+        refusals.push(format!(
+            "{}: children of `{}` can't be written as Compose yet",
+            location_of_element(element),
+            component.id
+        ));
     }
     // A repeated or conditional element is written as a scope of its own, so no element refusal applies here.
     // Transitions on an element are not written yet.

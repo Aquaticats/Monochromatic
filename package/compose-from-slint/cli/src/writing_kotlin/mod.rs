@@ -87,6 +87,15 @@ mod tree;
 // ```
 mod component;
 
+// What: `mod two_way;` declares the sibling module that writes `<=>` links in a state init.
+// Why: linking two properties is separate from installing ordinary bindings.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // import './two_way';
+// ```
+mod two_way;
+
 // What: `mod element;` declares the sibling module that collects an element's state field and renders its composable call.
 // Why: the component writer asks one place for the Kotlin field and call of each written element.
 //
@@ -175,6 +184,10 @@ pub(super) struct Writer {
     pub(super) root_component: Option<usize>,
     // Kotlin names of the parameters of the function or handler being written, indexed as Slint indexes them.
     pub(super) current_parameters: Vec<String>,
+    // The default children slot of the component whose definition tree is being written.
+    pub(super) current_slot: Option<crate::children_slots::SlotSpec>,
+    // Addresses of components that receive supplied children somewhere in the selected screens.
+    pub(super) components_with_children: std::collections::BTreeSet<usize>,
 }
 
 // What: `pub(super) fn element_ptr(element)` is the address of an element cell, used as a map key.
@@ -224,6 +237,10 @@ pub fn write(
             return Rc::as_ptr(component) as usize;
         }),
         current_parameters: Vec::new(),
+        current_slot: None,
+        components_with_children: crate::children_slots::components_that_receive_children(
+            components,
+        ),
     };
     // Record the Kotlin object name of every selected global before rendering any expression.
     for component in components {
