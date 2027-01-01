@@ -179,8 +179,13 @@ export function passRowOf(name: string,): string {
  @param repeats - how many PASS rows each non-account test gets
 
  @param empty - whether the non-account logs carry no result rows
+
+ @example
+ ```ts
+ await writePullLogs({ state, shares });
+ ```
  */
-async function writePullLogs({
+export async function writePullLogs({
   state,
   shares,
   repeats = 1,
@@ -283,6 +288,8 @@ export async function runSuiteInStandIn({
   extraEnvironment,
   extraArguments = [],
   controls = {},
+  vcpus,
+  memoryGiB,
 }: {
   readonly folder: string;
   readonly name: string;
@@ -295,6 +302,8 @@ export async function runSuiteInStandIn({
   readonly extraEnvironment?: Readonly<Record<string, string>>;
   readonly extraArguments?: readonly string[];
   readonly controls?: Readonly<Record<string, string>>;
+  readonly vcpus?: string;
+  readonly memoryGiB?: string;
 },): Promise<SuiteWorldAnswer> {
   /**
    The world folder this scenario works in.
@@ -379,6 +388,14 @@ export async function runSuiteInStandIn({
         String(runRepeats,),
       ]),
       ...extraArguments,
+      ...((vcpus === undefined) ? [] : [
+        '--vcpus',
+        vcpus,
+      ]),
+      ...((memoryGiB === undefined) ? [] : [
+        '--memory',
+        memoryGiB,
+      ]),
     ],
   },);
   return {

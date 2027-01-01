@@ -63,6 +63,33 @@ import {
 //region Constants
 
 /**
+ Virtual CPUs the rented archive machine is asked for, a size of its own instead of the guests' `--vcpus`.
+
+ Measured on Google Cloud spot machines on 2027-01-01, each running only the archive part (the same
+ `mvm run-commit` script, including the OpenZFS module built beside it), with one waiting agent at
+ {@link WAITING_AGENT_USD_PER_HOUR}:
+
+ - 16 processors, 32 GiB asked: ran on n2-standard-16 (16 vCPUs, 64 GiB) at 0.07696 USD an hour; setup 93.19 s,
+   command 221.96 s, wall 335 s; machine cost 0.006771 USD and waiting agent 0.4653 USD (0.4721 USD together).
+ - 32 processors, 64 GiB asked: ran on n2-standard-32 (32 vCPUs, 128 GiB) at 0.15392 USD an hour; setup 94.94 s,
+   command 263.95 s, wall 381 s; machine cost 0.0154 USD and waiting agent 0.5292 USD (0.5446 USD together).
+
+ The 32-processor machine was not faster (its command took 42 s longer), and cost more; the smaller size is taken.
+ */
+export const ARCHIVE_MACHINE_VCPUS = '16';
+
+/**
+ GiB of memory the rented archive machine is asked for, paired with {@link ARCHIVE_MACHINE_VCPUS}.
+ */
+export const ARCHIVE_MACHINE_MEMORY_GIB = '32';
+
+/**
+ What one waiting agent costs an hour, from the owner's count in `doc/decision/ci-provider.md` (2026-12-31): an agent
+ that waits for a run counts at 5 USD an hour, so a machine whose build saves an agent's minute must be priced with it.
+ */
+export const WAITING_AGENT_USD_PER_HOUR = 5;
+
+/**
  Milliseconds the rented machine may spend building and listing the archive.
  Sized from the measured 2026-12-26 guest run: 7.3 minutes for the wrapper release build and about 3 minutes for the
  test build. The unoptimized archive built in 99.883 s wall (user 310.361 s, sys 19.682 s) from a clean target folder
@@ -201,9 +228,9 @@ export async function buildAddTestsOnRentedMachine({
         ...options.backend
           .createMachineKindWords,
         '--vcpus',
-        options.vcpus ?? '8',
+        ARCHIVE_MACHINE_VCPUS,
         '--memory',
-        options.memoryGiB ?? '16',
+        ARCHIVE_MACHINE_MEMORY_GIB,
         ...((options.rental === undefined) ? [] : [
           '--rental',
           options.rental,

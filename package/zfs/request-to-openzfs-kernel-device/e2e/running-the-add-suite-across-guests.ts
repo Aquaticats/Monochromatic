@@ -17,9 +17,6 @@ import {
 } from 'node:path';
 
 import {
-  ZFS_ADD_TESTS_RUN_COMMIT_TIMEOUT_MS,
-} from './building-the-add-tests-on-a-rented-machine.ts';
-import {
   storedModuleFoldersForSuite,
 } from './stored-module-folders-for-a-rented-add-suite.ts';
 import {
@@ -29,10 +26,9 @@ import {
   asAccount,
   splitArms,
 } from './fixture.run-the-zfs-worktree-add-tests.ts';
-import {
-  runOneGuestShare,
-  type ArchiveOutcome,
-  type GuestShareResult,
+import type {
+  ArchiveOutcome,
+  GuestShareResult,
 } from './one-add-suite-guest-share.ts';
 import {
   accountFailureOf,
@@ -66,9 +62,6 @@ import type {
   Options,
 } from './the-options-a-guest-run-names.ts';
 import {
-  backendForShareOf,
-} from './the-add-suite-guest-share-helpers.ts';
-import {
   archiveOutcomeOf,
   destroyRemainingMachinesOnce,
 } from './reading-the-add-suite-archive-and-ending-its-machines.ts';
@@ -86,6 +79,18 @@ import {
 import {
   rentedSharesOfPlan,
 } from './the-add-suite-rented-shares.ts';
+import {
+  startTheAddSuiteShares,
+} from './starting-the-add-suite-shares.ts';
+import {
+  destroyPrecreatedGuests,
+  matchPrewarmedGuests,
+  prewarmWhileArchiveBuilds,
+  type PrecreatedGuest,
+} from './prewarming-add-suite-guests.ts';
+import {
+  ZFS_ADD_TESTS_RUN_COMMIT_TIMEOUT_MS,
+} from './building-the-add-tests-on-a-rented-machine.ts';
 
 //region Constants
 
@@ -220,6 +225,16 @@ export async function runAddSuiteAcrossGuests(options: Options,): Promise<void> 
     buildBoundMs: ZFS_ADD_TESTS_RUN_COMMIT_TIMEOUT_MS,
   },);
   /**
+   One precreated guest per share of the measured plan, empty when the archive ended before their start.
+   */
+  const precreated: readonly PrecreatedGuest[] = await prewarmWhileArchiveBuilds({
+    options,
+    suiteOnly,
+    machines,
+    archivePromise,
+    abortSignal: archiveAbort.signal,
+  },);
+  /**
    What the archive build answered.
    */
   const outcome = await archivePromise;
@@ -247,37 +262,45 @@ export async function runAddSuiteAcrossGuests(options: Options,): Promise<void> 
     plan,
   },);
   /**
-   Start every share's guest side by side, each with its own name.
+   The precreated guest for each share name, and the prewarmed guests the plan does not use.
+   */
+  const {
+    byName: precreatedByName,
+    unused: unusedPrecreated,
+  } = matchPrewarmedGuests({
+    precreated,
+    shareNames: shares.map(function nameOf(share: { readonly name: string },): string {
+      return share.name;
+    },),
+    archiveOk: outcome.ok,
+  },);
+  /**
+   Start every share's guest side by side, each with its own name, reusing a precreated create whose name matches.
    */
   const resultsPromise = (outcome.ok && (shares.length > 0))
-    ? (function startAllShares(): Promise<readonly GuestShareResult[]> {
-      for (const share of shares)
-        machines.add({
-          name: share.name,
-          backendKind: backendForShareOf({
-            options: {
-              ...options,
-              name: share.name,
-            },
-          },)
-            .kind,
-        },);
-      return Promise.all(shares.map(function startShare(share,): Promise<GuestShareResult> {
-        return runOneGuestShare({
-          options,
-          share,
-          archivePromise,
-          abortSignal: archiveAbort.signal,
-          storedModuleDirectories,
-        },);
-      },),);
-    })()
+    ? startTheAddSuiteShares({
+      options,
+      shares,
+      archivePromise,
+      abortSignal: archiveAbort.signal,
+      storedModuleDirectories,
+      precreatedByName,
+      machines,
+    },)
     : Promise.resolve([] as readonly GuestShareResult[]);
+  /**
+   The prewarmed machines the plan did not use or that the archive failed to make useful, ended now.
+   */
+  const destroyUnusedPromise = destroyPrecreatedGuests({
+    precreated: unusedPrecreated,
+    machines,
+  },);
   timings.push(`archive run-commit ${String(secondsSince(suiteStarted,),)} s`,);
   /**
    Every guest's result.
    */
   const results = await resultsPromise;
+  await destroyUnusedPromise;
   for (const result of results) {
     timings.push(...result.timings,);
     if ((result.standingMachines ?? []).length === 0)
