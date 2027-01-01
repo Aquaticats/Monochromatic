@@ -185,6 +185,8 @@ class FirstRunShotsTest {
                 mounted = true
             }
             if (loading) {
+                composeTestRule.mainClock.advanceTimeByFrame()
+                composeTestRule.mainClock.advanceTimeByFrame()
                 composeTestRule.mainClock.advanceTimeBy(LOADING_NOTICE_DELAY_MS * 2L)
                 composeTestRule.mainClock.advanceTimeByFrame()
                 composeTestRule.mainClock.autoAdvance = true

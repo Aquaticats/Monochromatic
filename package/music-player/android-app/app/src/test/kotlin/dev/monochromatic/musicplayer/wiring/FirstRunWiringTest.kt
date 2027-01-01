@@ -6,15 +6,21 @@ package dev.monochromatic.musicplayer.wiring
 import android.content.Context
 import android.view.View
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.PixelMap
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -24,6 +30,8 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.height
 import androidx.test.core.app.ApplicationProvider
 import dev.monochromatic.musicplayer.FeedbackHostState
 import dev.monochromatic.musicplayer.NotificationQuestion
@@ -49,6 +57,15 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+
+/** Line height of Material 3's bodyLarge role at 100 percent text, which the sentence keeps. */
+private const val BODY_LINE_HEIGHT_DP: Float = 24f
+
+/** Lines the declined sentence wraps into on the 411 dp cover. */
+private const val BODY_LINES_ON_COVER: Int = 3
+
+/** Sum of the three drawn channels below which a pixel is headline ink, not the lighter sentence ink. */
+private const val HEADLINE_INK_SUM: Float = 0.8f
 
 /** Renders the real host and checks the shared first-start pane through what a listener meets. */
 @RunWith(RobolectricTestRunner::class)
@@ -86,23 +103,133 @@ class FirstRunWiringTest {
         onOpenFolder = { presses += OPEN_FOLDER_LABEL },
     )
 
-    /** Draws the real player host with the current message. */
-    private fun show() {
+    /** Draws the real player host with the current message in [direction]. */
+    private fun show(direction: LayoutDirection = LayoutDirection.Ltr) {
         composeTestRule.setContent {
             inputModes = LocalInputModeManager.current
-            playerTheme {
-                playerHost(
-                    controller = controller,
-                    feedback = FeedbackHostState(),
-                    onChooseFolder = {},
-                    firstRunMessage = message,
-                    libraryName = libraryDisplayName(null),
-                    folderOpen = false,
-                )
+            CompositionLocalProvider(LocalLayoutDirection provides direction) {
+                playerTheme {
+                    playerHost(
+                        controller = controller,
+                        feedback = FeedbackHostState(),
+                        onChooseFolder = {},
+                        firstRunMessage = message,
+                        libraryName = libraryDisplayName(null),
+                        folderOpen = false,
+                    )
+                }
             }
         }
         composeTestRule.runOnIdle { controller.openLibrary(emptyList()) }
         composeTestRule.waitForIdle()
+    }
+
+    /** Shows the declined message. */
+    private fun showDeclined(direction: LayoutDirection = LayoutDirection.Ltr) {
+        show(direction)
+        val shown: TrackListMessage = messageOf(FirstRunState.DECLINED)
+        composeTestRule.runOnIdle { message = shown }
+        composeTestRule.waitForIdle()
+    }
+
+    /** Row bands of headline ink between [from] and [to] pixels from the top of [image]. */
+    private fun headlineBands(image: PixelMap, from: Int, to: Int): List<Pair<Int, Int>> {
+        val bands: MutableList<Pair<Int, Int>> = mutableListOf()
+        var start = -1
+        for (y in from until minOf(to, image.height)) {
+            var dark = false
+            for (x in 0 until image.width) {
+                val pixel = image[x, y]
+                if (pixel.red + pixel.green + pixel.blue < HEADLINE_INK_SUM) {
+                    dark = true
+                    break
+                }
+            }
+            if (dark && start < 0) {
+                start = y
+            } else if (!dark && start >= 0) {
+                bands += start to (y - 1)
+                start = -1
+            }
+        }
+        if (start >= 0) {
+            bands += start to (minOf(to, image.height) - 1)
+        }
+        return bands
+    }
+
+    /** Left and right pixel of headline ink in rows [from] to [to] of [image]. */
+    private fun headlineExtent(image: PixelMap, from: Int, to: Int): Pair<Int, Int> {
+        var left = image.width
+        var right = -1
+        for (y in from..to) {
+            for (x in 0 until image.width) {
+                val pixel = image[x, y]
+                if (pixel.red + pixel.green + pixel.blue < HEADLINE_INK_SUM) {
+                    left = minOf(left, x)
+                    right = maxOf(right, x)
+                }
+            }
+        }
+        return left to right
+    }
+
+    /** The sentence keeps its 24 dp line height on the 411 dp cover. */
+    @Test
+    fun theSentenceKeepsItsLineHeight() {
+        showDeclined()
+        val sentence = composeTestRule.onNodeWithTag("body-line", useUnmergedTree = true)
+            .getUnclippedBoundsInRoot()
+        assertEquals(
+            "sentence height",
+            BODY_LINES_ON_COVER * BODY_LINE_HEIGHT_DP,
+            sentence.height.value,
+            0.6f,
+        )
+    }
+
+    /** On a narrow phone the headline breaks into two lines that are about equally long (D150). */
+    @Test
+    @Config(qualifiers = "w320dp-h640dp-xxhdpi")
+    fun theHeadlineBreaksEvenlyOnANarrowPhone() {
+        showDeclined()
+        val image: PixelMap = composeTestRule.onRoot().captureToImage().toPixelMap()
+        val bands = headlineBands(
+            image = image,
+            from = (65 * PIXELS_PER_DP).toInt(),
+            to = (130 * PIXELS_PER_DP).toInt(),
+        )
+        assertEquals("headline lines", 2, bands.size)
+        for ((from, to) in bands) {
+            val (left, right) = headlineExtent(image = image, from = from, to = to)
+            val width = right - left + 1
+            assertTrue(
+                "headline line at $from..$to is $width px wide of ${image.width}",
+                width >= image.width * 0.3f,
+            )
+        }
+    }
+
+    /** In right-to-left reading the message stands at the right edge, as the pane's start edge. */
+    @Test
+    fun theMessageAlignsToTheRightInRightToLeft() {
+        showDeclined(direction = LayoutDirection.Rtl)
+        val image: PixelMap = composeTestRule.onRoot().captureToImage().toPixelMap()
+        val bands = headlineBands(
+            image = image,
+            from = (68 * PIXELS_PER_DP).toInt(),
+            to = (98 * PIXELS_PER_DP).toInt(),
+        )
+        assertTrue("headline is drawn", bands.isNotEmpty())
+        val (left, right) = headlineExtent(image = image, from = bands.first().first, to = bands.first().second)
+        assertTrue(
+            "headline ink from $left to $right of ${image.width} starts at the right",
+            left >= image.width * 0.05f,
+        )
+        assertTrue(
+            "headline ink from $left to $right of ${image.width} reaches the right edge",
+            right >= image.width * 0.9f,
+        )
     }
 
     /** Presses each button of the declined message by a real click and reads the recorded actions. */
