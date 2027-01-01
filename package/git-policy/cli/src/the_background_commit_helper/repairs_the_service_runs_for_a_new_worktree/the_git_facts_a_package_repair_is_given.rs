@@ -217,7 +217,7 @@ pub(crate) fn manifest_directories(
 /// as Git names it for a worktree,
 /// with the child awaited on the runtime.
 /// Why:
-///  A prewarm record lives where the repository's service drains its work,
+///  A relink record lives where the repository's service drains its work,
 /// and `is_acceptable` refuses a record whose Git directory is not the one it was read from,
 /// so the common directory is asked of Git rather than assembled from paths.
 /// `--path-format=absolute` answers an absolute path even when Git's answer is relative.
