@@ -272,8 +272,8 @@ export async function gcloudDestroy({
   /**
    Machines the listing holds under this name that carry mvm's ownership label.
    */
-  const owned = found.filter(function carriesMvmLabel(machine,) {
-    return machine.labels.mvm === 'true';
+  const owned = found.filter(function carriesMvmLabel({ labels, },) {
+    return labels.mvm === 'true';
   },);
   if (owned.length === 0) {
     await refuseGcloudTemplateNameAsMachine({
