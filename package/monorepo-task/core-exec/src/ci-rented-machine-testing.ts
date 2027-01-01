@@ -14,6 +14,7 @@ export {
   isSafeInACommandLine,
   LARGE_MACHINE,
   machineFor,
+  machinesOfTheSuite,
   PREPARATION_FAILED_STATUS,
   SMALL_MACHINE,
   valuesOfRunnerFile,

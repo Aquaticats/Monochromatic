@@ -137,4 +137,4 @@ jobs:
       # ends with the job that rented it"). A green check has given its machines back already.
       - name: End the machines this job rented
         if: ${{ !success() && steps.signin.outcome == 'success' }}
-        run: node package/mvm/cli/src/cli.ts --backend gcloud destroy --by run-name "$MACHINE_NAME"
+        run: node package/monorepo-task/core-exec/src/ci-zfs-suite-ends-its-machines.ts
