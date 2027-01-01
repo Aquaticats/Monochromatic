@@ -22,7 +22,6 @@ use music_player::fold::{
 };
 use music_player::keymap::ShortcutAction;
 use slint::{
-    ComponentHandle,
     ModelRc,
     VecModel,
 };
