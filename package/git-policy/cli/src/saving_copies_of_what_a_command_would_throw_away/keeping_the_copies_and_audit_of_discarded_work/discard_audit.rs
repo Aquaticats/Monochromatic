@@ -269,3 +269,9 @@ pub fn record_audit_with_copies_and_facts(
 #[cfg(test)]
 #[path = "discard_audit_tests.rs"]
 mod tests;
+
+/// What a rotation costs on the path that appends a line,
+/// measured for the record and not run as a control.
+#[cfg(test)]
+#[path = "log_rotation_cost_measurement_tests.rs"]
+mod rotation_cost_measurement_tests;

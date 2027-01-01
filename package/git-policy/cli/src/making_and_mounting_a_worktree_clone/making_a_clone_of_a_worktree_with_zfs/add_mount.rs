@@ -78,6 +78,46 @@ thread_local! {
     static MOUNT_WAIT_FOR_THIS_THREAD: std::cell::Cell<Option<Duration>> = const { std::cell::Cell::new(None) };
 }
 
+// A control's own answer to whether the clone stands mounted at its slot, for this thread.
+#[cfg(test)]
+thread_local! {
+    /// Whether the slot shows the clone's mount on this thread;
+    /// nothing outside a control.
+    static THE_CLONE_STANDS_MOUNTED_FOR_THIS_THREAD: std::cell::Cell<Option<bool>> = const { std::cell::Cell::new(None) };
+}
+
+/// What:
+///  Whether a slot shows the clone's mount,
+///  stated by a control for this thread,
+///  cleared when the value is dropped.
+#[cfg(test)]
+pub(crate) struct TheMountedAnswerForTheControl;
+
+/// Clear the mounted answer this thread was given.
+#[cfg(test)]
+impl Drop for TheMountedAnswerForTheControl {
+    fn drop(&mut self) {
+        THE_CLONE_STANDS_MOUNTED_FOR_THIS_THREAD.with(|cell| {
+            cell.set(None);
+        });
+    }
+}
+
+/// What:
+///  State whether `the_mount_at` answers the clone's mount on this thread until the value is dropped.
+/// Why:
+///  A host control has no ZFS mount at its slot,
+///  and the command that reads the kept path must still see the clone that path belongs to.
+#[cfg(test)]
+pub(crate) fn a_control_states_that_a_clone_is_mounted(
+    stands: bool
+) -> TheMountedAnswerForTheControl {
+    THE_CLONE_STANDS_MOUNTED_FOR_THIS_THREAD.with(|cell| {
+        cell.set(Some(stands));
+    });
+    return TheMountedAnswerForTheControl;
+}
+
 /// What:
 ///  A shortened mount wait for this thread,
 ///  cleared when the value is dropped.
@@ -297,6 +337,31 @@ pub fn the_mount_at(
     slot: &Path,
     clone: &str,
 ) -> Result<Option<MountIdentity>, String> {
+    // What: `if let` runs the block only when the thread holds a control's answer.
+    // Why:  A host control has no ZFS mount to show.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (stated !== undefined) return stated ? fakeMount : undefined;
+    // ```
+    #[cfg(test)]
+    if let Some(stands) = THE_CLONE_STANDS_MOUNTED_FOR_THIS_THREAD.with(std::cell::Cell::get) {
+        if !stands {
+            return Ok(None);
+        }
+        // What: `MountIdentity` carries the kernel's mount facts; a control's stand-in names the slot and clone alone.
+        // Why:  The reader asks only whether a mount is present.
+        return Ok(Some(MountIdentity {
+            mount_id: 0,
+            parent_mount_id: 0,
+            mount_point: slot.to_path_buf(),
+            source: String::from(clone),
+            file_system_type: String::from("zfs"),
+            device: 0,
+            inode: 0,
+            observed_path: slot.to_path_buf(),
+        }));
+    }
     return one_look(slot, clone);
 }
 

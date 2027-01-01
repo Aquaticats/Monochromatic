@@ -5,7 +5,6 @@
 //! and the record a context carries is the one its clones answer.
 
 use super::*;
-use crate::waiting_your_turn_to_change_git_files::the_state_a_landing_carries_with_its_task::landing_state_carried_by_its_task::in_a_landing;
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use std::path::PathBuf;
@@ -51,7 +50,7 @@ fn a_landing_writes_the_step_and_its_guard_removes_it() {
     let root: PathBuf = fixture("current-step-record-landing");
     let record: CurrentStepRecord = CurrentStepRecord::in_the_landing_at(root.clone());
     assert!(record.on_a_landing());
-    in_a_landing(|| {
+    with_the_next_write_named(|| {
         let _detail = detail(String::from("it moves refs/heads/main to abc"));
         let guard = record
             .enter("git update-ref --stdin in /repo")
@@ -97,7 +96,7 @@ fn the_detail_of_the_next_write_travels_with_the_landing() {
             return written;
         };
         if in_a_landing_scope {
-            return in_a_landing(body);
+            return with_the_next_write_named(body);
         }
         return body();
     };
@@ -119,7 +118,7 @@ fn the_detail_of_the_next_write_travels_with_the_landing() {
 fn a_step_inside_a_step_gives_the_outer_record_back() {
     let root: PathBuf = fixture("current-step-record-inside-a-step");
     let record: CurrentStepRecord = CurrentStepRecord::in_the_landing_at(root.clone());
-    in_a_landing(|| {
+    with_the_next_write_named(|| {
         let outer = record
             .enter("the update of the index in /repo")
             .expect("the outer step");
@@ -148,7 +147,7 @@ fn a_step_inside_a_step_gives_the_outer_record_back() {
 fn the_details_guard_clears_it() {
     let root: PathBuf = fixture("current-step-record-detail-guard");
     let record: CurrentStepRecord = CurrentStepRecord::in_the_landing_at(root.clone());
-    in_a_landing(|| {
+    with_the_next_write_named(|| {
         {
             let _described = detail(String::from("a first write"));
             assert!(the_next_write().is_some());
