@@ -839,7 +839,7 @@ impl Writer {
     // ```ts
     // renderLayoutChildren(parent: ElementRc, ctx: ComponentCtx, focusPath: string): string
     // ```
-    fn render_layout_children(
+    pub(super) fn render_layout_children(
         &mut self,
         parent: &ElementRc,
         ctx: &ComponentCtx,
