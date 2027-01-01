@@ -389,15 +389,15 @@ await describe({
           name: 'keeps the listed time of every test file a run with fewer files did not measure',
           fn: async () => {
             /**
-             * A log from a narrowed run that measured only one of two listed files.
+             A log from a narrowed run that measured only one of two listed files.
              */
             const log = 'measured-time package-test-files package/mvm/cli/src/a.unit.test.ts 7000';
             /**
-             * The current list text, holding both files.
+             The current list text, holding both files.
              */
             const current = '{"package/mvm/cli":{"src/a.unit.test.ts":5000,"src/kept.unit.test.ts":9000}}';
             /**
-             * The renewed list files.
+             The renewed list files.
              */
             const renewed = await renewedMeasuredTimeFiles({
               logs: [log,],
@@ -409,7 +409,7 @@ await describe({
               },
             },);
             /**
-             * The renewed package test file table.
+             The renewed package test file table.
              */
             const table = JSON.parse(renewed.find(function isFileTimes(file,) {
               return file.path === LIST_PATHS.packageTestFiles;
