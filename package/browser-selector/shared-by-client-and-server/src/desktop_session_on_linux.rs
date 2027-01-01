@@ -329,18 +329,17 @@ fn wayland_display_named_by(variable: &impl Fn(&str) -> Option<OsString>) -> Opt
 /// }
 /// ```
 fn usual_wayland_socket_name(variable: &impl Fn(&str) -> Option<OsString>) -> Option<OsString> {
-    // What:     `let Some(folder) = runtime_folder_named_by(variable) else { return None; };` takes the runtime
-    //           folder out of an `Option`, or leaves with nothing.
+    // What:     `runtime_folder_named_by(variable)?` takes the runtime folder out of the `Option`; the `?` leaves
+    //           this function with `None` when there is none.
     // Why:      Without such a folder no usual socket can stand there.
+    // Gotcha:   `?` works only in a function that answers an `Option` or a `Result`.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const folder = runtimeFolderNamedBy(variable);
     // if (folder === undefined) return undefined;
     // ```
-    let Some(folder) = runtime_folder_named_by(variable) else {
-        return None;
-    };
+    let folder = runtime_folder_named_by(variable)?;
     let socket = folder.join(USUAL_WAYLAND_SOCKET_NAME);
     // What:     `std::fs::metadata(&socket)` asks the file's kind, following a symbolic link;
     //           `.is_ok_and(|metadata| ...)` is true only when that worked and `.file_type().is_socket()` holds.
