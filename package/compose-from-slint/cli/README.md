@@ -117,6 +117,10 @@ The supported subset of this piece:
   `-decrement`,
   `-set-value` and `-expand`
 
+A `Text` limited by `max-lines` wraps as Slint wraps and trims its last kept line by whole letters until
+an ellipsis fits,
+so the cut lands at Slint's letter.
+
 Everything else is refused with its file and line,
 never skipped:
 
