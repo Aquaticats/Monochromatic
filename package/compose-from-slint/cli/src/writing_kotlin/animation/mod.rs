@@ -349,10 +349,10 @@ impl Writer {
         });
         // Build the Kotlin expression, wrapping it with state overrides when any state changes this property.
         let state_names = self.state_property_names(element);
-        let value_expression = if state_names
+        let state_overridden = state_names
             .iter()
-            .any(|state_name| return state_name == name)
-        {
+            .any(|state_name| return state_name == name);
+        let value_expression = if state_overridden {
             self.state_overridden_expression(element, name, base_binding, ctx)
         } else if animation_only {
             self.default_property_expression(element, name)
@@ -471,6 +471,15 @@ impl Writer {
             .expect("writing into a String cannot fail");
             return;
         }
+        // A written constant is a stored value in Slint, not a binding that recomputes on every read.
+        let constant_value = !state_overridden
+            && !animation_only
+            && base_binding.is_some_and(|binding| expression_is_constant(&binding.expression));
+        if constant_value && !live_flickable && !live_list_view {
+            writeln!(out, "{indent}{target}.init({value_expression})")
+                .expect("writing into a String cannot fail");
+            return;
+        }
         writeln!(out, "{indent}{target}.bind {{ {value_expression} }}")
             .expect("writing into a String cannot fail");
     }
@@ -551,4 +560,67 @@ impl Writer {
             .property_type;
         return self.default_value(&property_type);
     }
+}
+
+/// What:
+/// `expression_is_constant(expression)` says whether an expression depends on no property,
+/// local or call.
+/// Why:
+/// Slint keeps such a value stored,
+/// so the generated Kotlin installs it with `init` instead of recomputing a binding on every read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function expressionIsConstant(expression: Expression): boolean { ... }
+/// ```
+fn expression_is_constant(expression: &i_slint_compiler::expression_tree::Expression) -> bool {
+    use i_slint_compiler::expression_tree::Expression;
+    return match expression {
+        // Literals and enum constants stand alone.
+        Expression::StringLiteral(_)
+        | Expression::NumberLiteral(_, _)
+        | Expression::BoolLiteral(_)
+        | Expression::EnumerationValue(_) => true,
+        // Unary and cast wrappers keep a constant when their inner expression is constant.
+        Expression::UnaryOp {
+            sub,
+            ..
+        }
+        | Expression::Cast {
+            from: sub,
+            ..
+        } => expression_is_constant(sub),
+        // Binary, condition and min/max expressions keep a constant when every operand is constant.
+        Expression::BinaryExpression {
+            lhs,
+            rhs,
+            ..
+        }
+        | Expression::MinMax {
+            lhs,
+            rhs,
+            ..
+        } => expression_is_constant(lhs) && expression_is_constant(rhs),
+        Expression::Condition {
+            condition,
+            true_expr,
+            false_expr,
+            ..
+        } => {
+            expression_is_constant(condition)
+                && expression_is_constant(true_expr)
+                && expression_is_constant(false_expr)
+        }
+        // Array and struct literals hold constants when each member does.
+        Expression::Array {
+            values,
+            ..
+        } => values.iter().all(expression_is_constant),
+        Expression::Struct {
+            values,
+            ..
+        } => values.values().all(expression_is_constant),
+        // Anything that reads state or calls a function is not constant.
+        _ => false,
+    };
 }
