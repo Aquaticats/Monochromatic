@@ -4248,7 +4248,18 @@ fn git_starts_of(
 }
 
 /// What:
-///  A mounted clean clone's removal asks about each tracked file once through the proof and once for untracked files,
+///  How often the proof's own walk states one tracked file by its name:
+///  once on its first pass over the metadata,
+///  twice before it opens the file (that it may be read at all and what it is),
+///  and once after reading,
+///  so a file replaced while it was read is noticed.
+/// Why:
+///  A second walk over the same files raises the number,
+///  which is what `a_mounted_clean_clone_removal_asks_about_its_files_once` counts.
+const STATS_OF_ONE_FILE_IN_THE_PROOF: usize = 4;
+
+/// What:
+///  A mounted clean clone's removal asks about each tracked file in one walk of the proof and once for untracked files,
 ///  with no audit status and no half-removed status asking again.
 #[test]
 fn a_mounted_clean_clone_removal_asks_about_its_files_once() {
@@ -4358,9 +4369,9 @@ fn a_mounted_clean_clone_removal_asks_about_its_files_once() {
                 "{name} was opened {opened} times and must be opened once"
             ));
         }
-        if stated != 1 {
+        if stated != STATS_OF_ONE_FILE_IN_THE_PROOF {
             wrong.push(format!(
-                "{name} was stated {stated} times and must be stated once"
+                "{name} was stated {stated} times and the proof alone states it {STATS_OF_ONE_FILE_IN_THE_PROOF} times"
             ));
         }
         if link_read != 0 {
