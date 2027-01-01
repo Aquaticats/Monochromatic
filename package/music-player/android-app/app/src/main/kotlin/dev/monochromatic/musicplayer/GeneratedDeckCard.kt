@@ -279,7 +279,7 @@ internal fun generatedDeckCard(
             }
         }
     }
-    if (System.getenv("DECK_DEBUG") != null) {
+    if (state.open && System.getenv("DECK_DEBUG") != null) {
         error(
             "DBG height=$heightDp kept=$keptAboveDp docked=${state.dockedPx} deckH=$deckHeightDp " +
                 "short=${state.short} open=${state.open} cardH=${cardState.cardH.value} " +
