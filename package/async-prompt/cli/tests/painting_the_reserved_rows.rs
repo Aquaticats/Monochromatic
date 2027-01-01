@@ -87,21 +87,29 @@ use async_prompt::keeping_what_a_folder_needed::reading_and_writing_a_folders_st
 /// ```
 use async_prompt::making_text_safe_for_a_shell_and_a_terminal::shell_whose_prompt_receives_text::PromptShell;
 
-/// Import the paint byte builder and the shell choice.
+/// Import the paint byte builder.
 /// What:
-/// `paint_bytes` turns rendered rows into the cursor-save-to-restore bytes,
-/// and `worker_paints_the_prompt` says which shells receive them.
+/// `paint_bytes` turns rendered rows into the cursor-save-to-restore bytes.
 /// Why:
-/// Unit tests check the sequence never paints past the reserved rows and leaves other shells unpainted.
+/// Unit tests check the sequence never paints past the reserved rows.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { paintBytes, workerPaintsThePrompt } from '../src/running_a_prompt_worker/painting_the_reserved_rows.ts';
+/// import { paintBytes } from '../src/running_a_prompt_worker/bytes_that_paint_the_reserved_rows.ts';
 /// ```
-use async_prompt::running_a_prompt_worker::painting_the_reserved_rows::{
-    paint_bytes,
-    worker_paints_the_prompt,
-};
+use async_prompt::running_a_prompt_worker::bytes_that_paint_the_reserved_rows::paint_bytes;
+
+/// Import the shell choice.
+/// What:
+/// `worker_paints_the_prompt` says which shells the worker paints for.
+/// Why:
+/// Unit tests check that it leaves the other shells unpainted.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { workerPaintsThePrompt } from '../src/running_a_prompt_worker/painting_the_reserved_rows.ts';
+/// ```
+use async_prompt::running_a_prompt_worker::painting_the_reserved_rows::worker_paints_the_prompt;
 
 /// Import the check for readline's key wait.
 /// What:

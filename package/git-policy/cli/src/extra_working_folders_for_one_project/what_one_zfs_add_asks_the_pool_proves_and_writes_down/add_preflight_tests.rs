@@ -422,18 +422,18 @@ fn an_uncommitted_file_is_a_source_the_preflight_serves() {
     remove(root.as_path());
 }
 /// What:
-///  The preflight of a checkout with untracked files starts one listing of them,
-///  the source check's own,
-///  and a second one only where a wholly untracked folder holds a `.gitattributes` file.
+///  The preflight of a checkout with untracked files starts one status and no listing of them,
+///  and one attributes listing only where a wholly untracked folder holds a `.gitattributes` file.
 /// Why:
-///  Each listing reads the whole checkout,
-///  and the other questions about the untracked files are answered from what the source check's status already said.
+///  The status walks the folders once and names the untracked paths,
+///  and every other question about them is answered from what it said.
 ///  A count of the Git processes holds this,
 ///  never a time.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// expect(listingsOf(preflight(dirtyCheckout))).toEqual([theSourceChecksScan]);
+/// expect(listingsOf(preflight(dirtyCheckout))).toEqual([]);
+/// expect(statusesOf(preflight(dirtyCheckout))).toEqual([theSourceChecksStatus]);
 /// ```
 #[test]
 fn the_preflight_starts_no_listing_beyond_the_source_checks_own() {
@@ -441,13 +441,12 @@ fn the_preflight_starts_no_listing_beyond_the_source_checks_own() {
     std::fs::create_dir_all(route.source_root.join("loose/deeper")).expect("the untracked folder");
     std::fs::write(route.source_root.join("loose/deeper/file.txt"), b"one\n")
         .expect("the untracked file");
-    let scan: &str = "ls-files --others --exclude-standard --directory --no-empty-directory -z";
     let attributes: &str = "ls-files --others --exclude-standard -z -- :(glob)**/.gitattributes";
     for (attributes_file, expected, sentence) in [
-        (false, vec![scan], NO_DEVICE),
+        (false, Vec::new(), NO_DEVICE),
         (
             true,
-            vec![scan, attributes],
+            vec![attributes],
             "a .gitattributes file is among the uncommitted changes",
         ),
     ] {
@@ -482,9 +481,11 @@ fn the_preflight_starts_no_listing_beyond_the_source_checks_own() {
             said.contains(sentence),
             "the preflight decided as expected: {said}"
         );
-        let listings: Vec<String> = recorded_starts(log.as_path())
-            .into_iter()
+        let starts: Vec<String> = recorded_starts(log.as_path());
+        let listings: Vec<String> = starts
+            .iter()
             .filter(|start| return start.contains("ls-files"))
+            .cloned()
             .collect();
         assert_eq!(listings.len(), expected.len(), "{listings:?}");
         for words in expected {
@@ -493,9 +494,231 @@ fn the_preflight_starts_no_listing_beyond_the_source_checks_own() {
                 "{words} is among {listings:?}"
             );
         }
+        let statuses: Vec<&String> = starts
+            .iter()
+            .filter(|start| return start.contains(" status "))
+            .collect();
+        assert_eq!(
+            statuses.len(),
+            1,
+            "the source asks Git status once: {statuses:?}"
+        );
         std::fs::remove_file(log.as_path()).expect("the log of this run");
     }
     remove(root.as_path());
+}
+
+/// What:
+///  Every source shape the tracked proof used to ask about starts one status and no whole-checkout listing,
+///  and answers the source check as the old tracked proof and untracked scan did.
+/// Why:
+///  An add must ask the source once,
+///  and every refusal and every sentence about a source must stay the same for the same source:
+///  the control builds each named shape on a real repository,
+///  compares the status check with the old source check,
+///  and counts the Git starts the preflight made.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const shape of shapes) expect(preflight(shape).starts.filter(isSourceScan)).toEqual([]);
+/// expect(newSource(shape)).toEqual(oldSource(shape));
+/// ```
+#[test]
+fn every_source_shape_is_asked_with_one_status_and_answers_the_same() {
+    for name in [
+        "clean",
+        "untracked",
+        "changed",
+        "inode",
+        "owner-group",
+        "racy-same",
+        "assume-unchanged",
+        "skip-worktree",
+        "submodule",
+        "folder",
+        "link",
+        "trustctime-false",
+        "checkstat-minimal",
+        "filemode-false",
+        "split-index",
+    ] {
+        let (root, route, plan): (PathBuf, RouteFacts, AddPlan) =
+            a_checkout_with_an_aged_tracked_file(format!("preflight-shape-{name}").as_str());
+        let repo: &PathBuf = &route.source_root;
+        let tracked: PathBuf = repo.join("tracked.txt");
+        match name {
+            "clean" => {}
+            "untracked" => {
+                std::fs::write(repo.join("loose.txt"), b"x\n").expect("the untracked file");
+            }
+            "changed" => {
+                std::fs::write(tracked.as_path(), b"changed\n").expect("the tracked edit");
+            }
+            "inode" => {
+                let modified = std::fs::metadata(tracked.as_path())
+                    .expect("the tracked file's metadata")
+                    .modified()
+                    .expect("the tracked file's time");
+                let temporary: PathBuf = repo.join("tracked.tmp");
+                std::fs::write(temporary.as_path(), b"first\n").expect("the copy");
+                std::fs::File::options()
+                    .write(true)
+                    .open(temporary.as_path())
+                    .expect("the copy opens")
+                    .set_modified(modified)
+                    .expect("the copy's time");
+                std::fs::rename(temporary.as_path(), tracked.as_path()).expect("the new inode");
+            }
+            "owner-group" => {
+                let index_path: PathBuf = repo.join(".git/index");
+                let written: Vec<u8> =
+                    std::fs::read(index_path.as_path()).expect("the index bytes");
+                let mut index: crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::the_whole_index_in_memory::FullIndex =
+                    crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::the_whole_index_in_memory::parse_full_index(written.as_slice(), 20).expect("a parsed index");
+                for entry in &mut index.entries {
+                    entry.stat.uid ^= 1;
+                    entry.stat.gid ^= 1;
+                }
+                let changed: Vec<u8> =
+                    crate::reading_what_git_saved_on_disk::writing_the_whole_index_file_as_git_writes_it::index_full_write::write_full_index(&index, &crate::the_background_commit_helper::landing_commits::index_reset_file_names_and_checksums::sha1_bytes, crate::reading_what_git_saved_on_disk::writing_the_whole_index_file_as_git_writes_it::index_full_write::Trailer::Hashed).expect("the rewritten index");
+                std::fs::write(index_path.as_path(), changed.as_slice())
+                    .expect("the changed owner and group");
+            }
+            "racy-same" => {
+                std::fs::write(tracked.as_path(), b"first\n").expect("the same bytes anew");
+                git(repo.as_path(), &["add", "--", "tracked.txt"]);
+            }
+            "assume-unchanged" => {
+                git(
+                    repo.as_path(),
+                    &["update-index", "--assume-unchanged", "tracked.txt"],
+                );
+                std::fs::write(tracked.as_path(), b"edited\n").expect("the tracked edit");
+            }
+            "skip-worktree" => {
+                git(
+                    repo.as_path(),
+                    &["update-index", "--skip-worktree", "tracked.txt"],
+                );
+                std::fs::write(tracked.as_path(), b"edited\n").expect("the tracked edit");
+            }
+            "submodule" => {
+                let head: String = String::from_utf8_lossy(
+                    git(repo.as_path(), &["rev-parse", "HEAD"])
+                        .stdout
+                        .as_slice(),
+                )
+                .trim()
+                .to_owned();
+                let gitlink: String = format!("160000,{head},sub");
+                git(
+                    repo.as_path(),
+                    &["update-index", "--add", "--cacheinfo", gitlink.as_str()],
+                );
+                git(repo.as_path(), &["commit", "--quiet", "--message=sub"]);
+            }
+            "folder" => {
+                std::fs::remove_file(tracked.as_path()).expect("the file goes");
+                std::fs::create_dir(tracked.as_path()).expect("the folder takes its name");
+                std::fs::write(tracked.join("inside.txt"), b"x\n").expect("a file in it");
+            }
+            "link" => {
+                std::fs::remove_file(tracked.as_path()).expect("the file goes");
+                std::os::unix::fs::symlink("elsewhere", tracked.as_path())
+                    .expect("the link takes its name");
+            }
+            "trustctime-false" => {
+                git(repo.as_path(), &["config", "core.trustctime", "false"]);
+                std::fs::set_permissions(
+                    tracked.as_path(),
+                    std::os::unix::fs::PermissionsExt::from_mode(0o755),
+                )
+                .expect("the mode change");
+                std::fs::set_permissions(
+                    tracked.as_path(),
+                    std::os::unix::fs::PermissionsExt::from_mode(0o644),
+                )
+                .expect("the mode back");
+            }
+            "checkstat-minimal" => {
+                git(repo.as_path(), &["config", "core.checkStat", "minimal"]);
+                let modified = std::fs::metadata(tracked.as_path())
+                    .expect("the tracked file's metadata")
+                    .modified()
+                    .expect("the tracked file's time");
+                let temporary: PathBuf = repo.join("tracked.tmp");
+                std::fs::write(temporary.as_path(), b"first\n").expect("the copy");
+                std::fs::File::options()
+                    .write(true)
+                    .open(temporary.as_path())
+                    .expect("the copy opens")
+                    .set_modified(modified)
+                    .expect("the copy's time");
+                std::fs::rename(temporary.as_path(), tracked.as_path()).expect("the new inode");
+            }
+            "filemode-false" => {
+                git(repo.as_path(), &["config", "core.fileMode", "false"]);
+                std::fs::set_permissions(
+                    tracked.as_path(),
+                    std::os::unix::fs::PermissionsExt::from_mode(0o755),
+                )
+                .expect("the executable bit");
+            }
+            "split-index" => {
+                git(repo.as_path(), &["update-index", "--split-index"]);
+            }
+            _ => panic!("unknown shape {name}"),
+        }
+        let identity = crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::WorktreeIdentity::MainWorktree {
+            common_dir: route.common_dir.clone(),
+            git_dir: route.git_dir.clone(),
+            worktree_root: route.source_root.clone(),
+        };
+        let old_source = crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_snapshot_source::source_or_dirty(&git_context(), &identity);
+        let new_source = crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_snapshot_source::source_or_dirty_with_tracked_proof(&git_context(), &identity);
+        match (&old_source, &new_source) {
+            (Ok(old), Ok((new, _))) => {
+                let old_visible = old.dirty.clone().filter(
+                    crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_snapshot_source_changed_paths::ChangedPaths::has_changes,
+                );
+                let new_visible = new.dirty.clone().filter(
+                    crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_snapshot_source_changed_paths::ChangedPaths::has_changes,
+                );
+                assert_eq!(
+                    old_visible, new_visible,
+                    "{name}: the visible changes agree"
+                );
+                assert_eq!(old.clean, new.clean, "{name}: the proven state agrees");
+            }
+            (Err(old), Err(new)) => {
+                assert_eq!(old.kind, new.kind, "{name}: the refusal kind agrees");
+                assert_eq!(old.reason, new.reason, "{name}: the refusal reason agrees");
+            }
+            _ => panic!(
+                "{name}: the old and new checks disagree: old {old_source:?}, new {new_source:?}"
+            ),
+        }
+        let (context, log) = recording_context(root.as_path());
+        let _ = preflight_the_add(&route, &plan, &context, &no_device());
+        let starts: Vec<String> = recorded_starts(log.as_path());
+        assert!(
+            starts.iter().all(|start| return !start.ends_with(
+                "ls-files --others --exclude-standard --directory --no-empty-directory -z"
+            )),
+            "{name}: no whole-checkout untracked listing: {starts:?}"
+        );
+        let statuses: Vec<&String> = starts
+            .iter()
+            .filter(|start| return start.contains(" status "))
+            .collect();
+        assert_eq!(
+            statuses.len(),
+            1,
+            "{name}: the preflight asks Git status once: {statuses:?}"
+        );
+        std::fs::remove_file(log.as_path()).expect("the log of this run");
+        remove(root.as_path());
+    }
 }
 
 /// What:
@@ -1569,20 +1792,19 @@ fn an_untracked_only_source_reuses_its_tracked_proof() {
 }
 
 /// What:
-///  A tracked change still reads the state and asks whether a tracked path holds a directory.
+///  A tracked change reads the state once through the status check and asks whether a tracked path holds a directory.
 /// Why:
-///  When the tracked proof refused,
-///  its answer says nothing about the other entries,
-///  so the restore still needs a fresh state and the directory question.
-///  A control that turned the reuse into a skip for every dirty source is red here.
+///  The status check reads the index once and does not call `dirty_source` again,
+///  and the directory question runs on the tracked paths that status named.
+///  A control that skipped the directory question for every changed source is red here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// writeFile('tracked.txt', 'changed'); expect(preflight().message).toBe(NO_DEVICE);
-/// expect(dirtySourceCalls()).toBe(1); expect(directoryQuestionCalls()).toBe(1);
+/// expect(dirtySourceCalls()).toBe(0); expect(directoryQuestionCalls()).toBe(1);
 /// ```
 #[test]
-fn a_tracked_change_still_reads_the_state_and_asks_for_a_directory() {
+fn a_tracked_change_asks_for_a_directory_after_one_state_read() {
     let (root, route, plan): (PathBuf, RouteFacts, AddPlan) =
         a_checkout_with_an_aged_tracked_file("preflight-tracked-change-keeps-questions");
     std::fs::write(route.source_root.join("tracked.txt"), b"changed\n").expect("the tracked edit");
@@ -1598,13 +1820,13 @@ fn a_tracked_change_still_reads_the_state_and_asks_for_a_directory() {
     );
     assert_eq!(
         dirty_source_calls(),
-        1,
-        "a tracked refusal still reads the state afresh for the restore"
+        0,
+        "the status check reads the state once and never calls dirty_source"
     );
     assert_eq!(
         directory_question_calls(),
         1,
-        "a tracked refusal still asks whether a tracked path holds a directory"
+        "a tracked change still asks whether a tracked path holds a directory"
     );
     remove(root.as_path());
 }

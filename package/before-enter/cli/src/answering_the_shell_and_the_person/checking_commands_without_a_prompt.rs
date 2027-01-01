@@ -5,6 +5,9 @@
 //! bash reads the file that `BASH_ENV` names before such a command,
 //! so the hook stands in a file of its own,
 //! and a setting of the login names that file to every program.
+//! bash passes over `BASH_ENV` and reads `~/.bashrc` when its input is a socket and no shell is around it,
+//! as for a program on Node that was started from the desktop,
+//! so a line there reads the hook as well.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -79,6 +82,8 @@ struct Places {
     hook: PathBuf,
     /// The folder with the variables of the login.
     settings: PathBuf,
+    /// The file that bash reads in place of the hook in one case.
+    start_file: PathBuf,
 }
 
 /// What:
@@ -100,9 +105,17 @@ pub fn check_commands_without_a_prompt() -> Result<Vec<String>, String> {
             other.display()
         ));
     }
-    let hook_changed: bool = write_when_different(&places.hook, &hook_text_without_a_prompt(Shell::Bash)?)?;
+    let hook_changed: bool =
+        write_when_different(&places.hook, &hook_text_without_a_prompt(Shell::Bash)?)?;
     let setting: PathBuf = places.settings.join(SETTING_NAME);
     let setting_changed: bool = write_when_different(&setting, &setting_text(&places.hook)?)?;
+    let block: String = start_file_block(&places.hook)?;
+    let start_file: String = text_or_nothing(&places.start_file)?;
+    if !start_file.contains(&block) {
+        // A line of an earlier version goes first, so there is never more than one.
+        let text: String = with_our_block(&without_our_block(&start_file), &block);
+        replace_start_file(&places.start_file, &text)?;
+    }
     if !setting_changed {
         return Ok(if hook_changed {
             vec![format!("{}: updated.", places.hook.display())]
@@ -132,6 +145,15 @@ pub fn stop_checking_commands_without_a_prompt() -> Result<Vec<String>, String> 
     let places: Places = places()?;
     let setting: PathBuf = places.settings.join(SETTING_NAME);
     let mut told: Vec<String> = Vec::new();
+    let start_file: String = text_or_nothing(&places.start_file)?;
+    let without: String = without_our_block(&start_file);
+    if without != start_file {
+        replace_start_file(&places.start_file, &without)?;
+        told.push(format!(
+            "The line in {} is gone.",
+            places.start_file.display()
+        ));
+    }
     for path in [setting, places.hook] {
         match fs::remove_file(&path) {
             Ok(()) => told.push(format!("{} is gone.", path.display())),
@@ -150,14 +172,21 @@ fn places() -> Result<Places, String> {
     let home: PathBuf = std::env::var_os("HOME")
         .filter(|value| return !value.is_empty())
         .map(PathBuf::from)
-        .ok_or_else(|| return String::from("HOME is not set, so the settings of the login cannot be found"))?;
+        .ok_or_else(|| {
+            return String::from("HOME is not set, so the settings of the login cannot be found");
+        })?;
     let folder = |name: &str, usual: &[&str]| -> PathBuf {
         return std::env::var_os(name)
             .filter(|value| return !value.is_empty())
             .map(PathBuf::from)
-            .unwrap_or_else(|| return usual.iter().fold(home.clone(), |path, part| return path.join(part)));
+            .unwrap_or_else(|| {
+                return usual
+                    .iter()
+                    .fold(home.clone(), |path, part| return path.join(part));
+            });
     };
     return Ok(Places {
+        start_file: home.join(".bashrc"),
         hook: folder("XDG_DATA_HOME", &[".local", "share"])
             .join("monochromatic-dev")
             .join("before-enter")
@@ -173,7 +202,20 @@ fn places() -> Result<Places, String> {
 /// and Plasma can be made to read the same file as shell code,
 /// so it has to mean the same to both.
 fn setting_text(hook: &Path) -> Result<String, String> {
-    let path: &str = hook
+    let path: &str = plain_path(hook)?;
+    return Ok(format!(
+        "# bash reads this file before a command that a program runs with bash -c, and before-enter checks it there.\n\
+         # To take it out, type: before-enter init --no-shell\n\
+         {VARIABLE}=\"{path}\"\n"
+    ));
+}
+
+/// What:
+/// Lends the path as text that means itself between double quotes.
+/// Why:
+/// systemd and the shells read other signs in there in different ways.
+fn plain_path(hook: &Path) -> Result<&str, String> {
+    return hook
         .to_str()
         .filter(|path| return !path.contains(['"', '\\', '$', '`', '\n']))
         .ok_or_else(|| {
@@ -181,12 +223,125 @@ fn setting_text(hook: &Path) -> Result<String, String> {
                 "{} has a character that the settings of the login cannot hold",
                 hook.display()
             );
-        })?;
+        });
+}
+
+/// What:
+/// The start of the comment above our line in `~/.bashrc`.
+/// Why:
+/// The line is found again by it,
+/// also when a later version writes another one.
+const START_FILE_COMMENT: &str = "# before-enter checks commands that programs run with bash -c,";
+
+/// What:
+/// The comment and the line for `~/.bashrc`.
+/// Why:
+/// It does nothing in a terminal,
+/// nothing in a script,
+/// and nothing when the hook is gone.
+fn start_file_block(hook: &Path) -> Result<String, String> {
+    let path: &str = plain_path(hook)?;
     return Ok(format!(
-        "# bash reads this file before a command that a program runs with bash -c, and before-enter checks it there.\n\
-         # To take it out, type: before-enter init --no-shell\n\
-         {VARIABLE}=\"{path}\"\n"
+        "{START_FILE_COMMENT} also when bash reads this file and not BASH_ENV. To take it out, type: before-enter init --no-shell\n\
+         if [[ $- != *i* && -n ${{BASH_EXECUTION_STRING+x}} && -r \"{path}\" ]]; then . \"{path}\"; fi\n"
     ));
+}
+
+/// What:
+/// The text with our block in front of the line that loads the hook for Enter,
+/// or at the end when there is none.
+/// Why:
+/// The hook for Enter keeps what Enter did before,
+/// so its line has to stay the last one.
+fn with_our_block(
+    text: &str,
+    block: &str,
+) -> String {
+    let mut place: usize = text.len();
+    let mut line_start: usize = 0;
+    let mut comment_start: Option<usize> = None;
+    for line in text.split_inclusive('\n') {
+        if !line.starts_with('#') && line.contains("before-enter init bash") {
+            // The comment above belongs to the line.
+            place = comment_start.unwrap_or(line_start);
+            break;
+        }
+        comment_start = line.starts_with('#').then_some(line_start);
+        line_start += line.len();
+    }
+    let (before, after) = text.split_at(place);
+    let gap: &str = if before.is_empty() || before.ends_with('\n') {
+        ""
+    } else {
+        "\n"
+    };
+    return format!("{before}{gap}{block}{after}");
+}
+
+/// What:
+/// The text without our comment and the line under it.
+/// Why:
+/// Everything a person wrote stays as it was.
+fn without_our_block(text: &str) -> String {
+    let mut kept: String = String::new();
+    let mut is_under_comment: bool = false;
+    for line in text.split_inclusive('\n') {
+        if line.starts_with(START_FILE_COMMENT) {
+            is_under_comment = true;
+            continue;
+        }
+        if !is_under_comment {
+            kept.push_str(line);
+        }
+        is_under_comment = false;
+    }
+    return kept;
+}
+
+/// What:
+/// Reads a file,
+/// and gives an empty text when it is not there.
+/// Why:
+/// A person without a start file gets one.
+fn text_or_nothing(path: &Path) -> Result<String, String> {
+    return match fs::read_to_string(path) {
+        Ok(text) => Ok(text),
+        Err(problem) if problem.kind() == ErrorKind::NotFound => Ok(String::new()),
+        Err(problem) => Err(format!("cannot read {}: {problem}", path.display())),
+    };
+}
+
+/// What:
+/// Writes the start file in one step,
+/// behind a link and with the rights it had.
+/// Why:
+/// A start file is often a link into a folder of settings,
+/// and a link that was replaced by a file would cut that.
+fn replace_start_file(
+    path: &Path,
+    text: &str,
+) -> Result<(), String> {
+    let real: PathBuf = fs::canonicalize(path).unwrap_or_else(|_| return path.to_path_buf());
+    let rights = fs::metadata(&real)
+        .map(|found| return found.permissions())
+        .ok();
+    let failed = |problem: std::io::Error| -> String {
+        return format!("cannot write {}: {problem}", real.display());
+    };
+    let mut name: std::ffi::OsString = real.clone().into_os_string();
+    name.push(format!(".new-{}", std::process::id()));
+    let beside: PathBuf = PathBuf::from(name);
+    let written = fs::write(&beside, text)
+        .and_then(|()| {
+            return rights.map_or(Ok(()), |rights| return fs::set_permissions(&beside, rights));
+        })
+        .and_then(|()| return fs::rename(&beside, &real));
+    if let Err(problem) = written {
+        // The first failure is the one to tell.
+        let _ = fs::remove_file(&beside);
+        return Err(failed(problem));
+    }
+    return Ok(());
 }
 
 /// What:
@@ -204,7 +359,9 @@ fn other_file_with_the_variable(settings: &Path) -> Result<Option<PathBuf>, Stri
         let path: PathBuf = entry
             .map_err(|problem| return format!("cannot read {}: {problem}", settings.display()))?
             .path();
-        let is_setting: bool = path.extension().is_some_and(|ending| return ending == "conf");
+        let is_setting: bool = path
+            .extension()
+            .is_some_and(|ending| return ending == "conf");
         if !is_setting || path.ends_with(SETTING_NAME) {
             continue;
         }

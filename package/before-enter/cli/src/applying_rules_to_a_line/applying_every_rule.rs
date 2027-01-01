@@ -341,10 +341,9 @@ pub fn evaluate(
             && inside.start >= floor
             && let [only] = checked.offers.as_slice()
         {
-            result.line.replace_range(
-                inside.start..inside.end,
-                &quote_value(shell, &only.line),
-            );
+            result
+                .line
+                .replace_range(inside.start..inside.end, &quote_value(shell, &only.line));
             rules_inside.extend(only.rules.clone());
         }
     }

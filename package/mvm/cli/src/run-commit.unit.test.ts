@@ -1402,6 +1402,23 @@ await describe({
               needsToolchain: true,
               needsWorkspace: true,
             },);
+            await mkdir(join(root, 'package', 'rust-crate-with-typescript'), { recursive: true, },);
+            await writeFile(join(root, 'package', 'rust-crate-with-typescript', 'Cargo.toml',), '',);
+            await writeFile(
+              join(root, 'package', 'rust-crate-with-typescript', 'BUILD',),
+              'adhoc_tool(\n    name="lint.types",\n    runnable="//:tsrs",\n)\n',
+            );
+            const mixedNeeds = await runCommitNeedsOf({
+              root,
+              words: ['pants', '--no-pantsd', 'export-codegen', '//package/rust-crate-with-typescript:lint.types',],
+            },);
+            expect(mixedNeeds,).toEqual({
+              lockRoot: root,
+              needsAndroidSdk: false,
+              needsCCompiler: true,
+              needsToolchain: true,
+              needsWorkspace: true,
+            },);
             const plainPackageNeeds = await runCommitNeedsOf({
               root,
               words: ['pants', '--no-pantsd', 'export-codegen', '//package/plain-package:build',],

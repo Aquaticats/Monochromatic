@@ -22,6 +22,8 @@
 //!   the running shell,
 //!   sending text,
 //!   waiting and its clean end.
+//! - `changing_the_window_size_of_a_shell_session.rs`:
+//!   gives a running session a window of another size.
 //! - `starting_a_shell_on_a_pseudo_terminal.rs`:
 //!   the program,
 //!   its arguments,
@@ -33,6 +35,7 @@
 //! export * from './the_screen_of_a_shell_session.ts';
 //! export * from './answers_to_what_a_shell_asks_its_terminal.ts';
 //! export * from './a_shell_session_on_a_pseudo_terminal.ts';
+//! export * from './changing_the_window_size_of_a_shell_session.ts';
 //! export * from './starting_a_shell_on_a_pseudo_terminal.ts';
 //! ```
 
@@ -59,6 +62,9 @@ mod answers_to_what_a_shell_asks_its_terminal;
 
 /// One running shell on a pseudo-terminal and its emulated screen.
 mod a_shell_session_on_a_pseudo_terminal;
+
+/// Gives a running session a window of another size.
+mod changing_the_window_size_of_a_shell_session;
 
 /// The values needed to start a shell on a pseudo-terminal.
 mod starting_a_shell_on_a_pseudo_terminal;

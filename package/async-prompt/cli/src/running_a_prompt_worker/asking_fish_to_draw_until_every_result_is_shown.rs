@@ -33,6 +33,42 @@
 /// ```
 use std::time::Duration;
 
+/// Import the flag two threads can use at once.
+/// What:
+/// `AtomicBool` is a true or false value one thread may change while another reads it,
+/// and `Ordering::Relaxed` asks only that it is read whole.
+/// Why:
+/// The reader of the shell's pipe sets it when the prompt ended,
+/// and no signal may be sent after that.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Flag = { value: boolean };
+/// ```
+#[cfg(unix)]
+use std::sync::atomic::{
+    AtomicBool,
+    Ordering,
+};
+
+/// Import what sends a signal.
+/// What:
+/// `Pid` is a process number,
+/// `Signal` names the signal and `kill_process` delivers it.
+/// Why:
+/// fish's hook draws the prompt again on `SIGUSR1`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: process.kill(pid, 'SIGUSR1')
+/// ```
+#[cfg(unix)]
+use rustix::process::{
+    Pid,
+    Signal,
+    kill_process,
+};
+
 /// What:
 /// The first pause before fish is asked again.
 /// Why:
@@ -174,5 +210,34 @@ impl ResultsFishHasToDraw {
     pub fn fish_was_asked_again(&mut self) {
         // `saturating_mul(2)` doubles the span and stops at the longest one instead of failing.
         self.pause = self.pause.saturating_mul(2);
+    }
+}
+
+/// What:
+/// Sends fish the signal its hook draws the prompt for,
+/// unless the prompt has ended.
+/// `fish` is fish's process number,
+/// copied;
+/// `prompt_has_ended` is the flag the liveness reader sets,
+/// borrowed.
+/// Why:
+/// A result is announced once when it is written and again while fish has not drawn it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function askFishToDraw(fish: number, promptHasEnded: { value: boolean }): void {
+///   if (!promptHasEnded.value) { try { process.kill(fish, 'SIGUSR1'); } catch {} }
+/// }
+/// ```
+#[cfg(unix)]
+pub(super) fn ask_fish_to_draw(
+    fish: Pid,
+    prompt_has_ended: &AtomicBool,
+) {
+    // `load(Ordering::Relaxed)` reads whether the liveness reader has seen the end.
+    if !prompt_has_ended.load(Ordering::Relaxed) {
+        // `kill_process(fish, Signal::USR1)` delivers the signal;
+        // `_signal_result` keeps the outcome unread because a shell that just ended needs no drawing.
+        let _signal_result: Result<(), rustix::io::Errno> = kill_process(fish, Signal::USR1);
     }
 }
