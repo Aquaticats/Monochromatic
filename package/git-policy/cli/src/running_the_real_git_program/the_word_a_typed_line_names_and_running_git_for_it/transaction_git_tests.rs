@@ -2,6 +2,8 @@
 
 use super::*;
 /// Where the landing a run serves writes the step it is inside.
+/// The complete argument list one Git request gives.
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments_pathspec_modes::full_arguments;
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
 use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::kinds_of_git_step::ChildClass;
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::wait_notice_clock::Cadence;
@@ -1294,8 +1296,7 @@ fn an_absolute_directory_change_can_leave_an_inherited_folder() {
     assert_eq!(inherited.get_current_dir(), None);
     assert!(
         inherited.get_args().collect::<Vec<_>>().ends_with(
-            &request
-                .full_arguments(&context.global_prefix)
+            &full_arguments(&request, &context.global_prefix)
                 .iter()
                 .map(OsString::as_os_str)
                 .collect::<Vec<_>>()

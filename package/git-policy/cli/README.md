@@ -6436,19 +6436,33 @@ save a copy (`git diff > backup.patch`) and pass `--no-enforce-worktree` directl
 
 During a merge,
 a rebase,
-a cherry-pick or a revert there is no exception.
-`git checkout --ours|--theirs -- <path>`,
+a cherry-pick or a revert,
+the side forms `git checkout --ours|--theirs -- <path>`,
 `git checkout <rev> -- <path>`,
 `git checkout --merge -- <path>` and the `git restore` forms with `--ours`,
 `--theirs`,
-`--source` or `--merge` are refused,
-in the main worktree and in a linked one,
-because the file they replace holds the conflict resolution you have written,
-which exists nowhere else.
-The refusal names every such file,
+`--source` or `--merge`,
+run when every named file still holds exactly what Git wrote at the conflict,
+in the main worktree and in a linked one.
+The reading is the abort forms' own:
+`AUTO_MERGE` holds the result Git recorded for the conflict,
+and a file holding exactly the postimage a recorded `rerere` resolution put there is Git's own work too.
+A file whose worktree or index holds a resolution or uncommitted edit you made is refused,
+and the refusal names only such files,
+says only what is true of each,
 says that no copy is kept,
 and names `--no-enforce-worktree`,
 which replaces the file exactly as real Git does and copies nothing.
+A conflicted file among others is judged with every named file:
+a file without a conflict that holds an uncommitted edit keeps its refusal and is named,
+while one holding exactly what Git wrote there loses nothing.
+When only some of the named files were touched,
+the refusal names those and no others.
+Where Git recorded no result (no `AUTO_MERGE`) or the index reader declines,
+the command stays refused.
+A file changed between the reading and the real command is caught by a second measurement made
+immediately before Git starts,
+with the same window that remains for the abort forms.
 It is one line;
 here it is wrapped to be read:
 
@@ -6456,15 +6470,15 @@ here it is wrapped to be read:
 monochromatic-git-policy-cli: git checkout with paths, --force, --patch, --ours or --theirs is
 rejected in the main git worktree: it overwrites files with other content, so your edits to them
 are gone. The merge in progress left `a.rs` with an unmerged index entry, and it holds the
-resolution you have written so far, which exists nowhere else: this command replaces its content,
-and it keeps no copy of it. To settle the conflict and keep what you wrote, edit the file, stage it
-(`git add -- <paths>`) and commit the result with no paths (`git commit --message <message>`);
-`git show :1:<path>`, `git show :2:<path>` and `git show :3:<path>` print the base and the two
-sides, and `git diff -- <path>` prints the file as it stands. If you have decided to replace it on
-purpose, copy the file first (`cp -- <path> <path>.before-the-opt-out`) and pass
-`--no-enforce-worktree` directly after the subcommand: the command then runs exactly as real Git
-runs it, and no copy is kept; `cp -- <path>.before-the-opt-out <path>` puts your file back
-afterwards, and you can delete the copy then.
+resolution or edit you made since Git stopped at the conflict, which exists nowhere else: this
+command replaces its content, and it keeps no copy of it. To settle the conflict and keep what you
+wrote, edit the file, stage it (`git add -- <paths>`) and commit the result with no paths
+(`git commit --message <message>`); `git show :1:<path>`, `git show :2:<path>` and
+`git show :3:<path>` print the base and the two sides, and `git diff -- <path>` prints the file as
+it stands. If you have decided to replace it on purpose, copy the file first (`cp -- <path>
+<path>.before-the-opt-out`) and pass `--no-enforce-worktree` directly after the subcommand: the
+command then runs exactly as real Git runs it, and no copy is kept; `cp -- <path>.before-the-opt-out
+<path>` puts your file back afterwards, and you can delete the copy then.
 ```
 
 A path is named only when it is read as one plain file below the working directory.

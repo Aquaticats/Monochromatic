@@ -22,6 +22,8 @@ use crate::what_a_landed_commit_owes_the_index::owed_index_entries::{
     specs_of,
 };
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::run_git;
+/// The request with its pathspecs declared the wrapper's own.
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments_pathspec_modes::own_pathspecs;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
     GitRequest,
@@ -89,7 +91,7 @@ pub(super) fn set_to_head_unchecked(
         OsStr::new("--"),
     ];
     prune_words.extend(specs.iter().map(OsString::as_os_str));
-    let mut prune: GitRequest = GitRequest::new(repository, prune_words.as_slice()).own_pathspecs();
+    let mut prune: GitRequest = own_pathspecs(GitRequest::new(repository, prune_words.as_slice()));
     prune.index = Some(index.to_path_buf());
     match run_git(git, &prune) {
         Ok(output) if output.succeeded() => {}

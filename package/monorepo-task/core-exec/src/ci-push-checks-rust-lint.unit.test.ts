@@ -1047,6 +1047,18 @@ await describe({
           },
         },),
         it({
+          name: 'takes no more crates on a machine twice as large, because each of them starts twice as much there',
+          fn: async () => {
+            expect(cratesAtOnceOf({
+              processors: 2 * NAMESPACE_RUNNER_PROCESSORS,
+              totalMemoryBytes: 2 * NAMESPACE_RUNNER_MEMORY_BYTES,
+            },),).toBe(cratesAtOnceOf({
+              processors: NAMESPACE_RUNNER_PROCESSORS,
+              totalMemoryBytes: NAMESPACE_RUNNER_MEMORY_BYTES,
+            },),);
+          },
+        },),
+        it({
           name: `${runInBoundedPool.name} runs items together, keeps their order and stops after a failure`,
           fn: async () => {
             let active = 0;

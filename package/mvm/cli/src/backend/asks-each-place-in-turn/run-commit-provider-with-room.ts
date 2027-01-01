@@ -31,6 +31,7 @@ import {
 } from '../provider-records.ts';
 import type { RunCommitAttempt, } from '../run-commit/port.ts';
 import type { RunCommitLockHolder, } from '../run-commit/run-commit-locks.ts';
+import { RunCommitNoMachineError, } from '../run-commit/no-machine-error.ts';
 import { askOffers, } from './run-commit-offer-pass.ts';
 import { runCommitExhaustedMessage, } from '../run-commit/run-commit-refusal-message.ts';
 import type { CreatedMachine, } from '../types.ts';
@@ -328,10 +329,21 @@ export async function attemptWithRoom({
     const full = [...pass.quotaRefused,];
     if (pass.ended || (full.length === 0)
       || ((deadlineAt !== undefined) && (Date.now() >= deadlineAt))) {
+      /**
+       Whether every refused offer refused for lack of machines, so no machine
+       could be had and the command was never started.
+       */
+      const noMachine = pass.everyRefusalHadNoMachine;
       if ((pass.refusals
         .length
-        === 1) && (passovers.length === 0))
+        === 1) && (passovers.length === 0)) {
+        if (noMachine)
+          throw new RunCommitNoMachineError({
+            cause: pass.lastError,
+            message: caughtValueText(pass.lastError,),
+          },);
         throw pass.lastError;
+      }
       /**
        How long the run waited, when its deadline ended a wait.
        */
@@ -340,16 +352,25 @@ export async function attemptWithRoom({
         && (full.length > 0))
         ? `. It waited ${String(quotaWaitSeconds,)} seconds for room before the deadline passed`
         : '';
-      throw new Error(
-        `${
-          runCommitExhaustedMessage({
-            fullName,
-            passovers,
-            refusals: pass.refusals,
-          },)
-        }${waited}`,
-        { cause: pass.lastError, },
-      );
+      /**
+       Sentence naming every refused offer and every passed-over one.
+       */
+      const message = `${
+        runCommitExhaustedMessage({
+          fullName,
+          passovers,
+          refusals: pass.refusals,
+        },)
+      }${waited}`;
+      throw noMachine
+        ? new RunCommitNoMachineError({
+          cause: pass.lastError,
+          message,
+        },)
+        : new Error(
+          message,
+          { cause: pass.lastError, },
+        );
     }
     /**
      Report state of this wait, shared with the other passes.

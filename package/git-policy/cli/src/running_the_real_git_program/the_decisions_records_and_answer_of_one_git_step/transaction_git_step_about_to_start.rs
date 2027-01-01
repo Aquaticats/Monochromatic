@@ -57,6 +57,8 @@ use monochromatic_starting_and_watching_programs::watching_a_started_program_unt
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_step_limits_and_errors::StepBound;
 /// The Git child's request and answer,
 /// and the text of a command line.
+/// The complete argument list one Git request gives.
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments_pathspec_modes::full_arguments;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
     GitOutput,
@@ -366,7 +368,7 @@ pub(crate) fn build_command(
 ) -> Command {
     // `full_arguments` decides which of the caller's global options reach this start, so a request whose
     // pathspecs are the wrapper's own runs without the caller's pathspec modes.
-    let arguments: Vec<OsString> = request.full_arguments(context.global_prefix.as_slice());
+    let arguments: Vec<OsString> = full_arguments(request, context.global_prefix.as_slice());
     let mut command: Command = git_command(
         context.real_git.as_path(),
         arguments.as_slice(),

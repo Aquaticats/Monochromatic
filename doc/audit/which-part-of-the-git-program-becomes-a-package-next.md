@@ -347,7 +347,7 @@ The top two keep their order after subtracting the about-to-go target folders:
     7.2 s (1.9 program,
     5.3 test),
     4.3 s of 110 s,
-    wrong way 7/140.
+    wrong way 6/140.
 7.  `running_the_real_git_program`:
     6.8 s (1.6 program,
     5.2 test),
@@ -808,7 +808,7 @@ and what the saving cannot include.
 
 Make `waits_logs_names_and_checksums_used_everywhere` the next package.
 It ranks after the two biggest saving shelves,
-but it has only 7 release wrong-way call places and 140 test ones,
+but it has only 6 release wrong-way call places and 140 test ones,
 where the top three shelves have 709 to 2,332,
 and many top folders already name it through `uses/`.
 It is the bottom shelf the top three repeatedly name:
@@ -822,7 +822,9 @@ Its own release call places are:
   `transaction_git_request_and_reply_types.rs:279` and `:331`,
   and `why_the_engine_failed_and_where_a_policy_runs/points_at_which_policies_run.rs:27`
   use `understanding_the_git_command_you_typed`;
-- `how_long_the_program_waits_for_git_steps/longest_waits.rs:432` uses `the_commit_command`.
+- `how_long_the_program_waits_for_git_steps/longest_waits.rs:432` uses `the_commit_command`,
+  but sits under `#[cfg(all(test, target_os = "linux"))]` at line 431 and is therefore test-only,
+  not a release call place.
 The exact first change in one hour:
 create `package/waits-logs-and-checksums/core-rust` with a `Cargo.toml` and `src/lib.rs`,
 move those release call sites to values passed in or cut them,
@@ -832,6 +834,62 @@ starting with the 77 call places to `the_real_git_and_the_stand_ins_a_control_st
 then leave `Cargo.toml:142-184` and the program's own `Cargo.toml` for the next writer.
 This first change names existing paths and lines in this tree;
 no file of it was written in this task.
+
+### What the first change did, and what it found
+
+Step one,
+cutting the six release call places and moving what they needed,
+is done on branch `refactor/git-policy-cli-the-folder-everything-uses-names-no-other-folder`;
+no package is made.
+The six release call places were cut:
+- `the_proof_that_says_which_process_holds_a_lock/lock_holder_records.rs:306` uses `digest_of_bytes`,
+  which moved to `the_proof_that_says_which_process_holds_a_lock/service_index_identity.rs`;
+- `the_checked_message_values_and_the_commands_a_failure_gives/service_protocol_messages_and_name_checks.rs:22` uses `ReviewKey`,
+  whose folder `the_review_credential_that_hides_its_value` moved under the waits shelf;
+- `the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run/hooks_off.rs:35` uses `global_layout` and `GlobalOutcome`,
+  so the callers now pass `command_start` into `hooks_off_arguments` and `add_arguments`;
+- `the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run/transaction_git_request_and_reply_types.rs:279` and `:331` use `MODE_VARIABLES` and `without_pathspec_mode_options`,
+  so `own_pathspecs` and `full_arguments` are plain functions in `understanding_the_git_command_you_typed/what_each_git_command_accepts/global_arguments_pathspec_modes.rs`;
+- `why_the_engine_failed_and_where_a_policy_runs/points_at_which_policies_run.rs:27` uses `PolicyId`,
+  so `policy_triggers` and `policy_runs_on` moved to `understanding_the_git_command_you_typed/the_control_words_policy_names_and_process_start_directory/names_of_the_built_in_policies.rs`.
+
+The seventh line,
+`how_long_the_program_waits_for_git_steps/longest_waits.rs:432`,
+is inside `#[cfg(all(test, target_os = "linux"))]` at line 431,
+so it is not release code and is left for the next writer.
+
+No `impl` block in another folder has a self type declared in `waits_logs_names_and_checksums_used_everywhere`,
+including tests.
+The trait impls in other folders that name a waits type as a type argument or bound are:
+- `asking_the_commit_service_to_save_a_commit/what_one_commit_is_made_of_and_the_record_of_its_attempt/commit_transaction.rs:142` (`impl From<GitFailure> for TransactionStop`);
+- `asking_the_commit_service_to_save_a_commit/what_one_commit_is_made_of_and_the_record_of_its_attempt/commit_transaction.rs:149` (`impl From<PhaseMarkerError> for TransactionStop`);
+- `extra_working_folders_for_one_project/copying_ignored_files_into_a_stage/worktree_copy_install.rs:348` (`impl From<WorktreeCopyError> for InstallFailure`);
+- `running_the_real_git_program/the_word_a_typed_line_names_and_running_git_for_it/transaction_git.rs:179` (`impl RefusableStart<GitOutput> for RefusableGitRun<'_>`);
+- `running_the_real_git_program/the_word_a_typed_line_names_and_running_git_for_it/transaction_git_awaiting.rs:162` (`impl RefusableAwaitingStart<GitOutput> for RefusableGitRun<'_>`);
+- `the_commit_command/preparing_a_commit_and_running_the_git_it_needs/commit_selection_staging_failure.rs:47` (`impl From<GitFailure> for SelectionStagingFailure`);
+- `running_the_real_git_program/what_one_ignored_file_copy_is_handed_and_answers/worktree_copy_lifecycle_tests.rs:63` (generic bound naming `WorktreeCopyError`);
+- `extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_remove_hand_over_queue_and_wake_hand_over.rs:95` (where bound naming `GitContext`).
+All eight have a local self type and need no repair.
+No trait declared in another top folder is implemented inside `waits_logs_names_and_checksums_used_everywhere`.
+
+`pub(crate)` and `pub(super)` declarations in the folder,
+counted by grep:
+226 functions,
+68 fields,
+40 types (27 structs,
+10 enums,
+2 type aliases,
+1 trait),
+32 consts,
+10 statics and 16 modules.
+Names reached from another folder through a `use crate::waits_logs_names_and_checksums_used_everywhere` or `crate::waits_logs_names_and_checksums_used_everywhere::` path:
+115 functions,
+24 types (15 structs,
+7 enums,
+2 type aliases) and 0 traits;
+field reads found with `.field` in a file that imports the containing type:
+22 fields.
+These stay `pub(crate)` or `pub(super)` for the package step to make `pub`.
 
 **Written by Claude** on 2027-01-01.
 The measurements in this page stand;
