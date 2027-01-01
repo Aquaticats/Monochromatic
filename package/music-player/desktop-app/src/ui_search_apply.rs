@@ -349,7 +349,7 @@ fn current_result_row(
 ///   for each row position changed: setRowData(position, { ...row, current, playing });
 /// }
 /// ```
-pub(crate) fn project_playback(app: &AppWindow) {
+pub(crate) fn project_playback() {
     // Collect the changed positions and release the state borrow before touching the window.
     let changed: Vec<(usize, bool, bool)> = {
         // Borrow the screen state to change the rows it remembers.
@@ -367,11 +367,13 @@ pub(crate) fn project_playback(app: &AppWindow) {
         );
         // Whether the current song plays now.
         let playing: bool = state.playing;
+        // A result and its row share one position.
+        let result_count: usize = state.search_ui.results.len();
         // At most the row that stops and the row that starts change.
         let mut changes: Vec<(usize, bool, bool)> = Vec::with_capacity(2);
         for (position, row) in state.search_ui.rows.iter_mut().enumerate() {
-            // A result and its row share one position.
-            if position >= state.search_ui.results.len() {
+            // A row beyond the results has no song to mark.
+            if position >= result_count {
                 break;
             }
             // Only the current result carries both flags.
