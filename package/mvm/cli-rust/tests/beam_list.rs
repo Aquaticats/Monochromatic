@@ -17,6 +17,9 @@
 // Why:  the trap script, the stand-in and `/bin/sh` are Unix calls.
 #![cfg(unix)]
 
+/// Gives this test binary an empty home before main.
+use monochromatic_empty_home as _;
+
 /// Import the JSON value type that writes the stand-in's world.
 use serde_json::Value;
 /// Import the filesystem calls that build the sandbox and its world file.
