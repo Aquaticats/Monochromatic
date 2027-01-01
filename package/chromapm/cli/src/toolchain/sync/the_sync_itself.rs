@@ -107,6 +107,7 @@ pub(super) fn sync_tools_with_background(
     only: Option<&[String]>,
     mut background: Option<&mut Vec<(String, String)>>,
 ) -> SyncReport {
+    let _listings = super::super::observe::cache_the_manager_listings_for_this_run();
     let mut report: SyncReport = SyncReport::default();
     let mut unavailable_distribution_rows: Vec<String> = Vec::new();
     if only.is_none() {

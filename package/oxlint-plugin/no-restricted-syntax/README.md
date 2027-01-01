@@ -117,6 +117,40 @@ The semantic `prefer-readonly-parameter-types` rule now lives in
 This package retains `no-disable-prefer-readonly-parameter-types` so inline comments cannot bypass the dedicated
 plugin's rule.
 
+## no-array-callback-reference
+
+Direct callback references let array iterator methods pass value,
+index and source collection into functions that may not expect them.
+Pass an inline named function expression,
+such as `items.map(function name(item,) { return f(item,); },)`.
+For an existing reference such as `Number.parseInt`,
+wrap it with `unary` or `binary` from `@monochromatic-dev/function-arity-core`
+to cap arity safely.
+
+## prefer-spread
+
+This rule is the project replacement for `unicorn/prefer-spread`:
+it autofixes only when TypeScript proves the receiver is an array,
+and leaves typed arrays and strings alone.
+When it reports without a fix,
+no type was available,
+so state the copy:
+`[...receiver]` for an array,
+the matching typed-array constructor for a typed array,
+and the string itself for a string.
+`Array.from(value)` stays the explicit conversion for strings,
+array-likes and untyped values;
+the rule rewrites it only when the value is a proven array or typed array.
+
+## no-sync
+
+When a check only asks whether a path exists and does not immediately open,
+read or write it,
+use `access` from `node:fs/promises` instead of `existsSync`.
+When the path is used immediately,
+call the file operation directly and handle `ENOENT`/`EEXIST`
+to avoid a time-of-check/time-of-use race.
+
 ## no-useless-spread
 
 Oxlint's `unicorn/no-useless-spread` removes the spread in `[...x.slice()]` because `slice` returns a new array
