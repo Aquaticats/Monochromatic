@@ -1215,10 +1215,7 @@ fn focus_row_is_written_as_the_focus_support() {
     // The window file keeps the written component name.
     assert_eq!(name, "FocusRow.kt");
     // The focus scope state class uses the real support state.
-    assert!(
-        text.contains("SlintFocusScopeElementState"),
-        "text: {text}"
-    );
+    assert!(text.contains("SlintFocusScopeElementState"), "text: {text}");
     // The component root creates a focus host and each scope draws through the support wrapper.
     assert!(text.contains("SlintFocusHost"), "text: {text}");
     assert!(
@@ -1281,7 +1278,10 @@ fn focus_list_writes_scopes_inside_if_and_for_rows() {
     // The window file keeps the written component name.
     assert_eq!(name, "FocusList.kt");
     // The list scope and the row scope draw through the focus support wrapper.
-    assert!(text.contains("SlintFocusScopeElement(state = state"), "text: {text}");
+    assert!(
+        text.contains("SlintFocusScopeElement(state = state"),
+        "text: {text}"
+    );
     // The conditional scope state is remembered inside the branch.
     assert!(text.contains("remember {"), "text: {text}");
     assert!(
@@ -1303,10 +1303,7 @@ fn touch_area_is_written_as_the_touch_support() {
     // The window file keeps the written component name.
     assert_eq!(name, "TouchEvents.kt");
     // The touch area state class uses the real support state and wrapper.
-    assert!(
-        text.contains("SlintTouchAreaElementState"),
-        "text: {text}"
-    );
+    assert!(text.contains("SlintTouchAreaElementState"), "text: {text}");
     assert!(
         text.contains("SlintTouchAreaElement(state."),
         "text: {text}"
