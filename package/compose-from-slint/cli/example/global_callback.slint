@@ -23,7 +23,7 @@ component Stamp inherits Rectangle {
 export component GlobalCallbacks inherits Window {
     width: 240px;
     height: 80px;
-    in-out property <string> summary: Ledger.label("leaf") + " " + Ledger.doubled(root.stamp.mark(2));
+    in-out property <string> summary: Ledger.label("leaf") + " " + Ledger.doubled(stamp.mark(2));
     in-out property <string> missing: Ledger.unset("x");
 
     stamp := Stamp {

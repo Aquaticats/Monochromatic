@@ -366,6 +366,7 @@ fn check_element(
             Some(list) => {
                 has_name(list, name_text)
                     || is_callback_name(&class_name, name_text)
+                    || name_text == "init"
                     || element.property_declarations.contains_key(name_text)
             }
         };

@@ -79,10 +79,22 @@ fn functions_write_methods_and_slint_numbers() {
     // Generated window text.
     let text = generate("functions.slint");
     // Global methods keep their written names and Kotlin types.
-    assert!(text.contains("fun tag(value: String): String"), "text: {text}");
-    assert!(text.contains("fun share(part: Int, whole: Int): Int"), "text: {text}");
-    assert!(text.contains("fun half(seconds: Float): Float"), "text: {text}");
-    assert!(text.contains("fun line(value: Float, count: Int): Float"), "text: {text}");
+    assert!(
+        text.contains("fun tag(value: String): String"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("fun share(part: Int, whole: Int): Int"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("fun half(seconds: Float): Float"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("fun line(value: Float, count: Int): Float"),
+        "text: {text}"
+    );
     // The global object is emitted because calls reference it.
     assert!(text.contains("object Tally {"), "text: {text}");
     // A local variable is a Kotlin val.
@@ -135,7 +147,10 @@ fn global_callbacks_and_child_functions_are_written() {
     // The global object holds the callback handler and function.
     assert!(text.contains("object Ledger {"), "text: {text}");
     assert!(text.contains("label.f = "), "text: {text}");
-    assert!(text.contains("fun doubled(value: Int): Int"), "text: {text}");
+    assert!(
+        text.contains("fun doubled(value: Int): Int"),
+        "text: {text}"
+    );
     // The child component's public function is called on its state.
     assert!(text.contains("fun mark(value: Int): Int"), "text: {text}");
     assert!(text.contains(".mark("), "text: {text}");
