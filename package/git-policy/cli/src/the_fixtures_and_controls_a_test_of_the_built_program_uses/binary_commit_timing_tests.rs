@@ -46,6 +46,8 @@ use crate::support_fixture_service::{
     Fixture,
     kill_with_everything_it_started,
 };
+/// Reads the greeting that says the service's acceptor runs.
+use crate::support_fixture_service_readiness::service_is_serving;
 use crate::support_observation::{
     Observed,
     observe,
@@ -155,7 +157,7 @@ struct Places {
 }
 
 /// Starts a service at `places.socket` with its standard error in `places.log`,
-/// once it listens.
+/// once it greets a client.
 fn spawn_service(
     root: &Path,
     places: &Places,
@@ -232,9 +234,10 @@ fn spawn_service_with_stderr(
         crate::support_fixture_service_start::spawn_for_the_process_lifetime(command)
             .expect("the service starts");
     let held: Held = Held(child);
+    let address: Bind = Bind::Path(places.socket.clone());
     let began: Instant = Instant::now();
-    while std::os::unix::net::UnixStream::connect(&places.socket).is_err() {
-        assert!(began.elapsed() < PATIENCE, "the service never listened");
+    while !service_is_serving(&address) {
+        assert!(began.elapsed() < PATIENCE, "the service never greeted");
         std::thread::sleep(Duration::from_millis(10));
     }
     return held;
@@ -3173,7 +3176,9 @@ fn a_service_on_a_journal_stream_that_is_a_full_pipe_still_exits() {
 /// and not for its start.
 #[test]
 fn a_service_whose_start_was_slow_that_is_stopped_on_a_full_pipe_still_exits() {
-    let pause: String = (FULL_PIPE_BOUND + Duration::from_secs(1)).as_millis().to_string();
+    let pause: String = (FULL_PIPE_BOUND + Duration::from_secs(1))
+        .as_millis()
+        .to_string();
     stopped_with_a_full_pipe(
         "signal-full-stream-slow-start",
         true,
