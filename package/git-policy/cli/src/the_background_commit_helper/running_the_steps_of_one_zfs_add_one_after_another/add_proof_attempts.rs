@@ -212,11 +212,10 @@ pub(crate) fn run_proof_attempts<'scope, 'env>(
         steps.stops.hold("proof").map_err(StepRefusal::refused)?;
         let filled = match record.phase {
             Phase::Mounted => {
+                let source_root: &std::path::Path = steps.route.source_root.as_path();
                 let mut prepared_for_start = origin_snapshot_mount_path(record.nonce.as_str())
                     .is_dir()
-                    .then(|| {
-                        prepare_origin_snapshot_unmount(steps.route.source_root.as_path(), record)
-                    })
+                    .then(|| return prepare_origin_snapshot_unmount(source_root, record))
                     .transpose()?;
                 Some(end_step_with(
                     begin_step("zfsFill"),
