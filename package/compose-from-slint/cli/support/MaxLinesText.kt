@@ -338,12 +338,14 @@ private fun planElision(
     // The visible character range end of the last kept line, without its trailing spaces.
     val lineEnd = layoutResult.getLineEnd(lastLine, true)
     // The horizontal start of the last kept line in the paragraph.
-    val lineStartX = layoutResult.getHorizontalPosition(lineStart, true)
-    // The horizontal end of the last kept line's full text.
-    val lineEndX = layoutResult.getHorizontalPosition(lineEnd, true)
+    val lineLeft = layoutResult.getLineLeft(lastLine)
+    // The horizontal end of the last kept line in the paragraph.
+    val lineRight = layoutResult.getLineRight(lastLine)
+    // The vertical width of the last kept line's text.
+    val lineWidth = lineRight - lineLeft
     // Whether later lines or a too-wide single line cut the text.
     val textCut = layoutResult.lineCount > maxLines ||
-        lineEndX - lineStartX > maxWidth + 0.01f
+        lineWidth > maxWidth + 0.01f
     if (!textCut) {
         // The text fits on its lines, so nothing is elided.
         return ElisionPlan(elided = false, lastLine = lastLine, cutOffset = lineEnd, cutX = lineEndX)
@@ -354,12 +356,19 @@ private fun planElision(
         text = text,
         lineStart = lineStart,
         lineEnd = lineEnd,
-        lineStartX = lineStartX,
+        lineLeft = lineLeft,
+        lineWidth = lineWidth,
         ellipsisWidth = ellipsisWidth,
         maxWidth = maxWidth,
     )
+    // The width of the kept prefix before the ellipsis.
+    val cutWidth = if (cutOffset >= lineEnd) {
+        lineWidth
+    } else {
+        layoutResult.getHorizontalPosition(cutOffset, true) - lineLeft
+    }
     // The horizontal position where the ellipsis starts.
-    val cutX = layoutResult.getHorizontalPosition(cutOffset, true)
+    val cutX = lineLeft + cutWidth
     return ElisionPlan(elided = true, lastLine = lastLine, cutOffset = cutOffset, cutX = cutX)
 }
 
@@ -368,14 +377,15 @@ private fun planElision(
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function graphemeCutOffset(layoutResult, text, lineStart, lineEnd, lineStartX, ellipsisWidth, maxWidth): number
+// function graphemeCutOffset(layoutResult, text, lineStart, lineEnd, lineLeft, lineWidth, ellipsisWidth, maxWidth): number
 // ```
 private fun graphemeCutOffset(
     layoutResult: TextLayoutResult,
     text: String,
     lineStart: Int,
     lineEnd: Int,
-    lineStartX: Float,
+    lineLeft: Float,
+    lineWidth: Float,
     ellipsisWidth: Float,
     maxWidth: Float,
 ): Int {
@@ -409,7 +419,11 @@ private fun graphemeCutOffset(
             continue
         }
         // The candidate prefix width in pixels.
-        val prefixWidth = layoutResult.getHorizontalPosition(offset, true) - lineStartX
+        val prefixWidth = if (offset >= lineEnd) {
+            lineWidth
+        } else {
+            layoutResult.getHorizontalPosition(offset, true) - lineLeft
+        }
         if (prefixWidth + ellipsisWidth <= maxWidth + 0.01f) {
             return offset
         }
