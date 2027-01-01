@@ -823,7 +823,24 @@ and the same APK with `assets/dexopt/baseline.prof` and `baseline.profm` removed
 `status=verify [reason=bg-dexopt]` with a 49,920-byte odex.
 Flinging the folder list,
 the song list and Search gave 16 ms p50 in both arms and p90 16 to 18 ms,
-so the profile changed what dexopt compiled and no frame time outside the run-to-run spread was measured.
+so the emulator showed that the profile changes what dexopt compiles,
+and no frame time outside the run-to-run spread.
+A slower device shows it.
+On a tablet with a Snapdragon 835 and Android 17 on 2026-12-31,
+the song list of a library with 1,000 songs was flung twelve times a round,
+three rounds in turns,
+each after a fresh install,
+one start and `cmd package compile -f -m speed-profile`:
+with the profile that names the rows 90 percent of the frames were ready within 10,
+10 and 11 ms,
+with the profile before it within 14,
+14 and 13 ms;
+late frames were 0.12,
+0.00 and 0.11 percent against 0.35,
+0.58 and 0.23.
+The start did not change (397 to 432 ms against 391 to 439).
+Without any compiled profile the same tablet needed 720 to 784 ms to start,
+and 3 to 4 percent of the frames were late.
 Unapproved and non-final:
 an agent round wrote these sentences and the owner has not checked them.
 
