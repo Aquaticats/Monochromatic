@@ -196,11 +196,12 @@ jobs:
     - name: Install the Rust toolchain chromapm.lock.json names
       uses: ./.github/actions/rust-toolchain-setup
 
-    # cargo-about reads the license of every crate; the notices task starts it by name.
+    # cargo-about reads the license of every crate; the notices task starts it by name. The x64 leg's needs output names
+    # nextest; the arm64 leg runs no tests before the speed tasks, so its fallback installs nextest.
     - name: Install cargo-about and what the tests run, at the versions chromapm.lock.json names
       uses: ./.github/actions/repo-tools-setup
       with:
-        tools: cargo-about ${{ steps.needs.outputs.tools }}
+        tools: cargo-about ${{ steps.needs.outputs.tools || 'nextest' }}
 
     # The entry the push checks save on main (its key and why it is safe: push-checks.yml, the step of the same name). A
     # miss, or a cache that cannot be reached, leaves the build of the compositor to the test step.
@@ -243,6 +244,17 @@ jobs:
         SYSTEM_MONITOR_REQUIRE_THIRD_PARTY_LICENSES: 'true'
       run: cargo build --release --locked
       working-directory: package/system-monitor/app
+
+    - name: Name the product's crates
+      id: packages
+      env:
+        RELEASED_PRODUCT: system-monitor
+      run: node package/monorepo-task/core-exec/src/product-release-tests-packages.ts
+
+    - name: Run the speed tasks of the crates this release ships
+      env:
+        PACKAGES: ${{ steps.packages.outputs.packages }}
+      run: node package/monorepo-task/core-exec/src/product-release-speed-tasks.ts
 
     - name: Show the size of the executable and the disk use
       run: |

@@ -625,7 +625,8 @@ fn a_shell_in_the_bare_folder_enters_the_mounted_tree_on_its_next_command() {
     std::fs::write(fixture.root.join("nested").join("deep.txt"), b"deep\n")
         .expect("a tracked file below the worktree root");
     fixture.git(&["add", "nested/deep.txt"]);
-    fixture.git(&["commit", "--quiet", "--message=add nested"]);
+    // A second round on the same guest finds the file already committed.
+    fixture.git(&["commit", "--allow-empty", "--quiet", "--message=add nested"]);
     let name: &str = "shell-in-bare-folder";
     fixture.clear_the_slot(name);
     let added: Output = fixture.run_add(name);
