@@ -11,15 +11,21 @@
  @module
  */
 
+import { existsSync, } from 'node:fs';
 import { readFile, } from 'node:fs/promises';
 import { join, } from 'node:path';
+
+import { SECONDS_PER_DAY, } from '@monochromatic-dev/const-core/ts';
 
 import {
   DEV_TOOLS_CARGO_SHADOW_BIN_DIR,
   DEV_TOOLS_CARGO_SHADOW_BINARY,
   DEV_TOOLS_CARGO_SHADOW_DIR,
   DEV_TOOLS_DOWNLOAD_PATH,
+  DEV_TOOLS_ROOT,
+  DEV_TOOLS_RUSTUP_HOME,
 } from './dev-tools-recipe-paths.ts';
+import { gitQueryOf, } from './backend/run-commit/commit-git-query.ts';
 import {
   downloadInLock,
   LOCK_ARTIFACT_OF,
@@ -56,6 +62,46 @@ const LOCAL_SBIN_DIR = '/usr/local/sbin';
  login shells' `PATH`.
  */
 const PROFILE_SCRIPT_PATH = '/etc/profile.d/mvm-dev-tools-cargo-shadow.sh';
+
+/**
+ Public repository the main build is fetched from.
+ */
+const CARGO_SHADOW_REPOSITORY_URL = 'https://github.com/Aquaticats/Monochromatic.git';
+
+/**
+ Folders the cargo-shadow crate needs to build from its standalone manifest.
+ */
+const CARGO_SHADOW_SOURCE_FOLDERS: readonly string[] = [
+  'package/cargo-shadow/cli',
+  'package/cargo-build-folder-copy/core-rust',
+  'package/dependency-catalog/core-native',
+  'package/disposable-test-folders/core-rust',
+  'package/installing-a-user-unit/core-rust',
+  'package/old-leftover-removal/core-rust',
+  'package/parallel-work-within-a-budget/core-rust',
+  'package/quoting-a-word-for-every-shell/core-rust',
+  'package/starting-and-watching-programs/core-rust',
+  'package/test-harness/empty-home-rust',
+];
+
+/**
+ Folders the temporary build owns and removes.
+ */
+const BUILD_SOURCE_DIR = '/root/mvm-cargo-shadow-source';
+const BUILD_DIR = '/root/mvm-cargo-shadow-build';
+
+/**
+ Folder, program and records of the cargo-shadow built from main.
+ */
+const MAIN_DIR = `${DEV_TOOLS_ROOT}/cargo-shadow-main`;
+const MAIN_BINARY = `${MAIN_DIR}/cargo-shadow`;
+const MAIN_COMMIT = `${MAIN_DIR}/main-commit`;
+const MAIN_COMMIT_TIME = `${MAIN_DIR}/main-commit-time`;
+
+/**
+ Length of a full Git commit hash.
+ */
+const FULL_COMMIT_LENGTH = 40;
 
 //endregion Constants
 
@@ -137,6 +183,42 @@ export async function cargoShadowReleaseInLock({
   },);
 }
 
+/**
+ Reads the commit of main in the repository's checkout, or the branch word
+ `main` when the folder is no Git checkout or names no `origin/main`.
+
+ @param root - folder holding the repository checkout
+
+ @returns full commit hash or `main`
+
+ @example
+ ```ts
+ await cargoShadowMainCommitOf({ root: process.cwd() });
+ ```
+ */
+export async function cargoShadowMainCommitOf({
+  root,
+}: {
+  readonly root: string;
+},): Promise<string> {
+  if (!existsSync(join(root, '.git',),))
+    return 'main';
+  try {
+    const answer = await gitQueryOf({
+      args: ['rev-parse', '--verify', '--quiet', 'origin/main',],
+      root,
+    },);
+    const commit = answer.stdout.trim();
+    if ((answer.status === 0) && (commit.length === FULL_COMMIT_LENGTH))
+      return commit;
+  }
+  catch (error: unknown) {
+    // A missing Git or an unreadable checkout leaves the branch word, which the recipe fetches from the remote.
+    void error;
+  }
+  return 'main';
+}
+
 //endregion Reading
 
 //region Lines
@@ -209,6 +291,137 @@ export function cargoShadowReadyLinesOf(): readonly string[] {
     `if test "$(command -v cargo)" != ${shellQuotedWord(`${DEV_TOOLS_CARGO_SHADOW_BIN_DIR}/${CARGO_LINK_NAME}`,)}; then`,
     `  printf '%s\\n' ${shellQuotedWord('mvm run-commit: cargo on PATH is not cargo-shadow; the command is not started and no bare cargo runs',)} >&2`,
     '  exit 1',
+    'fi',
+  ];
+}
+
+/**
+ The shell lines that fetch a commit of main and build cargo-shadow with the
+ recipe's own Rust toolchain, keeping the program and its commit record only
+ when the build succeeds.
+
+ @param commit - full commit hash or `main`
+
+ @param release - locked release named in the build message
+
+ @param rustRelease - recipe Rust toolchain release
+
+ @param rustTarget - recipe Rust target triple
+
+ @returns shell lines, in order
+
+ @example
+ ```ts
+ cargoShadowBuildFromMainLinesOf({ commit: 'main', release, rustRelease: 'nightly-1', rustTarget: 'x86_64-unknown-linux-gnu' });
+ ```
+ */
+export function cargoShadowBuildFromMainLinesOf({
+  commit,
+  release,
+  rustRelease,
+  rustTarget,
+}: {
+  readonly commit: string;
+  readonly release: CargoShadowRelease;
+  readonly rustRelease: string;
+  readonly rustTarget: string;
+},): readonly string[] {
+  /**
+   Toolchain folder the recipe rustup installed.
+   */
+  const toolchainBin = `${DEV_TOOLS_RUSTUP_HOME}/toolchains/${rustRelease}-${rustTarget}/bin`;
+  /**
+   One line naming the release that runs when the main build is absent.
+   */
+  const fallbackLine = shellQuotedWord(
+    `mvm dev tools: cargo-shadow from main could not be built; cargo runs the released ${release.release}`,
+  );
+  return [
+    `echo ${shellQuotedWord(`mvm dev tools: building cargo-shadow from main for ${release.release}`,)}`,
+    `rm --recursive --force ${BUILD_SOURCE_DIR} ${BUILD_DIR}`,
+    'cargo_shadow_commit=""',
+    'cargo_shadow_commit_time=""',
+    `if git init --quiet ${BUILD_SOURCE_DIR} 2>/dev/null \\`,
+    `  && git -C ${BUILD_SOURCE_DIR} remote add origin ${CARGO_SHADOW_REPOSITORY_URL} 2>/dev/null \\`,
+    `  && git -C ${BUILD_SOURCE_DIR} sparse-checkout init --cone 2>/dev/null \\`,
+    `  && git -C ${BUILD_SOURCE_DIR} sparse-checkout set ${CARGO_SHADOW_SOURCE_FOLDERS.join(' ',)} 2>/dev/null \\`,
+    `  && git -C ${BUILD_SOURCE_DIR} fetch --quiet --depth 1 --filter=blob:none origin ${shellQuotedWord(commit,)} 2>/dev/null \\`,
+    `  && git -C ${BUILD_SOURCE_DIR} checkout --quiet FETCH_HEAD 2>/dev/null; then`,
+    `  cargo_shadow_commit=$(git -C ${BUILD_SOURCE_DIR} rev-parse HEAD 2>/dev/null || true)`,
+    `  cargo_shadow_commit_time=$(git -C ${BUILD_SOURCE_DIR} show --no-patch --format=%ct HEAD 2>/dev/null || true)`,
+    'fi',
+    `if test -n "$cargo_shadow_commit" && test -n "$cargo_shadow_commit_time" \\`,
+    `  && test $(( $(date +%s) - $cargo_shadow_commit_time )) -le ${String(SECONDS_PER_DAY,)} \\`,
+    `  && CARGO_HOME=${BUILD_DIR}/cargo-home CARGO_TARGET_DIR=${BUILD_DIR}/target RUSTUP_HOME=${DEV_TOOLS_RUSTUP_HOME} RUSTUP_TOOLCHAIN=${shellQuotedWord(rustRelease,)} ${toolchainBin}/cargo build --release --locked --manifest-path ${BUILD_SOURCE_DIR}/package/cargo-shadow/cli/Cargo.toml >/dev/null 2>&1 \\`,
+    `  && test -x ${BUILD_DIR}/target/release/cargo-shadow; then`,
+    `  install --directory --mode=0755 ${MAIN_DIR}`,
+    `  install --mode=0755 ${BUILD_DIR}/target/release/cargo-shadow ${MAIN_BINARY}.new`,
+    `  mv --force ${MAIN_BINARY}.new ${MAIN_BINARY}`,
+    `  printf '%s\\n' "$cargo_shadow_commit" > ${MAIN_COMMIT}`,
+    `  printf '%s\\n' "$cargo_shadow_commit_time" > ${MAIN_COMMIT_TIME}`,
+    'else',
+    `  rm --force ${MAIN_BINARY} ${MAIN_BINARY}.new ${MAIN_COMMIT} ${MAIN_COMMIT_TIME}`,
+    `  printf '%s\\n' ${fallbackLine} >&2`,
+    'fi',
+    `rm --recursive --force ${BUILD_SOURCE_DIR} ${BUILD_DIR}`,
+  ];
+}
+
+/**
+ The shell lines that point the `cargo` and `cargo-shadow` links at the main
+ build when it stands and is at most a day old, and otherwise keep or restore
+ the released program. A fallback writes one line when `warn` is true, naming
+ the release that runs instead.
+
+ @param release - locked release whose program stands in when main is absent
+
+ @param warn - whether to print the one fallback line on standard error
+
+ @returns shell lines, in order
+
+ @example
+ ```ts
+ cargoShadowUseMainLinesOf({ release, warn: true });
+ ```
+ */
+export function cargoShadowUseMainLinesOf({
+  release,
+  warn,
+}: {
+  readonly release: CargoShadowRelease;
+  readonly warn: boolean;
+},): readonly string[] {
+  /**
+   One line naming the release that runs when the main build is absent.
+   */
+  const fallbackLine = shellQuotedWord(
+    `mvm dev tools: cargo-shadow from main could not be built; cargo runs the released ${release.release}`,
+  );
+  return [
+    `mkdir --parents ${DEV_TOOLS_CARGO_SHADOW_BIN_DIR}`,
+    'cargo_shadow_main_fresh=0',
+    `if test -x ${MAIN_BINARY} && test -r ${MAIN_COMMIT_TIME}; then`,
+    `  cargo_shadow_built_time=$(cat ${MAIN_COMMIT_TIME} 2>/dev/null || true)`,
+    `  if test -n "$cargo_shadow_built_time" && test $(( $(date +%s) - $cargo_shadow_built_time )) -le ${String(SECONDS_PER_DAY,)}; then`,
+    '    cargo_shadow_main_fresh=1',
+    '  fi',
+    'fi',
+    `if test "$cargo_shadow_main_fresh" = 1; then`,
+    `  ln --force --symbolic ${MAIN_BINARY} ${DEV_TOOLS_CARGO_SHADOW_BIN_DIR}/cargo`,
+    `  ln --force --symbolic ${MAIN_BINARY} ${DEV_TOOLS_CARGO_SHADOW_BIN_DIR}/${CARGO_SHADOW_PROGRAM}`,
+    `  ln --force --symbolic ${DEV_TOOLS_CARGO_SHADOW_BIN_DIR}/${CARGO_LINK_NAME} ${LOCAL_SBIN_DIR}/${CARGO_LINK_NAME}`,
+    `  ln --force --symbolic ${MAIN_BINARY} /usr/local/bin/${CARGO_SHADOW_PROGRAM}`,
+    'else',
+    `  rm --force ${MAIN_COMMIT} ${MAIN_COMMIT_TIME}`,
+    `  if test -x ${DEV_TOOLS_CARGO_SHADOW_BINARY}; then`,
+    `    ln --force --symbolic ${DEV_TOOLS_CARGO_SHADOW_BINARY} ${DEV_TOOLS_CARGO_SHADOW_BIN_DIR}/cargo`,
+    `    ln --force --symbolic ${DEV_TOOLS_CARGO_SHADOW_BINARY} ${DEV_TOOLS_CARGO_SHADOW_BIN_DIR}/${CARGO_SHADOW_PROGRAM}`,
+    `    ln --force --symbolic ${DEV_TOOLS_CARGO_SHADOW_BIN_DIR}/${CARGO_LINK_NAME} ${LOCAL_SBIN_DIR}/${CARGO_LINK_NAME}`,
+    `    ln --force --symbolic ${DEV_TOOLS_CARGO_SHADOW_BINARY} /usr/local/bin/${CARGO_SHADOW_PROGRAM}`,
+    `    printf '%s\\n' ${shellQuotedWord(`export PATH=${DEV_TOOLS_CARGO_SHADOW_BIN_DIR}:$PATH`,)} > ${PROFILE_SCRIPT_PATH}`,
+    `    chmod 0644 ${PROFILE_SCRIPT_PATH}`,
+    `    ${(warn) ? `printf '%s\\n' ${fallbackLine} >&2` : ':'}`,
+    '  fi',
     'fi',
   ];
 }

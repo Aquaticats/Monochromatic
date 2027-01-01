@@ -27,8 +27,14 @@ import {
   DEV_TOOLS_RUSTUP_HOME,
   DEV_TOOLS_RUSTUP_INIT_PATH,
 } from './dev-tools-recipe-paths.ts';
+import { MS_PER_DAY, } from '@monochromatic-dev/const-core/ts';
+
 import type { CompiledProgramRecipeEntries, } from './dev-tools-compiled-programs.ts';
-import { cargoShadowInstallLinesOf, } from './dev-tools-recipe-cargo-shadow.ts';
+import {
+  cargoShadowBuildFromMainLinesOf,
+  cargoShadowInstallLinesOf,
+  cargoShadowUseMainLinesOf,
+} from './dev-tools-recipe-cargo-shadow.ts';
 import {
   archiveInstallLinesOf,
   componentLinesOf,
@@ -75,10 +81,12 @@ import {
  ```
  */
 export function devToolsRecipeTemplateOf({
+  cargoShadowCommit = 'main',
   compiledPrograms,
   pins,
   system = 'ubuntu',
 }: {
+  readonly cargoShadowCommit?: string;
   readonly compiledPrograms?: CompiledProgramRecipeEntries;
   readonly pins: DevToolsRecipePins;
   readonly system?: DevToolsSystem;
@@ -160,19 +168,6 @@ export function devToolsRecipeTemplateOf({
       pins,
     },),
     ...componentLinesOf({
-      body: cargoShadowInstallLinesOf({ release: pins.cargoShadow, }),
-      entries: { 'cargo-shadow': pins.cargoShadow
-        .release, },
-      remove: [
-        '/opt/mvm-dev-tools/cargo-shadow',
-        '/opt/mvm-dev-tools/cargo-shadow-bin',
-        '/usr/local/sbin/cargo',
-        '/usr/local/bin/cargo-shadow',
-        '/etc/profile.d/mvm-dev-tools-cargo-shadow.sh',
-      ],
-      values: componentValues,
-    },),
-    ...componentLinesOf({
       body: archiveInstallLinesOf({
         archivePath: DEV_TOOLS_DOWNLOAD_PATH,
         compressFlag: '--gzip',
@@ -243,6 +238,31 @@ export function devToolsRecipeTemplateOf({
       remove: [
         DEV_TOOLS_RUSTUP_HOME,
         DEV_TOOLS_RUSTUP_CARGO_HOME,
+      ],
+      values: componentValues,
+    },),
+    ...componentLinesOf({
+      body: [
+        ...cargoShadowInstallLinesOf({ release: pins.cargoShadow, }),
+        ...cargoShadowBuildFromMainLinesOf({
+          commit: cargoShadowCommit,
+          release: pins.cargoShadow,
+          rustRelease: pins.rust.release,
+          rustTarget: pins.rust.target,
+        },),
+        ...cargoShadowUseMainLinesOf({
+          release: pins.cargoShadow,
+          warn: true,
+        },),
+      ],
+      entries: { 'cargo-shadow': `${pins.cargoShadow.release}:${String(Math.floor(Date.now() / MS_PER_DAY,),)}`, },
+      remove: [
+        '/opt/mvm-dev-tools/cargo-shadow',
+        '/opt/mvm-dev-tools/cargo-shadow-bin',
+        '/opt/mvm-dev-tools/cargo-shadow-main',
+        '/usr/local/sbin/cargo',
+        '/usr/local/bin/cargo-shadow',
+        '/etc/profile.d/mvm-dev-tools-cargo-shadow.sh',
       ],
       values: componentValues,
     },),

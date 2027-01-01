@@ -16,6 +16,7 @@ import {
   COMPILED_PROGRAM_BUILD_VERSION,
   type CompiledProgramRecipeEntries,
 } from './dev-tools-compiled-programs.ts';
+import { cargoShadowMainCommitOf, } from './dev-tools-recipe-cargo-shadow.ts';
 import { DEV_TOOLS_DIGEST_PLACEHOLDER, } from './dev-tools-recipe-paths.ts';
 import {
   devToolsPinsOf,
@@ -115,11 +116,16 @@ export async function devToolsRecipeOf({
     ...((lockText === undefined) ? {} : { lockText, }),
   },);
   /**
+   Commit of main the recipe builds cargo-shadow from.
+   */
+  const cargoShadowCommit = await cargoShadowMainCommitOf({ root, },);
+  /**
    Script with the digest left as a placeholder so the digest covers every line.
    The digest uses the source-build form either way, so a cached bake and a
    cloud source bake of one lock carry the same recipe digest.
    */
   const digestTemplate = devToolsRecipeTemplateOf({
+    cargoShadowCommit,
     pins,
     system,
   },);
@@ -129,6 +135,7 @@ export async function devToolsRecipeOf({
   const template = (compiledPrograms === undefined)
     ? digestTemplate
     : devToolsRecipeTemplateOf({
+      cargoShadowCommit,
       compiledPrograms,
       pins,
       system,

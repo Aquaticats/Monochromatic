@@ -28,8 +28,10 @@ import { findRootCached, PNPM_WORKSPACE, } from '@monochromatic-dev/fs-path-core
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import {
+  cargoShadowBuildFromMainLinesOf,
   cargoShadowInstallLinesOf,
   cargoShadowReadyLinesOf,
+  cargoShadowUseMainLinesOf,
   DEV_TOOLS_CARGO_SHADOW_BIN_DIR,
   DEV_TOOLS_CARGO_SHADOW_BINARY,
   DEV_TOOLS_DOWNLOAD_PATH,
@@ -104,7 +106,97 @@ function scriptInHome({
     .replaceAll(DEV_TOOLS_DOWNLOAD_PATH, join(home, 'download',),)
     .replaceAll('/usr/local/sbin', join(home, 'sbin',),)
     .replaceAll('/usr/local/bin', join(home, 'bin',),)
-    .replaceAll('/etc/profile.d', join(home, 'profile.d',),);
+    .replaceAll('/etc/profile.d', join(home, 'profile.d',),)
+    .replaceAll('/root/mvm-cargo-shadow', join(home, 'mvm-cargo-shadow',),);
+}
+
+/**
+ Rust release word the stand-in toolchain folder uses.
+ */
+const TEST_RUST_RELEASE = 'nightly-test';
+
+/**
+ Rust target triple the stand-in toolchain folder uses.
+ */
+const TEST_RUST_TARGET = 'x86_64-test';
+
+/**
+ Writes stand-ins for `git` and the Rust toolchain's `cargo` that let the
+ cargo-shadow main build succeed or fail on request.
+
+ @param home - throwaway home the lines run in
+
+ @returns folder added to PATH and the file the stand-in cargo records its arguments in
+
+ @example
+ ```ts
+ const standIns = await installMainBuildStandIns({ home });
+ ```
+ */
+async function installMainBuildStandIns({
+  home,
+}: {
+  readonly home: string;
+},): Promise<{
+  readonly argsFile: string;
+  readonly bin: string;
+}> {
+  /**
+   Folder holding the stand-in programs.
+   */
+  const bin = join(home, 'bin',);
+  await mkdir(bin, { recursive: true, },);
+  /**
+   File the stand-in cargo writes its arguments into.
+   */
+  const argsFile = join(home, 'cargo-args',);
+  await writeFile(
+    join(bin, 'git',),
+    [
+      '#!/bin/sh',
+      'if test -n "$FAKE_GIT_FAIL"; then',
+      '  echo "fatal: fetch failed" >&2',
+      '  exit 128',
+      'fi',
+      'if test "$1" = -C && test "$3" = rev-parse; then printf "%s\\n" "$FAKE_COMMIT"; exit 0; fi',
+      'if test "$1" = -C && test "$3" = show; then printf "%s\\n" "$FAKE_COMMIT_TIME"; exit 0; fi',
+      'exit 0',
+      '',
+    ].join('\n',),
+    { mode: 0o755, },
+  );
+  /**
+   Folder holding the stand-in Rust toolchain cargo.
+   */
+  const cargoBin = join(
+    home,
+    'opt',
+    'rustup',
+    'toolchains',
+    `${TEST_RUST_RELEASE}-${TEST_RUST_TARGET}`,
+    'bin',
+  );
+  await mkdir(cargoBin, { recursive: true, },);
+  await writeFile(
+    join(cargoBin, 'cargo',),
+    [
+      '#!/bin/sh',
+      `printf '%s\\n' "$@" > ${JSON.stringify(argsFile,)}`,
+      'if test -n "$FAKE_CARGO_FAIL"; then',
+      '  echo "error: cargo build failed" >&2',
+      '  exit 101',
+      'fi',
+      'mkdir --parents "$CARGO_TARGET_DIR/release"',
+      'printf "%s\\n" "#!/bin/sh" "echo from main" > "$CARGO_TARGET_DIR/release/cargo-shadow"',
+      'chmod 0755 "$CARGO_TARGET_DIR/release/cargo-shadow"',
+      '',
+    ].join('\n',),
+    { mode: 0o755, },
+  );
+  return {
+    argsFile,
+    bin,
+  };
 }
 
 /**
@@ -184,6 +276,20 @@ async function linkTargetOf(path: string,): Promise<string> {
       throw error;
     return '';
   }
+}
+
+/**
+ Whole seconds since the Unix epoch, for a stand-in commit timestamp.
+
+ @returns seconds since 1970-01-01T00:00:00Z
+
+ @example
+ ```ts
+dateNowSeconds();
+ ```
+ */
+function dateNowSeconds(): number {
+  return Math.floor(Date.now() / 1000,);
 }
 
 /**
@@ -349,6 +455,96 @@ await describe({
       },
     },),
     it({
+      name: 'builds cargo-shadow from main once the toolchain stands and records the commit',
+      fn: async () => {
+        const { home, } = await homeWithStandInCurl();
+        const standIns = await installMainBuildStandIns({ home, },);
+        const released = join(home, 'opt', 'cargo-shadow', 'cargo-shadow',);
+        await mkdir(join(home, 'opt', 'cargo-shadow',), { recursive: true, },);
+        await writeFile(released, '#!/bin/sh\necho from release\n', { mode: 0o755, },);
+        await mkdir(join(home, 'opt', 'cargo-shadow-bin',), { recursive: true, },);
+        const commit = 'a'.repeat(40,);
+        const release = {
+          release: '0.1.5-alpha.66',
+          sha256: 'a'.repeat(64,),
+          url: 'https://example.invalid/cargo-shadow.tar.gz',
+        };
+        const run = runLines({
+          environment: {
+            FAKE_COMMIT: commit,
+            FAKE_COMMIT_TIME: String(dateNowSeconds(),),
+            PATH: `${standIns.bin}:${process.env.PATH ?? ''}`,
+          },
+          home,
+          lines: [
+            ...cargoShadowBuildFromMainLinesOf({
+              commit,
+              release,
+              rustRelease: TEST_RUST_RELEASE,
+              rustTarget: TEST_RUST_TARGET,
+            },),
+            ...cargoShadowUseMainLinesOf({ release, warn: false, },),
+          ],
+        });
+        expect(run.status,).toBe(0,);
+        expect(run.stderr,).toBe('',);
+        const mainBinary = join(home, 'opt', 'cargo-shadow-main', 'cargo-shadow',);
+        expect(await readFile(mainBinary, 'utf8',),).toContain('echo from main',);
+        expect(
+          await readFile(join(home, 'opt', 'cargo-shadow-main', 'main-commit',), 'utf8',),
+        ).toBe(`${commit}\n`,);
+        expect(
+          await linkTargetOf(join(home, 'opt', 'cargo-shadow-bin', 'cargo',),),
+        ).toBe(mainBinary,);
+        expect(await readFile(standIns.argsFile, 'utf8',),).toContain('build');
+        expect(await readFile(standIns.argsFile, 'utf8',),).toContain('--release');
+        expect(await readFile(standIns.argsFile, 'utf8',),).toContain('package/cargo-shadow/cli/Cargo.toml');
+      },
+    },),
+    it({
+      name: 'keeps the released cargo-shadow and prints one line when the main build fails',
+      fn: async () => {
+        for (const failing of ['FAKE_GIT_FAIL', 'FAKE_CARGO_FAIL',]) {
+          const { home, } = await homeWithStandInCurl();
+          const standIns = await installMainBuildStandIns({ home, },);
+          const released = join(home, 'opt', 'cargo-shadow', 'cargo-shadow',);
+          await mkdir(join(home, 'opt', 'cargo-shadow',), { recursive: true, },);
+          await writeFile(released, '#!/bin/sh\necho from release\n', { mode: 0o755, },);
+          await mkdir(join(home, 'opt', 'cargo-shadow-bin',), { recursive: true, },);
+          const release = {
+            release: '0.1.5-alpha.66',
+            sha256: 'a'.repeat(64,),
+            url: 'https://example.invalid/cargo-shadow.tar.gz',
+          };
+          const run = runLines({
+            environment: {
+              [failing]: '1',
+              FAKE_COMMIT: 'b'.repeat(40,),
+              FAKE_COMMIT_TIME: String(dateNowSeconds(),),
+              PATH: `${standIns.bin}:${process.env.PATH ?? ''}`,
+            },
+            home,
+            lines: [
+              ...cargoShadowBuildFromMainLinesOf({
+                commit: 'b'.repeat(40,),
+                release,
+                rustRelease: TEST_RUST_RELEASE,
+                rustTarget: TEST_RUST_TARGET,
+              },),
+              ...cargoShadowUseMainLinesOf({ release, warn: false, },),
+            ],
+          });
+          expect(run.status,).toBe(0,);
+          expect(run.stderr.trim().split('\n',),).toHaveLength(1,);
+          expect(run.stderr,).toContain('cargo-shadow from main could not be built',);
+          expect(run.stderr,).toContain('released 0.1.5-alpha.66',);
+          expect(
+            await linkTargetOf(join(home, 'opt', 'cargo-shadow-bin', 'cargo',),),
+          ).toBe(released,);
+        }
+      },
+    },),
+    it({
       name: 'puts the shadow folder before the toolchain on the run-commit PATH and turns off host shared state',
       fn: async () => {
         const { pins, } = await readToolchainPins({ root: REPO_ROOT, },);
@@ -368,6 +564,14 @@ await describe({
           `ln --force --symbolic ${DEV_TOOLS_CARGO_SHADOW_BINARY} ${DEV_TOOLS_CARGO_SHADOW_BIN_DIR}/cargo`,
         );
         expect(recipe.script,).toContain('mvm dev tools: installing cargo-shadow ',);
+        expect(recipe.script,).toContain('cargo build --release --locked');
+        expect(recipe.script,).toContain('Aquaticats/Monochromatic.git');
+        expect(recipe.script.indexOf('cargo build --release --locked',),).toBeGreaterThan(
+          recipe.script.indexOf(`mvm dev tools: installing Rust ${pins.rust.release}`,),
+        );
+        expect(script,).toContain('cargo build --release --locked');
+        expect(script,).toContain('Aquaticats/Monochromatic.git');
+        expect(script,).toContain('cargo-shadow from main could not be built');
       },
     },),
   ],
