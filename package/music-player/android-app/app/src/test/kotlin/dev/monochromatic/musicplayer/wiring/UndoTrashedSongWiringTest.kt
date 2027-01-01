@@ -97,6 +97,7 @@ import dev.monochromatic.musicplayer.ChosenFolderWalks
 import dev.monochromatic.musicplayer.FakeDocument
 import dev.monochromatic.musicplayer.FeedbackHostState
 import dev.monochromatic.musicplayer.LibraryRoot
+import dev.monochromatic.musicplayer.MeasureInvalidation
 import dev.monochromatic.musicplayer.MusicFolderTestProvider
 import dev.monochromatic.musicplayer.PlayerController
 import dev.monochromatic.musicplayer.PrivateCacheCalls
@@ -856,7 +857,7 @@ class UndoTrashedSongWiringTest {
                 hasText(TRASHED_TITLE) and hasAnyAncestor(hasTestTag(TRACK_LIST_TAG)),
             ).fetchSemanticsNodes().size,
         )
-        // What:     The host takes a plain one-song library and the next page read waits in the provider until after
+        // What:     Opening Settings reads the example song again, and that read waits in the provider until after
         //           the stand-ins are put back.
         // Why:      The read still runs in the host's background when the case's tear-down runs.
         //
@@ -865,7 +866,8 @@ class UndoTrashedSongWiringTest {
         // const entered = latch(); const release = latch();
         // provider.entered = entered; provider.hangLatch = release;
         // TrackCacheMetadata.clear();
-        // controller.reconcileLibrary([{ uri: uriOf(OTHER_NAME), displayPath: OTHER_PATH }]);
+        // MeasureInvalidation.report([uriOf(OTHER_NAME)]);
+        // openSettings();
         // assertTrue(entered.await());
         // ```
         val queryEntered: CountDownLatch = CountDownLatch(1)
@@ -875,10 +877,9 @@ class UndoTrashedSongWiringTest {
         blockedProviderQuery = releaseQuery
         composeTestRule.runOnIdle {
             TrackCacheMetadata.clear()
-            controller.reconcileLibrary(
-                listOf(Track(uri = uriOf("$ALBUM_ID/$OTHER_NAME"), displayPath = OTHER_PATH)),
-            )
+            MeasureInvalidation.report(listOf(uriOf("$ALBUM_ID/$OTHER_NAME")))
         }
+        composeTestRule.openSettings()
         assertTrue("the page read reached the provider query", queryEntered.await(WAIT_LIMIT_MS, TimeUnit.MILLISECONDS))
     }
 }
