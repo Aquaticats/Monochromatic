@@ -199,6 +199,10 @@ open class ItemState : SlintLayoutInfoSource {
     var assignedWidth: Float by mutableStateOf(0f)
     // Height Compose actually assigned to this element, in logical pixels.
     var assignedHeight: Float by mutableStateOf(0f)
+    // What: `var stateInfo: SlintStateMachine?` holds this element's state machine when the source wrote `states [ ]`.
+    // Why: the selected state and the previous one choose property overrides and transition animations.
+    // A null field costs one reference and is only allocated for elements that declare states.
+    var stateInfo: SlintStateMachine? = null
 
     // What: `protected open fun baseInfoH(ownHeight)` answers the element kind's untouched horizontal budget.
     // Why: subclasses like text and layouts override this while the common constraints merge in one place.
@@ -366,6 +370,14 @@ open class RectangleState : ItemState() {
     val borderBottomRightRadius = Prop(0f)
     // Whether children are clipped to the rounded outline.
     val clip = Prop(false)
+    // Blur radius of the drop shadow in logical pixels; zero draws no blur.
+    val dropShadowBlur = Prop(0f)
+    // Horizontal offset of the drop shadow in logical pixels.
+    val dropShadowOffsetX = Prop(0f)
+    // Vertical offset of the drop shadow in logical pixels.
+    val dropShadowOffsetY = Prop(0f)
+    // Colour and alpha of the drop shadow.
+    val dropShadowColor = Prop(Color.Transparent)
 }
 
 // What: `class TextState : ItemState()` is a text element with its characters and font.
@@ -430,6 +442,7 @@ open class TextState : ItemState() {
             fontWeight = fontWeight.value,
             letterSpacing = letterSpacing.value,
             wrap = wrap.value != TextWrap.NoWrap,
+            fontItalic = fontItalic.value,
             fontFamily = resolvedFontFamily,
         )
     }
@@ -455,6 +468,8 @@ open class TextState : ItemState() {
             fontWeight = fontWeight.value,
             letterSpacing = letterSpacing.value,
             wrap = wrap.value != TextWrap.NoWrap,
+            fontItalic = fontItalic.value,
+            maxLines = maxLines.value,
             fontFamily = resolvedFontFamily,
         )
     }

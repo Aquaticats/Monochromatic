@@ -160,6 +160,8 @@ impl Writer {
     ) {
         // Collect the component's scopes and element lookup table.
         let ctx = ComponentCtx::new(component);
+        // Animated components read element bounds in layout lambdas rather than recomposing per frame.
+        self.deferred_places = super::animation::component_has_animation(component);
         // Component declarations and the root view use the root scope.
         self.current_scope = 0;
         self.in_composable = false;
@@ -239,12 +241,15 @@ impl Writer {
             "@Composable\nfun {compose_name}(state: {state_class}, modifier: Modifier = Modifier{content_parameter}) {{"
         )
         .expect("writing into a String cannot fail");
-        // Text states measure with the same font and density the composable draws with.
+        // Text, styled text and text input states measure with the same font and density the composable draws with.
         let text_fields: Vec<String> = ctx.scopes[0]
             .fields
             .iter()
             .filter(|field| {
-                return field.state_class == "TextState" || field.state_class == "StyledTextState";
+                return matches!(
+                    field.state_class.as_str(),
+                    "TextState" | "StyledTextState" | "TextInputState"
+                );
             })
             .map(|field| {
                 if field.is_root {
@@ -274,6 +279,11 @@ impl Writer {
                     writeln!(out, "    {parent_name}(state, modifier)")
                         .expect("writing into a String cannot fail");
                 }
+            }
+            // A component whose root inherits Path draws through the support Path view.
+            ElementType::Builtin(builtin) if builtin.name == "Path" => {
+                writeln!(out, "    Path(state, modifier)")
+                    .expect("writing into a String cannot fail");
             }
             // A drawn root draws its background and every written child inside SlintComponent.
             _ => {
@@ -405,12 +415,15 @@ impl Writer {
             "@Composable\nprivate fun {view_name}(state: {state_class}) {{"
         )
         .expect("writing into a String cannot fail");
-        // Text states in a nested scope also measure with the font and density they draw with.
+        // Text, styled text and text input states in a nested scope also measure with the font and density they draw with.
         let text_fields: Vec<String> = ctx.scopes[scope_index]
             .fields
             .iter()
             .filter(|field| {
-                return field.state_class == "TextState" || field.state_class == "StyledTextState";
+                return matches!(
+                    field.state_class.as_str(),
+                    "TextState" | "StyledTextState" | "TextInputState"
+                );
             })
             .map(|field| {
                 if field.is_root {
@@ -613,6 +626,24 @@ impl Writer {
             return;
         };
         let element = field.element.clone();
+        // The target field prefix: empty for the root or a global, `field.` for a child.
+        let prefix = if field.is_root {
+            String::new()
+        } else {
+            format!("{bold}.", bold = field.field)
+        };
+        // An element with states initializes its state machine before any property binding reads it.
+        if self.has_states_or_transitions(&element) {
+            self.current_location = location_of_element(&element.borrow());
+            self.refuse_foreign_state_changes(&element);
+            let machine_field = self.state_machine_state_path(&element, ctx);
+            let selection = self.state_selection_expression(&element, ctx);
+            writeln!(
+                out,
+                "{indent}{machine_field} = SlintStateSelection {{ {selection} }}"
+            )
+            .expect("writing into a String cannot fail");
+        }
         let bindings: Vec<(String, i_slint_compiler::expression_tree::BindingExpression)> = {
             let borrowed = element.borrow();
             let mut collected = Vec::new();
@@ -624,6 +655,8 @@ impl Writer {
             }
             collected
         };
+        // Remember which properties got a binding from the source so state-only ones are not emitted twice.
+        let mut emitted_properties: Vec<String> = Vec::new();
         // Render each binding in declaration order.
         for (name, binding) in bindings {
             // The refusal location is the binding's own source line.
@@ -644,12 +677,6 @@ impl Writer {
             if is_window_icon {
                 continue;
             }
-            // The target field prefix: empty for the root or a global, `field.` for a child.
-            let prefix = if field.is_root {
-                String::new()
-            } else {
-                format!("{}.", field.field)
-            };
             // A declared function's body is written as a method, not as a property binding.
             let is_declared_function = {
                 let declared = element.borrow();
@@ -696,20 +723,50 @@ impl Writer {
                 writeln!(out, "{indent}{target}.f = {lambda}")
                     .expect("writing into a String cannot fail");
             } else {
-                // A percent width or height binds the cell's percent field instead of a fixed length.
-                let property_field = if binding.expression.ty() == Type::Percent && name == "width"
-                {
-                    "widthPercent".to_string()
-                } else if binding.expression.ty() == Type::Percent && name == "height" {
-                    "heightPercent".to_string()
-                } else {
-                    names::property_field(&name)
-                };
-                let target = format!("{prefix}{property_field}");
-                let value = self.ex(&binding.expression, ctx);
-                writeln!(out, "{indent}{target}.bind {{ {value} }}")
-                    .expect("writing into a String cannot fail");
+                emitted_properties.push(name.clone());
+                self.emit_property_binding(
+                    out,
+                    indent,
+                    &prefix,
+                    &element,
+                    &name,
+                    Some(&binding),
+                    ctx,
+                );
             }
+        }
+        // A property changed only by states still needs a binding, with the written default as its base.
+        for name in self.state_property_names(&element) {
+            if emitted_properties.contains(&name) {
+                continue;
+            }
+            let base_binding = element
+                .borrow()
+                .binding(&name)
+                .map(|binding| return binding.clone());
+            self.emit_property_binding(
+                out,
+                indent,
+                &prefix,
+                &element,
+                &name,
+                base_binding.as_ref(),
+                ctx,
+            );
+        }
+        // A Path with child command elements binds them into its elements list.
+        let is_path = matches!(
+            &element.borrow().base_type,
+            ElementType::Builtin(builtin) if builtin.name == "Path"
+        );
+        if is_path {
+            // The target prefix is empty for a root Path and `field.` for a child Path.
+            let elements_target = if field.is_root {
+                String::new()
+            } else {
+                format!("{}.elements", field.field)
+            };
+            self.emit_path_elements_binding(&element, &elements_target, ctx, out, indent);
         }
         // A written element id becomes a test tag on the drawn element.
         let written_id = element.borrow().id.to_string();
@@ -847,6 +904,123 @@ impl Writer {
                 .expect("writing into a String cannot fail");
             }
         }
+    }
+}
+
+impl Writer {
+    // What: `emit_path_elements_binding(element, target, ctx, out, indent)` writes a Path's child commands as a list.
+    // Why: MoveTo, LineTo, ArcTo, CubicTo and Close are geometry children of Path and bind into its elements Prop.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // emitPathElementsBinding(element, target, ctx, out, indent): void {
+    //   const commands = element.children.filter(isPathCommand).map(child => `Path${childType}(${args})`);
+    //   if (commands.length) out += `${indent}${target}.elements.bind { listOf(${commands.join(', ')}) }\n`;
+    // }
+    // ```
+    fn emit_path_elements_binding(
+        &mut self,
+        element: &i_slint_compiler::object_tree::ElementRc,
+        target: &str,
+        ctx: &ComponentCtx,
+        out: &mut String,
+        indent: &str,
+    ) {
+        // Walk each child command element in declaration order.
+        let children = element.borrow().children.clone();
+        // One rendered Kotlin constructor per supported child command.
+        let mut rendered_commands: Vec<String> = Vec::new();
+        for child in children {
+            // Read the child's builtin name and bound properties before releasing its borrow.
+            let builtin_name = {
+                let borrowed = child.borrow();
+                match &borrowed.base_type {
+                    ElementType::Builtin(builtin) => builtin.name.to_string(),
+                    _ => continue,
+                }
+            };
+            // Map each supported command element to its support constructor and property order.
+            let (constructor, property_order): (&str, &[&str]) = match builtin_name.as_str() {
+                "MoveTo" => ("PathMoveTo", &["x", "y"]),
+                "LineTo" => ("PathLineTo", &["x", "y"]),
+                "ArcTo" => (
+                    "PathArcTo",
+                    &[
+                        "x",
+                        "y",
+                        "radius-x",
+                        "radius-y",
+                        "sweep",
+                        "large-arc",
+                        "x-rotation",
+                    ],
+                ),
+                "CubicTo" => (
+                    "PathCubicTo",
+                    &[
+                        "x",
+                        "y",
+                        "control-1-x",
+                        "control-1-y",
+                        "control-2-x",
+                        "control-2-y",
+                    ],
+                ),
+                "Close" => ("PathClose", &[]),
+                // QuadraticTo was refused by the checker; leave it out of the listing writer's output.
+                _ => continue,
+            };
+            // Collect the child's source-bound properties by name.
+            let child_bindings: Vec<(
+                String,
+                i_slint_compiler::expression_tree::BindingExpression,
+            )> = {
+                let borrowed = child.borrow();
+                let mut collected = Vec::new();
+                for (name, cell) in borrowed.real_bindings() {
+                    let binding = cell.borrow().clone();
+                    if binding.from_source {
+                        collected.push((name.to_string(), binding));
+                    }
+                }
+                collected
+            };
+            // Render each property in constructor order, drawing it from the child's binding when written.
+            let mut arguments: Vec<String> = Vec::new();
+            for property_name in property_order {
+                let mut found_binding: Option<
+                    &i_slint_compiler::expression_tree::BindingExpression,
+                > = None;
+                for (name, binding) in &child_bindings {
+                    if name.as_str() == *property_name {
+                        found_binding = Some(binding);
+                        break;
+                    }
+                }
+                let Some(binding) = found_binding else {
+                    continue;
+                };
+                // Refusal locations name the child binding's own line.
+                self.current_location = location_of_binding(binding, &child.borrow());
+                let value = self.ex(&binding.expression, ctx);
+                arguments.push(format!("{} = {value}", names::camel(property_name)));
+            }
+            if arguments.is_empty() {
+                rendered_commands.push(format!("{constructor}()"));
+            } else {
+                rendered_commands.push(format!("{constructor}({})", arguments.join(", ")));
+            }
+        }
+        // Emit one elements binding only when the Path has child command elements.
+        if rendered_commands.is_empty() {
+            return;
+        }
+        writeln!(
+            out,
+            "{indent}{target}.bind {{ listOf({}) }}",
+            rendered_commands.join(", ")
+        )
+        .expect("writing into a String cannot fail");
     }
 }
 

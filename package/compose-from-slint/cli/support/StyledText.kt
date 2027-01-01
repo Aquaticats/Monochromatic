@@ -170,8 +170,8 @@ private const val MARKDOWN_PLACEHOLDER: Char = '\uE541'
 // class StyledTextState extends ItemState { text = new Prop(''); defaultColor = new Prop(null); ... }
 // ```
 open class StyledTextState : ItemState() {
-    // What: `var metrics: SlintTextMetrics?` is the measurer the styled text uses, installed by its composable.
-    // Why: layout info must measure the same font and axes the styled text draws with.
+    // What: `var metrics: SlintTextMetrics?` is the measurer the drawn styled text uses, installed by the composable.
+    // Why: layout info must measure the same font, axes and density the styled text draws with.
     var metrics: SlintTextMetrics? = null
     // The styled characters drawn, with their spans.
     val text = Prop<AnnotatedString>(AnnotatedString(""))
@@ -190,55 +190,49 @@ open class StyledTextState : ItemState() {
     // Vertical alignment inside the text's box.
     val verticalAlignment = Prop(VerticalAlignment.Top)
 
-    // What: `override fun infoH(ownHeight)` measures the styled text's horizontal preferred width.
+    // What: `override fun infoH(ownHeight)` measures the styled text's horizontal width with Compose's measurer.
     // Why: a parent layout solves the label's width without asking Compose to measure the Text.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // infoH(ownHeight = NaN): LayoutInfo { const w = this.text.value.text.length * this.defaultFontSize.value * 0.6; return { min: w, preferred: w }; }
+    // infoH(ownHeight = NaN): LayoutInfo { return textInfoH(metrics, text.value.text, defaultFontSize.value, wrap = true); }
     // ```
     override fun infoH(ownHeight: Float): LayoutInfo {
-        // Measure with the same metrics and family when the composable installed them.
-        val installed = metrics
-        if (installed != null) {
-            return textInfoH(
-                metrics = installed,
-                text = text.value.text,
-                fontSize = defaultFontSize.value,
-                wrap = true,
-                fontFamily = resolvedFontFamily,
-            )
-        }
-        // One rough advance per plain character at the default font size.
-        val preferred = text.value.text.length * defaultFontSize.value * 0.6f
-        // Both minimum and preferred are the single-line text width.
-        return LayoutInfo(min = preferred, preferred = preferred)
+        // Fall back to one rough advance per plain character when no composable has installed metrics yet.
+        val installed = metrics ?: return LayoutInfo(
+            min = text.value.text.length * defaultFontSize.value * 0.6f,
+            preferred = text.value.text.length * defaultFontSize.value * 0.6f,
+        )
+        // Slint's StyledText always word-wraps.
+        return textInfoH(
+            metrics = installed,
+            text = text.value.text,
+            fontSize = defaultFontSize.value,
+            wrap = true,
+            fontFamily = resolvedFontFamily,
+        )
     }
 
-    // What: `override fun infoV(assignedWidth)` reports the styled text's line height.
-    // Why: a layout asks the height at the width it assigned.
+    // What: `override fun infoV(assignedWidth)` measures the styled text's height at the width it assigned.
+    // Why: a parent layout asks before measuring the label once.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // infoV(assignedWidth: number): LayoutInfo { const h = this.defaultFontSize.value; return { min: h, preferred: h }; }
+    // infoV(assignedWidth: number): LayoutInfo { return textInfoV(metrics, text.value.text, defaultFontSize.value, assignedWidth, wrap = true); }
     // ```
     override fun infoV(assignedWidth: Float): LayoutInfo {
-        // Measure with the same metrics and family when the composable installed them.
-        val installed = metrics
-        if (installed != null) {
-            return textInfoV(
-                metrics = installed,
-                text = text.value.text,
-                fontSize = defaultFontSize.value,
-                assignedWidth = assignedWidth,
-                wrap = true,
-                fontFamily = resolvedFontFamily,
-            )
-        }
-        // One line high at the default font size.
+        // Fall back to one line when no composable has installed metrics yet.
         val line = defaultFontSize.value
-        // The text reports that height as both minimum and preferred.
-        return LayoutInfo(min = line, preferred = line)
+        val installed = metrics ?: return LayoutInfo(min = line, preferred = line)
+        // Slint's StyledText word-wraps at the width its parent assigned.
+        return textInfoV(
+            metrics = installed,
+            text = text.value.text,
+            fontSize = defaultFontSize.value,
+            assignedWidth = assignedWidth,
+            wrap = true,
+            fontFamily = resolvedFontFamily,
+        )
     }
 }
 
@@ -338,9 +332,12 @@ fun StyledText(state: StyledTextState) {
     val resolvedFontFamily = rememberSlintFontFamily(state.defaultFontFamily.value, state.defaultFontVariations.value)
     // Keep the resolved family for the pure measuring functions.
     state.resolvedFontFamily = resolvedFontFamily
-    // Slint lays text out at the font's natural line height with fractional advances.
-    val style = LocalTextStyle.current.copy(
-        fontFamily = resolvedFontFamily ?: LocalTextStyle.current.fontFamily,
+    // The inherited text style carrying the app's font and line settings.
+    val inheritedStyle = LocalTextStyle.current
+    // Slint lays text out at the requested font's natural line height with fractional advances.
+    val style = state.metrics?.textStyle(state.defaultFontSize.value, 400, 0f, fontFamily = resolvedFontFamily) ?: inheritedStyle.copy(
+        fontFamily = resolvedFontFamily ?: inheritedStyle.fontFamily,
+        fontSize = state.defaultFontSize.value.sp,
         lineHeight = TextUnit.Unspecified,
         textMotion = TextMotion.Animated,
     )

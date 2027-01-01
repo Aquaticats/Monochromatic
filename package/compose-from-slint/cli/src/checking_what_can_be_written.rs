@@ -60,7 +60,7 @@ use std::rc::Rc;
 use std::cell::RefCell;
 
 // What: `ALLOWED_ELEMENTS` lists the builtin element kinds the writer has item classes for.
-// Why: any other builtin, including GridLayout, ListView, Timer, TextInput and PopupWindow,
+// Why: any other builtin, including GridLayout and PopupWindow,
 // is refused by its own name at its own line.
 //
 // In TS you'd write (pseudocode):
@@ -69,7 +69,7 @@ use std::cell::RefCell;
 // ```
 /// Builtin element names the writer knows,
 /// separated by spaces.
-pub const ALLOWED_ELEMENTS: &str = "Window WindowItem Rectangle BasicBorderRectangle BorderRectangle Text SimpleText ComplexText Image ImageItem TouchArea Empty HorizontalLayout VerticalLayout FlexboxLayout Flickable StyledText";
+pub const ALLOWED_ELEMENTS: &str = "Window WindowItem Rectangle BasicBorderRectangle BorderRectangle Text SimpleText ComplexText Image ImageItem TouchArea Empty HorizontalLayout VerticalLayout FlexboxLayout Flickable StyledText Path MoveTo LineTo ArcTo CubicTo Close TextInput Timer";
 
 // What: `SUPPORTED_FUNCTIONS` names builtin functions the writer turns into Kotlin calls.
 // Why: any other builtin function is refused at its call line instead of reaching the writer unknown.
@@ -80,7 +80,7 @@ pub const ALLOWED_ELEMENTS: &str = "Window WindowItem Rectangle BasicBorderRecta
 // ```
 /// Builtin function names the writer has Kotlin text for,
 /// separated by spaces.
-pub const SUPPORTED_FUNCTIONS: &str = "ColorWithAlpha ColorBrighter ColorDarker ColorTransparentize ReducedMotion GetWindowScaleFactor GetWindowDefaultFontSize DefaultWindowTitle Abs Ceil Floor Round Mod Sqrt Sin Cos Pow ColorMix StringCharacterCount StringIsEmpty StringReplaceAll StringToFloat StringIsFloat StringToStyledText ArrayLength ColorRgbaStruct ParseMarkdown";
+pub const SUPPORTED_FUNCTIONS: &str = "ColorWithAlpha ColorBrighter ColorDarker ColorTransparentize ReducedMotion GetWindowScaleFactor GetWindowDefaultFontSize DefaultWindowTitle Abs Ceil Floor Round Mod Sqrt Sin Cos Pow ColorMix StringCharacterCount StringIsEmpty StringReplaceAll StringToFloat StringIsFloat StringToStyledText ArrayLength ColorRgbaStruct ParseMarkdown SetSelectionOffsets TextInputSelectAll TextInputClearSelection TextInputCopy TextInputCut TextInputPaste HasSelection AnimationTick StartTimer StopTimer RestartTimer";
 
 // What: `COMMON_PROPERTIES` lists the properties every element shares: place, size, visibility, opacity and
 // what a screen reader hears.
@@ -99,7 +99,45 @@ const COMMON_PROPERTIES: &str = "x y width height visible opacity accessible-rol
 // ```ts
 // const RECTANGLE_PROPERTIES = COMMON + ' background border-color border-width border-radius ...';
 // ```
-const RECTANGLE_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-action-expand accessible-checkable accessible-checked accessible-enabled accessible-expanded accessible-expandable accessible-item-index accessible-item-count accessible-item-selected accessible-item-selectable accessible-delegate-focus accessible-live-region accessible-read-only accessible-placeholder-text accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step layout-order background border-color border-width border-radius border-top-left-radius border-top-right-radius border-bottom-left-radius border-bottom-right-radius clip";
+const RECTANGLE_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-action-expand accessible-checkable accessible-checked accessible-enabled accessible-expanded accessible-expandable accessible-item-index accessible-item-count accessible-item-selected accessible-item-selectable accessible-delegate-focus accessible-live-region accessible-read-only accessible-placeholder-text accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step layout-order background border-color border-width border-radius border-top-left-radius border-top-right-radius border-bottom-left-radius border-bottom-right-radius clip drop-shadow-blur drop-shadow-offset-x drop-shadow-offset-y drop-shadow-color";
+
+// What: `PATH_PROPERTIES` adds the path geometry, paint and viewbox properties to the common ones.
+// Why: Path draws commands, fill rule, stroke ends and joins and scales a viewbox into its box.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const PATH_PROPERTIES = COMMON + ' commands fill fill-rule stroke stroke-width stroke-line-cap stroke-line-join viewbox-x viewbox-y viewbox-width viewbox-height';
+// ```
+const PATH_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-action-expand accessible-checkable accessible-checked accessible-enabled accessible-expanded accessible-expandable accessible-item-index accessible-item-count accessible-item-selected accessible-item-selectable accessible-delegate-focus accessible-live-region accessible-read-only accessible-placeholder-text accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step commands fill fill-rule stroke stroke-width stroke-line-cap stroke-line-join viewbox-x viewbox-y viewbox-width viewbox-height";
+
+// What: `MOVE_TO_PROPERTIES` and `LINE_TO_PROPERTIES` list the target point of a path line command.
+// Why: MoveTo and LineTo carry x and y in path coordinates.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const MOVE_TO_PROPERTIES = 'x y';
+// const LINE_TO_PROPERTIES = 'x y';
+// ```
+const MOVE_TO_PROPERTIES: &str = "x y";
+const LINE_TO_PROPERTIES: &str = "x y";
+
+// What: `ARC_TO_PROPERTIES` lists the endpoint, radii, flags and rotation of an ArcTo command.
+// Why: ArcTo follows SVG's arc arguments in Slint property names.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const ARC_TO_PROPERTIES = 'x y radius-x radius-y sweep large-arc x-rotation';
+// ```
+const ARC_TO_PROPERTIES: &str = "x y radius-x radius-y sweep large-arc x-rotation";
+
+// What: `CUBIC_TO_PROPERTIES` lists the endpoint and two control points of a CubicTo command.
+// Why: CubicTo draws one cubic Bézier with its two authored control points.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const CUBIC_TO_PROPERTIES = 'x y control-1-x control-1-y control-2-x control-2-y';
+// ```
+const CUBIC_TO_PROPERTIES: &str = "x y control-1-x control-1-y control-2-x control-2-y";
 
 // What: `TEXT_PROPERTIES` adds the characters, font, colour, alignment and wrap to the common ones.
 // Why: those are what Compose's text draws and what a screen reader reads.
@@ -200,6 +238,27 @@ const WINDOW_PROPERTIES: &str = "x y width height visible opacity accessible-rol
 // const LAYOUT_CONSTRAINT_PROPERTIES = 'min-width max-width min-height max-height preferred-width preferred-height horizontal-stretch vertical-stretch cross-axis-self-alignment';
 // ```
 const LAYOUT_CONSTRAINT_PROPERTIES: &str = "min-width max-width min-height max-height preferred-width preferred-height horizontal-stretch vertical-stretch cross-axis-self-alignment";
+
+// What: `TEXT_INPUT_PROPERTIES` adds the editable text, font, alignment, selection and focus properties
+// of Slint's `TextInput` to the common item properties.
+// Why: the player's three fields use these, while `page-height`, `input-method-hints` and the other left-out
+// properties stay outside the list and are refused by name and line.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const TEXT_INPUT_PROPERTIES = COMMON + ' text font-size font-weight ... input-type ... preedit-text';
+// ```
+const TEXT_INPUT_PROPERTIES: &str = "x y width height visible opacity layout-order accessible-role accessible-label accessible-description accessible-value text font-family font-size font-weight font-italic font-variations letter-spacing color horizontal-alignment vertical-alignment wrap single-line read-only input-type enabled selection-background-color selection-foreground-color has-focus has-selection cursor-position-byte-offset anchor-position-byte-offset preedit-text";
+
+// What: `UNSUPPORTED_TEXT_INPUT_PROPERTIES` lists the builtin `TextInput` properties the Compose support leaves out.
+// Why: a binding may read one of them from another property, and that read must stop with its file and line too.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const UNSUPPORTED_TEXT_INPUT_PROPERTIES = 'page-height text-cursor-width input-method-hints font-metrics line-height-factor';
+// ```
+pub(crate) const UNSUPPORTED_TEXT_INPUT_PROPERTIES: &str =
+    "page-height text-cursor-width input-method-hints font-metrics line-height-factor";
 
 // What: `use crate::checking_expressions::check_expression;` imports the expression check.
 // Why: check_element sends each binding expression to the sibling module that knows expression shapes.
@@ -360,6 +419,19 @@ fn builtin_properties(class_name: &str) -> Option<&'static str> {
         "HorizontalLayout" | "VerticalLayout" => return Some(LAYOUT_PROPERTIES),
         // Flexbox layouts carry direction, wrap, gaps, padding and alignments.
         "FlexboxLayout" => return Some(FLEXBOX_PROPERTIES),
+        // A Path carries commands, paint, line ends and viewbox settings.
+        "Path" => return Some(PATH_PROPERTIES),
+        // Path line commands carry their target point.
+        "MoveTo" => return Some(MOVE_TO_PROPERTIES),
+        "LineTo" => return Some(LINE_TO_PROPERTIES),
+        // A Path arc carries its endpoint, radii, flags and rotation.
+        "ArcTo" => return Some(ARC_TO_PROPERTIES),
+        // A Path cubic carries its endpoint and two control points.
+        "CubicTo" => return Some(CUBIC_TO_PROPERTIES),
+        // Close carries no properties.
+        "Close" => return Some(""),
+        // Text inputs carry the editable text, font, alignment, selection and focus properties.
+        "TextInput" => return Some(TEXT_INPUT_PROPERTIES),
         // Empty placeholders carry only the common item properties.
         "Empty" => return Some(COMMON_PROPERTIES),
         // Anything else has no table.
@@ -407,15 +479,25 @@ fn check_element(
         return;
     }
     // Features left out for now are refused by their own written name and line.
-    if matches!(
-        class_name.as_str(),
-        "GridLayout" | "Timer" | "TextInput" | "PopupWindow"
-    ) {
+    if matches!(class_name.as_str(), "GridLayout" | "PopupWindow") {
         refusals.push(format!(
             "{}: `{class_name}` can't be written as Compose yet",
             location_of_element(element)
         ));
         return;
+    }
+    // A timer must name its interval; without one it could never fire.
+    if class_name == "Timer" {
+        let has_interval = element.real_bindings().any(|(name, cell)| {
+            return name.as_str() == "interval" && cell.borrow().from_source;
+        });
+        if !has_interval {
+            refusals.push(format!(
+                "{}: a `Timer` needs an `interval`",
+                location_of_element(element)
+            ));
+            return;
+        }
     }
     // A builtin outside the supported list is refused by its own name and line.
     let builtin = matches!(
@@ -482,13 +564,6 @@ fn check_element(
             ));
             continue;
         }
-        // An animation on a property needs animation support the writer does not have.
-        if binding.animation.is_some() {
-            refusals.push(format!(
-                "{}: animation on `{name_text}` can't be written as Compose yet",
-                location_of_binding(&binding, element)
-            ));
-        }
         // Refuse two-way targets outside a plain property link, naming the feature at its line.
         if !binding.two_way_bindings.is_empty() {
             crate::checking_two_way_bindings::check_two_way_bindings(
@@ -522,21 +597,7 @@ fn check_element(
             component.id
         ));
     }
-    // A repeated or conditional element is written as a scope of its own, so no element refusal applies here.
-    // Transitions on an element are not written yet.
-    for _transition in &element.transitions {
-        refusals.push(format!(
-            "{}: a transition can't be written as Compose yet",
-            location_of_element(element)
-        ));
-    }
-    // States on an element are not written yet.
-    for _state in &element.states {
-        refusals.push(format!(
-            "{}: states can't be written as Compose yet",
-            location_of_element(element)
-        ));
-    }
+    // Transitions and states are written by the animation module; their expressions are checked by the writer.
 }
 
 // What: `list_view_delegate(element)` returns the repeated child whose `repeated.is_listview` marks a ListView delegate.
@@ -592,6 +653,11 @@ fn is_callback_name(
     // A ScrollView forwards the inner Flickable's flicked callback as scrolled.
     if class_name == "ScrollView" {
         return name == "scrolled";
+    }
+    // A text input has the edit, accept and key callbacks the Compose field writes.
+    if class_name == "TextInput" {
+        // The cursor-position-changed callback stays refused with the other left-out parts.
+        return matches!(name, "edited" | "accepted" | "key-pressed" | "key-released");
     }
     // Other supported builtins have no builtin callbacks.
     return false;

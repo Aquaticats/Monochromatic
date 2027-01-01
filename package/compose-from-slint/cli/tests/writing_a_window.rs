@@ -107,7 +107,7 @@ fn generate(name: &str) -> (String, Vec<(String, String)>, String) {
 }
 
 // What: a temporary fixture with one element at line 3 is refused naming that element and line.
-// Why: FlexboxLayout, ListView, Timer, TextInput and PopupWindow must stop by name and line.
+// Why: GridLayout, ListView and PopupWindow must stop by name and line.
 fn refused_fixture(
     element: &str,
     expected_name: &str,
@@ -491,14 +491,12 @@ fn flex_rows_call_the_real_flexbox_support_with_its_cells() {
     assert!(text.contains("Cell(source = "), "text: {text}");
 }
 
-// What: an empty ListView, Timer, TextInput and GridLayout are refused by name and line.
+// What: an empty ListView, PopupWindow and GridLayout are refused by name and line.
 // Why: those features stay out of this piece and must never be skipped silently.
 #[test]
 fn unsupported_elements_are_refused_by_name_and_line() {
     // Each left-out element names itself at line 3.
     refused_fixture("ListView { }", "ListView");
-    refused_fixture("Timer { interval: 100ms; }", "Timer");
-    refused_fixture("TextInput { }", "TextInput");
     refused_fixture("PopupWindow { }", "PopupWindow");
     refused_fixture("GridLayout { Rectangle { } }", "GridLayout");
 }
@@ -681,6 +679,110 @@ fn repeated_rows_are_written_with_row_state_at_their_place() {
     assert!(text.contains(".index.set(rowIndex"), "text: {text}");
 }
 
+// What: an `animate` block writes a `bindAnimated` with its evaluated duration, delay, easing, iteration count and
+// direction, and `animation-tick()` reads the shared frame clock.
+// Why: an animation only runs the same as Slint when the generator copies every written setting.
+#[test]
+fn animations_and_animation_tick_are_written() {
+    // Generated window text.
+    let (text, _support, _name) = generate("motion.slint");
+    // The animated property uses the runtime track rather than a plain binding.
+    assert!(
+        text.contains("r.x.bindAnimated({ SlintAnimationSpec("),
+        "text: {text}"
+    );
+    // Every written setting reaches the spec expression.
+    assert!(text.contains("duration = 250f"), "text: {text}");
+    assert!(text.contains("delay = 50f"), "text: {text}");
+    assert!(
+        text.contains("easing = SlintEasing.cubicBezier(0.4f, 0f, 0.2f, 1f)"),
+        "text: {text}"
+    );
+    assert!(text.contains("iterationCount = 2f"), "text: {text}");
+    assert!(
+        text.contains("direction = AnimationDirection.Alternate"),
+        "text: {text}"
+    );
+    // Slint stops every animation when the system asks for less motion.
+    assert!(
+        text.contains("&& !SlintMotionRuntime.reducedMotion"),
+        "text: {text}"
+    );
+    // The frame clock builtin becomes its runtime read.
+    assert!(
+        text.contains("tick.bind { SlintMotionRuntime.animationTickMs() }"),
+        "text: {text}"
+    );
+}
+
+// What: states write a selection binding and their in/out transitions choose a spec by current and previous state.
+// Why: a state override without the transition settings would snap instead of animating as Slint does.
+#[test]
+fn states_and_transitions_are_written() {
+    // Generated window text.
+    let (text, _support, _name) = generate("states_and_timer.slint");
+    // The state machine is created from the `when` conditions.
+    assert!(
+        text.contains("r.stateInfo = SlintStateSelection { (if (on.value) 1 else 0) }"),
+        "text: {text}"
+    );
+    // The overridden property still binds the state-dependent expression.
+    assert!(text.contains("r.x.bindAnimated({"), "text: {text}");
+    assert!(
+        text.contains("(if (on.value) 100f else 0f)"),
+        "text: {text}"
+    );
+    // The in transition selects by the current state and the out transition by the previous one.
+    assert!(
+        text.contains("SlintStateMachineOf(r.stateInfo).currentState == 1"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("SlintStateMachineOf(r.stateInfo).previousState == 1"),
+        "text: {text}"
+    );
+    assert!(text.contains("duration = 400f"), "text: {text}");
+    assert!(text.contains("duration = 200f"), "text: {text}");
+}
+
+// What: a Timer writes its effect, its triggered callback and the written start, stop and restart calls.
+// Why: a player timer starts, stops and restarts from pointer callbacks and must keep its interval and running state.
+#[test]
+fn timers_and_their_controls_are_written() {
+    // Generated window text.
+    let (text, _support, _name) = generate("states_and_timer.slint");
+    // The timer state holds interval, running and triggered and the tree runs its effect.
+    assert!(text.contains("val t = TimerState()"), "text: {text}");
+    assert!(text.contains("t.interval.bind { 20f }"), "text: {text}");
+    assert!(text.contains("t.running.bind { true }"), "text: {text}");
+    assert!(text.contains("t.triggered.f = {"), "text: {text}");
+    assert!(text.contains("TimerEffect(state.t)"), "text: {text}");
+    // The three written timer methods reach the timer state.
+    assert!(text.contains("t.restart()"), "text: {text}");
+    assert!(text.contains("t.stop()"), "text: {text}");
+    assert!(text.contains("t.start()"), "text: {text}");
+}
+
+// What: a Timer without an interval stops the run naming its line.
+// Why: Slint requires every timer to say how often it fires, and a silent default would never fire or spin.
+#[test]
+fn a_timer_without_an_interval_is_refused() {
+    // A disposable folder for one fixture.
+    let folder = fixture_folder();
+    // The fixture writes a Timer without an interval on line 3.
+    let fixture = folder.path().join("timer.slint");
+    std::fs::write(
+        &fixture,
+        "export component RefusedTimer inherits Window {\n    width: 100px;\n    Timer { running: true; }\n}\n",
+    )
+    .expect("writing the fixture");
+    // Ask the generator for it.
+    let refusal = window_to_kotlin(&options_for(fixture)).expect_err("the timer must be refused");
+    // The refusal names the missing interval and the line.
+    assert!(refusal.contains("interval"), "refusal: {refusal}");
+    assert!(refusal.contains("timer.slint:3"), "refusal: {refusal}");
+}
+
 // What: an `if` inside a `for` and a `for` inside an `if` are both written.
 // Why: nesting must resolve the row item from the enclosing repeated scope and the condition from the right scope.
 #[test]
@@ -733,9 +835,9 @@ fn list_what_is_missing_names_every_refusal_once_without_writing() {
     let fixture = folder.path().join("missing.slint");
     // Path of the output folder the listing mode must not create.
     let output = folder.path().join("out");
-    // Shared is inherited by both exported screens, so the Path refusal is reached more than once.
-    // Second also carries Timer and a function on a child element that the writer alone refuses.
-    let source = "component Shared inherits Rectangle {\n    Path { }\n}\nexport component First inherits Shared {\n    width: 100px;\n}\nexport component Second inherits Shared {\n    width: 100px;\n    Timer { interval: 100ms; }\n    TouchArea {\n        function helper() { }\n        clicked => { self.helper(); }\n    }\n}\n";
+    // Shared is inherited by both exported screens, so the GridLayout refusal is reached more than once.
+    // Second also carries an accessible-id and a function on a child element that the writer alone refuses.
+    let source = "component Shared inherits Rectangle {\n    GridLayout { Rectangle { } }\n}\nexport component First inherits Shared {\n    width: 100px;\n}\nexport component Second inherits Shared {\n    width: 100px;\n    Rectangle { accessible-id: \"node\"; accessible-role: button; }\n    TouchArea {\n        function helper() { }\n        clicked => { self.helper(); }\n    }\n}\n";
     // Write the fixture.
     std::fs::write(&fixture, source).expect("writing the fixture");
     // Run the real command a person runs, with the listing flag.
@@ -763,21 +865,21 @@ fn list_what_is_missing_names_every_refusal_once_without_writing() {
     assert!(!output.exists(), "the listing mode wrote an output folder");
     // The list is on standard output so a script reads it without errors mixed in.
     let listed = String::from_utf8(result.stdout).expect("UTF-8 listing");
-    // The Path refusal appears once even though First, Second and Shared all reach the same place.
-    let path_lines: Vec<&str> = listed
+    // The GridLayout refusal appears once even though First, Second and Shared all reach the same place.
+    let grid_lines: Vec<&str> = listed
         .lines()
-        .filter(|line| return line.contains("`Path`"))
+        .filter(|line| return line.contains("`GridLayout`"))
         .collect();
-    assert_eq!(path_lines.len(), 1, "listing: {listed}");
+    assert_eq!(grid_lines.len(), 1, "listing: {listed}");
     assert!(
-        path_lines[0].contains("missing.slint:2"),
+        grid_lines[0].contains("missing.slint:2"),
         "listing: {listed}"
     );
-    // The Timer element is refused by the checker at its own line.
+    // The accessible-id is refused by the checker at its own line.
     assert!(
         listed
             .lines()
-            .any(|line| return line.contains("missing.slint:9") && line.contains("`Timer`")),
+            .any(|line| return line.contains("missing.slint:9") && line.contains("accessible-id")),
         "listing: {listed}"
     );
     // The writer's own gaps appear even though the checker already refused the file.
@@ -953,6 +1055,135 @@ fn unused_accessibility_properties_stay_refused_by_name_and_line() {
     refused_property_fixture(
         "accessible-action-set-selection-offsets(a, b) => { }",
         "accessible-action-set-selection-offsets",
+    );
+}
+
+// What: the path example writes both a commands string and child command elements with their fills and strokes.
+// Why: a Path drawn from SVG commands and a Path drawn from MoveTo, LineTo, ArcTo, CubicTo and Close children
+// must keep their written names, viewbox, fill rule and stroke settings in the generated state.
+#[test]
+fn path_example_writes_commands_children_and_stroke() {
+    // Generated window text for both Path elements.
+    let (text, _support, _name) = generate("path.slint");
+    // A component inheriting Path extends the Path state and draws through the support Path view.
+    assert!(
+        text.contains("open class ChipGlyphState : PathState()"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("fun ChipGlyph(state: ChipGlyphState"),
+        "text: {text}"
+    );
+    assert!(text.contains("Path(state, modifier)"), "text: {text}");
+    // Each Path keeps its written element id and draws through its component or the support Path view.
+    assert!(text.contains("val mark = ChipGlyphState()"), "text: {text}");
+    assert!(text.contains("val outline = PathState()"), "text: {text}");
+    assert!(text.contains("ChipGlyph(state.mark)"), "text: {text}");
+    assert!(text.contains("Path(state.outline)"), "text: {text}");
+    // The commands string, fill, fill rule and viewbox bind on the state class.
+    assert!(
+        text.contains("commands.bind { \"M4 4 L20 4 L20 20 L4 20 Z M8 8 L16 8 L16 16 L8 16 Z\" }"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("fillRule.bind { FillRule.Evenodd }"),
+        "text: {text}"
+    );
+    assert!(text.contains("viewboxWidth.bind { 24f }"), "text: {text}");
+    assert!(text.contains("viewboxHeight.bind { 24f }"), "text: {text}");
+    // The child command grammar becomes one list of path commands with its bound coordinates.
+    assert!(
+        text.contains("outline.elements.bind { listOf("),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("PathMoveTo(x = 0.5f, y = 0.5f)"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("PathLineTo(x = 71.5f, y = 0.5f)"),
+        "text: {text}"
+    );
+    assert!(text.contains("PathArcTo("), "text: {text}");
+    assert!(text.contains("radiusX = 8f"), "text: {text}");
+    assert!(text.contains("radiusY = 8f"), "text: {text}");
+    assert!(text.contains("sweep = true"), "text: {text}");
+    assert!(text.contains("PathCubicTo("), "text: {text}");
+    assert!(text.contains("control1X = 0.5f"), "text: {text}");
+    assert!(text.contains("control2Y = 0.5f"), "text: {text}");
+    assert!(text.contains("PathClose()"), "text: {text}");
+    // Fill, stroke, width, caps and joins bind under their written property names.
+    assert!(
+        text.contains("outline.fill.bind { SolidColor(Color(0xFFDDE2F9)) }"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("outline.stroke.bind { SolidColor(Color(0xFF353B4D)) }"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("outline.strokeWidth.bind { 1f }"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("outline.strokeLineCap.bind { LineCap.Butt }"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("outline.strokeLineJoin.bind { LineJoin.Round }"),
+        "text: {text}"
+    );
+}
+
+// What: the drop shadow example binds its blur, offsets, colour and rounded corner radius.
+// Why: a raised Rectangle must keep all four drop-shadow properties in its generated state.
+#[test]
+fn drop_shadow_example_binds_all_four_properties() {
+    // Generated window text for the raised card.
+    let (text, _support, _name) = generate("drop_shadow.slint");
+    // The rectangle keeps its written field and draws through the support Rectangle view.
+    assert!(text.contains("val card = RectangleState()"), "text: {text}");
+    assert!(text.contains("Rectangle(state.card)"), "text: {text}");
+    // Blur, offsets and colour bind under their written property names.
+    assert!(
+        text.contains("card.dropShadowBlur.bind { 8f }"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("card.dropShadowOffsetX.bind { 2f }"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("card.dropShadowOffsetY.bind { 3f }"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("card.dropShadowColor.bind { Color(0x66000000) }"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("card.borderRadius.bind { 12f }"),
+        "text: {text}"
+    );
+}
+
+// What: Slint parts of Path and drop-shadow that this piece does not write are refused by name and line.
+// Why: QuadraticTo, a Path property outside the written list and drop-shadow-spread must never be skipped silently.
+#[test]
+fn path_and_shadow_refuse_their_unwritten_parts_by_name() {
+    // QuadraticTo is a Path command element Slint allows and this piece leaves out.
+    refused_fixture("Path { QuadraticTo { } }", "`QuadraticTo`");
+    // A Path property outside viewbox, fill, stroke and line ends/joins.
+    refused_fixture("Path { fit: contain; }", "property `fit` of `Path`");
+    // A stroke detail outside width, line cap and line join.
+    refused_fixture(
+        "Path { stroke-miter-limit: 4; }",
+        "property `stroke-miter-limit` of `Path`",
+    );
+    // Drop-shadow spread is outside the four written drop-shadow properties.
+    refused_fixture(
+        "Rectangle { drop-shadow-spread: 2px; }",
+        "property `drop-shadow-spread` of `Rectangle`",
     );
 }
 

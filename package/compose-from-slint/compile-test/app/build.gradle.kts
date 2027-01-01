@@ -81,6 +81,9 @@ abstract class GenerateKotlinTask @Inject constructor(
             "if_in_for.slint" to "*",
             "for_in_if.slint" to "*",
             "repeated_sources.slint" to "*",
+            "motion.slint" to "*",
+            "states_and_timer.slint" to "*",
+            "timer_restart.slint" to "*",
             "flex_rows.slint" to "*",
             "flickable.slint" to "FlickablePane",
             "scroll_view.slint" to "ScrollViewPane",
@@ -89,6 +92,8 @@ abstract class GenerateKotlinTask @Inject constructor(
             "handlers.slint" to "*",
             "init_callback.slint" to "*",
             "global_callback.slint" to "*",
+            "path.slint" to "*",
+            "drop_shadow.slint" to "*",
             "array_length.slint" to "*",
             "color_channels.slint" to "*",
             "max_lines.slint" to "*",
@@ -98,6 +103,8 @@ abstract class GenerateKotlinTask @Inject constructor(
             "children_slots.slint" to "*",
             "two_way.slint" to "*",
             "layout_constraints.slint" to "*",
+            "text_input.slint" to "*",
+            "text_room.slint" to "*",
             "font_variations.slint" to "*",
             "font_scroll.slint" to "*",
             "platform_os.slint" to "*",
@@ -197,6 +204,7 @@ tasks.withType<Test>().configureEach {
     dependsOn(syncRobolectricRuntime)
     inputs.files(generateKotlin)
     systemProperty("robolectric.dependency.dir", robolectricRuntimeDir.get().asFile.absolutePath)
+    systemProperty("composeFromSlint.repoRoot", repositoryRoot.absolutePath)
     systemProperty("composeSupport.repoRoot", repositoryRoot.absolutePath)
     jvmArgs(
         "--add-opens=java.base/java.lang=ALL-UNNAMED",

@@ -105,6 +105,15 @@ mod two_way;
 // ```
 mod element;
 
+// What: `mod animation;` declares the sibling module that writes animations, state selections and transitions.
+// Why: animation sets and state overrides stay together and away from the plain binding loop.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // import './animation';
+// ```
+mod animation;
+
 // What: `use crate::GeneratorOptions;` imports the command line's option record.
 // Why: the writer needs the Kotlin package name and the requested component name.
 //
@@ -198,6 +207,8 @@ pub(super) struct Writer {
     pub(super) current_scope: usize,
     // Whether expressions are being written inside a composable rather than a state class init.
     pub(super) in_composable: bool,
+    // Whether the current component contains an animation, so places read bounds in layout lambdas.
+    pub(super) deferred_places: bool,
     // Address of the first selected component whose root stands for the window in the debug tree.
     pub(super) root_component: Option<usize>,
     // Kotlin names of the parameters of the function or handler being written, indexed as Slint indexes them.
@@ -377,6 +388,7 @@ pub fn write(
         ),
         current_scope: 0,
         in_composable: false,
+        deferred_places: false,
         root_component: components.first().map(|component| {
             return Rc::as_ptr(component) as usize;
         }),

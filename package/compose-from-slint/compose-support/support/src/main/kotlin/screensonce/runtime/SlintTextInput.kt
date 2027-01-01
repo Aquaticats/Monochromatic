@@ -526,7 +526,7 @@ fun textInputInfoH(
     fontFamily: FontFamily? = null,
 ): LayoutInfo {
     val shown = textInputMeasuringText(text, singleLine)
-    val style = metrics.textStyle(fontSize, fontWeight, letterSpacing, fontFamily)
+    val style = metrics.textStyle(fontSize, fontWeight, letterSpacing, fontFamily = fontFamily)
     var widest = 0f
     val lines = if (singleLine) listOf(shown) else shown.split('\n')
     for (line in lines) {
@@ -571,7 +571,7 @@ fun textInputInfoV(
     fontFamily: FontFamily? = null,
 ): LayoutInfo {
     val shown = textInputMeasuringText(text, singleLine)
-    val style = metrics.textStyle(fontSize, fontWeight, letterSpacing, fontFamily)
+    val style = metrics.textStyle(fontSize, fontWeight, letterSpacing, fontFamily = fontFamily)
     val softWrap = !singleLine && wrap != TextWrap.NoWrap
     val constraints = if (softWrap && assignedWidth.isFinite() && assignedWidth >= 0f) {
         androidx.compose.ui.unit.Constraints(maxWidth = (assignedWidth * metrics.density.density).toInt())
