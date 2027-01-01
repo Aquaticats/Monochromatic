@@ -33,6 +33,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 // import { useMemo, useEffect, useRef, useState } from 'react';
 // ```
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
@@ -117,6 +118,8 @@ import dev.monochromatic.musicplayer.core.FeedbackMessage
 // import { FeedbackOverlay } from './generated/FeedbackOverlay';
 // ```
 import dev.monochromatic.musicplayer.generated.FeedbackOverlay
+
+import dev.monochromatic.musicplayer.generated.support.LocalSlintFocusWholeWindow
 
 // What:     `import dev.monochromatic.musicplayer.generated.FeedbackOverlayState` holds the overlay's written
 //           properties and callbacks.
@@ -418,11 +421,13 @@ internal fun feedbackOverlay(
                 placed.place(0, 0)
             }
         }
-        generatedScreenHost(fold = fold) {
-            FeedbackOverlay(
-                state,
-                reportsContentHeight.semantics { testTagsAsResourceId = true },
-            )
+        CompositionLocalProvider(LocalSlintFocusWholeWindow provides false) {
+            generatedScreenHost(fold = fold) {
+                FeedbackOverlay(
+                    state,
+                    reportsContentHeight.semantics { testTagsAsResourceId = true },
+                )
+            }
         }
     }
 }
