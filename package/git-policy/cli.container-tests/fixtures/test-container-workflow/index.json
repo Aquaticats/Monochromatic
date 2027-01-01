@@ -170,8 +170,8 @@
     },
     {
       "path": "cases.json",
-      "bytes": 91647,
-      "sha256": "47c1f303d0ca9db9dcc3b1d8bc0ca9cd56d6ee9a27ce2d106a3074532561f982"
+      "bytes": 93487,
+      "sha256": "e40e8335d65a2416b95562a63dc88cebe0607480c4f19ef41cb2d3c44a1a0038"
     },
     {
       "path": "inputs/repository/browserslist-data.lock.json",
@@ -530,6 +530,26 @@
     },
     {
       "path": "inputs/repository/package/cargo-build-folder-copy/core-rust/src/lib.rs.fixture",
+      "bytes": 20,
+      "sha256": "7e27f1fcded98884ca95fd01459e9dfb2d6cb613fc7f52036bd89e8d32c4b5c0"
+    },
+    {
+      "path": "inputs/repository/package/quoting-a-word-for-every-shell/core-rust/Cargo.lock.fixture",
+      "bytes": 12,
+      "sha256": "a6302849064e016e520e513a22aef99a2d874333e7fcbf0b2c2260cb6ffb42f6"
+    },
+    {
+      "path": "inputs/repository/package/quoting-a-word-for-every-shell/core-rust/Cargo.toml.fixture",
+      "bytes": 86,
+      "sha256": "8248ad794b08b928e7d8422040b2c34af448c41c1ff7b3df9c962b2fe5bebe95"
+    },
+    {
+      "path": "inputs/repository/package/quoting-a-word-for-every-shell/core-rust/README.md.fixture",
+      "bytes": 10,
+      "sha256": "faa5b4816800b8cbe1595e5533fe36c53f396c0c26a3a876dd3e4085232348a1"
+    },
+    {
+      "path": "inputs/repository/package/quoting-a-word-for-every-shell/core-rust/src/lib.rs.fixture",
       "bytes": 20,
       "sha256": "7e27f1fcded98884ca95fd01459e9dfb2d6cb613fc7f52036bd89e8d32c4b5c0"
     }
