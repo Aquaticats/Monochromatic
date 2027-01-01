@@ -75,7 +75,17 @@ The supported subset of this piece:
   wrap and overflow,
   letter spacing,
   picture source and fit,
-  touch `enabled` and `pressed`
+  touch `enabled` and `pressed`,
+  the layout constraints (`min-width`,
+  `max-width`,
+  `min-height`,
+  `max-height`,
+  `preferred-width`,
+  `preferred-height`,
+  `horizontal-stretch`,
+  `vertical-stretch` and
+  `cross-axis-self-alignment`)
+  and percent `width` and `height` bindings
 - linear subpixel text advances (`TextMotion.Animated`) with zero inherited tracking and the default optical size,
   so a generated text's width matches Slint's to the pixel
 - bindings,
@@ -286,3 +296,43 @@ The examples `functions.slint`,
 `element_reference.slint` still lists the timer and its restart function as refused
 by the timers piece,
 while the element reference itself is no longer refused.
+
+## Sizes and stretch
+
+Unapproved and non-final (rule `SGO`).
+Written by Claude on 2026-12-31T22:26:33-05:00.
+No reviewer from another vendor has read this section.
+
+Every supported element takes `min-width`,
+`max-width`,
+`min-height`,
+`max-height`,
+`preferred-width`,
+`preferred-height`,
+`horizontal-stretch`,
+`vertical-stretch` and
+`cross-axis-self-alignment`,
+written directly,
+through a binding,
+or inherited from a component's root.
+Each becomes a `Prop` on the element state and reaches both the `Cell` or `SlintBoxCell`
+that its parent layout reads and the element's own `infoH` and `infoV`.
+A `width` or `height` written as a percentage,
+including `100%`,
+becomes `widthPercent` or `heightPercent` on the cell,
+and a percent width in a preferred-height lookup resolves against the size the parent assigned.
+An element's `width` or `height` read by a child resolves to the length Compose assigned
+when no fixed binding is written,
+so a `parent.width` or `parent.height` expression follows the solved cell.
+
+Slint also allows a percentage `preferred-width` or `preferred-height`;
+the generator refuses it by property name and line because the layout support has only absolute preferred overrides.
+
+`example/layout_constraints.slint` shows a component root's inherited limits,
+a binding that depends on the window,
+a 100 percent width,
+a parent-sized child and centre and end self-alignment.
+`writing_layout_constraints.rs` checks the written bindings and cells and the percentage refusal.
+`GeneratedLayoutConstraintsTest` draws the example under Robolectric and compares its bounds
+with the numbers `slint-viewer` 1.19.1 drew in the repository's nested session,
+then checks double text and right-to-left placement and the screen-reader names.

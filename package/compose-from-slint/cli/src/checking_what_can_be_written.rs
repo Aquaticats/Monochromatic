@@ -146,7 +146,7 @@ const FLEXBOX_PROPERTIES: &str = "x y width height visible opacity accessible-ro
 // ```
 const WINDOW_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-action-expand accessible-checkable accessible-checked accessible-enabled accessible-expanded accessible-expandable accessible-item-index accessible-item-count accessible-item-selected accessible-item-selectable accessible-delegate-focus accessible-live-region accessible-read-only accessible-placeholder-text accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step layout-order background clip title preferred-width preferred-height default-font-size";
 
-// What: `LAYOUT_CONSTRAINT_PROPERTIES` lists the signed size and stretch properties every drawn element may set.
+// What: `LAYOUT_CONSTRAINT_PROPERTIES` lists the sizes and stretch every drawn element may set.
 // Why: Slint puts these reserved properties on every element, and the generator passes them to the layout cells.
 //
 // In TS you'd write (pseudocode):
