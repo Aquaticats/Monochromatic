@@ -1,6 +1,6 @@
 //! What:
 //!  The one turn of each worktree that the service's two slow lanes share:
-//!  a prewarm of one worktree and its relink,
+//!  the relink of one worktree,
 //!  trash,
 //!  landed sweep or subvolume delete never run beside each other,
 //!  while different worktrees run beside each other.
@@ -138,7 +138,7 @@ pub(crate) async fn hold_the_worktrees_turn(repository: &Path) -> WorktreeTurn {
 /// such as the landed sweep's own thread.
 /// Why:
 ///   The sweep examines and removes candidate worktrees synchronously,
-/// and it must not look at or remove a worktree while the filling lane writes its build folder.
+/// and it must not look at or remove a worktree while the relink lane writes its package state.
 pub(crate) fn hold_the_worktrees_turn_blocking(repository: &Path) -> WorktreeTurn {
     let turn: Arc<tokio::sync::Mutex<()>> = worktree_turn_of(repository);
     let weak: Weak<tokio::sync::Mutex<()>> = Arc::downgrade(&turn);

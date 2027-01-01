@@ -339,6 +339,13 @@ and what those links point at decides which code answers a call:
 - [The Konsole guide](konsole-launches-with-odytty-as-default.md) lists the programs that pick Konsole themselves,
   the per-application changes and how Konsole was removed.
 
+### KDE desktop scale
+
+- [Steam opens tiny after a test started its own KWin](a-test-kwin-writes-its-scale-into-the-desktops-settings-and-steam-opens-small.md):
+  the test KWin saved its scale into the desktop's `kwinrc`,
+  how to put it back,
+  and how to start a test KWin that leaves the desktop alone.
+
 ### KDE System Monitor
 
 - [Closing its window changes `overview.page`, and can save it without its charts](kde-system-monitor-saves-its-overview-page-when-nothing-was-edited.md):

@@ -28,7 +28,7 @@ use std::path::PathBuf;
 
 /// The kinds of work the service runs itself:
 /// the push and every slow kind,
-/// with the retired `snapshot-ahead` kind still claimed so an old record ends as upkeep.
+/// with the retired `snapshot-ahead` and `prewarm` kinds still claimed so old records end as done.
 pub const SERVICE_KINDS: &[WorkKind] = &[
     WorkKind::Push,
     WorkKind::Maintenance,
@@ -81,18 +81,16 @@ pub const SLOW_KINDS: &[WorkKind] = &[
     WorkKind::LandedSweep,
 ];
 
-/// The kinds one lane of the service claims for filling a new worktree's Cargo build directories.
-pub(crate) const PREWARM_KINDS: &[WorkKind] = &[WorkKind::Prewarm];
-
 /// The kinds the lane for the relink a worktree add waits for claims:
 /// only the relink,
 /// so no housekeeping item can take that lane.
 pub(crate) const RELINK_KINDS: &[WorkKind] = &[WorkKind::Relink];
 
-/// The slow kinds that lane does not claim,
-/// so a filling and a relink start without waiting behind them.
+/// The slow kinds the relink lane does not claim,
+/// so a relink starts without waiting behind them.
 pub(crate) const OTHER_SLOW_KINDS: &[WorkKind] = &[
     WorkKind::Maintenance,
+    WorkKind::Prewarm,
     WorkKind::SubvolumeDelete,
     WorkKind::Trash,
     WorkKind::SnapshotAhead,

@@ -180,8 +180,8 @@ impl HeldRelinkClaim {
     ///  Take the claim of a record of `kind` under `id`,
     ///  or answer nothing when another party holds it.
     /// Why:
-    ///  A Cargo look record is of the prewarm kind and is claimed by the same rename as a relink,
-    ///  so the kind is a parameter and one implementation serves both.
+    ///  A record of a retired kind is claimed by the same rename,
+    ///  so the kind is a parameter.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -509,8 +509,7 @@ pub(crate) fn claim_of_a_service_that_ended(
 }
 
 /// What:
-///  `claim_of_a_service_that_ended` for a record of `kind`,
-///  which a Cargo look record uses with the prewarm kind.
+///  `claim_of_a_service_that_ended` for a record of `kind`.
 /// Why:
 ///  The claim is the queue's own record name and its kind is the record's own,
 ///  so recovering a claim a dead service left takes the same kind the record was queued as.
