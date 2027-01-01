@@ -255,16 +255,11 @@ fn build(
     }
     let name_line_height: f32 = flow::name_line_height_for_scaled_px(f32::from_bits(wanted.size));
     // What:
-    // `lines_at` carries the width and heights the pane last asked at,
-    // with this build's name line height instead of the old one.
+    // `lines_at` carries the width and heading height the pane last asked at,
+    // with this build's name line height.
     // Why:
     // a build started ahead breaks its lines at the size the pane will ask for.
-    let lines_at: Option<(f32, f32, f32)> = match drawn::last_asked() {
-        Some((line_width, heading_height, _name_height)) => {
-            Some((line_width, heading_height, name_line_height))
-        }
-        None => None,
-    };
+    let lines_at: Option<(f32, f32, f32)> = drawn::last_asked(name_line_height);
     let ahead = Order {
         lines_at,
         ..order

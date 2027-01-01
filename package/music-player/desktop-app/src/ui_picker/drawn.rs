@@ -111,13 +111,13 @@ pub(crate) fn hold(
     return (old_data, old_flow);
 }
 
-/// The width,
-/// heading height and name height the pane last asked at,
+/// The width and heading height the pane last asked at,
+/// with the name line height a build ahead is measured at,
 /// for breaking the next list's lines ahead.
-pub(crate) fn last_asked() -> Option<(f32, f32, f32)> {
+pub(crate) fn last_asked(name_line_height: f32) -> Option<(f32, f32, f32)> {
     let drawn = drawn_cell().borrow();
     let flow: &Arc<Flow> = drawn.flow.as_ref()?;
-    return Some((flow.line_width, flow.heading_height, flow.two_line_height));
+    return Some((flow.line_width, flow.heading_height, name_line_height));
 }
 
 /// Height of the whole content.
