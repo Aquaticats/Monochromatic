@@ -127,7 +127,8 @@ fn a_manual_sweep_naming_neither_pool_nor_dataset_runs_with_the_budget_spent() {
     let folder: SweepsFolder =
         SweepsFolder::at(root.join("sweeps"), rustix::process::geteuid().as_raw());
     folder.prepare().expect("prepare the sweeps folder");
-    let window = charge(None, COST, COST, LIMIT.period);
+    let opened: Duration = boot_time().expect("read the boot clock");
+    let window = charge(None, opened, COST, LIMIT.period);
     save_window(&folder, &window).expect("plant the spent window");
     let event: EventIdentity = EventIdentity::of(None, None);
     let budget = the_active_budget_for_event(&event, &boot_time);
