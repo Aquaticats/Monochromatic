@@ -34,9 +34,7 @@ fn main() {
     let _connection = zbus::block_on(async move {
         zbus::connection::Builder::session()
             .serve_at("/org/freedesktop/portal/desktop", Portal { scale })
-            .expect("serve portal")
             .name("org.freedesktop.portal.Desktop")
-            .expect("own portal name")
             .build()
             .await
             .expect("portal built")
