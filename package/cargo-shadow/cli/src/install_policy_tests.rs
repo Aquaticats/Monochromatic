@@ -856,16 +856,9 @@ fn repository_with_three_base_locks(
         fs::write(root.path().join(dir).join("Cargo.lock"), text).expect("base lock");
     }
     git_in(root.path(), &["add", "--", "package/p"]);
-    git_in(
-        root.path(),
-        &["commit", "--quiet", "--message", "the base"],
-    );
+    git_in(root.path(), &["commit", "--quiet", "--message", "the base"]);
     let commit: String = git_in(root.path(), &["rev-parse", "HEAD"]);
-    fs::write(
-        root.path().join(CRATE_DIR).join("Cargo.lock"),
-        current,
-    )
-    .expect("current lock");
+    fs::write(root.path().join(CRATE_DIR).join("Cargo.lock"), current).expect("current lock");
     return (root, commit);
 }
 
@@ -950,8 +943,7 @@ fn a_version_no_base_lock_holds_is_still_judged_when_crate_dirs_are_named() {
     let one: Vec<String> = vec![CRATE_DIR.to_string()];
     let runner: FakeCargo = cargo(&held, true);
     let report: InstallReport =
-        install_against_base(root.path(), &one, &base, true, &runner, &registry)
-            .expect("reports");
+        install_against_base(root.path(), &one, &base, true, &runner, &registry).expect("reports");
     assert_eq!(report.problems.len(), 1, "{:?}", report.problems);
     assert!(
         report.problems[0].contains("dep@1.0.1"),
