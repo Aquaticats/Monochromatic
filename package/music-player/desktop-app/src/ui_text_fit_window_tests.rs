@@ -108,7 +108,7 @@ const OVERLAP_TOLERANCE_PX: f32 = 2.0;
 // It loads the font the player brings along: without it a computer measures another system font.
 slint::slint! {
     // The edition has to be the first item.
-    #[edition = "1.19"]
+    #[edition = "1.20"]
     import "../../../font/roboto-flex/android-res/font/roboto_flex.ttf";
     import { Theme } from "../ui/theme.slint";
 
