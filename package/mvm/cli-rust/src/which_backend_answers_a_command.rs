@@ -110,6 +110,20 @@ use crate::podman_destroy_answer::answer as podman_destroy_answer;
 /// import { beamExec } from './backend/beam/exec.ts';
 /// ```
 use crate::beam_exec_answer::answer as beam_exec_answer;
+/// Import the gcloud exec answer.
+/// What:
+///     `answer` answers `mvm --backend gcloud exec <name> -- <command…>` over the connection mvm keeps to the machine.
+///     Its sibling is the TypeScript `gcloudExec`,
+/// which opens that connection and answers every call that finds none.
+/// Why:
+///     A command over a connection that stands needs neither Node nor a question to Google.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { gcloudExec } from './backend/gcloud/ssh.ts';
+/// ```
+use crate::gcloud_exec_answer::answer as gcloud_exec_answer;
+
 /// Import the podman exec answer.
 /// What:
 ///     `answer` answers `mvm --backend podman exec <name> -- <command…>` by streaming one Podman call,
@@ -372,6 +386,8 @@ pub(crate) fn answer_of_the_backend(
     } else if command == "exec" {
         if backend_word == "beam" {
             beam_exec_answer(matches, raw_words)
+        } else if backend_word == "gcloud" {
+            gcloud_exec_answer(matches, raw_words)
         } else if backend_word == "podman" {
             podman_exec_answer(matches, raw_words)
         } else if backend_word == "libvirt" {
