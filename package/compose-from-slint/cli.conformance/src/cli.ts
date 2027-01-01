@@ -22,6 +22,9 @@ import {
   type ComposeCase,
 } from './compose.ts';
 import {
+  packageNameForEntry,
+} from './generated_kotlin_sources.ts';
+import {
   drawAndCompareExample,
   type ExampleComparison,
 } from './draw_and_compare.ts';
@@ -108,13 +111,21 @@ async function main(options: Options,): Promise<number> {
       height: example.caseFile
         .height,
       kotlinFile: example.kotlinPath,
-      ...(example.caseFile.generated === true ? {
-        generated: {
-          slintFile: example.generatorSlintPath,
-          component: example.caseFile.generateComponent ?? example.caseFile.component,
-          packageName: example.caseFile.entry.slice(0, example.caseFile.entry.lastIndexOf('.',),),
-        },
-      } : {}),
+      ...(example.caseFile
+        .generated
+        === true ? {
+          generated: {
+            slintFile: example.generatorSlintPath,
+            component: example.caseFile
+              .generateComponent
+              ?? example.caseFile
+                .component,
+            packageName: packageNameForEntry({
+              entry: example.caseFile
+                .entry,
+            },),
+          },
+        } : {}),
       ...(example.caseFile
         .state
         === undefined ? {} : { state: example.caseFile

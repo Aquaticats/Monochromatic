@@ -119,19 +119,29 @@ export type CaseFile = {
    Slint source, relative to the case file; defaults to the folder name plus `.slint`.
    */
   readonly slint?: string;
-  /** Slint source the Compose window is generated from, when it differs from the drawn Slint wrapper. */
+  /**
+   Slint source the Compose window is generated from, when it differs from the drawn Slint wrapper.
+   */
   readonly generateSlint?: string;
-  /** Exported Slint component the Compose window is generated for. */
+  /**
+   Exported Slint component the Compose window is generated for.
+   */
   readonly generateComponent?: string;
-  /** Compose file, relative to the case file, when it is not the folder's `<name>.kt`. */
+  /**
+   Compose file, relative to the case file, when it is not the folder's `<name>.kt`.
+   */
   readonly kotlin?: string;
   /**
    Name in the Compose example registry that draws this screen.
    */
   readonly entry: string;
-  /** Whether the Compose window Kotlin is generated from the Slint file by compose-from-slint. */
+  /**
+   Whether the Compose window Kotlin is generated from the Slint file by compose-from-slint.
+   */
   readonly generated?: boolean;
-  /** Optional state the example asks the bench to put the screen into before drawing. */
+  /**
+   Optional state the example asks the bench to put the screen into before drawing.
+   */
   readonly state?: {
     /**
      The asked state.

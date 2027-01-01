@@ -116,9 +116,9 @@ await describe({
           expect(lines.includes('PASS right text-130-dark-ltr',),).toBe(true,);
           expect(lines.includes('PASS right text-200-light-ltr',),).toBe(true,);
           expect(lines.includes('PASS status text-130-dark-rtl',),).toBe(true,);
-          expect(result.stdout,).toMatch(/^PASS open_pill text-100-light-ltr$/m,);
-          expect(result.stdout,).toMatch(/^PASS open_pill text-130-dark-rtl$/m,);
-          expect(result.stdout,).toMatch(/^PASS open_pill_icon text-200-light-rtl$/m,);
+          expect(lines.includes('PASS open_pill text-100-light-ltr',),).toBe(true,);
+          expect(lines.includes('PASS open_pill text-130-dark-rtl',),).toBe(true,);
+          expect(lines.includes('PASS open_pill_icon text-200-light-rtl',),).toBe(true,);
           /**
            The failure line the listener reads: file, element, both places, both sizes, and the variant.
            */
@@ -203,15 +203,19 @@ await describe({
             return (v.example === 'open_pill') || (v.example === 'open_pill_icon');
           },);
           expect(openPillVariants.length,).toBe(24,);
-          expect(openPillVariants.every(function passed(v,) { return v.passed; },),).toBe(true,);
+          expect(openPillVariants.every(function passed(v,) {
+            return v.passed;
+          },),).toBe(true,);
           // The generated OpenPill draws the same named elements in the same screen-reader order.
           const openPill = report.variants.find(function isGeneratedOpenPill(v,) {
             return (v.example === 'open_pill') && (v.variant === 'text-100-light-ltr');
           },);
           expect(openPill?.passed,).toBe(true,);
-          expect(openPill?.slint.elements.map(function nameOf(e,) { return e.name; },),).toEqual(
-            openPill?.compose.elements.map(function nameOf(e,) { return e.name; },),
-          );
+          expect(openPill?.slint.elements.map(function nameOf(e,) {
+            return e.name;
+          },),).toEqual(openPill?.compose.elements.map(function nameOf(e,) {
+            return e.name;
+          },),);
           const openStop = openPill?.compose.elements.find(function isStop(e,) {
             return e.name === 'open-stop';
           },);
