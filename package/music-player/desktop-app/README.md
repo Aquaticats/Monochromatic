@@ -1,8 +1,7 @@
 # music-player
 
 A minimal native music player built with the Slint GUI toolkit.
-On Linux it pairs a winit window (Wayland,
-or X11 when no Wayland display is set) with a native PipeWire client;
+On Linux it pairs a Wayland winit window with a native PipeWire client;
 on macOS (Apple Silicon) and Windows it pairs a winit window with the OS audio engine through cpal (CoreAudio on macOS,
 WASAPI on Windows).
 The window layer is winit on every platform,
@@ -18,15 +17,12 @@ a single watched Source Root and broad codec coverage.
    Builds made with the `alsa-fallback` cargo feature
   (the Alpine build,
    see [Alpine Linux](#alpine-linux)) also open the default ALSA device when no PipeWire daemon answers.
-   The window runs on Wayland when `WAYLAND_DISPLAY` (or `WAYLAND_SOCKET`) is set and otherwise on X11 when `DISPLAY` is
-  set,
-  because the Slint `backend-winit` feature turns on both of winit's Linux window systems;
-   with neither variable set,
-  startup fails with winit's error.
-   The X11 libraries (`libX11`,
-  `libxcb`,
-  `libxkbcommon-x11`) are loaded at run time,
-  not linked.
+   The window runs on Wayland only:
+   Slint's `backend-winit-wayland` feature turns on winit's Wayland backend without
+  winit's X11 backend.
+   Started with neither `WAYLAND_DISPLAY` nor `WAYLAND_SOCKET` set,
+  the program says in plain words that Music Player needs a Wayland desktop and ends with a failing status;
+  `DISPLAY` is never used.
    macOS and Windows use a winit window and the OS audio engine via cpal (CoreAudio on macOS,
    WASAPI on Windows).
    The window is winit on every platform,
@@ -586,8 +582,7 @@ and `music-player` takes any number of songs and folders there.
   A holder that refuses the call or does not answer within the bound leaves the later start its own program,
   so a hung player locks nobody out.
   For songs the running player brings its window to the front on Wayland with the caller's activation token through `xdg_activation_v1.activate` (`src/wayland_activation.rs`,
-  on a second `wayland-client` connection over winit's display),
-  and on X11 with winit's `focus_window` after unminimizing;
+  on a second `wayland-client` connection over winit's display);
   for `Activate` it does the same with the token the call carried.
   A token that is absent,
   empty or only whitespace is not sent;
@@ -1569,11 +1564,10 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    and the config-dir reverse-DNS triple),
    so the three platforms' names cannot drift.
    The three reverse-DNS roots differ on purpose;
-   a unit test asserts the macOS `Info.plist` and the Linux `.desktop` file still carry the centralized values.
+   a unit test asserts the macOS `Info.plist` still carries the centralized value.
 - `src/launcher.rs`:
    Linux desktop-shell integration.
-   `set_window_app_id` is a winit window-attributes hook that stamps the Wayland app id (`monochromatic.music-player`,
-  which winit also uses as the X11 `WM_CLASS`);
+   `set_window_app_id` is a winit window-attributes hook that stamps the Wayland app id (`monochromatic.music-player`);
    `Launcher` emits the
   `com.canonical.Unity.LauncherEntry` `Update` signal on the session bus to drive the taskbar progress;
    what the bar shows is decided by the state machine in `src/launcher/taskbar_state.rs`,

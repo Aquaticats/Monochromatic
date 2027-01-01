@@ -290,7 +290,7 @@ pub(crate) fn activate_standing_window(
         window.window_handle()?.as_raw(),
     ) else {
         // What:     `return Err("window is not on Wayland".into());` leaves with an error made of that text.
-        // Why:      X11 and macOS windows have other raw handles and another raise path.
+        // Why:      macOS and other non-Wayland windows have other raw handles and another raise path.
         //
         // In TS you'd write (pseudocode):
         // ```ts

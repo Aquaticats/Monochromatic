@@ -13,8 +13,7 @@
 //! Once the native window exists,
 //! its compositor-clamped physical size is copied into Slint before Slint's timers run,
 //! because the screen's scale arrives with that window and Slint would otherwise keep the preferred size at the new scale.
-//! On X11,
-//! Windows and macOS the work area and decoration needed for the inner size are read here.
+//! On Windows and macOS the work area and decoration needed for the inner size are read here.
 
 /// What:
 /// The fitted Slint logical size of a new window.
@@ -116,7 +115,7 @@ pub fn available_content_pixels(os_scale: f64) -> Option<(u32, u32)> {
     #[cfg(target_os = "linux")]
     {
         let _ = os_scale;
-        return available_content_pixels_x11();
+        return None;
     }
     #[cfg(windows)]
     {
@@ -131,178 +130,6 @@ pub fn available_content_pixels(os_scale: f64) -> Option<(u32, u32)> {
         let _ = os_scale;
         return None;
     }
-}
-
-/// How long an X11 window manager's frame-extents answer is awaited.
-/// TODO:
-/// measure an Openbox answer and cite it here.
-#[cfg(target_os = "linux")]
-const FRAME_EXTENTS_ANSWER_WAIT: std::time::Duration = std::time::Duration::from_millis(50);
-
-/// How long one wait between two reads of the X11 answer lasts.
-/// TODO:
-/// measure an Openbox answer and cite it here.
-#[cfg(target_os = "linux")]
-const FRAME_EXTENTS_POLL_INTERVAL: std::time::Duration = std::time::Duration::from_millis(1);
-
-/// What:
-/// Reads EWMH's `_NET_WORKAREA` of the current desktop and asks the window manager for the frame extents
-/// it would put around a new window,
-/// then subtracts those extents.
-/// Why:
-/// X11 reports the free area without the decorations,
-/// and `_NET_WORKAREA` spans the desktop;
-/// a temporary unmapped window answers the frame extents through `_NET_REQUEST_FRAME_EXTENTS`.
-#[cfg(target_os = "linux")]
-fn available_content_pixels_x11() -> Option<(u32, u32)> {
-    use x11rb::connection::Connection;
-    use x11rb::protocol::xproto::ConnectionExt;
-    let (connection, screen_number) = x11rb::connect(None).ok()?;
-    let screen = connection.setup().roots.get(screen_number)?;
-    let root = screen.root;
-    let intern_atom = |name: &[u8]| -> Option<u32> {
-        return Some(connection.intern_atom(false, name).ok()?.reply().ok()?.atom);
-    };
-    let work_area_atom = intern_atom(b"_NET_WORKAREA");
-    let (work_width, work_height) = match work_area_atom {
-        Some(atom) => {
-            let desktop_atom = intern_atom(b"_NET_CURRENT_DESKTOP");
-            let desktop: u32 = desktop_atom
-                .and_then(|current_desktop_atom| {
-                    let reply = connection
-                        .get_property(
-                            false,
-                            root,
-                            current_desktop_atom,
-                            x11rb::protocol::xproto::AtomEnum::CARDINAL,
-                            0,
-                            1,
-                        )
-                        .ok()?
-                        .reply()
-                        .ok()?;
-                    return reply.value32()?.next();
-                })
-                .unwrap_or(0);
-            let offset = desktop.checked_mul(4)?;
-            let reply = connection
-                .get_property(
-                    false,
-                    root,
-                    atom,
-                    x11rb::protocol::xproto::AtomEnum::CARDINAL,
-                    offset,
-                    4,
-                )
-                .ok()?
-                .reply()
-                .ok()?;
-            let mut values = reply.value32()?;
-            let (_x, _y, width, height) = (
-                values.next()?,
-                values.next()?,
-                values.next()?,
-                values.next()?,
-            );
-            (width, height)
-        }
-        None => (
-            u32::from(screen.width_in_pixels),
-            u32::from(screen.height_in_pixels),
-        ),
-    };
-    if work_width == 0 || work_height == 0 {
-        return None;
-    }
-    let (left, right, top, bottom) = frame_extents_x11(&connection, root).unwrap_or((0, 0, 0, 0));
-    return Some((
-        work_width.saturating_sub(left.saturating_add(right)),
-        work_height.saturating_sub(top.saturating_add(bottom)),
-    ));
-}
-
-/// What:
-/// Asks the X11 window manager for the frame extents it would give an unmapped temporary window.
-/// Why:
-/// `_NET_FRAME_EXTENTS` is only set on a mapped window by itself;
-/// `_NET_REQUEST_FRAME_EXTENTS` is EWMH's question for a window before it is shown.
-#[cfg(target_os = "linux")]
-fn frame_extents_x11(
-    connection: &x11rb::rust_connection::RustConnection,
-    root: u32,
-) -> Option<(u32, u32, u32, u32)> {
-    use x11rb::connection::Connection;
-    use x11rb::protocol::xproto::{
-        AtomEnum,
-        ClientMessageEvent,
-        ConnectionExt,
-        CreateWindowAux,
-        EventMask,
-        WindowClass,
-    };
-    let intern_atom = |name: &[u8]| -> Option<u32> {
-        return Some(connection.intern_atom(false, name).ok()?.reply().ok()?.atom);
-    };
-    let frame_extents_atom = intern_atom(b"_NET_FRAME_EXTENTS")?;
-    let wm_check_atom = intern_atom(b"_NET_SUPPORTING_WM_CHECK")?;
-    let wm_check = connection
-        .get_property(false, root, wm_check_atom, AtomEnum::WINDOW, 0, 1)
-        .ok()?
-        .reply()
-        .ok()?;
-    if wm_check.value32()?.next().is_none() {
-        return Some((0, 0, 0, 0));
-    }
-    let request_atom = intern_atom(b"_NET_REQUEST_FRAME_EXTENTS")?;
-    let temporary_window = connection.generate_id().ok()?;
-    connection
-        .create_window(
-            0,
-            temporary_window,
-            root,
-            0,
-            0,
-            1,
-            1,
-            0,
-            WindowClass::INPUT_OUTPUT,
-            0,
-            &CreateWindowAux::new().event_mask(EventMask::PROPERTY_CHANGE),
-        )
-        .ok()?;
-    let request = ClientMessageEvent::new(32, temporary_window, request_atom, [0u32; 5]);
-    connection
-        .send_event(
-            false,
-            root,
-            EventMask::SUBSTRUCTURE_REDIRECT | EventMask::SUBSTRUCTURE_NOTIFY,
-            request,
-        )
-        .ok()?;
-    connection.flush().ok()?;
-    let deadline = std::time::Instant::now().checked_add(FRAME_EXTENTS_ANSWER_WAIT)?;
-    let mut extents = None;
-    while std::time::Instant::now() < deadline {
-        if let Ok(cookie) = connection.get_property(
-            false,
-            temporary_window,
-            frame_extents_atom,
-            AtomEnum::CARDINAL,
-            0,
-            4,
-        ) && let Ok(reply) = cookie.reply()
-            && let Some(mut values) = reply.value32()
-            && let (Some(left), Some(right), Some(top), Some(bottom)) =
-                (values.next(), values.next(), values.next(), values.next())
-        {
-            extents = Some((left, right, top, bottom));
-            break;
-        }
-        std::thread::sleep(FRAME_EXTENTS_POLL_INTERVAL);
-    }
-    let _ = connection.destroy_window(temporary_window);
-    let _ = connection.flush();
-    return Some(extents.unwrap_or((0, 0, 0, 0)));
 }
 
 /// What:

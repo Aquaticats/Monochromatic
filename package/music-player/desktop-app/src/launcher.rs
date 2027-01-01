@@ -64,9 +64,7 @@ use std::collections::HashMap;
 ///  not a separate `winit` crate,
 ///  so the type matches the hook's parameter.
 /// Why:
-///       `with_name(general, instance)` sets the Wayland app id (`general`);
-///  the same field also becomes the X11 `WM_CLASS`,
-///  so one call covers both.
+///       `with_name(general, instance)` sets the Wayland app id (`general`).
 /// What:
 ///      `#[cfg(target_os = "linux")]`:
 ///  compile this Wayland-only import on Linux builds only (see the first gated import for the full explanation of the
@@ -147,9 +145,9 @@ use zbus::Connection;
 use zbus::Variant;
 
 /// What:
-///      `use crate::identity::app_id;` imports the Wayland app id (the `.desktop`
-///           basename `<APP_ID>.desktop` and the X11 `WM_CLASS` are the same string) from the shared identity module,
-///  instead of defining a local constant here.
+///      `use crate::identity::app_id;` imports the Wayland app id (the `.desktop` basename `<APP_ID>.desktop` is the
+///           same string) from the shared identity module,
+///      instead of defining a local constant here.
 ///  `crate::` roots the path at this crate.
 /// Why:
 ///       KDE links the window to the launcher entry only when the id stamped on the
@@ -256,10 +254,9 @@ const UPDATE_MEMBER: &str = "Update";
 /// ```
 #[cfg(target_os = "linux")]
 pub fn set_window_app_id(attributes: WindowAttributes) -> WindowAttributes {
-    // What:     `attributes.with_name(app_id(), app_id())`. Set the name pair (Wayland app
-    //           id = first arg; the same field feeds the X11 `WM_CLASS`). Tail
-    //           expression -> return value.
-    // Why:      One call sets the id under whichever display server is in use.
+    // What:     `attributes.with_name(app_id(), app_id())`. Set the Wayland app id pair (the first arg is the app id).
+    //           Tail expression -> return value.
+    // Why:      One call sets the Wayland app id when the window is created.
     //
     // In TS you'd write (pseudocode):
     // ```ts

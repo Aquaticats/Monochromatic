@@ -25,10 +25,8 @@ const X11_TCP_PORT_BASE: u16 = 6000;
 
 /// A folder this test owns under the test runner's temporary folder.
 fn test_folder() -> PathBuf {
-    let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!(
-        "without-wayland-{}",
-        std::process::id()
-    ));
+    let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
+        .join(format!("without-wayland-{}", std::process::id()));
     std::fs::create_dir_all(&folder).expect("make the test's folder");
     return folder;
 }
@@ -37,8 +35,12 @@ fn test_folder() -> PathBuf {
 /// and answers the listener and `DISPLAY` text.
 fn offer_x11_server() -> (TcpListener, String) {
     loop {
-        let listener = TcpListener::bind(("127.0.0.1", 0)).expect("bind a TCP port for the offered X11 server");
-        let port = listener.local_addr().expect("read the offered X11 port").port();
+        let listener = TcpListener::bind(("127.0.0.1", 0))
+            .expect("bind a TCP port for the offered X11 server");
+        let port = listener
+            .local_addr()
+            .expect("read the offered X11 port")
+            .port();
         let Some(display_number) = port.checked_sub(X11_TCP_PORT_BASE) else {
             continue;
         };

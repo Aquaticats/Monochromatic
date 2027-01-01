@@ -794,6 +794,24 @@ fn main() -> Result<()> {
         return Ok(());
     }
 
+    // What:     On Linux, require `WAYLAND_DISPLAY` or `WAYLAND_SOCKET` to be present before any window, hand-over or
+    //           sound setup; otherwise return an error with two plain sentences about needing a Wayland desktop.
+    // Why:      Linux windows speak Wayland only (doc/decision/no-x11.md), so a start with only `DISPLAY` must say so
+    //           plainly and fail without looking for an X11 server.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (process.platform === 'linux' && !process.env.WAYLAND_DISPLAY && !process.env.WAYLAND_SOCKET)
+    //   throw new Error('Music Player needs a Wayland desktop to show its window. Start it from a Wayland session; X11 is not supported.');
+    // ```
+    #[cfg(target_os = "linux")]
+    if std::env::var_os("WAYLAND_DISPLAY").is_none() && std::env::var_os("WAYLAND_SOCKET").is_none()
+    {
+        return Err(anyhow::anyhow!(
+            "Music Player needs a Wayland desktop to show its window. Start it from a Wayland session; X11 is not supported."
+        ));
+    }
+
     // What:     `let holder = match ... hand_over_at_start(&cli.paths, cli.start_playing)` offers this
     //           start's named files or its request to come forward to a player that already runs,
     //           or takes the application's bus name for this start.

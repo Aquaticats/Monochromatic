@@ -20,19 +20,13 @@ import {
   chordKeys,
   tapKey,
 } from './actions.ts';
-import { readClipboard, } from './clipboard.ts';
 import {
   isMenuClosed,
-  isMenuOpen,
   menuHasFirstRow,
   ringIsOnTrashFile,
 } from './conditions.ts';
 import type { RunContext, } from './context.ts';
 import { expect, } from './errors.ts';
-import {
-  TRACK_ROW_STEP_PX,
-  WIDE_POINTS,
-} from './layout.ts';
 import { pollUntil, } from './poll.ts';
 import {
   closeMenuIfOpen,
@@ -42,6 +36,7 @@ import {
 } from './press.ts';
 import type { Session, } from './session.ts';
 import { EFFECT_SETTLE_MS, } from './timing.ts';
+import { checkRowCopies, } from './wide-row-copies.ts';
 import { indexText, } from './ui-state.ts';
 
 /**
@@ -53,44 +48,6 @@ const RECORD_LOOKS = 20;
  Pause between two reads of the record.
  */
 const RECORD_PAUSE_MS = 200;
-
-/**
- Distance in pixels from the card's bottom edge to the middle of the `Copy filename` row, which sits directly above the
- 48 px `Move to trash` row: the last row's height plus half of the `Copy filename` row.
- */
-const COPY_ROW_FROM_CARD_BOTTOM_PX = 48 + 24;
-
-/**
- The protocol globals a clipboard-manager connection binds instead of the window's own `wl_data_device` clipboard.
- */
-const CLIPBOARD_MANAGER_GLOBALS = [
-  'ext_data_control_manager_v1',
-  'zwlr_data_control_manager_v1',
-] as const;
-
-/**
- Fails when the app used a separate clipboard-manager connection rather than its window's own clipboard.
-
- @param session - the wide session
- */
-async function expectWindowClipboardUsed(session: Session,): Promise<void> {
-  /**
-   All lines of the session log.
-   */
-  const lines = await session.lines();
-  /**
-   The first line that binds a clipboard-manager global, when one exists.
-   */
-  const managerLine = lines.find(function namesClipboardManager(line,): boolean {
-    return CLIPBOARD_MANAGER_GLOBALS.some(function isManagerGlobal(name,): boolean {
-      return line.includes(name,);
-    },);
-  },);
-  expect({
-    condition: managerLine === undefined,
-    message: `the player used a clipboard-manager connection rather than the window's clipboard: ${managerLine ?? ''}`,
-  },);
-}
 
 /**
  Records the copy, file-manager and menu-key checks of the wide session, with the ring in the last folder.
@@ -128,138 +85,9 @@ export async function checkRowChords(
     until: ringIsOnTrashFile,
     what: 'the ring on the file to trash',
   },);
-  await recorder.check({
-    id: 'row/ctrl-shift-c',
-    title: 'Ctrl+Shift+C copies the file name of the row under the ring to the clipboard',
-    body: async function ctrlShiftCCopiesFileName(): Promise<string> {
-      await session.chord({
-        mods: [
-          'ctrl',
-          'shift',
-        ],
-        key: 'c',
-      },);
-      await wait(EFFECT_SETTLE_MS,);
-
-      /**
-       Name of the nested Wayland display, whose clipboard is read.
-       */
-      const display = await session.waylandDisplay();
-      expect({
-        condition: display !== '',
-        message: 'the nested Wayland display name is unknown',
-      },);
-
-      /**
-       Text on that display's clipboard.
-       */
-      const text = await readClipboard(display,);
-      expect({
-        condition: text.includes('99 Trash me',),
-        message: `the clipboard holds ${JSON.stringify(text,)}`,
-      },);
-      await expectWindowClipboardUsed(session,);
-      return `clipboard of ${display}: ${JSON.stringify(text,)}`;
-    },
-  },);
-  await recorder.check({
-    id: 'row/menu-copy-keyboard',
-    title: 'the track menu chosen by keyboard copies the file name of its row through the window clipboard',
-    body: async function menuCopyByKeyboard(): Promise<string> {
-      await closeMenuIfOpen({ session, },);
-      await press({
-        session,
-        act: tapKey('up',),
-        until: function ringOnOmega(state,): boolean {
-          return state.ring_track_title.includes('Omega',);
-        },
-        what: 'the ring on the first song of the folder',
-      },);
-      await press({
-        session,
-        act: chordKeys({
-          mods: ['alt',],
-          key: 'enter',
-        },),
-        until: menuHasFirstRow,
-        what: 'the menu opening on that row',
-      },);
-      for (let row = 1; row <= 4; row += 1) {
-        // oxlint-disable-next-line eslint/no-await-in-loop -- each Down moves the menu ring one row down
-        await press({
-          session,
-          act: tapKey('down',),
-          until: function menuRingAt(state,): boolean {
-            return state.menu_open && (state.menu_ring === row);
-          },
-          what: `the menu ring on row ${String(row,)}`,
-        },);
-      }
-      await press({
-        session,
-        act: tapKey('enter',),
-        until: isMenuClosed,
-        what: 'Enter choosing Copy filename',
-      },);
-      await wait(EFFECT_SETTLE_MS,);
-      const display = await session.waylandDisplay();
-      expect({
-        condition: display !== '',
-        message: 'the nested Wayland display name is unknown',
-      },);
-      const text = await readClipboard(display,);
-      expect({
-        condition: text.includes('01 Omega tone',),
-        message: `the clipboard holds ${JSON.stringify(text,)} after the keyboard-chosen Copy filename`,
-      },);
-      await expectWindowClipboardUsed(session,);
-      return `keyboard menu copied ${JSON.stringify(text,)}`;
-    },
-  },);
-  await recorder.check({
-    id: 'row/menu-copy-pointer',
-    title: 'the track menu chosen by pointer copies the file name of its row through the window clipboard',
-    body: async function menuCopyByPointer(): Promise<string> {
-      await closeMenuIfOpen({ session, },);
-      const after = await session.seq();
-      await session.click({
-        x: WIDE_POINTS.trackRow.x,
-        y: WIDE_POINTS.trackRow.y + TRACK_ROW_STEP_PX,
-        button: 'right',
-      },);
-      const open = await session.waitState({
-        predicate: isMenuOpen,
-        what: 'the track menu opening on the second row',
-        after,
-        timeoutMs: 4_000,
-      },);
-      const copyX = open.menu_x + Math.floor(open.menu_width / 2);
-      const copyY = open.menu_y + open.menu_height - COPY_ROW_FROM_CARD_BOTTOM_PX;
-      const clicked = await session.seq();
-      await session.click({
-        x: copyX,
-        y: copyY,
-      },);
-      await session.waitState({
-        predicate: isMenuClosed,
-        what: 'the menu closing after the Copy filename click',
-        after: clicked,
-        timeoutMs: 4_000,
-      },);
-      await wait(EFFECT_SETTLE_MS,);
-      const display = await session.waylandDisplay();
-      expect({
-        condition: display !== '',
-        message: 'the nested Wayland display name is unknown',
-      },);
-      const text = await readClipboard(display,);
-      expect({
-        condition: text.includes('99 Trash me',),
-        message: `the clipboard holds ${JSON.stringify(text,)} after the pointer-chosen Copy filename`,
-      },);
-      await expectWindowClipboardUsed(session,);
-      return `pointer menu copied ${JSON.stringify(text,)}`;
-    },
+  await checkRowCopies({
+    context,
+    session,
   },);
   await recorder.check({
     id: 'row/ctrl-shift-e',
