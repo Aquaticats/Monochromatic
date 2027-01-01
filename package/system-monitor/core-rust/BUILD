@@ -503,6 +503,8 @@ adhoc_tool(
         "run",
         "--release",
         "--lib",
+        "--success-output",
+        "final",
         "-E",
         "test(/a_look_at_everything_is_quick/)",
     ],

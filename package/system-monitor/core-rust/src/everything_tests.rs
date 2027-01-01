@@ -124,16 +124,24 @@ fn what_is_gone_leaves_a_gap() {
 ///     so the limit is a tenth of that second.
 const MOST_TIME: Duration = Duration::from_millis(100);
 
+/// What:
+///     How many looks the quickest is taken of.
+/// Why:
+///     Another program that takes the processor for a moment makes one look slow and not all of them,
+///     and a change that makes looking slower makes every look slow.
+const LOOKS: usize = 20;
+
 #[test]
 fn a_look_at_everything_is_quick() {
     let mut everything: Everything = Everything::default();
     // The first look opens what later ones only read again.
     everything.read();
-    let start: Instant = Instant::now();
-    everything.read();
-    let taken: Duration = start.elapsed();
-    // `println!` shows the time when the test fails,
-    // or when it is run with `--no-capture`.
-    println!("a look took {taken:?}");
-    assert!(taken < MOST_TIME, "{taken:?}");
+    let mut quickest: Duration = Duration::MAX;
+    for _ in 0..LOOKS {
+        let start: Instant = Instant::now();
+        everything.read();
+        quickest = quickest.min(start.elapsed());
+    }
+    println!("the quickest of {LOOKS} looks took {quickest:?}");
+    assert!(quickest < MOST_TIME, "{quickest:?}");
 }
