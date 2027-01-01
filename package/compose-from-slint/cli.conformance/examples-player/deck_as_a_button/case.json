@@ -2,7 +2,7 @@
   "component": "DeckAsAButtonBench",
   "width": 411,
   "height": 891,
-  "entry": "examples.player.DeckAsAButtonExample",
+  "entry": "examples.deck_as_a_button.DeckAsAButtonExample",
   "slint": "deck_as_a_button_bench.slint",
   "generateSlint": "deck_as_a_button_bench.slint",
   "generateComponent": "DeckAsAButtonPanel",

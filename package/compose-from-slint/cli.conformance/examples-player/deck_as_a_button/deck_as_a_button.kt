@@ -1,5 +1,5 @@
 // Draws the generated DeckAsAButtonPanel for the conformance bench with invented content, on the window's canvas.
-package examples.player
+package examples.deck_as_a_button
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -12,8 +12,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import dev.monochromatic.conformance.benchRobotoFlex
-import examples.player.support.LocalSlintFontHost
-import examples.player.support.SlintFontHost
+import examples.deck_as_a_button.support.LocalSlintFontHost
+import examples.deck_as_a_button.support.SlintFontHost
 
 // What: `DeckAsAButtonExample` draws the generated DeckAsAButtonPanel with the bench palette, reading direction and text scale.
 // Why: the bench compares what the generator draws with Slint's own drawing of the same DeckAsAButton with its deck body.
