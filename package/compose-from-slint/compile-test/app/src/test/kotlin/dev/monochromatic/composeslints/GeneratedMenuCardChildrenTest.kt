@@ -51,6 +51,14 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+// What: `GraphicsMode` selects Robolectric's native graphics and real font metrics.
+// Why: text widths and row heights need the real text measurer, not Robolectric's stub graphics.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { GraphicsMode } from 'robolectric/annotation';
+// ```
+import org.robolectric.annotation.GraphicsMode
 
 // What: `class GeneratedMenuCardChildrenTest` holds the drawn check for a card sized by its children.
 // Why: the card must be as wide as its row's one-line content and its row one line high.
@@ -60,7 +68,8 @@ import org.robolectric.annotation.Config
 // describe('generated menu card children', () => { it('sizes the card from its row on one line', () => { ... }); });
 // ```
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "w411dp-h891dp-xxhdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "w411dp-h891dp-mdpi")
 class GeneratedMenuCardChildrenTest {
     // What: `composeTestRule` hosts the generated window in an empty activity.
     // Why: the rule draws it and exposes every node's drawn bounds and semantics.
