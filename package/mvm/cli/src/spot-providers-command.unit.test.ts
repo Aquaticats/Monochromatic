@@ -7,7 +7,9 @@
  @module
  */
 
+import { existsSync, } from 'node:fs';
 import {
+  chmod,
   mkdir,
   writeFile,
 } from 'node:fs/promises';
@@ -20,17 +22,93 @@ import {
 
 import { MS_PER_DAY, MS_PER_HOUR, } from '@monochromatic-dev/const-core/ts';
 
-import { SPOT_MACHINE_LOG_FILE_NAME, SPOT_MACHINE_LOG_OLDER_FILE_NAME, } from '../dist/final/node/index.mjs';
+import {
+  SPOT_MACHINE_LOG_FILE_NAME,
+  SPOT_MACHINE_LOG_OLDER_FILE_NAME,
+} from './backend/run-report/spot-machine-log.ts';
 import {
   createSandbox,
   runCli,
+  type Sandbox,
 } from './fixture.cli-harness.ts';
 import { it, } from './fixture.test-limits.ts';
 
 /**
- Seconds-scale fixture moments are taken from this run's clock so the verdict is
- decided by the test's own arrangement, not by when the suite runs.
+ The fixed moment every case judges its log at; a boundary input, not a capture.
  */
+const FIXED_NOW_MS = Date.parse('2026-12-31T23:15:00.000Z',);
+
+/**
+ The moment a case's log line ended, an offset of the fixed clock.
+
+ @param offsetMs - milliseconds before the fixed clock
+
+ @returns that moment in ISO 8601 UTC text
+ */
+function momentBefore(offsetMs: number,): string {
+  return new Date(FIXED_NOW_MS - offsetMs,).toISOString();
+}
+
+/**
+ Writes one log file with the lines given, newline terminated.
+
+ @param path - log file to write
+
+ @param lines - line texts in file order
+ */
+async function writeLogFile(path: string, lines: readonly string[],): Promise<void> {
+  await writeFile(
+    path,
+    `${lines.join('\n',)}\n`,
+  );
+}
+
+/**
+ Runs the command under test with the fixed clock and a `node` trap that marks a start and exits 77.
+
+ @param logDir - folder holding the log files, or not existing
+
+ @param sandbox - sandbox supplying home and stand-ins
+
+ @returns what the command printed, ended with, and whether it started a program named node
+ */
+async function runSpotProviders({
+  logDir,
+  sandbox,
+}: {
+  readonly logDir: string;
+  readonly sandbox: Sandbox;
+},): Promise<{
+  readonly exitCode: number;
+  readonly nodeStarted: boolean;
+  readonly stderr: string;
+  readonly stdout: string;
+}> {
+  const trapBin = join(sandbox.home, 'trap-bin',);
+  const marker = join(sandbox.home, 'node-started',);
+  await mkdir(trapBin, { recursive: true, },);
+  const trap = join(trapBin, 'node',);
+  await writeFile(
+    trap,
+    `#!${process.execPath}\nrequire('node:fs').writeFileSync(${JSON.stringify(marker,)}, 'started\\n');\nprocess.exit(77);\n`,
+  );
+  await chmod(trap, 0o700,);
+  const result = await runCli({
+    args: ['spot-providers',],
+    backendWords: [],
+    env: {
+      MVM_SPOT_MACHINE_LOG_DIR: logDir,
+      MVM_TEST_CLOCK_MS: String(FIXED_NOW_MS,),
+      PATH: trapBin,
+    },
+    sandbox,
+  },);
+  return {
+    ...result,
+    nodeStarted: existsSync(marker,),
+  };
+}
+
 await describe({
   name: 'spot-providers command',
   children: [
@@ -38,64 +116,31 @@ await describe({
       name: 'prints each provider from a made-up log with its verdict, counts and naughty window without a backend or a program start',
       fn: async () => {
         await using sandbox = await createSandbox({},);
-        const logDir = join(
-          sandbox.home,
-          'spot-log',
-        );
-        const emptyPath = join(
-          sandbox.home,
-          'empty-path',
-        );
-        await mkdir(
-          logDir,
-          { recursive: true, },
-        );
-        await mkdir(emptyPath,);
-        const now = Date.now();
-        const recentTakenAt = new Date(now - (MS_PER_HOUR / 2),).toISOString();
-        const keptTodayAt = new Date(now - (3 * MS_PER_HOUR),).toISOString();
-        const olderAt = new Date(now - (2 * MS_PER_DAY),).toISOString();
-        await writeFile(
-          join(
-            logDir,
-            SPOT_MACHINE_LOG_OLDER_FILE_NAME,
-          ),
-          [
-            JSON.stringify({ endedAt: olderAt, end: 'kept', provider: 'beam', readyAt: olderAt, },),
-            JSON.stringify({ endedAt: olderAt, end: 'taken-away', provider: 'beam', readyAt: olderAt, reason: 'spot-taken-back', },),
-            JSON.stringify({ endedAt: olderAt, end: 'kept', provider: 'gcloud', readyAt: olderAt, },),
-            JSON.stringify({ endedAt: olderAt, end: 'taken-away', provider: 'aws', readyAt: olderAt, reason: 'spot-taken-back', },),
-            '',
-          ].join('\n',),
-        );
-        await writeFile(
-          join(
-            logDir,
-            SPOT_MACHINE_LOG_FILE_NAME,
-          ),
-          [
-            JSON.stringify({ endedAt: recentTakenAt, end: 'taken-away', provider: 'beam', readyAt: keptTodayAt, reason: 'spot-taken-back', },),
-            JSON.stringify({ endedAt: keptTodayAt, end: 'kept', provider: 'beam', readyAt: keptTodayAt, },),
-            JSON.stringify({ endedAt: keptTodayAt, end: 'kept', provider: 'aws', readyAt: keptTodayAt, },),
-            '{"provider":"beam",',
-            JSON.stringify({ nonsense: true, },),
-            '',
-          ].join('\n',),
-        );
-        const result = await runCli({
-          args: ['spot-providers',],
-          backendWords: [],
-          env: {
-            MVM_SPOT_MACHINE_LOG_DIR: logDir,
-            PATH: emptyPath,
-          },
-          sandbox,
-        },);
+        const logDir = join(sandbox.home, 'spot-log',);
+        await mkdir(logDir, { recursive: true, },);
+        const recentTakenAt = momentBefore(MS_PER_HOUR / 2,);
+        const keptTodayAt = momentBefore(3 * MS_PER_HOUR,);
+        const olderAt = momentBefore(2 * MS_PER_DAY,);
+        await writeLogFile(join(logDir, SPOT_MACHINE_LOG_OLDER_FILE_NAME,), [
+          JSON.stringify({ endedAt: olderAt, end: 'kept', provider: 'beam', readyAt: olderAt, },),
+          JSON.stringify({ endedAt: olderAt, end: 'taken-away', provider: 'beam', readyAt: olderAt, reason: 'spot-taken-back', },),
+          JSON.stringify({ endedAt: olderAt, end: 'kept', provider: 'gcloud', readyAt: olderAt, },),
+          JSON.stringify({ endedAt: olderAt, end: 'taken-away', provider: 'aws', readyAt: olderAt, reason: 'spot-taken-back', },),
+        ],);
+        await writeLogFile(join(logDir, SPOT_MACHINE_LOG_FILE_NAME,), [
+          JSON.stringify({ endedAt: recentTakenAt, end: 'taken-away', provider: 'beam', readyAt: keptTodayAt, reason: 'spot-taken-back', },),
+          JSON.stringify({ endedAt: keptTodayAt, end: 'kept', provider: 'beam', readyAt: keptTodayAt, },),
+          JSON.stringify({ endedAt: keptTodayAt, end: 'kept', provider: 'aws', readyAt: keptTodayAt, },),
+          '{"provider":"beam",',
+          JSON.stringify({ nonsense: true, },),
+        ],);
+        const result = await runSpotProviders({ logDir, sandbox, },);
         expect(result.exitCode,).toBe(0,);
         expect(result.stderr,).toBe('',);
+        expect(result.nodeStarted,).toBe(false,);
         expect(result.stdout,).toBe([
           `aws: good; last day 1 kept, 0 taken away; all lines 1 kept, 1 taken away; last taken away ${olderAt}`,
-          `beam: naughty; last day 1 kept, 1 taken away; all lines 2 kept, 2 taken away; last taken away ${recentTakenAt}, naughty until ${new Date(Date.parse(recentTakenAt,) + MS_PER_HOUR,).toISOString()}`,
+          `beam: naughty; last day 1 kept, 1 taken away; all lines 2 kept, 2 taken away; last taken away ${recentTakenAt}, naughty until ${new Date(FIXED_NOW_MS - (MS_PER_HOUR / 2) + MS_PER_HOUR,).toISOString()}`,
           'gcloud: good; last day 0 kept, 0 taken away; all lines 1 kept, 0 taken away; no machine taken away',
         ].join('\n',),);
       },
@@ -104,19 +149,126 @@ await describe({
       name: 'prints one sentence and exits 0 when the log is empty',
       fn: async () => {
         await using sandbox = await createSandbox({},);
-        const result = await runCli({
-          args: ['spot-providers',],
-          backendWords: [],
-          env: {
-            MVM_SPOT_MACHINE_LOG_DIR: join(
-              sandbox.home,
-              'no-log-here',
-            ),
-          },
+        const result = await runSpotProviders({
+          logDir: join(sandbox.home, 'no-log-here',),
           sandbox,
         },);
         expect(result.exitCode,).toBe(0,);
         expect(result.stderr,).toBe('',);
+        expect(result.nodeStarted,).toBe(false,);
+        expect(result.stdout,).toBe('no spot provider is in the spot-machine log yet',);
+      },
+    },),
+    it({
+      name: 'prints one provider with a single kept line',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        const logDir = join(sandbox.home, 'spot-log',);
+        await mkdir(logDir, { recursive: true, },);
+        const keptAt = momentBefore(3 * MS_PER_HOUR,);
+        await writeLogFile(join(logDir, SPOT_MACHINE_LOG_FILE_NAME,), [
+          JSON.stringify({ endedAt: keptAt, end: 'kept', provider: 'beam', readyAt: keptAt, },),
+        ],);
+        const result = await runSpotProviders({ logDir, sandbox, },);
+        expect(result.exitCode,).toBe(0,);
+        expect(result.stderr,).toBe('',);
+        expect(result.nodeStarted,).toBe(false,);
+        expect(result.stdout,).toBe(
+          'beam: good; last day 1 kept, 0 taken away; all lines 1 kept, 0 taken away; no machine taken away',
+        );
+      },
+    },),
+    it({
+      name: 'prints a naughty provider with the end of its window',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        const logDir = join(sandbox.home, 'spot-log',);
+        await mkdir(logDir, { recursive: true, },);
+        const takenAt = momentBefore(MS_PER_HOUR / 2,);
+        await writeLogFile(join(logDir, SPOT_MACHINE_LOG_FILE_NAME,), [
+          JSON.stringify({ endedAt: takenAt, end: 'taken-away', provider: 'beam', readyAt: takenAt, reason: 'spot-taken-back', },),
+        ],);
+        const result = await runSpotProviders({ logDir, sandbox, },);
+        expect(result.exitCode,).toBe(0,);
+        expect(result.stderr,).toBe('',);
+        expect(result.nodeStarted,).toBe(false,);
+        expect(result.stdout,).toBe(
+          `beam: naughty; last day 0 kept, 1 taken away; all lines 0 kept, 1 taken away; last taken away ${takenAt}, naughty until ${new Date(Date.parse(takenAt,) + MS_PER_HOUR,).toISOString()}`,
+        );
+      },
+    },),
+    it({
+      name: 'prints a provider whose naughty window has just ended as good',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        const logDir = join(sandbox.home, 'spot-log',);
+        await mkdir(logDir, { recursive: true, },);
+        const takenAt = momentBefore(MS_PER_HOUR,);
+        await writeLogFile(join(logDir, SPOT_MACHINE_LOG_FILE_NAME,), [
+          JSON.stringify({ endedAt: takenAt, end: 'taken-away', provider: 'beam', readyAt: takenAt, reason: 'spot-taken-back', },),
+        ],);
+        const result = await runSpotProviders({ logDir, sandbox, },);
+        expect(result.exitCode,).toBe(0,);
+        expect(result.stderr,).toBe('',);
+        expect(result.nodeStarted,).toBe(false,);
+        expect(result.stdout,).toBe(
+          `beam: good; last day 0 kept, 1 taken away; all lines 0 kept, 1 taken away; last taken away ${takenAt}`,
+        );
+      },
+    },),
+    it({
+      name: 'skips torn and unknown lines and reads a line the writer is still appending as broken',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        const logDir = join(sandbox.home, 'spot-log',);
+        await mkdir(logDir, { recursive: true, },);
+        const keptAt = momentBefore(3 * MS_PER_HOUR,);
+        const valid = JSON.stringify({ endedAt: keptAt, end: 'kept', provider: 'beam', readyAt: keptAt, },);
+        await writeFile(
+          join(logDir, SPOT_MACHINE_LOG_FILE_NAME,),
+          [
+            valid,
+            '{"provider":"beam",',
+            '[]',
+            'null',
+            JSON.stringify({ endedAt: keptAt, end: 'kept', provider: '', readyAt: keptAt, },),
+            JSON.stringify({ endedAt: 'not a moment', end: 'kept', provider: 'beam', readyAt: keptAt, },),
+            JSON.stringify({ endedAt: keptAt, end: 'taken-away', provider: 'beam', readyAt: keptAt, },),
+            JSON.stringify({ endedAt: keptAt, end: 'gone', provider: 'beam', readyAt: keptAt, },),
+            '   ',
+            '{"provider":"beam",',
+          ].join('\n',),
+        );
+        const result = await runSpotProviders({ logDir, sandbox, },);
+        expect(result.exitCode,).toBe(0,);
+        expect(result.stderr,).toBe('',);
+        expect(result.nodeStarted,).toBe(false,);
+        expect(result.stdout,).toBe(
+          'beam: good; last day 1 kept, 0 taken away; all lines 1 kept, 0 taken away; no machine taken away',
+        );
+      },
+    },),
+    it({
+      name: 'prints the empty sentence when the log folder cannot be read',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        const logDir = join(sandbox.home, 'unreadable-log',);
+        await mkdir(logDir, { recursive: true, },);
+        const keptAt = momentBefore(3 * MS_PER_HOUR,);
+        await writeLogFile(join(logDir, SPOT_MACHINE_LOG_FILE_NAME,), [
+          JSON.stringify({ endedAt: keptAt, end: 'kept', provider: 'beam', readyAt: keptAt, },),
+        ],);
+        await chmod(logDir, 0o000,);
+        let result: Awaited<ReturnType<typeof runSpotProviders>>;
+        try {
+          result = await runSpotProviders({ logDir, sandbox, },);
+        }
+        finally {
+          await chmod(logDir, 0o755,);
+        }
+        expect(result.exitCode,).toBe(0,);
+        expect(result.stderr,).toBe('',);
+        expect(result.nodeStarted,).toBe(false,);
         expect(result.stdout,).toBe('no spot provider is in the spot-machine log yet',);
       },
     },),

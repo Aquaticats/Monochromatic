@@ -26,10 +26,8 @@ import { pathToFileURL, } from 'node:url';
 
 import spawn, { SubprocessError, } from 'nano-spawn';
 
-import {
-  SESSION_DAEMON_UNIT,
-  userCacheHome,
-} from '../dist/final/node/index.mjs';
+import { SESSION_DAEMON_UNIT, } from './libvirt-session-policy/unit.ts';
+import { userCacheHome, } from './user-cache-home.ts';
 import { writeFixturePriceLists, } from './backend/price-lists/fixture.price-lists.ts';
 import {
   SYSTEMD_RUN_CALLS_FILE,
