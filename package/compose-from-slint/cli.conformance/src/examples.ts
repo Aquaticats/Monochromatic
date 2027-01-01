@@ -47,6 +47,10 @@ export type Example = {
    */
   readonly slintPath: string;
   /**
+   Absolute path to the Slint source the Compose window is generated from.
+   */
+  readonly generatorSlintPath: string;
+  /**
    Absolute path to the Compose Kotlin source.
    */
   readonly kotlinPath: string;
@@ -84,6 +88,18 @@ type CaseFileFields = {
    Slint source, relative to the case file.
    */
   readonly slint?: string;
+  /**
+   Slint source the Compose window is generated from, when it differs from the drawn Slint wrapper.
+   */
+  readonly generateSlint?: string;
+  /**
+   Exported Slint component the Compose window is generated for.
+   */
+  readonly generateComponent?: string;
+  /**
+   Whether the Compose window Kotlin is generated from the Slint file by compose-from-slint.
+   */
+  readonly generated?: boolean;
   /**
    Compose file, relative to the case file.
    */
@@ -230,6 +246,18 @@ export async function readExample({
     throw new Error(`example ${name} names a Slint file that is not there: ${slintPath}`,);
   }
   /**
+   Absolute path to the Slint source the Compose window is generated from.
+   */
+  const generatorSlintPath = caseFields.generateSlint === undefined
+    ? slintPath
+    : resolve(
+      directory,
+      caseFields.generateSlint,
+    );
+  if (!(await pathExists(generatorSlintPath,))) {
+    throw new Error(`example ${name} names a generator Slint file that is not there: ${generatorSlintPath}`,);
+  }
+  /**
    Absolute path to the Compose Kotlin source.
    */
   const kotlinPath = resolve(
@@ -264,6 +292,7 @@ export async function readExample({
     name,
     directory,
     slintPath,
+    generatorSlintPath,
     kotlinPath,
     caseFile: {
       component,
@@ -272,6 +301,9 @@ export async function readExample({
       rtl: caseFields.rtl ?? false,
       entry: caseFields.entry,
       ...(caseFields.state === undefined ? {} : { state: caseFields.state, }),
+      ...(caseFields.generated === true ? { generated: true, } : {}),
+      ...(caseFields.generateSlint === undefined ? {} : { generateSlint: caseFields.generateSlint, }),
+      ...(caseFields.generateComponent === undefined ? {} : { generateComponent: caseFields.generateComponent, }),
     },
     slintDisplayPath: display.startsWith('..',) ? slintPath : display,
   };

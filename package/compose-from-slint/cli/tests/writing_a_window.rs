@@ -251,14 +251,16 @@ fn open_pill_keeps_written_names_and_component_accessibility() {
     assert!(text.contains("val openStop = PlayerStopState()"));
     // Properties are one `Prop` type, read as `.value` and bound with `bind`.
     assert!(text.contains("mLabel.opacity.bind { 0f }"));
-    assert!(text.contains("mLabel.fontSize.bind { Theme.labelLarge.value }"));
+    assert!(text.contains("mLabel.fontSize.bind { labelSize.value }"));
     assert!(text.contains("pill.height.bind {"));
     assert!(text.contains("pill.borderRadius.bind { (pill.height.value / 2f) }"));
     assert!(text.contains("pill.y.bind { ((assignedHeight - pill.height.value) / 2f) }"));
     assert!(!text.contains("pill.height = {"));
     // Written layout and visibility become the support calls.
     assert!(text.contains("SlintHorizontalLayout(state.pillRow)"));
-    assert!(text.contains("Cell(visible = state.openLabel.visible.value)"));
+    assert!(
+        text.contains("Cell(source = state.openLabel, visible = state.openLabel.visible.value")
+    );
     // Role, name and action come from FocusStop, which PlayerStop inherits, not from the use site.
     assert!(text.contains("accessibleRole.bind { AccessibleRole.Button }"));
     assert!(text.contains("accessibleLabel.bind { spokenName.value }"));
@@ -306,12 +308,95 @@ fn parent_writes_child_bindings_in_the_state_init() {
     assert!(!body.contains("child.badge"));
 }
 
-// What: FlexboxLayout, ListView, Timer, TextInput and GridLayout are refused by name and line.
+// What: the generated OpenPill calls the real layout support and gives each cell its layout info.
+// Why: a layout cannot place a cell correctly when the cell reports zero size and the support is only a stand-in.
+#[test]
+fn open_pill_calls_the_real_layout_support_with_cell_info() {
+    // Generated window text and support files.
+    let (text, support, _name) = generate_with("open_pill.slint", "OpenPill");
+    // The layout solver and box layout composables are copied into the output.
+    for file in ["SlintBoxLayout.kt", "SlintBoxSolver.kt", "LayoutInfo.kt"] {
+        assert!(
+            support
+                .iter()
+                .any(|(path, _)| return path == &format!("support/{file}")),
+            "missing support/{file}"
+        );
+    }
+    // Each layout child passes its own state as the cell's layout-info source.
+    assert!(
+        text.contains("Cell(source = state.openGlyph"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("Cell(source = state.openLabel"),
+        "text: {text}"
+    );
+}
+
+// What: a FlexboxLayout emits the real flexbox layout call with its written properties and cells.
+// Why: its direction, wrap, gaps and alignments must reach the support flexbox and its `for` rows are its cells.
+#[test]
+fn flex_rows_call_the_real_flexbox_support_with_its_cells() {
+    // Generated window text and support files.
+    let (text, support, _name) = generate("flex_rows.slint");
+    // The real flexbox solver and layout sources travel with the output.
+    for file in [
+        "SlintFlexboxLayout.kt",
+        "SlintFlexboxSolver.kt",
+        "SlintFlexboxInfo.kt",
+        "SlintFlexboxTypes.kt",
+    ] {
+        assert!(
+            support
+                .iter()
+                .any(|(path, _)| return path == &format!("support/{file}")),
+            "missing support/{file}"
+        );
+    }
+    // The written layout state and its properties feed the support call.
+    assert!(
+        text.contains("val flex = FlexboxLayoutState()"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("SlintFlexboxLayout(state.flex)"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("flex.flexDirection.bind { FlexDirection.Row }"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("flex.flexWrap.bind { FlexWrap.Wrap }"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("flex.crossAxisAlignment.bind { CrossAxisAlignment.Start }"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("flex.crossAxisLineAlignment.bind { BoxAlignment.Start }"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("flex.spacingHorizontal.bind { 10f }"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("flex.spacingVertical.bind { 6f }"),
+        "text: {text}"
+    );
+    // A direct child, the conditional cell and the repeated rows are cells of the real flexbox.
+    assert!(text.contains("Cell(source = state.first"), "text: {text}");
+    assert!(text.contains("Cell(source = "), "text: {text}");
+}
+
+// What: ListView, Timer, TextInput and GridLayout are refused by name and line.
 // Why: those features stay out of this piece and must never be skipped silently.
 #[test]
 fn unsupported_elements_are_refused_by_name_and_line() {
     // Each left-out element names itself at line 3.
-    refused_fixture("FlexboxLayout { Rectangle { } }", "FlexboxLayout");
     refused_fixture("ListView { }", "ListView");
     refused_fixture("Timer { interval: 100ms; }", "Timer");
     refused_fixture("TextInput { }", "TextInput");

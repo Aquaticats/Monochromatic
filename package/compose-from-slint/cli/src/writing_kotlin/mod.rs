@@ -171,6 +171,8 @@ pub(super) struct Writer {
     pub(super) current_scope: usize,
     // Whether expressions are being written inside a composable rather than a state class init.
     pub(super) in_composable: bool,
+    // Address of the first selected component whose root stands for the window in the debug tree.
+    pub(super) root_component: Option<usize>,
     // Kotlin names of the parameters of the function or handler being written, indexed as Slint indexes them.
     pub(super) current_parameters: Vec<String>,
 }
@@ -218,6 +220,9 @@ pub fn write(
         ),
         current_scope: 0,
         in_composable: false,
+        root_component: components.first().map(|component| {
+            return Rc::as_ptr(component) as usize;
+        }),
         current_parameters: Vec::new(),
     };
     // Record the Kotlin object name of every selected global before rendering any expression.
