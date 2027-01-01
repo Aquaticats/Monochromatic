@@ -82,7 +82,8 @@ internal const val TRACK_LEVEL_MEMORY_GROUP_HEADING: String = "Memory"
 /** Title of the memory limit row. */
 internal const val TRACK_LEVEL_MEMORY_SETTING_TITLE: String = "Memory for track levels"
 
-// What:     `internal const val TRACK_LEVEL_MEMORY_BACK_DESCRIPTION: String = "Back to Settings"` names the Back target.
+// What:     `internal const val TRACK_LEVEL_MEMORY_BACK_DESCRIPTION: String = "Back to Settings"` names the Back
+//           target.
 // Why:      Android's detail pages say where Back leads, so TalkBack reads "Back to Settings" on the memory page.
 //
 // In TS you'd write (pseudocode):
@@ -538,7 +539,8 @@ internal fun trackLevelMemorySupportingLine(limit: TrackLevelMemoryLimit, device
 }
 
 // What:     `internal fun trackLevelMemoryResetLine(limit, deviceMemoryMb): String` words the line under the reset row.
-// Why:      The generated page says whether Automatic is already in use or what the reset restores, as the desktop page does.
+// Why:      The generated page says whether Automatic is already in use or what the reset restores, as the
+//           desktop page does.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -570,7 +572,8 @@ internal fun trackLevelMemoryResetLine(limit: TrackLevelMemoryLimit, deviceMemor
 }
 
 // What:     `internal fun trackLevelMemoryStepMb(limit, deviceMemoryMb): Int` gives the step a screen reader announces.
-// Why:      The generated stepper reports one increment that follows the powers of two its buttons lead to, as desktop does.
+// Why:      The generated stepper reports one increment that follows the powers of two its buttons lead to, as
+//           desktop does.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -583,7 +586,8 @@ internal fun trackLevelMemoryResetLine(limit: TrackLevelMemoryLimit, deviceMemor
 // };
 // ```
 /**
- * Step in whole megabytes a screen reader reports for one increment of [limit] on a device with [deviceMemoryMb] megabytes.
+ * Step in whole megabytes a screen reader reports for one increment of [limit] on a device with [deviceMemoryMb]
+ * megabytes.
  *
  * @param limit the setting's current choice.
  * @param deviceMemoryMb the device's total memory in whole megabytes, as the app read it from the system.

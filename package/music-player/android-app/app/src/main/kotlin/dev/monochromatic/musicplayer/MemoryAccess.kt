@@ -200,7 +200,8 @@ import androidx.compose.ui.semantics.semantics
 // ```
 import dev.monochromatic.musicplayer.core.CreaseState
 
-// What:     `import dev.monochromatic.musicplayer.core.TRACK_LEVEL_MEMORY_BACK_DESCRIPTION` names the Back target's words.
+// What:     `import dev.monochromatic.musicplayer.core.TRACK_LEVEL_MEMORY_BACK_DESCRIPTION` names the Back target's
+//           words.
 // Why:      TalkBack says "Back to Settings" on the narrow page's Back arrow.
 //
 // In TS you'd write (pseudocode):
