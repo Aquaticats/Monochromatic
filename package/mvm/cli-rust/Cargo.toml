@@ -18,6 +18,8 @@ path = "src/main.rs"
 clap = { workspace = true, features = ["wrap_help"] }
 # Reads and writes the RFC 3339 moments the spot-machine log holds, printed as UTC with milliseconds.
 jiff = { workspace = true, default-features = false, features = ["std"] }
+# Reads the terminal width today's listing uses until the shared terminal reader replaces it.
+libc = { workspace = true }
 # Trims text as JavaScript's String.prototype.trim does, so failure words match today's program.
 monochromatic-javascript-text = { path = "../../javascript-text/core-rust", version = "=0.1.0-alpha.1" }
 # Finds the traces a branch may not publish, so the scan answers without starting Node.
