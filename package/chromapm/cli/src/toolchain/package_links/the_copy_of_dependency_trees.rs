@@ -1,0 +1,250 @@
+//! What:
+//! The copy of one dependency tree into the destination,
+//! with directory safety,
+//! link rewriting and regular-file modes.
+//! Why:
+//! It writes only below the destination and follows no link out of it while it writes.
+
+/// Imports the owned operating-system text type.
+use std::ffi::OsString;
+/// Imports the file-system module for reading and writing both trees.
+use std::fs;
+/// Imports the byte-copy function for regular files.
+use std::io;
+/// Imports `OsStrExt`,
+/// which lends a path's own bytes to the one cache rule.
+use std::os::unix::ffi::OsStrExt as _;
+/// Imports the borrowed and owned path types.
+use std::path::{
+    Path,
+    PathBuf,
+};
+
+/// Imports the rule a path inside a printed sentence obeys.
+use crate::a_path_in_a_printed_line::shown_in_a_sentence;
+/// Imports the one cache rule `leaves-out` also uses.
+use super::super::leaves_out::matches_cache_rule;
+
+/// What:
+/// One file,
+/// link or folder path already written below the destination.
+/// Why:
+/// A failure halfway says what it wrote,
+/// so a caller knows what stands.
+pub(super) fn describe_written(written: &[PathBuf]) -> String {
+    if written.is_empty() {
+        return String::from("nothing");
+    }
+    let mut text: String = String::from("wrote ");
+    for (index, path) in written.iter().enumerate() {
+        if index > 0 {
+            text.push_str(", ");
+        }
+        text.push_str(shown_in_a_sentence(path).as_str());
+    }
+    return text;
+}
+
+/// What:
+/// Makes every folder of `destination` below `root` as a real folder,
+/// refusing to pass through a link or a file.
+/// Why:
+/// The command follows no link out of the destination while it writes.
+pub(super) fn ensure_directory_in_destination(
+    root: &Path,
+    destination: &Path,
+    written: &mut Vec<PathBuf>,
+) -> Result<(), String> {
+    let relative: &Path = destination.strip_prefix(root).map_err(|_error| {
+        return format!(
+            "the path {} lies outside the destination {}",
+            shown_in_a_sentence(destination),
+            shown_in_a_sentence(root)
+        );
+    })?;
+    let mut current: PathBuf = root.to_path_buf();
+    for component in relative.components() {
+        let std::path::Component::Normal(part) = component else {
+            continue;
+        };
+        current.push(part);
+        match fs::symlink_metadata(current.as_path()) {
+            Ok(metadata) => {
+                if metadata.file_type().is_symlink() || !metadata.is_dir() {
+                    return Err(format!(
+                        "the destination path {} is not a folder",
+                        shown_in_a_sentence(current.as_path())
+                    ));
+                }
+            }
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                fs::create_dir(current.as_path()).map_err(|create_error| {
+                    return format!(
+                        "cannot make {}: {create_error}",
+                        shown_in_a_sentence(current.as_path())
+                    );
+                })?;
+                written.push(current.clone());
+            }
+            Err(error) => {
+                return Err(format!(
+                    "cannot read {}: {error}",
+                    shown_in_a_sentence(current.as_path())
+                ));
+            }
+        }
+    }
+    return Ok(());
+}
+
+/// What:
+/// Copies one symbolic link,
+/// rewriting a target inside the source and keeping an outside target.
+/// Why:
+/// A workspace link makes the build read the merged tree,
+/// while a store link stays shared.
+/// A dangling link keeps its own text and is said on one line.
+fn copy_one_link(
+    source_root: &Path,
+    destination_root: &Path,
+    from: &Path,
+    to: &Path,
+    written: &mut Vec<PathBuf>,
+) -> Result<(), String> {
+    let target: PathBuf = match fs::canonicalize(from) {
+        Ok(resolved) => match resolved.strip_prefix(source_root) {
+            Ok(inside) => destination_root.join(inside),
+            Err(_) => resolved,
+        },
+        Err(_) => {
+            let raw: PathBuf = fs::read_link(from).map_err(|error| {
+                return format!(
+                    "cannot read the link {}: {error}",
+                    shown_in_a_sentence(from)
+                );
+            })?;
+            crate::notices::say(&format!(
+                "chromapm package-links: dangling link {} -> {}",
+                shown_in_a_sentence(to),
+                shown_in_a_sentence(raw.as_path())
+            ));
+            raw
+        }
+    };
+    std::os::unix::fs::symlink(target.as_path(), to).map_err(|error| {
+        return format!(
+            "cannot make the link {}: {error}",
+            shown_in_a_sentence(to)
+        );
+    })?;
+    written.push(to.to_path_buf());
+    return Ok(());
+}
+
+/// What:
+/// Copies one regular file with its mode,
+/// creating the destination file anew.
+/// Why:
+/// `create_new` refuses an existing destination path or a dangling link there,
+/// so the write cannot follow a link out of the destination.
+fn copy_regular_file(
+    from: &Path,
+    to: &Path,
+    metadata: &fs::Metadata,
+    written: &mut Vec<PathBuf>,
+) -> Result<(), String> {
+    let mut source_file: fs::File = fs::File::open(from).map_err(|error| {
+        return format!("cannot open {}: {error}", shown_in_a_sentence(from));
+    })?;
+    let mut destination_file: fs::File = fs::File::options()
+        .write(true)
+        .create_new(true)
+        .open(to)
+        .map_err(|error| {
+            return format!("cannot make {}: {error}", shown_in_a_sentence(to));
+        })?;
+    written.push(to.to_path_buf());
+    io::copy(&mut source_file, &mut destination_file).map_err(|error| {
+        return format!(
+            "cannot copy {} to {}: {error}",
+            shown_in_a_sentence(from),
+            shown_in_a_sentence(to)
+        );
+    })?;
+    fs::set_permissions(to, metadata.permissions()).map_err(|error| {
+        return format!(
+            "cannot set the mode of {}: {error}",
+            shown_in_a_sentence(to)
+        );
+    })?;
+    return Ok(());
+}
+
+/// What:
+/// Copies one dependency directory recursively,
+/// leaving out cache paths and every `--leave-out` path.
+/// Why:
+/// The build folder starts without the caches the source's own tools rebuild there.
+pub(super) fn copy_dependencies(
+    source_root: &Path,
+    destination_root: &Path,
+    relative_root: &Path,
+    source: &Path,
+    destination: &Path,
+    leave_outs: &[PathBuf],
+    written: &mut Vec<PathBuf>,
+) -> Result<(), String> {
+    ensure_directory_in_destination(destination_root, destination, written)?;
+    let entries = fs::read_dir(source).map_err(|error| {
+        return format!("cannot list {}: {error}", shown_in_a_sentence(source));
+    })?;
+    for entry_result in entries {
+        let entry = entry_result.map_err(|error| {
+            return format!(
+                "cannot read an entry of {}: {error}",
+                shown_in_a_sentence(source)
+            );
+        })?;
+        let name: OsString = entry.file_name();
+        let relative: PathBuf = relative_root.join(name.as_os_str());
+        let mut left_out: bool = matches_cache_rule(relative.as_os_str().as_bytes());
+        for leave_out in leave_outs {
+            if relative == *leave_out {
+                left_out = true;
+            }
+        }
+        if left_out {
+            continue;
+        }
+        let from: PathBuf = entry.path();
+        let to: PathBuf = destination.join(name.as_os_str());
+        let metadata = fs::symlink_metadata(from.as_path()).map_err(|error| {
+            return format!(
+                "cannot stat {}: {error}",
+                shown_in_a_sentence(from.as_path())
+            );
+        })?;
+        if metadata.file_type().is_symlink() {
+            copy_one_link(
+                source_root,
+                destination_root,
+                from.as_path(),
+                to.as_path(),
+                written,
+            )?;
+        } else if metadata.is_dir() {
+            copy_dependencies(
+                source_root,
+                destination_root,
+                relative.as_path(),
+                from.as_path(),
+                to.as_path(),
+                leave_outs,
+                written,
+            )?;
+        } else if metadata.is_file() {
+            copy_regular_file(from.as_path(), to.as_path(), &metadata, written)?;
+        }
+    }
+    return Ok(());
+}
