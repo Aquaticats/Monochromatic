@@ -375,6 +375,7 @@ class GeneratedPlayerPropsPerformanceTest {
         val afterSwipe = state.bodyFlick.contentY.value
         println("PERF player settings-swipe contentY=$afterSwipe")
         assertTrue("the Settings list scrolled", afterSwipe < 0f)
+        assertEquals("a swipe writes no plain property after a read", 0L, SlintMeasurement.lateWrites)
         measures[0] = 0
         draws[0] = 0
         screenCompositions = 0
@@ -399,6 +400,7 @@ class GeneratedPlayerPropsPerformanceTest {
                 "lateWrites=${SlintMeasurement.lateWrites} totalBindingEvaluations=${SlintPropEvaluations.total()}",
         )
         println("PERF player settings-pixel-steps contentY=${state.bodyFlick.contentY.value}")
+        assertEquals("single-pixel steps write no plain property after a read", 0L, SlintMeasurement.lateWrites)
         // None of these bindings reads the scroll place, so a scroll must leave them at zero evaluations.
         val unchangedBindings: List<Pair<String, Any>> = listOf(
             "contentEnd" to state.contentEnd,
