@@ -79,6 +79,22 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
 
+// What: `NATURAL_LINE_HEIGHT_PROBE_SIZE` is the text size whose measured line height gives a font's natural ratio.
+// Why: measuring at a large size makes the whole-pixel rounding of the probe negligible when the ratio scales a
+// smaller text, so a line-height factor lands on the same line height Slint computes.
+private const val NATURAL_LINE_HEIGHT_PROBE_SIZE: Float = 1000f
+
+// What: `NaturalLineHeightKey` identifies the font whose natural line height ratio is cached.
+// Why: the ratio depends on the family, weight and italic face, not on the text size it is applied to.
+private data class NaturalLineHeightKey(
+    // The host-resolved family, or null for the metrics base style.
+    val fontFamily: FontFamily?,
+    // The font weight from 100 to 900.
+    val fontWeight: Int,
+    // Whether the italic face is used.
+    val fontItalic: Boolean,
+)
+
 // What: `class SlintTextMetrics` holds the Compose text measurer, density and base style one screen uses.
 // Why: pure `infoH` and `infoV` need the same font and scale as the drawn Text, without reading composition locals
 // inside a measure pass.
@@ -105,6 +121,72 @@ class SlintTextMetrics(
     //   return { ...this.baseStyle, fontSize: fontSize.sp, fontWeight: FontWeight(fontWeight), fontStyle: fontItalic ? 'italic' : 'normal', letterSpacing: letterSpacing.sp, lineHeight: undefined };
     // }
     // ```
+    // What: `naturalLineHeightRatios` caches each font's natural line height divided by its text size.
+    // Why: measuring the ratio once per font keeps a line-height factor cheap while matching Slint's arithmetic.
+    private val naturalLineHeightRatios = HashMap<NaturalLineHeightKey, Float>()
+
+    // What: `naturalLineHeightRatio` returns one font's natural line height as a ratio of its text size.
+    // Why: Slint's `line-height-factor` multiplies the font's natural line height, and Compose takes a line height
+    // as a length in sp instead.
+    private fun naturalLineHeightRatio(
+        fontWeight: Int,
+        fontItalic: Boolean,
+        fontFamily: FontFamily?,
+    ): Float {
+        // The font whose ratio is cached or measured.
+        val key = NaturalLineHeightKey(fontFamily = fontFamily, fontWeight = fontWeight, fontItalic = fontItalic)
+        // Return the ratio already measured for this font.
+        naturalLineHeightRatios[key]?.let { return it }
+        // The style at the probe size with the font's own natural line height.
+        val probeStyle = baseStyle.copy(
+            fontFamily = fontFamily ?: baseStyle.fontFamily,
+            fontSize = NATURAL_LINE_HEIGHT_PROBE_SIZE.sp,
+            fontWeight = FontWeight(fontWeight),
+            fontStyle = if (fontItalic) FontStyle.Italic else FontStyle.Normal,
+            letterSpacing = 0.sp,
+            lineHeight = TextUnit.Unspecified,
+            textMotion = TextMotion.Animated,
+        )
+        // Measure one unbreakable line at the probe size.
+        val measured = measurer.measure(
+            text = "A",
+            style = probeStyle,
+            overflow = TextOverflow.Clip,
+            softWrap = false,
+            maxLines = 1,
+        )
+        // The measured line height in logical pixels at 100 percent text scale.
+        val logicalHeight = measured.size.height.toFloat() / (density.density * density.fontScale)
+        // A font that could not be measured keeps the natural height Slint uses for a missing face.
+        val ratio = if (logicalHeight > 0f) logicalHeight / NATURAL_LINE_HEIGHT_PROBE_SIZE else 1f
+        // Cache the ratio for the next text of this font.
+        naturalLineHeightRatios[key] = ratio
+        return ratio
+    }
+
+    // What: `lineHeight` maps Slint's factor to Compose's line-height unit.
+    // Why: a factor of one leaves Compose's own natural line height; a negative or non-finite factor behaves like
+    // one, as Slint's `resolve_line_height_factor` does.
+    private fun lineHeight(
+        fontSize: Float,
+        fontWeight: Int,
+        fontItalic: Boolean,
+        fontFamily: FontFamily?,
+        lineHeightFactor: Float,
+    ): TextUnit {
+        // Slint treats negative and non-finite factors as the natural line height.
+        if (!lineHeightFactor.isFinite() || lineHeightFactor < 0f || lineHeightFactor == 1f) {
+            return TextUnit.Unspecified
+        }
+        // A zero factor collapses lines to nothing, as Slint's zero does.
+        if (lineHeightFactor == 0f) {
+            return 0.sp
+        }
+        // The natural line height is the ratio of the measured font times this text's size.
+        val naturalHeight = fontSize * naturalLineHeightRatio(fontWeight, fontItalic, fontFamily)
+        return (naturalHeight * lineHeightFactor).sp
+    }
+
     internal fun textStyle(
         fontSize: Float,
         fontWeight: Int,
@@ -112,13 +194,15 @@ class SlintTextMetrics(
         fontItalic: Boolean = false,
         // The host-resolved family with its variation axes, or null to inherit the metrics base style.
         fontFamily: FontFamily? = null,
+        // Slint's line-height-factor, one for the font's natural line height.
+        lineHeightFactor: Float = 1f,
     ): TextStyle = baseStyle.copy(
         fontFamily = fontFamily ?: baseStyle.fontFamily,
         fontSize = fontSize.sp,
         fontWeight = FontWeight(fontWeight),
         fontStyle = if (fontItalic) FontStyle.Italic else FontStyle.Normal,
         letterSpacing = letterSpacing.sp,
-        lineHeight = TextUnit.Unspecified,
+        lineHeight = lineHeight(fontSize, fontWeight, fontItalic, fontFamily, lineHeightFactor),
         textMotion = TextMotion.Animated,
     )
 }
@@ -252,11 +336,13 @@ fun textInfoV(
     maxLines: Int = 0,
     // The host-resolved family with its variation axes, or null to inherit the metrics base style.
     fontFamily: FontFamily? = null,
+    // Slint's line-height-factor, one for the font's natural line height.
+    lineHeightFactor: Float = 1f,
 ): LayoutInfo {
     if (text.isEmpty()) {
         return LayoutInfo()
     }
-    val style = metrics.textStyle(fontSize, fontWeight, letterSpacing, fontItalic, fontFamily)
+    val style = metrics.textStyle(fontSize, fontWeight, letterSpacing, fontItalic, fontFamily, lineHeightFactor)
     // What: `constraints` limits the line width when the parent's width is finite.
     // Why: wrapped text computes its height at that width; unbounded text uses its single-line height.
     //
@@ -331,6 +417,8 @@ class SlintText(
     private val maxLines: Int = 0,
     // The host-resolved family with its variation axes, or null to inherit the metrics base style.
     private val fontFamily: FontFamily? = null,
+    // Slint's line-height-factor, one for the font's natural line height.
+    private val lineHeightFactor: Float = 1f,
 ) : SlintLayoutInfoSource {
     // What: `override fun infoH(ownHeight)` answers the text's horizontal budget.
     // Why: a text's width does not depend on its height.
@@ -350,5 +438,17 @@ class SlintText(
     // override infoV(assignedWidth: number): LayoutInfo { return textInfoV(metrics, text, fontSize, assignedWidth, fontWeight, letterSpacing, wrap, fontItalic, maxLines); }
     // ```
     override fun infoV(assignedWidth: Float): LayoutInfo =
-        textInfoV(metrics, text, fontSize, assignedWidth, fontWeight, letterSpacing, wrap, fontItalic, maxLines, fontFamily)
+        textInfoV(
+            metrics,
+            text,
+            fontSize,
+            assignedWidth,
+            fontWeight,
+            letterSpacing,
+            wrap,
+            fontItalic,
+            maxLines,
+            fontFamily,
+            lineHeightFactor,
+        )
 }

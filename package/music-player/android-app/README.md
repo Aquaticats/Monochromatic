@@ -3126,7 +3126,12 @@ reduced motion,
 window size,
 insets and reading direction.
 The host writes the generated `Theme`,
-`Sp` and `Fold` globals and follows each platform change while the screen stands.
+`Sp` and `Fold` globals,
+the line-height factors of Material's text roles,
+and follows each platform change while the screen stands.
+`GeneratedPermissionsPageParityTest` reads both pages' spoken texts,
+roles,
+states and actions and finds them equal.
 The wiring tests
 [`GeneratedScreenFromSlintWiringTest`](app/src/test/kotlin/dev/monochromatic/musicplayer/wiring/GeneratedScreenFromSlintWiringTest.kt)
 and

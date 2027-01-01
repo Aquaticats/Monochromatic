@@ -511,6 +511,9 @@ private const val SYSTEM_ACCENT_B: Int = 0xFF2E7D32.toInt()
 // ```ts
 // const BELL_DISC_TAG = 'bell-disc'; const TITLE_TAG = 'title';
 // ```
+// What: `ABOUT_ICON_COLOR_ARGB` is the About group's fixed icon circle colour, as SettingsColors.about gives it.
+// Why: the Settings group icons keep their blue through theme and accent changes.
+private const val ABOUT_ICON_COLOR_ARGB: Int = 0xFFA1C9FF.toInt()
 private const val BELL_DISC_TAG: String = "bell-disc"
 private const val TITLE_TAG: String = "title"
 private const val NOTIFICATIONS_TAG: String = "notifications"
@@ -673,8 +676,9 @@ class GeneratedPermissionsPageHostAnswersWiringTest {
         }
         composeTestRule.waitForIdle()
         // The light scheme's secondary-container colour under the first system accent.
-        val expectedA: Int = deriveRoles(Srgb8.fromRgbInt(SYSTEM_ACCENT_A)).light.secondaryContainer.toComposeColor().toArgb()
-        assertEquals(expectedA, bellDiscArgb())
+        val lightA = deriveRoles(Srgb8.fromRgbInt(SYSTEM_ACCENT_A)).light
+        assertEquals(ABOUT_ICON_COLOR_ARGB, bellDiscArgb())
+        assertEquals(lightA.secondaryContainer.toComposeColor(), Theme.secondaryContainer.value)
         // The accent answer the generated Theme reads is the system accent itself.
         assertEquals(Color(SYSTEM_ACCENT_A), Theme.accentSource.value)
         // Change the system accent and configuration while the page stands.
@@ -682,22 +686,26 @@ class GeneratedPermissionsPageHostAnswersWiringTest {
         configuration.value = Configuration(configuration.value).apply { densityDpi = densityDpi }
         composeTestRule.waitForIdle()
         // The light scheme's secondary-container colour under the second system accent.
-        val expectedB: Int = deriveRoles(Srgb8.fromRgbInt(SYSTEM_ACCENT_B)).light.secondaryContainer.toComposeColor().toArgb()
-        assertEquals(expectedB, bellDiscArgb())
+        val lightB = deriveRoles(Srgb8.fromRgbInt(SYSTEM_ACCENT_B)).light
+        assertEquals(ABOUT_ICON_COLOR_ARGB, bellDiscArgb())
+        assertEquals(lightB.secondaryContainer.toComposeColor(), Theme.secondaryContainer.value)
         assertEquals(Color(SYSTEM_ACCENT_B), Theme.accentSource.value)
         // Clicking the invert control switches the page to the dark scheme.
         composeTestRule.onNodeWithTag(INVERT_THEME_TAG, useUnmergedTree = true).performClick()
         composeTestRule.waitForIdle()
-        val expectedDarkB: Int = deriveRoles(Srgb8.fromRgbInt(SYSTEM_ACCENT_B)).dark.secondaryContainer.toComposeColor().toArgb()
-        assertEquals(expectedDarkB, bellDiscArgb())
+        val darkB = deriveRoles(Srgb8.fromRgbInt(SYSTEM_ACCENT_B)).dark
+        assertEquals(ABOUT_ICON_COLOR_ARGB, bellDiscArgb())
+        assertEquals(darkB.secondaryContainer.toComposeColor(), Theme.secondaryContainer.value)
         // Clicking it again returns to the light scheme.
         composeTestRule.onNodeWithTag(INVERT_THEME_TAG, useUnmergedTree = true).performClick()
         composeTestRule.waitForIdle()
-        assertEquals(expectedB, bellDiscArgb())
+        assertEquals(ABOUT_ICON_COLOR_ARGB, bellDiscArgb())
+        assertEquals(lightB.secondaryContainer.toComposeColor(), Theme.secondaryContainer.value)
         // Turning the system appearance to night while the page stands switches to dark.
         configuration.value = nightConfiguration(configuration.value)
         composeTestRule.waitForIdle()
-        assertEquals(expectedDarkB, bellDiscArgb())
+        assertEquals(ABOUT_ICON_COLOR_ARGB, bellDiscArgb())
+        assertEquals(darkB.secondaryContainer.toComposeColor(), Theme.secondaryContainer.value)
     }
 
     // What:     `@Test fun transparentAccentAnswerWhenSystemHasNone()` checks the no-accent answer is transparent.

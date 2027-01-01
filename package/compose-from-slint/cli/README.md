@@ -109,6 +109,7 @@ The supported subset of this piece:
   wrap,
   overflow and `max-lines`,
   letter spacing,
+  `line-height-factor` on `Text`,
   picture source and fit,
   touch `enabled`,
   `pressed`,

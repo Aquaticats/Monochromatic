@@ -506,6 +506,7 @@ open class TextState : ItemState() {
             fontItalic = fontItalic.value,
             maxLines = maxLines.value,
             fontFamily = resolvedFontFamily,
+            lineHeightFactor = lineHeightFactor.value,
         )
     }
 }

@@ -1802,6 +1802,8 @@ fn the_music_row_shows_its_words_its_picture_and_presses() {
     assert_eq!(disc.size().height, 40.0);
     click(&app, &row);
     assert_eq!(presses.get(), 1);
+    press(&app, "Tab");
+    assert_eq!(focus_label(&app), "permissions-music");
     press(&app, "Enter");
     assert_eq!(presses.get(), 2);
 }

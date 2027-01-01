@@ -782,6 +782,17 @@ The tests ran with
 `../../music-player/android-app/gradlew :support:testDebugUnitTest --tests "screensonce.runtime.SlintTextInput*" --no-daemon --console=plain`
 and all passed after the red commit recorded the missing field.
 
+## Line height
+
+`TextState.lineHeightFactor` is Slint's `line-height-factor`.
+The support measures a font's natural line height once and scales the row's line height,
+both when drawing and in `textInfoV`,
+so a wrapped text's height and the layout height it gives its row follow the factor.
+`fixtures/slint_line_height.slint` and `fixtures/slint_line_height_measurements.json` hold Slint 1.19.1's
+bounds for natural,
+tall and tight text beside probe rectangles,
+and `GeneratedLineHeightTest` holds each drawn bound against them.
+
 ## Path drawings and drop shadows
 
 `SlintPath` draws one Slint `Path` from its SVG `commands` string or its child command list,

@@ -2615,7 +2615,11 @@ filling the window with Back in a narrow one.
 On Linux the page holds its title alone.
 On macOS and Windows it holds one row,
 **Notifications**,
-saying what notifications are for,
+whose bell and library group colours and centred icon match Android's page.
+The shared page also holds Android's music row,
+**Music on this device**,
+which no desktop system asks for and which no desktop shows.
+The notification row says what notifications are for,
 what goes without them and whether they are allowed now,
 **Allowed** or **Not allowed**,
 or **Not known yet** on Windows before a first toast.

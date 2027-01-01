@@ -20,6 +20,8 @@ export component SettingsPageHeader inherits HorizontalLayout {
     in property <length> end-padding: 16px;
     // Name the focus model reports while the Back target holds focus, unique on the window.
     in property <string> back-label: "";
+    // Name assistive technology reads for the Back target: Back on the desktop, Back to Settings on Android.
+    in property <string> back-spoken-name: "Back";
     // True so the Back target takes the keyboard when the page appears.
     in property <bool> back-takes-focus-on-open: false;
     // True so a template field that already has the keyboard keeps it when the Back target appears beside it.
@@ -86,7 +88,7 @@ export component SettingsPageHeader inherits HorizontalLayout {
         }
         back-stop := FocusStop {
             label: root.back-label;
-            spoken-name: "Back";
+            spoken-name: root.back-spoken-name;
             // The stop fills the same target.
             width: parent.width;
             height: parent.height;
