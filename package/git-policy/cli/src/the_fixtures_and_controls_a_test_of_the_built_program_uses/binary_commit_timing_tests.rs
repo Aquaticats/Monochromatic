@@ -3188,8 +3188,11 @@ fn git_stand_in(
         crate::support_program_names_and_time_bound::REAL_GIT
     );
     std::fs::write(program.as_path(), source.as_bytes()).expect("the stand-in Git");
-    std::fs::set_permissions(program.as_path(), PermissionsExt::from_mode(0o755))
-        .expect("the stand-in Git is executable");
+    std::fs::set_permissions(
+        program.as_path(),
+        std::os::unix::fs::PermissionsExt::from_mode(0o755),
+    )
+    .expect("the stand-in Git is executable");
     return program;
 }
 
@@ -3233,7 +3236,10 @@ fn identity_environment() -> Vec<(&'static str, String)> {
         ("GIT_AUTHOR_NAME", String::from("Fixture")),
         ("GIT_AUTHOR_EMAIL", String::from("fixture@example.invalid")),
         ("GIT_COMMITTER_NAME", String::from("Fixture")),
-        ("GIT_COMMITTER_EMAIL", String::from("fixture@example.invalid")),
+        (
+            "GIT_COMMITTER_EMAIL",
+            String::from("fixture@example.invalid"),
+        ),
     ];
 }
 
@@ -3260,7 +3266,12 @@ fn repository_behind_its_origin(fixture: &Fixture) -> (PathBuf, PathBuf) {
     git(
         fixture,
         repo.as_path(),
-        &["remote", "add", "origin", origin.to_str().expect("a text origin path")],
+        &[
+            "remote",
+            "add",
+            "origin",
+            origin.to_str().expect("a text origin path"),
+        ],
     );
     git(
         fixture,
@@ -3290,7 +3301,11 @@ fn repository_behind_its_origin(fixture: &Fixture) -> (PathBuf, PathBuf) {
         other.as_path(),
         &["commit", "--quiet", "--message=remote side"],
     );
-    git(fixture, other.as_path(), &["push", "--quiet", "origin", "main"]);
+    git(
+        fixture,
+        other.as_path(),
+        &["push", "--quiet", "origin", "main"],
+    );
     return (repo, origin);
 }
 
@@ -3331,8 +3346,11 @@ fn a_landing_whose_git_step_is_run_again_does_not_wait_for_its_log_reader() {
         ],
         environment.as_slice(),
     );
-    let mut command: Command =
-        commit_a_command(&fixture, repo.as_path(), runtime_for(name.as_str()).as_path());
+    let mut command: Command = commit_a_command(
+        &fixture,
+        repo.as_path(),
+        runtime_for(name.as_str()).as_path(),
+    );
     let output = output_of_within_bound(&mut command, PATIENCE)
         .expect("the landing ends within the bound the other controls use");
     assert_eq!(
@@ -3386,8 +3404,11 @@ fn a_landing_whose_slow_git_step_announces_its_wait_does_not_wait_for_its_log_re
         ],
         environment.as_slice(),
     );
-    let mut command: Command =
-        commit_a_command(&fixture, repo.as_path(), runtime_for(name.as_str()).as_path());
+    let mut command: Command = commit_a_command(
+        &fixture,
+        repo.as_path(),
+        runtime_for(name.as_str()).as_path(),
+    );
     let output = output_of_within_bound(&mut command, PATIENCE)
         .expect("the landing ends within the bound the other controls use");
     assert_eq!(
@@ -3434,7 +3455,11 @@ fn a_fast_forward_settle_that_writes_its_notice_does_not_wait_for_the_log_reader
         ],
         environment.as_slice(),
     );
-    let served = commit_a(&fixture, repo.as_path(), runtime_for(name.as_str()).as_path());
+    let served = commit_a(
+        &fixture,
+        repo.as_path(),
+        runtime_for(name.as_str()).as_path(),
+    );
     assert_eq!(
         served.code,
         Some(0),
@@ -3451,12 +3476,7 @@ fn a_fast_forward_settle_that_writes_its_notice_does_not_wait_for_the_log_reader
     git(
         &fixture,
         repo.as_path(),
-        &[
-            "merge-base",
-            "--is-ancestor",
-            local.trim(),
-            remote.trim(),
-        ],
+        &["merge-base", "--is-ancestor", local.trim(), remote.trim()],
     );
     remove_settled(&fixture);
 }
@@ -3479,8 +3499,7 @@ fn a_fast_forward_waiting_for_the_install_mark_does_not_wait_for_the_log_reader(
     let mark: PathBuf = repo
         .join(".git/monochromatic-git-policy-cli-merges")
         .join(".installing");
-    std::fs::create_dir_all(mark.parent().expect("the mark folder"))
-        .expect("the mark folder");
+    std::fs::create_dir_all(mark.parent().expect("the mark folder")).expect("the mark folder");
     let owner = git_policy_cli::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::current_transaction_owner(
         "33333333-0000-4000-8000-000000000003",
         "2026-12-26T00:00:00.000Z",
@@ -3506,7 +3525,11 @@ fn a_fast_forward_waiting_for_the_install_mark_does_not_wait_for_the_log_reader(
         &["--instance", instance.as_str()],
         environment.as_slice(),
     );
-    let served = commit_a(&fixture, repo.as_path(), runtime_for(name.as_str()).as_path());
+    let served = commit_a(
+        &fixture,
+        repo.as_path(),
+        runtime_for(name.as_str()).as_path(),
+    );
     assert_eq!(
         served.code,
         Some(0),
@@ -3523,12 +3546,7 @@ fn a_fast_forward_waiting_for_the_install_mark_does_not_wait_for_the_log_reader(
     git(
         &fixture,
         repo.as_path(),
-        &[
-            "merge-base",
-            "--is-ancestor",
-            local.trim(),
-            remote.trim(),
-        ],
+        &["merge-base", "--is-ancestor", local.trim(), remote.trim()],
     );
     let _removed = std::fs::remove_file(mark.as_path());
     remove_settled(&fixture);
