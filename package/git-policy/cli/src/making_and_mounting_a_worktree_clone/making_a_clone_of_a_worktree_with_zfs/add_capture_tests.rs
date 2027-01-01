@@ -15,7 +15,13 @@ use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_wi
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::how_many_jobs_may_run_together::PARALLEL_BREAK_EVEN_ENTRIES;
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own;
-use std::ffi::OsStr;
+/// A set kept in order,
+/// which holds the threads of a look.
+use std::collections::BTreeSet;
+use std::ffi::{
+    OsStr,
+    OsString,
+};
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
@@ -504,33 +510,28 @@ fn the_capture_from_one_worker_and_from_several_is_the_same_bytes_in_the_same_or
     remove(root.as_path());
 }
 
-/// The thread count of this process,
+/// The number of every thread this process has,
 /// from its own `/proc` record.
-fn threads_of_this_process() -> usize {
-    let status: String =
-        std::fs::read_to_string("/proc/self/status").expect("this process's status");
-    let line: &str = status
-        .lines()
-        .find(|line| return line.starts_with("Threads:"))
-        .expect("a Threads line");
-    return line
-        .trim_start_matches("Threads:")
-        .trim()
-        .parse()
-        .expect("a thread count");
+/// A count would not do:
+/// a helper thread of the fixture may end between two looks and hide or fake a new one.
+fn threads_of_this_process() -> BTreeSet<OsString> {
+    return std::fs::read_dir("/proc/self/task")
+        .expect("this process's threads")
+        .map(|entry| return entry.expect("a thread of this process").file_name())
+        .collect();
 }
 
 #[test]
 fn a_small_capture_starts_no_thread() {
     run_the_body_in_a_child_of_its_own(module_path!(), "a_small_capture_starts_no_thread", || {
         let root: PathBuf = a_repository("capture-small-no-thread");
-        let before: usize = threads_of_this_process();
+        let before: BTreeSet<OsString> = threads_of_this_process();
         let _capture: Capture = capture_of(root.as_path());
-        let after: usize = threads_of_this_process();
+        let after: BTreeSet<OsString> = threads_of_this_process();
         remove(root.as_path());
-        assert_eq!(
-            after, before,
-            "a tree below the break-even starts no thread"
+        assert!(
+            after.is_subset(&before),
+            "a tree below the break-even starts no thread: {before:?} before, {after:?} after"
         );
     });
 }
