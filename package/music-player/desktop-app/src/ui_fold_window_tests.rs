@@ -21,7 +21,6 @@ use music_player::fold::{
     FoldOcclusion,
     FoldOrientation,
 };
-use slint::ComponentHandle;
 
 use crate::AppWindow;
 use crate::ui_render_support::Rendered;

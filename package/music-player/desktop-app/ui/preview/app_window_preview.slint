@@ -294,6 +294,47 @@ export component FoldOutsideLight inherits FoldUprightPlayer {
     }
 }
 
+// The upright fold moving while the window is open, light: it steps left and right every two seconds.
+export component FoldMovingLight inherits FoldUprightPlayer {
+    property <bool> at-left: true;
+    Timer {
+        interval: 2s;
+        running: true;
+        triggered => {
+            root.at-left = !root.at-left;
+            Fold.left = root.at-left ? 300px : 450px;
+            Fold.right = root.at-left ? 400px : 550px;
+        }
+    }
+    init => {
+        Theme.scheme-override = 1;
+        Fold.known = true;
+        Fold.left = 300px;
+        Fold.right = 400px;
+        Fold.top = 0px;
+        Fold.bottom = 900px;
+        Fold.upright = true;
+        Fold.separating = true;
+        Fold.occluding = true;
+    }
+}
+
+// The upright fold at 200 percent text, dark, over the song list.
+export component FoldUnfoldedDarkText200 inherits FoldUprightPlayer {
+    init => {
+        Theme.scheme-override = 2;
+        Sp.to = [16, 20, 24, 26, 30, 34, 36, 38, 100];
+        Fold.known = true;
+        Fold.left = 450px;
+        Fold.right = 550px;
+        Fold.top = 0px;
+        Fold.bottom = 900px;
+        Fold.upright = true;
+        Fold.separating = true;
+        Fold.occluding = true;
+    }
+}
+
 // Search route over the folded cover, light, with a query and two results.
 export component CoverSearchLight inherits CamelliaWindow {
     width: 443px;
