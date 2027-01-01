@@ -47,6 +47,14 @@ impl ReadsWrittenSpace for APool {
     ) -> Result<u64, String> {
         return self.0.clone();
     }
+
+    fn written_after_the_clone_request(
+        &self,
+        _clone: &str,
+        _snapshot: &str,
+    ) -> Result<u64, String> {
+        return self.0.clone();
+    }
 }
 
 /// A pool that refuses to sync while a new copy's space is recorded.
@@ -60,6 +68,14 @@ impl ReadsWrittenSpace for ACloneMadePool {
         _snapshot: &str,
     ) -> Result<u64, String> {
         panic!("the record of a newly made clone must not sync the pool");
+    }
+
+    fn written_after_the_clone_request(
+        &self,
+        _clone: &str,
+        _snapshot: &str,
+    ) -> Result<u64, String> {
+        return Ok(8192);
     }
 }
 

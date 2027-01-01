@@ -1483,8 +1483,11 @@ run the real Git unchanged.
   After restore it writes `<slot>.restore-changes` naming removed paths and written paths with the stat data Git recorded.
   Right after a clone is made,
   before anybody can mount it,
-  the add syncs the pool and writes what the clone counts as written since the origin snapshot to `<slot>.clone-written`
-  (it need not be zero:
+  the add reads what the clone counts as written since the origin snapshot and writes it to `<slot>.clone-written`
+  (the clone request returns only after its transaction group finished,
+  which wrote the clone's zeroed log header,
+  so the read needs no pool sync before it;
+  the value need not be zero:
   [why a fresh copy counts as written to](doc/why-a-fresh-copy-counts-as-written-to.md)).
   A retry,
   a fallback,

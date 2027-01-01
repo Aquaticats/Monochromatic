@@ -7680,8 +7680,11 @@ whose blocks written space does not count and a destroy would discard,
 and a mount the handler cannot make keeps the tree and says how to go on.
 Right after a clone is made,
 before anybody can mount it,
-the add syncs the pool and writes what the clone counts as written since the origin snapshot to `<slot>.clone-written`,
+the add reads what the clone counts as written since the origin snapshot directly after the clone request returns and writes it to `<slot>.clone-written`,
 with the add's nonce and the clone's GUID and creation transaction group.
+The clone request returns only after its own transaction group finished,
+and OpenZFS wrote the clone's zeroed log header in that group,
+so the read needs no pool sync.
 The value need not be zero
 ([why a fresh copy counts as written to](doc/why-a-fresh-copy-counts-as-written-to.md)).
 A record at `snapshotted` with no clone GUID that stands after a tried add's cleanup

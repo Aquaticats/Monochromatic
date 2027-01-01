@@ -77,7 +77,7 @@ fn open_the_checkouts_write_log(fixture: &Fixture) {
 ///  (`package/git-policy/cli/doc/why-a-fresh-copy-counts-as-written-to.md`,
 ///  "The cause found").
 #[test]
-fn a_fresh_clones_written_space_equals_the_value_after_a_pool_sync() {
+fn a_fresh_clone_written_space_matches_after_a_pool_sync_without_extra_write_rounds() {
     if !guest() {
         return;
     }
@@ -85,20 +85,16 @@ fn a_fresh_clones_written_space_equals_the_value_after_a_pool_sync() {
     const SAMPLES: usize = 3;
     let fixture: Fixture = Fixture::prepare();
     let parent: String = format!("{}/written-space-test", fixture.pool);
-    fixture.zfs_ok(&[
-        "create",
-        "-o",
-        "mountpoint=none",
-        "-o",
-        "canmount=off",
-        parent.as_str(),
-    ]);
+    fixture.zfs_ok(&["create", "-o", "mountpoint=none", parent.as_str()]);
     for (origin_kind, dirty) in [("clean", false), ("dirty", true)] {
         let origin: String = format!("{parent}/{origin_kind}");
         let mount: PathBuf = PathBuf::from(format!("/root/zfs-written-origin-{origin_kind}"));
         if dirty {
             let mount_option: String = format!("mountpoint={}", mount.display());
             fixture.zfs_ok(&["create", "-o", mount_option.as_str(), origin.as_str()]);
+            if fixture.zfs_value("mounted", origin.as_str()) != "yes" {
+                fixture.zfs_ok(&["mount", origin.as_str()]);
+            }
             write_a_synced_probe(mount.as_path());
         } else {
             fixture.zfs_ok(&["create", origin.as_str()]);

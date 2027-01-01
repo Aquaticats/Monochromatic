@@ -132,17 +132,21 @@ use std::path::{
 const CLONE_WRITTEN_LIMIT: u64 = 1024;
 
 /// What:
-///  The one question a settle puts to the pool.
+///  The questions the pool answers about a clone's written space.
 ///  A `trait` is an interface:
 ///  the live device answers it,
 ///  and a test answers it without a pool.
 /// Why:
-///  The value counts only after the pool closed its open transaction group,
-///  so the sync and the read are one call.
+///  A settle reads a clone that was mounted,
+///  so its value counts only after the pool closed its open transaction group,
+///  while a new clone's value is read right after its clone request returned.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// interface ReadsWrittenSpace { writtenAfterASync(pool: string, clone: string, snapshot: string): bigint }
+/// interface ReadsWrittenSpace {
+///   writtenAfterASync(pool: string, clone: string, snapshot: string): bigint;
+///   writtenAfterTheCloneRequest(clone: string, snapshot: string): bigint;
+/// }
 /// ```
 pub(crate) trait ReadsWrittenSpace {
     /// Sync the pool,
@@ -150,6 +154,24 @@ pub(crate) trait ReadsWrittenSpace {
     fn written_after_a_sync(
         &self,
         pool: &str,
+        clone: &str,
+        snapshot: &str,
+    ) -> Result<u64, String>;
+
+    /// What:
+    ///  Answer the space the clone references that its origin snapshot does not,
+    ///  without syncing the pool.
+    /// Why:
+    ///  A clone request returns only after its transaction group finished,
+    ///  and that group wrote the clone's zeroed log header,
+    ///  so this is safe right after the request and before anybody can mount the copy.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// writtenAfterTheCloneRequest(clone: string, snapshot: string): bigint
+    /// ```
+    fn written_after_the_clone_request(
+        &self,
         clone: &str,
         snapshot: &str,
     ) -> Result<u64, String>;
@@ -163,6 +185,14 @@ impl ReadsWrittenSpace for OpenedDevice {
         snapshot: &str,
     ) -> Result<u64, String> {
         self.sync_pool(pool)?;
+        return self.written_since(clone, snapshot);
+    }
+
+    fn written_after_the_clone_request(
+        &self,
+        clone: &str,
+        snapshot: &str,
+    ) -> Result<u64, String> {
         return self.written_since(clone, snapshot);
     }
 }
@@ -213,14 +243,15 @@ pub(crate) fn record_the_written_space_of_a_new_clone(
     let Some(copy) = the_copy_a_record_is_about(record) else {
         return Err(String::from("the record names no clone identity"));
     };
-    let written: u64 = pool.written_after_a_sync(
-        record.pool.as_str(),
+    let written: u64 = pool.written_after_the_clone_request(
         record.clone_dataset.as_str(),
         record.origin_snapshot.as_str(),
     )?;
-    // The clocks are read after the pool's sync and before anybody can mount the copy, so every entry it
-    // inherited is older and every change made in it is not. A machine that cannot say them leaves the lines
-    // out, and the value alone then decides.
+    // The clone request returns only after its transaction group finished, including the zeroed log header
+    // ZFS wrote into the clone (`module/zfs/dsl_dataset.c:1377` to `:1382` at tag `zfs-2.4.5`), and the mount
+    // request is filed later, so the clocks are read after the clone and before anybody can mount the copy.
+    // Every entry it inherited is older and every change made in it is not. A machine that cannot say them
+    // leaves the lines out, and the value alone then decides.
     let when: String = match read_when_now() {
         Some(now) => format!(
             "boot={}\nrealtime={}\nsinceBoot={}\n",

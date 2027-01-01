@@ -167,7 +167,7 @@ export const asRoot = [
   'untouched_clone::a_second_clone_that_will_not_go_is_handed_to_the_service',
   'untouched_clone::a_clone_the_add_cannot_tell_untouched_at_once_is_set_aside_and_not_read',
   'untouched_clone::a_file_written_into_the_first_clone_keeps_it',
-  'untouched_clone::a_fresh_clones_written_space_equals_the_value_after_a_pool_sync',
+  'untouched_clone::a_fresh_clone_written_space_matches_after_a_pool_sync_without_extra_write_rounds',
   'untouched_clone::a_file_written_between_the_read_and_the_unmount_keeps_the_first_clone',
   'untouched_clone::a_same_sized_overwrite_in_the_first_clone_keeps_it',
   'untouched_clone::a_write_through_a_mapping_without_msync_keeps_the_first_clone',
