@@ -1,0 +1,521 @@
+package screensonce.runtime
+
+// What: `import androidx.compose.runtime.getValue` brings the `by` delegate operator for Compose state reads.
+// Why: `Prop` stores its value in Compose state, so `by` needs this extension.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // no equivalent: Kotlin property delegation
+// ```
+import androidx.compose.runtime.getValue
+
+// What: `import androidx.compose.runtime.compositionLocalOf` builds the composition local that carries SlintContext.
+// Why: the host answers reach every generated component through one local without changing every composable signature.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { createContext } from '@compose/runtime';
+// ```
+import androidx.compose.runtime.compositionLocalOf
+
+// What: `import androidx.compose.runtime.mutableStateOf` creates a Compose state cell whose reads are tracked.
+// Why: a changed property recomposes only what reads it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { mutableStateOf } from '@compose/runtime';
+// ```
+import androidx.compose.runtime.mutableStateOf
+
+// What: `import androidx.compose.runtime.setValue` brings the `by` delegate operator for Compose state writes.
+// Why: `Prop.value = x` must write through Compose state so readers are notified.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // no equivalent: Kotlin property delegation
+// ```
+import androidx.compose.runtime.setValue
+
+// What: `import androidx.compose.ui.graphics.ImageBitmap` is a decoded picture Compose can draw.
+// Why: the host's picture loader answers one, or null when it has none.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { ImageBitmap } from '@compose/ui/graphics';
+// ```
+import androidx.compose.ui.graphics.ImageBitmap
+
+// What: `interface HostAnswers` holds what the device running the screen offers, filled in by each app.
+// Why: a shared screen asks what the device offers and never which system it runs on; an answer of "not here"
+// is the default, leaving the rest of the screen whole.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// interface HostAnswers { readonly textScale?: number; readonly rightToLeft?: boolean; readonly reducedMotion?: boolean; }
+// ```
+interface HostAnswers {
+    // What: `val textScale: Float` is the system's text-size multiplier, 1 for the default size.
+    // Why: texts follow the system size (D205), so support text multiplies font sizes by it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // readonly textScale?: number;
+    // ```
+    val textScale: Float get() = 1f
+
+    // What: `val rightToLeft: Boolean` is true when the device reads right to left.
+    // Why: the plan mirrors layouts for right-to-left languages from the device answer.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // readonly rightToLeft?: boolean;
+    // ```
+    val rightToLeft: Boolean get() = false
+
+    // What: `val reducedMotion: Boolean` is true when the system asks for less motion.
+    // Why: animations can then show their end state at once.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // readonly reducedMotion?: boolean;
+    // ```
+    val reducedMotion: Boolean get() = false
+
+    // What: `val image: (String) -> ImageBitmap?` loads a picture file by name, or answers null.
+    // Why: the host app knows where its pictures live; a screen with no loader still draws.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // readonly image?: (name: string) => ImageBitmap | undefined;
+    // ```
+    val image: (String) -> ImageBitmap? get() = { null }
+}
+
+// What: `class SlintContext` is the one value every generated composable receives: the platform answers.
+// Why: a generated screen takes the device's answers from one place, so a test can pass made-up answers.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// class SlintContext { constructor(public host: HostAnswers = {}) {} }
+// ```
+class SlintContext(
+    // What: `val host: HostAnswers = object : HostAnswers {}` is the device's answers, defaulting to all "not here".
+    // Why: a screen with no host given still draws, with the plain defaults.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // readonly host: HostAnswers = {};
+    // ```
+    val host: HostAnswers = object : HostAnswers {},
+)
+
+// What: `val LocalSlintContext` is the composition local carrying the device's answers to generated screens.
+// Why: a test or app provides one `SlintContext` and every generated component reads reduced motion from it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const LocalSlintContext = createContext(new SlintContext());
+// ```
+val LocalSlintContext = compositionLocalOf { SlintContext() }
+
+// What: `class Prop<T>(initial: T)` is one Slint property: either a stored value or a binding recomputed from what it reads.
+// Why: every written property has one Kotlin type, read as a value and bound with `bind`; a write clears the binding,
+// as assigning a bound property does in Slint.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// class Prop<T> {
+//   private stored: T; private binding?: () => T;
+//   constructor(initial: T) { this.stored = initial; }
+//   get value(): T { return this.binding ? this.binding() : this.stored; }
+//   set value(v: T) { this.binding = undefined; this.stored = v; }
+//   init(v: T) { this.binding = undefined; this.stored = v; }
+//   bind(compute: () => T) { this.binding = compute; }
+//   set(v: T) { this.binding = undefined; this.stored = v; }
+// }
+// ```
+class Prop<T>(
+    // What: `initial: T` is the value the property has before any binding or write.
+    // Why: Slint properties always have a default, so a reader never sees an unset property.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // initial: T
+    // ```
+    initial: T,
+) {
+    // What: `private var delegate: Prop<T>? = null` points this property to another property it is linked with.
+    // Why: a two-way link makes two properties one; writes and reads follow the delegate chain to the property that
+    // owns their shared value and binding.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // private delegate: Prop<T> | undefined = undefined;
+    // ```
+    private var delegate: Prop<T>? = null
+
+    // What: `private fun root(): Prop<T>` follows delegate links to the property that owns the shared state.
+    // Why: every read and write of a linked property must reach the one side that keeps the value and binding.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // private root(): Prop<T> { return this.delegate ? this.delegate.root() : this; }
+    // ```
+    private fun root(): Prop<T> {
+        // Walk the link chain until a property with no delegate owns the state.
+        var current = this
+        // The next property in the link chain, or null at its end.
+        var next = current.delegate
+        while (next != null) {
+            current = next
+            next = current.delegate
+        }
+        // Hand back the property that owns the shared value and binding.
+        return current
+    }
+
+    // What: `private var stored: T by mutableStateOf(initial)` is the value held in Compose state.
+    // Why: Compose tracks reads of state inside drawing and layout, so only readers run again when the value changes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // private stored = mutableStateOf(initial);
+    // ```
+    private var stored: T by mutableStateOf(initial)
+
+    // What: `private var binding: (() -> T)? by mutableStateOf(null)` holds the recomputing expression, or null when the value is stored.
+    // Why: a binding reruns whenever a property it reads changes, and storing the binding in Compose state makes a
+    // later `set` or `bind` redraw readers that had only read a constant binding.
+    // Gotcha: a plain `var` here would leave readers of `prop: true` unsubscribed until someone wrote the property,
+    // so an assignment to it would keep drawing the old value.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // private binding = mutableStateOf<(() => T) | undefined>(undefined);
+    // ```
+    private var binding: (() -> T)? by mutableStateOf<(() -> T)?>(null)
+
+    // What: `private var animatedTrack: SlintAnimatedProp<T>? by mutableStateOf(null)` holds the running animation
+    // track when the source wrote an `animate` block on this property's binding.
+    // Why: a `Prop` with an animation still holds its written binding in the track; a plain assignment clears it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // private animatedTrack = mutableStateOf<SlintAnimatedProp<T> | undefined>(undefined);
+    // ```
+    private var animatedTrack: SlintAnimatedProp<T>? by mutableStateOf<SlintAnimatedProp<T>?>(null)
+
+    // What: `private var animationVersion by mutableStateOf(0)` changes on every binding or write of an animated prop.
+    // Why: a reader of an animated property must recompose once when a new target is assigned, not on each frame.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // private animationVersion = mutableStateOf(0);
+    // ```
+    private var animationVersion: Int by mutableStateOf(0)
+
+    // What: `private var changeHandler: (() -> Unit)? = null` holds the handler of a `changed` callback.
+    // Why: Slint queues a property's changed callback for the next event-loop turn and runs it only if the value differs.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // private changeHandler?: () => void = undefined;
+    // ```
+    private var changeHandler: (() -> Unit)? = null
+
+    // What: `private var lastChangeValue: T = initial` is the value at the last changed callback run.
+    // Why: a value that returns to this value before the callback runs produces no callback, as Slint specifies.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // private lastChangeValue: T = initial;
+    // ```
+    private var lastChangeValue: T = initial
+
+    // What: `private var hasChangeBaseline: Boolean = false` says whether a changed callback installed its baseline.
+    // Why: the initial value of a property never triggers its changed callback.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // private hasChangeBaseline = false;
+    // ```
+    private var hasChangeBaseline: Boolean = false
+
+    // What: `private var changePending: Boolean = false` says whether a queued change check still waits.
+    // Why: several assignments before the queued run collapse into one callback.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // private changePending = false;
+    // ```
+    private var changePending: Boolean = false
+
+    // What: `var value: T` reads the binding or the stored value, and writing it clears the binding.
+    // Why: generated expressions read `prop.value`; writing a property in a callback stores the new value.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // get value(): T { return this.binding ? this.binding() : this.stored; }
+    // set value(newValue: T) { this.binding = undefined; this.stored = newValue; }
+    // ```
+    var value: T
+        // `get()` runs on every read, inside whatever Compose phase is reading.
+        get() {
+            // Read through any two-way link to the property that owns the value, its binding and its animation.
+            val owner = root()
+            // A read during an animated or state-selection evaluation records the owner as a dependency.
+            SlintPropTracking.recordRead(owner)
+            // An animated binding reads through its track so the value moves at frame times.
+            val animated = owner.animatedTrack
+            if (animated != null) {
+                // Subscribe to target assignments without reading the stored value on each frame.
+                check(owner.animationVersion >= 0)
+                return animated.read()
+            }
+            return owner.binding?.invoke() ?: owner.stored
+        }
+        // `set(newValue)` stores the value and ends any binding, as writing a bound Slint property does.
+        set(newValue) {
+            // Write through any two-way link to the property that owns the value.
+            val owner = root()
+            // An animated property animates to an assigned value with its written animation, as Slint does.
+            val animated = owner.animatedTrack
+            if (animated != null) {
+                owner.stored = newValue
+                owner.animationVersion += 1
+                animated.setConstantValue(newValue)
+                SlintPropTracking.notifyChanged(owner)
+                scheduleChangeIfNeeded()
+                return
+            }
+            // `binding = null` removes the recomputing expression.
+            owner.binding = null
+            // `stored = newValue` writes the value into Compose state.
+            owner.stored = newValue
+            owner.animationVersion += 1
+            // Tell animated bindings and state selectors that read this prop that it changed.
+            SlintPropTracking.notifyChanged(owner)
+            // A written value schedules its changed callback for later.
+            scheduleChangeIfNeeded()
+        }
+
+    // What: `fun init(initial: T)` installs a constant value written in the `.slint` file.
+    // Why: a constant binding is evaluated once, not recomputed on every read.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // init(initial: T) { this.binding = undefined; this.stored = initial; }
+    // ```
+    fun init(initial: T) {
+        // Write through any two-way link to the property that owns the value.
+        val owner = root()
+        // A constant replaces any binding.
+        owner.binding = null
+        // A constant also replaces any animation track.
+        owner.animatedTrack = null
+        // The constant becomes the stored value.
+        owner.stored = initial
+        owner.animationVersion += 1
+        // Notify anything that read this prop before the constant was installed.
+        SlintPropTracking.notifyChanged(owner)
+    }
+
+    // What: `fun bind(compute: () -> T)` installs an expression the property recomputes when read.
+    // Why: a binding such as `width: root.w * 2` follows `root.w`; Compose tracks reads inside `compute`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // bind(compute: () => T) { this.binding = compute; }
+    // ```
+    fun bind(compute: () -> T) {
+        // Install it on the property that owns the value, through any two-way link.
+        val owner = root()
+        // A plain binding replaces any animation track.
+        owner.animatedTrack = null
+        // The closure becomes the source of this property's value.
+        owner.binding = compute
+        owner.animationVersion += 1
+        // A later binding can change what dependents evaluate to.
+        SlintPropTracking.notifyChanged(owner)
+    }
+
+    // What: `fun linkTwoWay(other: Prop<T>)` makes this property and another one one shared property.
+    // Why: Slint's `a <=> b` keeps `b`'s value and binding at the start and sends every later write to either side
+    // to the same value.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // linkTwoWay(other: Prop<T>) { const left = this.root(); const right = other.root(); if (left !== right) left.delegate = right; }
+    // ```
+    fun linkTwoWay(other: Prop<T>) {
+        // Find the owning property on each side of the link.
+        val left = root()
+        // The right-hand property is the side whose value and binding Slint keeps.
+        val right = other.root()
+        // Linking an already shared property to itself changes nothing.
+        if (left === right) {
+            return
+        }
+        // Point the left side at the right side, so every property linked to either shares the right side's state.
+        left.delegate = right
+        // Whoever read the left side before reads the right side's value from now on.
+        SlintPropTracking.notifyChanged(left)
+    }
+
+    // What: `fun bindAnimated(spec, compute)` installs a binding whose changes animate between values.
+    // Why: a Slint property with an `animate` block binds an expression and starts an animation when its target changes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // bindAnimated(spec: () => SlintAnimationSpec, compute: () => T): void {
+    //   this.binding = undefined;
+    //   this.animatedTrack = new SlintAnimatedProp(compute, spec);
+    // }
+    // ```
+    fun bindAnimated(
+        spec: () -> SlintAnimationSpec,
+        compute: () -> T,
+    ) {
+        // Install it on the property that owns the value, through any two-way link.
+        val owner = root()
+        // Remove the plain binding; the animation track holds the computation now.
+        owner.binding = null
+        // Build the track with the current value as its starting point.
+        owner.animatedTrack = SlintAnimatedProp(compute, spec)
+        owner.animationVersion += 1
+        // Tell anything that read this prop before the binding was installed that it changed.
+        SlintPropTracking.notifyChanged(owner)
+    }
+
+    // What: `fun set(newValue: T)` writes a property from a callback or a state change.
+    // Why: Slint's `something = value` assignment becomes `.set(...)` and drops any binding.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // set(newValue: T) { this.binding = undefined; this.stored = newValue; }
+    // ```
+    fun set(newValue: T) {
+        // Write through any two-way link to the property that owns the value.
+        val owner = root()
+        // An animated property animates to an assigned value with its written animation, as Slint does.
+        val animated = owner.animatedTrack
+        if (animated != null) {
+            owner.stored = newValue
+            owner.animationVersion += 1
+            animated.setConstantValue(newValue)
+            SlintPropTracking.notifyChanged(owner)
+            return
+        }
+        // Writing ends a binding, as Slint does.
+        owner.binding = null
+        // The new value goes into Compose state.
+        owner.stored = newValue
+        owner.animationVersion += 1
+        // Tell animated bindings and state selectors that read this prop that it changed.
+        SlintPropTracking.notifyChanged(owner)
+        // A written value schedules its changed callback for later.
+        scheduleChangeIfNeeded()
+    }
+
+    // What: `fun onChanged(handler: () -> Unit)` installs a written `changed` callback on this property.
+    // Why: the callback runs later, only when the value differs from the value at its last run.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // onChanged(handler: () => void) { this.changeHandler = handler; this.lastChangeValue = this.value; this.hasChangeBaseline = true; }
+    // ```
+    fun onChanged(handler: () -> Unit) {
+        // The written handler becomes the property's one changed callback.
+        changeHandler = handler
+        // The initial bound value is the baseline, so installing the callback fires nothing.
+        lastChangeValue = value
+        // The baseline now exists for later comparisons.
+        hasChangeBaseline = true
+    }
+
+    // What: `fun observe()` reads a property with a changed callback so composition tracks its changes.
+    // Why: a changed callback forces eager evaluation; reading it in composition re-evaluates a binding after a change.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // observe() { if (!this.hasChangeBaseline) return; if (this.value !== this.lastChangeValue) this.scheduleChange(); }
+    // ```
+    fun observe() {
+        // Without a callback there is nothing to notify.
+        if (!hasChangeBaseline || changeHandler == null) {
+            return
+        }
+        // A value different from the last run value queues the callback.
+        if (value != lastChangeValue) {
+            scheduleChange()
+        }
+    }
+
+    // What: `private fun scheduleChangeIfNeeded()` queues the changed callback when a write differs from its baseline.
+    // Why: a write inside a handler must be seen at once, while the changed callback runs in a later turn.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // scheduleChangeIfNeeded() { if (this.changeHandler !== undefined && this.hasChangeBaseline && this.value !== this.lastChangeValue) this.scheduleChange(); }
+    // ```
+    private fun scheduleChangeIfNeeded() {
+        // Without a handler or baseline there is nothing to queue.
+        if (changeHandler == null || !hasChangeBaseline) {
+            return
+        }
+        // A value equal to the last run value needs no callback.
+        if (value == lastChangeValue) {
+            return
+        }
+        // Queue one check for this property.
+        scheduleChange()
+    }
+
+    // What: `private fun scheduleChange()` queues one later check of this property's changed callback.
+    // Why: multiple writes collapse to one run, and a run compares the latest value with the last run value.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // scheduleChange() { if (this.changePending) return; this.changePending = true; SlintChangeQueue.schedule(() => { this.changePending = false; const current = this.value; if (current !== this.lastChangeValue) { this.lastChangeValue = current; this.changeHandler?.(); } }); }
+    // ```
+    private fun scheduleChange() {
+        // A queued check already covers this property.
+        if (changePending) {
+            return
+        }
+        // Mark the property as having one queued check.
+        changePending = true
+        // Give the queue a check that reads the latest value and runs the handler only when it differs.
+        SlintChangeQueue.schedule {
+            // The queued check has now run.
+            changePending = false
+            // Read the property's current value.
+            val current = value
+            // A reverted value produces no callback.
+            if (current != lastChangeValue) {
+                // Remember the value this run saw.
+                lastChangeValue = current
+                // Invoke the written handler.
+                changeHandler?.invoke()
+            }
+        }
+    }
+}
+
+// What: `class Cb<F>(var f: F? = null)` holds one Slint callback's handler.
+// Why: a callback may be unset; generated code calls `cb.f?.invoke(...)` and the host app fills `f` in.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// class Cb<F extends Function> { f?: F; constructor(f?: F) { this.f = f; } }
+// ```
+class Cb<F>(
+    // What: `var f: F? = null` is the installed handler, or null when nothing listens.
+    // Why: a callback with no handler does nothing, as in Slint.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // f?: F = undefined;
+    // ```
+    var f: F? = null,
+)

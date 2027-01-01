@@ -1,0 +1,15 @@
+// One rectangle whose x animates linearly over one second: the simplest `animate` case.
+export component MotionLinear inherits Window {
+    width: 200px;
+    height: 100px;
+    in property <bool> moved: false;
+    out property <length> value: r.x;
+    r := Rectangle {
+        x: root.moved ? 100px : 0px;
+        animate x { duration: 1000ms; easing: linear; }
+        y: 0px;
+        width: 10px;
+        height: 10px;
+        background: blue;
+    }
+}

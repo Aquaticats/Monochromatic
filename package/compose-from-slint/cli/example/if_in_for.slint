@@ -1,0 +1,29 @@
+// Shows an `if` inside a `for`, where each row shows a note only when the row's own item has one.
+export struct LineItem {
+    label: string,
+    note: string,
+}
+
+export component IfInFor inherits Window {
+    in-out property <[LineItem]> lines: [
+        { label: "one", note: "first note" },
+        { label: "two", note: "" },
+        { label: "three", note: "third note" },
+    ];
+    width: 200px;
+    height: 200px;
+
+    VerticalLayout {
+        for line[index] in root.lines : HorizontalLayout {
+            spacing: 4px;
+            Text {
+                text: line.label;
+                font-size: 14px;
+            }
+            if line.note != "" : Text {
+                text: line.note;
+                font-size: 14px;
+            }
+        }
+    }
+}

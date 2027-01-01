@@ -1,0 +1,14 @@
+// Numeric case: layout-order reorders visual placement but keeps declaration order.
+export component LayoutOrder inherits Window {
+    width: 100px;
+    height: 20px;
+    background: white;
+    HorizontalLayout {
+        width: 100%;
+        height: 100%;
+        spacing: 0px;
+        one := Rectangle { width: 20px; height: 20px; layout-order: 2; background: #FF0000; }
+        two := Rectangle { width: 20px; height: 20px; layout-order: 0; background: #00FF00; }
+        three := Rectangle { width: 20px; height: 20px; layout-order: 1; background: #0000FF; }
+    }
+}

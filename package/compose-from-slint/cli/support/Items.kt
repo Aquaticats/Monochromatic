@@ -1,0 +1,513 @@
+package screensonce.runtime
+
+// What: `import androidx.compose.runtime.getValue` brings the `by` delegate operator for Compose state.
+// Why: `ItemState.assignedWidth` and `assignedHeight` are Compose state.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // no equivalent: Kotlin property delegation
+// ```
+import androidx.compose.runtime.getValue
+
+// What: `import androidx.compose.runtime.mutableStateOf` creates Compose state for assigned sizes.
+// Why: layout callbacks update them and bindings read them.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { mutableStateOf } from '@compose/runtime';
+// ```
+import androidx.compose.runtime.mutableStateOf
+
+// What: `import androidx.compose.runtime.setValue` brings the write delegate for Compose state.
+// Why: `onSizeChanged` writes the assigned size into state.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // no equivalent: Kotlin property delegation
+// ```
+import androidx.compose.runtime.setValue
+
+// What: `import androidx.compose.ui.graphics.Brush` is a fill: a solid colour or a gradient.
+// Why: rectangle backgrounds and text colours are brushes in Slint.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { Brush } from '@compose/ui/graphics';
+// ```
+import androidx.compose.ui.graphics.Brush
+
+// What: `import androidx.compose.ui.graphics.Color` is Compose's 32-bit ARGB colour.
+// Why: border colours and default colours are Compose colors.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { Color } from '@compose/ui/graphics';
+// ```
+import androidx.compose.ui.graphics.Color
+
+// What: `import androidx.compose.ui.graphics.SolidColor` wraps one colour as a brush.
+// Why: a rectangle's default background is a transparent solid brush.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { SolidColor } from '@compose/ui/graphics';
+// ```
+import androidx.compose.ui.graphics.SolidColor
+// What: `import androidx.compose.ui.text.font.FontFamily` types the host-resolved font family.
+// Why: a text state keeps the family the host built with its variation axes for checking and drawing.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { FontFamily } from '@compose/ui/text';
+// ```
+import androidx.compose.ui.text.font.FontFamily
+
+// What: `class Img(val name: String)` names a picture the host can load.
+// Why: a Slint `image` property holds a picture reference; `Img.NONE` is the absent picture.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// class Img { constructor(public name: string) {} static NONE = new Img(''); }
+// ```
+class Img(
+    // File name of the picture, or empty for none.
+    val name: String,
+) {
+    companion object {
+        // The absent picture.
+        val NONE = Img("")
+    }
+}
+
+// What: `open class ItemState` holds the properties every Slint element has: place, size, visibility,
+// opacity, accessibility and the assigned Compose size.
+// Why: every element state extends it, so the drawing helpers read those properties uniformly.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// class ItemState {
+//   x = new Prop(0); y = new Prop(0); width = new Prop(0); height = new Prop(0);
+//   visible = new Prop(true); opacity = new Prop(1);
+//   accessibleRole = new Prop<AccessibleRole | null>(null);
+//   assignedWidth = mutableStateOf(0); assignedHeight = mutableStateOf(0);
+//   infoH() { ... } infoV(width) { ... }
+// }
+// ```
+open class ItemState : SlintLayoutInfoSource {
+    // Left edge relative to the parent, in logical pixels.
+    val x = Prop(0f)
+    // Top edge relative to the parent, in logical pixels.
+    val y = Prop(0f)
+    // Width in logical pixels.
+    val width = Prop(0f)
+    // Height in logical pixels.
+    val height = Prop(0f)
+    // What: `val minWidth` is the written `min-width` of this element, or NaN when the source wrote none.
+    // Why: a parent layout keeps the cell at least this wide and its own info reports the limit.
+    val minWidth = Prop(Float.NaN)
+    // What: `val maxWidth` is the written `max-width`, or NaN when the source wrote none.
+    // Why: a growing layout stops the cell at this width and shares the rest with its siblings.
+    val maxWidth = Prop(Float.NaN)
+    // What: `val preferredWidth` is the written `preferred-width`, or NaN when the source wrote none.
+    // Why: the cell's own preferred width becomes this value when the source asks for one.
+    val preferredWidth = Prop(Float.NaN)
+    // What: `val minHeight` is the written `min-height`, or NaN when the source wrote none.
+    // Why: a column keeps the cell at least this tall, and a text with no written height grows with it.
+    val minHeight = Prop(Float.NaN)
+    // What: `val maxHeight` is the written `max-height`, or NaN when the source wrote none.
+    // Why: a growing column stops the cell at this height and keeps leftover room free.
+    val maxHeight = Prop(Float.NaN)
+    // What: `val preferredHeight` is the written `preferred-height`, or NaN when the source wrote none.
+    // Why: a cell asks for this height before the layout solves its main axis.
+    val preferredHeight = Prop(Float.NaN)
+    // What: `val horizontalStretch` is the written `horizontal-stretch`, or NaN when the source wrote none.
+    // Why: a row shares spare width by this weight, and an explicit 0 refuses growth.
+    val horizontalStretch = Prop(Float.NaN)
+    // What: `val verticalStretch` is the written `vertical-stretch`, or NaN when the source wrote none.
+    // Why: a column shares spare height by this weight, and an explicit 0 refuses growth.
+    val verticalStretch = Prop(Float.NaN)
+    // What: `val crossAxisSelfAlignment` is the cell's written `cross-axis-self-alignment`, defaulting to auto.
+    // Why: the cell overrides its container's cross placement only when this is not auto.
+    val crossAxisSelfAlignment = Prop(CrossAxisAlignment.Auto)
+    // What: `val widthPercent` is a percent `width` binding like 100%, or NaN when the width is a length or absent.
+    // Why: the layout solver resolves a percent against the parent's finite content width.
+    val widthPercent = Prop(Float.NaN)
+    // What: `val heightPercent` is a percent `height` binding like 100%, or NaN when the height is a length or absent.
+    // Why: the layout solver resolves a percent against the parent's finite content height.
+    val heightPercent = Prop(Float.NaN)
+    // What: `val layoutOrder` is the written `layout-order` of this element in a box layout.
+    // Why: a box layout sorts cells by it while screen-reader order stays declaration order.
+    val layoutOrder = Prop(0)
+    // What: `val slintTestId` is the written element id used as a test tag.
+    // Why: the conformance bench and UI tests find the drawn element by its written `.slint` name.
+    val slintTestId = Prop("")
+    // Whether the element is drawn, answers touches and is read aloud.
+    val visible = Prop(true)
+    // Opacity from 0 to 1.
+    val opacity = Prop(1f)
+    // What a screen reader announces the element as, or null for the element's natural role.
+    val accessibleRole = Prop<AccessibleRole?>(null)
+    // The name a screen reader reads.
+    val accessibleLabel = Prop<String?>(null)
+    // A longer description.
+    val accessibleDescription = Prop<String?>(null)
+    // The current value read aloud.
+    val accessibleValue = Prop<String?>(null)
+    // Smallest value the read-aloud value may take.
+    val accessibleValueMinimum = Prop<Float?>(null)
+    // Largest value the read-aloud value may take.
+    val accessibleValueMaximum = Prop<Float?>(null)
+    // Step one increment or decrement moves the value by.
+    val accessibleValueStep = Prop<Float?>(null)
+    // Whether a checkable element is checked.
+    val accessibleChecked = Prop<Boolean?>(null)
+    // Whether the element can be checked; null when the source did not say.
+    val accessibleCheckable = Prop<Boolean?>(null)
+    // Whether the element accepts input; every element starts enabled.
+    val accessibleEnabled = Prop(true)
+    // Whether an expandable element is open; null when the source did not say.
+    val accessibleExpanded = Prop<Boolean?>(null)
+    // Whether the element has an expand action; null when the source did not say.
+    val accessibleExpandable = Prop<Boolean?>(null)
+    // Place of the element in its list, from zero; null when the source did not say.
+    val accessibleItemIndex = Prop<Int?>(null)
+    // Number of items in the list the element belongs to; null when the source did not say.
+    val accessibleItemCount = Prop<Int?>(null)
+    // Whether a selectable item is selected; null when the source did not say.
+    val accessibleItemSelected = Prop<Boolean?>(null)
+    // Whether an item can be selected; null when the source did not say.
+    val accessibleItemSelectable = Prop<Boolean?>(null)
+    // Item index inside the list that should receive delegated focus.
+    val accessibleDelegateFocus = Prop<Int?>(null)
+    // How urgently a change of this element is announced; null when not a live region.
+    val accessibleLiveRegion = Prop<AccessibleLiveness?>(null)
+    // Whether a text input is read-only; null when the source did not say.
+    val accessibleReadOnly = Prop<Boolean?>(null)
+    // Placeholder text of a text input.
+    val accessiblePlaceholderText = Prop<String?>(null)
+    // What the screen reader's default action runs.
+    val actionDefault = Cb<() -> Unit>()
+    // What raising the value does.
+    val actionIncrement = Cb<() -> Unit>()
+    // What lowering the value does.
+    val actionDecrement = Cb<() -> Unit>()
+    // What setting a value does.
+    val actionSetValue = Cb<(String) -> Unit>()
+    // What opening an expandable element does.
+    val actionExpand = Cb<() -> Unit>()
+    // Width Compose actually assigned to this element, in logical pixels.
+    var assignedWidth: Float by mutableStateOf(0f)
+    // Height Compose actually assigned to this element, in logical pixels.
+    var assignedHeight: Float by mutableStateOf(0f)
+    // What: `val absoluteX` is this element's left edge in the window in logical pixels.
+    // Why: Slint's `absolute-position.x` places a menu at a touch area's pointer in the window.
+    val absoluteX = Prop(0f)
+    // What: `val absoluteY` is this element's top edge in the window in logical pixels.
+    // Why: Slint's `absolute-position.y` joins a touch area's `mouse-y` into a window position.
+    val absoluteY = Prop(0f)
+    // What: `open fun focus()` is overridden by a focusable element or a component with forward-focus.
+    // Why: generated `.focus()` calls name any element's state object, and only an accepting scope takes the keyboard.
+    open fun focus() {
+    }
+    // What: `open fun clearFocus()` is overridden by a focusable element or a component with forward-focus.
+    // Why: generated `.clear-focus()` calls clear the keyboard only when the named scope holds it.
+    open fun clearFocus() {
+    }
+    // What: `var stateInfo: SlintStateMachine?` holds this element's state machine when the source wrote `states [ ]`.
+    // Why: the selected state and the previous one choose property overrides and transition animations.
+    // A null field costs one reference and is only allocated for elements that declare states.
+    var stateInfo: SlintStateMachine? = null
+
+    // What: `protected open fun baseInfoH(ownHeight)` answers the element kind's untouched horizontal budget.
+    // Why: subclasses like text and layouts override this while the common constraints merge in one place.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // baseInfoH(ownHeight = NaN): LayoutInfo { return new LayoutInfo({ min: 0, preferred: 0, max: Infinity, stretch: 1 }); }
+    // ```
+    protected open fun baseInfoH(ownHeight: Float): LayoutInfo =
+        LayoutInfo(min = 0f, preferred = 0f, max = Float.POSITIVE_INFINITY, stretch = 1f)
+
+    // What: `protected open fun baseInfoV(assignedWidth)` answers the element kind's untouched vertical budget.
+    // Why: subclasses like text and layouts override this while the common constraints merge in one place.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // baseInfoV(assignedWidth: number): LayoutInfo { return new LayoutInfo({ min: 0, preferred: 0, max: Infinity, stretch: 1 }); }
+    // ```
+    protected open fun baseInfoV(assignedWidth: Float): LayoutInfo =
+        LayoutInfo(min = 0f, preferred = 0f, max = Float.POSITIVE_INFINITY, stretch = 1f)
+
+    // What: `override fun infoH(ownHeight)` merges the written horizontal constraints over the element's base info.
+    // Why: a parent layout solves widths by asking this pure function, never by measuring Compose.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // infoH(ownHeight = NaN): LayoutInfo { return withHorizontalConstraints(baseInfoH(ownHeight)); }
+    // ```
+    override fun infoH(ownHeight: Float): LayoutInfo = withHorizontalConstraints(baseInfoH(ownHeight))
+
+    // What: `override fun infoV(assignedWidth)` merges the written vertical constraints over the base info.
+    // Why: a parent layout solves heights after widths, through this pure function.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // infoV(assignedWidth: number): LayoutInfo { return withVerticalConstraints(baseInfoV(assignedWidth)); }
+    // ```
+    override fun infoV(assignedWidth: Float): LayoutInfo = withVerticalConstraints(baseInfoV(assignedWidth))
+
+    // What: `private fun withHorizontalConstraints(info)` applies width, min, max, preferred, stretch and percent overrides.
+    // Why: the cell's width limits and share weight belong to the element's horizontal budget.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function withHorizontalConstraints(info: LayoutInfo): LayoutInfo { ... }
+    // ```
+    private fun withHorizontalConstraints(info: LayoutInfo): LayoutInfo {
+        // Start from the untouched info of this element kind.
+        var min = info.min
+        var preferred = info.preferred
+        var max = info.max
+        var minPercent = info.minPercent
+        var maxPercent = info.maxPercent
+        var stretch = info.stretch
+        // A written fixed width sets all three absolute bounds.
+        val fixed = width.value
+        if (fixed > 0f) {
+            min = fixed
+            preferred = fixed
+            max = fixed
+        }
+        // Each explicit constraint overrides its own field when the source wrote one.
+        val explicitMin = minWidth.value
+        if (!explicitMin.isNaN()) min = explicitMin
+        val explicitMax = maxWidth.value
+        if (!explicitMax.isNaN()) max = explicitMax
+        val explicitPreferred = preferredWidth.value
+        if (!explicitPreferred.isNaN()) preferred = explicitPreferred
+        val explicitStretch = horizontalStretch.value
+        if (!explicitStretch.isNaN()) stretch = explicitStretch
+        // A percent width sets both percent bounds and leaves the absolute preferred size alone.
+        val percent = widthPercent.value
+        if (!percent.isNaN()) {
+            minPercent = percent
+            maxPercent = percent
+        }
+        return LayoutInfo(min, preferred, max, minPercent, maxPercent, stretch)
+    }
+
+    // What: `private fun withVerticalConstraints(info)` applies height, min, max, preferred, stretch and percent overrides.
+    // Why: the cell's height limits and share weight belong to the element's vertical budget.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function withVerticalConstraints(info: LayoutInfo): LayoutInfo { ... }
+    // ```
+    private fun withVerticalConstraints(info: LayoutInfo): LayoutInfo {
+        // Start from the untouched info of this element kind.
+        var min = info.min
+        var preferred = info.preferred
+        var max = info.max
+        var minPercent = info.minPercent
+        var maxPercent = info.maxPercent
+        var stretch = info.stretch
+        // A written fixed height sets all three absolute bounds.
+        val fixed = height.value
+        if (fixed > 0f) {
+            min = fixed
+            preferred = fixed
+            max = fixed
+        }
+        // Each explicit constraint overrides its own field when the source wrote one.
+        val explicitMin = minHeight.value
+        if (!explicitMin.isNaN()) min = explicitMin
+        val explicitMax = maxHeight.value
+        if (!explicitMax.isNaN()) max = explicitMax
+        val explicitPreferred = preferredHeight.value
+        if (!explicitPreferred.isNaN()) preferred = explicitPreferred
+        val explicitStretch = verticalStretch.value
+        if (!explicitStretch.isNaN()) stretch = explicitStretch
+        // A percent height sets both percent bounds and leaves the absolute preferred size alone.
+        val percent = heightPercent.value
+        if (!percent.isNaN()) {
+            minPercent = percent
+            maxPercent = percent
+        }
+        return LayoutInfo(min, preferred, max, minPercent, maxPercent, stretch)
+    }
+}
+
+// What: `open class SlintRootState : RectangleState()` is the base of a component whose root is a Window,
+// Rectangle or another plain item.
+// Why: every drawn root carries a background, clip and window settings; components inherit from it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// class SlintRootState extends RectangleState { clip = ...; title = ...; }
+// ```
+open class SlintRootState : RectangleState() {
+    // The window's title.
+    val title = Prop("")
+    // The window's default text size.
+    val defaultFontSize = Prop(14f)
+    // The window's default font family name, empty when the window writes none.
+    val defaultFontFamily = Prop("")
+    // The window's default OpenType variation settings, empty when the window writes none.
+    val defaultFontVariations = Prop<List<String>>(emptyList())
+    // The window's icon picture. Android has no window icon, so this stays undrawn.
+    val icon = Prop<Img>(Img.NONE)
+}
+
+// What: `open class RectangleState : ItemState()` is a rectangle with fill, border and corner radii.
+// Why: rectangles draw fills and outlines and hold children.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// class RectangleState extends ItemState { background = new Prop(NO_BRUSH); borderRadius = ...; }
+// ```
+open class RectangleState : ItemState() {
+    // Fill brush of the rectangle.
+    val background = Prop<Brush>(SolidColor(Color.Transparent))
+    // Border colour.
+    val borderColor = Prop<Color>(Color.Transparent)
+    // Border width in logical pixels.
+    val borderWidth = Prop(0f)
+    // Corner radius of all four corners.
+    val borderRadius = Prop(0f)
+    // Top-left corner radius.
+    val borderTopLeftRadius = Prop(0f)
+    // Top-right corner radius.
+    val borderTopRightRadius = Prop(0f)
+    // Bottom-left corner radius.
+    val borderBottomLeftRadius = Prop(0f)
+    // Bottom-right corner radius.
+    val borderBottomRightRadius = Prop(0f)
+    // Whether children are clipped to the rounded outline.
+    val clip = Prop(false)
+    // Blur radius of the drop shadow in logical pixels; zero draws no blur.
+    val dropShadowBlur = Prop(0f)
+    // Horizontal offset of the drop shadow in logical pixels.
+    val dropShadowOffsetX = Prop(0f)
+    // Vertical offset of the drop shadow in logical pixels.
+    val dropShadowOffsetY = Prop(0f)
+    // Colour and alpha of the drop shadow.
+    val dropShadowColor = Prop(Color.Transparent)
+}
+
+// What: `class TextState : ItemState()` is a text element with its characters and font.
+// Why: texts draw their characters and measure their preferred size from the text and font.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// class TextState extends ItemState { text = new Prop(''); fontSize = new Prop(14); ... }
+// ```
+open class TextState : ItemState() {
+    // What: `var metrics: SlintTextMetrics?` is the measurer the drawn text uses, installed by the composable.
+    // Why: text layout info must measure the same font and density Compose draws with.
+    var metrics: SlintTextMetrics? = null
+    // The characters drawn.
+    val text = Prop("")
+    // Text colour as a brush, or null for Material 3's default on-surface colour.
+    val color = Prop<Brush?>(null)
+    // Font size in logical pixels.
+    val fontSize = Prop(14f)
+    // Font weight (400 regular, 700 bold).
+    val fontWeight = Prop(400)
+    // Whether the text is italic.
+    val fontItalic = Prop(false)
+    // Extra spacing between letters in logical pixels.
+    val letterSpacing = Prop(0f)
+    // The written font family name, empty to use the enclosing window's default.
+    val fontFamily = Prop("")
+    // The written OpenType variation settings, empty to use the enclosing window's default.
+    val fontVariations = Prop<List<String>>(emptyList())
+    // The host-resolved family with its variation axes, installed by the text composable.
+    var resolvedFontFamily: FontFamily? = null
+    // Horizontal alignment inside the text's box.
+    val horizontalAlignment = Prop(HorizontalAlignment.Left)
+    // Vertical alignment inside the text's box.
+    val verticalAlignment = Prop(VerticalAlignment.Top)
+    // Whether the text wraps at word boundaries.
+    val wrap = Prop(TextWrap.NoWrap)
+    // How text too long for its box is cut.
+    val overflow = Prop(TextOverflow.Clip)
+    // Line height multiplier.
+    val lineHeightFactor = Prop(1f)
+    // Most lines to show; zero or less shows every line.
+    val maxLines = Prop(0)
+
+    // What: `override fun baseInfoH(ownHeight)` measures the text's horizontal preferred width with Compose's measurer.
+    // Why: a parent layout solves the label's width without asking Compose to measure the Text.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // baseInfoH(ownHeight = NaN): LayoutInfo { return textInfoH(metrics, text, fontSize, fontWeight, letterSpacing, wrap); }
+    // ```
+    override fun baseInfoH(ownHeight: Float): LayoutInfo {
+        // Fall back to an approximate width when no composable has installed metrics yet.
+        val installed = metrics ?: return LayoutInfo(
+            min = text.value.length * fontSize.value * 0.6f,
+            preferred = text.value.length * fontSize.value * 0.6f,
+        )
+        return textInfoH(
+            metrics = installed,
+            text = text.value,
+            fontSize = fontSize.value,
+            fontWeight = fontWeight.value,
+            letterSpacing = letterSpacing.value,
+            wrap = wrap.value != TextWrap.NoWrap,
+            fontItalic = fontItalic.value,
+            fontFamily = resolvedFontFamily,
+        )
+    }
+
+    // What: `override fun baseInfoV(assignedWidth)` measures the text's height at the width its parent assigned.
+    // Why: wrapped text's height changes with width, so a layout asks before measuring the cell once.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // baseInfoV(assignedWidth: number): LayoutInfo { return textInfoV(metrics, text, fontSize, assignedWidth, fontWeight, letterSpacing, wrap); }
+    // ```
+    override fun baseInfoV(assignedWidth: Float): LayoutInfo {
+        // Fall back to one line when no composable has installed metrics yet.
+        val installed = metrics ?: return LayoutInfo(
+            min = fontSize.value * lineHeightFactor.value,
+            preferred = fontSize.value * lineHeightFactor.value,
+        )
+        return textInfoV(
+            metrics = installed,
+            text = text.value,
+            fontSize = fontSize.value,
+            assignedWidth = assignedWidth,
+            fontWeight = fontWeight.value,
+            letterSpacing = letterSpacing.value,
+            wrap = wrap.value != TextWrap.NoWrap,
+            fontItalic = fontItalic.value,
+            maxLines = maxLines.value,
+            fontFamily = resolvedFontFamily,
+        )
+    }
+}
+
+// What: `class ImageState : ItemState()` is a picture element.
+// Why: pictures draw their image with a fit mode.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// class ImageState extends ItemState { source = new Prop(Img.NONE); imageFit = new Prop(ImageFit.Contain); }
+// ```
+open class ImageState : ItemState() {
+    // The picture to draw.
+    val source = Prop<Img>(Img.NONE)
+    // How the picture fills its box.
+    val imageFit = Prop(ImageFit.Contain)
+}
+
+// What: `class EmptyState : ItemState()` is an empty element with no drawing of its own.
+// Why: plain placeholders keep their children in the layout.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// class EmptyState extends ItemState {}
+// ```
+open class EmptyState : ItemState()

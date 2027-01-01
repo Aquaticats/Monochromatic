@@ -7794,8 +7794,18 @@ from cases measured in both:
   The `Row` and `Column` of Compose share out free space in another way
   and close the gap of a hidden cell,
   so a screen would come out different from the desktop's.
-- Every row of a generated list carries the key of its item.
-  Without it each row in view lays out its text again when a song leaves at the top.
+- The rows of a generated list and of a generated `for` carry no key,
+  as Slint's `for` knows none:
+  a row's state belongs to its place in the model.
+  Since 2026-12-31T21:45:17-05:00 (`d772aeb1f7f`);
+  before,
+  each row carried the key of its item,
+  and Compose ends the app when two rows of a list have the same one,
+  which two songs of the same name and length do.
+  What it costs:
+  the rows in view,
+  about ten,
+  lay out their text again when a song enters or leaves above them.
 
 ### D215. Both apps have the page Text size, and its sizes are in sp (2026-12-31T13:58:20-05:00)
 

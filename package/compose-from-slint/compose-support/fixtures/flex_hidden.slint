@@ -1,0 +1,18 @@
+// Numeric case: an invisible flex item keeps its place and gap.
+export component FlexHidden inherits Window {
+    width: 200px;
+    height: 40px;
+    background: white;
+    FlexboxLayout {
+        width: 100%;
+        height: 100%;
+        flex-direction: row;
+        flex-wrap: no-wrap;
+        alignment: start;
+        cross-axis-alignment: start;
+        spacing: 10px;
+        red := Rectangle { width: 20px; height: 20px; background: #FF0000; }
+        ghost := Rectangle { width: 20px; height: 20px; visible: false; background: #FFFF00; }
+        blue := Rectangle { width: 20px; height: 20px; background: #0000FF; }
+    }
+}

@@ -1,0 +1,51 @@
+// Numeric case: a flexbox inside a vertical box, a box inside a flexbox, and a flexbox inside a horizontal box inherit each other's sizes.
+export component FlexInBox inherits Window {
+    width: 220px;
+    height: 240px;
+    background: white;
+    VerticalLayout {
+        width: 100%;
+        height: 100%;
+        padding: 10px;
+        spacing: 8px;
+        alignment: start;
+        topFlex := FlexboxLayout {
+            width: 100%;
+            flex-direction: row;
+            flex-wrap: wrap;
+            alignment: start;
+            cross-axis-alignment: start;
+            spacing-horizontal: 6px;
+            spacing-vertical: 6px;
+            a := Rectangle { width: 70px; height: 20px; background: #FF0000; }
+            innerColumn := VerticalLayout {
+                width: 70px;
+                padding: 4px;
+                spacing: 2px;
+                alignment: start;
+                e := Rectangle { width: 30px; height: 10px; background: #00FF00; }
+                f := Rectangle { width: 40px; height: 15px; background: #0000FF; }
+            }
+            c := Rectangle { width: 70px; height: 20px; background: #00FFFF; }
+        }
+        bottomRow := HorizontalLayout {
+            width: 100%;
+            height: 70px;
+            spacing: 8px;
+            alignment: start;
+            cross-axis-alignment: start;
+            d := Rectangle { width: 40px; height: 20px; background: #FF0000; }
+            innerFlex := FlexboxLayout {
+                horizontal-stretch: 1;
+                flex-direction: row;
+                flex-wrap: wrap;
+                alignment: start;
+                cross-axis-alignment: start;
+                spacing: 6px;
+                x := Rectangle { width: 50px; height: 20px; background: #00FF00; }
+                y := Rectangle { width: 50px; height: 20px; background: #0000FF; }
+                z := Rectangle { width: 50px; height: 20px; background: #00FFFF; }
+            }
+        }
+    }
+}

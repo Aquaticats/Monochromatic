@@ -1,0 +1,57 @@
+// Shows a short song list whose rows draw with the tied font and the selected row's grade, so a scroll creates
+// no font family twice. The songs and the list are invented and cut from the player's track list shape.
+import { ListView } from "std-widgets.slint";
+import "../../../font/roboto-flex/android-res/font/roboto_flex.ttf";
+
+export struct FontSong {
+    title: string,
+    current: bool,
+}
+
+export global FontListTheme {
+    // The OpenType variation settings for Roboto Flex at `size` with `grade`, as the player's Theme answers them.
+    public pure function variations(size: length, grade: int) -> [string] {
+        return ["'opsz' \{size / 1px}", "'GRAD' \{grade}"];
+    }
+}
+
+export component FontScroll inherits Window {
+    default-font-family: "Roboto Flex";
+    in-out property <[FontSong]> songs: [
+        { title: "Harbour Finch", current: true },
+        { title: "Cedar Light", current: false },
+        { title: "Night Ferry", current: false },
+        { title: "Moss and Lantern", current: false },
+        { title: "Paper Harbour", current: false },
+        { title: "Alder Gate", current: false },
+        { title: "Birch Haven", current: false },
+        { title: "Cloud Ledger", current: false },
+        { title: "Dune Lantern", current: false },
+        { title: "Elm Crossing", current: false },
+        { title: "Fern Harbour", current: false },
+        { title: "Green Orchard", current: false },
+    ];
+    width: 240px;
+    height: 160px;
+    background: white;
+
+    results := ListView {
+        width: 100%;
+        height: 100%;
+        vertical-scrollbar-policy: ScrollBarPolicy.always-off;
+        horizontal-scrollbar-policy: ScrollBarPolicy.always-off;
+        for song in root.songs : Rectangle {
+            height: 40px;
+            background: white;
+            row := Text {
+                x: 8px;
+                y: 8px;
+                width: parent.width - 16px;
+                text: song.title;
+                font-size: 16px;
+                font-variations: FontListTheme.variations(self.font-size, song.current ? 150 : 0);
+                color: #000000;
+            }
+        }
+    }
+}

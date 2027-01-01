@@ -1,0 +1,240 @@
+import javax.inject.Inject
+import org.gradle.api.DefaultTask
+import org.gradle.api.file.Directory
+import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.provider.Property
+import org.gradle.api.tasks.Input
+import org.gradle.api.tasks.InputDirectory
+import org.gradle.api.tasks.OutputDirectory
+import org.gradle.api.tasks.TaskAction
+import org.gradle.process.ExecOperations
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
+// What:     The plugins that compile the generated Kotlin with Compose and host its Robolectric tests.
+// Why:      Android's Compose compiler plugin turns `@Composable` into drawable code and Robolectric runs the
+//           Compose test rule on the host JVM.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// plugins { android.application; kotlin.compose }
+// ```
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.plugin.compose")
+}
+
+// What:     `generatorBinary` is the path to the built compose-from-slint program, passed with -P.
+// Why:      the compile task runs the generator to produce the Kotlin it compiles, so the test always compiles
+//           what the current generator writes.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const generatorBinary = gradleProperty("composeFromSlintBinary") ?? "../../cli/target/debug/compose-from-slint";
+// ```
+val generatorBinary: Provider<String> = providers.gradleProperty("composeFromSlintBinary")
+    .orElse(layout.projectDirectory.file("../../cli/target/debug/compose-from-slint").asFile.absolutePath)
+
+// What:     `generatedKotlinDir` is where the generator writes operation Kotlin before compilation.
+// Why:      source files are build outputs, never hand-written in the tree.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const generatedKotlinDir = buildDir("generated/kotlin");
+// ```
+val generatedKotlinDir: Provider<Directory> = layout.buildDirectory.dir("generated/kotlin")
+
+// What:     `repositoryRoot` is the checkout root above this Gradle module.
+// Why:      the max-lines test reads the shared Inter font and Slint's measured cut lines by checkout-relative path.
+val repositoryRoot: File = rootProject.layout.projectDirectory.dir("../../..").asFile
+
+/** Runs compose-from-slint on OpenPill and the package's four examples. */
+abstract class GenerateKotlinTask @Inject constructor(
+    private val execOperations: ExecOperations,
+) : DefaultTask() {
+    /** Built compose-from-slint executable. */
+    @get:Input
+    abstract val generator: Property<String>
+
+    /** Folder holding the example `.slint` files. */
+    @get:InputDirectory
+    abstract val exampleFolder: DirectoryProperty
+
+    /** Folder receiving generated window files and support files. */
+    @get:OutputDirectory
+    abstract val outputDirectory: DirectoryProperty
+
+    /** Clears the output and generates every example into one package. */
+    @TaskAction
+    fun generate() {
+        val output = outputDirectory.get().asFile
+        output.deleteRecursively()
+        output.mkdirs()
+        val examples = exampleFolder.get().asFile
+        val files = listOf(
+            "open_pill.slint" to "OpenPill",
+            "one_rectangle.slint" to "*",
+            "one_text.slint" to "*",
+            "touch_and_callback.slint" to "*",
+            "child_component.slint" to "*",
+            "conditional_row.slint" to "*",
+            "repeated_rows.slint" to "*",
+            "if_in_for.slint" to "*",
+            "for_in_if.slint" to "*",
+            "repeated_sources.slint" to "*",
+            "motion.slint" to "*",
+            "states_and_timer.slint" to "*",
+            "timer_restart.slint" to "*",
+            "flex_rows.slint" to "*",
+            "flickable.slint" to "FlickablePane",
+            "scroll_view.slint" to "ScrollViewPane",
+            "accessibility.slint" to "*",
+            "functions.slint" to "*",
+            "handlers.slint" to "*",
+            "init_callback.slint" to "*",
+            "global_callback.slint" to "*",
+            "path.slint" to "*",
+            "drop_shadow.slint" to "*",
+            "array_length.slint" to "*",
+            "color_channels.slint" to "*",
+            "max_lines.slint" to "*",
+            "styled_text.slint" to "*",
+            "list_view.slint" to "*",
+            "million_rows.slint" to "*",
+            "children_slots.slint" to "*",
+            "two_way.slint" to "*",
+            "layout_constraints.slint" to "*",
+            "text_input.slint" to "*",
+            "text_room.slint" to "*",
+            "focus_row.slint" to "*",
+            "focus_list.slint" to "*",
+            "root_key_scope.slint" to "*",
+            "touch_events.slint" to "*",
+            "touch_long_press.slint" to "*",
+            "font_variations.slint" to "*",
+            "font_scroll.slint" to "*",
+            "platform_os.slint" to "*",
+            "window_icon.slint" to "*",
+        )
+        for ((name, component) in files) {
+            execOperations.exec {
+                commandLine(
+                    generator.get(),
+                    "--slint-file", File(examples, name).absolutePath,
+                    "--component", component,
+                    "--kotlin-package", "dev.monochromatic.composeslints.screens",
+                    "--output-folder", output.absolutePath,
+                )
+            }
+        }
+    }
+}
+
+// What:     `generateKotlin` runs the generator on OpenPill and the package's four examples.
+// Why:      compiling the result is the test that the generated Kotlin is accepted by the Kotlin compiler.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const generateKotlin = task("generateKotlin", () => { for (const file of fixtures) exec(generator, ...); });
+// ```
+val generateKotlin: TaskProvider<GenerateKotlinTask> = tasks.register<GenerateKotlinTask>("generateKotlin") {
+    // Every example `.slint` file and the generator binary are inputs of this generation.
+    exampleFolder.set(layout.projectDirectory.dir("../../cli/example"))
+    generator.set(generatorBinary)
+    outputDirectory.set(generatedKotlinDir)
+    // The generator binary is named by path only, so a rebuilt binary must always rerun generation.
+    outputs.upToDateWhen { false }
+}
+
+android {
+    namespace = "dev.monochromatic.composeslints"
+    compileSdk = 37
+    compileSdkMinor = 2
+    defaultConfig {
+        applicationId = "dev.monochromatic.composeslints"
+        minSdk = 26
+        targetSdk = 37
+    }
+    buildFeatures {
+        compose = true
+    }
+    sourceSets {
+        getByName("main").kotlin.srcDir("build/generated/kotlin")
+    }
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+        }
+    }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    kotlin {
+        compilerOptions {
+            jvmTarget.set(JvmTarget.JVM_17)
+        }
+    }
+}
+
+// Connect the generator's output to every Kotlin compile task that reads the generated sources.
+tasks.matching { it.name.startsWith("compile") && it.name.endsWith("Kotlin") }.configureEach {
+    dependsOn(generateKotlin)
+}
+
+// Robolectric resolves its Android runtime jar through Gradle so an offline run uses the warm cache.
+val robolectricRuntime: Configuration = configurations.create("robolectricRuntime") {
+    isCanBeConsumed = false
+    isCanBeResolved = true
+}
+
+// Directory Robolectric reads its framework jar from.
+val robolectricRuntimeDir: Provider<Directory> = layout.buildDirectory.dir("robolectric-runtime")
+
+// Copy the resolved Robolectric framework jar where Robolectric looks for it.
+val syncRobolectricRuntime: TaskProvider<Sync> = tasks.register<Sync>("syncRobolectricRuntime") {
+    from(robolectricRuntime)
+    into(robolectricRuntimeDir)
+}
+
+tasks.withType<Test>().configureEach {
+    outputs.cacheIf { false }
+    outputs.upToDateWhen { false }
+    testLogging {
+        events("passed", "skipped", "failed")
+        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+        showStandardStreams = true
+    }
+    maxHeapSize = "1g"
+    jvmArgs("-XX:+UseSerialGC")
+    dependsOn(syncRobolectricRuntime)
+    inputs.files(generateKotlin)
+    systemProperty("robolectric.dependency.dir", robolectricRuntimeDir.get().asFile.absolutePath)
+    systemProperty("composeFromSlint.repoRoot", repositoryRoot.absolutePath)
+    systemProperty("composeSupport.repoRoot", repositoryRoot.absolutePath)
+    jvmArgs(
+        "--add-opens=java.base/java.lang=ALL-UNNAMED",
+        "--add-opens=java.base/java.util=ALL-UNNAMED",
+        "--add-opens=java.base/java.io=ALL-UNNAMED",
+        "--add-opens=java.base/java.net=ALL-UNNAMED",
+        "--add-opens=java.base/java.security=ALL-UNNAMED",
+        "--add-opens=java.base/java.text=ALL-UNNAMED",
+        "--add-opens=java.base/jdk.internal.access=ALL-UNNAMED",
+        "--add-opens=java.desktop/java.awt.font=ALL-UNNAMED",
+        "--add-opens=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED",
+    )
+}
+
+dependencies {
+    val composeBom = platform("androidx.compose:compose-bom:2026.12.00")
+    implementation(composeBom)
+    implementation("androidx.compose.ui:ui")
+    implementation("androidx.compose.material3:material3")
+    implementation("androidx.compose.foundation:foundation")
+    implementation("androidx.activity:activity-compose:1.13.0")
+    testImplementation(composeBom)
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.18.1")
+    "robolectricRuntime"("org.robolectric:android-all-instrumented:16-robolectric-13921718-2-i7")
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
+}

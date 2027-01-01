@@ -1,0 +1,333 @@
+// Focus and key delivery case: a root observer scope with a false focus-on-tab-navigation and false
+// focus-on-click, a list scope containing a menu and a field, a skipped scope, a disabled scope, a starter button
+// that asks the list for focus, a forwarder, and a scope that keeps Tab.
+component ButtonArea inherits Rectangle {
+    in property <string> name: "";
+    callback pressed();
+    width: 64px;
+    height: 40px;
+    background: #CCCCCC;
+    Text {
+        x: 4px;
+        y: 12px;
+        text: root.name;
+        font-size: 10px;
+    }
+    TouchArea {
+        x: 0px;
+        y: 0px;
+        width: parent.width;
+        height: parent.height;
+        clicked => { root.pressed(); }
+    }
+}
+
+export component FocusKeys inherits Window {
+    width: 320px;
+    height: 240px;
+    background: white;
+
+    @testable in-out property <string> log: "";
+    @testable in-out property <string> owner: "";
+    @testable in-out property <string> last-reason: "";
+    @testable in-out property <int> focus-changes: 0;
+    @testable in-out property <int> accepted: 0;
+
+    pure function key-name(text: string) -> string {
+        if (text == Key.Return) { return "ret"; }
+        if (text == Key.Escape) { return "esc"; }
+        if (text == Key.UpArrow) { return "up"; }
+        if (text == Key.DownArrow) { return "down"; }
+        if (text == Key.Tab) { return "tab"; }
+        if (text == Key.Backtab) { return "btab"; }
+        if (text == Key.Delete) { return "del"; }
+        if (text == Key.Shift) { return "shift"; }
+        if (text == Key.ShiftR) { return "shift-r"; }
+        if (text == " ") { return "space"; }
+        if (text == "x") { return "x"; }
+        return "other";
+    }
+
+    pure function reason-name(reason: FocusReason) -> string {
+        if (reason == FocusReason.programmatic) { return "program"; }
+        if (reason == FocusReason.tab-navigation) { return "tab"; }
+        if (reason == FocusReason.pointer-click) { return "pointer"; }
+        if (reason == FocusReason.popup-activation) { return "popup"; }
+        return "window";
+    }
+
+    root-scope := FocusScope {
+        x: 0px;
+        y: 0px;
+        width: 320px;
+        height: 240px;
+        focus-on-click: false;
+        focus-on-tab-navigation: false;
+        focus-gained(reason) => {
+            root.owner = "root";
+            root.last-reason = reason-name(reason);
+            root.log = root.log + "G(root:" + reason-name(reason) + ");";
+        }
+        focus-lost(reason) => {
+            root.log = root.log + "L(root:" + reason-name(reason) + ");";
+            if (root.owner == "root") { root.owner = ""; }
+        }
+        focus-changed-event(reason) => { root.focus-changes += 1; }
+        capture-key-pressed(event) => {
+            root.log = root.log + "cap(root:" + key-name(event.text) + ");";
+            if (event.text == Key.Delete) { return accept; }
+            return reject;
+        }
+        capture-key-released(event) => {
+            root.log = root.log + "capr(root:" + key-name(event.text) + ");";
+            return reject;
+        }
+        key-pressed(event) => {
+            root.log = root.log + "key(root:" + key-name(event.text) + ");";
+            if (event.text == Key.Escape) {
+                root.accepted += 1;
+                return accept;
+            }
+            return reject;
+        }
+        key-released(event) => {
+            root.log = root.log + "keyr(root:" + key-name(event.text) + ");";
+            return reject;
+        }
+
+        list-scope := FocusScope {
+            x: 0px;
+            y: 0px;
+            width: 160px;
+            height: 120px;
+            focus-gained(reason) => {
+                root.owner = "list";
+                root.last-reason = reason-name(reason);
+                root.log = root.log + "G(list:" + reason-name(reason) + ");";
+            }
+            focus-lost(reason) => {
+                root.log = root.log + "L(list:" + reason-name(reason) + ");";
+                if (root.owner == "list") { root.owner = ""; }
+            }
+            focus-changed-event(reason) => { root.focus-changes += 1; }
+            key-pressed(event) => {
+                root.log = root.log + "key(list:" + key-name(event.text) + ");";
+                if (event.text == Key.DownArrow || event.text == Key.UpArrow) {
+                    root.accepted += 1;
+                    return accept;
+                }
+                return reject;
+            }
+            key-released(event) => {
+                root.log = root.log + "keyr(list:" + key-name(event.text) + ");";
+                return reject;
+            }
+
+            menu-scope := FocusScope {
+                x: 10px;
+                y: 10px;
+                width: 120px;
+                height: 40px;
+                focus-gained(reason) => {
+                    root.owner = "menu";
+                    root.last-reason = reason-name(reason);
+                    root.log = root.log + "G(menu:" + reason-name(reason) + ");";
+                }
+                focus-lost(reason) => {
+                    root.log = root.log + "L(menu:" + reason-name(reason) + ");";
+                    if (root.owner == "menu") { root.owner = ""; }
+                }
+                focus-changed-event(reason) => { root.focus-changes += 1; }
+                key-pressed(event) => {
+                    root.log = root.log + "key(menu:" + key-name(event.text) + ");";
+                    if (event.text == Key.Return) {
+                        root.accepted += 1;
+                        return accept;
+                    }
+                    return reject;
+                }
+                key-released(event) => {
+                    root.log = root.log + "keyr(menu:" + key-name(event.text) + ");";
+                    return reject;
+                }
+            }
+            field-scope := FocusScope {
+                x: 10px;
+                y: 60px;
+                width: 120px;
+                height: 40px;
+                focus-gained(reason) => {
+                    root.owner = "field";
+                    root.last-reason = reason-name(reason);
+                    root.log = root.log + "G(field:" + reason-name(reason) + ");";
+                }
+                focus-lost(reason) => {
+                    root.log = root.log + "L(field:" + reason-name(reason) + ");";
+                    if (root.owner == "field") { root.owner = ""; }
+                }
+                focus-changed-event(reason) => { root.focus-changes += 1; }
+                key-pressed(event) => {
+                    root.log = root.log + "key(field:" + key-name(event.text) + ");";
+                    if (event.text == "x" || event.text == " ") {
+                        root.accepted += 1;
+                        return accept;
+                    }
+                    return reject;
+                }
+                key-released(event) => {
+                    root.log = root.log + "keyr(field:" + key-name(event.text) + ");";
+                    return reject;
+                }
+            }
+        }
+
+        // Not in the Tab order, but a programmatic focus still lands here.
+        skipped-scope := FocusScope {
+            x: 180px;
+            y: 0px;
+            width: 60px;
+            height: 50px;
+            focus-on-tab-navigation: false;
+            focus-gained(reason) => {
+                root.owner = "skipped";
+                root.last-reason = reason-name(reason);
+                root.log = root.log + "G(skipped:" + reason-name(reason) + ");";
+            }
+            focus-lost(reason) => {
+                root.log = root.log + "L(skipped:" + reason-name(reason) + ");";
+                if (root.owner == "skipped") { root.owner = ""; }
+            }
+            focus-changed-event(reason) => { root.focus-changes += 1; }
+            key-pressed(event) => {
+                root.log = root.log + "key(skipped:" + key-name(event.text) + ");";
+                return reject;
+            }
+        }
+
+        // Disabled: focus() does nothing here.
+        disabled-scope := FocusScope {
+            x: 250px;
+            y: 0px;
+            width: 60px;
+            height: 50px;
+            enabled: false;
+            focus-gained(reason) => {
+                root.owner = "disabled";
+                root.last-reason = reason-name(reason);
+                root.log = root.log + "G(disabled);";
+            }
+            focus-lost(reason) => {
+                root.log = root.log + "L(disabled);";
+                if (root.owner == "disabled") { root.owner = ""; }
+            }
+            key-pressed(event) => {
+                root.log = root.log + "key(disabled);";
+                return reject;
+            }
+        }
+
+        // Keeps Tab in its own key handler.
+        trap-scope := FocusScope {
+            x: 180px;
+            y: 50px;
+            width: 60px;
+            height: 40px;
+            focus-gained(reason) => {
+                root.owner = "trap";
+                root.last-reason = reason-name(reason);
+                root.log = root.log + "G(trap:" + reason-name(reason) + ");";
+            }
+            focus-lost(reason) => {
+                root.log = root.log + "L(trap:" + reason-name(reason) + ");";
+                if (root.owner == "trap") { root.owner = ""; }
+            }
+            focus-changed-event(reason) => { root.focus-changes += 1; }
+            key-pressed(event) => {
+                root.log = root.log + "key(trap:" + key-name(event.text) + ");";
+                if (event.text == Key.Tab) {
+                    root.accepted += 1;
+                    return accept;
+                }
+                return reject;
+            }
+        }
+
+        // Forwards focus() to the field inside the list.
+        forwarder := FocusScope {
+            x: 250px;
+            y: 50px;
+            width: 60px;
+            height: 40px;
+            forward-focus: field-scope;
+        }
+
+        starter := ButtonArea {
+            x: 180px;
+            y: 100px;
+            name: "focus-list";
+            pressed => { list-scope.focus(); }
+        }
+        focus-skipped := ButtonArea {
+            x: 180px;
+            y: 140px;
+            name: "focus-skipped";
+            pressed => { skipped-scope.focus(); }
+        }
+        focus-disabled := ButtonArea {
+            x: 250px;
+            y: 140px;
+            name: "focus-disabled";
+            pressed => { disabled-scope.focus(); }
+        }
+        focus-forward := ButtonArea {
+            x: 180px;
+            y: 180px;
+            name: "focus-forward";
+            pressed => { forwarder.focus(); }
+        }
+        clear-focus := ButtonArea {
+            x: 250px;
+            y: 180px;
+            name: "clear-focus";
+            pressed => { list-scope.clear-focus(); }
+        }
+        // A FocusScope with focus-on-click false: a click on it leaves focus where it was.
+        click-no-focus := FocusScope {
+            x: 0px;
+            y: 180px;
+            width: 160px;
+            height: 40px;
+            focus-on-click: false;
+            focus-gained(reason) => {
+                root.owner = "click-no";
+                root.last-reason = reason-name(reason);
+                root.log = root.log + "G(click-no:" + reason-name(reason) + ");";
+            }
+            focus-lost(reason) => {
+                root.log = root.log + "L(click-no:" + reason-name(reason) + ");";
+                if (root.owner == "click-no") { root.owner = ""; }
+            }
+            key-pressed(event) => {
+                root.log = root.log + "key(click-no:" + key-name(event.text) + ");";
+                return reject;
+            }
+        }
+        // A plain click target whose FocusScope takes focus on click.
+        click-target := FocusScope {
+            x: 0px;
+            y: 130px;
+            width: 160px;
+            height: 40px;
+            focus-gained(reason) => {
+                root.owner = "click";
+                root.last-reason = reason-name(reason);
+                root.log = root.log + "G(click:" + reason-name(reason) + ");";
+            }
+            focus-lost(reason) => {
+                root.log = root.log + "L(click:" + reason-name(reason) + ");";
+                if (root.owner == "click") { root.owner = ""; }
+            }
+            focus-changed-event(reason) => { root.focus-changes += 1; }
+        }
+    }
+}

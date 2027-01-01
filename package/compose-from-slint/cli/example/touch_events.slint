@@ -1,0 +1,147 @@
+// Shows TouchArea pointer events, movement, wheel scrolling and hover and pressed changes with invented words,
+// including a wheel over a list row that rejects it so the list around scrolls. The shapes come from the player's
+// tracks.slint, scrollbar.slint and settings.slint.
+
+import { ListView } from "std-widgets.slint";
+
+export struct WheelRow {
+    label: string,
+}
+
+export component TouchEvents inherits Window {
+    width: 240px;
+    height: 200px;
+    background: white;
+
+    in-out property <[WheelRow]> rows: [
+        { label: "Alder" },
+        { label: "Basil" },
+        { label: "Clover" },
+        { label: "Dune" },
+        { label: "Elder" },
+        { label: "Fennel" },
+    ];
+    @testable in-out property <string> log: "";
+    @testable in-out property <int> clicks: 0;
+    @testable in-out property <int> moves: 0;
+    @testable in-out property <int> downs: 0;
+    @testable in-out property <int> ups: 0;
+    @testable in-out property <int> right-downs: 0;
+    @testable in-out property <int> row-scrolls: 0;
+    @testable in-out property <length> wheel-dy: 0px;
+    @testable in-out property <bool> accept-wheel: false;
+    @testable in-out property <int> probe-clicks: 0;
+    @testable in-out property <int> probe-moved: 0;
+    @testable in-out property <int> probe-scrolls: 0;
+    @testable in-out property <length> probe-x: -1px;
+    @testable in-out property <length> probe-y: -1px;
+    @testable in-out property <length> probe-press-x: -1px;
+    @testable in-out property <length> probe-press-y: -1px;
+    @testable in-out property <length> probe-abs-y: 0px;
+    @testable in-out property <bool> probe-hover: false;
+    @testable in-out property <bool> probe-pressed: false;
+    @testable in-out property <bool> hover-seen: false;
+    @testable in-out property <bool> pressed-seen: false;
+    @testable in-out property <int> scroll-accepted: 0;
+    @testable in-out property <length> list-top: -rows-view.content-y;
+
+    rows-view := ListView {
+        x: 0px;
+        y: 0px;
+        width: 240px;
+        height: 120px;
+        vertical-scrollbar-policy: ScrollBarPolicy.always-off;
+        horizontal-scrollbar-policy: ScrollBarPolicy.always-off;
+        accessible-role: list;
+        accessible-label: "Wheel rows";
+        for row[place] in root.rows : Rectangle {
+            width: rows-view.width;
+            height: 48px;
+            background: place == 0 ? #EEEEEE : #FAFAFA;
+            row-text := Text {
+                x: 12px;
+                y: 12px;
+                text: row.label;
+                font-size: 14px;
+            }
+            row-touch := TouchArea {
+                width: parent.width;
+                height: parent.height;
+                mouse-cursor: pointer;
+                accessible-role: list-item;
+                accessible-label: row.label;
+                accessible-item-index: place;
+                accessible-item-count: root.rows.length;
+                accessible-action-default => { root.clicks += 1; }
+                scroll-event(event) => {
+                    root.row-scrolls += 1;
+                    root.wheel-dy = event.delta-y;
+                    if (root.accept-wheel) {
+                        return accept;
+                    }
+                    return reject;
+                }
+                clicked => { root.clicks += 1; }
+            }
+        }
+    }
+
+    probe := Rectangle {
+        x: 0px;
+        y: 120px;
+        width: 240px;
+        height: 80px;
+        background: #E8F0FF;
+
+        probe-touch := TouchArea {
+            width: parent.width;
+            height: parent.height;
+            enabled: true;
+            mouse-cursor: pointer;
+            accessible-role: button;
+            accessible-label: "Pointer probe";
+            accessible-action-default => { root.probe-clicks += 1; }
+            pointer-event(event) => {
+                if (event.kind == PointerEventKind.down) {
+                    root.downs += 1;
+                    root.probe-x = self.mouse-x;
+                    root.probe-y = self.mouse-y;
+                    root.probe-press-x = self.pressed-x;
+                    root.probe-press-y = self.pressed-y;
+                    root.probe-abs-y = self.absolute-position.y;
+                    if (event.button == PointerEventButton.right) {
+                        root.right-downs += 1;
+                    }
+                    if (event.touch-finger-id != 0) {
+                        root.log = root.log + "t;";
+                    }
+                }
+                if (event.kind == PointerEventKind.up) {
+                    root.ups += 1;
+                }
+            }
+            moved => { root.probe-moved += 1; }
+            clicked => { root.probe-clicks += 1; }
+            scroll-event(event) => {
+                root.probe-scrolls += 1;
+                if (root.accept-wheel) {
+                    root.scroll-accepted += 1;
+                    return accept;
+                }
+                return reject;
+            }
+            changed has-hover => {
+                root.probe-hover = self.has-hover;
+                if (self.has-hover) {
+                    root.hover-seen = true;
+                }
+            }
+            changed pressed => {
+                root.probe-pressed = self.pressed;
+                if (self.pressed) {
+                    root.pressed-seen = true;
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,33 @@
+// A right-to-left example: a progress track whose fill and caption mirror in a right-to-left layout.
+import "../../../../font/roboto-flex/android-res/font/roboto_flex.ttf";
+import { BenchText } from "../../shared/bench_text_scale.slint";
+
+export component Status inherits Window {
+    in property <bool> bench-dark: false;
+    in property <float> bench-text-scale: 1.0;
+    in property <bool> bench-rtl: false;
+    background: root.bench-dark ? #14181F : #FFFFFF;
+    track := Rectangle {
+        x: root.bench-rtl ? root.width - 16px - self.width : 16px;
+        y: 16px;
+        width: 208px;
+        height: 8px;
+        background: root.bench-dark ? #44464F : #C5C6D0;
+    }
+    fill := Rectangle {
+        x: root.bench-rtl ? root.width - 16px - self.width : 16px;
+        y: 16px;
+        width: 64px;
+        height: 8px;
+        background: root.bench-dark ? #BAC5EE : #455481;
+    }
+    caption := Text {
+        x: root.bench-rtl ? root.width - 16px - self.width : 16px;
+        y: 40px;
+        text: "42% done";
+        font-family: "Roboto Flex";
+        font-size: BenchText.of(14, root.bench-text-scale);
+        color: root.bench-dark ? #C5C6D0 : #585A65;
+        accessible-role: text;
+    }
+}

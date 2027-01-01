@@ -1,0 +1,16 @@
+// Shows a `for` inside an `if`, so the whole repeated column exists only while the condition is true.
+export component ForInIf inherits Window {
+    in-out property <bool> open: true;
+    in-out property <[string]> names: ["red", "green", "blue"];
+    width: 200px;
+    height: 200px;
+
+    VerticalLayout {
+        if root.open : VerticalLayout {
+            for name in root.names : Text {
+                text: name;
+                font-size: 14px;
+            }
+        }
+    }
+}

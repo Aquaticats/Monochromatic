@@ -1,0 +1,29 @@
+// Two Path glyphs drawn from SVG commands strings, one with cubic/line/arc relative and absolute commands and
+// an even-odd hole, one with quadratic, smooth, arc and close commands whose two contours overlap against each other.
+export component PathCommands inherits Window {
+    width: 96px;
+    height: 64px;
+    background: white;
+
+    left := Path {
+        x: 0px;
+        y: 0px;
+        width: 48px;
+        height: 48px;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        fill: #CC3366;
+        fill-rule: evenodd;
+        commands: "M4 4 c4 -4 12 -4 16 0 s4 8 0 12 c-4 4 -8 4 -12 0 s-4 -8 0 -8 l0 4 l-4 0 Z M8 6 h8 v4 h-8 Z";
+    }
+    right := Path {
+        x: 48px;
+        y: 0px;
+        width: 48px;
+        height: 48px;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        fill: #3366CC;
+        commands: "M4 12 q4 -10 8 0 t8 0 M6 18 a6 6 0 0 1 12 0 z";
+    }
+}

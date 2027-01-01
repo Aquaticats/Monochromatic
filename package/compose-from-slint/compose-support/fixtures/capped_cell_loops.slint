@@ -1,0 +1,14 @@
+// Numeric case: a capped cell leaves the rest of the row to the remaining cells.
+export component CappedCellLoops inherits Window {
+    width: 100px;
+    height: 20px;
+    background: white;
+    HorizontalLayout {
+        width: 100%;
+        height: 100%;
+        spacing: 0px;
+        a := Rectangle { max-width: 20px; horizontal-stretch: 1; background: #FF0000; }
+        b := Rectangle { max-width: 100px; horizontal-stretch: 1; background: #00FF00; }
+        c := Rectangle { max-width: 100px; horizontal-stretch: 1; background: #0000FF; }
+    }
+}
