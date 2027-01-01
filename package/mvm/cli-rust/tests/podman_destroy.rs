@@ -971,6 +971,50 @@ fn keeps_the_record_when_the_confirmation_listing_fails() {
     );
 }
 
+/// A gone wait whose listing keeps naming the container ends at its bound.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('stops a gone wait at its bound', () => { ... set MVM_PODMAN_DESTROY_TIMEOUT_MS to 50 ... });
+/// ```
+#[test]
+fn stops_a_gone_wait_that_keeps_listing_the_container() {
+    let mut rust_sandbox: Sandbox = make_sandbox(
+        "mvm-podman-destroy-wait-bound-",
+        vec![stand_in_container("mvm-dev", "running", true)],
+        &with_a_podman_dev_record,
+    );
+    let mut ts_sandbox: Sandbox = make_sandbox(
+        "mvm-podman-destroy-wait-bound-ts-",
+        vec![stand_in_container("mvm-dev", "running", true)],
+        &with_a_podman_dev_record,
+    );
+    ts_sandbox.home = rust_sandbox.home.clone();
+    let script: &str = "#!/bin/sh\nprintf '%s\\n' \"$*\" >> \"$MVM_FAKE_PODMAN_DIR/calls.jsonl\"\nif [ \"$1\" = \"rm\" ]; then\n  exit 0\nfi\nprintf '[{\"Names\":[\"mvm-dev\"],\"State\":\"running\"}]\\n'\nexit 0\n";
+    point_at_script(&mut rust_sandbox, "podman-still-listed", script);
+    point_at_script(&mut ts_sandbox, "podman-still-listed", script);
+    let extra_env: &[(&str, &str)] = &[("MVM_PODMAN_DESTROY_TIMEOUT_MS", "50")];
+    let output: Output = compare_runs(
+        "a listing that keeps naming the container",
+        &["destroy", "dev"],
+        &rust_sandbox,
+        &ts_sandbox,
+        extra_env,
+    );
+    assert_eq!(output.status.code(), Some(1));
+    let stderr: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
+    assert!(
+        stderr.contains("did not confirm it gone")
+            && stderr.contains("mvm --backend podman list")
+            && stderr.contains("mvm --backend podman destroy dev"),
+        "the timeout sentence must name the wait and the commands: {stderr:?}"
+    );
+    assert!(
+        rust_sandbox.records.join("dev.json").exists(),
+        "an unconfirmed destroy must keep the record"
+    );
+}
+
 /// A closed standard output does not stop the destroy or its record removal.
 ///
 /// In TS you'd write (pseudocode):
