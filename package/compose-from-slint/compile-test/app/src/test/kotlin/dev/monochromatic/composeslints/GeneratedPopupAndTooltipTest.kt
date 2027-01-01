@@ -1,4 +1,4 @@
-package dev.mochromatic.composeslints
+package dev.monochromatic.composeslints
 
 // What: `androidx.compose.runtime.CompositionLocalProvider` supplies the device answers and reading direction.
 // Why: a popup reads the window size, insets and fold, and a tooltip reads whether a pointer can hover.
@@ -36,24 +36,24 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performMouseInput
 
-// What: `dev.mochromatic.composeslints.screens.*` imports the generated windows and their state classes.
+// What: `dev.monochromatic.composeslints.screens.*` imports the generated windows and their state classes.
 // Why: the test draws the exact Kotlin the generator wrote from the popup and tooltip examples.
 //
 // In TS you'd write (pseudocode):
 // ```ts
 // import { PopupInFor, PopupInForState, PopupInIf, PopupInIfState, PopupMenu, PopupMenuState, TooltipSample, TooltipSampleState } from './screens';
 // ```
-import dev.mochromatic.composeslints.screens.PopupInFor
-import dev.mochromatic.composeslints.screens.PopupInForState
-import dev.mochromatic.composeslints.screens.PopupInIf
-import dev.mochromatic.composeslints.screens.PopupInIfState
-import dev.mochromatic.composeslints.screens.PopupMenu
-import dev.mochromatic.composeslints.screens.PopupMenuState
-import dev.mochromatic.composeslints.screens.TooltipSample
-import dev.mochromatic.composeslints.screens.TooltipSampleState
-import dev.mochromatic.composeslints.screens.support.HostAnswers
-import dev.mochromatic.composeslints.screens.support.LocalSlintContext
-import dev.mochromatic.composeslints.screens.support.SlintContext
+import dev.monochromatic.composeslints.screens.PopupInFor
+import dev.monochromatic.composeslints.screens.PopupInForState
+import dev.monochromatic.composeslints.screens.PopupInIf
+import dev.monochromatic.composeslints.screens.PopupInIfState
+import dev.monochromatic.composeslints.screens.PopupMenu
+import dev.monochromatic.composeslints.screens.PopupMenuState
+import dev.monochromatic.composeslints.screens.TooltipSample
+import dev.monochromatic.composeslints.screens.TooltipSampleState
+import dev.monochromatic.composeslints.screens.support.HostAnswers
+import dev.monochromatic.composeslints.screens.support.LocalSlintContext
+import dev.monochromatic.composeslints.screens.support.SlintContext
 
 // What: `org.junit.*` brings assertions, the rule field and the Robolectric runner.
 // Why: the test draws generated windows and checks what a listener meets.
