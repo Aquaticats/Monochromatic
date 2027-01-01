@@ -19,6 +19,11 @@
 use monochromatic_empty_home as _;
 
 /// What:
+/// Imports the sorted map the account snapshot keeps its entries in.
+/// Why:
+/// Comparing two snapshots needs a deterministic order.
+use std::collections::BTreeMap;
+/// What:
 /// Imports the file-system module and the permissions trait.
 /// Why:
 /// Each control builds a small source checkout and checks the modes of copied files.
@@ -41,11 +46,6 @@ use std::path::{
     Path,
     PathBuf,
 };
-/// What:
-/// Imports the sorted map the account snapshot keeps its entries in.
-/// Why:
-/// Comparing two snapshots needs a deterministic order.
-use std::collections::BTreeMap;
 /// What:
 /// Imports the child process builder and its output record.
 /// Why:
@@ -181,11 +181,7 @@ impl Fixture {
         &self,
         extra: &[&str],
     ) -> Output {
-        return self.run_folders(
-            self.destination().as_path(),
-            self.source().as_path(),
-            extra,
-        );
+        return self.run_folders(self.destination().as_path(), self.source().as_path(), extra);
     }
 
     /// Runs `chromapm package-links` with chosen folders and `extra` words.

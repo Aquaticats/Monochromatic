@@ -32,7 +32,9 @@ fn the_help_names_the_verb_and_says_in_two_lines_what_it_is_for() {
     );
     let text: String = String::from_utf8_lossy(help.stdout.as_slice()).into_owned();
     assert!(
-        text.contains("Copy the package links another folder's packages hold into a destination folder."),
+        text.contains(
+            "Copy the package links another folder's packages hold into a destination folder."
+        ),
         "{text}"
     );
     assert!(

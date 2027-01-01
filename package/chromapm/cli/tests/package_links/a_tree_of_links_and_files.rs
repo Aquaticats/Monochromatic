@@ -75,7 +75,10 @@ fn links_inside_and_outside_and_file_modes_are_copied_as_the_wrapper_copies_them
         fs::read(destination.join("node_modules/bin/tool")).expect("read tool"),
         b"#!/bin/sh\necho tool\n"
     );
-    assert_eq!(mode_of(destination.join("node_modules/bin/tool").as_path()), 0o751);
+    assert_eq!(
+        mode_of(destination.join("node_modules/bin/tool").as_path()),
+        0o751
+    );
     assert_eq!(
         fs::canonicalize(destination.join("node_modules/workspace-link"))
             .expect("resolve workspace link"),
@@ -128,7 +131,10 @@ fn workspace_packages_are_read_from_the_workspace_file_at_any_depth() {
     fixture.write_source("apps/group/one/package.json", b"{}\n");
     fixture.write_source("apps/group/one/node_modules/deep.txt", b"deep\n");
     fixture.write_source("extra/deep/nested/package/package.json", b"{}\n");
-    fixture.write_source("extra/deep/nested/package/node_modules/explicit.txt", b"explicit\n");
+    fixture.write_source(
+        "extra/deep/nested/package/node_modules/explicit.txt",
+        b"explicit\n",
+    );
     fixture.write_source("apps/excluded/package.json", b"{}\n");
     fixture.write_source("apps/excluded/node_modules/excluded.txt", b"excluded\n");
     fixture.write_source("outside/package.json", b"{}\n");
@@ -143,7 +149,11 @@ fn workspace_packages_are_read_from_the_workspace_file_at_any_depth() {
     );
     let destination: PathBuf = fixture.destination();
     assert!(destination.join("node_modules/root.txt").is_file());
-    assert!(destination.join("apps/group/one/node_modules/deep.txt").is_file());
+    assert!(
+        destination
+            .join("apps/group/one/node_modules/deep.txt")
+            .is_file()
+    );
     assert!(
         destination
             .join("extra/deep/nested/package/node_modules/explicit.txt")

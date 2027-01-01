@@ -20,10 +20,10 @@ use std::path::{
     PathBuf,
 };
 
-/// Imports the rule a path inside a printed sentence obeys.
-use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 /// Imports the one cache rule `leaves-out` also uses.
 use super::super::leaves_out::matches_cache_rule;
+/// Imports the rule a path inside a printed sentence obeys.
+use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 
 /// What:
 /// One file,
@@ -132,10 +132,7 @@ fn copy_one_link(
         }
     };
     std::os::unix::fs::symlink(target.as_path(), to).map_err(|error| {
-        return format!(
-            "cannot make the link {}: {error}",
-            shown_in_a_sentence(to)
-        );
+        return format!("cannot make the link {}: {error}", shown_in_a_sentence(to));
     })?;
     written.push(to.to_path_buf());
     return Ok(());

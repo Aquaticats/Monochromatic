@@ -70,8 +70,8 @@ fn caches_named_by_leaves_out_are_left_out() {
     let destination: PathBuf = fixture.destination();
     let mut checked: usize = 0;
     for relative in &named {
-        let under_dependencies: bool = relative.starts_with("node_modules")
-            || relative.starts_with("apps/one/node_modules");
+        let under_dependencies: bool =
+            relative.starts_with("node_modules") || relative.starts_with("apps/one/node_modules");
         if !under_dependencies {
             continue;
         }
@@ -126,7 +126,8 @@ fn a_destination_equal_to_or_inside_the_source_is_refused() {
     fixture.write_source("inside/keep.txt", b"keep\n");
     let before = snapshot_of(fixture.source().as_path());
 
-    let equal: Output = fixture.run_folders(fixture.source().as_path(), fixture.source().as_path(), &[]);
+    let equal: Output =
+        fixture.run_folders(fixture.source().as_path(), fixture.source().as_path(), &[]);
     let equal_line: String = refusal_line(&equal);
     assert!(equal_line.contains("source"), "{equal_line}");
     assert_eq!(snapshot_of(fixture.source().as_path()), before);
@@ -137,7 +138,10 @@ fn a_destination_equal_to_or_inside_the_source_is_refused() {
         &[],
     );
     let inside_line: String = refusal_line(&inside);
-    assert!(inside_line.contains("inside") || inside_line.contains("source"), "{inside_line}");
+    assert!(
+        inside_line.contains("inside") || inside_line.contains("source"),
+        "{inside_line}"
+    );
     assert_eq!(snapshot_of(fixture.source().as_path()), before);
 }
 
@@ -148,11 +152,19 @@ fn a_missing_folder_and_a_leave_out_that_climbs_out_are_refused() {
     fixture.write_source("node_modules/root.txt", b"root\n");
 
     let missing_destination: PathBuf = fixture.directory.path().join("no-destination");
-    let output: Output = fixture.run_folders(missing_destination.as_path(), fixture.source().as_path(), &[]);
+    let output: Output = fixture.run_folders(
+        missing_destination.as_path(),
+        fixture.source().as_path(),
+        &[],
+    );
     refusal_line(&output);
 
     let missing_source: PathBuf = fixture.directory.path().join("no-source");
-    let output: Output = fixture.run_folders(fixture.destination().as_path(), missing_source.as_path(), &[]);
+    let output: Output = fixture.run_folders(
+        fixture.destination().as_path(),
+        missing_source.as_path(),
+        &[],
+    );
     refusal_line(&output);
 
     for climbing in ["../up", "node_modules/../../up", "/absolute"] {
@@ -175,7 +187,10 @@ fn a_destination_holding_node_modules_is_refused_untouched() {
     let output: Output = fixture.run(&[]);
     let line: String = refusal_line(&output);
     assert!(line.contains("node_modules"), "{line}");
-    assert_eq!(fs::read(existing.as_path()).expect("read existing"), b"stay\n");
+    assert_eq!(
+        fs::read(existing.as_path()).expect("read existing"),
+        b"stay\n"
+    );
     assert!(!fixture.destination().join("node_modules/root.txt").exists());
 }
 

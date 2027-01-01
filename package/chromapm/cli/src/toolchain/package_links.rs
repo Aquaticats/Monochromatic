@@ -71,8 +71,14 @@ const MANIFEST_FILE_NAME: &str = "package.json";
 /// Why:
 /// The walk must not descend into installed packages,
 /// Cargo build output or tool caches.
-const SKIPPED_TRAVERSAL_NAMES: [&str; 6] =
-    ["node_modules", "target", ".cache", ".gradle", ".kotlin", ".zig-cache"];
+const SKIPPED_TRAVERSAL_NAMES: [&str; 6] = [
+    "node_modules",
+    "target",
+    ".cache",
+    ".gradle",
+    ".kotlin",
+    ".zig-cache",
+];
 
 /// What:
 /// Copies the package links of `source` into `destination`.
@@ -154,7 +160,11 @@ pub fn copy_package_links(
                 shown_in_a_sentence(destination_package_modules.as_path())
             ));
         }
-        if is_real_directory(canonical_source.join(package_dependencies.as_path()).as_path()) {
+        if is_real_directory(
+            canonical_source
+                .join(package_dependencies.as_path())
+                .as_path(),
+        ) {
             roots.push(package_dependencies);
         }
     }

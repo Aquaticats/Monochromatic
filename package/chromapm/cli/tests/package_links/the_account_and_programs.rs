@@ -68,10 +68,7 @@ fn it_starts_no_program_and_opens_no_connection() {
         let path: PathBuf = stand_ins.join(name);
         fs::write(
             path.as_path(),
-            format!(
-                "#!/bin/sh\ntouch '{}'\n",
-                marker.to_string_lossy()
-            ),
+            format!("#!/bin/sh\ntouch '{}'\n", marker.to_string_lossy()),
         )
         .expect("write stand-in");
         let mut permissions = fs::metadata(path.as_path())
