@@ -70,7 +70,7 @@ fn a_commondir_that_is_a_named_pipe_is_not_a_worktree_of_the_repository() {
     let linked: std::path::PathBuf = root.join("linked");
     std::fs::create_dir_all(ours.as_path()).expect("the common Git directory");
     std::fs::create_dir_all(linked.as_path()).expect("the linked worktree's Git directory");
-    crate::converting_the_main_checkout::subvolume_sync_attrs_fifo::make_fifo(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::make_fifo(
         linked.join("commondir").as_path(),
         0o600,
     )
@@ -100,7 +100,7 @@ fn a_head_that_is_a_named_pipe_cannot_answer_at_once() {
         monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("head-named-pipe");
     let git_dir: std::path::PathBuf = root.join("git");
     std::fs::create_dir_all(git_dir.as_path()).expect("the Git directory");
-    crate::converting_the_main_checkout::subvolume_sync_attrs_fifo::make_fifo(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::make_fifo(
         git_dir.join("HEAD").as_path(),
         0o600,
     )

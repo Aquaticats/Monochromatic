@@ -34,10 +34,16 @@ use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_start
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
+use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_leaves_out::PackageLeaveOuts;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_stage_prefix::STAGE_PREFIX;
+use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::add_fill_leave_outs::{
+    clone_questions,
+    leave_out_the_clone,
+};
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_route_plan::Stops;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
-use crate::converting_the_main_checkout::subvolume_sync_attrs_fifo::make_fifo;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::make_fifo;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use std::io::Write;
 use std::os::unix::fs::MetadataExt;
@@ -47,6 +53,7 @@ use std::path::{
     Path,
     PathBuf,
 };
+use std::sync::Arc;
 use std::time::{
     Duration,
     Instant,
@@ -389,7 +396,7 @@ fn both_reads_are_asked_while_the_restore_is_held_open() {
     let stops: Stops = Stops::holding("restore", release.as_path());
     let input: FillInput<'_> = input_of(&f, &context, script.as_path(), &stops);
     let (asked, restored, said) = std::thread::scope(|scope| {
-        let restore = scope.spawn(|| return restore_the_clone(&input, false, None));
+        let restore = scope.spawn(|| return restore_the_clone(&input, false, None, None));
         let asked: bool = wait_until(|| {
             let said: String = std::fs::read_to_string(log.as_path()).unwrap_or_default();
             return line_position(said.as_str(), "check-attr").is_some()
@@ -451,7 +458,7 @@ fn a_refusing_restore_leaves_no_child_and_says_its_own_words() {
     let stops: Stops = Stops::holding("restore", release.as_path());
     let input: FillInput<'_> = input_of(&f, &context, script.as_path(), &stops);
     let (read_started, restore_refused, child_alive, restored) = std::thread::scope(|scope| {
-        let restore = scope.spawn(|| return restore_the_clone(&input, false, None));
+        let restore = scope.spawn(|| return restore_the_clone(&input, false, None, None));
         let read_started: bool = wait_until(|| return pid_file.exists());
         let mut restore_refused: bool = false;
         let mut child_alive: bool = false;
@@ -530,7 +537,7 @@ fn a_read_that_fails_refuses_as_today() {
     let stops: Stops = Stops::holding("restore", release.as_path());
     let input: FillInput<'_> = input_of(&f, &context, script.as_path(), &stops);
     let (asked_while_held, restored, said) = std::thread::scope(|scope| {
-        let restore = scope.spawn(|| return restore_the_clone(&input, false, None));
+        let restore = scope.spawn(|| return restore_the_clone(&input, false, None, None));
         let asked_while_held: bool = wait_until(|| return asked.exists());
         append_line(log.as_path(), "restore-released");
         std::fs::write(release.as_path(), b"release\n").expect("the release");
@@ -609,7 +616,7 @@ fn the_stage_untracked_listing_and_status_are_asked_at_the_same_time() {
     let stops: Stops = Stops::none();
     let input: FillInput<'_> = input_of(&f, &context, script.as_path(), &stops);
     let (asked_while_held, restored) = std::thread::scope(|scope| {
-        let restore = scope.spawn(|| return restore_the_clone(&input, false, None));
+        let restore = scope.spawn(|| return restore_the_clone(&input, false, None, None));
         let asked_while_held: bool = wait_until(|| return status_started.exists());
         release_the_fifo(fifo.as_path());
         let restored = restore.join().expect("the restore's thread ends");
@@ -663,7 +670,7 @@ fn a_failed_status_does_not_replace_the_failed_untracked_listing() {
     let stops: Stops = Stops::none();
     let input: FillInput<'_> = input_of(&f, &context, script.as_path(), &stops);
     let (asked_while_held, restored) = std::thread::scope(|scope| {
-        let restore = scope.spawn(|| return restore_the_clone(&input, false, None));
+        let restore = scope.spawn(|| return restore_the_clone(&input, false, None, None));
         let started: bool = wait_until(|| return untracked_started.exists());
         let asked: bool = started && wait_until(|| return status_started.exists());
         release_the_fifo(fifo.as_path());
@@ -714,7 +721,7 @@ fn a_failed_status_refuses_when_the_untracked_listing_succeeds() {
     let stops: Stops = Stops::none();
     let input: FillInput<'_> = input_of(&f, &context, script.as_path(), &stops);
     let (asked_while_held, restored) = std::thread::scope(|scope| {
-        let restore = scope.spawn(|| return restore_the_clone(&input, false, None));
+        let restore = scope.spawn(|| return restore_the_clone(&input, false, None, None));
         let started: bool = wait_until(|| return untracked_started.exists());
         let asked: bool = started && wait_until(|| return status_started.exists());
         release_the_fifo(fifo.as_path());
@@ -766,7 +773,7 @@ fn the_stage_answers_its_listings_with_one_status_run() {
     let context: GitContext = a_context_running(script.as_path());
     let stops: Stops = Stops::none();
     let input: FillInput<'_> = input_of(&f, &context, script.as_path(), &stops);
-    let restored = restore_the_clone(&input, false, None);
+    let restored = restore_the_clone(&input, false, None, None);
     assert!(restored.is_ok(), "{restored:?}");
     let said: String = std::fs::read_to_string(log.as_path()).expect("the log");
     let lines: Vec<&str> = said.lines().collect();
@@ -885,7 +892,7 @@ fn a_file_rule_ignored_folder_keeps_its_file_and_moves_a_new_file() {
     let context: GitContext = a_context_running(script.as_path());
     let stops: Stops = Stops::none();
     let input: FillInput<'_> = input_of(&f, &context, script.as_path(), &stops);
-    let restored = restore_the_clone(&input, false, None).expect("the restore completes");
+    let restored = restore_the_clone(&input, false, None, None).expect("the restore completes");
     let kept: TrashManifest = restored.expect("the new file is set aside in a trash");
     assert_eq!(kept.entries.len(), 1, "one writer file is moved");
     let kept_path: PathBuf = f
@@ -904,6 +911,283 @@ fn a_file_rule_ignored_folder_keeps_its_file_and_moves_a_new_file() {
     assert_eq!(
         std::fs::read(f.slot.join("logs/a.log")).expect("the ignored file stays"),
         b"log\n"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  The restore works with the clone's questions asked before the leave-out moved any folder:
+///  a path the leave-out took is not recorded as one the clean removes,
+///  and an untracked path the leave-out did not take is still recorded and removed.
+/// Why:
+///  The questions are taken before the leave-out so Git is asked once;
+///  the clean record must still name only what the clean removes,
+///  and the trash record must be what explains the left-out path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const questions = cloneQuestions(input);
+/// const leftOut = leaveOutTheClone(input, questions);
+/// restoreTheClone(input, questions);
+/// expect(await readCleanRemoves(home, slot, nonce)).not.toContain('other');
+/// expect(await readCleanRemoves(home, slot, nonce)).toContain('untracked-notes.txt');
+/// ```
+#[test]
+fn the_restore_does_not_record_a_path_the_leave_outs_took() {
+    let root: PathBuf = fixture("fill-restore-questions-before-leave-outs");
+    let f: ACloneTwoCommitsApart = a_clone_two_commits_apart(root.as_path());
+    std::fs::create_dir_all(f.slot.join("other")).expect("the other checkout");
+    std::fs::write(f.slot.join("other/.git"), b"gitdir: elsewhere\n").expect("its marker");
+    std::fs::write(f.slot.join("other/file"), b"another checkout\n").expect("its file");
+    let stage: PathBuf = f
+        .slot
+        .join(".claude/worktrees")
+        .join(format!("{STAGE_PREFIX}abc"));
+    std::fs::create_dir_all(stage.join("payload")).expect("the stage container");
+    std::fs::write(stage.join("payload/file"), b"another worktree\n").expect("its payload");
+    std::fs::write(f.slot.join("untracked-notes.txt"), b"notes\n").expect("an untracked file");
+    std::fs::create_dir_all(f.slot.join("empty-folder")).expect("an empty folder");
+    let context: GitContext = git_context();
+    let stops: Stops = Stops::none();
+    let inherited = [f.slot.as_path()];
+    let mut input: FillInput<'_> = input_of(&f, &context, context.real_git.as_path(), &stops);
+    input.inherited_from = &inherited;
+    let questions: StageQuestions = clone_questions(&input).expect("the clone's questions");
+    let left_out: Option<TrashManifest> =
+        leave_out_the_clone(&input, Arc::new(PackageLeaveOuts::none()), Some(&questions))
+            .expect("the leave-out");
+    let trash: TrashManifest = left_out.expect("the leave-out made a trash");
+    let moved: usize = trash.entries.len();
+    assert!(
+        !f.slot.join("other").exists(),
+        "the other checkout is left out"
+    );
+    assert!(!stage.exists(), "the stage container is left out");
+    let restored: Option<TrashManifest> =
+        restore_the_clone(&input, true, Some(trash), Some(questions))
+            .expect("the restore completes");
+    let kept_manifest: TrashManifest = restored.expect("the leave-out trash stays");
+    assert_eq!(
+        kept_manifest.entries.len(),
+        moved,
+        "the restore set aside no path the leave-out already took"
+    );
+    let recorded: Vec<Vec<u8>> =
+        crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::add_proof_clean_removes_record::read_clean_removes(
+            f.home.as_path(),
+            "topic",
+            &f.nonce,
+        )
+        .expect("the clean record reads");
+    assert!(
+        !recorded.contains(&b"other".to_vec()),
+        "the left-out checkout is not recorded twice: {recorded:?}"
+    );
+    assert!(
+        recorded.contains(&b"untracked-notes.txt".to_vec()),
+        "the untracked file the clean removes is recorded: {recorded:?}"
+    );
+    assert!(
+        recorded.contains(&b"empty-folder".to_vec()),
+        "the empty folder the clean removes is recorded: {recorded:?}"
+    );
+    assert!(
+        !f.slot.join("untracked-notes.txt").exists(),
+        "the clean removed the untracked file"
+    );
+    assert!(
+        !f.slot.join("empty-folder").exists(),
+        "the clean removed the empty folder"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A file,
+///  a folder and a file inside an untracked folder the earlier questions named,
+///  each written after those questions and before the clean,
+///  are set aside with their bytes and named.
+/// Why:
+///  The ZFS restore reuses the clone's earlier questions;
+///  a writer during the later restore step is still the person's work
+///  and must not be removed by the clean.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const questions = cloneQuestions(input);
+/// holdAtRestore(() => {
+///   writeFileSync(join(slot, 'late-file.txt'), 'late file\n');
+///   mkdirSync(join(slot, 'late-folder'));
+///   writeFileSync(join(slot, 'late-folder/notes.txt'), 'folder file\n');
+///   writeFileSync(join(slot, 'inherited-folder/late.txt'), 'late inside\n');
+/// });
+/// const kept = restoreTheClone(input, questions);
+/// expect(kept.entries).toHaveLength(3);
+/// ```
+#[test]
+fn writes_after_the_clone_questions_are_set_aside_and_named() {
+    let root: PathBuf = fixture("fill-restore-late-writes");
+    let f: ACloneTwoCommitsApart = a_clone_two_commits_apart(root.as_path());
+    let origin_file: PathBuf = f.source.root.join("inherited-folder/from-source.txt");
+    std::fs::create_dir_all(origin_file.parent().expect("the inherited folder's parent"))
+        .expect("the origin inherited folder");
+    std::fs::write(origin_file.as_path(), b"from source\n").expect("the origin file");
+    std::fs::create_dir_all(f.slot.join("inherited-folder")).expect("the clone inherited folder");
+    std::fs::hard_link(
+        origin_file.as_path(),
+        f.slot.join("inherited-folder/from-source.txt"),
+    )
+    .expect("the inherited file shares its origin's inode");
+    let context: GitContext = git_context();
+    let release: PathBuf = root.join("restore-release");
+    let stops: Stops = Stops::holding("restore", release.as_path());
+    let inherited = [f.source.root.as_path()];
+    let mut input: FillInput<'_> = input_of(&f, &context, context.real_git.as_path(), &stops);
+    input.inherited_from = &inherited;
+    let questions: StageQuestions = clone_questions(&input).expect("the clone's questions");
+    let restored: Result<Option<TrashManifest>, String> = std::thread::scope(|scope| {
+        let restore = scope.spawn(|| {
+            return restore_the_clone(&input, false, None, Some(questions));
+        });
+        let held: bool = wait_until(|| return release.with_extension("waiting").exists());
+        assert!(held, "the restore waits at its hold");
+        std::fs::write(f.slot.join("late-file.txt"), b"late file\n").expect("the late file");
+        std::fs::create_dir_all(f.slot.join("late-folder")).expect("the late folder");
+        std::fs::write(f.slot.join("late-folder/notes.txt"), b"folder file\n")
+            .expect("the late folder's file");
+        std::fs::write(f.slot.join("inherited-folder/late.txt"), b"late inside\n")
+            .expect("the late file in the listed folder");
+        std::fs::write(release.as_path(), b"release\n").expect("the release");
+        return restore.join().expect("the restore's thread ends");
+    });
+    let kept: TrashManifest = restored
+        .expect("the restore completes")
+        .expect("the three late paths are set aside");
+    assert_eq!(kept.entries.len(), 3, "three late paths are moved");
+    let trash: PathBuf = f
+        .slot
+        .join(".claude/cli-git-trash")
+        .join(kept.name.as_str());
+    fn kept_bytes(
+        path: &Path,
+        into: &mut Vec<Vec<u8>>,
+    ) {
+        if path.is_dir() {
+            for listed in std::fs::read_dir(path).expect("a kept folder lists") {
+                kept_bytes(listed.expect("a kept entry").path().as_path(), into);
+            }
+        } else if path.is_file() {
+            into.push(std::fs::read(path).expect("a kept file reads"));
+        }
+    }
+    let mut bytes: Vec<Vec<u8>> = Vec::new();
+    for index in 0..kept.entries.len() {
+        kept_bytes(
+            trash
+                .join(
+                    crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_manifest::entry_name(index),
+                )
+                .as_path(),
+            &mut bytes,
+        );
+    }
+    for expected in [
+        b"late file\n".as_slice(),
+        b"folder file\n".as_slice(),
+        b"late inside\n".as_slice(),
+    ] {
+        assert!(
+            bytes
+                .iter()
+                .any(|found| return found.as_slice() == expected),
+            "the trash holds {:?}: {bytes:?}",
+            String::from_utf8_lossy(expected)
+        );
+    }
+    assert!(
+        !f.slot.join("late-file.txt").exists(),
+        "the late file is moved"
+    );
+    assert!(
+        !f.slot.join("late-folder").exists(),
+        "the late folder is moved"
+    );
+    assert!(
+        !f.slot.join("inherited-folder/late.txt").exists(),
+        "the late file in the listed folder is moved"
+    );
+    assert_eq!(
+        std::fs::read(origin_file.as_path()).expect("the source file stays"),
+        b"from source\n"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A link that stands where the earlier questions named a folder makes the restore ask Git again,
+///  and the restore ends well.
+/// Why:
+///  The look for changed folders follows no link,
+///  so it fails there,
+///  and a failed look may not refuse the worktree.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// questions.untracked.push('linked/inner/file');
+/// symlinkSync(elsewhere, join(slot, 'linked'));
+/// await expect(restoreTheClone(input, questions)).resolves.toBeDefined();
+/// ```
+#[test]
+fn a_link_in_place_of_a_folder_the_questions_named_asks_git_again() {
+    let root: PathBuf = fixture("fill-restore-link-for-a-folder");
+    let f: ACloneTwoCommitsApart = a_clone_two_commits_apart(root.as_path());
+    let elsewhere: PathBuf = root.join("elsewhere");
+    std::fs::create_dir_all(elsewhere.join("inner")).expect("the folder the link leads to");
+    std::fs::write(elsewhere.join("inner/file"), b"elsewhere\n").expect("its file");
+    let context: GitContext = git_context();
+    let stops: Stops = Stops::none();
+    let input: FillInput<'_> = input_of(&f, &context, context.real_git.as_path(), &stops);
+    let mut questions: StageQuestions = clone_questions(&input).expect("the clone's questions");
+    questions.untracked.push(b"linked/inner/file".to_vec());
+    std::os::unix::fs::symlink(elsewhere.as_path(), f.slot.join("linked")).expect("the link");
+    let restored = restore_the_clone(&input, false, None, Some(questions));
+    assert!(restored.is_ok(), "{restored:?}");
+    assert_eq!(
+        std::fs::read(elsewhere.join("inner/file")).expect("the file behind the link stays"),
+        b"elsewhere\n"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A tracked file deleted after Git answered that every tracked file agrees is written again by the restore.
+/// Why:
+///  The deletion is no write,
+///  so nothing is set aside for it,
+///  and with the earlier answer alone the reset would be left out and the file would be missing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const questions = { ...cloneQuestions(input), trackedAgrees: true };
+/// rmSync(join(slot, 'plain.txt'));
+/// await restoreTheClone(input, questions);
+/// expect(readFileSync(join(slot, 'plain.txt'))).toEqual(TARGET_PLAIN);
+/// ```
+#[test]
+fn a_tracked_file_deleted_after_the_questions_is_written_again() {
+    let root: PathBuf = fixture("fill-restore-deleted-tracked-file");
+    let f: ACloneTwoCommitsApart = a_clone_two_commits_apart(root.as_path());
+    let context: GitContext = git_context();
+    let stops: Stops = Stops::none();
+    let input: FillInput<'_> = input_of(&f, &context, context.real_git.as_path(), &stops);
+    let mut questions: StageQuestions = clone_questions(&input).expect("the clone's questions");
+    questions.tracked_agrees = true;
+    std::fs::remove_file(f.slot.join("plain.txt")).expect("the tracked file goes");
+    let restored = restore_the_clone(&input, false, None, Some(questions));
+    assert!(restored.is_ok(), "{restored:?}");
+    assert_eq!(
+        std::fs::read(f.slot.join("plain.txt")).expect("the tracked file stands again"),
+        TARGET_PLAIN
     );
     remove(root.as_path());
 }

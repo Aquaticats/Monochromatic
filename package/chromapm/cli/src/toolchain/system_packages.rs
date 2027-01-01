@@ -73,6 +73,14 @@ pub(super) fn prepare_distribution_rows(
     }
 }
 
+/// Whether a system-supplied row has a managed copy that may be removed.
+pub(super) fn a_managed_copy_may_be_removed(
+    ctx: &Context,
+    failed: &[(String, String)],
+) -> bool {
+    return managed_copies::a_managed_copy_may_be_removed(ctx, failed);
+}
+
 /// The cleanup outcome for managed copies of system-supplied rows.
 pub(super) fn retire_system_managed_copies(
     ctx: &Context,

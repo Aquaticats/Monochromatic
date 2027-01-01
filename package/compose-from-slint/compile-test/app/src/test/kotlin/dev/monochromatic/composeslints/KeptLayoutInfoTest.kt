@@ -1,0 +1,108 @@
+// Checks that a text's kept layout info follows its measurer and its font when they arrive after the first question.
+package dev.monochromatic.composeslints
+
+// What: `FontFamily` names the platform's families.
+// Why: the fixed-width family gives the same words another width than the default one.
+import androidx.compose.ui.text.font.FontFamily
+// What: `createComposeRule` runs a composition in a Compose test activity.
+// Why: the text measurer comes out of a composition.
+import androidx.compose.ui.test.junit4.createComposeRule
+// What: `ItemState`, `StyledTextState`, `TextInputState` and `TextState` are the support classes behind generated texts.
+// Why: the check asks them for their sizes the way a layout does.
+import dev.monochromatic.composeslints.screens.support.ItemState
+import dev.monochromatic.composeslints.screens.support.TextInputState
+import dev.monochromatic.composeslints.screens.support.TextState
+// What: `SlintTextMetrics` measures texts, and `rememberSlintTextMetrics` makes one for a composition.
+// Why: it is installed after the first question, as a page does for a row it only now creates.
+import dev.monochromatic.composeslints.screens.support.SlintTextMetrics
+import dev.monochromatic.composeslints.screens.support.rememberSlintTextMetrics
+// What: `assertEquals` and `assertNotEquals` compare the widths.
+// Why: a failure names both.
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+// What: `Rule` and `Test` run the check under JUnit.
+// Why: Robolectric measures the texts on the host JVM.
+import org.junit.Rule
+import org.junit.Test
+// What: `RunWith`, `RobolectricTestRunner`, `Config` and `GraphicsMode` supply Android and native graphics.
+// Why: the widths come from the real font measurer.
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+// What: `KeptLayoutInfoTest` asks a text for its width, lets its measurer or font arrive, and asks again.
+// Why: layout info is kept until an input changes, so an input nobody observes leaves an estimate standing for good.
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "w411dp-h891dp-mdpi")
+class KeptLayoutInfoTest {
+    // What: `rule` hosts the composition the measurer comes from.
+    // Why: a measurer holds the density and the fonts of its composition.
+    @get:Rule
+    val rule = createComposeRule()
+
+    // What: `measurer()` composes once and returns the page's measurer.
+    // Why: every case needs a real one.
+    private fun measurer(): SlintTextMetrics {
+        // Filled by the composition.
+        var made: SlintTextMetrics? = null
+        rule.setContent { made = rememberSlintTextMetrics() }
+        rule.waitForIdle()
+        return checkNotNull(made)
+    }
+
+    // What: `widthOf(text)` is the width a parent layout would give the text.
+    // Why: both questions are asked in the same words.
+    private fun widthOf(text: ItemState): Float = rule.runOnIdle { text.layoutInfoH().preferred }
+
+    // What: `words(family)` is a text of a Settings row, with no measurer yet.
+    // Why: its estimated width is far from its measured one.
+    private fun words(): TextState = TextState().apply {
+        text.init("Auto-play on select")
+        fontSize.init(16f)
+    }
+
+    // What: a text asked before its measurer is there answers with its measured width once it is.
+    // Why: a kept estimate made rows of Settings taller, because their words seemed not to fit.
+    @Test
+    fun aTextAskedTooEarlyIsMeasuredOnceItsMeasurerIsThere() {
+        val metrics = measurer()
+        val early = words()
+        val estimate = widthOf(early)
+        rule.runOnIdle { early.applyTextMetrics(metrics) }
+        val late = words().apply { applyTextMetrics(metrics) }
+        assertNotEquals("the estimate must differ from the measured width, or this shows nothing", estimate, widthOf(late))
+        assertEquals("width after the measurer arrived", widthOf(late), widthOf(early), 0.01f)
+    }
+
+    // What: the same for a field a person types in.
+    // Why: it keeps its size the same way.
+    @Test
+    fun aFieldAskedTooEarlyIsMeasuredOnceItsMeasurerIsThere() {
+        val metrics = measurer()
+        fun field() = TextInputState().apply { text.set("Auto-play on select") }
+        val early = field()
+        val estimate = widthOf(early)
+        rule.runOnIdle { early.applyTextMetrics(metrics) }
+        val late = field().apply { applyTextMetrics(metrics) }
+        assertNotEquals("the estimate must differ from the measured width, or this shows nothing", estimate, widthOf(late))
+        assertEquals("width after the measurer arrived", widthOf(late), widthOf(early), 0.01f)
+    }
+
+    // What: a text asked before its font is resolved answers with the width in that font once it is.
+    // Why: the font arrives with the text's own drawing, after the layout around it has asked.
+    @Test
+    fun aTextFollowsAFontThatArrivesLate() {
+        val metrics = measurer()
+        val text = words().apply { applyTextMetrics(metrics) }
+        val before = widthOf(text)
+        rule.runOnIdle { text.resolvedFontFamily = FontFamily.Monospace }
+        val fresh = words().apply {
+            applyTextMetrics(metrics)
+            resolvedFontFamily = FontFamily.Monospace
+        }
+        assertNotEquals("both fonts must differ in width, or this shows nothing", before, widthOf(fresh))
+        assertEquals("width in the font that arrived late", widthOf(fresh), widthOf(text), 0.01f)
+    }
+}

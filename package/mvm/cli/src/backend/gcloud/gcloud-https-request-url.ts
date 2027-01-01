@@ -150,7 +150,9 @@ export async function sendRequest({
        */
     const deadlineEnded = (!callerEnded)
       && (context.deadlineAt !== undefined)
-      && (Date.now() >= context.deadlineAt);
+      && ((Date.now() >= context.deadlineAt)
+        || ((error instanceof DOMException) && (error.name === 'TimeoutError'))
+        || ((signal !== NO_REQUEST_SIGNAL) && (error === signal.reason)));
     if (callerEnded || deadlineEnded) {
       return {
         answer: timedOutAnswer({

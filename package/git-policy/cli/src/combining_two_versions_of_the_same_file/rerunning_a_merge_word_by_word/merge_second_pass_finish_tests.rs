@@ -253,7 +253,7 @@ fn a_todo_list_that_is_a_named_pipe_asks_for_no_editor_at_once() {
     let root: PathBuf = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("finish-todo-named-pipe");
     std::fs::create_dir_all(root.join("rebase-merge")).expect("directory");
     let list: PathBuf = root.join("rebase-merge/git-rebase-todo");
-    crate::converting_the_main_checkout::subvolume_sync_attrs_fifo::make_fifo(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::make_fifo(
         list.as_path(),
         0o600,
     )

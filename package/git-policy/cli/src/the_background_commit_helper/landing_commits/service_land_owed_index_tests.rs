@@ -2788,7 +2788,7 @@ fn an_owed_record_that_is_a_named_pipe_is_answered_at_once() {
         crate::what_a_landed_commit_owes_the_index::the_record_of_an_owed_index_update::directory_of(git_dir.as_path());
     std::fs::create_dir_all(directory.as_path()).expect("the owed folder");
     let record: PathBuf = directory.join("1.owed");
-    crate::converting_the_main_checkout::subvolume_sync_attrs_fifo::make_fifo(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::make_fifo(
         record.as_path(),
         0o600,
     )

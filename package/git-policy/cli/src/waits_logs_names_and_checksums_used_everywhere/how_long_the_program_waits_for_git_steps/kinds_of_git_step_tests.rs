@@ -165,24 +165,6 @@ fn the_classes_have_different_labels() {
 ///  "Tests that name a higher crate").
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_clock_marks_and_stopping::grace_for;
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_step_limits_and_errors::watched_timeout_text;
-use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::{
-    reader_subject,
-    watch_terms_of,
-};
-
-/// What:
-///  A step's own kind,
-///  as the watcher's `WatchTerms` carries it,
-///  which the terms of a class are read for.
-/// Why:
-///  The two controls below ask each class for its terms;
-///  the type is the library's and the values are this program's.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { WatchTerms } from '../child-watch'
-/// ```
-use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_clock_marks_and_stopping::WatchTerms;
 
 /// The sentence for a stopped wait names it,
 /// the window,
@@ -206,28 +188,6 @@ fn the_timeout_sentence_names_the_wait_the_bound_and_the_next_step() {
     );
     assert!(text.contains("run the command again"), "{text}");
     assert!(text.contains("`ps`"), "{text}");
-}
-
-/// The object reader names itself with its class,
-/// like every other step.
-#[test]
-fn the_reader_subject_names_the_command_and_its_class() {
-    let subject: String = reader_subject();
-    assert!(subject.starts_with("git cat-file --batch"), "{subject}");
-    assert!(subject.ends_with(ChildClass::Object.label()), "{subject}");
-}
-
-/// The terms of a class carry its bound,
-/// and a grace that never passes the interval or the bound.
-#[test]
-fn the_terms_of_a_class_carry_its_bound_and_a_grace_inside_it() {
-    for class in [ChildClass::Plumbing, ChildClass::Object] {
-        let terms: WatchTerms = watch_terms_of(class, false);
-        assert_eq!(terms.limit, class.limit(), "{class:?}");
-        assert!(terms.cadence.grace <= class.notice_grace(), "{class:?}");
-        assert!(terms.cadence.grace <= terms.cadence.interval, "{class:?}");
-        assert!(terms.cadence.grace < terms.limit, "{class:?}");
-    }
 }
 
 /// A bound set below a class's grace still gets its first notice before the step is stopped,
