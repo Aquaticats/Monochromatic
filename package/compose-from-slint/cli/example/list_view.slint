@@ -14,6 +14,8 @@ export component ListViewExample inherits Window {
         { kind: 1, title: "Harbour Songs", supporting: "2 tracks", current: false, index: -1 },
         { kind: 0, title: "Paper Harbour", supporting: "2:10", current: true, index: 4 },
         { kind: 0, title: "Moss and Lantern", supporting: "3:45", current: false, index: 5 },
+        { kind: 0, title: "Cedar Light", supporting: "4:05", current: false, index: 6 },
+        { kind: 0, title: "Night Ferry", supporting: "2:58", current: false, index: 7 },
     ];
     out property <length> top-offset: -results.content-y;
     out property <length> total-height: results.content-height;
@@ -86,7 +88,7 @@ export component ListViewExample inherits Window {
         accessible-role: button;
         accessible-label: "Reveal second song";
         clicked => {
-            results.viewport-y = 24px;
+            results.viewport-y = -24px;
             results.ensure-row-visible(root.reveal-row, ScrollBehavior.instant);
         }
     }

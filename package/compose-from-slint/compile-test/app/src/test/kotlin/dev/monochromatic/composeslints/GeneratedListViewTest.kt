@@ -92,8 +92,8 @@ class GeneratedListViewTest {
         // Writing viewport-y and revealing a row reach the attached list state.
         composeTestRule.onNodeWithContentDescription("Reveal second song").performClick()
         composeTestRule.waitForIdle()
-        assertTrue(kotlin.math.abs(state.topOffset.value + 24f) < 0.01f)
-        assertTrue(kotlin.math.abs(state.results.contentY.value - 24f) < 0.01f)
+        assertTrue(kotlin.math.abs(state.topOffset.value - 24f) < 0.01f)
+        assertTrue(kotlin.math.abs(state.results.contentY.value + 24f) < 0.01f)
         // Changing one model row updates the place it occupies while the rows around it stay.
         val changedSongs = state.songs.value.toMutableList()
         changedSongs[1] = S_SongRow(kind = 0, title = "New Song", supporting = "1:00", current = false, index = 9)
