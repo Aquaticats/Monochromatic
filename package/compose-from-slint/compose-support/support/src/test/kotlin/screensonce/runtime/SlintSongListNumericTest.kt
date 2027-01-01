@@ -568,7 +568,7 @@ class SlintSongListNumericTest {
                         val metrics = rememberSlintTextMetrics()
                         Box(
                             Modifier
-                                .requiredSize(320.dp, 40.dp)
+                                .requiredSize(320.dp, 160.dp)
                                 .background(Color.White)
                                 .testTag("song-root"),
                         ) {
@@ -586,42 +586,44 @@ class SlintSongListNumericTest {
         }
         rule.waitForIdle()
         val root = rule.onNodeWithTag("song-root", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-        // The keyboard ring reveals row 3: it moves to the viewport top.
+        // The keyboard ring reveals row 3: the last row's bottom meets the viewport bottom.
         rule.runOnIdle { listState.ensureRowVisible(3, SlintScrollBehavior.Instant) }
         rule.waitForIdle()
-        if (listState.firstVisibleItemIndex != 3) {
-            throw AssertionError("ensureRowVisible(3) should show row 3 first, was ${listState.firstVisibleItemIndex}")
-        }
         val row3 = rule.onNodeWithTag("row-3", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-        assertSongClose("revealed row top", row3.top - root.top, 0f, 1.5f)
+        assertSongClose("revealed row bottom", row3.bottom - root.top, 160f, 2f)
         // End writes min(0, viewport - content height): the last row's bottom meets the viewport bottom.
         rule.runOnIdle { listState.contentY = minOf(0f, listState.visibleHeight - listState.contentHeight) }
         rule.waitForIdle()
         val row3AtEnd = rule.onNodeWithTag("row-3", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-        assertSongClose("End last row bottom", row3AtEnd.bottom - root.top, 40f, 2f)
-        // Go back to the top and scroll to row 2, then double the text size.
+        assertSongClose("End last row bottom", row3AtEnd.bottom - root.top, 160f, 2f)
+        // Go back to the top and reveal row 1, whose top can align to the viewport top.
         rule.runOnIdle { listState.contentY = 0f }
         rule.waitForIdle()
-        rule.runOnIdle { listState.ensureRowVisible(2, SlintScrollBehavior.Instant) }
+        rule.runOnIdle { listState.ensureRowVisible(1, SlintScrollBehavior.Instant) }
         rule.waitForIdle()
-        val heightBefore = rule.onNodeWithTag("row-2", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.height
+        if (listState.firstVisibleItemIndex != 1) {
+            throw AssertionError("ensureRowVisible(1) should show row 1 first, was ${listState.firstVisibleItemIndex}")
+        }
+        val row1 = rule.onNodeWithTag("row-1", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        assertSongClose("revealed row top", row1.top - root.top, 0f, 1.5f)
+        val heightBefore = row1.height
         // A heading and a long name both grow, so the whole content grows.
         val totalBefore = listState.contentHeight
         rule.runOnIdle { fontScale.value = 2f }
         rule.waitForIdle()
-        val heightAfter = rule.onNodeWithTag("row-2", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.height
+        val heightAfter = rule.onNodeWithTag("row-1", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.height
         if (heightAfter <= heightBefore + 1f) {
-            throw AssertionError("row 2 should grow at 200 percent text: before $heightBefore, after $heightAfter")
+            throw AssertionError("row 1 should grow at 200 percent text: before $heightBefore, after $heightAfter")
         }
         if (listState.contentHeight <= totalBefore + 1f) {
             throw AssertionError("the content should grow at 200 percent text: before $totalBefore, after ${listState.contentHeight}")
         }
-        if (listState.firstVisibleItemIndex != 2) {
-            throw AssertionError("row 2 should stay first at 200 percent text, was ${listState.firstVisibleItemIndex}")
+        if (listState.firstVisibleItemIndex != 1) {
+            throw AssertionError("row 1 should stay first at 200 percent text, was ${listState.firstVisibleItemIndex}")
         }
         val offset = listState.firstVisibleItemScrollOffset.toFloat()
         if (offset >= heightAfter) {
-            throw AssertionError("offset $offset should stay inside row 2 height $heightAfter")
+            throw AssertionError("offset $offset should stay inside row 1 height $heightAfter")
         }
     }
 }
