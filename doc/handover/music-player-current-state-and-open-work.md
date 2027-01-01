@@ -369,6 +369,25 @@ it does not replace the run before landing.
 
 ## Rented machines
 
+Since 2027-01-01 a piece of work builds and tests on one rented machine that stays until the work is done,
+so only what changed is built again.
+Building the whole app from nothing for each test run is over,
+by the owner's word.
+Measured with the same tests of the Android app:
+153 s for the machine and 411 s for the first round,
+then 71 s after 19 changed files and 4 s without a change.
+The machine is a `run-commit` whose command waits,
+each round is an `mvm exec`,
+it is rented `--rental on-demand` so that nobody takes it away,
+it costs about 22 cents an hour,
+ends after 30 idle minutes and leaves no disk.
+The script stands in scratch
+(`~/temp/agent/warm-machines/run-on-a-machine-that-stays.sh.txt`);
+the `mvm` session knows of it and may build it into `mvm`.
+Two traps:
+`mvm` installs Java and the Android SDK only when the command line itself names `gradlew`,
+and `mvm exec` is a normal user at Google while the checkout belongs to root.
+
 A run on a rented machine takes one of the names `mp-android-1`,
 `mp-android-2`,
 `mp-apk`,
