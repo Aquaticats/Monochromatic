@@ -76,7 +76,7 @@ at 687 distinct places by kind or name.
 This count was made with the generator's default Fluent style;
 refusals inside Slint's own Fluent style files (`/fluent/*.slint`) are left out,
 as the Material 3 style parts replace those.
-`FlexboxLayout` (10 places) and `ListView` (6 places) also appear in the CSV,
+`FlexboxLayout` (5 places on 5 screens) and `ListView` (3 places on 4 screens) also appear in the CSV,
 marked `not-counted`:
 flexbox is finished on
 `feat/compose-from-slint-compose-support-the-flexbox-gives-the-same-sizes-as-slint`,
@@ -413,37 +413,43 @@ when a few more are done.
 ## Which screen comes first
 
 The plan's order starts with the song list (`TrackListPane`).
-The numbers do not speak for another first screen:
-`TrackListPane` needs 16 pieces,
+The numbers speak for another first whole page:
+`PermissionsPage`.
+`UnfoldedTrackHeader` is smaller still (4 pieces:
+the shared `layout-constraints`,
+`user-functions`,
+`color-channels` and `system-accent`),
+and `CoverTopRow`,
+`HeaderActions` and `UnfoldedFoldersHeader` need 9 pieces like `PermissionsPage`.
+`TrackListPane` needs 16,
 `FolderPickerPane` 15 and `SearchPage` 17,
-which are nearly the same common core of generator work.
-`PermissionsPage` (9 pieces),
-`CoverTopRow`,
-`HeaderActions` and `UnfoldedFoldersHeader`
-(9 pieces each,
-with `UnfoldedTrackHeader` at 4) are nearer by count,
-but every piece they save is shared with the song list anyway,
-and doing them first would leave the song list's 16 pieces untouched.
-The song list is still the right first screen:
-it uses the common core
-(`user-functions`,
-`handlers`,
-`layout-constraints`,
-`focus`,
+because they add the shared `flickable`,
 `timers`,
-`flickable`,
-`tooltips`,
+`touch-events`,
 `accessibility`,
-`children-slots` and the shared theme pieces)
-and proves the generator and the support code on a real list.
-Once the common core is in,
-`PermissionsPage` and the headers come nearly for free,
-and `SearchPage`,
-`SettingsPage` and `TemplateEditor` follow with their own pieces
-(`path`,
-`text-input`,
-`two-way-bindings`,
-`max-lines`).
+`children-slots` and `max-lines` work to the same core.
+
+The order the numbers give:
+
+1. The pieces every screen shares:
+   `color-channels`,
+   `system-accent`,
+   `layout-constraints`,
+   `user-functions`,
+   `handlers`,
+   `focus` and `animations`,
+   small to broad.
+2. `path` and `tooltips`,
+   which reach 15 and 16 of the 20 screens;
+   after them `PermissionsPage` is the first whole page and the header controls are complete.
+3. The rest,
+   each with the first screen that needs it:
+   `FeedbackOverlay` and `FileDetailsDialog` come before `TrackListPane` on this count,
+   and `AppWindow` (27 pieces) last.
+
+The song list still proves the common core on a real list,
+but it is not the cheapest first whole screen.
+Doing the common core first lets `PermissionsPage` land as soon as `Path` and `Tooltips` are in.
 
 ## What was checked and by whom
 
