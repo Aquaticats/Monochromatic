@@ -2778,6 +2778,35 @@ fn a_merge_without_a_stale_path_starts_merge_tree_once() {
     remove(parent.as_path());
 }
 
+/// The paths in which two commits differ,
+/// sorted.
+fn paths_between(
+    repo: &std::path::Path,
+    from: &str,
+    to: &str,
+) -> Vec<String> {
+    let listed: std::process::Output = git(
+        repo,
+        &[
+            "diff-tree",
+            "-r",
+            "--name-only",
+            "-z",
+            "--no-renames",
+            from,
+            to,
+        ],
+    );
+    let mut paths: Vec<String> = listed
+        .stdout
+        .split(|byte| return *byte == 0)
+        .filter(|path| return !path.is_empty())
+        .map(|path| return String::from_utf8(path.to_vec()).expect("text path"))
+        .collect();
+    paths.sort();
+    return paths;
+}
+
 /// What:
 ///  A merge beside many files outside it asks every status and ignored-path question
 ///  only about the merge's own paths,
@@ -2819,25 +2848,11 @@ fn a_merge_asks_git_only_about_the_paths_it_writes_before_and_after() {
     std::fs::write(repo.join("other.txt"), b"main edit\n").expect("main edit");
     git(repo.as_path(), &["add", "--", "other.txt"]);
     git(repo.as_path(), &["commit", "--quiet", "--message=main"]);
-    let diff: std::process::Output = git(
-        repo.as_path(),
-        &[
-            "diff-tree",
-            "-r",
-            "--name-only",
-            "-z",
-            "--no-renames",
-            "feature~1",
-            "feature",
-        ],
-    );
-    let mut expected: Vec<String> = diff
-        .stdout
-        .split(|byte| return *byte == 0)
-        .filter(|path| return !path.is_empty())
-        .map(|path| return String::from_utf8(path.to_vec()).expect("text path"))
-        .collect();
-    expected.sort();
+    // Before the merge is worked out its paths are every difference of the two branches, after it only what it changes here.
+    let expected: [Vec<String>; 2] = [
+        paths_between(repo.as_path(), "HEAD", "feature"),
+        paths_between(repo.as_path(), "feature~1", "feature"),
+    ];
     let (recording, log): (
         crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext,
         PathBuf,
@@ -2872,7 +2887,7 @@ fn a_merge_asks_git_only_about_the_paths_it_writes_before_and_after() {
         2,
         "one status reading before the merge tree and one after: {status:?}"
     );
-    for start in &status {
+    for (start, paths) in status.iter().zip(&expected) {
         let words: Vec<&str> = start.split_whitespace().collect();
         assert!(
             words.contains(&"--literal-pathspecs"),
@@ -2887,7 +2902,7 @@ fn a_merge_asks_git_only_about_the_paths_it_writes_before_and_after() {
             .collect();
         asked.sort();
         assert_eq!(
-            asked, expected,
+            &asked, paths,
             "the status reading named only the merge's paths: {start}"
         );
         assert!(
@@ -2900,7 +2915,7 @@ fn a_merge_asks_git_only_about_the_paths_it_writes_before_and_after() {
         2,
         "one ignored-files reading before the merge tree and one after: {ignored:?}"
     );
-    for start in &ignored {
+    for (start, paths) in ignored.iter().zip(&expected) {
         let words: Vec<&str> = start.split_whitespace().collect();
         let Some(at) = words.iter().position(|word| return *word == "--") else {
             panic!("the ignored reading names its paths after `--`: {start}");
@@ -2916,7 +2931,7 @@ fn a_merge_asks_git_only_about_the_paths_it_writes_before_and_after() {
             .collect();
         asked.sort();
         assert_eq!(
-            asked, expected,
+            &asked, paths,
             "the ignored reading named only the merge's paths: {start}"
         );
     }
