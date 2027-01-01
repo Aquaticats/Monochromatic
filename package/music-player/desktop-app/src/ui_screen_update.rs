@@ -178,7 +178,11 @@ pub(crate) fn apply_update(
             names,
             current,
             walking,
-        } => list_the_rows_of_a_walk(app, paths, names, *current, *walking),
+        } => {
+            list_the_rows_of_a_walk(app, paths, names, *current, *walking);
+            // A walked list can change which song is current while Search is open.
+            crate::ui_search_apply::project_playback(app);
+        }
         Update::Queue(names) => list_the_whole_queue(app, names),
         Update::NowPlaying {
             index,
@@ -196,6 +200,8 @@ pub(crate) fn apply_update(
             } else {
                 refresh_notices = false;
             }
+            // The Search results follow the song that started.
+            crate::ui_search_apply::project_playback(app);
             crate::ui_state_log::emit(app, "now-playing");
         }
         Update::Reconciled {
@@ -228,6 +234,8 @@ pub(crate) fn apply_update(
                 reset_position(app);
             }
             project(app);
+            // A reconciled list can renumber the current song while Search is open.
+            crate::ui_search_apply::project_playback(app);
         }
         Update::Position(secs) => {
             {
@@ -244,6 +252,8 @@ pub(crate) fn apply_update(
                 state.playing = *on;
             }
             app.set_playing(*on);
+            // The Search result of the current song follows the play or pause state.
+            crate::ui_search_apply::project_playback(app);
             crate::ui_state_log::emit(app, "playing");
         }
         Update::PlaybackLevel {
