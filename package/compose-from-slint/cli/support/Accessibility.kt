@@ -261,17 +261,16 @@ private fun SemanticsPropertyReceiver.applySlintAccessibility(
     val expanded = state.accessibleExpanded.value
     // Whether the element can be expanded.
     val expandable = state.accessibleExpandable.value == true
-    // The spoken name; the description stays out of the name except where stateDescription is the On or Off state.
+    // The spoken name and what follows it. TalkBack says a state before the name, so only what is a state goes there.
     val spokenNames = ArrayList<String>()
     // The label is the spoken name, or the description when the source gave no label.
     val name = label ?: description
     // Add the name when the source wrote one.
     if (name != null) spokenNames.add(name)
-    // A switch and a checkbox use stateDescription for their On or Off state, so their description stays beside the name.
-    val toggleable = roleValue == AccessibleRole.Switch || roleValue == AccessibleRole.Checkbox
-    // Whether the description is spoken as a state part rather than beside the name.
-    val descriptionIsState = description != null && description != name && description != value && !toggleable
-    // Add a description beside the name only for a toggleable control.
+    // A list item's description says how it stands in its list, such as "Current track"; any other one explains its name.
+    val descriptionIsState = description != null && description != name && description != value &&
+        roleValue == AccessibleRole.ListItem
+    // An explanation follows the name.
     if (!descriptionIsState && description != null && description != name && description != value) {
         spokenNames.add(description)
     }

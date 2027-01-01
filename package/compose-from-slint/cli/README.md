@@ -508,10 +508,11 @@ with `list-item` becoming a button and `spinbox` a value picker;
 `groupbox` to a named traversal group,
 `radio-group` to a selectable group,
 and `slider` and `spinbox` ranges to `ProgressBarRangeInfo`.
-`accessible-label` is the content description and `accessible-description` is the state description,
-so a description stays out of the name;
-a switch or checkbox keeps its description beside its name instead,
-because its state description is its On or Off state;
+`accessible-label` and `accessible-description` are the content description,
+so TalkBack says the explanation after the name;
+the description of a `list-item` is its state description instead,
+because it says how the item stands in its list ("Current track"),
+and TalkBack says a state before the name;
 a radio button reports `selected` and a switch or checkbox `toggleableState`,
 and only roles that offer a click get the default action.
 `accessible-action-set-value` becomes the progress action,

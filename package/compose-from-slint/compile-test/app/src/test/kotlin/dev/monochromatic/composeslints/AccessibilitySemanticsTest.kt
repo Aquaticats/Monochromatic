@@ -170,12 +170,12 @@ class AccessibilitySemanticsTest {
         val button = nodeWithLabel("Open folder")
         // The role is a button.
         assertEquals(Role.Button, button.config.getOrNull(SemanticsProperties.Role))
-        // The name and the description reach TalkBack separately, each once.
+        // The explanation follows the name, each once; as a state TalkBack would say it before the name.
         assertEquals(
-            listOf("Open folder"),
+            listOf("Open folder", "Shows the chosen folder"),
             button.config.getOrNull(SemanticsProperties.ContentDescription),
         )
-        assertEquals("Shows the chosen folder", button.config.getOrNull(SemanticsProperties.StateDescription))
+        assertNull(button.config.getOrNull(SemanticsProperties.StateDescription))
         // A real click runs the authored click handler.
         composeTestRule.onNodeWithContentDescription("Open folder").performClick()
         composeTestRule.waitForIdle()
@@ -322,13 +322,13 @@ class AccessibilitySemanticsTest {
         val slider = nodeWithLabel("Volume")
         assertNull(slider.config.getOrNull(SemanticsProperties.Role))
         assertFalse(slider.config.contains(SemanticsActions.OnClick))
-        // Name and description read separately.
+        // The explanation follows the name.
         assertEquals(
-            listOf("Volume"),
+            listOf("Volume", "Speaker level"),
             slider.config.getOrNull(SemanticsProperties.ContentDescription),
         )
-        // The value and description share the state description.
-        assertEquals("25, Speaker level", slider.config.getOrNull(SemanticsProperties.StateDescription))
+        // The value is the state.
+        assertEquals("25", slider.config.getOrNull(SemanticsProperties.StateDescription))
         // The range and step size reach the screen reader.
         val range = slider.config.getOrNull(SemanticsProperties.ProgressBarRangeInfo)
         assertEquals(25f, range?.current ?: Float.NaN)
@@ -457,19 +457,16 @@ class AccessibilitySemanticsTest {
         assertEquals("Type a template", field.config.getOrNull(SemanticsProperties.HintText))
         // Read-only means not editable.
         assertEquals(false, field.config.getOrNull(SemanticsProperties.IsEditable))
-        // The group box is a named traversal group with its description separate and no click.
+        // The group box is a named traversal group with its explanation after its name and no click.
         val groupBox = nodeWithLabel("Folder controls")
         assertNull(groupBox.config.getOrNull(SemanticsProperties.Role))
         assertEquals(true, groupBox.config.getOrNull(SemanticsProperties.IsTraversalGroup))
         assertFalse(groupBox.config.contains(SemanticsActions.OnClick))
         assertEquals(
-            listOf("Folder controls"),
+            listOf("Folder controls", "Actions for the chosen folder"),
             groupBox.config.getOrNull(SemanticsProperties.ContentDescription),
         )
-        assertEquals(
-            "Actions for the chosen folder",
-            groupBox.config.getOrNull(SemanticsProperties.StateDescription),
-        )
+        assertNull(groupBox.config.getOrNull(SemanticsProperties.StateDescription))
         composeTestRule.onAllNodesWithText("Nothing extra").assertCountEquals(0)
         composeTestRule.onNodeWithContentDescription("Nothing extra").assertDoesNotExist()
     }
@@ -501,14 +498,14 @@ class AccessibilitySemanticsTest {
         }
         // Wait for layout at the new density and direction.
         composeTestRule.waitForIdle()
-        // The button keeps its role, name and separate description.
+        // The button keeps its role, and its explanation after its name.
         val button = nodeWithLabel("Open folder")
         assertEquals(Role.Button, button.config.getOrNull(SemanticsProperties.Role))
         assertEquals(
-            listOf("Open folder"),
+            listOf("Open folder", "Shows the chosen folder"),
             button.config.getOrNull(SemanticsProperties.ContentDescription),
         )
-        assertEquals("Shows the chosen folder", button.config.getOrNull(SemanticsProperties.StateDescription))
+        assertNull(button.config.getOrNull(SemanticsProperties.StateDescription))
         // The switch keeps its role, its On or Off state and its supporting text beside its name.
         val switch = nodeWithLabel("Play on select")
         assertEquals(Role.Switch, switch.config.getOrNull(SemanticsProperties.Role))

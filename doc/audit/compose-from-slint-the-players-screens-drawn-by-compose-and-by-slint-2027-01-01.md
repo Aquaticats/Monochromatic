@@ -724,8 +724,14 @@ or before `init`.
    and `spinbox` the value picker role,
    maps a radio button's authored checked flag to `selected` instead of `toggleableState`,
    makes a `groupbox` a named traversal group,
-   keeps every authored description in the state description instead of the name,
-   except a switch or checkbox whose state description is its On or Off state,
+   gives a `list-item` its description as its state ("Current track"),
+   as the hand-written app does,
+   and lets TalkBack say every other description after the name
+   (at `21ad8b43993`,
+   where the sections of the screens describe it,
+   every description was a state,
+   which TalkBack says before the name;
+   changed by Claude on 2027-01-01),
    and adds the default click action only for roles that offer one;
    lists,
    list items,
