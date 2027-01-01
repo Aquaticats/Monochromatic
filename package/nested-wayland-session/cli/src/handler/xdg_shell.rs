@@ -37,7 +37,10 @@ use smithay::{
             wl_surface::WlSurface,
         },
     },
-    utils::Serial,
+    utils::{
+        SERIAL_COUNTER,
+        Serial,
+    },
     wayland::{
         compositor::{
             SurfaceData,
@@ -311,6 +314,62 @@ impl XdgShellHandler for Compositor {
     ///  The app asks to move an existing popup.
     /// Why:
     ///       Recompute and acknowledge the new popup geometry.
+    /// What:
+    ///      `fn popup_destroyed(&mut self, surface: PopupSurface)`.
+    ///  Called when the client destroys an xdg_popup.
+    /// Why:
+    ///       When the last popup of a grab chain is destroyed by a keyboard action (Escape or
+    ///  choosing a row),
+    ///  Smithay 0.7.0's popup pointer grab stays installed until the next pointer event and
+    ///  drops that event while restoring the old pointer position.
+    ///  Clearing the pointer grab here makes the very next pointer event reach its real surface
+    ///  at its real position,
+    ///  while a nested parent popup keeps its grab until it too is destroyed.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// popupDestroyed(surface) {
+    ///   remove surface from grabbedPopups;
+    ///   if (grabbedPopups.length === 0 && pointer.isGrabbed()) pointer.unsetGrab();
+    /// }
+    /// ```
+    fn popup_destroyed(
+        &mut self,
+        surface: PopupSurface,
+    ) {
+        // What:     `let destroyed = surface.wl_surface().clone();` keeps the surface handle
+        //           that identifies the popup this callback names.
+        // Why:      The tracked list stores handles to compare against it.
+        let destroyed = surface.wl_surface().clone();
+        // What:     `let before = self.grabbed_popups.len();` records the chain length before removal.
+        // Why:      An ungrabbed popup's destruction must leave the seat's grabs untouched.
+        let before = self.grabbed_popups.len();
+        // What:     `self.grabbed_popups.retain(|tracked| tracked != &destroyed);` drops the
+        //           destroyed popup's entry, keeping the remaining outer popups.
+        // Why:      A nested popup's parent still holds its own grab.
+        self.grabbed_popups.retain(|tracked| tracked != &destroyed);
+        // What:     `if self.grabbed_popups.len() == before || !self.grabbed_popups.is_empty() { return; }`
+        //           returns when this popup was not a grabbed one or an outer grabbed popup remains.
+        // Why:      Only the end of the whole grab chain clears the seat's pointer grab.
+        if self.grabbed_popups.len() == before || !self.grabbed_popups.is_empty() {
+            return;
+        }
+        // What:     `let Some(pointer) = self.seat.get_pointer() else { return; };` fetches the
+        //           seat's pointer handle or returns when there is none.
+        // Why:      `unset_grab` lives on the pointer handle and restores its focus.
+        let Some(pointer) = self.seat.get_pointer() else {
+            return;
+        };
+        // What:     `if pointer.is_grabbed() { pointer.unset_grab(self, SERIAL_COUNTER.next_serial(), time); }`
+        //           clears the stale popup pointer grab and its matching keyboard grab.
+        // Why:      The next motion arrives at its new position instead of being replaced by a
+        //           restored motion at the old one.
+        if pointer.is_grabbed() {
+            let time = self.start_time.elapsed().as_millis() as u32;
+            pointer.unset_grab(self, SERIAL_COUNTER.next_serial(), time);
+        }
+    }
+
     fn reposition_request(
         &mut self,
         surface: PopupSurface,
@@ -412,6 +471,10 @@ impl XdgShellHandler for Compositor {
         //           popup-kind enum the popup manager takes.
         // Why:      `find_popup_root_surface` and `grab_popup` work on managed popup kinds.
         let kind = PopupKind::Xdg(surface);
+        // What:     `let tracked = kind.wl_surface().clone();` keeps the popup's surface handle
+        //           for the tracking list before `kind` is consumed by `grab_popup`.
+        // Why:      `popup_destroyed` compares the destroyed popup's surface against the tracked chain.
+        let tracked = kind.wl_surface().clone();
 
         // What:     `let root = match find_popup_root_surface(&kind) { ... };` walks the
         //           popup's parent chain to its toplevel surface, logging and returning on error.
@@ -494,6 +557,10 @@ impl XdgShellHandler for Compositor {
             //           outside dismisses the popup with `popup_done`.
             pointer.set_grab(self, PopupPointerGrab::new(&grab), serial, Focus::Keep);
         }
+        // What:     `self.grabbed_popups.push(tracked);` remembers this popup in the successful
+        //           grab chain after both seat grabs are installed.
+        // Why:      `popup_destroyed` uses the list to know when the last grabbed popup went away.
+        self.grabbed_popups.push(tracked);
     }
 }
 

@@ -762,6 +762,12 @@ fn a_grabbing_popup_gets_the_keys_and_the_window_gets_them_back() -> Result<()> 
     // What:     `wait_for_line(&session, "popup-closed")?;` waits for the client's popup destruction.
     // Why:      The test must close it before checking where the next key goes.
     wait_for_line(&session, "popup-closed")?;
+    // What:     `assert_eq!(ask(&session, "move 50 50")?, "ok");` moves the pointer after the popup closed.
+    // Why:      A stale popup pointer grab would replace this move with the old pointer position.
+    assert_eq!(ask(&session, "move 50 50")?, "ok");
+    // What:     `wait_for_line(&session, "motion 50 50")?;` waits for the pointer at the real new point.
+    // Why:      The window is at the origin, so the new point is its local (50, 50).
+    wait_for_line(&session, "motion 50 50")?;
     // What:     `assert_eq!(ask(&session, "key c")?, "ok");` sends a key after the popup closed.
     // Why:      The window must get the keys back.
     assert_eq!(ask(&session, "key c")?, "ok");

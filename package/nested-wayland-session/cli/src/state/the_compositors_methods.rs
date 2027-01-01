@@ -291,6 +291,7 @@ impl Compositor {
             loop_handle,
             pending_dnd_uri_list: None,
             focus_order: Vec::new(),
+            grabbed_popups: Vec::new(),
             pending_focus: None,
             pending_focus_timer_scheduled: false,
             a11y: None,

@@ -384,7 +384,14 @@ void pointer_frame(void *data, struct wl_pointer *ptr) {}
 void pointer_axis_source(void *data, struct wl_pointer *ptr, uint32_t source) {}
 void pointer_axis_stop(void *data, struct wl_pointer *ptr, uint32_t time, uint32_t axis) {}
 void pointer_axis_discrete(void *data, struct wl_pointer *ptr, uint32_t axis, int32_t discrete) {}
-void pointer_motion(void *data, struct wl_pointer *ptr, uint32_t time, wl_fixed_t x, wl_fixed_t y) {}
+/* Print the pointer's surface-local position so a test can see where a click landed. */
+/* What: `pointer_motion` converts the Wayland fixed-point coordinates with `wl_fixed_to_int` and prints `motion X Y`. */
+/* Why:  after a popup closes, a stale pointer grab would restore the old position instead of the real move. */
+void pointer_motion(void *data, struct wl_pointer *ptr, uint32_t time, wl_fixed_t x, wl_fixed_t y) {
+  char line[96];
+  snprintf(line, sizeof(line), "motion %d %d", wl_fixed_to_int(x), wl_fixed_to_int(y));
+  say(line);
+}
 struct wl_pointer_listener pointer_listener = {
   pointer_enter,
   pointer_leave,
