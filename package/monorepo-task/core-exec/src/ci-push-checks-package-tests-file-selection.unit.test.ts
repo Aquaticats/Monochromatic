@@ -350,6 +350,14 @@ await describe({
               configText: TEXTS.get(`${A}/rolldown.node.config.ts`,) ?? '',
               browserConfigText: "const config = { ...neutralConfig, input: ['./src/helper.ts'] };\n",
             },).sources.get(`${A}/dist/final/neutral/helper.mjs`,),).toBe(`${A}/src/helper.ts`,);
+            expect(builtEntrySourcesOfPackage({
+              folder: A,
+              configText: "perEntryNodeConfig({ entries: ['./src/helper.ts'] });\n",
+            },).sources.get(`${A}/dist/final/node/helper.mjs`,),).toBe(`${A}/src/helper.ts`,);
+            expect(builtEntrySourcesOfPackage({
+              folder: A,
+              configText: TEXTS.get(`${A}/rolldown.node.config.ts`,) ?? '',
+            },).sources.get(`${A}/dist/final/node/index.d.mts`,),).toBe(`${A}/src/index.ts`,);
             /**
              * What a change of the helper that only the built entry imports selects.
              */

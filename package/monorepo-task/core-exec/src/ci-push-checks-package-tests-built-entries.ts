@@ -247,7 +247,8 @@ function inputsOfTokens({
      The token after it.
      */
     const next = tokens[at + 1];
-    if ((token?.kind === 'identifier') && (token.text === 'input')
+    if ((token?.kind === 'identifier')
+      && ((token.text === 'input') || (token.text === 'entries'))
       && (next?.kind === 'punctuation') && (next.text === ':')) {
       inputAt = at;
       break;
@@ -528,12 +529,12 @@ export function builtEntrySourcesOfPackage({
       built,
       source,
     );
-    // A command's published copy is emitted beside its ordinary built file from the same source entry.
+    // A command's published copy is emitted beside its ordinary built file from the same source entry, and its
+    // declaration file names the same source in a manifest's types condition.
     if (built.endsWith(BUILT_ENTRY_EXTENSION,)) {
-      sources.set(
-        `${built.slice(0, -BUILT_ENTRY_EXTENSION.length)}${PUBLISHED_SUFFIX}`,
-        source,
-      );
+      const stem = built.slice(0, -BUILT_ENTRY_EXTENSION.length);
+      sources.set(`${stem}${PUBLISHED_SUFFIX}`, source);
+      sources.set(`${stem}.d.mts`, source);
     }
   }
   // A neutral browser build writes its entries under dist/final/neutral from its own configuration.
@@ -574,6 +575,9 @@ export function builtEntrySourcesOfPackage({
         built,
         source,
       );
+      if (built.endsWith(BUILT_ENTRY_EXTENSION,)) {
+        sources.set(`${built.slice(0, -BUILT_ENTRY_EXTENSION.length)}.d.mts`, source);
+      }
     }
   }
   // A manifest export names the built files users import; when the configuration names none, one of them cannot be
