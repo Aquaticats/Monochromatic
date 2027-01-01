@@ -334,14 +334,14 @@ pub fn read(options: &GeneratorOptions) -> Result<ReadSlint, String> {
         // Join the lines into one refusal text.
         return Err(lines.join("\n"));
     }
-    // What: `raw_loader` is the snapshot of the early documents taken before lowering.
+    // What: `early_loader` is the snapshot of the early documents taken before lowering.
     // Why: the generator walks written component and element names, which lowering would replace.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const raw = maybeRawLoader ?? fail('the compiler returned no early document');
     // ```
-    let loader = match raw_loader {
+    let early_loader = match raw_loader {
         // A successful compile with `keep_raw = true` returns the early snapshot.
         Some(raw) => raw,
         // No snapshot means the compiler returned no early document.
@@ -353,7 +353,7 @@ pub fn read(options: &GeneratorOptions) -> Result<ReadSlint, String> {
         }
     };
     // The early document must exist under the root path.
-    if loader.get_document(&source).is_none() {
+    if early_loader.get_document(&source).is_none() {
         return Err(format!(
             "{}: the compiler returned no early document",
             options.slint_file.display()
@@ -361,7 +361,7 @@ pub fn read(options: &GeneratorOptions) -> Result<ReadSlint, String> {
     }
     // Hand the loader back to the writer.
     return Ok(ReadSlint {
-        loader,
+        loader: early_loader,
         root_path: source,
     });
 }
