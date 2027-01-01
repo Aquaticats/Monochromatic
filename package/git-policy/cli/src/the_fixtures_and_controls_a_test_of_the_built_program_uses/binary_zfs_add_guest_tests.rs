@@ -8535,15 +8535,14 @@ fn an_apparmor_profile_denying_fdinfo_still_runs_status_and_commit_in_a_zfs_work
 ///  so writing it moves no transaction group the arm counts.
 const WRITE_ROUNDS_TRACE_PATH: &str = "/root/zfs-write-rounds-trace";
 
-/// How many committed transaction groups one `ZFS_IOC_POOL_SYNC` waits for at the least.
+/// How many committed transaction groups the waiting requests of one ordinary add count.
 /// Why:
-///  OpenZFS's `txg_wait_synced(dp, 0)` targets `tx_open_txg + TXG_DEFER_SIZE`
-///  (`module/zfs/txg.c:724` at tag `zfs-2.4.5`),
-///  and `TXG_DEFER_SIZE` is 2
-///  (`include/sys/txg.h:49`),
-///  so the open group and two after it finish:
-///  three.
-const POOL_SYNC_WRITE_ROUNDS: usize = 3;
+///  the snapshot,
+///  the clone and each of the four property writes wait for one group,
+///  and an ordinary add sends no pool sync,
+///  which would wait for the open group and `TXG_DEFER_SIZE` after it (`module/zfs/txg.c:724` at tag `zfs-2.4.5`):
+///  nine before the clone's written space was read without that sync.
+const ADD_WRITE_ROUNDS: usize = 6;
 
 /// How many `ZFS_IOC_SET_PROP` requests one ordinary add makes.
 /// Why:
@@ -8963,10 +8962,9 @@ fn how_many_write_rounds_one_add_waits_for() {
         clone[0] >= 1,
         "the clone request waits for at least one committed txg: {clone:?}"
     );
-    assert_eq!(pool_sync.len(), 1, "an ordinary add asks for one pool sync");
     assert!(
-        pool_sync[0] >= POOL_SYNC_WRITE_ROUNDS,
-        "the pool sync request waits for the open group and TXG_DEFER_SIZE after it: {pool_sync:?}"
+        pool_sync.is_empty(),
+        "an ordinary add sends no pool sync: {pool_sync:?}"
     );
     assert_eq!(
         set_prop.len(),
@@ -8976,6 +8974,14 @@ fn how_many_write_rounds_one_add_waits_for() {
     assert!(
         set_prop.iter().all(|count| return *count >= 1),
         "every property write waits for at least one committed txg: {set_prop:?}"
+    );
+    let waited: usize = snapshot.iter().sum::<usize>()
+        + clone.iter().sum::<usize>()
+        + pool_sync.iter().sum::<usize>()
+        + set_prop.iter().sum::<usize>();
+    assert_eq!(
+        waited, ADD_WRITE_ROUNDS,
+        "an ordinary add waits for six committed transaction groups: {snapshot:?} {clone:?} {pool_sync:?} {set_prop:?}"
     );
     let destroy_code: u64 =
         monochromatic_zfs_request_to_openzfs_kernel_device::Operation::Destroy.code();
