@@ -34,8 +34,9 @@ and with the policy enabled:
   is sent as `true && <command>`.
   Claude Code stops a timed-out command whose first word is `sleep` and moves every other one,
   and it skips a statement made only of redirections when it looks for that word,
-  so the prefix makes such a command move;
-  a filter-wrapped command already starts with `set -o pipefail`.
+  so the prefix makes such a command move.
+  Since 2027-01-01 the output filter wraps no command,
+  so this holds for every command.
 - The bare numeric-sleep exemption is removed:
   a bare `sleep N` receives `1000` and moves like any other command.
 - When `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS` holds a value Claude Code reads as true

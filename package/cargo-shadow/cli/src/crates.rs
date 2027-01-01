@@ -264,6 +264,30 @@ fn catalog_root_is_a_crate(root: &Path) -> bool {
 }
 
 /// What:
+/// `pub fn first_without_a_manifest<'a>(root: &Path, crate_dirs: &'a [String]) -> Option<&'a String>` is the first named
+/// folder below `root` that holds no `Cargo.toml`,
+/// or nothing.
+/// Why:
+/// Cargo started in a folder that is not there ends with the system's words for a missing file,
+/// which read as if Cargo itself were missing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const firstWithoutAManifest = (root: string, crateDirs: string[]) => crateDirs.find((dir) => !existsSync(join(root, dir, MANIFEST_NAME)));
+/// ```
+pub fn first_without_a_manifest<'a>(
+    root: &Path,
+    crate_dirs: &'a [String],
+) -> Option<&'a String> {
+    for crate_dir in crate_dirs {
+        if !root.join(crate_dir).join(MANIFEST_NAME).is_file() {
+            return Some(crate_dir);
+        }
+    }
+    return None;
+}
+
+/// What:
 /// `pub fn locked_crate_dirs(root: &Path) -> io::Result<Vec<String>>` lists the repo-relative crate directories with a
 /// `Cargo.lock`,
 /// sorted:

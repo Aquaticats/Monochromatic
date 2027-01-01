@@ -1,4 +1,10 @@
-# Troubleshooting
+# Claude Code's shell sandbox breaks several ways of wrapping a command in a hook
+
+Note 2027-01-01:
+this page stood in `package/claude-code-plugin/bash-output-filter/TROUBLESHOOTING.md`
+and describes how `bash-output-filter` wrapped commands until that day.
+The plugin now filters the output after the command and wraps nothing.
+The limits matter to any hook that puts something around a command.
 
 ## Sandbox eval chain constraints
 
