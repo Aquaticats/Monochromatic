@@ -177,7 +177,7 @@ fn a_starter_somebody_replaced_is_mended_with_at_most_one_copy() {
     let source: PathBuf = fixture.sources.join("program");
     let names: [&str; 2] = ["alpha", "beta"];
     fixture.install(&names, &source);
-    let other: PathBuf = fixture.sources.join("another-file");
+    let other: PathBuf = fixture.scope.launcher_dir.join("another-file");
     fs::write(&other, b"somebody else's file\n").expect("write the other file");
     fs::rename(&other, fixture.launcher("alpha")).expect("replace the starter with another file");
     reset_placement_counts();
