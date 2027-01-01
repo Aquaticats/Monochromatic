@@ -62,7 +62,7 @@ use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::
 use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_table::ScriptedMountTable;
 /// One fixture folder of the run's own,
 /// removed when the test thread ends.
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_with_prefix;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_with_prefix;
 /// The facts of a checkout's covered entry,
 /// and the reading of one.
 use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_dataset_the_checkout_sits_on::underlay_entry_read::{

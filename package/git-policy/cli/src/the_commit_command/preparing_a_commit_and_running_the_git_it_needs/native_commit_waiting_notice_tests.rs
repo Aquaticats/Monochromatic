@@ -1290,7 +1290,7 @@ use monochromatic_starting_and_watching_programs::watching_a_started_program_unt
     TheLinesAboutAStep,
 };
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::wait_notice_clock::Cadence;
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_notice_sinks::SharedSink;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::fixture_notice_sinks::SharedSink;
 use std::sync::atomic::{
     AtomicBool,
     Ordering,

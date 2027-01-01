@@ -105,6 +105,48 @@ pub use crate::fake_input_wayland_protocol::Request;
 /// The fake input protocol's proxy object.
 pub use crate::fake_input_wayland_proxy::FakeInput;
 
+/// A mouse button sent through the fake input protocol.
+/// What:
+///     `PointerButton` names the two buttons the hidden-KWin tests press;
+///     its siblings are the middle,
+/// side and extra buttons of a mouse,
+/// which no test needs.
+/// Why:
+///     A test says `PointerButton::Right` rather than a Linux input event code.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type PointerButton = 'left' | 'right';
+/// ```
+#[derive(Clone, Copy, Debug)]
+pub enum PointerButton {
+    /// The left mouse button (`BTN_LEFT`).
+    Left,
+    /// The right mouse button (`BTN_RIGHT`).
+    Right,
+}
+
+/// What:
+///     `impl PointerButton` turns a button name into the Linux input event code the protocol carries.
+/// Why:
+///     The wire and the fake input service know mouse buttons by their Linux codes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function linuxCode(button: PointerButton): number;
+/// ```
+impl PointerButton {
+    /// The Linux input event code the protocol carries for this button.
+    fn linux_code(self) -> u32 {
+        return match self {
+            // Linux's `BTN_LEFT` from `linux/input-event-codes.h`.
+            PointerButton::Left => 0x110,
+            // Linux's `BTN_RIGHT` from `linux/input-event-codes.h`.
+            PointerButton::Right => 0x111,
+        };
+    }
+}
+
 /// What:
 ///     `Asking` holds no state because the fake input interface has no events.
 /// Why:
@@ -149,19 +191,21 @@ impl Dispatch<WlRegistry, GlobalListContents> for Asking {
 delegate_noop!(Asking: ignore FakeInput);
 
 /// What:
-///     Sends `keysyms` into the compositor listening at `socket`,
-///     each as a press then a release,
-///     with a short pause so the input method can answer each one.
+///     Sends `requests` through an authenticated fake input object on the compositor at `socket`,
+///     flushing each and pausing so the compositor and the focused program handle it before the next.
 /// Why:
-///     A test types text through the compositor's input method without a screen or a real keyboard.
+///     Keys,
+///     chords,
+///     pointer moves and button presses all travel the same fake input connection;
+///     one sender keeps the authentication and pacing in one place.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function sendKeysyms(socket: string, keysyms: number[]): void;
+/// function sendRequests(socket: string, requests: Request[]): void;
 /// ```
-pub fn send_keysyms(
+fn send_requests(
     socket: &std::path::Path,
-    keysyms: &[u32],
+    requests: Vec<Request<'static>>,
 ) {
     // What:     `UnixStream::connect` connects to the compositor's socket; `.expect(text)` stops the test with the
     //           text on failure.
@@ -197,19 +241,115 @@ pub fn send_keysyms(
     queue
         .roundtrip(&mut Asking)
         .expect("wait for KWin to accept fake input");
-    for keysym in keysyms {
-        let _ = fake.send_request(Request::KeyboardKeysym {
-            keysym: *keysym,
-            state: 1,
-        });
-        let _ = fake.send_request(Request::KeyboardKeysym {
-            keysym: *keysym,
-            state: 0,
-        });
+    for request in requests {
+        let _ = fake.send_request(request);
         let _ = connection.flush();
-        // A short pause lets KWin, fcitx and the focused program process one key before the next.
+        // A short pause lets KWin, fcitx and the focused program process one request before the next.
         std::thread::sleep(std::time::Duration::from_millis(120));
     }
     let _ = fake.send_request(Request::Destroy);
     let _ = connection.flush();
+}
+
+/// What:
+///     Sends `keysyms` into the compositor listening at `socket`,
+///     each as a press then a release,
+///     with a short pause so the input method can answer each one.
+/// Why:
+///     A test types text through the compositor's input method without a screen or a real keyboard.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function sendKeysyms(socket: string, keysyms: number[]): void;
+/// ```
+pub fn send_keysyms(
+    socket: &std::path::Path,
+    keysyms: &[u32],
+) {
+    let mut requests: Vec<Request<'static>> = Vec::new();
+    for keysym in keysyms {
+        requests.push(Request::KeyboardKeysym {
+            keysym: *keysym,
+            state: 1,
+        });
+        requests.push(Request::KeyboardKeysym {
+            keysym: *keysym,
+            state: 0,
+        });
+    }
+    send_requests(socket, requests);
+}
+
+/// What:
+///     Presses the modifier keysyms in `held` down in order,
+///     taps `keysym` once,
+///     and releases the modifiers in reverse order.
+/// Why:
+///     A shortcut such as Shift+F10 needs the modifier held while the key is pressed and released.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function sendKeysymChord(socket: string, held: number[], keysym: number): void;
+/// ```
+pub fn send_keysym_chord(
+    socket: &std::path::Path,
+    held: &[u32],
+    keysym: u32,
+) {
+    let mut requests: Vec<Request<'static>> = Vec::new();
+    for modifier in held {
+        requests.push(Request::KeyboardKeysym {
+            keysym: *modifier,
+            state: 1,
+        });
+    }
+    requests.push(Request::KeyboardKeysym {
+        keysym,
+        state: 1,
+    });
+    requests.push(Request::KeyboardKeysym {
+        keysym,
+        state: 0,
+    });
+    for modifier in held.iter().rev() {
+        requests.push(Request::KeyboardKeysym {
+            keysym: *modifier,
+            state: 0,
+        });
+    }
+    send_requests(socket, requests);
+}
+
+/// What:
+///     Moves the pointer to `(x, y)` in the compositor's logical pixels and clicks `button` there.
+/// Why:
+///     A test opens the track menu with a right click and closes it with a left click outside,
+///     which no keyboard can do.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function sendClick(socket: string, x: number, y: number, button: PointerButton): void;
+/// ```
+pub fn send_click(
+    socket: &std::path::Path,
+    x: f64,
+    y: f64,
+    button: PointerButton,
+) {
+    let code = button.linux_code();
+    let requests: Vec<Request<'static>> = vec![
+        Request::PointerMotionAbsolute {
+            x,
+            y,
+        },
+        Request::Button {
+            button: code,
+            state: 1,
+        },
+        Request::Button {
+            button: code,
+            state: 0,
+        },
+    ];
+    send_requests(socket, requests);
 }

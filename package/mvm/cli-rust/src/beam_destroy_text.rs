@@ -26,9 +26,9 @@ use monochromatic_javascript_text::trim_javascript;
 
 /// Import the Beam answer type whose streams a failed delete quotes.
 /// What:
-///     `BeamAnswer` holds a call's exit status,
+///     `ProgramAnswer` holds a call's exit status,
 /// both streams and whether its deadline ended it.
-///     Its sibling is the `BeamCommand` this file never reads.
+///     Its sibling is the command words this file never reads.
 /// Why:
 ///     Both the exit status and the two streams decide the reason sentence.
 ///
@@ -36,7 +36,7 @@ use monochromatic_javascript_text::trim_javascript;
 /// ```ts
 /// import type { BeamAnswer } from './backend/beam-command-runner.ts';
 /// ```
-use crate::beam_list_command::BeamAnswer;
+use crate::running_a_program_with_a_deadline::ProgramAnswer;
 
 /// Import the prefix mvm gives every machine name.
 /// What:
@@ -208,7 +208,7 @@ pub(crate) fn destroy_not_confirmed(
 
 /// Read the command's failure words when its delete fails or never answers.
 /// What:
-///     `pub(crate) fn rm_failure_reason(answer: &BeamAnswer) -> String` builds the part
+///     `pub(crate) fn rm_failure_reason(answer: &ProgramAnswer) -> String` builds the part
 ///     of the sentence after `beam vm rm `,
 ///     naming a timeout or the exit status and quoting the masked streams when there are words.
 ///     Its sibling is today's inline template at `destroy-and-list.ts:234-238`.
@@ -219,7 +219,7 @@ pub(crate) fn destroy_not_confirmed(
 /// ```ts
 /// function rmFailureReason(answer: BeamAnswer): string { const said = maskBeamText(`${answer.stderr}${answer.stdout}`.trim()); return `beam vm rm ${answer.timedOut ? 'did not finish before its deadline' : `exited ${String(answer.status)}`}${said === '' ? '' : `: ${said}`}`; }
 /// ```
-pub(crate) fn rm_failure_reason(answer: &BeamAnswer) -> String {
+pub(crate) fn rm_failure_reason(answer: &ProgramAnswer) -> String {
     // What: both streams joined in today's order and JavaScript-trimmed.
     // Why:  the sentence quotes the command's words from the two streams masked.
     let combined: String = format!("{}{}", answer.stderr, answer.stdout);

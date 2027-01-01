@@ -147,7 +147,7 @@ struct Fixture {
 
 /// Make the checkout and the slot.
 fn fixture(name: &str) -> Fixture {
-    let checkout: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_root().join(name);
+    let checkout: PathBuf = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_root().join(name);
     let slot: PathBuf = checkout.join(".claude/worktrees/one");
     std::fs::create_dir_all(slot.as_path()).expect("the fixture slot is made");
     let cache_path: PathBuf = checkout.join("home/.cache");

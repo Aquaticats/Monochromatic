@@ -21,7 +21,7 @@ use std::path::PathBuf;
 
 /// The fixture root one control keeps its runtime folder in.
 fn fixture(name: &str) -> PathBuf {
-    return crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_with_prefix(
+    return monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_with_prefix(
         "account-companion-scratch",
         name,
     );

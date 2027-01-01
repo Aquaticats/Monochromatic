@@ -1090,7 +1090,7 @@ adhoc_tool(
 adhoc_tool(
     name="test.unit.app",
     runnable="//:sh",
-    args=["-c", "./gradlew :app:testDebugUnitTest --no-daemon --console=plain && ./gradlew --project-dir ../../compose-from-slint/compile-test :app:testDebugUnitTest --tests '*.GeneratedPlayerScreensCompileTest' --no-daemon --console=plain -PcomposeFromSlintBinary=\"$PWD/app/build/compose-from-slint/compose-from-slint\""],
+    args=["-c", "./gradlew :app:testDebugUnitTest --no-daemon --console=plain"],
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
     environment="workspace",
@@ -1109,7 +1109,6 @@ adhoc_tool(
         "../../compose-from-slint/cli/Cargo.toml",
         "../../compose-from-slint/cli/Cargo.lock",
         "../../compose-from-slint/compose-support/support/src/**",
-        "../../compose-from-slint/compile-test/**",
         "../../../.cargo/config.toml",
         "../../font/roboto-flex/**",
         "bin/**",
@@ -1566,9 +1565,8 @@ adhoc_tool(
 # Check the host runner and its tests independently of Gradle and a connected device.
 adhoc_tool(
     name="lint.types",
-    runnable="//:node",
+    runnable="//:tsrs",
     args=[
-        "../../monorepo-task/core-exec/src/tsrs-filter.ts",
         "--ignoreConfig",
         "--noEmit",
         "--allowImportingTsExtensions",

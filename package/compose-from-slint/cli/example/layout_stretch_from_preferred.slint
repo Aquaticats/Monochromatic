@@ -1,0 +1,21 @@
+// A row whose horizontal-stretch asks its own preferred width, as the player's feedback controls do.
+export component StretchFromPreferred inherits Window {
+    width: 240px;
+    height: 120px;
+    background: white;
+    VerticalLayout {
+        width: 100%;
+        height: 100%;
+        row := HorizontalLayout {
+            property <bool> wide: row.preferred-width > 60px;
+            horizontal-stretch: row.wide ? 1 : 0;
+            label := Text {
+                text: "Lantern Harbour";
+            }
+        }
+        after := Rectangle {
+            height: 20px;
+            background: #336699;
+        }
+    }
+}

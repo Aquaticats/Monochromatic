@@ -30,7 +30,7 @@ use std::path::{
 /// A directory of this control's own,
 /// holding a Git directory with nothing in it.
 fn fixture(name: &str) -> (PathBuf, PathBuf) {
-    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture(name);
+    let root: PathBuf = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture(name);
     let git_dir: PathBuf = root.join("repo/.git");
     std::fs::create_dir_all(git_dir.as_path()).expect("the Git directory");
     return (root, git_dir);

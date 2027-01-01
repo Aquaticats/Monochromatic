@@ -251,6 +251,7 @@ export {
 } from './ci-push-checks-status-logic.ts';
 export {
   allJobs,
+  composeFromSlintOutcomeIn,
   inputOf,
   jobVariableOf,
   linterKotlinOutcomeIn,

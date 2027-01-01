@@ -380,6 +380,7 @@ impl PlayerScreens {
             kotlin_package: KOTLIN_PACKAGE.to_string(),
             output_folder: folder.path().join("output"),
             style_folder: None,
+            heading_component: None,
             app_drawn_components: vec![APP_DRAWN_SCREEN.to_string()],
             heading_component: None,
         };

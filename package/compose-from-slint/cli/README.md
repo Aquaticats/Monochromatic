@@ -402,7 +402,14 @@ check functions,
 handlers,
 init callbacks and global callbacks,
 and draw the `if` and `for` examples and the real layouts.
-Run it after building the generator:
+Run its Pants task,
+which builds the generator first:
+
+```sh
+pants --no-pantsd export-codegen //package/compose-from-slint/compile-test:test
+```
+
+To run it after building the generator by hand:
 
 ```sh
 cd package/compose-from-slint/cli && cargo build --locked
@@ -417,7 +424,8 @@ On a rented 8-vCPU Beam machine on 2027-01-01 the check,
 including generating every example and all twenty player
 screens and compiling them,
 took 172 seconds.
-`pants --no-pantsd export-codegen //package/music-player/android-app:test.unit.app` runs it after the app suite,
+`pants --no-pantsd export-codegen //package/compose-from-slint/compile-test:test` runs it with the module's other tests,
+and the `compose-from-slint-kotlin-tests` push check runs that task,
 so a `.slint` file that no longer compiles on Android turns a push check red.
 
 ## Status
@@ -502,10 +510,19 @@ semantics,
 and `support/Drawing.kt` attaches it to every drawn builtin and component root.
 A layout element with authored accessibility is wrapped in `SlintSemantics` so its role,
 label and count sit above its children.
-`accessible-role` maps onto Compose's `Role` where a matching value exists;
-`list` and `list-item` map to `CollectionInfo` and `CollectionItemInfo`,
+`accessible-role` maps onto Compose's `Role` where a matching value exists,
+with `list-item` becoming a button and `spinbox` a value picker;
+`list` and `list-item` also map to `CollectionInfo` and `CollectionItemInfo`,
+`groupbox` to a named traversal group,
 `radio-group` to a selectable group,
 and `slider` and `spinbox` ranges to `ProgressBarRangeInfo`.
+`accessible-label` and `accessible-description` are the content description,
+so TalkBack says the explanation after the name;
+the description of a `list-item` is its state description instead,
+because it says how the item stands in its list ("Current track"),
+and TalkBack says a state before the name;
+a radio button reports `selected` and a switch or checkbox `toggleableState`,
+and only roles that offer a click get the default action.
 `accessible-action-set-value` becomes the progress action,
 `-increment` and `-decrement` become custom actions,
 and `-expand` becomes the expand or collapse action.
@@ -665,9 +682,10 @@ Each becomes a `Prop` on the element state and reaches both the `Cell` or `Slint
 that its parent layout reads and the element's own `infoH` and `infoV`.
 A read of `preferred-width` or `preferred-height` without its own written binding
 uses `intrinsicInfoH` or `intrinsicInfoV` instead,
-which leaves out the element's own written width or height as Slint's preferred size does.
+which leaves out the element's own written width or height and its stretch as Slint's preferred size does.
 So a row whose height follows its content's preferred height while its content fills that height
-draws without a binding loop.
+draws without a binding loop,
+and a layout whose `horizontal-stretch` asks its own preferred width draws without one too.
 A `width` or `height` written as a percentage,
 including `100%`,
 becomes `widthPercent` or `heightPercent` on the cell,
@@ -1176,7 +1194,7 @@ A layout's `min-width`,
 use the layout info function,
 as Slint's lowered references do;
 a `preferred-width` or `preferred-height` read uses the intrinsic layout info,
-which leaves out the element's own written width or height.
+which leaves out the element's own written width or height and its stretch.
 A written zero width or height now draws at zero,
 while an unset or percent axis still fills its parent.
 

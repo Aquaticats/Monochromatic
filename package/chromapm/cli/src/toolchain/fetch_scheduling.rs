@@ -30,6 +30,7 @@ use super::error::ToolchainError;
 /// Imports the record types and its path helpers.
 use super::fetch_record::{
     FetchRecord,
+    FetchRelink,
     FetchState,
     FetchTool,
     fetch_record_path,
@@ -133,6 +134,7 @@ pub fn schedule_fetches(
     scope: &Scope,
     lock_digest: &str,
     missing: &[(String, String)],
+    relink: bool,
 ) -> Result<(), ToolchainError> {
     // What: the folder as the record's JSON holds it, which is text.
     // Why:  A folder whose name is no valid text would be written down under another name,
@@ -160,6 +162,13 @@ pub fn schedule_fetches(
         folder: String::from(folder),
         global: scope.kind == ScopeKind::Global,
         tools,
+        relink: match relink {
+            true => Some(FetchRelink {
+                state: FetchState::Waiting,
+                cause: None,
+            }),
+            false => None,
+        },
         worker_pid: 0,
     };
     write_fetch_record(&record_path, &record)?;

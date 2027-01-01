@@ -1265,6 +1265,9 @@ export component AppWindow inherits Window {
 
     // Track action menu, shown at the row position that requested it. Escape and outside clicks dismiss it.
     track-menu-popup := PopupWindow {
+        // A press outside closes the menu, and so does choosing an entry. The standard policy also closes a popup when a
+        // press ends inside it, which a drag over the rows or on the scrollbar does.
+        close-policy: close-on-click-outside;
         // The menu opens at the click point, pulled back so the whole card stays inside the window. The point is in
         // window coordinates, which is the frame of this popup's parent (the window), so no pane offset is added.
         // The popup takes the card's clamped window x.

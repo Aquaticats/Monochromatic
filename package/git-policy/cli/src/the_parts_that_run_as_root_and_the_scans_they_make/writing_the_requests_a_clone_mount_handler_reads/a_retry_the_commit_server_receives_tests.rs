@@ -18,7 +18,7 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
     dataset_guid::DatasetGuid,
 };
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_facts::DMU_OBJECT_SET_FILESYSTEM;
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_zfs_request_to_openzfs_kernel_device::{CompatibilityRefusal,DmuObjsetStats,NvList};
 use std::path::Path;
 

@@ -53,7 +53,7 @@ fn btrfs_the_platform_creates_a_subvolume_and_tells_it_from_a_directory() {
 ///  that answered `Ok` to either would fail here without a btrfs fixture.
 #[test]
 fn the_platform_reports_the_error_for_a_path_that_is_not_there() {
-    let root = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("platform-absent");
+    let root = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("platform-absent");
     let platform: LinuxPlatform = LinuxPlatform::default();
     assert!(
         platform
@@ -72,7 +72,7 @@ fn the_platform_reports_the_error_for_a_path_that_is_not_there() {
 /// and the creation of a subvolume where the filesystem has none is refused by the kernel and leaves nothing behind.
 #[test]
 fn an_ordinary_directory_is_no_subvolume_root_whatever_the_filesystem() {
-    let root = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("platform-ordinary");
+    let root = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("platform-ordinary");
     let platform: LinuxPlatform = LinuxPlatform::default();
     std::fs::create_dir(root.join("plain")).expect("directory");
     assert_eq!(
@@ -116,7 +116,7 @@ fn disposable_variables(root: &Path) -> Vec<(std::ffi::OsString, std::ffi::OsStr
 /// so the content decision stays on the refusing side.
 #[test]
 fn the_platform_learns_the_system_files_from_the_git_it_forwards_to() {
-    let root = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("platform-names-git");
+    let root = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("platform-names-git");
     let variables = disposable_variables(root.as_path());
     assert!(!variables.iter().any(|(name, _value)| {
         return name == crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::FORWARD_TARGET_VARIABLE;
@@ -127,7 +127,7 @@ fn the_platform_learns_the_system_files_from_the_git_it_forwards_to() {
     );
     let knowing: ConversionEnvironment = LinuxPlatform::forwarding_to(
         variables.as_slice(),
-        Some(Path::new(crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT)),
+        Some(Path::new(monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::REAL_GIT)),
     )
     .conversion_environment();
     assert!(
@@ -164,16 +164,16 @@ fn the_platform_learns_the_system_files_from_the_git_it_forwards_to() {
 /// or the content decision would judge a worktree by different rules than the command was told.
 #[test]
 fn a_platform_settled_early_reads_the_facts_the_late_answer_gives() {
-    let root = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("platform-settles-its-environment");
+    let root = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("platform-settles-its-environment");
     let variables = disposable_variables(root.as_path());
     let settling: LinuxPlatform = LinuxPlatform::forwarding_to(
         variables.as_slice(),
-        Some(Path::new(crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT)),
+        Some(Path::new(monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::REAL_GIT)),
     )
     .with_its_conversion_environment_settled();
     let late: ConversionEnvironment = LinuxPlatform::forwarding_to(
         variables.as_slice(),
-        Some(Path::new(crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT)),
+        Some(Path::new(monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::REAL_GIT)),
     )
     .conversion_environment();
     let early: ConversionEnvironment = settling.conversion_environment();
@@ -195,7 +195,7 @@ fn a_platform_settled_early_reads_the_facts_the_late_answer_gives() {
 /// and the environment the facts were read from is the one the configuration listing reads its entries from.
 #[test]
 fn the_environment_the_facts_come_from_is_the_one_kept() {
-    let root = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("platform-keeps-environment");
+    let root = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("platform-keeps-environment");
     let mut variables = disposable_variables(root.as_path());
     variables.push((
         std::ffi::OsString::from("GIT_CONFIG_COUNT"),
@@ -203,7 +203,7 @@ fn the_environment_the_facts_come_from_is_the_one_kept() {
     ));
     let environment: ConversionEnvironment = LinuxPlatform::forwarding_to(
         variables.as_slice(),
-        Some(Path::new(crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT)),
+        Some(Path::new(monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::REAL_GIT)),
     )
     .conversion_environment();
     assert!(environment.variables.iter().any(|(name, value)| {
@@ -229,7 +229,7 @@ fn the_environment_the_facts_come_from_is_the_one_kept() {
     .concat();
     let kept: ConversionEnvironment = LinuxPlatform::forwarding_to(
         named_already.as_slice(),
-        Some(Path::new(crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT)),
+        Some(Path::new(monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::REAL_GIT)),
     )
     .conversion_environment();
     assert!(kept.variables.iter().any(|(name, value)| {
