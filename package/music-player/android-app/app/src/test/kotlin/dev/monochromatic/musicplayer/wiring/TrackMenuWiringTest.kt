@@ -9,6 +9,7 @@ import android.graphics.Canvas
 import android.graphics.Rect as AndroidRect
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.input.InputModeManager
@@ -20,6 +21,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.down
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
@@ -27,7 +29,6 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -38,6 +39,7 @@ import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.up
 import androidx.test.core.app.ApplicationProvider
 import androidx.window.layout.FoldingFeature
 import androidx.window.layout.WindowInfoTracker
@@ -161,7 +163,14 @@ class TrackMenuWiringTest {
         )
 
     private fun openByLongPress(track: Int = CHOSEN) {
-        trackRow(track).performTouchInput { longClick() }
+        /** Row node the finger rests on. */
+        val row = trackRow(track)
+        row.performTouchInput { down(center) }
+        composeTestRule.waitForIdle()
+        // The shared row's timer waits on frame time, so a hold advances the test clock as a real phone does.
+        composeTestRule.mainClock.advanceTimeBy(ViewConfiguration.getLongPressTimeout().toLong() + 100L)
+        composeTestRule.waitForIdle()
+        row.performTouchInput { up() }
         composeTestRule.waitForIdle()
     }
 
