@@ -232,9 +232,11 @@ internal fun generatedDeckCard(
     /** Desired open state: the user's choice in a short window, always open while the card travels to a tall deck. */
     val desiredOpen: Boolean = if (state.short) state.open else true
     /** True when the card first appears from a docked tall deck and must close to the button by motion. */
-    val closesFromDeck: Boolean = remember { state.settled && !desiredOpen }
+    val closesFromDeck: Boolean = remember { (state.settled || state.restoredShort != null) && !desiredOpen }
     /** True after the first frame has shown the card at its initial place. */
     var firstFramePassed: Boolean by remember { mutableStateOf(!closesFromDeck) }
+    /** True while this card's travel is still running on the generated clock. */
+    var travelRunning: Boolean by remember { mutableStateOf(false) }
     /** Height of the measured deck in logical pixels, capped by the room below the kept-above area. */
     val deckHeightDp: Float = minOf(
         with(density) { state.dockedPx.toDp().value },
@@ -290,7 +292,26 @@ internal fun generatedDeckCard(
     }
     // Arrival and button room change rarely and are copied out of the generated state outside composition.
     LaunchedEffect(cardState) {
-        snapshotFlow { cardState.arrived.value }.collect { arrived -> onArrived(arrived) }
+        snapshotFlow { cardState.arrived.value }.collect { arrived ->
+            if (arrived) {
+                travelRunning = false
+            }
+            onArrived(arrived)
+        }
+    }
+    LaunchedEffect(cardState, desiredOpen) {
+        if (desiredOpen != cardState.open.value) {
+            travelRunning = true
+        }
+    }
+    LaunchedEffect(cardState) {
+        snapshotFlow {
+            Triple(cardState.travel.value, cardState.grow.value, cardState.uncovered.value)
+        }.collect { (travel, grow, uncovered) ->
+            if (travelRunning && travel == (if (desiredOpen) 1f else 0f) && grow == (if (desiredOpen) 1f else 0f) && uncovered == (if (desiredOpen) 1f else 0f)) {
+                travelRunning = false
+            }
+        }
     }
     LaunchedEffect(cardState) {
         snapshotFlow { cardState.buttonRoom.value }.collect { room -> onButtonRoom(room) }
@@ -306,13 +327,16 @@ internal fun generatedDeckCard(
     // Read the gate during composition so its flip to true runs the side effect that begins the motion.
     /** True once the card may follow the desired open state. */
     val ready: Boolean = firstFramePassed
+    /** True when the card must not travel from the stage's current frame. */
+    val frozen: Boolean = !ready || travelRunning
     // Copy every changed input into the generated state after composition, never while it runs.
     SideEffect {
         if (deckHeightState.floatValue != deckHeightDp) {
             deckHeightState.floatValue = deckHeightDp
         }
-        if (ready && cardState.open.value != desiredOpen) {
+        if (!frozen && cardState.open.value != desiredOpen) {
             cardState.open.value = desiredOpen
+            travelRunning = true
         }
         if (cardState.album.value != face.folder) cardState.album.value = face.folder
         if (cardState.track.value != face.title) cardState.track.value = face.title

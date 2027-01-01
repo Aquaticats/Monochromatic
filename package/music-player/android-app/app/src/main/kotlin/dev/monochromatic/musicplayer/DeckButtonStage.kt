@@ -350,6 +350,8 @@ internal fun deckStage(
     val backPreview: Animatable<Float, AnimationVector1D> = remember(state) { Animatable(0f) }
     /** Whether the generated card is on the screen now. */
     val cardShows: Boolean = state.short || (cardMounted && !cardArrived)
+    /** True while a restored tall window still shows the card closing to the docked deck. */
+    val restoredClosing: Boolean = state.restoredShort != null && state.settled && !state.short && !state.open && !cardArrived
     // What:     `LaunchedEffect(state.decided, state.short)` runs after the first layout has decided the form.
     // Why:      A tall window clears the short-only open flag, and the first settled frame switches the card from its
     //           initial place into motion.
@@ -401,6 +403,10 @@ internal fun deckStage(
     // Mount and clear the card flags after composition, never while it runs.
     SideEffect {
         if (state.short) {
+            if (!cardMounted) {
+                cardMounted = true
+            }
+        } else if (restoredClosing) {
             if (!cardMounted) {
                 cardMounted = true
             }
@@ -464,6 +470,8 @@ internal fun deckStage(
         val covered: Int = maxOf(state.headerPx, statusBar.getTop(this))
         /** Whether the generated card was on the screen before this measure pass. */
         val cardWasShowing: Boolean = state.short || (cardMounted && !cardArrived)
+        /** Whether a restored tall window's card is closing on its first pass. */
+        val closingFirstPass: Boolean = state.restoredShort != null && state.settled && !state.short && !state.open && !cardArrived
         /** Whether the deck must be measured to learn its height or to stand docked in a tall window. */
         val needDeckMeasure: Boolean = !cardWasShowing || state.dockedPx == 0 || measuredDeckWidth != deckWidth
         /** The measured deck, hidden while the generated card holds its own copy. */
@@ -526,7 +534,7 @@ internal fun deckStage(
         )
         state.geometry = DeckGeometry(deck = deckAt, button = button, buttonRadius = buttonRadius)
         /** Whether the generated card is on the screen after this pass's page measure. */
-        val cardNow: Boolean = state.short || (cardMounted && !cardArrived)
+        val cardNow: Boolean = closingFirstPass || state.short || (cardMounted && !cardArrived)
         /** The measured generated card, when it stands on the screen. */
         val cardPlaced = if (cardNow) {
             subcompose(StageSlot.CARD) {
