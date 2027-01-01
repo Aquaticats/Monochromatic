@@ -1529,6 +1529,7 @@ name = "monochromatic-cargo-build-folder-copy"
 version = "0.1.0-alpha.1"
 dependencies = [
  "libc",
+ "monochromatic-parallel-work-within-a-budget",
  "rustix",
  "serde_json",
  "tracing",
