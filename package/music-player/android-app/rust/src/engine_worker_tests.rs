@@ -474,6 +474,7 @@ fn a_read_that_fails_pauses_instead_of_ending_the_track() {
     gone.store(false, Ordering::Release);
     handle_seek(&mut state, &control, heard as f64 / f64::from(TRACK_RATE));
     control.playing.store(true, Ordering::Release);
+    tend_output(&mut state, &control, Instant::now());
     fill(&mut state, &control);
 
     assert!(
