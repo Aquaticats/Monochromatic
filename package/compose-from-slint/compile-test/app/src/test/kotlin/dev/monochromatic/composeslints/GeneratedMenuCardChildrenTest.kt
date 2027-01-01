@@ -202,17 +202,28 @@ class GeneratedMenuCardChildrenTest {
         return logicalBounds(nodes[index].fetchSemanticsNode())
     }
 
-    // What: `assertRowsOnOneLine()` checks every row is the 48 dp touch target and its shortcut sits at its end.
-    // Why: a listener sees each entry on one line, with its shortcut at the end of the same line.
-    private fun assertRowsOnOneLine() {
+    // What: `assertRowsOnOneLine(screenState)` checks every row is the 48 dp touch target at the card's start and
+    // its shortcut sits at its end.
+    // Why: a listener sees each entry on one line, aligned to the card with its shortcut at the end of the line.
+    private fun assertRowsOnOneLine(screenState: MenuCardChildrenState) {
         val amount = 3
         val rows = composeTestRule.onAllNodesWithTag("row-card", useUnmergedTree = true)
         assertTrue("expected $amount row cards", rows.fetchSemanticsNodes().size == amount)
+        val card = tagBounds("card")
         for (index in 0 until amount) {
             val row = tagBounds("row-card", index)
             assertTrue(
                 "row $index height was ${row.height}, expected $ROW_HEIGHT_DP",
                 row.height > ROW_HEIGHT_DP - 1f && row.height < ROW_HEIGHT_DP + 2f,
+            )
+            assertTrue(
+                "row $index left ${row.left} was not at card left ${card.left}; rows.x=${screenState.rows.x.value} rowsFlick.x=${screenState.rowsFlick.x.value} rows.absoluteX=${screenState.rows.absoluteX.value} rows.assignedWidth=${screenState.rows.assignedWidth} card=${card.width}",
+                kotlin.math.abs(row.left - card.left) < 0.5f,
+            )
+            val label = tagBounds("row-label", index)
+            assertTrue(
+                "row $index label left ${label.left} was not at row left + 52 = ${row.left + 52f}",
+                kotlin.math.abs(label.left - (row.left + 52f)) < 0.5f,
             )
         }
         // Row 0 ("Play", "Enter") keeps its shortcut at the end of the same line.
@@ -270,7 +281,7 @@ class GeneratedMenuCardChildrenTest {
         assertTrue("card height was ${card.height}", card.height > ROW_HEIGHT_DP * 3f)
         assertTrue("card height was ${card.height}", card.height < ROW_HEIGHT_DP * 3f + 60f)
         // Every row sits on one line with its shortcut at the end.
-        assertRowsOnOneLine()
+        assertRowsOnOneLine(screenState)
         // The hidden copy of the unwrapped label measures its whole line, wider than a single word.
         assertTrue("label probe width was ${tagBounds("label-probe").width}", tagBounds("label-probe").width > 100f)
         // The hidden copy of the unwrapped value measures its whole line too.
@@ -311,7 +322,7 @@ class GeneratedMenuCardChildrenTest {
         // Its width is unchanged because the window's height does not narrow it.
         assertTrue("low-window card width was ${card.width}", card.width > LEAST_CARD_WIDTH_DP + 20f)
         // Every row still sits on one line with its shortcut at the end.
-        assertRowsOnOneLine()
+        assertRowsOnOneLine(screenState)
     }
 
     // What: `rowsFollowTextAtTwoHundredPercent` draws the card at 200 percent text and checks wrap and cap.
