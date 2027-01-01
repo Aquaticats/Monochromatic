@@ -16,7 +16,7 @@ import { writeScript, } from './github-actions-step-fixture-process.ts';
 import {
   createReleaseStepFixture,
   type ReleaseStepRun,
-} from './music-player-release-step-fixture.ts';
+} from './release-step-fixture.ts';
 
 //region One fresh task runner per case
 

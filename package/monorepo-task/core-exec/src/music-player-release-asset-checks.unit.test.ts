@@ -23,7 +23,7 @@ import {
   createReleaseStepFixture,
   type ReleaseStepRun,
   readFixtureFile,
-} from './music-player-release-step-fixture.ts';
+} from './release-step-fixture.ts';
 
 //region The two programs and their environment
 

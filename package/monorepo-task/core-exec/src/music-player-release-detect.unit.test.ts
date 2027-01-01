@@ -2,7 +2,7 @@
  Exercises the "Detect version bump" step of `.github/workflows/music-player-release.yml`, `music-player-release-detect.ts`:
  its pure version rules and what it writes to `GITHUB_OUTPUT` for the cases the workflow separates.
 
- `git` is the stand-in of `music-player-release-step-fixture.ts`, so no test here claims what real Git prints; what it
+ `git` is the stand-in of `release-step-fixture.ts`, so no test here claims what real Git prints; what it
  checks is which Git commands the step runs and what it decides from their answers, and that every refusal names the
  input and the repair.
 
@@ -22,7 +22,7 @@ import {
   createReleaseStepFixture,
   type GitAnswers,
   type ReleaseStepRun,
-} from './music-player-release-step-fixture.ts';
+} from './release-step-fixture.ts';
 
 //region The program under test and the fixtures
 

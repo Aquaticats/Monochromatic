@@ -31,9 +31,9 @@ import {
   RELEASE_JOBS,
   type ReleaseJob,
 } from './music-player-release-jobs.ts';
-import { PLATFORM_INPUTS, } from './music-player-release-platform-inputs.ts';
+import { PLATFORM_INPUTS, } from './release-platform-inputs.ts';
 
-export { PLATFORM_INPUTS, } from './music-player-release-platform-inputs.ts';
+export { PLATFORM_INPUTS, } from './release-platform-inputs.ts';
 export {
   RELEASE_JOBS,
   type ReleaseJob,

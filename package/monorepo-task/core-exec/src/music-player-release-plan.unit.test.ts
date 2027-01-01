@@ -7,7 +7,7 @@
  every platform, and a real release builds every platform or is refused. What the step publishes is compared as text,
  because the workflow reads the outputs as text.
 
- `git` is a stand-in (`music-player-release-step-fixture.ts`), so no test here claims what real Git prints; what it checks
+ `git` is a stand-in (`release-step-fixture.ts`), so no test here claims what real Git prints; what it checks
  is which Git commands the step runs and what it decides from their answers.
 
  @module
@@ -24,7 +24,7 @@ import {
   createReleaseStepFixture,
   type GitAnswers,
   type ReleaseStepRun,
-} from './music-player-release-step-fixture.ts';
+} from './release-step-fixture.ts';
 
 //region The program under test and the environment of a run
 

@@ -18,7 +18,7 @@
  */
 
 import { CLOSURE_RUST_SHARED_INPUT_PATTERNS, } from './ci-push-checks-closure-rust-inputs.data.ts';
-import { DESKTOP_INPUTS, } from './music-player-release-platform-inputs.ts';
+import { DESKTOP_INPUTS, } from './release-platform-inputs.ts';
 import { OXLINT_SHARED_INPUT_PATTERNS, } from './ci-push-checks-oxlint-inputs.data.ts';
 import { RUST_LINT_SHARED_INPUT_PATTERNS, } from './ci-push-checks-rust-lint-inputs.data.ts';
 import { WINDOWS_CRATE_TEST_GROUPS, } from './ci-push-checks-windows-crate-tests-groups.data.ts';
@@ -1260,7 +1260,7 @@ const ANDROID_APP_CHECKS: readonly PushCheck[] = [
  */
 const MUSIC_PLAYER_DESKTOP_TESTS_READS: readonly string[] = [
   ...DESKTOP_INPUTS,
-  'package/monorepo-task/core-exec/src/music-player-release-platform-inputs.ts',
+  'package/monorepo-task/core-exec/src/release-platform-inputs.ts',
   '.github/workflows/push-checks.yml',
   '.github/workflows/music-player-tests-on-windows-and-mac.yml',
   '.github/actions/music-player-desktop/',
@@ -1271,6 +1271,8 @@ const MUSIC_PLAYER_DESKTOP_TESTS_READS: readonly string[] = [
   'package/monorepo-task/core-exec/src/music-player-windows-tests-action*',
   'package/monorepo-task/core-exec/src/music-player-windows-tests-*.py',
   'package/monorepo-task/core-exec/src/music-player-release-action-support.ts',
+  'package/monorepo-task/core-exec/src/rustc-host.ts',
+  'package/monorepo-task/core-exec/src/two-program-pipeline.ts',
   'package/monorepo-task/core-exec/src/nextest-release-from-lock.ts',
   'package/monorepo-task/core-exec/src/windows-nextest-install.ts',
   'package/monorepo-task/core-exec/src/pants-setup.ts',

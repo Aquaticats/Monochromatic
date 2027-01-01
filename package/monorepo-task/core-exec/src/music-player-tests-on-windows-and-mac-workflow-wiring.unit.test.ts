@@ -17,7 +17,7 @@ import {
 import { readFile, } from 'node:fs/promises';
 import { join, } from 'node:path';
 
-import { createReleaseStepFixture, } from './music-player-release-step-fixture.ts';
+import { createReleaseStepFixture, } from './release-step-fixture.ts';
 
 /**
  The workflow under test.

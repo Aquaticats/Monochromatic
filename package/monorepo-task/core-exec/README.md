@@ -5498,7 +5498,7 @@ so a Namespace entry never reaches a GitHub runner or the reverse.
 
 #### What a night selects
 
-The check's `reads` are the desktop inputs of `src/music-player-release-platform-inputs.ts`,
+The check's `reads` are the desktop inputs of `src/release-platform-inputs.ts`,
 from which the releases read the same list,
 plus the workflow and composite actions the tests call,
 their step programs and the root toolchain inputs.
@@ -5555,7 +5555,7 @@ and no record yet reads the whole tree.
 
 #### What selects the check
 
-The check's `reads` are the desktop inputs of `src/music-player-release-platform-inputs.ts`,
+The check's `reads` are the desktop inputs of `src/release-platform-inputs.ts`,
 the keyboard runner `package/music-player/desktop-e2e/`,
 and the five crate folders the desktop task declares beyond those inputs.
 The check narrows its shared inputs to its own workflow job,

@@ -2,7 +2,7 @@
  Exercises the "Detect version bump" step program of a single-package release, `detect-release-from-cargo-version.ts`,
  and its rules as built.
 
- `git` is the stand-in of `music-player-release-step-fixture.ts`, so no test here claims what real Git prints; what it
+ `git` is the stand-in of `release-step-fixture.ts`, so no test here claims what real Git prints; what it
  checks is which Git commands the step runs and what it decides from their answers, and that every refusal names the
  versions or the ref. `sort` is the real one.
 
@@ -27,7 +27,7 @@ import {
   createReleaseStepFixture,
   type GitAnswers,
   type ReleaseStepRun,
-} from './music-player-release-step-fixture.ts';
+} from './release-step-fixture.ts';
 
 //region The program under test and the fixtures
 
