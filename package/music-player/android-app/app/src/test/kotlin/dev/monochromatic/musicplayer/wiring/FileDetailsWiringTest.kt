@@ -173,9 +173,6 @@ class FileDetailsWiringTest {
         assertTrue("close has click action", close.config.contains(SemanticsActions.OnClick))
         composeTestRule.onNodeWithContentDescription(CLOSE_DESCRIPTION, useUnmergedTree = true)
             .assertHeightIsAtLeast(TOUCH_TARGET)
-        for (node in composeTestRule.onAllNodes(SemanticsMatcher("any") { true }, useUnmergedTree = true).fetchSemanticsNodes()) {
-            println("DEBUGNODE tag=${node.config.getOrNull(SemanticsProperties.TestTag)} text=${node.config.getOrNull(SemanticsProperties.Text)} desc=${node.config.getOrNull(SemanticsProperties.ContentDescription)} bounds=${node.boundsInRoot}")
-        }
         assertTrue("facts shown in cells", countShown("Format, Unknown") > 0)
         composeTestRule.onNodeWithTag("close-touch", useUnmergedTree = true).performTouchInput { click() }
         assertDialogClosed()
