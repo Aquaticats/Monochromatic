@@ -201,16 +201,17 @@ class FileDetailsWiringTest {
     @Config(qualifiers = "w411dp-h240dp-xxhdpi")
     fun keyboardScrollsFactsAndClosesWithEscapeReturnAndSpace() {
         openThroughRoute()
-        composeTestRule.waitForIdle()
+        composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
+            composeTestRule.onNode(hasContentDescription("Format", substring = true), useUnmergedTree = true)
+                .fetchSemanticsNode().boundsInRoot.height > 0f
+        }
         val firstTop = composeTestRule.onNode(hasContentDescription("Format", substring = true), useUnmergedTree = true)
             .fetchSemanticsNode().boundsInRoot.top
-        println("KBD focusedBefore=${closeNode().config.getOrNull(SemanticsProperties.Focused)} firstTop=$firstTop all=${composeTestRule.onAllNodes(hasContentDescription("Format", substring = true), useUnmergedTree = true).fetchSemanticsNodes().map { it.boundsInRoot }}")
         composeTestRule.onNodeWithTag(CLOSE_TAG, useUnmergedTree = true)
             .performKeyInput { pressKey(Key.PageDown) }
         composeTestRule.waitForIdle()
         val afterPage = composeTestRule.onNode(hasContentDescription("Format", substring = true), useUnmergedTree = true)
             .fetchSemanticsNode().boundsInRoot.top
-        println("KBD afterPage=$afterPage focusedAfter=${closeNode().config.getOrNull(SemanticsProperties.Focused)}")
         assertTrue("PageDown moves the rows up: $firstTop -> $afterPage", afterPage < firstTop)
         composeTestRule.onNodeWithTag(CLOSE_TAG, useUnmergedTree = true)
             .performKeyInput { pressKey(Key.Escape) }
