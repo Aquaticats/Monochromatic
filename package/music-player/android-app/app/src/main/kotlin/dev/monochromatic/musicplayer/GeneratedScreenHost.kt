@@ -301,18 +301,23 @@ private data class SlintFoldValues(
     val occluding: Boolean = false,
 )
 
-// What: `ROBOTO_FLEX_NATURAL_LINE_HEIGHT_RATIO` is Roboto Flex's ascent plus descent divided by its units per em.
-// Why: Slint's `line-height-factor` multiplies a font's natural line height; the bundled font's hhea metrics are
-// ascent 1900 and descent -500 over 2048 units (`package/font/roboto-flex/android-res/font/roboto_flex.ttf`).
+/**
+ * Roboto Flex's ascent plus descent divided by its units per em, from the bundled font's hhea metrics.
+ *
+ * The hhea table gives ascent 1900 and descent -500 over 2048 units
+ * (`package/font/roboto-flex/android-res/font/roboto_flex.ttf`).
+ */
 private const val ROBOTO_FLEX_NATURAL_LINE_HEIGHT_RATIO: Float = 2400f / 2048f
 
-// What: `private fun lineHeightFactor(style)` gives the factor that turns Roboto Flex's natural line height into one
-// Material role's line height.
-// Why: a generated screen keeps Android's line spacing while the desktop keeps the font's own.
+/**
+ * Returns the factor that turns Roboto Flex's natural line height into the line height of [style].
+ *
+ * A generated screen keeps Android's line spacing while the desktop keeps the font's own.
+ */
 private fun lineHeightFactor(style: TextStyle): Float {
-    // The role's size in sp at 100 percent.
+    /** The role's size in sp at 100 percent. */
     val size = style.fontSize.value
-    // The role's line height in sp at 100 percent.
+    /** The role's line height in sp at 100 percent. */
     val line = style.lineHeight.value
     // A role without a usable line height keeps the font's natural line height.
     if (size <= 0f || line <= 0f || !line.isFinite()) {
@@ -509,15 +514,19 @@ private fun writeGeneratedFold(
     if (Fold.creaseFloor.value != floor) Fold.creaseFloor.value = floor
 }
 
-// What: `@Composable internal fun GeneratedScreenHost(...)` gives a generated screen every answer its host asks for.
+// What: `@Composable internal fun generatedScreenHost(...)` gives a generated screen every answer its host asks for.
 // Why: every generated screen call wraps itself in this one place, so it draws in the app's font, theme, text
 //      curve, fold, window size, insets and motion answers and follows changes while it is open.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function GeneratedScreenHost({ fold, reducedMotionProperty, children }) {
+// function generatedScreenHost({ fold, reducedMotionProperty, children }) {
 //   syncGlobals(fold, ...);
-//   return <HostContext.Provider value={answers}><FontHost.Provider value={font}>{children}</FontHost.Provider></HostContext.Provider>;
+//   return (
+//     <HostContext.Provider value={answers}>
+//       <FontHost.Provider value={font}>{children}</FontHost.Provider>
+//     </HostContext.Provider>
+//   );
 // }
 // ```
 /**
@@ -528,7 +537,7 @@ private fun writeGeneratedFold(
  * @param content the generated screen to draw
  */
 @Composable
-internal fun GeneratedScreenHost(
+internal fun generatedScreenHost(
     // The window's fold report; the platform detector reads it unless a test supplies one.
     fold: CreaseState = rememberCrease(),
     // The generated screen's own `reduced-motion` property, when it has one.
@@ -581,7 +590,7 @@ internal fun GeneratedScreenHost(
         if (SlintPlatform.systemDark != systemDark) {
             SlintPlatform.systemDark = systemDark
         }
-        // The generated Sp table keeps the base sizes because Compose's sp already applies Android's own text scale curve.
+        // The generated Sp table keeps the base sizes because Compose's sp already applies Android's own curve.
         /** The base sizes Compose's sp curve scales at draw time. */
         val spTo = Sp.from.value
         if (Sp.to.value != spTo) {

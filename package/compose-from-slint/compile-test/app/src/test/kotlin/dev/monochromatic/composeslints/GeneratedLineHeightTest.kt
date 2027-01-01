@@ -20,6 +20,7 @@ import androidx.compose.ui.platform.LocalDensity
 // What: `SemanticsNode` and `boundsInRoot` give one node's drawn place and size.
 // Why: the test reads the drawn probes and texts, not the state behind them.
 import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 // What: `TextStyle`, `FontFamily` set the test's font family.
@@ -123,6 +124,8 @@ class GeneratedLineHeightTest {
         }
         rule.waitForIdle()
         // Every named element keeps Slint's place and height within whole-pixel rounding.
+        /** Failures found over all elements. */
+        val failures = mutableListOf<String>()
         for (tag in listOf(
             "natural-text",
             "natural-probe",
@@ -134,23 +137,28 @@ class GeneratedLineHeightTest {
             // Slint's bounds of this element.
             val slint = expected.getJSONObject(tag)
             // Compose's drawn logical bounds of the same element.
-            val bounds = logicalBounds(rule.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode())
+            val node = rule.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode()
+            val bounds = logicalBounds(node)
+            // The drawn text style, for a mismatch report.
+            val results = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+            node.config.getOrNull(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult)
+                ?.action?.invoke(results)
+            val style = results.firstOrNull()?.layoutInput?.style
+            val detail = "$tag style lineHeight=${style?.lineHeight} lineHeightStyle=${style?.lineHeightStyle}"
             // Whole-pixel rounding tolerance in logical pixels.
             val tolerance = 1.5f
-            assertEquals("$tag x", slint.getDouble("x").toFloat().toDouble(), bounds[0].toDouble(), tolerance.toDouble())
-            assertEquals("$tag y", slint.getDouble("y").toFloat().toDouble(), bounds[1].toDouble(), tolerance.toDouble())
-            assertEquals(
-                "$tag width",
-                slint.getDouble("width").toFloat().toDouble(),
-                bounds[2].toDouble(),
-                tolerance.toDouble(),
-            )
-            assertEquals(
-                "$tag height",
-                slint.getDouble("height").toFloat().toDouble(),
-                bounds[3].toDouble(),
-                tolerance.toDouble(),
-            )
+            fun check(label: String, wanted: Double, got: Double) {
+                if (kotlin.math.abs(wanted - got) > tolerance) {
+                    failures.add("$label expected $wanted but was $got ($detail)")
+                }
+            }
+            check("$tag x", slint.getDouble("x").toFloat().toDouble(), bounds[0].toDouble())
+            check("$tag y", slint.getDouble("y").toFloat().toDouble(), bounds[1].toDouble())
+            check("$tag width", slint.getDouble("width").toFloat().toDouble(), bounds[2].toDouble())
+            check("$tag height", slint.getDouble("height").toFloat().toDouble(), bounds[3].toDouble())
+        }
+        if (failures.isNotEmpty()) {
+            throw AssertionError(failures.joinToString("\n"))
         }
     }
 }

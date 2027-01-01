@@ -48,7 +48,7 @@ import dev.monochromatic.musicplayer.core.PermissionKind
 // Why: the generated page must give a screen reader the same page as the handwritten one.
 import dev.monochromatic.musicplayer.generated.PermissionsPage
 import dev.monochromatic.musicplayer.generated.PermissionsPageState
-import dev.monochromatic.musicplayer.GeneratedScreenHost
+import dev.monochromatic.musicplayer.generatedScreenHost
 // What: JUnit asserts and Robolectric hosts the native Compose renderer.
 // Why: the test draws real pages and reads their accessibility trees.
 import org.junit.Assert.assertEquals
@@ -156,7 +156,7 @@ class GeneratedPermissionsPageParityTest {
                             )
                         }
                         Box(modifier = Modifier.requiredSize(PAGE_WIDTH, PAGE_HEIGHT).testTag(GENERATED_PAGE_TAG)) {
-                            GeneratedScreenHost(fold = flatCrease()) {
+                            generatedScreenHost(fold = flatCrease()) {
                                 PermissionsPage(state, Modifier.fillMaxSize())
                             }
                         }

@@ -3116,7 +3116,7 @@ which no person sees,
 and `PermissionsPage`,
 which the generated-screen host tests draw.
 Every generated screen is wrapped in
-[`GeneratedScreenHost`](app/src/main/kotlin/dev/monochromatic/musicplayer/GeneratedScreenHost.kt),
+[`generatedScreenHost`](app/src/main/kotlin/dev/monochromatic/musicplayer/generatedScreenHost.kt),
 the one place that answers what it asks its host for:
 the shared theme colours and system accent,
 Roboto Flex by size and axes,

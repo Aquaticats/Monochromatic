@@ -212,7 +212,11 @@ class SlintTextMetrics(
             lineHeightStyle = if (line == TextUnit.Unspecified) {
                 baseStyle.lineHeightStyle
             } else {
-                LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
+                LineHeightStyle(
+                    LineHeightStyle.Alignment.Center,
+                    LineHeightStyle.Trim.None,
+                    LineHeightStyle.Mode.Fixed,
+                )
             },
             textMotion = TextMotion.Animated,
         )

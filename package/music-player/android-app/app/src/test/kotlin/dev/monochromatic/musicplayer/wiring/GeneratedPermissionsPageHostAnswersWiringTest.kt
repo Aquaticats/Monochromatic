@@ -317,14 +317,14 @@ import androidx.core.view.WindowInsetsCompat
 // ```
 import androidx.test.core.app.ApplicationProvider
 
-// What:     `import dev.monochromatic.musicplayer.GeneratedScreenHost` gives the generated screen its host answers.
+// What:     `import dev.monochromatic.musicplayer.generatedScreenHost` gives the generated screen its host answers.
 // Why:      every answer and change under test is supplied by this one place.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { GeneratedScreenHost } from '../GeneratedScreenHost';
+// import { generatedScreenHost } from '../GeneratedScreenHost';
 // ```
-import dev.monochromatic.musicplayer.GeneratedScreenHost
+import dev.monochromatic.musicplayer.generatedScreenHost
 
 // What:     `import dev.monochromatic.musicplayer.LocalThemeAccentColor` overrides the system accent answer.
 // Why:      the transparent-accent case checks the answer with no system accent.
@@ -666,7 +666,7 @@ class GeneratedPermissionsPageHostAnswersWiringTest {
             ) {
                 playerTheme {
                     Box(modifier = Modifier.fillMaxSize()) {
-                        GeneratedScreenHost(fold = flatCrease()) {
+                        generatedScreenHost(fold = flatCrease()) {
                             PermissionsPage(state, Modifier.fillMaxSize())
                         }
                         InvertControl()
@@ -723,7 +723,7 @@ class GeneratedPermissionsPageHostAnswersWiringTest {
         composeTestRule.setContent {
             playerTheme {
                 CompositionLocalProvider(LocalThemeAccentColor provides Color.Transparent) {
-                    GeneratedScreenHost(fold = flatCrease()) {
+                    generatedScreenHost(fold = flatCrease()) {
                         Box(modifier = Modifier.fillMaxSize()) {
                             PermissionsPage(state, Modifier.fillMaxSize())
                             HostProbe { host -> "${host.accentColor.alpha}" }
@@ -755,7 +755,7 @@ class GeneratedPermissionsPageHostAnswersWiringTest {
             val inherited = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(inherited.density, scale.value)) {
                 playerTheme {
-                    GeneratedScreenHost(fold = flatCrease()) {
+                    generatedScreenHost(fold = flatCrease()) {
                         PermissionsPage(state, Modifier.fillMaxSize())
                     }
                 }
@@ -819,7 +819,7 @@ class GeneratedPermissionsPageHostAnswersWiringTest {
         val prop = Prop(false)
         composeTestRule.setContent {
             playerTheme {
-                GeneratedScreenHost(fold = flatCrease(), reducedMotionProperty = prop) {
+                generatedScreenHost(fold = flatCrease(), reducedMotionProperty = prop) {
                     MotionProbe(prop)
                 }
             }
@@ -859,7 +859,7 @@ class GeneratedPermissionsPageHostAnswersWiringTest {
         setScale(Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
         composeTestRule.setContent {
             playerTheme {
-                GeneratedScreenHost(fold = flatCrease()) {
+                generatedScreenHost(fold = flatCrease()) {
                     PermissionsPage(state, Modifier.fillMaxSize())
                 }
             }
@@ -906,7 +906,7 @@ class GeneratedPermissionsPageHostAnswersWiringTest {
                 LocalLayoutDirection provides direction.value,
             ) {
                 playerTheme {
-                    GeneratedScreenHost(fold = fold.value) {
+                    generatedScreenHost(fold = fold.value) {
                         HostProbe { host -> hostAnswersText(host) }
                     }
                 }
@@ -976,7 +976,7 @@ class GeneratedPermissionsPageHostAnswersWiringTest {
         composeTestRule.setContent {
             view = LocalView.current
             playerTheme {
-                GeneratedScreenHost(fold = flatCrease()) {
+                generatedScreenHost(fold = flatCrease()) {
                     HostProbe { host ->
                         "${host.insetLeft},${host.insetRight},${host.insetTop},${host.insetBottom}"
                     }
@@ -1036,7 +1036,7 @@ class GeneratedPermissionsPageHostAnswersWiringTest {
         composeTestRule.setContent {
             CompositionLocalProvider(LocalLayoutDirection provides direction.value) {
                 playerTheme {
-                    GeneratedScreenHost(fold = fold.value) {
+                    generatedScreenHost(fold = fold.value) {
                         PermissionsPage(state, Modifier.fillMaxSize())
                     }
                 }

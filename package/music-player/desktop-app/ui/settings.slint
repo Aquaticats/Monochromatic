@@ -22,7 +22,7 @@ export struct SettingsTemplateRow {
 // A row-shaped overlay: the selection fill and the hover or pressed layer share one set of corner radii, so a tint
 // never pokes out of the group rounding or the selection pill. Slint's StateLayer takes a single radius, and a row
 // has a different radius at each end of its group.
-global SettingsColors {
+export global SettingsColors {
     out property <color> templates: #67D4FF;
     out property <color> on-templates: #004D68;
     out property <color> playback: #FFAEE4;
