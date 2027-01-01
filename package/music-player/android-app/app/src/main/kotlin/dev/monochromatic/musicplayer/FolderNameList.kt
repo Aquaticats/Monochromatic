@@ -185,17 +185,21 @@ internal class FolderNamesScroll(
 
     /** What stands at the top of the view now, or null when nothing was shown yet. */
     fun place(): FolderNamesPlace? {
+        /** Place saved before the screen was rebuilt, when it waits for rows. */
         val saved: FolderNamesPlace? = wanted
         if (saved != null) {
             return saved
         }
+        /** Rows shown now. */
         val shown: FolderNameRows? = Snapshot.withoutReadObservation { rows }
+        /** Place at the top of the shown rows, when there are any. */
         val atView: FolderNamesPlace? = Snapshot.withoutReadObservation {
             shown?.placeAt(row = listState.firstVisibleItemIndex, offsetPx = listState.firstVisibleItemScrollOffset)
         }
         if (atView != null) {
             return atView
         }
+        /** First row's place when the list has not laid out yet. */
         val fallback: FolderNamesPlace? = Snapshot.withoutReadObservation { rows }
             ?.placeAt(row = 0, offsetPx = 0)
         return fallback
@@ -628,6 +632,7 @@ private fun folderNameHeading(
         if (state.label.value != label) state.label.value = label
         if (state.leading.value != HEADING_START.value) state.leading.value = HEADING_START.value
         if (state.topGap.value != HEADING_TOP.value) state.topGap.value = HEADING_TOP.value
+        /** End padding that keeps the heading clear of the fold. */
         val trailing = maxOf(HEADING_END.value, endClearance.value)
         if (state.trailing.value != trailing) state.trailing.value = trailing
         if (state.bottomGap.value != HEADING_BOTTOM.value) state.bottomGap.value = HEADING_BOTTOM.value
@@ -673,10 +678,13 @@ private fun folderNameLine(
     }
     SideEffect {
         if (state.entries.value != entries) state.entries.value = entries
+        /** Folder name drawn as the current one. */
         val folder = currentFolder.orEmpty()
         if (state.currentFolder.value != folder) state.currentFolder.value = folder
+        /** Folder name the keyboard ring is on, or empty. */
         val ring = ringName.orEmpty()
         if (state.ringFolder.value != ring) state.ringFolder.value = ring
+        /** Whether the keyboard ring shows on this line. */
         val focused = ringName != null
         if (state.listFocused.value != focused) state.listFocused.value = focused
         if (state.nameCount.value != nameCount) state.nameCount.value = nameCount

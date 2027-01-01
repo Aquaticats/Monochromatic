@@ -211,6 +211,7 @@ private fun emptyFolderPicker(modifier: Modifier) {
 // ```ts
 // class FolderNamesHost { cells = []; currentFolder = null; scroll = null; ... }
 // ```
+/** Host values shared between the wrapper and the generated app interface. */
 private class FolderNamesHost(
     initialCells: List<RailCell>,
     initialFolder: String?,
@@ -254,13 +255,16 @@ private class FolderNamesHost(
     var focusList: (() -> Unit)? = null
 }
 
-// What:     `GeneratedFolderNamesApp` draws the names list in Android's own lazy list and forwards the shared list functions.
-// Why:      The shared FolderNames component is app-drawn on Android, while its rows still come from the shared Slint file.
+// What:     `GeneratedFolderNamesApp` draws the names list in Android's own lazy list and forwards the
+//           shared list functions.
+// Why:      The shared FolderNames component is app-drawn on Android, while its rows still come from the shared
+//           Slint file.
 //
 // In TS you'd write (pseudocode):
 // ```ts
 // class GeneratedFolderNamesApp implements FolderNamesApp { FolderNames(state, modifier) { ... } }
 // ```
+/** Draws the shared folder name rows in Android's lazy list and forwards the shared list functions. */
 private class GeneratedFolderNamesApp(
     /** Host values shared with the wrapper. */
     private val host: FolderNamesHost,
@@ -311,8 +315,7 @@ private class GeneratedFolderNamesApp(
     }
 
     /** Reveals the ringed folder's name; the list's own effect does this as the ring moves. */
-    override fun revealRing(state: FolderNamesState) {
-    }
+    override fun revealRing(state: FolderNamesState): Unit = Unit
 
     /** Takes keyboard focus for the names list when the host has a focus action. */
     override fun focusList(state: FolderNamesState) {

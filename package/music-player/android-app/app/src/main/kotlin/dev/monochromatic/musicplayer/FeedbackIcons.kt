@@ -1,6 +1,7 @@
 // What:     `package dev.monochromatic.musicplayer` places the settings warning glyph beside the Settings row that
 //           draws it.
-// Why:      The message overlay's warning and close paths now come from `overlays.slint`; Settings still draws this one.
+// Why:      The message overlay's warning and close paths now come from `overlays.slint`;
+//           Settings still draws this one.
 //
 // In TS you'd write (pseudocode):
 // ```ts
