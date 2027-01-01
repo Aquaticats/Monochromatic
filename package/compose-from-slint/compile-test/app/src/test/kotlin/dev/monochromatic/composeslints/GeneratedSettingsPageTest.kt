@@ -213,6 +213,10 @@ class GeneratedSettingsPageTest {
         assertEquals("first row height", 72.0, first[3].toDouble(), 1.5)
         assertEquals("second row y", 182.0, second[1].toDouble(), 1.5)
         assertEquals("second row height", 72.0, second[3].toDouble(), 1.5)
+        // The row with the auto-play switch is as high as its two lines of text, as Slint draws it.
+        val switchRow = logicalBounds(rule.onNodeWithTag("switch-row", useUnmergedTree = true).fetchSemanticsNode())
+        assertEquals("switch row y", 298.0, switchRow[1].toDouble(), 1.5)
+        assertEquals("switch row height", 72.0, switchRow[3].toDouble(), 1.5)
         // The scroll bar starts under the 64 dp header and spans the 827 dp list viewport, as Slint draws it.
         val scrollBar = logicalBounds(rule.onNodeWithTag("zone-touch", useUnmergedTree = true).fetchSemanticsNode())
         assertEquals("scroll bar y", 64.0, scrollBar[1].toDouble(), 1.5)
