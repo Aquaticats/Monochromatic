@@ -848,6 +848,48 @@ or before `init`.
   which rose from 35 to 59 because the merged shared branch changed `menu.slint` and not this mend;
   `FeedbackOverlay` still never rests,
   so no pair was drawn for it.
+- For the layout-place mend,
+  the red commit `f85e5b4f647` ran `GeneratedLayoutPlaceReadsTest` and `GeneratedSettingsPageTest`
+  against the generator before the mend:
+  `col-first-x` was 0 against Slint's 10,
+  right-to-left `row-first x` was 0 against 250,
+  and `scroll bar y` was 0 against 64.
+  The final commit `16716117c9d` passed those tests,
+  their layout neighbours,
+  `GeneratedLayoutRowsPerformanceTest`,
+  `GeneratedAccentAndRailPerformanceTest`,
+  and the box and flexbox numeric tests in `compose-support`;
+  the generator's 100 Rust tests and Clippy passed too.
+  The performance tests kept 0 screen compositions and 0 window measures for one added row
+  at ten and at a thousand rows,
+  for an accent change,
+  and for a rail animation frame;
+  the added row allocated 116,192 bytes at ten rows and 826,328 bytes at a thousand rows.
+- `draw-pairs` over all nineteen player screens at
+  the shared base `f14b54a9dbe` before this mend and at `16716117c9d` after it
+  gave these differing lines per screen (before and after):
+  `AppWindow` 101 and 101,
+  `CoverTopRow` 1 and 1,
+  `DeckAsAButton` 13 and 13,
+  `FeedbackOverlay` 0 and 0,
+  `FileDetailsDialog` 15 and 15,
+  `FirstRunPane` 0 and 0,
+  `FolderPickerPane` 19 and 19,
+  `HeaderActions` 0 and 0,
+  `LicensesPage` 25 and 25,
+  `MemoryPage` 6 and 6,
+  `PermissionsPage` 5 and 5,
+  `SearchPage` 8 and 8,
+  `SettingsPage` 46 and 44,
+  `TemplateEditor` 32 and 32,
+  `TextSizePage` 11 and 11,
+  `TrackMenu` 57 and 57,
+  `TransportDeck` 18 and 18,
+  `UnfoldedFoldersHeader` 1 and 1,
+  and `UnfoldedTrackHeader` 1 and 1.
+  Only `SettingsPage` changed:
+  its `thumb` and `zone-touch` lines at y 0 against Slint's 64 disappeared,
+  and no screen gained a differing line.
 
 ## Mends in order, one task each
 
@@ -999,6 +1041,7 @@ or before `init`.
     `example/centered_text.slint` and `example/scrollbar_visibility.slint`
     with `GeneratedSettingsShapesTest` in `compile-test` check the drawn pixels.
 18. **Give a layout child the place its layout gave it** (mended).
+    Done in `5b3b1a8b045` and `7c83804b8b4`.
     `SettingsPage`'s scroll bar starts at y 64 dp under the header and spans 827 dp,
     and nothing reads 64 wrongly:
     before the mend it stood at y 0 dp.
