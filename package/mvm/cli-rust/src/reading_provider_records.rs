@@ -451,10 +451,10 @@ pub(crate) fn sweep_line_waits_for(
     // Why:  lines of another provider are left for that provider's command.
     let prefix: String = format!("{provider}.");
     for entry in entries {
-        let Ok(entry) = entry else {
+        let Ok(item) = entry else {
             return None;
         };
-        let file_name = entry.file_name();
+        let file_name = item.file_name();
         let text = file_name.to_string_lossy();
         if text.starts_with(prefix.as_str()) && text.ends_with(SWEEP_MESSAGE_SUFFIX) {
             return Some(true);
@@ -486,15 +486,15 @@ pub(crate) fn records_in(records_dir: &Path) -> Option<Vec<ProviderRecord>> {
     };
     let mut records: Vec<ProviderRecord> = Vec::new();
     for entry in entries {
-        let Ok(entry) = entry else {
+        let Ok(item) = entry else {
             return None;
         };
-        let file_name = entry.file_name();
+        let file_name = item.file_name();
         let text = file_name.to_string_lossy();
         if text.starts_with(TEMP_FILE_PREFIX) || !text.ends_with(RECORD_FILE_SUFFIX) {
             continue;
         }
-        let contents: String = match fs::read_to_string(entry.path()) {
+        let contents: String = match fs::read_to_string(item.path()) {
             Ok(found) => found,
             Err(error) if error.kind() == ErrorKind::NotFound => continue,
             Err(_) => return None,
@@ -707,9 +707,9 @@ pub(crate) fn owner_is_alive(record: &ProviderRecord) -> Option<bool> {
     }
     match process_birth_identity(record.pid) {
         Ok(Some(identity)) => {
-            let Some(tick) = identity.strip_prefix(LINUX_IDENTITY_PREFIX) else {
-                return None;
-            };
+            // What: the bare start tick, or nothing from this function when the spelling is not Linux's.
+            // Why:  the call hands over on any identity spelling this reader cannot compare.
+            let tick: &str = identity.strip_prefix(LINUX_IDENTITY_PREFIX)?;
             if record.process_start.is_empty() {
                 return Some(true);
             }
