@@ -152,7 +152,7 @@ pub(crate) fn recover_unfinished_adds_before_a_command(
             let mut named: Vec<String> = Vec::new();
             for (checkout, selected) in &targeted {
                 if Some(checkout.as_path()) == directory.parent()
-                    && let Some(name) = selected.file_name().and_then(|word| word.to_str())
+                    && let Some(name) = selected.file_name().and_then(|word| return word.to_str())
                     && !named.contains(&String::from(name))
                 {
                     named.push(String::from(name));

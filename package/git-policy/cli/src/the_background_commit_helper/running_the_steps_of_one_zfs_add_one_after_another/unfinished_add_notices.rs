@@ -399,7 +399,7 @@ pub(super) fn what_the_service_settled(
             if Some(checkout.as_path()) != common_dir.parent() {
                 continue;
             }
-            let Some(slot) = selected.file_name().and_then(|word| word.to_str()) else {
+            let Some(slot) = selected.file_name().and_then(|word| return word.to_str()) else {
                 continue;
             };
             if seen.iter().any(|known| return known == slot) {
