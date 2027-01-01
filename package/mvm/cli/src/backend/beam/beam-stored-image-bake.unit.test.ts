@@ -32,10 +32,12 @@ import {
 import {
   createSandbox,
   installFakeSystemdRun,
+  runCli,
   type Sandbox,
   systemdRunCalls,
 } from '../../fixture.cli-harness.ts';
 import {
+  CLAIM_DELAY_ENV,
   STARTS_ARRIVED_FILE,
   STARTS_TO_MEET_ENV,
 } from '../../fixture.fake-systemd-run.ts';
@@ -690,7 +692,7 @@ await describe({
       },
     },),
     it({
-      name: 'reads the repository recipe from the root environment when no recipe is given',
+      name: 'reads the repository recipe from the root environment when no recipe is given, and the next create recognizes its template digest',
       fn: async () => {
         await using sandbox = await createSandbox({},);
         /**
@@ -712,7 +714,7 @@ await describe({
          Outcome of the bake reading the repository lock.
          */
         const outcome = await bakeBeamDevToolsImage({
-          nowMs: FIXED_NOW_MS,
+          nowMs: Date.now(),
           rl: QUIET_LOG,
         },);
         expect(outcome.state,).toBe('baked',);
@@ -733,6 +735,22 @@ await describe({
           const world = await readBeamWorld({ state, },);
           expect(Object.keys(world.machines,),).toEqual([],);
           expect(Object.keys(world.templates ?? {},),).toEqual([outcome.templateName,],);
+          await installFakeSystemdRun({ sandbox, },);
+          const after = await runCli({
+            args: ['create', 'dev-after',],
+            backendWords: ['--backend', 'beam',],
+            env: {
+              ...beamEnv({ state, }),
+              MVM_DEV_TOOLS_LOCK_ROOT: REPOSITORY_ROOT,
+              MVM_FAKE_VIRSH_DIR: sandbox.state,
+              [CLAIM_DELAY_ENV]: '10',
+            },
+            sandbox,
+          },);
+          expect(after.exitCode,).toBe(0,);
+          expect(after.stdout,).toContain(`booting the stored Beam dev-tools template ${outcome.templateName}`,);
+          expect(after.stdout,).not.toContain('starts a dev-tools template bake beside itself',);
+          expect(await systemdRunCalls(sandbox,),).toEqual([],);
         }
       },
     },),

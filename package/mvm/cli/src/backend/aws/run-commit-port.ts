@@ -41,7 +41,6 @@ import {
   streamAwsCommand,
 } from './run-commit-stream.ts';
 import { maskAwsText, } from './masking.ts';
-import { startAwsDevToolsImageBake, } from './start-stored-image-bake.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -65,17 +64,7 @@ export function createAwsRunCommitPort(): RunCommitPort {
     kind: 'aws',
     runsCommandsAsRoot: true,
     async createMachine(request,): Promise<CreatedMachine> {
-      /**
-       Region the machine stood in and whether it booted a stored dev-tools image.
-       */
-      const choice: {
-        used?: boolean;
-        region?: string
-      } = {};
-      /**
-       The machine Amazon made.
-       */
-      const machine = await awsCreate({
+      return await awsCreate({
         ...((request.awsMarket === undefined) ? {} : { awsMarket: request.awsMarket, }),
         ...((request.diskGiB === undefined) ? {} : { diskGiB: request.diskGiB, }),
         ...((request.location === undefined) ? {} : { location: request.location, }),
@@ -85,27 +74,9 @@ export function createAwsRunCommitPort(): RunCommitPort {
         ...((request.needs === undefined) ? {} : { needs: request.needs, }),
         ...((request.rental === undefined) ? {} : { rental: request.rental, }),
         ...((request.serverType === undefined) ? {} : { serverType: request.serverType, }),
-        onStoredImageChoice: function rememberChoice(stored,) {
-          choice.used = stored.used;
-          choice.region = stored.region;
-        },
         storedDevToolsImage: true,
         ...((request.vcpus === undefined) ? {} : { vcpus: request.vcpus, }),
       },);
-      if (((choice.used) === false) && (choice.region !== undefined)) {
-        /**
-         Logger of the background bake start.
-         */
-        const rl = tagged({
-          tag: 'awsRunCommitStoredImageBake',
-          l,
-        },);
-        await startAwsDevToolsImageBake({
-          region: choice.region,
-          rl,
-        },);
-      }
-      return machine;
     },
     createTemplate(): Promise<void> {
       // The machine starts fresh each run: AWS keeps no template between runs.
