@@ -320,12 +320,13 @@ fun rememberSlintTextMetrics(fontFamily: FontFamily? = null): SlintTextMetrics {
     return remember(measurer, density, style) { SlintTextMetrics(measurer, density, style) }
 }
 
-// What: `fun textInfoH(metrics, text, fontSize, fontWeight, letterSpacing, wrap)` returns a text's horizontal budget.
-// Why: a horizontal layout solves the width from the single-line width, or from the longest word when it wraps.
+// What: `fun textInfoH(metrics, text, fontSize, fontWeight, letterSpacing, wrap, overflow)` returns a text's horizontal budget.
+// Why: a horizontal layout solves the width from the single-line width, or from the longest word when it wraps, while an
+// elided text may shrink to its ellipsis so the cell left for it can cut it with dots.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function textInfoH(metrics, text, fontSize, fontWeight = 400, letterSpacing = 0, wrap = false): LayoutInfo
+// function textInfoH(metrics, text, fontSize, fontWeight = 400, letterSpacing = 0, wrap = false, overflow = Clip): LayoutInfo
 // ```
 fun textInfoH(
     // The text measurer, density and style to measure with.
@@ -344,6 +345,8 @@ fun textInfoH(
     fontItalic: Boolean = false,
     // The host-resolved family with its variation axes, or null to inherit the metrics base style.
     fontFamily: FontFamily? = null,
+    // How text too long for its box is cut; elision lets a cell shrink below the whole text.
+    overflow: TextOverflow = TextOverflow.Clip,
 ): LayoutInfo {
     // Slint measures an empty Text as one space: its width is the space advance and its line keeps the font height.
     val measuringText = if (text.isEmpty()) " " else text
@@ -366,15 +369,36 @@ fun textInfoH(
     // The preferred width in logical pixels, rounded up for empty text as Slint ceils every preferred width.
     val measuredWidth = singleLine.size.width.toFloat() / metrics.density.density
     val preferred = if (text.isEmpty()) ceil(measuredWidth) else measuredWidth
-    // What: `min` is the paragraph's minimum intrinsic width when the text wraps, otherwise its single-line width.
-    // Why: a wrapped text may shrink to its longest unbreakable fragment, while Slint gives an empty wrapped text a zero minimum.
+    // What: `min` is the paragraph's minimum intrinsic width when the text wraps, the ellipsis width when it elides,
+    // otherwise its single-line width.
+    // Why: a wrapped text may shrink to its longest unbreakable fragment, while an elided text may shrink until only
+    // its dots remain; Slint gives an empty wrapped text a zero minimum.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // let min = preferred;
-    // if (wrap) { min = text === '' ? 0 : singleLine.multiParagraph.minIntrinsicWidth / metrics.density.density; }
+    // if (overflow === Elide) { min = Math.ceil(Math.min(preferred, measure('…'))); }
+    // else if (wrap) { min = text === '' ? 0 : singleLine.multiParagraph.minIntrinsicWidth / metrics.density.density; }
     // ```
-    val min = if (wrap) {
+    val min = if (overflow == TextOverflow.Elide) {
+        // What: `ellipsis` is the measured advance of the dots Slint keeps as the least width of an elided text.
+        // Why: Slint's minimum for an elided text is the ellipsis width, so a row's other cells keep their room as it cuts.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const ellipsis = metrics.measurer.measure('…', style, overflow = Clip, softWrap = false, maxLines = 1);
+        // ```
+        val ellipsis = metrics.measurer.measure(
+            text = "…",
+            style = style,
+            overflow = TextOverflow.Clip,
+            softWrap = false,
+            maxLines = 1,
+            density = metrics.density,
+        )
+        val ellipsisWidth = ellipsis.size.width.toFloat() / metrics.density.density
+        ceil(minOf(preferred, ellipsisWidth))
+    } else if (wrap) {
         if (text.isEmpty()) 0f else singleLine.multiParagraph.minIntrinsicWidth / metrics.density.density
     } else {
         preferred
@@ -526,6 +550,8 @@ class SlintText(
     private val fontFamily: FontFamily? = null,
     // Slint's line-height-factor, one for the font's natural line height.
     private val lineHeightFactor: Float = 1f,
+    // How text too long for its box is cut; elision lets a cell shrink below the whole text.
+    private val overflow: TextOverflow = TextOverflow.Clip,
 ) : SlintLayoutInfoSource {
     // What: `override fun infoH(ownHeight)` answers the text's horizontal budget.
     // Why: a text's width does not depend on its height.
@@ -535,7 +561,7 @@ class SlintText(
     // override infoH(ownHeight?: number): LayoutInfo { return textInfoH(metrics, text, fontSize, fontWeight, letterSpacing, wrap, fontItalic); }
     // ```
     override fun infoH(ownHeight: Float): LayoutInfo =
-        textInfoH(metrics, text, fontSize, fontWeight, letterSpacing, wrap, fontItalic, fontFamily)
+        textInfoH(metrics, text, fontSize, fontWeight, letterSpacing, wrap, fontItalic, fontFamily, overflow)
 
     // What: `override fun infoV(assignedWidth)` answers the text's height at the width its parent solved.
     // Why: wrapped lines make height a function of width.
