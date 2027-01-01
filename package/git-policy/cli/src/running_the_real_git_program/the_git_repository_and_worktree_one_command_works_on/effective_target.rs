@@ -216,11 +216,8 @@ impl AllowedWorktreeDirs {
         if let Some(question) = self.question.take() {
             // A bare repository has no worktree root, and its common directory is the folder chromapm answers for.
             let folder: Option<PathBuf> = match worktree_root(identity) {
-                Some(found) => Some(found.to_path_buf()),
-                None => match common_directory(identity) {
-                    Some(found) => Some(found.to_path_buf()),
-                    None => None,
-                },
+                Some(found) => Some(PathBuf::from(found)),
+                None => common_directory(identity).map(PathBuf::from),
             };
             let search_path: Option<OsString> =
                 environment_value(question.environment.as_slice(), "PATH");
