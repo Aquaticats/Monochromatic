@@ -56,7 +56,8 @@ fn cache_in(root: &Path) -> PathBuf {
 /// The text of the host Git's answer,
 /// as the version check parses it.
 fn host_release() -> (u64, u64, u64) {
-    return ask_git_version(&GitContext::for_a_control_fixture()).expect("the host Git is supported");
+    return ask_git_version(&GitContext::for_a_control_fixture())
+        .expect("the host Git is supported");
 }
 
 /// Record `text` for the executable at `path` so a later hit is visible by its text.

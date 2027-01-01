@@ -62,7 +62,6 @@ pub mod fixture_repository_makers;
 pub mod fixture_git_commands;
 use crate::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
 
-
 /// The library's own fixture root,
 /// named here so this file's bodies call it once.
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets::{
