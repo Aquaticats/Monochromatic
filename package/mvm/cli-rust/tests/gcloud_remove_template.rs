@@ -199,8 +199,8 @@ fn age_lock_link(
         tv_nsec: libc::c_long::try_from(since.subsec_nanos())
             .expect("the nanoseconds must fit the C long type"),
     };
-    let c_path: CString = CString::new(path.as_os_str().as_bytes())
-        .expect("a path must carry no nul byte");
+    let c_path: CString =
+        CString::new(path.as_os_str().as_bytes()).expect("a path must carry no nul byte");
     let moments: [libc::timespec; 2] = [times, times];
     // What: `unsafe` calls the foreign C function `utimensat`, which no Rust borrow can check.
     // Why:  the standard library exposes no way to set a symbolic link's own modification time.
@@ -236,9 +236,8 @@ fn write_foreign_namespace_lock(
         .join("mvm")
         .join("run-commit-locks");
     fs::create_dir_all(directory.as_path()).expect("the lock folder must be creatable");
-    let owner: String = format!(
-        "mvm-run-commit-lock pid={DEAD_PID} start= token=test@ns={FOREIGN_NAMESPACE}"
-    );
+    let owner: String =
+        format!("mvm-run-commit-lock pid={DEAD_PID} start= token=test@ns={FOREIGN_NAMESPACE}");
     let path: PathBuf = directory.join(format!("{name}.lock"));
     symlink(owner.as_str(), path.as_path()).expect("the lock link must be creatable");
     if let Some(span) = age {

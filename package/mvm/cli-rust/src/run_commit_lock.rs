@@ -117,6 +117,20 @@ use crate::reading_provider_records::{
     owner_is_alive,
 };
 
+/// Import the wall clock today's lock reads when judging a foreign owner's link age.
+/// What:
+///     `system_clock_ms` answers milliseconds since 1970 from the wall clock.
+///     Its sibling is the spot-machine log's `clock_ms`,
+/// which adds a test override.
+/// Why:
+///     A lock whose owner lives in another process namespace may be taken over after one day.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: Date.now().
+/// ```
+use crate::gcloud_sizes_folders::system_clock_ms;
+
 /// Folder name under mvm's data folder holding one lock link per machine,
 /// copied from `LOCK_DIRECTORY_NAME` in `package/mvm/cli/src/backend/run-commit/run-commit-lock.ts:41`.
 const LOCK_DIRECTORY_NAME: &str = "run-commit-locks";
@@ -136,6 +150,16 @@ const OWNER_NAMESPACE_SEPARATOR: &str = "@ns=";
 /// Largest safe JavaScript integer,
 /// the bound today's `Number.isSafeInteger` puts on a lock's process number.
 const MAX_SAFE_INTEGER: i64 = 9_007_199_254_740_991;
+
+/// How long the lock of an owner in another process namespace keeps the next run waiting,
+/// copied from `FOREIGN_OWNER_LOCK_LASTS_MS` in `package/mvm/cli/src/backend/run-commit/run-commit-lock.ts:74`.
+const FOREIGN_OWNER_LOCK_LASTS_MS: i64 = 86_400_000;
+
+/// Milliseconds in one second of a link's timestamp.
+const MILLISECONDS_PER_SECOND: i64 = 1_000;
+
+/// Nanoseconds in one millisecond of a link's timestamp.
+const NANOSECONDS_PER_MILLISECOND: i64 = 1_000_000;
 
 /// Lowercase hexadecimal digits of one byte,
 /// used while writing one byte as two digits.
@@ -411,6 +435,65 @@ pub(crate) fn lock_is_held(
     return owner_lives(&owner);
 }
 
+/// Say whether a lock whose owner lives in another process namespace is older than any machine of its run.
+/// What:
+///     `fn foreign_owner_lock_is_over(owner, path)` answers false when the owner recorded no namespace or this process's own namespace,
+///     and otherwise judges the link's modification time against the one-day bound,
+///     answering true when the link is gone meanwhile.
+///     Its sibling is today's `foreignOwnerLockIsOver`.
+/// Why:
+///     A sandbox killed in another namespace never removes its link,
+///     so its provider ends the machine after one day and the next run may take the lock.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function foreignOwnerLockIsOver({ namespaceId, path }): Promise<boolean> { if (namespaceId === undefined || namespaceId === await readProcessNamespace()) return false; try { const link = await lstat(path); return Date.now() - link.mtimeMs > FOREIGN_OWNER_LOCK_LASTS_MS; } catch (error) { if (error.code === 'ENOENT') return true; throw error; } }
+/// ```
+fn foreign_owner_lock_is_over(
+    owner: &LockOwner,
+    path: &Path,
+) -> Result<bool, ()> {
+    // What: the namespace the owner recorded, or nothing when the target carries none.
+    // Why:  a lock without a namespace is judged by its process alone, as today's program does.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (namespaceId === undefined) return false;
+    // ```
+    let Some(namespace) = owner.namespace.as_deref() else {
+        return Ok(false);
+    };
+    // What: this process's own PID namespace link text.
+    // Why:  a lock of this same namespace is judged by its process alone.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (namespaceId === await readProcessNamespace()) return false;
+    // ```
+    if namespace == process_namespace().as_str() {
+        return Ok(false);
+    }
+    let metadata = match fs::symlink_metadata(path) {
+        Ok(found) => found,
+        // What: an absent link means its owner removed it meanwhile.
+        // Why:  the next attempt can make a fresh link.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (error.code === 'ENOENT') return true;
+        // ```
+        Err(error) if error.kind() == ErrorKind::NotFound => {
+            return Ok(true);
+        }
+        Err(_) => return Err(()),
+    };
+    let mtime_ms: i64 = metadata
+        .mtime()
+        .saturating_mul(MILLISECONDS_PER_SECOND)
+        .saturating_add(metadata.mtime_nsec() / NANOSECONDS_PER_MILLISECOND);
+    return Ok((system_clock_ms() - mtime_ms) > FOREIGN_OWNER_LOCK_LASTS_MS);
+}
+
 /// Acquire the local lock of one run name.
 /// What:
 ///     `pub(crate) fn acquire(home: &Path, name: &str) -> AcquireLock` creates the lock folder,
@@ -466,7 +549,11 @@ pub(crate) fn acquire(
                 let Some(owner) = parse_owner(existing.as_str()) else {
                     return AcquireLock::Busy;
                 };
-                if owner_lives(&owner) {
+                let over: bool = match foreign_owner_lock_is_over(&owner, path.as_path()) {
+                    Ok(answer) => answer,
+                    Err(()) => return AcquireLock::Uncertain,
+                };
+                if owner_lives(&owner) && !over {
                     return AcquireLock::Busy;
                 }
                 let before = match fs::symlink_metadata(path.as_path()) {
