@@ -125,7 +125,12 @@ The supported subset of this piece:
   (a hidden layout or element draws nothing and takes no presses,
   focus or screen-reader place,
   while a hidden cell inside a layout keeps its place and spacing as Slint does),
-  opacity,
+  opacity
+  (an element under 1 draws its drop shadow,
+  fill,
+  border and children as one picture,
+  read in the draw phase so a fade recomposes nothing,
+  while an element at 1 adds no layer),
   fills,
   borders
   (drawn before a rectangle's children,

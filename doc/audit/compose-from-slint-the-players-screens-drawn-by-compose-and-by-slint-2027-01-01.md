@@ -4,7 +4,8 @@ Unapproved and non-final.
 Written by Pi (model Writer) on 2027-01-01.
 Updated by Claude on 2027-01-01 with the hidden-layout and assigned-width mends,
 and by Pi (model Writer) on 2027-01-01 with the motion-host mend,
-the `TemplateEditor` preview-line and label-patch mends and the layout-place mend;
+the `TemplateEditor` preview-line and label-patch mends,
+the layout-place mend and the opacity group mend;
 still unapproved and non-final.
 Decided by none;
 this is an audit record,
@@ -90,11 +91,17 @@ the motion-host mend in `SlintMotion.kt` (`1859d4d4874`,
 and the shared support faults below.
 With the bench's 30 second draw limit and the 600 ms settle wait,
 Slint drew this window in 2,225 ms.
+Opacity now dims a page's own background,
+border and shadow together with its content halfway through `page-enter`,
+as Slint does;
+the settled pair is unchanged.
 Picture:
-`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/app-window-slint-left-compose-right-after-motion-host-keeps-init-animations.webp`
-(before:
-`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/app-window-slint-left-compose-right-after-hidden-layouts-hide.webp`,
-and earlier:
+`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/app-window-slint-left-compose-right-after-opacity-group.webp`
+(same settled picture as
+`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/app-window-slint-left-compose-right-after-motion-host-keeps-init-animations.webp`,
+whose before pictures are
+`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/app-window-slint-left-compose-right-after-hidden-layouts-hide.webp`
+and
 `compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/app-window-slint-left-compose-right.webp`).
 
 ### `SettingsPage`: the Templates heading and first template row stand as Slint places them
@@ -236,8 +243,14 @@ with the fade on,
 the rows start it before `SlintMotionHost` resets the frame clock
 and the card stays at its first frame,
 which is the animation capture task below.
+Opacity now dims the message card's own container fill,
+radius and shadow together with its controls and text halfway through `enter`,
+as Slint does;
+the settled pair is unchanged.
 Picture:
-`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/feedback-overlay-slint-left-compose-right.webp`.
+`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/feedback-overlay-slint-left-compose-right-after-opacity-group.webp`
+(same settled picture as
+`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/feedback-overlay-slint-left-compose-right.webp`).
 
 ### `TrackMenu`: the card is Slint's height with every row 48 dp high on one line
 
@@ -282,9 +295,26 @@ the picture is captured after the 120 ms fade,
 so the card is drawn;
 the card size,
 wrapping and screen-reader faults remain.
+Opacity now dims the card's own fill,
+outline,
+drop shadow and children as one group halfway through its fade,
+as Slint does;
+a settled screen still draws the same pixels.
+`support/Opacity.kt` holds the draw-phase layer,
+with `example/opacity.slint` and `GeneratedOpacityTest` in `compile-test` checking the drawn pixels,
+the group,
+a nested opacity,
+clipping,
+a `Path`,
+a `Text`,
+a layout,
+a `Flickable`,
+a `ListView` and a press at opacity 0.
 Picture:
-`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/track-menu-slint-left-compose-right-after-rows-48-dp.webp`
-(before:
+`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/track-menu-slint-left-compose-right-after-opacity-group.webp`
+(same settled picture as
+`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/track-menu-slint-left-compose-right-after-rows-48-dp.webp`,
+whose before picture is
 `compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/track-menu-slint-left-compose-right-after-motion-host-keeps-init-animations.webp`).
 
 ### `FileDetailsDialog`: the card is 6 dp short now, and a screen reader hears another grouping
@@ -421,8 +451,13 @@ the example now gives DeckAsAButton a TransportDeck body on both sides,
 so the card has height and Slint also draws the 56 by 56 dp round face at (339, 819) dp;
 the 79 lines at 100 percent light mostly repeat the deck body's own text and layout differences,
 beside the screen-reader difference named above.
+Opacity now dims the round face's own background and shadow together with its face content halfway through `face-opacity`,
+as Slint does;
+the settled pair is unchanged.
 Picture (new pair):
-`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/deck-as-a-button-slint-left-compose-right.webp`.
+`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/deck-as-a-button-slint-left-compose-right-after-opacity-group.webp`
+(same settled picture as
+`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/deck-as-a-button-slint-left-compose-right.webp`).
 
 ### `TransportDeck`: the same picture now, while the screen reader still misses roles
 
@@ -989,6 +1024,33 @@ with `HeaderActions` passing all four of its variants.
   `UnfoldedFoldersHeader` 1 and 1 and
   `UnfoldedTrackHeader` 1 and 1.
   No other screen gained or lost a differing line.
+- `draw-pairs` over all nineteen screens at base `882ad8f88f0` before the opacity mend
+  and at `1e7576ca5de` after it drew 76 variants and gave these differing lines per screen,
+  summed across each screen's four variants (before and after):
+  `AppWindow` 169 and 169,
+  `CoverTopRow` 6 and 6,
+  `DeckAsAButton` 24 and 24,
+  `FeedbackOverlay` 50 and 50,
+  `FileDetailsDialog` 60 and 60,
+  `FirstRunPane` 18 and 18,
+  `FolderPickerPane` 76 and 76,
+  `HeaderActions` 0 and 0,
+  `LicensesPage` 106 and 106,
+  `MemoryPage` 84 and 84,
+  `PermissionsPage` 18 and 18,
+  `SearchPage` 76 and 76,
+  `SettingsPage` 318 and 318,
+  `TemplateEditor` 232 and 232,
+  `TextSizePage` 224 and 224,
+  `TrackMenu` 140 and 140,
+  `TransportDeck` 176 and 176,
+  `UnfoldedFoldersHeader` 4 and 4 and
+  `UnfoldedTrackHeader` 4 and 4.
+  No screen gained or lost a differing line,
+  and all 356 drawn pictures are byte-identical before and after.
+  The red test commit `b40a24ccc69` failed `GeneratedOpacityTest` at base `d702ca68375`
+  with the opacity 0 fill still drawn red,
+  and the test passed after the mend in `22356c000d5` with 0 screen compositions on an opacity change.
 
 ## Mends in order, one task each
 
@@ -1204,6 +1266,35 @@ with `HeaderActions` passing all four of its variants.
     when one row is added at ten and at a thousand rows,
     and `GeneratedAccentAndRailPerformanceTest` still reports 0 screen compositions and 0 window measures
     for an accent change and a rail animation frame.
+20. **Draw an element's opacity over its own background,
+    border and shadow** (mended).
+    Slint dims a rectangle's drop shadow,
+    fill,
+    border and children as one picture,
+    including overlapping children and nested opacities,
+    clips overflowing children only under `clip: true`,
+    keeps a shadow outside its element,
+    and still takes a press at opacity 0.
+    `Drawing.kt` put `graphicsLayer { alpha }` after the shadow and fill,
+    so an element's own background stayed undimmed halfway through every fade
+    and a `graphicsLayer` buffer at alpha under 1 cut off a shadow outside the element.
+    `support/Opacity.kt` now wraps the whole drawn element in a draw-phase `saveLayer` with no rectangle bounds,
+    drawing directly with no layer at 1 and nothing at 0,
+    and every drawn element and container uses it,
+    including layouts,
+    `Flickable`,
+    `ScrollView` and `ListView`.
+    `example/opacity.slint` and `GeneratedOpacityTest` in `compile-test` check the drawn pixels,
+    the group,
+    a nested opacity,
+    clipping,
+    a `Path`,
+    a `Text`,
+    a layout,
+    a `Flickable`,
+    a `ListView`,
+    a real press at opacity 0 and 0 screen compositions on an opacity change;
+    the test failed before the mend and passes after it.
 
 ## What was not done
 
