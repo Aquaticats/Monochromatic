@@ -168,6 +168,20 @@ mod beam_list_display;
 mod beam_list_answer;
 
 /// What:
+///     Answers `mvm --backend beam destroy <name>` from Beam's listing,
+///     delete and provider-record order.
+/// Why:
+///     The plain destroy prints today's lines and exits with today's status without starting Node,
+///     and every other form is handed over before anything changes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { beamDestroy } from './backend/beam/destroy-and-list.ts';
+/// ```
+#[cfg(unix)]
+mod beam_destroy_answer;
+
+/// What:
 ///     Reads the provider records in the account's folder,
 ///     decides whether a record's owner process still lives,
 ///     and reads the mark of this computer.

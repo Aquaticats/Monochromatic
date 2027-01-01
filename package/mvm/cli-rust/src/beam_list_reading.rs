@@ -160,17 +160,23 @@ pub(crate) enum ListFailure {
 
 /// Build the error sentence for a failed Beam command answer.
 /// What:
-///     `fn parse_beam_error(answer: &BeamAnswer) -> String` checks the deadline,
-///     nonzero status and JSON parse in today's order and returns the first failure sentence.
-///     Its sibling is today's `parseBeamJson` and the returned JSON value pair.
+///     `pub(crate) fn beam_json(answer: &BeamAnswer, what: &str) -> Result<Value, String>`
+///     checks the deadline,
+/// nonzero status and JSON parse in today's order
+///     and returns the parsed JSON or the first failure sentence naming `what`.
+///     Its sibling is today's `parseBeamJson`.
 /// Why:
-///     The failure wording and masking must match today's program exactly.
+///     The failure wording and masking must match today's program exactly,
+///     for both the machine listing and the template listing destroy asks for.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function parseBeamJson({ answer, what }) { ... }
 /// ```
-fn parse_beam_json(answer: &BeamAnswer) -> Result<Value, String> {
+pub(crate) fn beam_json(
+    answer: &BeamAnswer,
+    what: &str,
+) -> Result<Value, String> {
     // What: the command's own words masked before any message quotes them.
     // Why:  no identifier or address may reach an error line.
     let combined: String = format!("{}{}", answer.stderr, answer.stdout);
@@ -189,14 +195,14 @@ fn parse_beam_json(answer: &BeamAnswer) -> Result<Value, String> {
             format!("; it said: {said}")
         };
         return Err(format!(
-            "the beam command for vm list did not finish before its deadline{deadline_clause}"
+            "the beam command for {what} did not finish before its deadline{deadline_clause}"
         ));
     }
     if let Some(status) = answer.status
         && status != 0
     {
         return Err(format!(
-            "the beam command for vm list exited {status}{said_clause}"
+            "the beam command for {what} exited {status}{said_clause}"
         ));
     }
     return match serde_json::from_str::<Value>(answer.stdout.as_str()) {
@@ -208,7 +214,7 @@ fn parse_beam_json(answer: &BeamAnswer) -> Result<Value, String> {
                 format!("; it said: {said}")
             };
             Err(format!(
-                "the beam command for vm list printed no JSON{no_json_clause}"
+                "the beam command for {what} printed no JSON{no_json_clause}"
             ))
         }
     };
@@ -333,7 +339,7 @@ fn incomplete_summary(unreadable: usize) -> String {
 pub(crate) fn machines_from_list_answer(answer: &BeamAnswer) -> Result<Vec<Machine>, ListFailure> {
     // What: the parsed answer value, or today's failure sentence.
     // Why:  every later check reads the parsed JSON tree.
-    let parsed: Value = match parse_beam_json(answer) {
+    let parsed: Value = match beam_json(answer, "vm list") {
         Ok(value) => value,
         Err(message) => {
             return Err(ListFailure::Failed {
