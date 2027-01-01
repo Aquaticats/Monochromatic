@@ -2236,7 +2236,10 @@ When an upright fold crosses the window,
 the split goes to the fold's centre,
 and each pane's text and buttons keep the clearance Android keeps from the fold (E2,
 D210),
-as do the Settings list's scrollbar and the template field's outline.
+as does the template field's outline.
+The Settings list's scrollbar stands at the pane's end edge,
+or half a hiding hinge's width left of it so no part of the bar lies under the hinge,
+and the list rows keep clear of the bar as well as the fold clearance.
 No desktop system tells the player where the fold is yet;
 Windows,
 macOS and Wayland each have one adapter file that will ask when one does,

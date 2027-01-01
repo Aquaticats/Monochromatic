@@ -2,6 +2,7 @@
 // Playback and Appearance switches toggle in place. Text size opens its own page and marks its row as selected.
 // The leading icon pairs are fixed by group. Selection adds the theme's container fill and a bold label.
 import { Theme } from "theme.slint";
+import { Fold } from "fold.slint";
 import { StateLayer } from "state_layer.slint";
 import { Focus, FocusStop, FocusRing, Keys } from "focus.slint";
 import { Scrollbar, LastInput } from "scrollbar.slint";
@@ -431,6 +432,12 @@ export component SettingsPage inherits Rectangle {
     in property <bool> wide: false;
     // Distance row text and controls keep from the pane's end edge: the fold clearance when an upright fold crosses here (E2).
     in property <length> end-clearance: 0px;
+    // Distance an occluding hinge hides at the pane's end edge: half the reported fold width when it hides, zero otherwise.
+    property <length> hinge-half: root.end-clearance > 0px && Fold.occluding ? max(0px, Fold.right - Fold.left) / 2 : 0px;
+    // Width of the scrollbar's grab zone (D22), reserved beside a hiding hinge.
+    property <length> bar-zone: 12px;
+    // Distance row content keeps from the pane's end edge: the fold clearance, and room for the bar beside a hiding hinge.
+    property <length> content-end: max(root.end-clearance, root.hinge-half + root.bar-zone);
     // Index of the selected row in the two-pane form; ignored in the single form.
     in property <int> selected-index: 0;
     in property <bool> licenses-selected: false;
@@ -552,12 +559,12 @@ export component SettingsPage inherits Rectangle {
     property <length> volume-row-height: 114px;
     property <length> row-gap: 2px;
     property <length> side-margin: 16px;
-    // End padding of a row's content inside the side margin, raised so text and controls keep the fold clearance (E2).
-    property <length> row-end-padding: max(16px, root.end-clearance - root.side-margin);
-    // End padding of a full-width header, kept at least 16 px or at the fold clearance.
-    property <length> full-end-padding: max(16px, root.end-clearance);
-    // End padding of a section heading, kept at least 24 px or at the fold clearance.
-    property <length> heading-end-padding: max(24px, root.end-clearance);
+    // End padding of a row's content inside the side margin, raised so text and controls keep the fold clearance (E2) and the bar.
+    property <length> row-end-padding: max(16px, root.content-end - root.side-margin);
+    // End padding of a full-width header, kept at least 16 px or at the content end inset.
+    property <length> full-end-padding: max(16px, root.content-end);
+    // End padding of a section heading, kept at least 24 px or at the content end inset.
+    property <length> heading-end-padding: max(24px, root.content-end);
     property <length> icon-circle: 40px;
     property <length> icon-x: 16px;
     property <length> title-x: 68px;
@@ -1735,8 +1742,8 @@ licenses-title := Text {
     // Scrollbar (D22): always visible and draggable for the pointer, a fading non-interactive bar for touch. It is after the
     // rows, so it is above them, and a touch area ignores the wheel, so the wheel still scrolls the list below it.
     Scrollbar {
-        // Keep the grab zone inside the fold clearance so the bar does not stand in the crease band (E2).
-        x: root.width - root.end-clearance - self.width;
+        // At the pane's end edge, moved left by half a hiding hinge's width so no part of the bar lies under it.
+        x: root.width - root.hinge-half - self.width;
         y: body-flick.y;
         height: body-flick.height;
         content-y: body-flick.content-y;
