@@ -268,8 +268,9 @@ class GeneratedPopupCombinationsTest {
             }
         }
         composeTestRule.waitForIdle()
-        // Open at the first place before the move starts.
+        // Open at the first place before the move starts; one frame builds the popup's content state.
         composeTestRule.runOnIdle { state.cardPopup.show() }
+        composeTestRule.mainClock.advanceTimeByFrame()
         composeTestRule.waitForIdle()
         assertEquals(20f, composeTestRule.runOnIdle { state.cardPopup.x.value }, 0.01f)
         // The close row's screen x gives the drawn popup origin to compare after the move.
