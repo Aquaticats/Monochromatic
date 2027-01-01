@@ -70,8 +70,6 @@
     "rust-macos-clippy": "test support whose macOS code is one static in __DATA,__mod_init_func; no macOS runner lints this crate"
   },
   "package/git-policy-test-fixtures/core-rust": {
-    "own-tests": "test support whose controls are the program tests that call these helpers",
-    "rust-windows-clippy": "used on Linux only: it depends on disposable-test-folders, which does not compile for Windows",
     "rust-macos-clippy": "used on Linux only: it depends on disposable-test-folders, which does not compile for macOS"
   }
 }

@@ -14,5 +14,9 @@
 //! export * from './the-fixtures-a-git-policy-test-starts';
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// The fixtures a test of the Git policy program starts.
 pub mod the_fixtures_a_git_policy_test_starts;
