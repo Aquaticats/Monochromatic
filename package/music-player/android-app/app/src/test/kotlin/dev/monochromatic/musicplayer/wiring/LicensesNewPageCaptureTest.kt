@@ -25,6 +25,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
+import dev.monochromatic.musicplayer.licenseNoticeBlocks
 import dev.monochromatic.musicplayer.licensesRoute
 import dev.monochromatic.musicplayer.core.LICENSES_FAILED_TEXT
 import dev.monochromatic.musicplayer.playerTheme
@@ -218,6 +219,22 @@ class LicensesNewPageCaptureTest {
     fun darkFailureState() {
         show(dark = true, textScale = 1f, rtl = false, embedded = false, readNotices = { throw IOException("invented failure") }, waitText = LICENSES_FAILED_TEXT)
         capture("new-failure-dark-100")
+    }
+
+    /** Measures the shared splitter and page-record mapping time five times on the long notice text. */
+    @Test
+    fun splitTimeWithLongNotices() {
+        val times = mutableListOf<Long>()
+        var count = 0
+        repeat(5) {
+            val started = System.nanoTime()
+            val blocks = licenseNoticeBlocks(BIG_NOTICES)
+            count = blocks.size
+            times.add((System.nanoTime() - started) / 1_000_000)
+        }
+        shotsFolder()?.let { folder ->
+            File(folder, "new-split-timing.txt").writeText("new split+map ms for ${BIG_NOTICES.length} chars and $count blocks: $times\n")
+        }
     }
 
     /** Measures the generated page's opening time three times with the same long notice text. */
