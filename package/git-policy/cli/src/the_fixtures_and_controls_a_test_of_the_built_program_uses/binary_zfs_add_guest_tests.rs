@@ -9566,6 +9566,103 @@ fn how_many_write_rounds_one_add_waits_for() {
 
 //endregion How many write rounds of the pool one add waits for
 
+//region The fill timing record names its parts and leaves a small rest
+
+/// What:
+///  One fresh snapshot add records every named part of its fill,
+///  the parts add up to the fill with a rest within the test's bound,
+///  and the log still names the fill itself.
+/// Why:
+///  The installed `zfsFill` number was one remainder and could not say which part spent its seconds;
+///  the parts let a reader see the leave-out question,
+///  the restore beside its conversion fence and the record flushes apart from each other.
+#[test]
+fn the_fill_timing_record_names_its_parts_and_leaves_a_small_rest() {
+    if !guest() {
+        return;
+    }
+    /// The slot this arm fills.
+    const SLOT: &str = "fill-timing-parts";
+    /// The fill parts a fresh snapshot add records,
+    /// each under its own step name.
+    const PARTS: &[&str] = &[
+        "zfsReadCapture",
+        "zfsPackageLeaveOuts",
+        "zfsLeaveOuts",
+        "zfsFillRecords",
+        "zfsPrivateIndex",
+        "zfsPrivateIndexWrite",
+        "zfsRestoreBesideConversionFence",
+        "zfsCleanList",
+        "zfsRestore",
+        "zfsConversions",
+        "zfsCheckWrites",
+        "zfsExchange",
+        "zfsIndexPublish",
+        "zfsExchangeSwap",
+        "zfsResultCheck",
+        "zfsFillCleanup",
+        "zfsFillRecord",
+    ];
+    /// The share of the named fill parts the untimed rest may take.
+    const REST_SHARE: f64 = 0.05;
+    /// The least rest allowance for a small guest add,
+    /// so scheduling jitter cannot fail the arm.
+    const REST_FLOOR_MS: f64 = 250.0;
+    let fixture: Fixture = Fixture::prepare();
+    let restore: SharedFixtureRestore = fixture.shared_restore(Some(SLOT));
+    fixture.prepare_the_real_handler();
+    fixture.clear_the_slot(SLOT);
+    let output: Output = fixture.run_add(SLOT);
+    let said: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
+    assert!(output.status.success(), "the add failed: {said}");
+    assert!(
+        said.contains("made the worktree as a ZFS clone"),
+        "the add took the clone route: {said}"
+    );
+    let timing_path: PathBuf = fixture.common().join(
+        git_policy_cli::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::where_worktree_add_spent_its_time::ADD_TIMING_FILE,
+    );
+    let text: String = std::fs::read_to_string(timing_path.as_path()).expect("the timing log reads");
+    let row: serde_json::Value = serde_json::from_str(
+        text.lines().last().expect("one timing line"),
+    )
+    .expect("the timing line is JSON");
+    let steps: &serde_json::Map<String, serde_json::Value> =
+        row["steps"].as_object().expect("the record has steps");
+    assert_eq!(steps["zfsFill"]["calls"], 1, "the fill ran once: {row}");
+    let mut parts_ms: f64 = 0.0;
+    for part in PARTS {
+        let ms: f64 = steps
+            .get(*part)
+            .unwrap_or_else(|| panic!("the fill record names {part}: {row}"))["ms"]
+            .as_f64()
+            .expect("the part has milliseconds");
+        assert!(ms >= 0.0, "{part} has a duration: {row}");
+        parts_ms += ms;
+    }
+    let residual_ms: f64 = steps["zfsFill"]["ms"]
+        .as_f64()
+        .expect("the fill has milliseconds");
+    let fill_ms: f64 = residual_ms + parts_ms;
+    assert!(
+        parts_ms <= fill_ms,
+        "the named parts ({parts_ms} ms) fit inside the fill ({fill_ms} ms): {row}"
+    );
+    let rest_ms: f64 = fill_ms - parts_ms;
+    let allowance_ms: f64 = (parts_ms * REST_SHARE).max(REST_FLOOR_MS);
+    assert!(
+        rest_ms <= allowance_ms,
+        "the untimed rest ({rest_ms} ms) stays within {allowance_ms} ms beside parts of {parts_ms} ms: {row}"
+    );
+    println!("MEASUREMENT fill-timing parts={parts_ms} residual={residual_ms} rest={rest_ms}");
+    fixture.retire_the_services_of_this_guest();
+    fixture.clear_the_slot(SLOT);
+    restore.forget();
+}
+
+//endregion The fill timing record names its parts and leaves a small rest
+
 /// Guest controls for files somebody writes into the new worktree while the add runs.
 #[path = "binary_zfs_add_kept_writers_guest_tests.rs"]
 mod kept_writers;
