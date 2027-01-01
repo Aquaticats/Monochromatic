@@ -141,4 +141,32 @@ class TrackMenuShotsTest {
     @Test
     @Config(qualifiers = "w411dp-h320dp-mdpi")
     fun lowWindow() = shoot("old-low-100")
+
+    @Test
+    @Config(qualifiers = COVER_DARK)
+    fun darkText200() = shoot("old-dark-200", fontScale = 2f)
+
+    @Test
+    @Config(qualifiers = "w320dp-h700dp-mdpi")
+    fun narrowText200() = shoot("old-narrow-200", fontScale = 2f)
+
+    @Test
+    @Config(qualifiers = "w851dp-h700dp-mdpi")
+    fun wideText200() = shoot("old-wide-200", fontScale = 2f)
+
+    @Test
+    @Config(qualifiers = "ar-w411dp-h891dp-xxhdpi")
+    fun rtlText200() = shoot("old-rtl-200", fontScale = 2f)
+
+    @Test
+    @Config(qualifiers = "$COVER_LIGHT-qwerty")
+    fun keyboardText200() = shoot("old-keyboard-200", fontScale = 2f)
+
+    @Test
+    @Config(qualifiers = "w411dp-h320dp-mdpi")
+    fun lowText200() = shoot("old-low-200", fontScale = 2f)
+
+    @Test
+    @Config(qualifiers = "w411dp-h320dp-night-mdpi")
+    fun lowDark() = shoot("old-low-dark-100")
 }
