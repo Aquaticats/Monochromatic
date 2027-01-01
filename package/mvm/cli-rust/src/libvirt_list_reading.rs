@@ -292,6 +292,9 @@ pub(crate) fn libvirt_list(table: &str) -> Vec<Machine> {
             vcpus,
             memory_gib,
             reason: None,
+            provider: None,
+            owner: None,
+            identifier: None,
         });
     }
     return machines;

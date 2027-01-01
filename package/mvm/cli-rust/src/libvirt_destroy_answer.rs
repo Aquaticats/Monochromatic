@@ -184,9 +184,10 @@ use crate::libvirt_destroy_files::{
 /// ```
 use crate::running_virsh_for_libvirt::{
     CallOutcome,
+    DaemonAnswer,
     FailedStep,
-    ProbeOutcome,
-    probe_daemon,
+    ask_daemon,
+    output_or,
     run_virsh,
 };
 
@@ -388,10 +389,10 @@ pub(crate) fn answer(
     // Why:  the template check asks it before printing and must not ask a second time.
     let mut probed: bool = false;
     if is_template {
-        match probe_daemon(&tool) {
-            ProbeOutcome::Answered => {}
-            ProbeOutcome::Absent | ProbeOutcome::CannotStart => return SizesAnswer::HandOver,
-            ProbeOutcome::Failed {
+        match ask_daemon(&tool) {
+            DaemonAnswer::Answered => {}
+            DaemonAnswer::HandOver => return SizesAnswer::HandOver,
+            DaemonAnswer::Failed {
                 message,
             } => return refused(message),
         }
@@ -419,10 +420,10 @@ pub(crate) fn answer(
         return SizesAnswer::HandOver;
     };
     if !probed {
-        match probe_daemon(&tool) {
-            ProbeOutcome::Answered => {}
-            ProbeOutcome::Absent | ProbeOutcome::CannotStart => return SizesAnswer::HandOver,
-            ProbeOutcome::Failed {
+        match ask_daemon(&tool) {
+            DaemonAnswer::Answered => {}
+            DaemonAnswer::HandOver => return SizesAnswer::HandOver,
+            DaemonAnswer::Failed {
                 message,
             } => {
                 say_info_line("destroy", format!("destroying VM {name}"));
@@ -438,32 +439,25 @@ pub(crate) fn answer(
     let stop_outcome: CallOutcome = run_virsh(&tool, &["destroy", full_name.as_str()]);
     // What: the failed force-stop, when it failed; nothing means it succeeded.
     // Why:  every later message quotes this step when it exists.
+    if matches!(
+        stop_outcome,
+        CallOutcome::SessionUnavailable { .. } | CallOutcome::CannotStart
+    ) {
+        return SizesAnswer::HandOver;
+    }
+    say_info_line("destroy", format!("destroying VM {name}"));
     let stop_failed_step: Option<FailedStep> = match stop_outcome {
-        CallOutcome::SessionUnavailable | CallOutcome::CannotStart => {
-            return SizesAnswer::HandOver;
-        }
         CallOutcome::Unresponsive {
             message,
-        } => {
-            say_info_line("destroy", format!("destroying VM {name}"));
-            return refused(message);
-        }
-        CallOutcome::Success {
-            ..
-        } => {
-            say_info_line("destroy", format!("destroying VM {name}"));
-            None
-        }
+        } => return refused(message),
         CallOutcome::Failed {
             command_line,
             failure,
-        } => {
-            say_info_line("destroy", format!("destroying VM {name}"));
-            Some(FailedStep {
-                command_line,
-                failure,
-            })
-        }
+        } => Some(FailedStep {
+            command_line,
+            failure,
+        }),
+        _other => None,
     };
     // What: whether libvirt had a definition of this machine to remove.
     // Why:  a machine never defined but left with a folder is still removed without a "nothing to remove" error.
@@ -471,13 +465,10 @@ pub(crate) fn answer(
     if let Some(step) = stop_failed_step.as_ref() {
         // What: what libvirt reports for the domain's state now.
         // Why:  a domain reported as stopped lets the destroy carry on to the undefine.
-        let state: String = match run_virsh(&tool, &["domstate", full_name.as_str()]) {
-            CallOutcome::Success {
-                output,
-                ..
-            } => output,
-            _ => String::from(STATE_UNKNOWN_TO_LIBVIRT),
-        };
+        let state: String = output_or(
+            run_virsh(&tool, &["domstate", full_name.as_str()]),
+            STATE_UNKNOWN_TO_LIBVIRT,
+        );
         let known: bool = state != STATE_UNKNOWN_TO_LIBVIRT;
         if known && !DOMAIN_STOPPED_STATES.contains(&state.as_str()) {
             return refused(stop_failed_message(
@@ -498,7 +489,10 @@ pub(crate) fn answer(
     let undefine_args: [&str; 3] = ["undefine", full_name.as_str(), "--remove-all-storage"];
     let undefine_outcome: CallOutcome = run_virsh(&tool, undefine_args.as_slice());
     match undefine_outcome {
-        CallOutcome::SessionUnavailable | CallOutcome::CannotStart => {
+        CallOutcome::SessionUnavailable {
+            ..
+        }
+        | CallOutcome::CannotStart => {
             return SizesAnswer::HandOver;
         }
         CallOutcome::Unresponsive {

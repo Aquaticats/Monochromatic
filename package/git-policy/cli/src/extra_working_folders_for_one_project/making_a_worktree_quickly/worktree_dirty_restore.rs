@@ -301,6 +301,7 @@ pub(crate) fn restore_dirty_carrying(
                 untracked: Vec::new(),
                 ignored,
                 tracked_agrees,
+                asked_at: None,
             };
             &freshly_asked
         }
