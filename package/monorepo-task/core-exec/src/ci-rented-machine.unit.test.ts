@@ -11,17 +11,18 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
-  afterAMachine,
   decisionsOnARentedMachine,
   googleSignInConfigurationOf,
   isSafeInACommandLine,
-  MOST_MACHINES,
+  LARGE_MACHINE,
+  machineFor,
   PREPARATION_FAILED_STATUS,
-  rentalOf,
   RENTED_CHECK_ID,
   RENTED_MATRIX,
   rentedLineOf,
+  SMALL_MACHINE,
   valuesOfRunnerFile,
+  withoutAResult,
 } from '../dist/final/node/ci-rented-machine-testing.mjs';
 
 /**
@@ -177,64 +178,31 @@ await describe({
       ],
     },),
     describe({
-      name: afterAMachine.name,
+      name: machineFor.name,
       children: [
         it({
-          name: 'keeps the status of tests that ended, red on the last machine too',
+          name: 'takes the small machine for one crate and the large one for as many crates as that has processors',
           fn: async () => {
-            expect(afterAMachine({
-              status: 0,
-              tested: true,
-              machine: 1,
-            },),).toBe('ended',);
-            expect(afterAMachine({
-              status: 1,
-              tested: true,
-              machine: 1,
-            },),).toBe('ended',);
-            expect(afterAMachine({
-              status: 1,
-              tested: true,
-              machine: MOST_MACHINES,
-            },),).toBe('ended',);
-          },
-        },),
-        it({
-          name: 'rents no second machine for crates the first one could not be prepared for',
-          fn: async () => {
-            expect(afterAMachine({
-              status: PREPARATION_FAILED_STATUS,
-              tested: false,
-              machine: 1,
-            },),).toBe('cannot-be-prepared',);
-          },
-        },),
-        it({
-          name: 'rents the next machine when one brought no result, until the last one brought none either',
-          fn: async () => {
-            expect(afterAMachine({
-              status: 1,
-              tested: false,
-              machine: MOST_MACHINES - 1,
-            },),).toBe('rent-the-next',);
-            expect(afterAMachine({
-              status: 1,
-              tested: false,
-              machine: MOST_MACHINES,
-            },),).toBe('give-up',);
+            /**
+             More crates than either machine tests at once.
+             */
+            const many = Number(LARGE_MACHINE.processors,);
+            expect(machineFor(1,),).toEqual(SMALL_MACHINE,);
+            expect(machineFor(many,),).toEqual(LARGE_MACHINE,);
+            expect(Number(LARGE_MACHINE.processors,),).toBeGreaterThan(Number(SMALL_MACHINE.processors,),);
           },
         },),
       ],
     },),
     describe({
-      name: rentalOf.name,
+      name: withoutAResult.name,
       children: [
         it({
-          name: 'takes spot machines first and one nobody takes back last',
+          name: 'says when the machine could not be prepared, and otherwise that none brought a result and what helps',
           fn: async () => {
-            expect(rentalOf(1,),).toBe('spot',);
-            expect(rentalOf(MOST_MACHINES - 1,),).toBe('spot',);
-            expect(rentalOf(MOST_MACHINES,),).toBe('on-demand',);
+            expect(withoutAResult(PREPARATION_FAILED_STATUS,),).toContain('could not be prepared',);
+            expect(withoutAResult(121,),).toContain('(mvm ended with 121)',);
+            expect(withoutAResult(121,),).toContain('BRANCH_RUNS_ON_RENTED_MACHINES',);
           },
         },),
       ],

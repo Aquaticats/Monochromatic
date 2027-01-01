@@ -60,6 +60,8 @@ every zone `gcloud compute zones list` answers is searched in its own order,
 and `--location` or `MVM_GCLOUD_ZONES` replaces that list with comma-separated or
 whitespace-separated zones and regions,
 a region expanding to its zones in gcloud's order.
+`sizes` reads a day's kept copy of that zone list when neither names entries;
+other commands ask each time.
 `MVM_GCLOUD_NETWORK` chooses `iap-nat` (the default:
 no external address,
 SSH and file transfer through an IAP tunnel,
@@ -193,6 +195,11 @@ or say which count is not known.
 The line saying a Google Cloud write went over HTTPS is printed for the first try only,
 not on every retry of a wait,
 and the accepted line says how many tries were refused.
+A `run-commit` candidate boot disk stands through a quota wait so the next try attaches it;
+the disk is removed when the wait ends without room,
+the create is given up,
+or a signal ends the run,
+and a wait that ends without room names the quota Google Cloud refused and that `--backend auto` would go on to another provider.
 `MVM_GCLOUD_QUOTA_RETRY_MS`,
 `MVM_GCLOUD_DESTROY_POLL_MS` and `MVM_GCLOUD_SSH_READY_POLL_MS` override the 20-second quota retry interval,
 the one-second destroy listing poll interval and the two-second SSH readiness
@@ -428,6 +435,9 @@ in `gcloud-machine-types/`,
 so only the first of them in a day waits for them,
 whichever worktree's build of mvm reads them;
 delete that folder to have the types read anew.
+`sizes` keeps the zone list beside them there for the same day,
+as `zones-<digest of the project id>.shape-1.json`,
+so a listing with both kept answers young starts no `gcloud` and sends no request.
 A list of types that did not arrive whole
 (the command was ended,
 at its deadline of three minutes or by a signal,
