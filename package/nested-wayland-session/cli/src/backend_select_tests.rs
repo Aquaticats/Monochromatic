@@ -4,25 +4,24 @@ use std::ffi::OsStr;
 
 use super::*;
 
-/// Every combination of the three parent display variables,
+/// Every combination of the two parent Wayland display variables,
 /// present or absent.
 fn every_parent_combination() -> Vec<ParentEnvironment> {
     let mut combinations = Vec::new();
-    for bits in 0..8u8 {
+    for bits in 0..4u8 {
         combinations.push(ParentEnvironment {
             wayland_display: bits & 1 != 0,
             wayland_socket: bits & 2 != 0,
-            x11_display: bits & 4 != 0,
         });
     }
     return combinations;
 }
 
-/// Without the flag the nested window is chosen whether or not a parent display exists.
+/// Without the flag the nested window is chosen whether or not a parent Wayland display exists.
 #[test]
 fn default_backend_is_nested_winit_for_every_parent_combination() {
     let combinations = every_parent_combination();
-    assert_eq!(combinations.len(), 8);
+    assert_eq!(combinations.len(), 4);
     for parent in combinations {
         let choice = select_backend(false, parent);
         assert_eq!(choice.kind, BackendKind::NestedWinit, "{parent:?}");
@@ -54,17 +53,24 @@ fn headless_flag_selects_headless_for_every_parent_combination() {
 }
 
 /// Empty values count as absent,
-/// like libwayland and Xlib treat them.
+/// like libwayland treats them.
 #[test]
 fn empty_values_count_as_absent() {
-    let parent = ParentEnvironment::from_values(Some(OsStr::new("")), None, Some(OsStr::new("")));
+    let parent = ParentEnvironment::from_values(Some(OsStr::new("")), Some(OsStr::new("")));
     assert_eq!(parent, ParentEnvironment::default());
-    let present =
-        ParentEnvironment::from_values(Some(OsStr::new("wayland-0")), None, Some(OsStr::new(":0")));
-    assert!(present.wayland_display && present.x11_display && !present.wayland_socket);
+    let present = ParentEnvironment::from_values(Some(OsStr::new("wayland-0")), None);
+    assert!(present.wayland_display && !present.wayland_socket);
 }
 
-/// With no parent display the failure names the flag and keeps the original cause.
+/// With no Wayland display the message says a Wayland desktop is needed and names the flag.
+#[test]
+fn missing_wayland_message_says_what_is_needed() {
+    let message = missing_wayland_message();
+    assert!(message.contains("Wayland desktop"), "{message}");
+    assert!(message.contains("--headless"), "{message}");
+}
+
+/// With no parent Wayland display the failure keeps the original cause and names the flag.
 #[test]
 fn failure_without_parent_display_names_the_headless_flag() {
     let message = nested_failure_message("NoCompositor", ParentEnvironment::default());
