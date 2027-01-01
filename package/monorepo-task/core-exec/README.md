@@ -859,9 +859,16 @@ not an error.
 A failure to start a unit,
 and a failure record a unit left beside the daily update's state files for the next run,
 are kept in the run's problems and do not change its exit status.
+The record keeps when its run started and ended and the last standard-error line that is not a download progress line,
+bounded to `IMAGE_UPDATE_FAILURE_REASON_CHARACTERS`,
+and the next run's problem names the local time it ended,
+that line as the reason from that run,
+and the bounded `journalctl` command that shows that run's journal.
+A record written before those fields existed is still read and reported in its old words.
 A night that moved no lock still calls `mvm update --only-what-changed`,
 because expired cloud images still have to go.
-The controls are `src/daily-update-image-updates.unit.test.ts`
+The controls are `src/daily-update-image-updates.unit.test.ts`,
+`src/daily-update-image-unit.unit.test.ts`
 and the whole-path fixture in `src/daily-update-whole-path.expensive.unit.test.ts`.
 
 A machine with no machine-global toolchain is not a failed update:
@@ -1057,11 +1064,13 @@ usually the night before's.
 - Before an issue opens or a comment is added to an open one,
   the newest finished run with a record of the same check is asked whether the package is still red.
   A passing record there means no issue and no comment,
-  and the journal names the package,
-  the run that found it red and the run that passed it.
+  and the report names the package as red at one commit and green again at another,
+  the journal carrying the same line.
   No later record,
   or one that cannot be read,
-  counts as still red.
+  counts as still red;
+  when no later finished run recorded the check,
+  the issue says so and names the command that runs the check again.
 - An open issue with the update's own report marker is closed with a comment naming the newest passing run,
   asking only the check the marker names.
 - What waits is in `.cache/chromapm-daily-update-github-checks.json`,

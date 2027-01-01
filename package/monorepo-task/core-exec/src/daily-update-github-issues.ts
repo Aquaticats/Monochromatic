@@ -168,6 +168,7 @@ export async function issuesFor({
       package: one.package,
       passedCommit: one.passedCommit,
       resultCommit: one.commit,
+      noLaterRunTested: one.noLaterRunTested,
       logLines: one.lines,
       updateCommits: waiting.commits,
       ...await otherCommitsOf({

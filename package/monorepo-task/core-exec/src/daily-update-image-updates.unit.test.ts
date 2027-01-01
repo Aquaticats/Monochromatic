@@ -24,6 +24,7 @@ import {
   type ImageBackendProbe,
   imageBackendUsability,
   imageUpdateFailureFile,
+  imageUpdateFailureProblem,
   imageUpdateUnitCommand,
   imageUpdateUnitName,
   LOWEST_PRIORITY_OF_AN_IMAGE_UPDATE_UNIT,
@@ -67,6 +68,21 @@ function usableProbe({
     platform,
     readText,
   };
+}
+
+/**
+ Two digits of a date or time part.
+
+ @param value - number from 0 to 99
+
+ @returns the number as two digits
+ */
+function twoDigits(value: number,): string {
+  return String(value,)
+    .padStart(
+    2,
+    '0',
+    );
 }
 
 /**
@@ -254,6 +270,35 @@ await describe({
       ],
     },),
     describe({
+      name: imageUpdateFailureProblem.name,
+      children: [
+        it({
+          name: 'names when the run ended, the last standard-error line of that run as its reason, and the command that shows its journal',
+          fn: async () => {
+            const startedAt = '2027-01-01T05:10:00.000Z';
+            const endedAt = '2027-01-01T05:36:12.000Z';
+            const reason = 'mvm: no ReactOS guest was made, because the newest builds of master failed';
+            const ended = new Date(endedAt,);
+            const localEnded = `${String(ended.getFullYear(),)}-${twoDigits(ended.getMonth() + 1,)}-${twoDigits(ended.getDate(),)} ${twoDigits(ended.getHours(),)}:${twoDigits(ended.getMinutes(),)}:${twoDigits(ended.getSeconds(),)}`;
+            const problem = imageUpdateFailureProblem({
+              backend: 'libvirt',
+              record: {
+                backend: 'libvirt',
+                endedAt,
+                exitCode: 1,
+                lastStderrLine: reason,
+                signal: '',
+                startedAt,
+              },
+            },);
+            expect(problem,).toContain(`when it ended at ${localEnded} local time`,);
+            expect(problem,).toContain(`last standard-error line from that run was: ${reason}`,);
+            expect(problem,).toContain(`journalctl --user --unit mvm-daily-image-update-libvirt.service --since ${startedAt} --until ${endedAt}`,);
+          },
+        },),
+      ],
+    },),
+    describe({
       name: updateMvmImages.name,
       children: [
         it({
@@ -355,6 +400,9 @@ await describe({
         it({
           name: 'reports a failure record an earlier unit left, reports one a synchronously run unit writes, and clears both',
           fn: async () => {
+            const podmanStartedAt = '2027-01-01T05:10:00.000Z';
+            const podmanEndedAt = '2027-01-01T05:36:12.000Z';
+            const podmanReason = 'mvm: the podman bake failed';
             /**
              Failure files the fake world holds.
              */
@@ -380,7 +428,14 @@ await describe({
                 if (command.label.includes('podman',)) {
                   files.set(
                     imageUpdateFailureFile({ backend: 'podman', repository: '/repo', }),
-                    JSON.stringify({ backend: 'podman', exitCode: 3, signal: '', },),
+                    JSON.stringify({
+                      backend: 'podman',
+                      endedAt: podmanEndedAt,
+                      exitCode: 3,
+                      lastStderrLine: podmanReason,
+                      signal: '',
+                      startedAt: podmanStartedAt,
+                    },),
                   );
                 }
                 return SUCCESS;
@@ -399,6 +454,9 @@ await describe({
             expect(problems.some((line,) => line.includes('mvm --backend podman update failed in its unit')),).toBe(true,);
             expect(problems.some((line,) => line.includes('exit status 2')),).toBe(true,);
             expect(problems.some((line,) => line.includes('exit status 3')),).toBe(true,);
+            expect(problems.some((line,) => line.includes('--backend beam update failed') && line.includes("its output is in that unit's journal")),).toBe(true,);
+            expect(problems.some((line,) => line.includes(`last standard-error line from that run was: ${podmanReason}`)),).toBe(true,);
+            expect(problems.some((line,) => line.includes(`journalctl --user --unit mvm-daily-image-update-podman.service --since ${podmanStartedAt} --until ${podmanEndedAt}`)),).toBe(true,);
             expect([...files.keys(),],).toEqual([],);
           },
         },),
