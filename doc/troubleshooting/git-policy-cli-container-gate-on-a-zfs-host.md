@@ -1301,6 +1301,11 @@ and `bin/test-native-container.ts` spreads them into the suite's `podman run` on
 --env CLI_GIT_TEST_ROOT=/work/package/git-policy/cli/target/gate-fixtures
 ```
 
+Since 2027-01-01 the root is `/work/package/gate-fixtures`:
+chromapm names a Cargo `target` folder as a cache,
+and the Git guard exempts a repository below a cache,
+so the controls of the guard need their repositories outside `target`.
+
 The root is a child of the image's `/work` tree rather than the `/gate-fixtures` this investigation measured with,
 because a fixture crate that runs Cargo takes the configuration of the directories above it,
 and the image's vendored-source mapping is `/work/.cargo/config.toml`.

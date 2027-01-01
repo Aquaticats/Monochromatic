@@ -13,10 +13,12 @@
 //! one read of a test-only switch,
 //! the values both ends of the commit protocol check and the review credential they hide,
 //! what a start carries so the wrapper cannot start itself,
+//! the folders chromapm names for the environment,
 //! and the other small things every other entry may use.
 
 pub mod adding_the_lines_of_an_earlier_log_to_the_current_log;
 pub mod answering_the_byte_questions_a_scan_of_git_output_asks;
+pub mod asking_chromapm_for_cache_folders;
 pub mod environment_variables_for_git_children;
 pub mod every_name_this_program_answers_to_and_keeps_on_disk;
 pub mod how_long_the_program_waits_for_git_steps;
