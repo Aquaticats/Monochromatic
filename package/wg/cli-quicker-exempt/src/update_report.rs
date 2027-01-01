@@ -55,7 +55,7 @@ pub fn policy_notice(
     return [
         "wg-quicker-exempt: POLICY NOTICE. By the repository's policy, and without any switch, this traffic leaves outside the tunnel".to_string(),
         "wherever wg-quicker installed its bypass rules (with Table = off it installs none, and the socket marks then decide nothing):".to_string(),
-        "  - Update entry points: Pants toolchain targets that fetch, chromapm add, install, update and outdated,".to_string(),
+        "  - Update entry points: Pants toolchain targets that fetch, chromapm add, fetch, install, update and outdated,".to_string(),
         "    and the TypeScript chromapm launcher, together with the processes they start.".to_string(),
         "  - Every program the toolchain installed, not only its updates: any process whose executable is under the toolchain".to_string(),
         "    install roots, toolchain and toolchain-global in the monochromatic-dev data directory, together with the processes it starts.".to_string(),

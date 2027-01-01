@@ -2364,3 +2364,505 @@ fn after_the_item_housekeeping_goes_on_and_nothing_is_done_twice() {
     drop(lane);
     remove(staged.root.as_path());
 }
+
+/// The shipped service's bound on blocking jobs,
+/// which this control states for its child process.
+const THE_SERVICES_PLACES: usize = crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::service_main::SERVICE_WORKER_CAP;
+
+/// How many of those places slow work may take,
+/// which leaves the reserve for the work a person waits for.
+const THE_SLOW_PLACES: usize = THE_SERVICES_PLACES
+    - monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::SLOW_WORK_RESERVE;
+
+/// How long a push this control enqueues may take to land while the slow items hold their places.
+/// Why:
+///   A push of one commit to a local bare remote answers in milliseconds once its steps have a place,
+///   and a push that instead queued behind a place slow work held answers only after the holds ended.
+const A_PUSH_HELD_PLACES_ALLOW: Duration = Duration::from_secs(10);
+
+/// One slow item's hold of a blocking place,
+/// shared by every held item of this control.
+#[derive(Clone)]
+struct TheHeldSlowWork {
+    /// Whether the control has let every held step go.
+    released: Arc<(std::sync::Mutex<bool>, std::sync::Condvar)>,
+    /// How many held steps are inside their blocking job now.
+    inside: Arc<AtomicUsize>,
+}
+
+impl TheHeldSlowWork {
+    /// A hold that nothing has entered and nothing has released.
+    fn new() -> TheHeldSlowWork {
+        return TheHeldSlowWork {
+            released: Arc::new((std::sync::Mutex::new(false), std::sync::Condvar::new())),
+            inside: Arc::new(AtomicUsize::new(0)),
+        };
+    }
+
+    /// What:
+    ///  Let every job held here answer and end.
+    /// Why:
+    ///   The push must answer while the holds stand,
+    ///   so the control releases only after it has read the push's answer.
+    fn release_every_step(&self) {
+        let (lock, changed) = &*self.released;
+        let mut released = lock.lock().expect("the release lock");
+        *released = true;
+        changed.notify_all();
+    }
+}
+
+/// What:
+///  Be inside one slow step's blocking job until the control releases every held step.
+/// Why:
+///  This job is what takes the blocking place slow work must not take from the reserve.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// state.inside++; await released; state.inside--;
+/// ```
+fn hold_a_place_for_slow_work(state: TheHeldSlowWork) {
+    state.inside.fetch_add(1, Ordering::SeqCst);
+    let (lock, changed) = &*state.released;
+    let released = lock.lock().expect("the release lock");
+    let still_held = changed
+        .wait_timeout_while(released, CLAIM_LEASE, |is_released: &mut bool| {
+            return !*is_released;
+        })
+        .expect("the release wait");
+    drop(still_held);
+    state.inside.fetch_sub(1, Ordering::SeqCst);
+}
+
+/// What:
+///  A handler future that tells the control when its first poll happened.
+/// Why:
+///  The control must know that the last filling item has asked for its place:
+///  before the fix that ask took the reserved place and held it,
+///  and after the fix it waits for a slow place while the reserved place stays free for the push.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class TellAfterFirstPoll<F> { poll(cx) { const r = this.work.poll(cx); if (this.told) { this.count++; this.told = false; } return r; } }
+/// ```
+struct TellAfterFirstPoll<F> {
+    /// The handler future whose first poll is told.
+    work: std::pin::Pin<Box<F>>,
+    /// The count told once,
+    /// or nothing once told.
+    first_polls: Option<Arc<AtomicUsize>>,
+}
+
+impl<F: std::future::Future> std::future::Future for TellAfterFirstPoll<F> {
+    type Output = F::Output;
+
+    fn poll(
+        self: std::pin::Pin<&mut Self>,
+        context: &mut std::task::Context<'_>,
+    ) -> std::task::Poll<Self::Output> {
+        let this: &mut TellAfterFirstPoll<F> = self.get_mut();
+        let outcome: std::task::Poll<F::Output> = this.work.as_mut().poll(context);
+        if let Some(count) = this.first_polls.take() {
+            count.fetch_add(1, Ordering::SeqCst);
+        }
+        return outcome;
+    }
+}
+
+/// Slow handlers that hold a blocking place in every slow kind until the control releases them,
+/// and the real push that runs beside them.
+struct HeldSlowHandlers {
+    /// The real handlers,
+    /// which run the push.
+    real: GitHandlers,
+    /// The holds every slow kind shares.
+    hold: TheHeldSlowWork,
+    /// How many filling items have first asked for their place.
+    prewarm_first_polls: Arc<AtomicUsize>,
+}
+
+impl HeldSlowHandlers {
+    /// The real push and slow kinds that hold blocking places until released.
+    fn new() -> HeldSlowHandlers {
+        return HeldSlowHandlers {
+            real: GitHandlers::new_for_a_test(git_context()),
+            hold: TheHeldSlowWork::new(),
+            prewarm_first_polls: Arc::new(AtomicUsize::new(0)),
+        };
+    }
+
+    /// What:
+    ///  One slow item's handler that holds a blocking place until the control releases it.
+    /// Why:
+    ///  Every slow kind of this control holds the same kind of place,
+    ///  so the ways to ask one differ only in whether the control watches its first poll.
+    fn held_awaiting(
+        &self
+    ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Verdict> + Send + '_>> {
+        let state: TheHeldSlowWork = self.hold.clone();
+        return Box::pin(async move {
+            let _outcome = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::run_a_job_or_in_turn(
+                state,
+                hold_a_place_for_slow_work,
+            )
+            .await;
+            return Verdict::Done;
+        });
+    }
+}
+
+impl WorkHandlers for HeldSlowHandlers {
+    fn push(
+        &self,
+        items: &[WorkItem],
+    ) -> Verdict {
+        return self.real.push(items);
+    }
+
+    fn push_awaiting<'a>(
+        &'a self,
+        items: &'a [WorkItem],
+    ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Verdict> + Send + 'a>> {
+        return self.real.push_awaiting(items);
+    }
+
+    fn maintenance(
+        &self,
+        _item: &WorkItem,
+    ) -> Verdict {
+        return Verdict::Done;
+    }
+
+    fn maintenance_awaiting<'a>(
+        &'a self,
+        _item: &'a WorkItem,
+    ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Verdict> + Send + 'a>> {
+        return self.held_awaiting();
+    }
+
+    fn review(
+        &self,
+        _item: &WorkItem,
+    ) -> Verdict {
+        return Verdict::Done;
+    }
+
+    fn review_awaiting<'a>(
+        &'a self,
+        _item: &'a WorkItem,
+    ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Verdict> + Send + 'a>> {
+        return self.held_awaiting();
+    }
+
+    fn trash(
+        &self,
+        _item: &WorkItem,
+    ) -> Verdict {
+        return Verdict::Done;
+    }
+
+    fn trash_awaiting<'a>(
+        &'a self,
+        _item: &'a WorkItem,
+    ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Verdict> + Send + 'a>> {
+        return self.held_awaiting();
+    }
+
+    fn prewarm(
+        &self,
+        _item: &WorkItem,
+    ) -> Verdict {
+        return Verdict::Done;
+    }
+
+    fn prewarm_awaiting<'a>(
+        &'a self,
+        _item: &'a WorkItem,
+    ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Verdict> + Send + 'a>> {
+        let state: TheHeldSlowWork = self.hold.clone();
+        let waiting = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::run_a_job_or_in_turn(
+            state,
+            hold_a_place_for_slow_work,
+        );
+        let work = async move {
+            let _outcome = waiting.await;
+            return Verdict::Done;
+        };
+        return Box::pin(TellAfterFirstPoll {
+            work: Box::pin(work),
+            first_polls: Some(Arc::clone(&self.prewarm_first_polls)),
+        });
+    }
+
+    fn relink(
+        &self,
+        _item: &WorkItem,
+    ) -> Verdict {
+        return Verdict::Done;
+    }
+
+    fn relink_awaiting<'a>(
+        &'a self,
+        _item: &'a WorkItem,
+    ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Verdict> + Send + 'a>> {
+        return self.held_awaiting();
+    }
+
+    fn landed_sweep(
+        &self,
+        _item: &WorkItem,
+    ) -> Verdict {
+        return Verdict::Done;
+    }
+
+    fn landed_sweep_awaiting<'a>(
+        &'a self,
+        _item: &'a WorkItem,
+    ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Verdict> + Send + 'a>> {
+        return self.held_awaiting();
+    }
+
+    fn subvolume_delete(
+        &self,
+        _item: &WorkItem,
+    ) -> Verdict {
+        return Verdict::Done;
+    }
+
+    fn subvolume_delete_awaiting<'a>(
+        &'a self,
+        _item: &'a WorkItem,
+    ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Verdict> + Send + 'a>> {
+        return self.held_awaiting();
+    }
+}
+
+/// A slow record of `kind` for a worktree of `staged`,
+/// with `oid` as its object name.
+fn a_slow_lane_record(
+    staged: &Stage,
+    kind: WorkKind,
+    worktree: &str,
+    oid: &str,
+) -> WorkItem {
+    let repository: PathBuf = staged.root.join(worktree);
+    std::fs::create_dir_all(repository.as_path()).expect("the worktree directory");
+    let branch_ref: &str = match kind {
+        WorkKind::Relink => BRANCH,
+        WorkKind::Prewarm => "refs/monochromatic/cargo-prewarm",
+        _ => "refs/cli-git/slow",
+    };
+    return WorkItem {
+        kind,
+        repository,
+        git_dir: staged.repo.join(".git"),
+        branch_ref: String::from(branch_ref),
+        oid: String::from(oid),
+        parent: String::new(),
+        created: String::from("2026-12-31T18:00:00.000Z"),
+        tries: 0,
+        transport: false,
+    };
+}
+
+/// Start one slow look of the kinds `kinds` names for the repository,
+/// as a task of the process's runtime.
+fn spawn_one_slow_look(
+    git_dir: PathBuf,
+    handlers: Arc<HeldSlowHandlers>,
+    kinds: &'static [WorkKind],
+) -> tokio::task::JoinHandle<Option<Duration>> {
+    return monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::spawn_on_runtime(async move {
+        return drain_the_slow_work_of_kinds_awaiting(
+            git_dir.as_path(),
+            handlers.as_ref(),
+            HOUSEKEEPING_OF_ONE_ROUND,
+            CLAIM_LEASE,
+            TheHostOfABatch::Stated(LARGE_HOST),
+            kinds,
+        )
+        .await;
+    })
+    .expect("the runtime starts a slow look");
+}
+
+/// What:
+///  A push written while every slow kind is busy goes out while the slow items still hold their places,
+///  within a bound that does not depend on how much upkeep waits.
+/// Why:
+///   `SPEC.md` promises that a push's own steps never queue behind slow work
+///   and that a wave of prewarm clones never stands between a person's push and the read its steps need.
+///   On `2026-12-31` the service broke that promise for twelve minutes:
+///   `main` moved at 17:31 and 17:33,
+///   and nothing pushed until a hand-typed push at 17:43 took ten seconds,
+///   while 1,351 looks for pending records and 266 looks for a claim's end and 209 takings-back of claims
+///   went unanswered for lack of a place,
+///   and `plan_ms` had grown to 72,304.
+///   Four worker threads never paused.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// holdEveryPlaceWithSlowItems(); enqueue(push); runPushRound(); expect(remoteTip()).toBe(landed); expect(slowItemsInside()).toBe(THE_SLOW_PLACES);
+/// ```
+#[test]
+fn a_push_goes_out_while_every_slow_kind_is_busy() {
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+        module_path!(),
+        "a_push_goes_out_while_every_slow_kind_is_busy",
+        || {
+            monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::hold_the_blocking_jobs_to(
+                THE_SERVICES_PLACES,
+            );
+            let staged: Stage = stage("slow-lane-push-while-every-slow-kind-is-busy");
+            let git_dir: PathBuf = staged.repo.join(".git");
+            let work: PathBuf = work_directory(git_dir.as_path());
+            let handlers: Arc<HeldSlowHandlers> = Arc::new(HeldSlowHandlers::new());
+            let mut slow_looks: Vec<tokio::task::JoinHandle<Option<Duration>>> = Vec::new();
+            enqueue(
+                work.as_path(),
+                &a_slow_lane_record(
+                    &staged,
+                    WorkKind::Relink,
+                    "relink-worktree",
+                    "1111111111111111111111111111111111111111",
+                ),
+            )
+            .expect("the relink record is written");
+            slow_looks.push(spawn_one_slow_look(
+                git_dir.clone(),
+                Arc::clone(&handlers),
+                RELINK_KINDS,
+            ));
+            assert!(
+                wait_until(&|| {
+                    return handlers.hold.inside.load(Ordering::SeqCst) >= 1;
+                }),
+                "the relink holds a place"
+            );
+            for index in 0..THE_SLOW_PLACES {
+                let oid: String = format!("{:040x}", index + 2);
+                let worktree: String = format!("prewarm-worktree-{index}");
+                enqueue(
+                    work.as_path(),
+                    &a_slow_lane_record(
+                        &staged,
+                        WorkKind::Prewarm,
+                        worktree.as_str(),
+                        oid.as_str(),
+                    ),
+                )
+                .expect("a prewarm record is written");
+            }
+            slow_looks.push(spawn_one_slow_look(
+                git_dir.clone(),
+                Arc::clone(&handlers),
+                PREWARM_KINDS,
+            ));
+            assert!(
+                wait_until(&|| {
+                    return handlers.prewarm_first_polls.load(Ordering::SeqCst) >= THE_SLOW_PLACES;
+                }),
+                "every filling item asked for its place"
+            );
+            for (index, kind) in OTHER_SLOW_KINDS.iter().enumerate() {
+                let oid: String = format!("{:040x}", index + 2 + THE_SLOW_PLACES);
+                let worktree: String = format!("other-worktree-{index}");
+                enqueue(
+                    work.as_path(),
+                    &a_slow_lane_record(&staged, *kind, worktree.as_str(), oid.as_str()),
+                )
+                .expect("a slow record of another kind is written");
+            }
+            for _index in 0..THE_SERVICES_PLACES {
+                slow_looks.push(spawn_one_slow_look(
+                    git_dir.clone(),
+                    Arc::clone(&handlers),
+                    OTHER_SLOW_KINDS,
+                ));
+            }
+            enqueue(work.as_path(), &a_push_record(&staged)).expect("the push is written");
+            let push_done: Arc<AtomicBool> = Arc::new(AtomicBool::new(false));
+            let push_handlers: Arc<GitHandlers> =
+                Arc::new(GitHandlers::new_for_a_test(git_context()));
+            let push_git_dir: PathBuf = git_dir.clone();
+            let push_finished: Arc<AtomicBool> = Arc::clone(&push_done);
+            let push_task: tokio::task::JoinHandle<()> =
+                monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::spawn_on_runtime(async move {
+                    let assignments: Vec<Assignment> = vec![Assignment::plain(push_git_dir)];
+                    let now: ClaimTime = ClaimTime::read();
+                    let _answered = crate::the_background_commit_helper::after_commit_work_of_the_service::service_round::drain_directories_awaiting(
+                        &RoundDrain {
+                            directories: assignments.as_slice(),
+                            handlers: push_handlers,
+                            now: &now,
+                            host: TheHostOfABatch::Stated(LARGE_HOST),
+                        },
+                    )
+                    .await;
+                    push_finished.store(true, Ordering::SeqCst);
+                })
+                .expect("the runtime starts the push's round");
+            let landed = || -> bool {
+                return remote_tip(&staged) == staged.landed;
+            };
+            let a_job_waits = || -> bool {
+                return monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::jobs_waiting_for_a_place::wait_until_a_job_waits(Duration::ZERO);
+            };
+            assert!(
+                wait_until(&|| return landed() || a_job_waits()),
+                "the push lands, or a job waits for a place behind the held slow work"
+            );
+            let went_out: bool = landed();
+            let slow_items_inside: usize = handlers.hold.inside.load(Ordering::SeqCst);
+            handlers.hold.release_every_step();
+            assert!(
+                wait_until(&|| return push_task.is_finished() && landed()),
+                "the push lands once the slow work is released"
+            );
+            assert!(
+                wait_until(&|| return slow_looks.iter().all(|look| return look.is_finished())),
+                "every slow look ends once the slow work is released"
+            );
+            let leftovers: Option<Duration> =
+                crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it(
+                    drain_the_slow_work_of_kinds_awaiting(
+                        git_dir.as_path(),
+                        handlers.as_ref(),
+                        HOUSEKEEPING_OF_ONE_ROUND,
+                        CLAIM_LEASE,
+                        TheHostOfABatch::Stated(LARGE_HOST),
+                        SLOW_KINDS,
+                    ),
+                );
+            let _left: Option<Duration> = leftovers;
+            let push_prefix: String = format!("{}-", WorkKind::Push.name());
+            let settled_names: Vec<String> = names_in_at(work.as_path(), DONE)
+                .into_iter()
+                .chain(names_in_at(work.as_path(), FAILED))
+                .collect();
+            let settled_slow: usize = settled_names
+                .iter()
+                .filter(|name| return !name.starts_with(push_prefix.as_str()))
+                .count();
+            assert_eq!(
+                settled_slow,
+                1 + THE_SLOW_PLACES + OTHER_SLOW_KINDS.len(),
+                "every slow kind ends once the push has its answer"
+            );
+            assert!(
+                names_in_at(work.as_path(), PENDING).is_empty()
+                    && names_in_at(work.as_path(), CLAIMED).is_empty(),
+                "no slow record is left waiting"
+            );
+            assert!(
+                went_out,
+                "the push went out within {A_PUSH_HELD_PLACES_ALLOW:?} while every slow kind was busy"
+            );
+            assert_eq!(
+                slow_items_inside, THE_SLOW_PLACES,
+                "the push went out while every slow place was held by a slow item"
+            );
+            remove(staged.root.as_path());
+        },
+    );
+}

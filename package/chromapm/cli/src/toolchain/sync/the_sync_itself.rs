@@ -67,6 +67,8 @@ use super::super::the_current_link_beside_versions::{
 };
 /// Imports `write_tool_env` from `super::super::tool_env`.
 use super::super::tool_env::write_tool_env;
+/// Imports the prerequisite rule a row of another route blocks.
+use super::a_prerequisite_that_blocks_a_row::blocked_prerequisite;
 /// Imports the recovery of a killed install and the newest-only rule applied to an older repository tool.
 use super::recovering_a_killed_install::{
     older_version_rule,
@@ -81,7 +83,8 @@ use super::the_install_order::sync_order;
 /// which asks `rustup` and adds only the parts a toolchain lacks,
 /// and the step of a `rustup-components` row.
 use super::the_parts_step::{
-    the_components_rows_step,
+    background_missing_parts,
+    handle_components_row,
     the_parts_step,
 };
 /// Imports what stays and what is said for a tool whose install would compile.
@@ -97,59 +100,22 @@ use super::what_the_sync_did::{
     recovery_sentence,
     replacement_warning,
 };
-/// What:
-/// The unavailable distribution row that blocks `tool` through a prerequisite its installer does not check.
-/// Why:
-/// `node` is a prerequisite of `pnpm` and of the `pnpm` route,
-/// which neither installer checks itself;
-/// direct `pnpm` and `uv` prerequisites stay with the installers that already refuse them.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function blockedPrerequisite(tool: LockedTool, unavailable: string[]): string | undefined
-/// ```
-fn blocked_prerequisite<'a>(
-    tool: &LockedTool,
-    unavailable: &'a [String],
-) -> Option<&'a str> {
-    let needs_node: bool =
-        tool.declaration.id == "pnpm" || matches!(tool.declaration.route, Route::Pnpm);
-    if !needs_node {
-        return None;
-    }
-    for id in unavailable {
-        if id == "node" {
-            return Some(id.as_str());
-        }
-    }
-    return None;
-}
-
-/// What:
-/// Syncs the tools of `ctx.tools` (all of them,
-/// or only those whose ids are in `only`),
-/// in install order.
-/// Why:
-/// `update` calls it with `only` set to install just the npm and PyPI tools its lookups need;
-/// `install` calls it with `None`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export function syncTools(ctx: Context, only?: string[]): SyncReport
-/// ```
-pub fn sync_tools(
+/// The one sync,
+/// optionally collecting missing locked tools instead of downloading them.
+pub(super) fn sync_tools_with_background(
     supplied: &Context,
     only: Option<&[String]>,
+    mut background: Option<&mut Vec<(String, String)>>,
 ) -> SyncReport {
     let mut report: SyncReport = SyncReport::default();
     let mut unavailable_distribution_rows: Vec<String> = Vec::new();
     if only.is_none() {
-        let missing =
-            super::super::system_packages::install_missing_distribution_packages(supplied);
-        for (id, message) in missing {
-            unavailable_distribution_rows.push(id.clone());
-            report.failed.push((id, message));
-        }
+        super::super::system_packages::prepare_distribution_rows(
+            supplied,
+            background.is_some(),
+            &mut unavailable_distribution_rows,
+            &mut report,
+        );
     }
     // An update retry looks up its prerequisites with the original context after sync.
     // Keep those installs available there after this temporary selection goes away.
@@ -225,7 +191,7 @@ pub fn sync_tools(
         // if (tool.route === 'rustup-components') { thePartsStep(ctx, tool, Recovered.default(), report); continue; }
         // ```
         if tool.declaration.route == Route::RustupComponents {
-            the_components_rows_step(ctx, tool, &mut report);
+            handle_components_row(ctx, tool, &mut report, background.as_deref_mut());
             continue;
         }
         let mut recovered: Recovered = Recovered::default();
@@ -293,6 +259,24 @@ pub fn sync_tools(
             Some(found) => satisfies_lock(tool, found),
             None => false,
         };
+        // What: in a background install, a row not at its locked version is collected for the worker.
+        // Why: the command's own sync must open no connection, while tools already on disk still get their links.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (background && !current) { missing.push([tool.id, tool.version]); continue; }
+        // ```
+        if let Some(collector) = background.as_deref_mut()
+            && (!current || background_missing_parts(ctx, tool, &mut report))
+        {
+            collector.push((tool.declaration.id.clone(), tool.version.clone()));
+            if let Some(found) = observed.as_deref() {
+                let mut row: LockedTool = (*tool).clone();
+                row.version = found.to_string();
+                staying_rows.push(row);
+            }
+            continue;
+        }
         if current {
             // The root that holds the winning copy: a `current` left stale there (a run killed between the completion marker
             // and the link) would make every scope link an older copy.

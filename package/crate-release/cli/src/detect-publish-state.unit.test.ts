@@ -1383,6 +1383,7 @@ await describe({
  */
 const outputNames: readonly string[] = [
   planOutputFields.tests,
+  planOutputFields.speedTests,
   ...Array.from(
     { length: publishStageCount },
     function stageName(_unused, index) {

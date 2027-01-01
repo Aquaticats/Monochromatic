@@ -20,8 +20,9 @@ use std::path::{
 /// `chromapm` verbs that open a network connection,
 /// as `package/chromapm/cli/README.md` documents them:
 /// `install` downloads what the lock names,
-/// `update` and `outdated` look versions up.
-const FETCHING_VERBS: &[&str] = &["install", "add", "update", "outdated"];
+/// `update` and `outdated` look versions up,
+/// and `fetch worker` downloads missing tools.
+const FETCHING_VERBS: &[&str] = &["install", "add", "update", "outdated", "fetch"];
 
 /// `chromapm` verbs that read the lock,
 /// the file system and archives already on disk,
@@ -382,12 +383,12 @@ mod verb_grammar_of_questions_other_programs_ask;
 
 /// Compile the actual parser in this repository-only control.
 #[path = "../../../chromapm/cli/src/toolchain/verb_grammar.rs"]
-mod command_line;
+mod verb_grammar;
 
 /// Read the commands and aliases Clap registers,
 /// including names declared by helper functions.
 fn grammar_verbs() -> Grammar {
-    return command_line::build_command()
+    return verb_grammar::build_command()
         .get_subcommands()
         .map(|command| {
             return (

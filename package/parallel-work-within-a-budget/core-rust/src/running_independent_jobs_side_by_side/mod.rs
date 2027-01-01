@@ -35,6 +35,8 @@
 //!   how many worker threads and blocking-pool threads a runtime gets.
 //! - `blocking_job.rs`:
 //!   run a blocking call on the blocking pool and turn "the system gave no thread" into an error value.
+//! - `work_marked_as_slow.rs`:
+//!   the mark that says a task does work nobody waits for.
 //! - `blocking_jobs_within_the_budget.rs`:
 //!   the process's bound on blocking jobs,
 //!   and the one job run within its place and a ceiling.
@@ -144,6 +146,17 @@ pub mod runtime_plan;
 
 /// Run a blocking call on the blocking pool and turn "the system gave no thread" into an error value.
 pub mod blocking_job;
+
+/// What:
+///  The mark that says a task does work nobody waits for.
+/// Why:
+///  Every job such a task starts then takes a place slow work may take.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * from './work-marked-as-slow';
+/// ```
+pub mod work_marked_as_slow;
 
 /// The process's bound on blocking jobs,
 /// and the one job run within its place and a ceiling.

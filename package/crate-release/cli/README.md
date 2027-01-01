@@ -502,7 +502,8 @@ merges the bump into a throwaway branch `release/dry-run-target-<crate>-<to>`,
 and deletes both branches.
 A rehearsal that fails keeps the trial branch for its failed jobs to be run again;
 the next dry run of the version makes it anew.
-`--build-and-test-only` with `--dry-run` starts only the archive builds and crate tests,
+`--build-and-test-only` with `--dry-run` starts only the archive builds,
+the crate tests and the speed tests,
 without the ZFS suite or the release check;
 a real release refuses the word and keeps both checks.
 `--ref <branch>` starts the workflows of that branch,
@@ -625,6 +626,18 @@ For every other version:
   (`waitsForPublish` is false):
   the test record is a gate of its own,
   so a refused upload of a tested version leaves their release as it was.
+
+The `speed-crate` job beside the tests runs every speed task
+that the `BUILD` files of a crate and of the `.bench` package beside it declare
+(`speedTasksOf` of `crate-publish-speed-tasks.ts`),
+for every version built for a release or a rehearsal,
+alphas and `--build-and-test-only` included.
+It exists only for crates with a speed task and no `speedCheck` job of their own,
+and it runs one crate per machine prepared with that crate's runner needs,
+without the stored copy of the repository because it serves a release.
+Its step runs the speed tasks one after another and uploads `speed.<crate>` only when all passed;
+a red speed task writes no record,
+so only that crate is kept from being uploaded or released.
 
 Two kinds of crate are published without a test run here whatever the version,
 and each step that publishes one that is no alpha says `NOT TESTED` as a warning of the run:
@@ -853,6 +866,11 @@ A release of an alpha runs
 - no test job in the publish run,
   except where the crate's registry entry holds `alphasNeedTests`
   ("A crate's tests come before its upload and release").
+- no ordinary tests,
+  but its speed tasks still run in the `speed-crate` job when it has any and no `speedCheck` job of its own.
+  That measures the optimized build the release makes,
+  as `async-prompt`'s own speed check already did,
+  and a red speed task keeps the alpha from being uploaded or released.
 
 The release command prints one `no <step>: <why>` line for each step it leaves out,
 before the first step runs,

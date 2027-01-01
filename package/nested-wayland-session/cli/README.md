@@ -14,7 +14,7 @@ deterministic screen on any machine,
 with no distro package manager
 and no system-wide changes.
 
-By default the tool opens a nested window inside the session you are running in,
+By default the tool opens a nested window inside the Wayland session you are running in,
 minimized on launch and restorable,
 so you can look at what the hosted app is doing.
 With `--headless` it renders without any display instead,
@@ -242,7 +242,7 @@ and do not name the call that produced them;
   see [Screen reader (Orca)](#screen-reader-orca).
 - Starts fcitx in a private session bus and HOME with `--input-method`,
   serves `text-input-v3` and `input-method-v2`,
-  draws the candidate window into screenshots at the caret,
+  draws the candidate window below the caret's line in screenshots,
   and answers the unfinished text,
   committed text,
   caret and candidate place as numbers with `ime`;
@@ -281,8 +281,8 @@ and `orca`,
 `bubblewrap`,
 `procps` (`pgrep`),
 and the Orca GSettings schema when `--screen-reader orca` is used,
-and either a running parent session
-(the default is a nested winit client of an existing compositor) or,
+and either a running Wayland session
+(the default is a nested winit client of an existing Wayland compositor) or,
 with `--headless`,
 a DRM render node that Mesa's EGL can open
 (a readable `/dev/dri/renderD*`) or Mesa's software rasterizer,
@@ -504,7 +504,7 @@ It opens no window,
 so nothing ever appears on the desktop of the machine it runs on,
 and it runs from a bare TTY,
 an SSH session,
-or a CI job that has no `WAYLAND_DISPLAY` or `DISPLAY`.
+or a CI job that has no Wayland desktop.
 The control socket,
 `screenshot`,
 `record`,
@@ -514,8 +514,8 @@ and the accessibility tree behave as in the nested window.
 Only the display and render backend differ.
 
 ```sh
-# No WAYLAND_DISPLAY, no DISPLAY: the app is drawn on the GPU and photographed.
-env --unset=WAYLAND_DISPLAY --unset=DISPLAY monochromatic-nested-wayland-session --headless --socket /tmp/nws.sock --size 800x600 -- my-app
+# No Wayland display: the app is drawn on the GPU and photographed.
+env --unset=WAYLAND_DISPLAY --unset=WAYLAND_SOCKET monochromatic-nested-wayland-session --headless --socket /tmp/nws.sock --size 800x600 -- my-app
 ```
 
 Headless is opt-in,
@@ -526,8 +526,8 @@ which is the way to see what a hosted app is doing while a test or a repro runs.
 A headless session has no window to restore,
 so the only view of it is a `screenshot` or a `record`.
 For that reason the tool never switches to headless by itself:
-with no parent display and no `--headless`,
-the start fails and the message names `--headless` as an option.
+with no Wayland desktop and no `--headless`,
+the start fails and the message says it needs a Wayland desktop and names `--headless` as an option.
 An explicit flag rather than detection is also the only choice that behaves the same for a script run from a desktop
 and the same script run in CI:
 a flag is visible in the command line,
@@ -535,7 +535,7 @@ whereas a choice made from whichever display variables happen to be set would ch
 depending on where it runs.
 A command line without `--headless` behaves exactly as before.
 
-When `--headless` is given and a parent display variable is set anyway,
+When `--headless` is given and a parent Wayland display variable is set anyway,
 the parent is left unused and the log says so.
 The hosted app never sees the parent display either way:
 the compositor strips `WAYLAND_SOCKET`,
@@ -557,7 +557,7 @@ a click that changes the second screenshot,
 `resize` and `scale`,
 the frame callback rate,
 that a decoy parent socket receives no connection,
-and that a start with no display and no flag fails with a message naming `--headless`.
+and that a start with no Wayland desktop and no flag fails saying it needs a Wayland desktop and naming `--headless`.
 It needs `slint-viewer`.
 
 ### Choosing the GPU
@@ -1669,6 +1669,14 @@ and serves `zwp_text_input_manager_v3`,
 Smithay provides the server side of all three;
 the compositor adds the globals only for this option,
 tracks the candidate surface and routes the popup into rendering and screenshots.
+The protocol gives the text cursor rectangle in surface-local coordinates and tells the popup where the text is through `text_input_rectangle`;
+the compositor places the candidate window below that rectangle at the same x,
+flips it above when there is no room below,
+moves it left when its right edge would leave the screen,
+and clamps it inside the screen when neither side fits a field as tall as the window.
+It places the window again when the caret moves,
+when the window resizes,
+and when the candidate list changes size.
 A session without the option exposes none of these globals and behaves as before.
 The hosted program also has `GTK_IM_MODULE`,
 `QT_IM_MODULE`,
@@ -1707,7 +1715,7 @@ and forwards unconsumed keys through the virtual keyboard.
 The `ime` control command reports what the compositor observed:
 
 ```text
-ok ready=yes enabled=yes preedit=ni%20hao committed= last-committed= caret=100,104,2,24 candidate=100,104,339,33
+ok ready=yes enabled=yes preedit=ni%20hao committed= last-committed= caret=100,104,2,24 candidate=100,128,339,33
 ```
 
 Every field is `name=value`:
@@ -1718,7 +1726,10 @@ Every field is `name=value`:
 `last-committed` is the newest committed text,
 text is percent-encoded,
 and `caret` and `candidate` are logical `x,y,w,h` rectangles on the nested screen or `none`.
-The candidate window is drawn into the screenshot at the caret the program reported.
+The candidate window is drawn into the screenshot below the caret rectangle at the same x,
+flipped above when the below side has no room,
+shifted left at the screen's right edge,
+and clamped inside the screen when neither side has room.
 Without `--input-method`,
 `ime` answers `err no input method (start with --input-method; ...)`.
 The session works with `--headless --gpu software` at scale 1,
@@ -2430,7 +2441,7 @@ so clippy and `cargo fmt` in it read the same repository configuration as the ho
 
 Two render backends share one control API.
 The default is the nested-winit path,
-which needs a running parent session at run time.
+which needs a running Wayland session at run time.
 The opt-in `--headless` path (issue #273) uses surfaceless EGL on the DRM render node for a bare machine
 with no display at all,
 such as a CI server or an SSH session;
