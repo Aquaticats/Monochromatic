@@ -887,6 +887,17 @@ mod view_cache_list;
 mod view_cache_rules;
 
 /// What:
+///  `watch_cycle_guard` compares source stamps from before a watch look with the stamps after its read.
+/// Why:
+///  A source that moved without a settled event is an open write even when its event arrives late.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runCycleAfterLook(...): boolean
+/// ```
+mod watch_cycle_guard;
+
+/// What:
 ///  `watch_changes` classifies filesystem events into settled and still-open writes.
 /// Why:
 ///  A half-written source waits for its close;

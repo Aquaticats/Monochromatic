@@ -558,11 +558,21 @@ files(
 )
 
 files(
+    name="workspace_sources_package_cargo-build-folder-copy_core-rust",
+    sources=[
+        "package/disposable-test-folders/core-rust/**",
+        "package/parallel-work-within-a-budget/core-rust/**",
+    ],
+)
+
+files(
     name="workspace_sources_package_cargo-shadow_cli",
     sources=[
+        "package/cargo-build-folder-copy/core-rust/**",
         "package/dependency-catalog/core-native/**",
         "package/installing-a-user-unit/core-rust/**",
         "package/old-leftover-removal/core-rust/**",
+        "package/parallel-work-within-a-budget/core-rust/**",
     ],
 )
 
@@ -2094,6 +2104,7 @@ files(
 files(
     name="workspace_sources_package_fix-packages-after-copying-a-folder_core-rust",
     sources=[
+        "package/cargo-build-folder-copy/core-rust/**",
         "package/disposable-test-folders/core-rust/**",
         "package/parallel-work-within-a-budget/core-rust/**",
         "package/starting-and-watching-programs/core-rust/**",
@@ -2436,6 +2447,7 @@ files(
     sources=[
         "package/async-time/core/**",
         "package/cachyos-image/core/**",
+        "package/cargo-build-folder-copy/core-rust/**",
         "package/catalog-specifier/core-rust/**",
         "package/caught-value/core/**",
         "package/config/rolldown/**",
@@ -2475,6 +2487,7 @@ files(
     sources=[
         "package/async-time/core/**",
         "package/cachyos-image/core/**",
+        "package/cargo-build-folder-copy/core-rust/**",
         "package/catalog-specifier/core-rust/**",
         "package/caught-value/core/**",
         "package/config/rolldown/**",
@@ -6863,6 +6876,7 @@ adhoc_tool(
         "//package/browser-selector/desktop-app:build",
         "//package/browser-selector/shared-by-client-and-server:build",
         "//package/browserslist/core-rust:build",
+        "//package/cargo-build-folder-copy/core-rust:build",
         "//package/cargo-shadow/cli:build",
         "//package/catalog-specifier/core-rust:build",
         "//package/caught-value/core:build",
@@ -7568,6 +7582,7 @@ adhoc_tool(
         "//package/browser-selector/desktop-app:test",
         "//package/browser-selector/shared-by-client-and-server:test",
         "//package/browserslist/core-rust:test",
+        "//package/cargo-build-folder-copy/core-rust:test",
         "//package/cargo-shadow/cli:test",
         "//package/catalog-specifier/core-rust:test",
         "//package/chromapm/cli:test",
@@ -8096,6 +8111,7 @@ adhoc_tool(
         "//package/browser-selector/shared-by-client-and-server:lint",
         "//package/browserslist/core-rust:lint",
         "//package/cachyos-image/core:lint",
+        "//package/cargo-build-folder-copy/core-rust:lint",
         "//package/cargo-shadow/cli:lint",
         "//package/catalog-specifier/core-rust:lint",
         "//package/caught-value/core:lint",

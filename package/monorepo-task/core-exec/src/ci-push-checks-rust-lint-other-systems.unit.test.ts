@@ -518,6 +518,26 @@ await describe({
             'macos',
           ],
           [
+            '#![cfg(target_os = "linux")]\n#[cfg(target_arch = "aarch64")]\nfn a() {}',
+            '',
+          ],
+          [
+            '//! Linux alone.\n#![allow(dead_code)]\n#![cfg(target_os = "linux")]\n#[cfg(windows)]\nfn a() {}',
+            '',
+          ],
+          [
+            '#![cfg(unix)]\n#[cfg(windows)]\nfn a() {}\n#[cfg(target_arch = "aarch64")]\nfn b() {}',
+            'macos',
+          ],
+          [
+            'mod a { #![cfg(target_os = "linux")] }\n#[cfg(windows)]\nfn b() {}',
+            'windows',
+          ],
+          [
+            '#![cfg_attr(windows, cfg(target_os = "linux"))]\n#[cfg(target_os = "macos")]\nfn a() {}',
+            'windows,macos',
+          ],
+          [
             '#[cfg(any(windows, test))]\nfn a() {}',
             '',
           ],

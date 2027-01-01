@@ -68,8 +68,11 @@ const MADE_AND_REMOVED: u32 = 2;
 /// What the stand-in for `cargo`,
 /// a copy of `grep`,
 /// is asked for and finds:
-/// the word is also a `cargo` command that resolves nothing.
-const PASSED_WORD: &str = "clean";
+/// the word is also a `cargo` command of a plugin that compiles,
+/// so the shadow passes it on without a look at the dependencies and still records the workspace it builds.
+/// `cargo clean` would not do,
+/// because it compiles nothing and the shadow records nothing for it.
+const PASSED_WORD: &str = "expand";
 
 /// What:
 /// The text of one `--allow`:

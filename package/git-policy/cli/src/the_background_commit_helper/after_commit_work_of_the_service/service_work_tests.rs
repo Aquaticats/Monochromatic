@@ -5438,3 +5438,306 @@ fn a_relink_during_a_hundred_slow_housekeeping_items_begins_within_one_items_bou
     );
     remove(repo.root.as_path());
 }
+
+/// What:
+///  One drain of the service's work with its housekeeping slice already spent,
+///  repeated until no record waits in `pending`,
+///  as the look after a spent round does.
+/// Why:
+///  Counting the calls shows whether one repository's waiting upkeep takes a few rounds or one per record.
+fn rounds_until_no_pending<H: WorkHandlers + Sync + ?Sized>(
+    repo: &Repo,
+    handler: &H,
+) -> usize {
+    let mut rounds: usize = 0;
+    while !names(repo, PENDING).is_empty() {
+        assert!(rounds < 200, "the queue did not drain in 200 rounds");
+        rounds += 1;
+        let mut replanning: Replanning = Replanning {
+            first: None,
+            changes: Vec::new(),
+            plans: None,
+        };
+        let common: PathBuf = repo.common.clone();
+        let _wait: Option<Duration> = await_it(async move {
+            return crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_drain_pending_claims::drain_pending_awaiting(
+                common.as_path(),
+                handler,
+                &ClaimTime::read(),
+                CLAIM_LEASE,
+                Renewal::Timed,
+                &mut replanning,
+                SERVICE_KINDS,
+                Duration::ZERO,
+                TheHostOfABatch::Stated(A_HOST_THAT_BOUNDS_NO_BATCH),
+            )
+            .await;
+        });
+    }
+    return rounds;
+}
+
+/// What:
+///  A hundred waiting upkeep records of one repository settle in a few rounds.
+/// Why:
+///  One maintenance record of a repository runs its upkeep and settles every waiting
+///  maintenance record of that repository with it;
+///  taking one per round left a hundred records for a hundred rounds.
+#[test]
+fn a_hundred_maintenance_records_of_one_repository_settle_in_a_few_rounds() {
+    use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_ids_and_names::UNFINISHED_ADD_REFERENCE;
+    let repo: Repo = repo("work-one-round-maintenance");
+    let items: Vec<WorkItem> = (0..100)
+        .map(|at| {
+            let branch: &str = if at % 2 == 0 {
+                UNFINISHED_ADD_REFERENCE
+            } else {
+                BRANCH
+            };
+            let mut entry: WorkItem = item(
+                &repo,
+                WorkKind::Maintenance,
+                format!("{at:040x}").as_str(),
+                branch,
+            );
+            if at % 2 == 0 {
+                entry.parent = format!("slot-{at}");
+            }
+            return entry;
+        })
+        .collect();
+    enqueue_all(&repo, items.as_slice());
+    let recorder: Recorder = Recorder::answering(Verdict::Done);
+    let rounds: usize = rounds_until_no_pending(&repo, &recorder);
+    assert!(
+        rounds <= 3,
+        "a hundred maintenance records of one repository settle in a few rounds, not {rounds}"
+    );
+    assert_eq!(names(&repo, DONE).len(), items.len());
+    assert_eq!(
+        recorder
+            .upkeeps
+            .lock()
+            .expect("the control's own list")
+            .len(),
+        1,
+        "one upkeep run covers every waiting maintenance record of the repository"
+    );
+    remove(repo.root.as_path());
+}
+
+/// What:
+///  A hundred landed sweeps of one repository settle in a few rounds,
+///  one after another.
+/// Why:
+///  A sweep of one repository never runs beside another of that repository,
+///  and taking one per round left ninety-seven sweeps for ninety-seven rounds.
+#[test]
+fn a_hundred_sweeps_of_one_repository_settle_in_a_few_rounds_one_after_another() {
+    let repo: Repo = repo("work-one-round-sweeps");
+    let items: Vec<WorkItem> = (0..100)
+        .map(|at| {
+            return item(
+                &repo,
+                WorkKind::LandedSweep,
+                format!("{at:040x}").as_str(),
+                BRANCH,
+            );
+        })
+        .collect();
+    enqueue_all(&repo, items.as_slice());
+    let handler: SweepRecorder = SweepRecorder::answering(true);
+    let rounds: usize = rounds_until_no_pending(&repo, &handler);
+    assert!(
+        rounds <= 3,
+        "a hundred sweeps of one repository settle in a few rounds, not {rounds}"
+    );
+    assert_eq!(names(&repo, DONE).len(), items.len());
+    assert_eq!(
+        handler.sweeps.lock().expect("the control's own list").len(),
+        items.len()
+    );
+    assert_eq!(
+        handler.most.load(std::sync::atomic::Ordering::SeqCst),
+        1,
+        "never two sweeps of one repository at once"
+    );
+    remove(repo.root.as_path());
+}
+
+/// What:
+///  One sweep that cannot finish leaves its own record claimed for its retry,
+///  and the other sweeps of its round still settle.
+/// Why:
+///  A failing record does not hold its siblings,
+///  and a retryable answer keeps its claim as every retry does.
+#[test]
+fn one_failing_sweep_does_not_keep_the_others_of_its_round_from_settling() {
+    let repo: Repo = repo("work-one-round-sweep-fails");
+    let items: Vec<WorkItem> = (0..10)
+        .map(|at| {
+            return item(
+                &repo,
+                WorkKind::LandedSweep,
+                format!("{at:040x}").as_str(),
+                BRANCH,
+            );
+        })
+        .collect();
+    enqueue_all(&repo, items.as_slice());
+    let handler: SweepRecorder = SweepRecorder::answering(false);
+    let rounds: usize = rounds_until_no_pending(&repo, &handler);
+    assert!(rounds <= 3, "the sweeps take a few rounds, not {rounds}");
+    assert_eq!(names(&repo, DONE).len(), items.len() - 1);
+    assert_eq!(names(&repo, CLAIMED).len(), 1);
+    assert!(names(&repo, FAILED).is_empty());
+    assert_eq!(
+        handler.sweeps.lock().expect("the control's own list").len(),
+        items.len(),
+        "every sweep ran once"
+    );
+    assert_eq!(
+        handler.most.load(std::sync::atomic::Ordering::SeqCst),
+        1,
+        "never two sweeps of one repository at once"
+    );
+    remove(repo.root.as_path());
+}
+
+/// Handlers of landed sweeps that record how many ran beside each other,
+/// and may refuse the first one as retryable.
+struct SweepRecorder {
+    sweeps: Mutex<Vec<String>>,
+    inside: std::sync::atomic::AtomicUsize,
+    most: std::sync::atomic::AtomicUsize,
+    succeed_first: std::sync::atomic::AtomicBool,
+}
+
+impl SweepRecorder {
+    fn answering(succeed_first: bool) -> SweepRecorder {
+        return SweepRecorder {
+            sweeps: Mutex::new(Vec::new()),
+            inside: std::sync::atomic::AtomicUsize::new(0),
+            most: std::sync::atomic::AtomicUsize::new(0),
+            succeed_first: std::sync::atomic::AtomicBool::new(succeed_first),
+        };
+    }
+}
+
+impl WorkHandlers for SweepRecorder {
+    fn push(
+        &self,
+        _items: &[WorkItem],
+    ) -> Verdict {
+        return Verdict::Done;
+    }
+
+    fn maintenance(
+        &self,
+        _item: &WorkItem,
+    ) -> Verdict {
+        return Verdict::Done;
+    }
+
+    fn review(
+        &self,
+        _item: &WorkItem,
+    ) -> Verdict {
+        return Verdict::Done;
+    }
+
+    fn landed_sweep_awaiting<'a>(
+        &'a self,
+        item: &'a WorkItem,
+    ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Verdict> + Send + 'a>> {
+        return Box::pin(async move {
+            use std::sync::atomic::Ordering;
+            let now: usize = self.inside.fetch_add(1, Ordering::SeqCst) + 1;
+            self.most.fetch_max(now, Ordering::SeqCst);
+            self.sweeps
+                .lock()
+                .expect("the control's own list")
+                .push(item.oid.clone());
+            tokio::task::yield_now().await;
+            self.inside.fetch_sub(1, Ordering::SeqCst);
+            if !self.succeed_first.swap(true, Ordering::SeqCst) {
+                return Verdict::Retry(String::from("the worktree is busy"));
+            }
+            return Verdict::Done;
+        });
+    }
+}
+
+/// What:
+///  A landed sweep whose record names a folder that no longer exists finishes.
+/// Why:
+///  The folder is the worktree the merge was typed in,
+///  and a removed worktree would otherwise make every Git command fail for ever.
+#[test]
+fn a_landed_sweep_whose_record_names_a_missing_folder_finishes() {
+    use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_landed_registrations::registered_before;
+    use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_records::LandedSweepControl;
+    use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_sweep_record::{
+        LandedCandidate,
+        LandedSweepRecord,
+        record_sweep,
+    };
+    use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_added_by_the_wrapper::record;
+    use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_git_handlers::GitHandlers;
+    use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_landed_sweep::handle_landed_sweep_with_control;
+    use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
+    use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
+    use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::{
+        git_context,
+        git_text,
+    };
+    let root: PathBuf = fixture("sweep-missing-source-folder");
+    let main: PathBuf = repository(root.as_path(), "repo");
+    let common: PathBuf = main.join(".git");
+    let worktree: PathBuf = root.join("feature");
+    git(
+        main.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "-b",
+            "feature",
+            worktree.display().to_string().as_str(),
+        ],
+    );
+    let before = registered_before(common.as_path()).expect("registrations");
+    record(common.as_path(), worktree.as_path()).expect("wrapper record");
+    let old_head: String = git_text(main.as_path(), &["rev-parse", "HEAD"]);
+    git(
+        main.as_path(),
+        &["merge", "--quiet", "--no-ff", "--message=land", "feature"],
+    );
+    let new_head: String = git_text(main.as_path(), &["rev-parse", "HEAD"]);
+    let tip: String = git_text(worktree.as_path(), &["rev-parse", "HEAD"]);
+    let sweep: WorkItem = record_sweep(
+        common.as_path(),
+        &LandedSweepRecord {
+            landed_branch: String::from("main"),
+            before: old_head,
+            after: new_head,
+            source_root: Some(root.join("missing-source")),
+            candidates: vec![LandedCandidate {
+                reference: String::from("refs/heads/feature"),
+                tip,
+                kept_reason: None,
+            }],
+            registered_before: before.admins(),
+        },
+    )
+    .expect("sweep queued");
+    let handlers: GitHandlers = GitHandlers::new_for_a_test(git_context());
+    let verdict = handle_landed_sweep_with_control(
+        Some(&handlers.context),
+        &sweep,
+        Path::new("/proc"),
+        &LandedSweepControl::none(),
+    );
+    assert_eq!(verdict, Verdict::Done);
+    remove(root.as_path());
+}

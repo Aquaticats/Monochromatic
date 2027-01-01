@@ -41,7 +41,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_r
 // ```ts
 // import { shellQuote } from 'fix-packages/quoting';
 // ```
-use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote;
+use monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::shell_quote;
 // A borrowed file path.
 //
 // In TS you'd write (pseudocode):

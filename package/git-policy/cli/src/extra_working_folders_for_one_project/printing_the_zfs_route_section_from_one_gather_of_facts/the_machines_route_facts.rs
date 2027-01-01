@@ -386,7 +386,7 @@ pub(crate) fn the_machines_route_facts(
         &missing_slots.clone_slots,
         missing_slots.pool_listing_known,
     );
-    let sanoid = the_sanoid_coverage_read(places, &mounts.rows, tree);
+    let sanoid = the_sanoid_coverage_read(places, layout.checkout.as_path(), &mounts.rows, tree);
     // What:     the one record the route's boot gate reads, read at the path the places name.
     // Why:      A boot with no such record mounts no nested dataset, and the report answers that state from the gate's own reader.
     let checkout_record: CheckoutRecordFacts =

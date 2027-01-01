@@ -5,14 +5,19 @@
  @module
  */
 
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+
 import { VM_PREFIX, } from '../../config.ts';
 import {
+  MACHINE_STILL_STANDS,
   runCommitMachineGoneSentence,
+  type RunCommitMachineGoneReason,
 } from '../run-commit/machine-gone.ts';
 import {
   GcloudMachineNotFoundError,
   machineStatusSaysGone,
 } from './find-machine.ts';
+import { maskGcloudText, } from './masking.ts';
 import {
   resolveGcloudTarget,
   type GcloudTarget,
@@ -58,6 +63,65 @@ export async function targetOfGcloudCommandStream(name: string,): Promise<Gcloud
     })}\n`,);
   }
   return resolved;
+}
+
+/**
+ Asks the listing whether the named Google Cloud machine still exists after a
+ named result file failed to come back, as a loss during a command asks.
+
+ @param name - machine name without mvm's prefix
+
+ @returns why the machine is gone when the listing says it is, or that it stands
+
+ @throws Error when the listing failed for a reason other than a missing machine
+
+ @example
+ ```ts
+ const reason = await gcloudMachineGoneReasonOf('dev');
+ ```
+ */
+export async function gcloudMachineGoneReasonOf(name: string,): Promise<RunCommitMachineGoneReason | typeof MACHINE_STILL_STANDS> {
+  /**
+   What the listing resolved.
+   */
+  const resolved = await resolvedTargetOf(name,);
+  return (resolved.kind === 'gone') ? { kind: 'unknown', } : MACHINE_STILL_STANDS;
+}
+
+/**
+ Asks Google Cloud whether a machine still exists after a named result file
+ failed to come back, treating an unanswered listing as still standing rather
+ than as a lost machine.
+
+ @param name - machine name without mvm's prefix
+
+ @param rl - logger the unanswered question reports through
+
+ @returns why the machine is gone, or that it stands
+
+ @example
+ ```ts
+ const reason = await gcloudMachineGoneAfterPull({ name: 'dev', rl });
+ ```
+ */
+export async function gcloudMachineGoneAfterPull({
+  name,
+  rl,
+}: {
+  readonly name: string;
+  readonly rl: { readonly debug: (message: string,) => void };
+},): Promise<RunCommitMachineGoneReason | typeof MACHINE_STILL_STANDS> {
+  try {
+    return await gcloudMachineGoneReasonOf(name,);
+  }
+  catch (error: unknown) {
+    rl.debug(`could not ask Google Cloud whether ${name} still exists after a file pull failed: ${
+      maskGcloudText({
+        text: caughtValueText(error,),
+      },)
+    }`,);
+    return MACHINE_STILL_STANDS;
+  }
 }
 
 /**

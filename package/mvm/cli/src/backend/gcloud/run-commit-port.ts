@@ -65,6 +65,7 @@ import {
   type GcloudProject,
 } from './runner.ts';
 import {
+  gcloudMachineGoneAfterPull,
   targetOfGcloudCommandStream,
 } from './target-of-a-gcloud-command-stream.ts';
 import { resolveGcloudZones, } from './zones.ts';
@@ -178,6 +179,7 @@ export function createGcloudRunCommitPort({
       },);
       if (templateSaved
         && (state !== undefined)
+        && (state.keepNoDisk !== true)
         && (state.templateDropped !== true)) {
         await removeOtherGcloudRunCommitTemplateDisks({
           keepZone: state.zone,
@@ -235,6 +237,12 @@ export function createGcloudRunCommitPort({
           ?.project
           .id
           ?? '',
+      },);
+    },
+    async machineGoneAfterPull(name,): Promise<Awaited<ReturnType<typeof gcloudMachineGoneAfterPull>>> {
+      return await gcloudMachineGoneAfterPull({
+        name,
+        rl,
       },);
     },
     async removeTemplate({ templateName, },): Promise<void> {

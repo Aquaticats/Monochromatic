@@ -190,7 +190,7 @@ pub(crate) fn conflict_finding(
     why: &WhyNotStopped,
 ) -> String {
     // The branch or commit word, after the mark that ends Git's options.
-    let merge_operand: String = monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options(reference.as_bytes());
+    let merge_operand: String = monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::operand_after_the_end_of_options(reference.as_bytes());
     let elsewhere: String = format!(
         "merge in another linked worktree (`git worktree add -b merge-work ../merge-work <this branch>`, then `git merge {merge_operand}` \
          there, resolve, commit, and bring the result back with `git merge --ff-only merge-work` here)"
@@ -240,7 +240,7 @@ pub(crate) fn conflict_finding(
 
 /// A word as a shell reads it back.
 fn quoted(word: &str) -> String {
-    return monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(word.as_bytes());
+    return monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::shell_quote(word.as_bytes());
 }
 
 /// What:

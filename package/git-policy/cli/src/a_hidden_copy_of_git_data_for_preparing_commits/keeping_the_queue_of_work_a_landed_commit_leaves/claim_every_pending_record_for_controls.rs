@@ -68,14 +68,6 @@ pub(crate) fn claim_all_of(
     let mut owners: ClaimOwnersOfOneLook = ClaimOwnersOfOneLook::before_any_question();
     let claims_pushes: bool = kinds.contains(&WorkKind::Push);
     let claims_sweeps: bool = kinds.contains(&WorkKind::LandedSweep);
-    // What: whether this look already claimed a landed sweep of this directory.
-    // Why:  one sweep at a time per repository, and the running registry covers sweeps another look started.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // let claimedSweep = false;
-    // ```
-    let mut claimed_sweep: bool = false;
     for (id, queued) in entries_oldest_first(work_dir, PENDING) {
         // What: A push record that waits for the programs of a command that still lives is left where it is, unless this
         //  service already holds those programs.
@@ -89,20 +81,18 @@ pub(crate) fn claim_all_of(
             waiting_for_programs.push(reading);
             continue;
         }
-        // What: A landed sweep is left pending while another sweep of this repository runs or was claimed by this look.
+        // What: A landed sweep is left pending while another sweep of this repository runs.
         // Why:  It keeps the lane free, spends no try, and the drain asks to be looked at again after its own pause.
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // const running = directoryOf(workDir) !== undefined && aLandedSweepIsRunning(directoryOf(workDir));
-        // if (claimsSweeps && id.startsWith('landed-sweep-') && (running || claimedSweep)) {
+        // if (claimsSweeps && id.startsWith('landed-sweep-') && running) {
         //   waitingForSweep.push({ id, reason: 'another landed sweep of this repository is running' });
         //   continue;
         // }
         // ```
-        if let Some(waiting) =
-            waiting_landed_sweep(id.as_str(), work_dir, claims_sweeps, claimed_sweep)
-        {
+        if let Some(waiting) = waiting_landed_sweep(id.as_str(), work_dir, claims_sweeps) {
             waiting_for_sweep.push(waiting);
             continue;
         }
@@ -124,7 +114,6 @@ pub(crate) fn claim_all_of(
             &ClaimTime::read(),
             &stamp_modification_time,
         )? {
-            claimed_sweep = claimed_sweep || taken.item.kind == WorkKind::LandedSweep;
             claimed.push(taken);
         }
     }

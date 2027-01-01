@@ -45,7 +45,7 @@ pub(crate) const PROBE: &str = "tank/nosnap/probe";
 pub(crate) const WORKTREES: &str = "tank/home/worktrees";
 
 /// The store path under the recursive ancestor's mount point.
-pub(crate) const STORE: &str = "/fixture/home/.local/share/pnpm/store";
+pub(crate) const STORE: &str = "/fixture/home/fixture-store";
 
 /// The configuration path every correction names.
 pub(crate) const CONFIG_PATH: &str = "/fixture/etc/sanoid/sanoid.conf";

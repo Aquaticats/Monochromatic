@@ -1157,6 +1157,14 @@ Parallel:
 any other part.
 Release:
 chromapm and wrapper.
+Done by Claude unapproved and non-final on 2027-01-01:
+`doctor` asks `chromapm cache-folders --folder <checkout>` for the store folder when its Sanoid check reaches the store,
+and no store path is spelled in `package/git-policy/cli/src`.
+A made-up answer from a stand-in chromapm proves the path reaches the comparison,
+and missing,
+old,
+failing or malformed answers each leave the check out in one unknown line while the other checks run.
+The turns measurement of one `chromapm cache-folders` start and the red and green test runs are in the run's report.
 
 ### Part 11: the catalog-specifier policy asks chromapm
 
