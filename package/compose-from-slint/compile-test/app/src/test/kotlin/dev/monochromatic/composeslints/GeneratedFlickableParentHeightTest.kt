@@ -66,13 +66,19 @@ class GeneratedFlickableParentHeightTest {
     // Why: before the fix the first frame failed while rounding a scroll offset computed from the unmeasured height.
     @Test
     fun rowsDrawOnTheFirstFrame() {
+        // Never let the test clock rest on the screen, so a never-settling first frame cannot wait 60 seconds here;
+        // the draw faults are already thrown while the first frame composes and lays out.
+        rule.mainClock.autoAdvance = false
         // Draw the generated window with its first drawing state.
         rule.setContent {
             MaterialTheme {
                 FlickableParentHeight(FlickableParentHeightState())
             }
         }
-        // Wait for the first layout and draw pass to finish.
+        // Advance the clock once so the first layout pass runs without waiting for the screen to come to rest.
+        rule.mainClock.advanceTimeByFrame()
+        // Wait for idle without advancing the clock, so a settling flickable cannot hold the first frame open.
+        rule.mainClock.autoAdvance = true
         rule.waitForIdle()
         // The first invented row is drawn and speaks its label on that first frame.
         val firstRow = rule.onNodeWithContentDescription("First shelf row").fetchSemanticsNode().boundsInRoot
