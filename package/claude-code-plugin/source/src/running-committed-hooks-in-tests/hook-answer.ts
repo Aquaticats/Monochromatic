@@ -20,6 +20,7 @@ export type HookAnswer = Readonly<{
       command?: string;
       timeout?: number;
     }>;
+    updatedToolOutput?: Readonly<Record<string, unknown>>;
   }>;
   systemMessage?: string;
   decision?: string;

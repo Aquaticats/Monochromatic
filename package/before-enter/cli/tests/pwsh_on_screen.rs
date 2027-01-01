@@ -403,7 +403,7 @@ fn a_message_scrolls_when_the_prompt_is_in_the_last_row() {
     let changed: PathBuf = scratch.home().join("changed");
     session.wait_for_file("the changed file", &changed, WAIT_LIMIT);
     let screen: ScreenSnapshot = wait_for_prompt_below(&mut session, &marker, 0);
-    let message: &str = "before-enter: you typed: touch typed";
+    let message: &str = "before-enter: you typed: touch typed (rename-typed)";
     let warning_row: usize = row_index(&screen, message)
         .unwrap_or_else(|| panic!("the message has no row of its own:\n{}", screen.text()));
     assert_eq!(
@@ -451,7 +451,7 @@ fn a_typed_line_longer_than_the_width_stays_whole() {
     let marker: String = prompt_marker(SIMPLE_PROMPT);
     let screen: ScreenSnapshot = wait_for_prompt_below(&mut session, &marker, 0);
     let joined: String = screen.text_with_wrapped_rows_joined();
-    let message: String = format!("before-enter: you typed: {typed}");
+    let message: String = format!("before-enter: you typed: {typed} (rename-long)");
     assert!(
         joined.contains(&message),
         "the full typed line message shows:\n{joined}"
@@ -494,7 +494,7 @@ fn a_prompt_of_two_rows_is_redrawn_below_the_message() {
     let changed: PathBuf = scratch.home().join("changed");
     session.wait_for_file("the changed file", &changed, WAIT_LIMIT);
     let screen: ScreenSnapshot = wait_for_prompt_below(&mut session, &marker, 0);
-    let message: &str = "before-enter: you typed: touch typed";
+    let message: &str = "before-enter: you typed: touch typed (rename-typed)";
     let message_row: usize = row_index(&screen, message)
         .unwrap_or_else(|| panic!("the message has its own row:\n{}", screen.text()));
     assert_eq!(
@@ -565,7 +565,7 @@ fn a_line_changed_while_the_cursor_is_in_its_middle_stays_whole() {
     session.wait_for_file("the changed alpha file", &changed, WAIT_LIMIT);
     let marker: String = prompt_marker(SIMPLE_PROMPT);
     let screen: ScreenSnapshot = wait_for_prompt_below(&mut session, &marker, 0);
-    let message: &str = "before-enter: you typed: touch alpha beta";
+    let message: &str = "before-enter: you typed: touch alpha beta (rename-alpha)";
     let message_row: usize = row_index(&screen, message)
         .unwrap_or_else(|| panic!("the message has its own row:\n{}", screen.text()));
     assert_eq!(

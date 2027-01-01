@@ -22,9 +22,12 @@ With the rule file in the section "Write a rule",
 this is what you see after typing `claude --yolo`:
 
 ```text
-before-enter: you typed: claude --yolo
+before-enter: you typed: claude --yolo (claude-yolo)
 $ claude --dangerously-skip-permissions
 ```
+
+The name in parentheses is the rule that changed the line.
+A rule with a `warn` is named in front of its own text instead.
 
 fish shows the new line first and the message below it.
 
@@ -105,7 +108,9 @@ $ claude --yolo
   After a change it is checked again.
 - Esc and Ctrl+C drop the line.
 
-The question disappears afterwards.
+The question disappears afterwards,
+and its messages with it.
+What you still need then goes into the key `afterwards` of the rule.
 Every key counts at once,
 so pressing Enter a second time runs the marked line.
 What you typed before the question appeared does not count,
@@ -367,14 +372,26 @@ In PowerShell:
   A rule with a `rewrite` may leave it out and then acts wherever `replace` matches.
 - `on`:
   `"command"` looks at each command in the line by itself and is the default.
+  The commands in the text of `bash -c '...'`,
+  `eval '...'` and the like count too.
   `"line"` looks at the whole line.
 - `warn`:
   text to print.
+  Say why the line is not what you want and what to type instead,
+  with the exact text where there is one.
 - `hold`:
   `true` asks before the line runs.
   When you know the better line,
   let the rule make it with `rewrite` as well,
   so that one key runs it and nobody has to type it.
+- `afterwards`:
+  text to print once the question is gone,
+  such as how to undo the command.
+  It is printed only when you run the line that this rule changed,
+  and not after 0,
+  Tab,
+  Esc or Ctrl+C.
+  The rule needs `"hold": true` and a `rewrite` or `env`.
 - `rewrite`:
   `replace` is a pattern,
   and `with` is the [template](#rewrite-templates) to fill for each match.
@@ -545,6 +562,53 @@ PowerShell's PSReadLine queues keys typed ahead before the hook runs.
 The hook takes them away while a held line is asked about and puts them back when no question opens.
 The person sees that their keys were thrown away in the question.
 
+## Commands that programs run
+
+A program that wants one command run often starts `bash -c 'the command'`.
+Editors,
+build tools and coding agents do that.
+No key is pressed there,
+so the hook for Enter never sees it.
+
+`before-enter init --every-shell` covers these as well on Linux,
+from your next login on:
+
+- It writes a hook for bash into `~/.local/share/monochromatic-dev/before-enter/`,
+  and `~/.config/environment.d/60-monochromatic-before-enter.conf` names it in `BASH_ENV`.
+  bash reads that file before such a command.
+- All your rules apply.
+  Nobody can be asked,
+  so a command that a rule holds does not run.
+  The program gets exit code 126 and the messages on its error output.
+- A rule that changes a command without `hold` changes it there too.
+- `~/.local/state/monochromatic-dev/before-enter/stopped-commands.log` says when a command was stopped,
+  which program ran it and which rule stopped it.
+  The command itself is left out,
+  because it can hold a password.
+- When before-enter is missing,
+  fails or takes longer than two seconds,
+  the command runs as it was given.
+
+Each `bash -c` took about 3 thousandths of a second longer with it on a loaded computer.
+
+Some desktops drop a variable on the way from `environment.d` to your programs.
+After the login,
+see whether it arrived:
+
+```sh
+# a terminal
+printenv BASH_ENV
+```
+
+When another file in `environment.d` sets `BASH_ENV` already,
+`init` names that file and writes neither of its own.
+`before-enter init --no-shell` takes both files away.
+
+Not covered are script files,
+`sh -c`,
+the other shells,
+and a bash that is started with an emptied environment.
+
 ## Skip it
 
 `BEFORE_ENTER=off` in front of a command skips the rules for that command.
@@ -575,7 +639,8 @@ Exporting it turns the program off for that shell.
   and the question is asked on the terminal as in the other shells.
 
 It stores which mistakes in your rule files it already told you about,
-and never what you typed.
+and which rule stopped a command of which program,
+but never what you typed or what the program ran.
 
 ## What it costs
 
@@ -603,6 +668,11 @@ That was a few milliseconds for each Enter.
 
 ## Write a hook
 
+A hook for a shell without a prompt adds `--nobody-to-ask`.
+Its answer can be the word `stop`:
+a rule holds the command,
+and it must not run.
+
 `before-enter check --shell=<shell> --session=<token>` reads the typed text on standard input.
 One line end at the very end is taken off.
 
@@ -628,7 +698,7 @@ The answer on standard output is:
 
 ```text
 run 1
-before-enter: you typed: claude --yolo
+before-enter: you typed: claude --yolo (claude-yolo)
 claude --dangerously-skip-permissions
 ```
 

@@ -105,6 +105,69 @@ mod spot_machine_log;
 mod beam_sizes_answer;
 
 /// What:
+///     Masks provider addresses,
+///     identifiers,
+///     links and account names in Beam command output.
+/// Why:
+///     No identifier or address may reach a listing row or an error sentence.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { maskBeamText } from './backend/beam-command-runner.ts';
+/// ```
+#[cfg(unix)]
+mod beam_text_masking;
+
+/// What:
+///     Runs one Beam listing command with today's words,
+///     environment and deadline.
+/// Why:
+///     One listing is one `beam vm list` call with today's limit and hand-over conditions.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { listBeamMachines } from './backend/beam/machine-presence.ts';
+/// ```
+#[cfg(unix)]
+mod beam_list_command;
+
+/// What:
+///     Reads Beam's machine list answer into owned machines and failure kinds.
+/// Why:
+///     The listing prints today's rows and failure sentences from these records.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { machinesFromListAnswer } from './backend/beam/records.ts';
+/// ```
+#[cfg(unix)]
+mod beam_list_reading;
+
+/// What:
+///     Prints Beam's listing rows and side lines in today's columns and words.
+/// Why:
+///     A prefix listing names only its round's machines and counts the rest.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { showRows } from './list-command.ts';
+/// ```
+#[cfg(unix)]
+mod beam_list_display;
+
+/// What:
+///     Answers `mvm --backend beam list` from one Beam listing call.
+/// Why:
+///     The listing prints today's rows without starting Node while no provider record stands in its way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { printListing } from './list-command.ts';
+/// ```
+#[cfg(unix)]
+mod beam_list_answer;
+
+/// What:
 ///     Answers `mvm --backend gcloud sizes` from the kept zone list,
 ///     machine types and price list.
 /// Why:

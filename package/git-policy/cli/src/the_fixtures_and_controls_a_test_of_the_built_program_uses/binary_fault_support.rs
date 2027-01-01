@@ -174,7 +174,7 @@ pub(super) fn staged_repository(
 /// the tracer,
 /// then the fixture's `git` link.
 ///  `injection` is absent for a run that only counts calls.
-fn traced(
+pub(super) fn traced(
     fixture: &Fixture,
     repo: &Path,
     arguments: &[&str],

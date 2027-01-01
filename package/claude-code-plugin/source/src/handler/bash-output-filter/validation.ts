@@ -59,7 +59,7 @@ function startsWithSafeChar(command: string,): boolean {
 }
 
 /**
- Whether command looks like normal text command that is safe to pipe.
+ Whether command looks like normal text command whose output can be filtered.
  
  @param command - full Bash command string from tool input
  
@@ -79,7 +79,7 @@ function isAllowed(command: string,): boolean {
 //region Denylist helpers
 
 /**
- Binary-handling tools whose output would be mangled by filter pipeline.
+ Binary-handling tools whose output the filter would mangle.
  */
 const BINARY_TOOL_NAMES: ReadonlySet<string> = new Set([
   'xxd',
@@ -132,60 +132,6 @@ const STATE_BUILTIN_NAMES: ReadonlySet<string> = new Set([
   'source',
   '.',
 ],);
-
-/**
- End-of-filter marker from the retired wrapper; a command containing it is skipped.
- */
-const BOF_MARKER = '___BOF_EC:';
-
-/**
- Filter script basenames that must not be recursively piped.
- */
-const FILTER_SCRIPT_NAMES: ReadonlySet<string> = new Set([
-  'filter.mjs',
-  'filter.ts',
-],);
-
-/**
- Whether token names one of the filter scripts.
- 
- @param token - parsed command word
- 
- @returns whether token is filter script path or basename
- 
- @example
- ```ts
- isFilterScriptToken('./filter.mjs');
- ```
- */
-function isFilterScriptToken(token: string,): boolean {
-  for (const scriptName of FILTER_SCRIPT_NAMES) {
-    if (token === scriptName)
-      return true;
-    if (token.endsWith(`/${scriptName}`,))
-      return true;
-  }
-  return false;
-}
-
-/**
- Command name plus argument words.
- 
- @param command - parsed command info
- 
- @returns command words in source order
- 
- @example
- ```ts
- commandWords(command);
- ```
- */
-function commandWords(command: ShellCommandInfo,): readonly string[] {
-  return [
-    command.name,
-    ...command.args,
-  ];
-}
 
 /**
  Whether token is short CLI flag containing `i` or `t`.
@@ -282,25 +228,6 @@ function commandIsBunBuild(command: ShellCommandInfo,): boolean {
 }
 
 /**
- Whether parsed command invokes filter helper script.
- 
- @param command - parsed command info
- 
- @returns whether command words reference filter script
- 
- @example
- ```ts
- commandInvokesFilterScript(command);
- ```
- */
-function commandInvokesFilterScript(command: ShellCommandInfo,): boolean {
-  return commandWords(command,)
-    .some(function commandWordIsFilterScript(token,): boolean {
-      return isFilterScriptToken(token,);
-    },);
-}
-
-/**
  Whether parsed command invokes a state-changing builtin.
  
  @param command - parsed command info
@@ -321,7 +248,7 @@ function commandIsStateBuiltin(command: ShellCommandInfo,): boolean {
  
  @param command - parsed command info
  
- @returns whether command output should not be piped through text filter
+ @returns whether command output should stay as it is
  
  @example
  ```ts
@@ -357,7 +284,7 @@ function commandIsDetachWrapper(command: ShellCommandInfo,): boolean {
  
  @param analysis - parsed command analysis
  
- @returns whether command should not be piped through filter
+ @returns whether the output should stay as it is
  
  @example
  ```ts
@@ -369,7 +296,6 @@ function analysisHasCommandSkip(analysis: ShellCommandAnalysis,): boolean {
     .some(function commandShouldSkip(command,): boolean {
       return commandIsBinaryTool(command,)
         || commandHasOutputRedirect(command,)
-        || commandInvokesFilterScript(command,)
         || commandIsDetachWrapper(command,)
         || commandHasTtyContainerInvoke(command,)
         || commandIsBunBuild(command,)
@@ -379,7 +305,9 @@ function analysisHasCommandSkip(analysis: ShellCommandAnalysis,): boolean {
 }
 
 /**
- Whether command should be skipped instead of piped through filter.
+ Whether the output of a command should stay as it is.
+
+ Redirects, substitutions and `eval` are the ways our instructions give to read an output unfiltered.
  
  @param command - full Bash command string from tool input
  
@@ -391,9 +319,6 @@ function analysisHasCommandSkip(analysis: ShellCommandAnalysis,): boolean {
  ```
  */
 function shouldSkip(command: string,): boolean {
-  if (command.includes(BOF_MARKER,))
-    return true;
-
   /**
    Parsed shell command analysis from shared analyzer.
    */

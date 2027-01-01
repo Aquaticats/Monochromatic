@@ -176,6 +176,40 @@ fn shelly_and_pnpm_lines_say_what_was_meant() {
     );
 }
 
+/// tsrs takes the options of tsc and has no list of them.
+/// It refuses `--init`,
+/// so the changed line never writes a file.
+#[test]
+fn tsc_runs_tsrs() {
+    check_lines(
+        &[
+            ("tsc", "tsrs"),
+            ("tsc --build", "tsrs --build"),
+            ("NO_COLOR=1 tsc -p . --watch", "NO_COLOR=1 tsrs -p . --watch"),
+            ("cd x && tsc --noEmit", "cd x && tsrs --noEmit"),
+            ("tsc --help", "tsc --help"),
+            ("tsc --help --all", "tsc --help --all"),
+            ("tsc --init", "tsrs --init"),
+            ("tsrs --init", "tsrs --init"),
+            ("tsc-alias", "tsc-alias"),
+        ],
+        false,
+    );
+}
+
+/// The owner wants to read what to do instead,
+/// and one message is enough for that.
+#[test]
+fn a_banned_init_says_what_to_write_instead() {
+    let rule = include_str!("fixtures/owner-rules/tsc.jsonc");
+    for line in ["tsc --init", "tsrs --init", "tsc -p . --init"] {
+        let result = common::evaluate_inline(&[("tsc.jsonc", rule)], line, Shell::Fish, None);
+        let told: Vec<String> = result.warnings.into_iter().filter_map(|warning| return warning.text).collect();
+        assert_eq!(told.len(), 1, "{line}: {told:?}");
+        assert!(told[0].contains("\"extends\": \"@monochromatic-dev/config-typescript/dom\""), "{line}: {told:?}");
+    }
+}
+
 /// Neither Spectacle nor Konsole is on the owner's machine any more.
 #[test]
 fn removed_programs_offer_their_replacement() {
@@ -244,6 +278,37 @@ fn sudo_rm_of_names_the_shell_fills_in_says_where_the_trash_is() {
         for warning in &own_trash.warnings {
             let text: String = warning.text.clone().unwrap_or_default();
             assert!(!text.contains("root"), "shell {shell:?} said {text}");
+        }
+    }
+}
+
+/// How to get the files back is needed after the command has run,
+/// when the question is gone.
+#[test]
+fn rm_of_names_the_shell_fills_in_leaves_how_to_undo_it() {
+    let program: CompiledProgram = owner_rules();
+    for shell in [Shell::Bash, Shell::Zsh, Shell::Fish] {
+        for (input, undo) in [
+            (
+                "rm *.log",
+                ": Bring it back within a day with trash-restore.",
+            ),
+            (
+                "sudo rm *.log",
+                "See it with sudo trash-list, undo within a day with sudo trash-restore.",
+            ),
+        ] {
+            let result: EvalResult = evaluate(&program, input, shell, None);
+            let told: String = result
+                .offers
+                .iter()
+                .flat_map(|offer| return &offer.rules)
+                .filter_map(|rule| return rule.afterwards.clone())
+                .collect();
+            assert!(
+                told.ends_with(undo),
+                "shell {shell:?} input {input} said {told}"
+            );
         }
     }
 }
