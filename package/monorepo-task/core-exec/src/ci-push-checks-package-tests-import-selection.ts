@@ -13,7 +13,11 @@ import {
   importersClosureOf,
   type ImportGraph,
 } from './ci-push-checks-package-tests-import-graph.ts';
-import { workspaceFolderOf, } from './ci-push-checks-package-tests-import-paths.ts';
+import {
+  isDocumentationPagePath,
+  workspaceFolderOf,
+} from './ci-push-checks-package-tests-import-paths.ts';
+import { testFileReachOf, } from './ci-push-checks-package-tests-file-selection.ts';
 import { parsedJsonOf, } from './ci-push-checks-parsed-json.ts';
 import { programsStartedBy, } from './ci-push-checks-package-tests-job-files.ts';
 import type { PackageTestTarget, } from './ci-push-checks-package-tests-targets.ts';
@@ -480,12 +484,30 @@ export function narrowedFoldersOf({
     ...importingFiles,
   ],);
   /**
-   The changed package folders and the folders of files importing them, and the packages whose tasks start a reached
-   program by its path.
+   The files that reach a changed documentation page through an import or a mention, so their packages run too.
+   */
+  const pageChangedFiles = changedPaths.filter(isDocumentationPagePath,);
+  /**
+   The packages that reach a changed page, and the packages whose files read pages in a form the scan cannot place.
+   */
+  const pageReachedPackages = pageChangedFiles.length === 0
+    ? []
+    : [
+      ...foldersOfFiles(testFileReachOf({
+        changedFiles: pageChangedFiles,
+        graph: importGraph,
+      },).reached
+        .keys()),
+      ...importGraph.documentationPageReaderFallbackFolders.keys(),
+    ];
+  /**
+   The changed package folders and the folders of files importing them, the packages that reach a changed page and the
+   packages whose tasks start a reached program by its path.
    */
   const seeds = new Set<string>([
     ...changedFolders,
     ...foldersOfFiles(reachedFiles),
+    ...pageReachedPackages,
     ...programStarts.filter(function startsReachedProgram(start: {
       readonly program: string;
       readonly package: string

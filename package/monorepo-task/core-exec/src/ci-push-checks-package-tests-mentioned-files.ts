@@ -21,6 +21,7 @@ import {
   type BuiltEntrySources,
 } from './ci-push-checks-package-tests-built-entries.ts';
 import {
+  isDocumentationPagePath,
   type WorkspacePackage,
   withoutQueryOrHash,
   workspaceFolderOf,
@@ -79,6 +80,43 @@ export function basenameIndexOf(paths: Iterable<string>,): ReadonlyMap<string, r
     const held = found.get(key,);
     if (held === undefined) found.set(
       key,
+      [path,],
+    );
+    else held.push(path,);
+  }
+  return found;
+}
+
+/**
+ The documentation pages of each package by their base name, so a bare page name such as `README.md` reaches every
+ package's page with that name.
+
+ @param paths - every path the commit's tree holds
+
+ @returns each page base name mapped to its paths
+
+ @example
+ ```ts
+ documentationBasenameIndexOf(['package/a/core/README.md']).get('README.md');
+ ```
+ */
+export function documentationBasenameIndexOf(paths: Iterable<string>,): ReadonlyMap<string, readonly string[]> {
+  /**
+   The paths found so far by page base name.
+   */
+  const found = new Map<string, string[]>();
+  for (const path of paths) {
+    if (!isDocumentationPagePath(path,)) continue;
+    /**
+     The page's base name.
+     */
+    const base = posix.basename(path,);
+    /**
+     The paths already listed under this base name.
+     */
+    const held = found.get(base,);
+    if (held === undefined) found.set(
+      base,
       [path,],
     );
     else held.push(path,);
@@ -264,13 +302,15 @@ function addResolvedPath({
 
  @param basenameIndex - each package file's base name mapped to its paths
 
+ @param documentationBasenameIndex - each documentation page's base name mapped to its paths
+
  @param builtEntriesByFolder - each package's built entry sources
 
  @param found - the paths found so far
 
  @example
  ```ts
- noteMentionsInToken({ tokenText: 'src/foo.ts', from: 'package/a/core/src/x.unit.test.ts', paths, basenameIndex, builtEntriesByFolder, found });
+ noteMentionsInToken({ tokenText: 'src/foo.ts', from: 'package/a/core/src/x.unit.test.ts', paths, basenameIndex, documentationBasenameIndex, builtEntriesByFolder, found });
  ```
  */
 function noteMentionsInToken({
@@ -278,6 +318,7 @@ function noteMentionsInToken({
   from,
   paths,
   basenameIndex,
+  documentationBasenameIndex,
   builtEntriesByFolder,
   found,
 }: {
@@ -285,6 +326,7 @@ function noteMentionsInToken({
   readonly from: string;
   readonly paths: ReadonlySet<string>;
   readonly basenameIndex: ReadonlyMap<string, readonly string[]>;
+  readonly documentationBasenameIndex: ReadonlyMap<string, readonly string[]>;
   readonly builtEntriesByFolder: ReadonlyMap<string, BuiltEntrySources>;
   readonly found: Set<string>;
 }): void {
@@ -364,6 +406,16 @@ function noteMentionsInToken({
         if (named !== from) found.add(named,);
       }
     }
+    // A bare page name can mean another package's page, as README.md often does; selecting too much is safe.
+    if (!word.includes('/',)) {
+      /**
+       The word's base name.
+       */
+      const base = posix.basename(word,);
+      for (const named of documentationBasenameIndex.get(base,) ?? []) {
+        if (named !== from) found.add(named,);
+      }
+    }
   }
 }
 
@@ -377,6 +429,8 @@ function noteMentionsInToken({
  @param paths - every path the commit's tree holds
 
  @param basenameIndex - each package file's base name mapped to its paths
+
+ @param documentationBasenameIndex - each documentation page's base name mapped to its paths, built from paths when absent
 
  @param builtEntriesByFolder - each package's built entry sources, including the mentioning package's configuration
 
@@ -392,18 +446,24 @@ export function mentionedFilesOf({
   text,
   paths,
   basenameIndex,
+  documentationBasenameIndex,
   builtEntriesByFolder,
 }: {
   readonly path: string;
   readonly text: string;
   readonly paths: ReadonlySet<string>;
   readonly basenameIndex: ReadonlyMap<string, readonly string[]>;
+  readonly documentationBasenameIndex?: ReadonlyMap<string, readonly string[]>;
   readonly builtEntriesByFolder: ReadonlyMap<string, BuiltEntrySources>;
 }): ReadonlySet<string> {
   /**
    The paths found so far.
    */
   const found = new Set<string>();
+  /**
+   The documentation pages by base name.
+   */
+  const pagesByBase = documentationBasenameIndex ?? documentationBasenameIndexOf(paths,);
   for (const token of tokenizeSource({ sourceText: text, },)) {
     if ((token.kind !== 'string') && (token.kind !== 'template')) continue;
     noteMentionsInToken({
@@ -411,6 +471,7 @@ export function mentionedFilesOf({
       from: path,
       paths,
       basenameIndex,
+      documentationBasenameIndex: pagesByBase,
       builtEntriesByFolder,
       found,
     },);

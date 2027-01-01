@@ -139,6 +139,7 @@ function importGraphOfEdges({
     unreadableManifestFolders: new Set(unreadableManifestFolders,),
     mentionsOf: new Map(),
     unmappedBuildFiles: new Set(),
+    documentationPageReaderFallbackFolders: new Map(),
   };
 }
 

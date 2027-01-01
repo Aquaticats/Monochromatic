@@ -279,6 +279,23 @@ export function isCodeFilePath(path: string,): boolean {
 }
 
 /**
+ Whether a path names a documentation page of a workspace package: a `.md` file anywhere below a package folder.
+
+ @param path - one repository-relative path
+
+ @returns whether the path is a documentation page of a package
+
+ @example
+ ```ts
+ isDocumentationPagePath('package/logger/core/README.md'); // true
+ ```
+ */
+export function isDocumentationPagePath(path: string,): boolean {
+  return path.endsWith('.md',) && workspaceFolderOf(path,)
+    .present;
+}
+
+/**
  Whether a path names a TypeScript file whose syntax the graph checks.
 
  @param path - one repository-relative path

@@ -8,16 +8,22 @@
     test file of the package.
  2. A change outside the package's `src/` folder selects every unit test file of that package and of the packages whose
     manifests or tasks depend on it, except a `package.json` whose only change is its version line, which the check
-    already leaves out of the range. A file the commit no longer holds, or a package whose imports or manifest the graph
-    cannot trust, selects every unit test file of that package too.
- 3. A changed file under the package's `src/` folder selects only the unit test files that can reach it:
+    already leaves out of the range, and except a changed documentation page (a `.md` file anywhere in the package),
+    which rule 3 judges by the mention and page-reading rules instead. A file the commit no longer holds, or a package
+    whose imports or manifest the graph cannot trust, selects every unit test file of that package too.
+ 3. A changed file under the package's `src/` folder, or a changed documentation page anywhere in the package, selects
+    only the unit test files that can reach it:
     - a test file reaches its own changed path;
     - a test file reaches a file it imports, directly or through other files, including the source entry a built
       `dist/final/node/<entry>.mjs` import maps to through the package's rolldown configuration and exports;
     - a test file reaches a file it mentions by path or file name in a string or template, including through a module it
-      imports that mentions it;
+      imports that mentions it. A bare documentation page file name such as `README.md` reaches every package's page
+      with that name, because a test often means another package's page;
+    - a test file that walks folders selecting Markdown pages, lists tracked files with Git and reads them, or reads
+      every tracked file of every package reaches every page that walk or read can open. A page reading the scan cannot
+      place selects every unit test file of that package when a page changed, and says why;
     - a test file whose import of a built file cannot be mapped to a source entry counts as reaching everything, so it is
-      selected for any change that selected its package.
+      selected for any non-page change that selected its package.
  4. The selection starts from every path that changed since the commit of the package tests check's last record, never
     from the latest push alone. A test file left out at that record was green there, so a change that arrived in an
     earlier push of the same range must still select it. A package the record names red runs every test file, because
@@ -30,7 +36,10 @@
  */
 
 import type { ImportGraph, } from './ci-push-checks-package-tests-import-graph.ts';
-import { workspaceFolderOf, } from './ci-push-checks-package-tests-import-paths.ts';
+import {
+  isDocumentationPagePath,
+  workspaceFolderOf,
+} from './ci-push-checks-package-tests-import-paths.ts';
 
 //region Constants
 
@@ -478,16 +487,16 @@ export function testFilesReachingChanged({
      The reason this file runs, empty when it reaches none of the changed files.
      */
     let reason = '';
-    if (reach.reachesEverything
-      .has(path,)) reason = 'imports a built file whose source cannot be told, so it reaches everything';
-    else {
-      /**
-       The note of a changed path this file reaches.
-       */
-      const note = reach.reached
-        .get(path,);
-      if (note !== undefined) reason = reasonTextOf({ note, },);
-    }
+    /**
+     The note of a changed path this file reaches.
+     */
+    const note = reach.reached
+      .get(path,);
+    if (note !== undefined) reason = reasonTextOf({ note, },);
+    else if (reach.reachesEverything.has(path,)
+      && changedFiles.some(function isNotPage(file: string,): boolean {
+        return !isDocumentationPagePath(file,);
+      },)) reason = 'imports a built file whose source cannot be told, so it reaches everything';
     if (reason === '') continue;
     files.push({
       file,

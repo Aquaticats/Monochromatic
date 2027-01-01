@@ -44,6 +44,11 @@ const A = 'package/a/core';
 const B = 'package/b/core';
 
 /**
+ The package folder whose test reads pages in a form the scan cannot place.
+ */
+const C = 'package/c/core';
+
+/**
  The manifest of package `a`.
  */
 const MANIFEST_A = JSON.stringify({
@@ -69,6 +74,7 @@ const MANIFEST_B = JSON.stringify({
 const MANIFESTS = [
   { path: `${A}/package.json`, text: MANIFEST_A, },
   { path: `${B}/package.json`, text: MANIFEST_B, },
+  { path: `${C}/package.json`, text: JSON.stringify({ name: '@scope/c', exports: { '.': './src/index.ts', }, },), },
 ];
 
 /**
@@ -78,6 +84,7 @@ const PATHS = [
   `${A}/package.json`,
   `${A}/rolldown.node.config.ts`,
   `${A}/README.md`,
+  `${A}/doc/guide.md`,
   `${A}/src/index.ts`,
   `${A}/src/helper.ts`,
   `${A}/src/other.ts`,
@@ -94,9 +101,19 @@ const PATHS = [
   `${A}/src/f.unit.test.ts`,
   `${A}/src/g.unit.test.ts`,
   `${A}/src/h.unit.test.ts`,
+  `${A}/src/p.unit.test.ts`,
+  `${A}/src/m.unit.test.ts`,
+  `${A}/src/mentions-page-module.ts`,
   `${B}/package.json`,
+  `${B}/README.md`,
   `${B}/src/index.ts`,
   `${B}/src/b.unit.test.ts`,
+  `${B}/src/walk.unit.test.ts`,
+  `${B}/src/pages.unit.test.ts`,
+  `${C}/package.json`,
+  `${C}/README.md`,
+  `${C}/src/index.ts`,
+  `${C}/src/read.unit.test.ts`,
 ];
 
 /**
@@ -119,8 +136,15 @@ const TEXTS = new Map<string, string>([
   [`${A}/src/f.unit.test.ts`, "import { other, } from '../dist/final/node/other.mjs';\n",],
   [`${A}/src/g.unit.test.ts`, "export const data = 'fixtures/data.json';\n",],
   [`${A}/src/h.unit.test.ts`, "export const program = 'src/program.ts';\n",],
-  [`${B}/src/index.ts`, "import { helper, } from '../../a/core/src/helper.ts';\n",],
+  [`${A}/src/p.unit.test.ts`, "export const page = 'doc/guide.md';\n",],
+  [`${A}/src/m.unit.test.ts`, "import './mentions-page-module.ts';\n",],
+  [`${A}/src/mentions-page-module.ts`, "export const page = 'doc/guide.md';\n",],
+  [`${B}/src/index.ts`, "import { helper, } from '../../../a/core/src/helper.ts';\n",],
   [`${B}/src/b.unit.test.ts`, "export const dependency = 'package/a/core/src/unrelated.ts';\n",],
+  [`${B}/src/walk.unit.test.ts`, "import { readdir, } from 'node:fs/promises';\nconst names = await readdir('.',);\nnames.filter((name) => name.endsWith('.md'));\n",],
+  [`${B}/src/pages.unit.test.ts`, "export const page = 'package/a/core/README.md';\n",],
+  [`${C}/src/index.ts`, 'export const c = 1;\n',],
+  [`${C}/src/read.unit.test.ts`, "import { readFile, } from 'node:fs/promises';\nconst text = await readFile('x', 'utf8');\nexport const pattern = '*.md';\nvoid text;\n",],
 ]);
 
 /**
@@ -139,6 +163,7 @@ const DEPENDENCIES: DependencyGraph = {
   folderOfName: new Map([
     ['@scope/a', A,],
     ['@scope/b', B,],
+    ['@scope/c', C,],
   ],),
   declares: new Map([
     [B, [A,],],
@@ -177,6 +202,7 @@ function targetOf(folder: string,): PackageTestTarget {
 const TESTED = new Map([
   [A, targetOf(A,),],
   [B, targetOf(B,),],
+  [C, targetOf(C,),],
 ],);
 
 /**
@@ -224,7 +250,7 @@ async function selectionOf({
     testable: {
       tested: TESTED,
       leftOut: new Set(),
-      present: new Set([A, B,],),
+      present: new Set([A, B, C,],),
       sharedInputs: [],
       jobFiles: [],
     },
@@ -477,13 +503,13 @@ await describe({
           name: 'starts every test file of a package and of its dependents when a change lies outside the source folder',
           fn: async () => {
             /**
-             What a change of the package readme selects.
+             What a change of the package build file selects.
              */
-            const readme = await selectionOf({ changedPaths: [`${A}/README.md`,], },);
+            const build = await selectionOf({ changedPaths: [`${A}/BUILD`,], },);
             /**
              The package's own choice.
              */
-            const own = narrowedOf(readme, A,);
+            const own = narrowedOf(build, A,);
             expect(own.all,).toBe(true,);
             if (own.all) expect(own.reason,).toContain('outside its source folder',);
             /**
@@ -501,6 +527,110 @@ await describe({
             expect(manifest.packages,).toContain(B,);
             expect(narrowedOf(manifest, A,).all,).toBe(true,);
             expect(narrowedOf(manifest, B,).all,).toBe(true,);
+          },
+        },),
+        it({
+          name: 'selects no unit test file of a package for a page nobody mentions, keeping its other tasks',
+          fn: async () => {
+            /**
+             What a change of the unmentioned page selects.
+             */
+            const selection = await selectionOf({ changedPaths: [`${A}/README.md`,], },);
+            /**
+             The package's own choice.
+             */
+            const own = narrowedOf(selection, A,);
+            expect(own.all,).toBe(false,);
+            expect(filesOf(own,),).toStrictEqual([],);
+            if (!own.all) expect(own.total,).toBeGreaterThan(0,);
+            // The dependent package names that page, so it runs only the test that names it.
+            expect(selection.packages,).toContain(B,);
+            expect(filesOf(narrowedOf(selection, B,),),).toStrictEqual(['src/pages.unit.test.ts',],);
+          },
+        },),
+        it({
+          name: 'selects a test that mentions a page by path or through an imported module, and leaves the dependent package out',
+          fn: async () => {
+            /**
+             What a change of the mentioned page selects.
+             */
+            const selection = await selectionOf({ changedPaths: [`${A}/doc/guide.md`,], },);
+            /**
+             The selected files of package A.
+             */
+            const files = filesOf(narrowedOf(selection, A,),);
+            expect(files,).toContain('src/p.unit.test.ts',);
+            expect(files,).toContain('src/m.unit.test.ts',);
+            expect(files,).not.toContain('src/a.unit.test.ts',);
+            expect(selection.packages,).not.toContain(B,);
+          },
+        },),
+        it({
+          name: 'selects a test that lists pages by pattern for a page its walk can open',
+          fn: async () => {
+            /**
+             What a change of package B's own page selects.
+             */
+            const selection = await selectionOf({ changedPaths: [`${B}/README.md`,], },);
+            /**
+             The selected files of package B.
+             */
+            const files = filesOf(narrowedOf(selection, B,),);
+            expect(files,).toContain('src/walk.unit.test.ts',);
+            expect(files,).not.toContain('src/b.unit.test.ts',);
+            expect(selection.packages,).not.toContain(A,);
+          },
+        }),
+        it({
+          name: 'selects the tests that reach a changed page together with the tests that reach a changed source file',
+          fn: async () => {
+            /**
+             What a change of the mentioned page and a helper selects.
+             */
+            const selection = await selectionOf({ changedPaths: [`${A}/doc/guide.md`, `${A}/src/helper.ts`,], },);
+            /**
+             The selected files of package A.
+             */
+            const files = filesOf(narrowedOf(selection, A,),);
+            expect(files,).toContain('src/p.unit.test.ts',);
+            expect(files,).toContain('src/m.unit.test.ts',);
+            expect(files,).toContain('src/a.unit.test.ts',);
+            expect(files,).not.toContain('src/b.unit.test.ts',);
+          },
+        }),
+        it({
+          name: 'starts every test file when a changed page arrives together with a change outside the source folder',
+          fn: async () => {
+            /**
+             What a change of the mentioned page alone selects.
+             */
+            const pageOnly = await selectionOf({ changedPaths: [`${A}/doc/guide.md`,], },);
+            expect(narrowedOf(pageOnly, A,).all,).toBe(false,);
+            /**
+             What a change of the mentioned page and the build file selects.
+             */
+            const selection = await selectionOf({ changedPaths: [`${A}/doc/guide.md`, `${A}/BUILD`,], },);
+            /**
+             The package's own choice.
+             */
+            const own = narrowedOf(selection, A,);
+            expect(own.all,).toBe(true,);
+            if (own.all) expect(own.reason,).toContain('outside its source folder',);
+          },
+        }),
+        it({
+          name: 'starts every test file of a package whose page reading the scan cannot place, and says why',
+          fn: async () => {
+            /**
+             What a change of the unplaceable reader's package page selects.
+             */
+            const selection = await selectionOf({ changedPaths: [`${C}/README.md`,], },);
+            /**
+             The package's own choice.
+             */
+            const own = narrowedOf(selection, C,);
+            expect(own.all,).toBe(true,);
+            if (own.all) expect(own.reason,).toContain('cannot place',);
           },
         },),
         it({

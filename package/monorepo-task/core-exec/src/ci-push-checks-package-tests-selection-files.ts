@@ -19,6 +19,7 @@ import {
   type PackageTestFileSelection,
   type PackageTestFileSelections,
 } from './ci-push-checks-package-tests-file-selection.ts';
+import { isDocumentationPagePath, } from './ci-push-checks-package-tests-import-paths.ts';
 import {
   importersClosureOf,
   type ImportGraph,
@@ -186,12 +187,18 @@ export function testFileSelectionsOfRange({
    The paths the commit's tree holds.
    */
   const treePaths = importGraph.paths;
+  /**
+   Whether any changed path is a documentation page of a package.
+   */
+  const pageChanged = relevantPaths.some(isDocumentationPagePath,);
   for (const path of relevantPaths) {
     /**
      The package folder holding the changed path, empty outside every package.
      */
     const folder = packageFolderOf(path,);
     if (folder === '') continue;
+    // A page the tree holds is judged by the mention rule, not by the rule for other files outside `src`.
+    if (isDocumentationPagePath(path,) && treePaths.has(path,)) continue;
     if (!isInSourceFolderOfPackage(path,)) {
       if (!outsideReason.has(folder,)) outsideReason.set(
         folder,
@@ -218,6 +225,14 @@ export function testFileSelectionsOfRange({
       },),
       reason: 'a package it reads changed outside its source folder',
     },);
+  }
+  if (pageChanged) {
+    for (const [folder, file,] of importGraph.documentationPageReaderFallbackFolders) {
+      markAll({
+        folders: [folder,],
+        reason: `reads documentation pages in a form the selection cannot place: ${file}`,
+      },);
+    }
   }
   if (programStarts.length > 0) {
     /**
