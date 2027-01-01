@@ -20,9 +20,11 @@ import { chooseAttempt, } from './run-commit-choose-attempt.ts';
 import { keepingNoNewDisk, } from './port-that-keeps-no-disk.ts';
 import {
   commandScriptForPortOf,
+  passoverReasonOf,
   prepareRunCommitPlan,
   scriptForPortOf,
   setupScriptForPortOf,
+  type Passover,
 } from './run-commit-plan.ts';
 import { runCommitNoOfferMessage, } from './run-commit-refusal-message.ts';
 import { attemptsThatCanRunAsNormalUser, } from './normal-user.ts';
@@ -168,12 +170,14 @@ export async function runCommitWithPorts({
       args: attemptArgs,
       lockHolder,
       ...((previousLoss?.place === undefined) ? {} : { lostPlace: previousLoss.place, }),
-      notePassover: function notePassover(reason: string, kind?: 'listing-failed' | 'size-asked',): void {
-        if (kind === 'listing-failed')
-          passoverKinds.listingFailed += 1;
-        if (kind === 'size-asked')
-          passoverKinds.sizeAsked += 1;
-        passovers.push(reason,);
+      notePassover: function notePassover(passover: Passover,): void {
+        if ((typeof passover) !== 'string') {
+          if (passover.kind === 'listing-failed')
+            passoverKinds.listingFailed += 1;
+          else
+            passoverKinds.sizeAsked += 1;
+        }
+        passovers.push(passoverReasonOf(passover,),);
       },
       plan: {
         digest: plan.digest,

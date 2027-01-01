@@ -69,20 +69,23 @@ export function runCommitRefusedForNoMachine({
   readonly provider: string;
 },): boolean {
   if (error instanceof ContainerRouteFailureError)
-    return (error.kind === 'capacity') || (error.kind === 'quota') || (error.kind === 'outage');
+    return (error.kind === 'capacity') || (error.kind === 'quota')
+      || (error.kind === 'outage');
   if (provider === 'beam') {
     /**
      Kind the Beam create gave its refusal.
      */
     const kind = kindOfBeamCreateFailure(error,);
-    return (kind === 'capacity') || (kind === 'account-quota') || (kind === 'outage');
+    return (kind === 'capacity') || (kind === 'account-quota')
+      || (kind === 'outage');
   }
   if (provider === 'gcloud') {
     /**
      Kind the Google Cloud run-commit create gave its refusal.
      */
     const kind = kindOfGcloudRunCommitFailure(error,);
-    return (kind === 'capacity') || (kind === 'quota') || (kind === 'outage');
+    return (kind === 'capacity') || (kind === 'quota')
+      || (kind === 'outage');
   }
   if (provider === 'aws') {
     /**
@@ -90,7 +93,8 @@ export function runCommitRefusedForNoMachine({
      and not an outage.
      */
     const kind = kindOfAwsCreateFailure(error,);
-    return (kind === 'capacity') || (kind === 'quota') || (kind === 'outage');
+    return (kind === 'capacity') || (kind === 'quota')
+      || (kind === 'outage');
   }
   if ((provider === 'libvirt') || (provider === 'podman'))
     return isLocalCapacityFailure(error,) && (!(error instanceof ExecutableNotFoundError));

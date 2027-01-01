@@ -79,6 +79,30 @@ export type RunCommitArguments = {
 };
 
 /**
+ One offer passed over, with why, and the reason kind when it matters.
+ */
+export type Passover = string | {
+  readonly kind: 'listing-failed' | 'size-asked';
+  readonly reason: string;
+};
+
+/**
+ Sentence text of one passover record.
+
+ @param passover - passover record or sentence
+
+ @returns the sentence a person reads
+
+ @example
+ ```ts
+ passoverReasonOf('the beam provider: no port');
+ ```
+ */
+export function passoverReasonOf(passover: Passover,): string {
+  return (typeof passover) === 'string' ? passover : passover.reason;
+}
+
+/**
  Inputs that produce the ordered provider attempts for one preflight.
  */
 export type RunCommitAttemptsInput = {
@@ -90,7 +114,7 @@ export type RunCommitAttemptsInput = {
    Records one offer that cannot run the job, with why it was passed over and
    whether the reason was an unreadable provider listing or the size asked for.
    */
-  readonly notePassover: (reason: string, kind?: 'listing-failed' | 'size-asked',) => void;
+  readonly notePassover: (passover: Passover,) => void;
   readonly plan: {
     readonly digest: string;
     readonly explicitTemplateName?: string;

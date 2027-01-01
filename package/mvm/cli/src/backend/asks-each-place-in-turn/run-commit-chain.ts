@@ -30,8 +30,12 @@ import { localDateString, } from '../price-lists/price-list-types.ts';
 import type { ProviderName, } from '../provider-records.ts';
 import {
   admitRunCommitWorkstation,
+  listingFailedPassover,
+  passoverReasonOf,
   runCommitPortAbsenceReason,
+  sizeAskedPassover,
 } from './run-commit-disk-providers.ts';
+import type { Passover, } from '../run-commit/run-commit-plan.ts';
 import { keepingNoNewTemplate, } from '../run-commit/port-that-keeps-no-new-template.ts';
 import { keepingNoNewDisk, } from '../run-commit/port-that-keeps-no-disk.ts';
 import { runCommitWithPorts, } from '../run-commit/run-commit-core.ts';
@@ -112,7 +116,7 @@ async function buildRunCommitAttempts({
   readonly machineName: string;
   readonly needs: readonly VirtualMachineNeed[];
   readonly noteLocalHadNoRoom: () => void;
-  readonly notePassover: (reason: string, kind?: 'listing-failed' | 'size-asked',) => void;
+  readonly notePassover: (passover: Passover,) => void;
   readonly rl: { readonly info: (message: string,) => void; };
   readonly root: string;
   readonly words: string;
@@ -201,17 +205,12 @@ async function buildRunCommitAttempts({
     args,
     ctx,
     kind,
-    notePassover: function notePassoverForAdmission(reason: string,): void {
-      notePassover(reason, 'size-asked',);
-    },
+    notePassover,
     rl,
   },);
   if (admission.order === 'never') {
     rl.info(`not trying this workstation for a ${kind} run-commit: ${admission.reason}`,);
-    notePassover(
-      `this workstation (${route}): ${admission.reason}`,
-      admission.sizeAsked === true ? 'size-asked' : undefined,
-    );
+    notePassover(admission.sizeAsked === true ? sizeAskedPassover(`this workstation (${route}): ${admission.reason}`,) : `this workstation (${route}): ${admission.reason}`,);
     noteLocalHadNoRoom();
   }
   if (admission.order === 'last')
@@ -298,7 +297,7 @@ async function buildRunCommitAttempts({
        */
       const why = `its offers could not be listed: ${reason}`;
       rl.info(`not trying the ${provider} provider for this run-commit: ${why}`,);
-      notePassover(`the ${provider} provider: ${why}`, 'listing-failed',);
+      notePassover(listingFailedPassover(`the ${provider} provider: ${why}`,),);
     },
   },);
   for (const note of plan.notes)
@@ -408,9 +407,9 @@ export async function runCommitOverChain({
         noteLocalHadNoRoom: function noteNoRoom(): void {
           workstation.hadNoRoom = true;
         },
-        notePassover: function notePassoverTwice(reason: string, kind?: 'listing-failed' | 'size-asked',): void {
-          passovers.push(reason,);
-          notePassover(reason, kind,);
+        notePassover: function notePassoverTwice(passover: Passover,): void {
+          passovers.push(passoverReasonOf(passover,),);
+          notePassover(passover,);
         },
         rl,
         root: plan.root,
