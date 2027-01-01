@@ -153,9 +153,10 @@ class TabletopFoldRowFramesDiagnosticTest {
         row: RowClearOfLyingFoldState,
     ) {
         println(
-            "FRAME $frame $name placed-top=${row.placedTop.value} text-top=${row.textTop.value} " +
-                "touches=${row.touches.value} opens=${row.opens.value} shift=${row.shift.value} " +
-                "text-height=${row.textHeight.value}",
+            "FRAME $frame $name placed-top=${row.placedTop.value} abs-y=${row.absoluteY.value} " +
+                "abs-pos-y=${row.absolutePosition.value.y} assigned-h=${row.assignedHeight} " +
+                "text-top=${row.textTop.value} touches=${row.touches.value} opens=${row.opens.value} " +
+                "shift=${row.shift.value} text-height=${row.textHeight.value}",
         )
     }
 
@@ -200,6 +201,14 @@ class TabletopFoldRowFramesDiagnosticTest {
             val nodes = composeTestRule.onAllNodesWithTag("field-row", useUnmergedTree = true)
                 .fetchSemanticsNodes()
             println("FRAME $frame field-row-boxes=${nodes.take(2).map { it.boundsInRoot }}")
+            println(
+                "FRAME $frame flick stored-content-y=${page.flick.storedContentY} " +
+                    "content-y=${page.flick.contentY.value} content-height=${page.flick.contentHeight.value} " +
+                    "body-assigned-h=${page.body.assignedHeight} body-abs-y=${page.body.absoluteY.value}",
+            )
+            val headingNodes = composeTestRule.onAllNodesWithTag("fields-heading-fold", useUnmergedTree = true)
+                .fetchSemanticsNodes()
+            println("FRAME $frame fields-heading-fold-boxes=${headingNodes.map { it.boundsInRoot }}")
         }
     }
 }
