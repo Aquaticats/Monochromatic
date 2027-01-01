@@ -76,6 +76,29 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
 /// import { homeFolder } from './registration_home';
 /// ```
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::home_folder;
+/// Import the question whether a live process holds a slot's claim.
+/// What:
+///  `live_owner_of` reads the newest claim file of a slot and says whether the process it names still runs,
+///  without taking a claim.
+/// Why:
+///  `doctor` reports no unfinished add while a running command holds its slot's claim.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { liveOwnerOf } from './single_owner_claim';
+/// ```
+use crate::converting_the_main_checkout::single_owner_claim::live_owner_of;
+/// Import the start of the file names a slot's claims use.
+/// What:
+///  `claim_prefix` names the slot whose claim files `live_owner_of` reads.
+/// Why:
+///  Every claim of one slot starts with that slot's prefix in the record folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { claimPrefix } from './registration_home';
+/// ```
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::claim_prefix;
 /// Import the two ways a printed command names a path.
 /// What:
 ///  `operand_under_a_dot_slash` quotes a path so no program reads it as an option,
@@ -149,9 +172,28 @@ pub(crate) fn the_command_that_removes(
 }
 
 /// What:
+///  Whether the slot's newest claim names a process that still runs.
+/// Why:
+///  `doctor` reports no add that stays or cut-off add while a running command holds its slot's claim.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aLiveProcessHoldsTheClaim(home: string, slot: string): boolean;
+/// ```
+fn a_live_process_holds_the_claim(
+    home: &Path,
+    slot: &str,
+) -> bool {
+    return matches!(
+        live_owner_of(home, claim_prefix(slot).as_os_str()),
+        Ok(Some(_))
+    );
+}
+
+/// What:
 ///  What `doctor` says about each unfinished add of a repository which the commit service's try found it cannot settle,
 ///  one line for each in the slots' order,
-///  and nothing where there is none.
+///  and nothing where there is none or a live process holds the slot's claim.
 /// Why:
 ///  The reason is printed here and inside the worktree,
 ///  not beside every command of every other worktree.
@@ -198,6 +240,11 @@ pub(crate) fn doctor_unfinished_adds_report(common_dir: &Path) -> String {
     // for (const slot of slots) { ... }
     // ```
     for slot in &slots {
+        // What: a live claim means a running command works on the slot's add.
+        // Why:  an older attempt record does not speak for a slot a running command holds.
+        if a_live_process_holds_the_claim(home.as_path(), slot.as_str()) {
+            continue;
+        }
         // `continue` goes on to the next slot where no binding reads.
         let Ok(record) = read_binding(home.as_path(), slot) else {
             continue;
@@ -247,6 +294,11 @@ pub(crate) fn doctor_unfinished_adds_report(common_dir: &Path) -> String {
     named.sort();
     named.dedup();
     for slot in &named {
+        // What: a live claim hides a cut-off add the same way.
+        // Why:  a running command holds the slot while it works on it.
+        if a_live_process_holds_the_claim(home.as_path(), slot.as_str()) {
+            continue;
+        }
         let Ok(record) = read_binding(home.as_path(), slot) else {
             if let Some(attempt) = read_attempt(home.as_path(), slot, None)
                 && attempt.state == AttemptState::Stays

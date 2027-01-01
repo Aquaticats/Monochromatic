@@ -179,7 +179,7 @@ fn max_lines_is_written_as_compose_max_lines() {
     // The window file is named after the exported component.
     assert_eq!(name, "MaxLines.kt");
     // Every limited text binds the written limit into Compose's max-lines.
-    assert!(text.contains("maxLines.bind {"), "text: {text}");
+    assert!(text.contains("maxLines.init((2f).toInt())"), "text: {text}");
     assert!(text.contains("2f"), "text: {text}");
 }
 
@@ -258,10 +258,10 @@ fn one_rectangle_is_written_with_written_names() {
     // One state field per written element, under a name from its id or type.
     assert!(text.contains("val rectangle = RectangleState()"));
     // The red fill binds through a solid brush cast.
-    assert!(text.contains("rectangle.background.bind { SolidColor(Color(0xFFFF0000)) }"));
+    assert!(text.contains("rectangle.background.init(SolidColor(Color(0xFFFF0000)))"));
     // The place and size bind from the written numbers.
-    assert!(text.contains("rectangle.x.bind { 10f }"));
-    assert!(text.contains("rectangle.width.bind { 40f }"));
+    assert!(text.contains("rectangle.x.init(10f)"));
+    assert!(text.contains("rectangle.width.init(40f)"));
     // The tree places the rectangle at its written bounds.
     assert!(text.contains("SlintPlace(state.rectangle.x.value"));
     // The generated file carries the GPL notice and the output exception of D213.
@@ -288,13 +288,13 @@ fn one_text_binds_its_font_and_alignment() {
     // Field named after its element type.
     assert!(text.contains("val text = TextState()"));
     // Characters.
-    assert!(text.contains("text.text.bind { \"Hello\" }"));
+    assert!(text.contains("text.text.init(\"Hello\")"));
     // Font size and weight.
-    assert!(text.contains("text.fontSize.bind { 16f }"));
-    assert!(text.contains("text.fontWeight.bind { (700f).toInt() }"));
+    assert!(text.contains("text.fontSize.init(16f)"));
+    assert!(text.contains("text.fontWeight.init((700f).toInt())"));
     // Alignment and wrap use the support enum names.
-    assert!(text.contains("text.horizontalAlignment.bind { HorizontalAlignment.Center }"));
-    assert!(text.contains("text.wrap.bind { TextWrap.WordWrap }"));
+    assert!(text.contains("text.horizontalAlignment.init(HorizontalAlignment.Center)"));
+    assert!(text.contains("text.wrap.init(TextWrap.WordWrap)"));
 }
 
 // What: a touch area example binds its click callback, the property it changes and its screen-reader data.
@@ -314,8 +314,8 @@ fn touch_area_binds_clicks_and_accessibility() {
     assert!(text.contains("val chosen = Cb<(Int) -> Unit>()"));
     assert!(text.contains("val clicks = Prop<Int>(0)"));
     // What a screen reader hears: the touch area is a button named "Count me".
-    assert!(text.contains("ta.accessibleRole.bind { AccessibleRole.Button }"));
-    assert!(text.contains("ta.accessibleLabel.bind { \"Count me\" }"));
+    assert!(text.contains("ta.accessibleRole.init(AccessibleRole.Button)"));
+    assert!(text.contains("ta.accessibleLabel.init(\"Count me\")"));
 }
 
 // What: an example with a child component writes one state class and composable per written component.
@@ -334,11 +334,11 @@ fn child_component_keeps_its_written_name() {
     assert!(text.contains("val pill1 = PillState()"));
     assert!(text.contains("Pill(state.pill)"));
     assert!(text.contains("Pill(state.pill1)"));
-    assert!(text.contains("pill.x.bind { 4f }"));
-    assert!(text.contains("pill1.x.bind { 50f }"));
+    assert!(text.contains("pill.x.init(4f)"));
+    assert!(text.contains("pill1.x.init(50f)"));
     // The child's written fill and radius bind on its own state.
-    assert!(text.contains("background.bind { SolidColor(Color(0xFF3355AA)) }"));
-    assert!(text.contains("borderRadius.bind { 4f }"));
+    assert!(text.contains("background.init(SolidColor(Color(0xFF3355AA)))"));
+    assert!(text.contains("borderRadius.init(4f)"));
 }
 
 // What: the shortened OpenPill writes written names, one Prop type, bindings installed in the state
@@ -361,7 +361,7 @@ fn open_pill_keeps_written_names_and_component_accessibility() {
     assert!(text.contains("val openTouch = SlintTouchAreaElementState()"));
     assert!(text.contains("val openStop = PlayerStopState()"));
     // Properties are one `Prop` type, read as `.value` and bound with `bind`.
-    assert!(text.contains("mLabel.opacity.bind { 0f }"));
+    assert!(text.contains("mLabel.opacity.init(0f)"));
     assert!(text.contains("mLabel.fontSize.bind { labelSize.value }"));
     assert!(text.contains("pill.height.bind {"));
     assert!(text.contains("pill.borderRadius.bind { (pill.height.value / 2f) }"));
@@ -373,10 +373,10 @@ fn open_pill_keeps_written_names_and_component_accessibility() {
         text.contains("Cell(source = state.openLabel, visible = state.openLabel.visible.value")
     );
     // Role, name and action come from FocusStop, which PlayerStop inherits, not from the use site.
-    assert!(text.contains("accessibleRole.bind { AccessibleRole.Button }"));
+    assert!(text.contains("accessibleRole.init(AccessibleRole.Button)"));
     assert!(text.contains("accessibleLabel.bind { spokenName.value }"));
     assert!(text.contains("actionDefault.f = { activated.f?.invoke() }"));
-    assert!(text.contains("openStop.spokenName.bind { \"Open folder\" }"));
+    assert!(text.contains("openStop.spokenName.init(\"Open folder\")"));
     assert!(text.contains("openStop.activated.f = { clicked.f?.invoke() }"));
     assert!(text.contains("FocusStop(state, modifier)"));
 }
@@ -475,27 +475,27 @@ fn flex_rows_call_the_real_flexbox_support_with_its_cells() {
         "text: {text}"
     );
     assert!(
-        text.contains("flex.flexDirection.bind { FlexDirection.Row }"),
+        text.contains("flex.flexDirection.init(FlexDirection.Row)"),
         "text: {text}"
     );
     assert!(
-        text.contains("flex.flexWrap.bind { FlexWrap.Wrap }"),
+        text.contains("flex.flexWrap.init(FlexWrap.Wrap)"),
         "text: {text}"
     );
     assert!(
-        text.contains("flex.crossAxisAlignment.bind { CrossAxisAlignment.Start }"),
+        text.contains("flex.crossAxisAlignment.init(CrossAxisAlignment.Start)"),
         "text: {text}"
     );
     assert!(
-        text.contains("flex.crossAxisLineAlignment.bind { BoxAlignment.Start }"),
+        text.contains("flex.crossAxisLineAlignment.init(BoxAlignment.Start)"),
         "text: {text}"
     );
     assert!(
-        text.contains("flex.spacingHorizontal.bind { 10f }"),
+        text.contains("flex.spacingHorizontal.init(10f)"),
         "text: {text}"
     );
     assert!(
-        text.contains("flex.spacingVertical.bind { 6f }"),
+        text.contains("flex.spacingVertical.init(6f)"),
         "text: {text}"
     );
     // A direct child, the conditional cell and the repeated rows are cells of the real flexbox.
@@ -549,11 +549,11 @@ fn a_list_view_is_written_as_a_list_of_its_model() {
     );
     // The list's two scroll bar policies and its live projections are written.
     assert!(
-        text.contains("results.verticalScrollbarPolicy.bind { ScrollBarPolicy.AlwaysOff }"),
+        text.contains("results.verticalScrollbarPolicy.init(ScrollBarPolicy.AlwaysOff)"),
         "text: {text}"
     );
     assert!(
-        text.contains("results.horizontalScrollbarPolicy.bind { ScrollBarPolicy.AlwaysOff }"),
+        text.contains("results.horizontalScrollbarPolicy.init(ScrollBarPolicy.AlwaysOff)"),
         "text: {text}"
     );
     assert!(
@@ -763,8 +763,8 @@ fn timers_and_their_controls_are_written() {
     let (text, _support, _name) = generate("states_and_timer.slint");
     // The timer state holds interval, running and triggered and the tree runs its effect.
     assert!(text.contains("val t = TimerState()"), "text: {text}");
-    assert!(text.contains("t.interval.bind { 20f }"), "text: {text}");
-    assert!(text.contains("t.running.bind { true }"), "text: {text}");
+    assert!(text.contains("t.interval.init(20f)"), "text: {text}");
+    assert!(text.contains("t.running.init(true)"), "text: {text}");
     assert!(text.contains("t.triggered.f = {"), "text: {text}");
     assert!(text.contains("TimerEffect(state.t)"), "text: {text}");
     // The three written timer methods reach the timer state.
@@ -928,40 +928,40 @@ fn accessibility_properties_and_actions_are_written() {
         "fun AccessibilitySample(state: AccessibilitySampleState, modifier: Modifier = Modifier)"
     ));
     // Roles and names.
-    assert!(text.contains("openButton.accessibleRole.bind { AccessibleRole.Button }"));
-    assert!(text.contains("openButton.accessibleLabel.bind { \"Open folder\" }"));
-    assert!(text.contains("openButton.accessibleDescription.bind { \"Shows the chosen folder\" }"));
+    assert!(text.contains("openButton.accessibleRole.init(AccessibleRole.Button)"));
+    assert!(text.contains("openButton.accessibleLabel.init(\"Open folder\")"));
+    assert!(text.contains("openButton.accessibleDescription.init(\"Shows the chosen folder\")"));
     // Checkable, checked, item place and enabled state.
-    assert!(text.contains("playSwitch.accessibleCheckable.bind { true }"));
+    assert!(text.contains("playSwitch.accessibleCheckable.init(true)"));
     assert!(text.contains("playSwitch.accessibleChecked.bind { playOnSelect.value }"));
-    assert!(text.contains("folderA.accessibleItemIndex.bind {"));
-    assert!(text.contains("folderA.accessibleItemCount.bind {"));
-    assert!(text.contains("folderA.accessibleItemSelectable.bind { true }"));
-    assert!(text.contains("folderA.accessibleItemSelected.bind { false }"));
+    assert!(text.contains("folderA.accessibleItemIndex.init("));
+    assert!(text.contains("folderA.accessibleItemCount.init("));
+    assert!(text.contains("folderA.accessibleItemSelectable.init(true)"));
+    assert!(text.contains("folderA.accessibleItemSelected.init(false)"));
     assert!(text.contains("triggerButton.accessibleEnabled.bind { enabled.value }"));
     // Expandable and expanded state with its action.
-    assert!(text.contains("triggerButton.accessibleExpandable.bind { true }"));
+    assert!(text.contains("triggerButton.accessibleExpandable.init(true)"));
     assert!(text.contains("triggerButton.accessibleExpanded.bind { folderOpen.value }"));
     assert!(text.contains("triggerButton.actionExpand.f = {"));
     // List and radio-group delegated focus and item count.
-    assert!(text.contains("folderList.accessibleDelegateFocus.bind {"));
-    assert!(text.contains("modeGroup.accessibleItemCount.bind {"));
+    assert!(text.contains("folderList.accessibleDelegateFocus.init("));
+    assert!(text.contains("modeGroup.accessibleItemCount.init("));
     assert!(text.contains("modeGroup.accessibleDelegateFocus.bind { modeIndex.value }"));
     // Slider and spinbox values, limits, step and actions.
-    assert!(text.contains("volumeSlider.accessibleValue.bind { \"25\" }"));
-    assert!(text.contains("volumeSlider.accessibleValueMinimum.bind {"));
-    assert!(text.contains("volumeSlider.accessibleValueMaximum.bind {"));
-    assert!(text.contains("volumeSlider.accessibleValueStep.bind {"));
+    assert!(text.contains("volumeSlider.accessibleValue.init(\"25\")"));
+    assert!(text.contains("volumeSlider.accessibleValueMinimum.init("));
+    assert!(text.contains("volumeSlider.accessibleValueMaximum.init("));
+    assert!(text.contains("volumeSlider.accessibleValueStep.init("));
     assert!(text.contains("volumeSlider.actionSetValue.f = { a0 -> valueSet.f?.invoke(a0) }"));
     assert!(text.contains("volumeSlider.actionIncrement.f = {"));
     assert!(text.contains("volumeSlider.actionDecrement.f = {"));
-    assert!(text.contains("sizeSpinbox.accessibleReadOnly.bind { false }"));
+    assert!(text.contains("sizeSpinbox.accessibleReadOnly.init(false)"));
     // Text input wrapper properties and live regions.
-    assert!(text.contains("templateField.accessiblePlaceholderText.bind { \"Type a template\" }"));
-    assert!(text.contains("templateField.accessibleReadOnly.bind { true }"));
-    assert!(text.contains("politeNote.accessibleLiveRegion.bind { AccessibleLiveness.Polite }"));
-    assert!(text.contains("alertNote.accessibleLiveRegion.bind { AccessibleLiveness.Assertive }"));
-    assert!(text.contains("quietNote.accessibleLiveRegion.bind { AccessibleLiveness.Off }"));
+    assert!(text.contains("templateField.accessiblePlaceholderText.init(\"Type a template\")"));
+    assert!(text.contains("templateField.accessibleReadOnly.init(true)"));
+    assert!(text.contains("politeNote.accessibleLiveRegion.init(AccessibleLiveness.Polite)"));
+    assert!(text.contains("alertNote.accessibleLiveRegion.init(AccessibleLiveness.Assertive)"));
+    assert!(text.contains("quietNote.accessibleLiveRegion.init(AccessibleLiveness.Off)"));
     // The support file for the new state names is emitted with the same package and licence.
     assert!(
         support
@@ -1028,9 +1028,7 @@ fn all_accessible_role_values_are_written() {
     // Each written role becomes its Kotlin constant.
     for (_written, constant) in roles {
         assert!(
-            text.contains(&format!(
-                "accessibleRole.bind {{ AccessibleRole.{constant} }}"
-            )),
+            text.contains(&format!("accessibleRole.init(AccessibleRole.{constant})")),
             "missing role {constant}: {text}"
         );
     }
@@ -1102,15 +1100,15 @@ fn path_example_writes_commands_children_and_stroke() {
     assert!(text.contains("Path(state.outline)"), "text: {text}");
     // The commands string, fill, fill rule and viewbox bind on the state class.
     assert!(
-        text.contains("commands.bind { \"M4 4 L20 4 L20 20 L4 20 Z M8 8 L16 8 L16 16 L8 16 Z\" }"),
+        text.contains("commands.init(\"M4 4 L20 4 L20 20 L4 20 Z M8 8 L16 8 L16 16 L8 16 Z\")"),
         "text: {text}"
     );
     assert!(
-        text.contains("fillRule.bind { FillRule.Evenodd }"),
+        text.contains("fillRule.init(FillRule.Evenodd)"),
         "text: {text}"
     );
-    assert!(text.contains("viewboxWidth.bind { 24f }"), "text: {text}");
-    assert!(text.contains("viewboxHeight.bind { 24f }"), "text: {text}");
+    assert!(text.contains("viewboxWidth.init(24f)"), "text: {text}");
+    assert!(text.contains("viewboxHeight.init(24f)"), "text: {text}");
     // The child command grammar becomes one list of path commands with its bound coordinates.
     assert!(
         text.contains("outline.elements.bind { listOf("),
@@ -1134,23 +1132,23 @@ fn path_example_writes_commands_children_and_stroke() {
     assert!(text.contains("PathClose()"), "text: {text}");
     // Fill, stroke, width, caps and joins bind under their written property names.
     assert!(
-        text.contains("outline.fill.bind { SolidColor(Color(0xFFDDE2F9)) }"),
+        text.contains("outline.fill.init(SolidColor(Color(0xFFDDE2F9)))"),
         "text: {text}"
     );
     assert!(
-        text.contains("outline.stroke.bind { SolidColor(Color(0xFF353B4D)) }"),
+        text.contains("outline.stroke.init(SolidColor(Color(0xFF353B4D)))"),
         "text: {text}"
     );
     assert!(
-        text.contains("outline.strokeWidth.bind { 1f }"),
+        text.contains("outline.strokeWidth.init(1f)"),
         "text: {text}"
     );
     assert!(
-        text.contains("outline.strokeLineCap.bind { LineCap.Butt }"),
+        text.contains("outline.strokeLineCap.init(LineCap.Butt)"),
         "text: {text}"
     );
     assert!(
-        text.contains("outline.strokeLineJoin.bind { LineJoin.Round }"),
+        text.contains("outline.strokeLineJoin.init(LineJoin.Round)"),
         "text: {text}"
     );
 }
@@ -1166,25 +1164,22 @@ fn drop_shadow_example_binds_all_four_properties() {
     assert!(text.contains("Rectangle(state.card)"), "text: {text}");
     // Blur, offsets and colour bind under their written property names.
     assert!(
-        text.contains("card.dropShadowBlur.bind { 8f }"),
+        text.contains("card.dropShadowBlur.init(8f)"),
         "text: {text}"
     );
     assert!(
-        text.contains("card.dropShadowOffsetX.bind { 2f }"),
+        text.contains("card.dropShadowOffsetX.init(2f)"),
         "text: {text}"
     );
     assert!(
-        text.contains("card.dropShadowOffsetY.bind { 3f }"),
+        text.contains("card.dropShadowOffsetY.init(3f)"),
         "text: {text}"
     );
     assert!(
-        text.contains("card.dropShadowColor.bind { Color(0x66000000) }"),
+        text.contains("card.dropShadowColor.init(Color(0x66000000))"),
         "text: {text}"
     );
-    assert!(
-        text.contains("card.borderRadius.bind { 12f }"),
-        "text: {text}"
-    );
+    assert!(text.contains("card.borderRadius.init(12f)"), "text: {text}");
 }
 
 // What: Slint parts of Path and drop-shadow that this piece does not write are refused by name and line.
@@ -1269,7 +1264,7 @@ fn flickable_writes_content_bounds_offsets_and_callback() {
     assert!(text.contains("flick.flicked.f = {"), "text: {text}");
     // The composable calls the scroll support and attaches the remembered runtime state.
     assert!(
-        text.contains("SlintFlickableElement(state.flick)"),
+        text.contains("SlintFlickableElement(state.flick, Modifier.slintOpacity(state.flick))"),
         "text: {text}"
     );
     assert!(
@@ -1326,7 +1321,7 @@ fn scroll_view_writes_policies_and_content() {
     );
     // The composable calls the ScrollView support with its bars.
     assert!(
-        text.contains("SlintScrollViewElement(state.view)"),
+        text.contains("SlintScrollViewElement(state.view, Modifier.slintOpacity(state.view))"),
         "text: {text}"
     );
 }
@@ -1589,12 +1584,12 @@ fn line_height_factor_is_written_as_a_text_binding() {
     assert_eq!(name, "LineHeight.kt");
     // The tall text binds its factor onto the text state the support measures and draws with.
     assert!(
-        text.contains("tallText.lineHeightFactor.bind { 1.5f }"),
+        text.contains("tallText.lineHeightFactor.init(1.5f)"),
         "text: {text}"
     );
     // The tight text binds its own factor.
     assert!(
-        text.contains("middleText.lineHeightFactor.bind { 1.25f }"),
+        text.contains("middleText.lineHeightFactor.init(1.25f)"),
         "text: {text}"
     );
 }

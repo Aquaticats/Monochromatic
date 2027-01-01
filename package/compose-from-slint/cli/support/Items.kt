@@ -1,5 +1,23 @@
 package screensonce.runtime
 
+// What: `import androidx.compose.runtime.State` names the read-only holder of a value Compose readers observe.
+// Why: each element's cached layout budget is kept as a State so unchanged inputs reuse it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { State } from '@compose/runtime';
+// ```
+import androidx.compose.runtime.State
+
+// What: `import androidx.compose.runtime.derivedStateOf` builds a value that recomputes only when what it read changes.
+// Why: layout info queried repeatedly with the same inputs must not walk the nested tree again.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { derivedStateOf } from '@compose/runtime';
+// ```
+import androidx.compose.runtime.derivedStateOf
+
 // What: `import androidx.compose.runtime.getValue` brings the `by` delegate operator for Compose state.
 // Why: `ItemState.assignedWidth` and `assignedHeight` are Compose state.
 //
@@ -339,6 +357,14 @@ open class ItemState : SlintLayoutInfoSource {
         existing.lastY = newY
         existing.position.value = LogicalPosition(newX, newY)
     }
+    // What: `var tracksAbsolutePosition: Boolean = false` says whether this element's written code reads its window place.
+    // Why: recording every element's place on every layout pass cost work that no screen without `absolute-position` uses.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let tracksAbsolutePosition = false;
+    // ```
+    var tracksAbsolutePosition: Boolean = false
     // What: `val absoluteX` is this element's left edge in the window in logical pixels.
     // Why: Slint's `absolute-position.x` places a menu at a touch area's pointer in the window.
     val absoluteX = Prop(0f)
@@ -363,6 +389,17 @@ open class ItemState : SlintLayoutInfoSource {
     // What: `var slintTextMetrics: SlintTextMetrics?` is the measurer the composable installed for this state and its rows.
     // Why: a layout size read outside the row's own composable needs the same font metrics the row draws with.
     internal var slintTextMetrics: SlintTextMetrics? = null
+    // What: `private var derivedLayoutInfoH: HashMap<Int, State<LayoutInfo>>?` caches horizontal info per requested height.
+    // Why: a layout inside passes the height it was asked with to its own children, so each height has its own answer.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let derivedLayoutInfoH: Map<number, State<LayoutInfo>> | undefined = undefined;
+    // ```
+    private var derivedLayoutInfoH: HashMap<Int, State<LayoutInfo>>? = null
+    // What: `private var derivedLayoutInfoV: HashMap<Int, State<LayoutInfo>>?` caches vertical info per assigned width.
+    // Why: a height-for-width layout asks for several assigned widths, and each one must compute once.
+    private var derivedLayoutInfoV: HashMap<Int, State<LayoutInfo>>? = null
 
     // What: `open fun applyTextMetrics` installs the composition's text measurer on this state and everything below it.
     // Why: the generated state classes override it to reach their child states and row states before a layout asks sizes.
@@ -460,6 +497,29 @@ open class ItemState : SlintLayoutInfoSource {
     // }
     // ```
     fun layoutInfoH(ownHeight: Float = Float.NaN): LayoutInfo {
+        // A test may ask for every size to be worked out anew.
+        if (!SlintPropEvaluations.keepsLayoutInfo) return computeLayoutInfoH(ownHeight)
+        // The height as raw bits lets NaN compare equal to itself.
+        val bits = java.lang.Float.floatToRawIntBits(ownHeight)
+        // Create the per-height table on first use.
+        var states = derivedLayoutInfoH
+        if (states == null) {
+            states = HashMap<Int, State<LayoutInfo>>()
+            derivedLayoutInfoH = states
+        }
+        // Compute this height's budget once and reuse it while its inputs stay equal.
+        return states.getOrPut(bits) { derivedStateOf { computeLayoutInfoH(ownHeight) } }.value
+    }
+
+    // What: `private fun computeLayoutInfoH(ownHeight)` calculates one horizontal content budget.
+    // Why: the derived state calls it again only when a property it read has changed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function computeLayoutInfoH(ownHeight: number): LayoutInfo { ... }
+    // ```
+    private fun computeLayoutInfoH(ownHeight: Float): LayoutInfo {
+        if (SlintPropEvaluations.enabled) SlintPropEvaluations.recordLayoutHorizontal(this)
         var info = if (layoutInfoAppliesOwnConstraints) {
             withHorizontalConstraints(baseInfoH(ownHeight), includeFixedSize = false)
         } else {
@@ -485,6 +545,30 @@ open class ItemState : SlintLayoutInfoSource {
     // }
     // ```
     fun layoutInfoV(assignedWidth: Float): LayoutInfo {
+        // A test may ask for every size to be worked out anew.
+        if (!SlintPropEvaluations.keepsLayoutInfo) return computeLayoutInfoV(assignedWidth)
+        // The width as raw bits lets NaN compare equal to itself.
+        val bits = java.lang.Float.floatToRawIntBits(assignedWidth)
+        // Create the per-width table on first use.
+        var states = derivedLayoutInfoV
+        if (states == null) {
+            states = HashMap<Int, State<LayoutInfo>>()
+            derivedLayoutInfoV = states
+        }
+        // Compute this width's budget once and reuse it while its inputs stay equal.
+        val requestedWidth = assignedWidth
+        return states.getOrPut(bits) { derivedStateOf { computeLayoutInfoV(requestedWidth) } }.value
+    }
+
+    // What: `private fun computeLayoutInfoV(assignedWidth)` calculates one vertical content budget.
+    // Why: the derived state calls it again only when a property it read has changed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function computeLayoutInfoV(assignedWidth: number): LayoutInfo { ... }
+    // ```
+    private fun computeLayoutInfoV(assignedWidth: Float): LayoutInfo {
+        if (SlintPropEvaluations.enabled) SlintPropEvaluations.recordLayoutVertical(this)
         var info = if (layoutInfoAppliesOwnConstraints) {
             withVerticalConstraints(baseInfoV(assignedWidth), includeFixedSize = false)
         } else {
@@ -712,7 +796,9 @@ open class RectangleState : ItemState() {
 open class TextState : ItemState() {
     // What: `var metrics: SlintTextMetrics?` is the measurer the drawn text uses, installed by the composable.
     // Why: text layout info must measure the same font and density Compose draws with.
-    var metrics: SlintTextMetrics? = null
+    // It is observed: a layout keeps the sizes it worked out until something they read changes,
+    // and a measurer that arrives late, or a new one after the text size changed, must make them be worked out again.
+    var metrics: SlintTextMetrics? by mutableStateOf(null)
 
     // What: `override fun applyTextMetrics` installs the measurer on this text state.
     // Why: a text inside a conditional or repeated row measured before its composable still measures with real metrics.
@@ -736,8 +822,8 @@ open class TextState : ItemState() {
     val fontFamily = Prop("")
     // The written OpenType variation settings, empty to use the enclosing window's default.
     val fontVariations = Prop<List<String>>(emptyList())
-    // The host-resolved family with its variation axes, installed by the text composable.
-    var resolvedFontFamily: FontFamily? = null
+    // The host-resolved family with its variation axes, installed by the text composable and observed for the same reason.
+    var resolvedFontFamily: FontFamily? by mutableStateOf(null)
     // Horizontal alignment inside the text's box.
     val horizontalAlignment = Prop(HorizontalAlignment.Left)
     // Vertical alignment inside the text's box.

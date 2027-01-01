@@ -42,6 +42,8 @@ use super::install_support::{
 };
 /// Imports `LockedTool` from `super::model`.
 use super::model::LockedTool;
+/// Imports the forgetting of the bin listing after an install.
+use super::observe::forget_the_manager_listing_of_this_run;
 /// Imports what this module uses from `super::runner`.
 use super::runner::{
     RunOutcome,
@@ -328,6 +330,7 @@ pub fn install_bin_sourced(
             ));
         }
     }
+    forget_the_manager_listing_of_this_run("bin");
     let bin_dir: PathBuf = ctx.scope.toolchain_bin_dir.clone();
     if bin_dir.exists() && !bin_dir.is_dir() {
         return Err(ToolchainError::failure(format!(

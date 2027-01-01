@@ -4,7 +4,7 @@
 //! both histories reach the remote and the active worktree stays byte-identical.
 
 use super::*;
-use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::await_it;
 use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_git_runner::GitRunner;
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::pushing_a_landed_commit::{
     AutoPushOutcome,

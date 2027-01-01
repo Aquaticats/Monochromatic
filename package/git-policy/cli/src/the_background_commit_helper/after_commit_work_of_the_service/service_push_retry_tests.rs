@@ -1592,7 +1592,7 @@ fn a_push_whose_branch_question_could_not_be_asked_names_git_and_the_folder() {
                 handlers.push_git(&stage.item);
             let exists_debug = format!(
                 "{:?}",
-                crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it(
+                monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::await_it(
                     crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_branch_questions::branch_exists_awaiting(
                         &git,
                         stage.item.branch_ref.as_str(),
@@ -3485,9 +3485,12 @@ fn the_awaited_push_of_the_handlers_answers_what_the_synchronous_one_answers() {
         thread_landed.as_str(),
     )));
     let from_a_task: Verdict =
-        crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it(handlers.push_awaiting(
-            std::slice::from_ref(&push_item(task_repo.as_path(), task_landed.as_str())),
-        ));
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::await_it(
+            handlers.push_awaiting(std::slice::from_ref(&push_item(
+                task_repo.as_path(),
+                task_landed.as_str(),
+            ))),
+        );
     // Each answer names the commit of its own fixture, so the two are compared by what they say a push came to and by the
     //  commit each names.
     let Verdict::Delivered {
@@ -3543,9 +3546,10 @@ fn the_awaited_maintenance_of_the_handlers_answers_what_the_synchronous_one_answ
         Arc::new(GitHandlers::new_for_a_test(git_context()).with_push_environment(NO_PROMPT));
     let from_a_thread: Verdict =
         handlers.maintenance(&push_item(thread_repo.as_path(), thread_landed.as_str()));
-    let from_a_task: Verdict = crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it(
-        handlers.maintenance_awaiting(&push_item(task_repo.as_path(), task_landed.as_str())),
-    );
+    let from_a_task: Verdict =
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::await_it(
+            handlers.maintenance_awaiting(&push_item(task_repo.as_path(), task_landed.as_str())),
+        );
     assert_eq!(
         from_a_task, from_a_thread,
         "the two faces answer one upkeep the same way"
@@ -5192,7 +5196,7 @@ fn the_line_of_a_push_that_landed_on_a_later_try_says_each_step() {
         plans: None,
     };
     let entries = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::capture::entries_of(|| {
-        crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it(
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::await_it(
             run_due_push_retries_awaiting(git_dir.as_path(), handlers.as_ref(), due.as_slice(), &mut replanning),
         );
     });
@@ -5246,9 +5250,10 @@ fn the_line_of_a_push_from_a_linked_worktree_says_the_time_of_the_transfers_ques
     let handlers: GitHandlers =
         GitHandlers::new_for_a_test(git_context()).with_push_environment(NO_PROMPT);
     let clock = PushStepClock::starting();
-    let verdict: Verdict = crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it(
-        clock.timing(handlers.push_awaiting(std::slice::from_ref(&item))),
-    );
+    let verdict: Verdict =
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::await_it(
+            clock.timing(handlers.push_awaiting(std::slice::from_ref(&item))),
+        );
     let line: PushLine = read_adding_up(format!(" {}", clock.close().fields()).as_str());
     assert!(
         matches!(verdict, Verdict::Done | Verdict::Delivered { .. }),
@@ -5280,9 +5285,10 @@ fn a_push_with_a_large_file_tells_the_clock_every_step_it_goes_through() {
             .to_owned(),
         ..stage.item.clone()
     };
-    let _verdict: Verdict = crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it(
-        clock.timing(handlers.push_awaiting(std::slice::from_ref(&item))),
-    );
+    let _verdict: Verdict =
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::await_it(
+            clock.timing(handlers.push_awaiting(std::slice::from_ref(&item))),
+        );
     for (name, step) in [
         ("transfer questions", PushStep::TransferQuestions),
         ("large-file questions", PushStep::LargeFileQuestions),
@@ -5333,7 +5339,7 @@ fn a_push_whose_gate_records_did_not_answer_is_tried_again_and_sends_nothing() {
             GitHandlers::new_for_a_test(git_context()).with_push_environment(NO_PROMPT);
         let stated = state_the_answer(answer);
         let verdict: Verdict =
-            crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it(
+            monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::await_it(
                 handlers.push_awaiting(std::slice::from_ref(&stage.item)),
             );
         drop(stated);

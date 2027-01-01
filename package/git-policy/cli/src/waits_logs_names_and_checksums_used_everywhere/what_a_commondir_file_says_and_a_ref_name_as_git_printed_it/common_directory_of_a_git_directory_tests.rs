@@ -17,7 +17,7 @@ use super::{
     common_directory_named_by,
     common_directory_of,
 };
-use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_test_support::fixture;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 /// What:
 ///  `std::ffi::OsStr` is a borrowed piece of an operating system's own text,
@@ -158,7 +158,7 @@ fn a_commondir_that_is_a_named_pipe_names_nothing_at_once() {
     let root: PathBuf = fixture("common-dir-named-pipe");
     let own: PathBuf = root.join("w");
     std::fs::create_dir_all(&own).expect("git directory");
-    crate::converting_the_main_checkout::subvolume_sync_attrs_fifo::make_fifo(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::make_fifo(
         own.join("commondir").as_path(),
         0o600,
     )

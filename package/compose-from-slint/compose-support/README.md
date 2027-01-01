@@ -84,6 +84,9 @@ other support files into.
   Generated cells pass that callback only for an element whose bindings read `x` or `y`,
   so an unread place writes
   nothing.
+- Each element state caches its horizontal and vertical layout info in Compose `derivedStateOf` per input,
+  so a parent and a scroll bar reading the same preferred size do not walk the nested layout tree again
+  until a property the computation read changes.
 - `SlintTextMetrics` (from `rememberSlintTextMetrics()`),
   `SlintText`,
   `SlintRectangle`,
@@ -415,7 +418,11 @@ All public names live in package `screensonce.runtime`.
 - `clicked` fires before `pointerEvent` `Up` and only when the release is inside the target
   and no parent scroll consumed the movement;
   a drag released inside still clicks as Slint measured;
-  a drag that scrolls a list cancels the row click without sending `Cancel`.
+  a drag that scrolls a list cancels the press once,
+  clears `pressed` and reports `pointerEvent` with `Cancel`,
+  as Slint's `TouchArea` does when its parent takes the pointer,
+  with no `Up`,
+  click or timer left after it.
 - A wheel calls `scrollEvent`;
   `Accept` consumes it so the parent does not scroll,
   and `Reject` lets it through.

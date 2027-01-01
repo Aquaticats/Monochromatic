@@ -38,7 +38,7 @@ class LicenseNoticesAssetTest {
         val blocks: List<LicenseBlock> = splitLicenseNotices(text)
         assertTrue("the asset has at least one block", blocks.isNotEmpty())
         /** The most source lines one block may hold, read from the shared crate. */
-        val maxLines: Int = licenseBlockMaxLines()
+        val maxLines: Int = licenseBlockMaxLines().toInt()
         assertTrue("no block is longer than the line limit", blocks.all { it.text.lines().size <= maxLines })
         if (text.contains("Android libraries (")) {
             assertTrue("a generated file names media3", blocks.any { it.text.contains("androidx.media3:media3-session") })

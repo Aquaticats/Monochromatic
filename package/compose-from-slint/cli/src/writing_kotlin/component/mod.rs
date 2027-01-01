@@ -103,6 +103,17 @@ mod popup_content;
 mod layout_cells_and_counted_children;
 
 /// What:
+/// `mod states_that_record_their_window_place;` declares the sibling file that marks those states.
+/// Why:
+/// only an element whose `absolute-position` is read or watched records it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import './states_that_record_their_window_place';
+/// ```
+mod states_that_record_their_window_place;
+
+/// What:
 /// `mod fields_and_bindings;` declares the sibling file that declares fields and installs bindings.
 /// Why:
 /// properties and callbacks become fields and each written binding becomes a Prop call or handler.
@@ -180,6 +191,17 @@ use super::writer_state::Writer;
 /// import { ComponentCtx } from '../element';
 /// ```
 use super::element::ComponentCtx;
+
+/// What:
+/// `use super::element_layout_place_reads::absolute_position_reader_elements;` imports the place-reader scan.
+/// Why:
+/// only elements whose written code reads or watches `absolute-position` record their place.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { absolutePositionReaderElements } from './element_layout_place_reads';
+/// ```
+use super::element_layout_place_reads::absolute_position_reader_elements;
 
 /// What:
 /// `use crate::checking_what_can_be_written::location_of_element;` formats an element's written line.
@@ -264,6 +286,8 @@ impl Writer {
         let object_name = names::type_name(&component.id);
         // Build the component's scope table; globals have only their root scope.
         let ctx = ComponentCtx::new(component);
+        // Note which elements' written code reads absolute-position.
+        self.absolute_position_readers = absolute_position_reader_elements(&ctx);
         // Globals need no app-drawn interfaces and have no layout cells.
         self.current_component_uses = std::collections::BTreeSet::new();
         self.layout_place_readers = std::collections::BTreeSet::new();
@@ -289,6 +313,7 @@ impl Writer {
         // Register changed callbacks after the bindings and run any init bodies.
         self.emit_change_callbacks_for_scope(&ctx, 0, out, "        ");
         self.emit_init_callbacks_for_scope(&ctx, 0, out, "        ");
+        self.emit_absolute_position_readers(&ctx, 0, out, "        ");
         out.push_str("    }\n");
         // Close the object.
         out.push_str("}\n\n");
@@ -347,6 +372,8 @@ impl Writer {
     ) {
         // Collect the component's scopes and element lookup table.
         let ctx = ComponentCtx::new(component);
+        // Note which elements' written code reads absolute-position.
+        self.absolute_position_readers = absolute_position_reader_elements(&ctx);
         // The app-drawn interfaces every state class of this component hands down.
         self.current_component_uses = self
             .component_app_drawn_uses
@@ -439,6 +466,7 @@ impl Writer {
         // Register changed callbacks after the bindings and run init callbacks inside out.
         self.emit_change_callbacks_for_scope(&ctx, 0, out, "        ");
         self.emit_init_callbacks_for_scope(&ctx, 0, out, "        ");
+        self.emit_absolute_position_readers(&ctx, 0, out, "        ");
         out.push_str("    }\n");
         // Close the state class.
         out.push_str("}\n\n");

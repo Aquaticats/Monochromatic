@@ -238,7 +238,7 @@ fn a_manifest_name_that_holds_a_pipe_is_refused_without_waiting() {
     let path: PathBuf = root.join(TRASH_PARENT).join(&name).join(MANIFEST_FILE_NAME);
     write(root.as_path(), &manifest).expect("positive control: an ordinary name is written");
     std::fs::remove_file(path.as_path()).expect("make room for the pipe");
-    crate::converting_the_main_checkout::subvolume_sync_attrs_fifo::make_fifo(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::make_fifo(
         path.as_path(),
         0o600,
     )
@@ -281,7 +281,7 @@ fn a_manifest_name_that_holds_a_link_or_a_pipe_is_no_manifest_and_does_not_wait(
         "the bytes behind a link prove nothing"
     );
     std::fs::remove_file(path.as_path()).expect("make room for the pipe");
-    crate::converting_the_main_checkout::subvolume_sync_attrs_fifo::make_fifo(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::make_fifo(
         path.as_path(),
         0o600,
     )

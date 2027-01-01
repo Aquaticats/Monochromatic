@@ -26,7 +26,7 @@ use crate::converting_the_main_checkout::subvolume_preflight_paths::{
     layout_of,
 };
 use crate::converting_the_main_checkout::subvolume_run::Run;
-use crate::converting_the_main_checkout::subvolume_sync_attrs_fifo::make_fifo;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::make_fifo;
 use crate::converting_the_main_checkout::subvolume_test_support_fixtures::{
     checkout_with_worktree,
     index_inode,

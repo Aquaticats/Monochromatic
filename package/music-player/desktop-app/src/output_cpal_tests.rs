@@ -125,3 +125,41 @@ fn only_errors_that_can_follow_a_pulled_plug_are_noted() {
     assert_eq!(note_for(ErrorKind::Xrun), None);
     assert_eq!(note_for(ErrorKind::RealtimeDenied), None);
 }
+
+/// A paused cpal stream rests only after enough silence has left it,
+/// and an opened paused stream is already resting.
+#[test]
+fn a_paused_stream_rests_after_enough_silence_and_play_clears_the_count() {
+    let rest = super::paused_rest::Rest::default();
+    let _opened_paused = rest.begin(48_000, false);
+    assert!(rest.is_resting(), "an opened paused stream rests");
+    let silence = rest.begin(48_000, true);
+    assert!(!rest.is_resting(), "an opened playing stream does not rest");
+    assert!(!silence.note(true, 24_000), "playing counts no silence");
+    assert!(!rest.quiet_enough());
+    assert!(
+        !silence.note(false, 12_000),
+        "half the silence is not enough"
+    );
+    assert!(!rest.quiet_enough());
+    assert!(silence.note(false, 12_000), "the crossing is noted once");
+    assert!(rest.quiet_enough());
+    assert!(
+        !silence.note(false, 1_000),
+        "later buffers do not note it again"
+    );
+    assert!(!silence.note(true, 1_000));
+    assert!(!rest.quiet_enough(), "play clears the count");
+}
+
+/// A device that refuses to pause keeps its stream running and stops asking.
+#[test]
+fn a_device_that_refuses_to_pause_stops_asking_to_rest() {
+    let rest = super::paused_rest::Rest::default();
+    let _silence = rest.begin(48_000, true);
+    assert!(!rest.is_refused());
+    rest.refuse();
+    assert!(rest.is_refused());
+    let _next_stream = rest.begin(48_000, true);
+    assert!(!rest.is_refused(), "a new stream tries again");
+}

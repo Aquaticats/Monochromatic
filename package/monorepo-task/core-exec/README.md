@@ -1,7 +1,7 @@
 # @monochromatic-dev/monorepo-task-core-exec
 
 CLI utilities for task orchestration:
-an `oxlint` wrapper that augments diagnostics while preserving every finding and exit status,
+`oxlint-fix-until-stable` that loops `oxlint --fix` to a fixpoint and preserves every finding and exit status,
 the pull-or-build step for the Playwright container image,
 the runner of the lock's `chromapm`,
 and the daily update of every lock,
@@ -284,8 +284,8 @@ With explicit test paths,
 it builds each owning package that has a `build` target
 and runs the requested files through `src/root-unit-test-discovery.ts`.
 For example,
-`pants --no-pantsd run //:buildAndTest -- package/monorepo-task/core-exec/src/tool-failure.unit.test.ts`
-checks the tool-failure classification.
+`pants --no-pantsd run //:buildAndTest -- package/monorepo-task/core-exec/src/oxlint-fix-until-stable.unit.test.ts`
+checks the fix loop and its convergence.
 
 `src/dprint-toml-inline-table.unit.test.ts` runs the shared dprint configuration
 through the real `dprint` binary on a multi-line TOML 1.1 inline table and on a
@@ -985,34 +985,28 @@ pants --no-pantsd run //package/monorepo-task/core-exec:take.plugin.bundles -- 1
 pants --no-pantsd run //package/monorepo-task/core-exec:take.plugin.bundles
 ```
 
-### oxlint-wrapper
+### oxlint-fix-until-stable
 
-Wrapper for `oxlint` that augments diagnostics with extra guidance from `oxlint-augment.ts`.
-The repository runs lint through this wrapper,
-so the Pants `lint.oxlint` target is the consumer boundary that matters.
-The wrapper never removes diagnostics or converts Oxlint failures to success.
+Program that loops `oxlint --fix` until the tree reaches a fixpoint and forwards the last plain lint's
+diagnostics and exit status.
+The Pants `format.oxlint` and `lint.oxlint.fix` targets run it;
+every lint task starts `//:oxlint` directly.
+Its loop lives in `src/oxlint-fix-until-stable-loop.ts`,
+the only other module of this package it needs.
 
 ```sh
-# Type-aware lint from the shared config (what the Pants lint.oxlint target runs)
-node package/monorepo-task/core-exec/src/oxlint-wrapper.ts
-
-# Auto-fix
-node package/monorepo-task/core-exec/src/oxlint-wrapper.ts --fix
+# Auto-fix with the shared config (what the Pants format.oxlint target runs)
+node package/monorepo-task/core-exec/src/oxlint-fix-until-stable.ts
 
 # Any oxlint arguments are forwarded
-node package/monorepo-task/core-exec/src/oxlint-wrapper.ts src/
+node package/monorepo-task/core-exec/src/oxlint-fix-until-stable.ts src/
 ```
-
-Several behaviors differ from invoking `oxlint` directly.
-They are intentional;
-this list exists so they are not mistaken for bugs.
 
 **`--fix` loops until the tree reaches a fixpoint instead of running one pass.
 ** Oxlint applies at most one fix per overlapping byte region per pass
 and does not re-lint the file it just rewrote,
 so a fix that uncovers a fresh fixable violation would wait for the next invocation.
-`--fix` therefore repeats the pass:
-each one runs `oxlint --fix`,
+Each pass runs `oxlint --fix`,
 then a plain lint of the result as the convergence oracle,
 because a `--fix` pass reports through neither its exit code nor its stdout whether it changed a file.
 Two oxlint invocations per pass is roughly double the work of a single pass;
@@ -1027,8 +1021,8 @@ The two non-convergence endings print a warning on standard error,
 so a run that ends there is not mistaken for a clean fix:
 
 ```text
-[task-oxlint] autofix oscillates between two states after <passes> passes; two rules' fixes conflict, so this cannot converge. Fix the rule conflict or disable one rule's autofix.
-[task-oxlint] reached 8 autofix passes without converging; remaining diagnostics may be incomplete
+[oxlint-fix-until-stable] autofix oscillates between two states after <passes> passes; two rules' fixes conflict, so this cannot converge. Fix the rule conflict or disable one rule's autofix.
+[oxlint-fix-until-stable] reached 8 autofix passes without converging; remaining diagnostics may be incomplete
 ```
 
 The diagnostics finally printed,
@@ -1036,63 +1030,24 @@ and the exit status,
 come from the last oracle lint,
 or from the failing run when oxlint could not run at all,
 so every violation a pass left behind appears as it stands.
-Only `--fix` starts the loop;
-`--fix-suggestions` and `--fix-dangerously` without it stay single-pass,
-because the oracle is not verified to track suggestion-applied changes
-and behavior-changing fixes should not be iterated on their own.
 
-**Forces `--format=default`.
-** The wrapper prepends `--format=default` unless the caller passes an explicit `--format` or `-f`.
-Oxlint's piped default reporter is not stable across versions.
-The guidance injector needs graphical diagnostic boundaries to place notes beside their matching findings.
-Consequently,
-`src/oxlint-wrapper.ts` uses the graphical reporter even when piped,
-while an explicit format always wins.
-Non-graphical formats may not receive added guidance,
-but their diagnostics and exit status still pass through unchanged.
+**Forces `--format=default` for its convergence oracle.
+** The program prepends `--format=default` unless the caller passes an explicit `--format` or `-f`,
+so diagnostic blocks have stable boundaries; an explicit format wins.
 
-**`OXLINT_THREADS` overrides thread count.
-**
-When set,
-the wrapper injects `--threads <value>`.
-oxlint ignores `RAYON_NUM_THREADS`,
-so this env var is the only way to pin threads without editing every call site.
-
-**The type-aware backend is `tsrs-lint`.
-** The wrapper sets `OXLINT_TSGOLINT_PATH` to the repository's `node_modules/.bin/tsrs-lint`
-unless the caller already set that variable
-(`src/oxlint-type-aware-backend-path.ts`).
-The variable keeps Oxlint's historical name even though its value now names `tsrs-lint`.
-
-**A crashed analysis child or a file without semantic evidence fails the run.
-** Oxlint's type-aware pass runs helper programs beside itself:
-`tsrs-lint`
-for the `typescript/*` rules,
-and the TypeScript 7 API server a JavaScript plugin reaches through `tsrs/sync`.
-Both are Rust programs,
-so a panic inside one prints a Rust panic report and kills an analyzer while Oxlint itself carries on
-and exits on the diagnostics the survivors produced.
-The `prefer-readonly-parameter-type` rule also warns
-`semantic evidence unavailable for <file>: <reason>: SemanticBridgeError: ...`
-and skips a file when the bridge cannot answer for it.
-A run like either case looks clean and is not.
-The wrapper reads the crash report the dying child writes to the inherited standard error
-and reads those unavailable-evidence warnings from standard error
-(`src/oxlint-semantic-evidence-loss.ts`),
-then throws one `UnjudgedAnalysisError` after forwarding Oxlint's own output,
-so the task fails and names every file whose evidence was lost.
-Recognition needs the Rust panic header (`thread '<name>' ... panicked at <location>:`) together with
-the panic hook's backtrace note or stack backtrace marker,
-so output that merely mentions a panic is not treated as a crash.
-Go panic recognition was removed when `oxlint-tsgolint` left the repository,
-because no Go analysis child remains in an Oxlint run.
-A warning whose reason is `project-not-found` is a known state of a good run,
-for example a standalone script outside every configured project,
-and is left out so that a package whose only semantic warning is that one stays green.
-Every pass forwards Oxlint's own output first,
-so the findings that did survive are still shown.
-A `--fix` run is judged by its final convergence pass:
-a crash or lost evidence in an earlier pass that the final pass does not repeat goes unreported.
+**What moved out of the old wrapper.
+** Lint tasks start `//:oxlint` directly.
+The `**/uses` ignore pattern is in the shared config and `.eslintignore`,
+so no task passes `--ignore-pattern`.
+Oxlint 1.92 and later chooses `tsrs-lint` beside it,
+so nothing pins `OXLINT_TSGOLINT_PATH`.
+Oxlint exits nonzero when `tsrs-lint` crashes,
+and `prefer-readonly-parameter-types` reports lost semantic evidence as an error diagnostic while
+`project-not-found` stays a warning.
+The old guidance texts live in the `package/config/oxlint` README and the
+`no-restricted-syntax` README.
+Threads come from oxlint's `--threads` flag;
+no root task sets `OXLINT_THREADS` now.
 
 ## Starting a program from a workflow step
 
@@ -1663,16 +1618,19 @@ it reads `playwright.Dockerfile` in the current directory and needs `podman` on 
 No flags of its own;
 every argument is passed to `chromapm`.
 
-### oxlint-wrapper
+### oxlint-fix-until-stable
 
 No flags of its own;
-all arguments are forwarded to `oxlint`.
-The wrapper prepends `--format=default` unless an explicit `--format`/`-f` is present,
-and reads the `OXLINT_THREADS` env var to inject `--threads <value>`.
+all arguments are forwarded to `oxlint`,
+without a forwarded `--fix` being repeated.
+The program prepends `--fix` for its fix pass and `--format=default` unless an explicit `--format`/`-f` is present.
 
 ## Shared Oxlint configuration startup
 
-`src/ensure-oxlint-config.ts` runs at the start of a package's `lint:oxlint` and `format:oxlint` task.
+`src/ensure-oxlint-config.ts` runs at the start of the core-exec `unit:files` task.
+It used to start every package `lint:oxlint` and `format:oxlint` task;
+those tasks no longer call it because the root `oxlint.config.ts` imports the shared
+configuration's `/ts` source and lints in a fresh checkout with no built configuration.
 It keeps the cheap warm path first:
 a checkout whose built shared configuration and sidecar plugins are newer than
 their sources returns without taking any lock.
@@ -2824,7 +2782,7 @@ The known-red list that used to leave packages out of the failure list was remov
 A changed path under a package maps through `folderOfPath` to its package folder;
 a changed root source path maps to the root mark `.`.
 For every selected package with the task it runs Oxlint once,
-through `oxlint-wrapper` with the package folder as its working directory,
+in the package folder as its working directory,
 after building the Oxlint config once through Pants target `//package/config/oxlint:build.js.node`.
 All builds the lint reads come first,
 in one Pants call for the imported packages and one for the rest (`ci-push-checks-oxlint-builds.ts`).
@@ -2836,7 +2794,7 @@ The rule `prefer-readonly-parameter-types` takes over 95% of the lint time in a 
 Its results are kept between runs
 ([the caching policy](../../../doc/decision/ci-caching.md#what-the-slowest-lint-rule-worked-out)).
 For the root mark it derives the root's own files once from `git ls-files`,
-runs `oxlint-wrapper` at the checkout root with those paths as its arguments,
+runs oxlint at the checkout root with those paths as its arguments,
 and prints each of those files as passed when the run is clean;
 an empty list fails the unit red instead of running Oxlint over the whole tree.
 `ci-push-checks-oxlint-build-needs.ts` reads every linted TypeScript import of a package before deciding whether to build
@@ -2860,7 +2818,7 @@ so the check names it as not looked at instead of failing a Pants resolution.
 A failed build fails the check without linting stale output,
 and the package is recorded red.
 The lint itself needs no task entry,
-because only the wrapper body the root `lint:oxlint` template runs is invoked.
+because the check starts Oxlint in the package folder directly.
 The linter may work on one package for 300 s,
 where the slowest of 225 took 56 s alone;
 then it is ended with everything it started,
@@ -2891,7 +2849,7 @@ and the preparation order;
 `src/ci-push-checks-oxlint-build-needs.unit.test.ts` controls the import scanner and the build-task choice;
 `src/ci-push-checks-oxlint-root-files.unit.test.ts` controls which paths are the root's own,
 how the listing becomes their set,
-the root mark and the paths a root run hands the wrapper.
+the root mark and the paths a root run hands oxlint.
 
 ### The package tests check
 
@@ -3201,6 +3159,24 @@ A crate's window test runs in the Rust tests check instead.
   a manifest it cannot read,
   or a changed `package.json` whose `exports`,
   dependencies or `scripts` changed (`src/ci-push-checks-package-tests-import-selection.ts`).
+- A selected package runs every unit test file for a change outside its `src/` folder,
+  except a changed documentation page of a package (a `.md` file anywhere in that package),
+  and for files the commit no longer holds or imports the graph cannot trust.
+  A changed documentation page selects only the unit test files that can reach it:
+  a test that names the page by path or file name,
+  directly or through an imported module,
+  or that reads pages without naming one,
+  by walking folders for Markdown files,
+  listing tracked files with Git,
+  or matching a Markdown pattern,
+  and tests that mention a bare page name such as `README.md` select every package's page with that name.
+  When nothing mentions the page,
+  none of the package's unit test files runs,
+  while its type check and lint tasks still run;
+  a changed page does not select its dependent packages' test files unless they mention it,
+  and a package whose page reading the scan cannot place keeps starting all its unit test files for a changed page.
+  The rules are in the top comment of `src/ci-push-checks-package-tests-file-selection.ts`
+  and the reading scan in `src/ci-push-checks-package-tests-documentation-page-readers.ts`.
 - Every package whose test or type check declares that it reads a changed file,
   the root `BUILD`'s `external_inputs_package_<path with / as _>` target,
   and the `sources` and `workspace_invalidation_sources` of those targets and of every target they run after,
@@ -6704,7 +6680,7 @@ the Playwright tasks of the browser tests job and the drift checks' tasks;
 the type checks of the package tests job;
 the Oxlint tasks of each package whose `BUILD` file declares one,
 chosen by what its targets run,
-and every other lint task of a package with `lint.oxlint` whose every body runs the Oxlint wrapper alone,
+and every other lint task of a package with `lint.oxlint` whose every body runs Oxlint alone,
 which that whole-package task covers (`ci-push-checks-lint-tasks-other-checks-cover.ts`);
 the Rust lint job's Clippy tasks (`lint.clippy`,
 `lint.clippy.windows`,
