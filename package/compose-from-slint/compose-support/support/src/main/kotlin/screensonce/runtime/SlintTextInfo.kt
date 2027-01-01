@@ -53,6 +53,7 @@ import androidx.compose.ui.text.TextStyle
 // import { FontFamily, FontWeight } from '@compose/ui/text';
 // ```
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 // What: `androidx.compose.ui.text.style.TextMotion` turns on Android's linear subpixel advances.
 // Why: Slint lays text out with fractional advances, so measurement must use the same motion setting.
@@ -76,14 +77,6 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
-// What: `kotlin.math.max` picks the widest word for a wrapped text's minimum width.
-// Why: Slint's wrapped text minimum is its longest word when it clips.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// Math.max
-// ```
-import kotlin.math.max
 import kotlin.math.roundToInt
 
 // What: `class SlintTextMetrics` holds the Compose text measurer, density and base style one screen uses.
@@ -102,24 +95,25 @@ class SlintTextMetrics(
     // The text style whose font family every measured text inherits.
     internal val baseStyle: TextStyle,
 ) {
-    // What: `fun textStyle(fontSize, fontWeight, letterSpacing)` builds the style for one text.
-    // Why: size is in sp so the system text scale changes it, and letter spacing is zero unless written.
-    // Slint lays lines out at the font's own height, so a line height the app's theme sets is left out,
-    // here as where the text is drawn.
+    // What: `fun textStyle(fontSize, fontWeight, letterSpacing, fontItalic)` builds the style for one text.
+    // Why: size is in sp so the system text scale changes it, letter spacing is zero unless written,
+    // and the line height the app's theme sets is left out, as Slint uses the font's own height.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // textStyle(fontSize, fontWeight, letterSpacing) {
-    //   return { ...this.baseStyle, fontSize: fontSize.sp, fontWeight: FontWeight(fontWeight), letterSpacing: letterSpacing.sp, lineHeight: undefined };
+    // textStyle(fontSize, fontWeight, letterSpacing, fontItalic = false) {
+    //   return { ...this.baseStyle, fontSize: fontSize.sp, fontWeight: FontWeight(fontWeight), fontStyle: fontItalic ? 'italic' : 'normal', letterSpacing: letterSpacing.sp, lineHeight: undefined };
     // }
     // ```
     internal fun textStyle(
         fontSize: Float,
         fontWeight: Int,
         letterSpacing: Float,
+        fontItalic: Boolean = false,
     ): TextStyle = baseStyle.copy(
         fontSize = fontSize.sp,
         fontWeight = FontWeight(fontWeight),
+        fontStyle = if (fontItalic) FontStyle.Italic else FontStyle.Normal,
         letterSpacing = letterSpacing.sp,
         lineHeight = TextUnit.Unspecified,
         textMotion = TextMotion.Animated,
@@ -177,12 +171,14 @@ fun textInfoH(
     letterSpacing: Float = 0f,
     // Whether the text wraps at word boundaries.
     wrap: Boolean = false,
+    // Whether the text draws in the italic face.
+    fontItalic: Boolean = false,
 ): LayoutInfo {
     if (text.isEmpty()) {
         // An empty text asks for no room in either direction.
         return LayoutInfo()
     }
-    val style = metrics.textStyle(fontSize, fontWeight, letterSpacing)
+    val style = metrics.textStyle(fontSize, fontWeight, letterSpacing, fontItalic)
     // What: `singleLine` is the unconstrained single-line measurement of the whole text.
     // Why: its width is the preferred horizontal size on both wrapped and unwrapped text.
     //
@@ -199,37 +195,18 @@ fun textInfoH(
     )
     // The preferred width in logical pixels.
     val preferred = singleLine.size.width.toFloat() / metrics.density.density
-    // What: `min` is the longest word when the text wraps, otherwise the whole single-line width.
-    // Why: a wrapped text may shrink to its longest unbroken word before it clips.
+    // What: `min` is the paragraph's minimum intrinsic width when the text wraps, otherwise its single-line width.
+    // Why: a wrapped text may shrink to its longest unbreakable fragment, including one character of Chinese.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // let min = preferred;
-    // if (wrap) { min = Math.max(...text.split(/\s+/).map(word => measure(word).width)); }
+    // if (wrap) { min = singleLine.multiParagraph.minIntrinsicWidth / metrics.density.density; }
     // ```
-    var min = preferred
-    if (wrap) {
-        var longestWord = 0f
-        for (word in text.trim().split(Regex("\\s+"))) {
-            if (word.isEmpty()) continue
-            // What: `wordLine` is one word's single-line measurement.
-            // Why: the widest word decides the text's horizontal minimum.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const wordLine = metrics.measurer.measure(word, style, overflow = Clip, softWrap = false, maxLines = 1);
-            // ```
-            val wordLine = metrics.measurer.measure(
-                text = word,
-                style = style,
-                overflow = TextOverflow.Clip,
-                softWrap = false,
-                maxLines = 1,
-            )
-            val wordWidth = wordLine.size.width.toFloat() / metrics.density.density
-            longestWord = max(longestWord, wordWidth)
-        }
-        min = longestWord
+    val min = if (wrap) {
+        singleLine.multiParagraph.minIntrinsicWidth / metrics.density.density
+    } else {
+        preferred
     }
     return LayoutInfo(
         min = min,
@@ -264,11 +241,15 @@ fun textInfoV(
     letterSpacing: Float = 0f,
     // Whether the text wraps at word boundaries.
     wrap: Boolean = false,
+    // Whether the text draws in the italic face.
+    fontItalic: Boolean = false,
+    // Most lines the text may take; zero or less leaves the count open.
+    maxLines: Int = 0,
 ): LayoutInfo {
     if (text.isEmpty()) {
         return LayoutInfo()
     }
-    val style = metrics.textStyle(fontSize, fontWeight, letterSpacing)
+    val style = metrics.textStyle(fontSize, fontWeight, letterSpacing, fontItalic)
     // What: `constraints` limits the line width when the parent's width is finite.
     // Why: wrapped text computes its height at that width; unbounded text uses its single-line height.
     //
@@ -288,14 +269,20 @@ fun textInfoV(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const measured = metrics.measurer.measure(text, style, overflow = Clip, softWrap = wrap, maxLines = wrap ? Infinity : 1, constraints);
+    // const measured = metrics.measurer.measure(text, style, overflow = Clip, softWrap = wrap, maxLines = lineLimit, constraints);
     // ```
+    // The line cap Compose lays out: the written limit when positive, else one line or every line.
+    val lineLimit = when {
+        maxLines > 0 -> maxLines
+        wrap -> Int.MAX_VALUE
+        else -> 1
+    }
     val measured = metrics.measurer.measure(
         text = text,
         style = style,
         overflow = TextOverflow.Clip,
         softWrap = wrap,
-        maxLines = if (wrap) Int.MAX_VALUE else 1,
+        maxLines = lineLimit,
         constraints = constraints,
     )
     // The text's height in logical pixels.
@@ -331,24 +318,28 @@ class SlintText(
     private val letterSpacing: Float = 0f,
     // Whether the text wraps at word boundaries.
     private val wrap: Boolean = false,
+    // Whether the text draws in the italic face.
+    private val fontItalic: Boolean = false,
+    // Most lines the text may take; zero or less leaves the count open.
+    private val maxLines: Int = 0,
 ) : SlintLayoutInfoSource {
     // What: `override fun infoH(ownHeight)` answers the text's horizontal budget.
     // Why: a text's width does not depend on its height.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // override infoH(ownHeight?: number): LayoutInfo { return textInfoH(metrics, text, fontSize, fontWeight, letterSpacing, wrap); }
+    // override infoH(ownHeight?: number): LayoutInfo { return textInfoH(metrics, text, fontSize, fontWeight, letterSpacing, wrap, fontItalic); }
     // ```
     override fun infoH(ownHeight: Float): LayoutInfo =
-        textInfoH(metrics, text, fontSize, fontWeight, letterSpacing, wrap)
+        textInfoH(metrics, text, fontSize, fontWeight, letterSpacing, wrap, fontItalic)
 
     // What: `override fun infoV(assignedWidth)` answers the text's height at the width its parent solved.
     // Why: wrapped lines make height a function of width.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // override infoV(assignedWidth: number): LayoutInfo { return textInfoV(metrics, text, fontSize, assignedWidth, fontWeight, letterSpacing, wrap); }
+    // override infoV(assignedWidth: number): LayoutInfo { return textInfoV(metrics, text, fontSize, assignedWidth, fontWeight, letterSpacing, wrap, fontItalic, maxLines); }
     // ```
     override fun infoV(assignedWidth: Float): LayoutInfo =
-        textInfoV(metrics, text, fontSize, assignedWidth, fontWeight, letterSpacing, wrap)
+        textInfoV(metrics, text, fontSize, assignedWidth, fontWeight, letterSpacing, wrap, fontItalic, maxLines)
 }

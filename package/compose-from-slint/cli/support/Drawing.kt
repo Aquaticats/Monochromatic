@@ -459,10 +459,14 @@ fun Text(state: TextState) {
     val color = (state.color.value as? SolidColor)?.value ?: MaterialTheme.colorScheme.onSurface
     // Wrapping follows Slint's wrap mode, whose default is no-wrap.
     val wraps = state.wrap.value != TextWrap.NoWrap
-    // What: `style` is the inherited text style with this text's size, weight, slant, tracking, linear advances
-    // and the font's own line height.
-    // Why: measurement uses the same style, so widths match Slint to the pixel and wrap decisions hold.
-    val style = LocalTextStyle.current.copy(
+    // What: `style` is the measured text style when the composable installed metrics, else the inherited one.
+    // Why: measurement and drawing must use one style, so the layout's height matches the drawn lines.
+    val style = state.metrics?.textStyle(
+        fontSize = state.fontSize.value,
+        fontWeight = state.fontWeight.value,
+        letterSpacing = state.letterSpacing.value,
+        fontItalic = state.fontItalic.value,
+    ) ?: LocalTextStyle.current.copy(
         fontSize = state.fontSize.value.sp,
         fontWeight = FontWeight(state.fontWeight.value),
         fontStyle = if (state.fontItalic.value) FontStyle.Italic else FontStyle.Normal,
