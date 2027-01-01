@@ -659,7 +659,10 @@ export component SettingsPage inherits Rectangle {
         }
         // The change handler runs for later moves only, so the row the page opens on is told here.
         Focus.settings-row = root.focused-row;
-        list-focus.focus();
+        // A text field on a page in the right pane keeps the keyboard when the list mounts beside it.
+        if (Focus.zone != 7) {
+            list-focus.focus();
+        }
     }
 
     // Scrolls the list so that a row the keyboard just reached shows whole: `row-y` is the row's y inside the list content and

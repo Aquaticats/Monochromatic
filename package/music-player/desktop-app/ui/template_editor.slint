@@ -242,8 +242,13 @@ export component TemplateEditor inherits Rectangle {
                 width: parent.width;
                 height: parent.height;
                 activated => { root.back(); }
-                // The list that had the keyboard is gone with its page, so this page takes it, as the permissions do.
-                init => { self.focus(); }
+                // The list that had the keyboard is gone with its page, so this page takes it, as the permissions do;
+                // a template field that already has the keyboard keeps it when the wide pane becomes this page.
+                init => {
+                    if (Focus.zone != 7) {
+                        self.focus();
+                    }
+                }
             }
             FocusRing {
                 x: 0px;
