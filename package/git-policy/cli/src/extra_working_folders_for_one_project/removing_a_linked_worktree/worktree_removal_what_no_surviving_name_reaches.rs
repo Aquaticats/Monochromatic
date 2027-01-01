@@ -31,7 +31,6 @@
 // ```
 use super::worktree_removal_the_names_that_survive_it::{
     reference_names,
-    surviving_log_names,
     surviving_names,
 };
 // What:     `use super::worktree_removal_what_a_record_holds::as_git_prints_an_object_name;` imports the case Git prints
@@ -43,7 +42,6 @@ use super::worktree_removal_the_names_that_survive_it::{
 // ```ts
 // import { asGitPrintsAnObjectName } from './worktree_removal_what_a_record_holds';
 // ```
-use super::worktree_removal_the_lines_of_a_reflog::the_same_object_name;
 use super::worktree_removal_what_a_record_holds::as_git_prints_an_object_name;
 // What:     `use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::{GitContext, GitOutput, GitRequest, run_git};` imports how a Git is started and
 //           what it answers.
@@ -319,127 +317,73 @@ fn one_reference_list_round(
     tips: &str,
     candidates: &[Held],
 ) -> Result<Vec<String>, String> {
-    let surviving: Vec<String> = surviving_names(references)?;
-    let after_references: Vec<String> =
-        rev_list_unreached(context, common_dir, tips, surviving.as_slice())?;
+    let surviving: Vec<String> = surviving_names(context, common_dir, references)?;
     let mut reached: Vec<String> = Vec::new();
+    if !tips.is_empty() {
+        // What:     the dying tips and the surviving names as exclusions, as Git's `--stdin` input.
+        // Why:      `rev-list --objects` reads both from the input file, and the exclusions are resolved by Git when it
+        //           runs.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // let input = tips;
+        // for (const name of surviving) input += `^${name}\n`;
+        // ```
+        let mut input: String = tips.to_owned();
+        for name in surviving {
+            input.push('^');
+            input.push_str(name.as_str());
+            input.push('\n');
+        }
+        let arguments: Vec<OsString> = [
+            OsString::from("--git-dir"),
+            common_dir.as_os_str().to_os_string(),
+            OsString::from("rev-list"),
+            OsString::from("--objects"),
+            OsString::from("--no-object-names"),
+            OsString::from("--stdin"),
+        ]
+        .to_vec();
+        let request: GitRequest = GitRequest {
+            cwd: common_dir.to_path_buf(),
+            arguments,
+            without_prefix: true,
+            input: Some(input.into_bytes()),
+            ..GitRequest::default()
+        };
+        let owned: GitContext = with_the_repository(context, common_dir);
+        let output: GitOutput = match run_git(&owned, &request) {
+            Ok(output) => output,
+            Err(error) => {
+                return Err(format!(
+                    "nothing proves which objects no surviving name reaches ({error})"
+                ));
+            }
+        };
+        if output.code != Some(0) {
+            return Err(format!(
+                "nothing proves which objects no surviving name reaches ({})",
+                String::from_utf8_lossy(output.stderr.as_slice()).trim()
+            ));
+        }
+        for line in String::from_utf8_lossy(output.stdout.as_slice()).lines() {
+            let object: String = as_git_prints_an_object_name(line.trim());
+            if !object.is_empty() {
+                reached.push(object);
+            }
+        }
+    }
+    // What:     the objects the walk left, plus every candidate that is no commit and no tag.
+    // Why:      no walk answers for a tree or a blob, and keeping it names it rather than deleting the only thing
+    //           that holds it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const one of candidates) if (one.kind !== 'commit' && one.kind !== 'tag') reached.push(one.object);
+    // ```
     for one in candidates {
         if one.kind != "commit" && one.kind != "tag" {
             reached.push(one.object.clone());
-        }
-    }
-    let mut stranded_tips: String = String::new();
-    for one in candidates {
-        if one.kind != "commit" && one.kind != "tag" {
-            continue;
-        }
-        if after_references
-            .iter()
-            .any(|object| return the_same_object_name(object.as_str(), one.object.as_str()))
-        {
-            stranded_tips.push_str(one.object.as_str());
-            stranded_tips.push('\n');
-        }
-    }
-    if stranded_tips.is_empty() {
-        return Ok(reached);
-    }
-    let log_names: Vec<String> = surviving_log_names(context, common_dir, references)?;
-    if log_names.is_empty() {
-        for one in candidates {
-            if one.kind == "commit" || one.kind == "tag" {
-                if after_references
-                    .iter()
-                    .any(|object| return the_same_object_name(object.as_str(), one.object.as_str()))
-                {
-                    reached.push(one.object.clone());
-                }
-            }
-        }
-        return Ok(reached);
-    }
-    let after_logs: Vec<String> = rev_list_unreached(
-        context,
-        common_dir,
-        stranded_tips.as_str(),
-        log_names.as_slice(),
-    )?;
-    for one in candidates {
-        if one.kind != "commit" && one.kind != "tag" {
-            continue;
-        }
-        if !after_logs
-            .iter()
-            .any(|object| return the_same_object_name(object.as_str(), one.object.as_str()))
-        {
-            continue;
-        }
-        reached.push(one.object.clone());
-    }
-    return Ok(reached);
-}
-
-/// What:
-///  Every object the tips reach that none of the exclusions reaches.
-/// Why:
-///  Git's revision walk answers both the reference stage and the reflog stage the same way,
-///  and an object absent from the answer is one an exclusion already keeps.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function revListUnreached(context, commonDir, tips, exclusions): string[]; // throws the reason
-/// ```
-fn rev_list_unreached(
-    context: &GitContext,
-    common_dir: &Path,
-    tips: &str,
-    exclusions: &[String],
-) -> Result<Vec<String>, String> {
-    let mut reached: Vec<String> = Vec::new();
-    if tips.is_empty() {
-        return Ok(reached);
-    }
-    let mut input: String = tips.to_owned();
-    for name in exclusions {
-        input.push('^');
-        input.push_str(name.as_str());
-        input.push('\n');
-    }
-    let arguments: Vec<OsString> = [
-        OsString::from("--git-dir"),
-        common_dir.as_os_str().to_os_string(),
-        OsString::from("rev-list"),
-        OsString::from("--objects"),
-        OsString::from("--no-object-names"),
-        OsString::from("--stdin"),
-    ]
-    .to_vec();
-    let request: GitRequest = GitRequest {
-        cwd: common_dir.to_path_buf(),
-        arguments,
-        without_prefix: true,
-        input: Some(input.into_bytes()),
-        ..GitRequest::default()
-    };
-    let owned: GitContext = with_the_repository(context, common_dir);
-    let output: GitOutput = match run_git(&owned, &request) {
-        Ok(output) => output,
-        Err(error) => {
-            return Err(format!(
-                "nothing proves which objects no surviving name reaches ({error})"
-            ));
-        }
-    };
-    if output.code != Some(0) {
-        return Err(format!(
-            "nothing proves which objects no surviving name reaches ({})",
-            String::from_utf8_lossy(output.stderr.as_slice()).trim()
-        ));
-    }
-    for line in String::from_utf8_lossy(output.stdout.as_slice()).lines() {
-        let object: String = as_git_prints_an_object_name(line.trim());
-        if !object.is_empty() {
-            reached.push(object);
         }
     }
     return Ok(reached);

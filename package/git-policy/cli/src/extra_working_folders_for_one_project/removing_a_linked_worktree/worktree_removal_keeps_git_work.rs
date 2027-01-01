@@ -100,6 +100,17 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
     reflog_line_names,
     the_message_of_a_reflog_line,
 };
+// What:     `the_answers_git_gave`, which the controls of this module name and no release code calls.
+// Why:      A control hands the reading of a dry run's answer an answer of its own, and that reading moved to a file of
+//           its own, so the control keeps naming it by this module. The import is the test build's alone and stays
+//           private, because a re-export may not reach further than the item it names.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { theAnswersGitGave } from './worktree_removal_the_entries_gits_own_expiry_keeps';
+// ```
+#[cfg(test)]
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_the_entries_gits_own_expiry_keeps::the_answers_git_gave;
 // What:     `use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_the_names_that_die_with_the_worktree::{names_that_die_with_the_worktree,
 //           per_worktree_references};` imports every object a worktree's own Git directory names in a log or a record,
 //           and the references Git keeps for that one worktree.

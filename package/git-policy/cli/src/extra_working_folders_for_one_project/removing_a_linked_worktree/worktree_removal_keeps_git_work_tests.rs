@@ -19,6 +19,7 @@
 use super::{
     is_a_reflog_file_name,
     reflog_line_names,
+    the_answers_git_gave,
     the_message_of_a_reflog_line,
     the_same_object_name,
     the_worktrees_it_takes,
@@ -125,6 +126,105 @@ fn a_reflog_lines_message_is_what_follows_its_first_tab() {
             b"1 2 Fixture <fixture@example.invalid> 1700000000 +0000 commit: c1\n"
         ),
         ""
+    );
+}
+
+/// What:
+///  Each word Git 2.56.1 writes in a dry run's answer is read as the decision it is,
+///  and an answer about other entries than the ones read is no answer.
+/// Why:
+///  The reading is the whole of what ties an answer to an entry:
+///  a shape it did not expect must keep the worktree rather than count an entry as a name,
+///  and an answer about a different number of entries or about other messages belongs to lines this program
+///  did not read.
+///  Both spacings after a word are measured:
+///  `keep commit: c1` from a dry run over a reference named on the command line,
+///  and `would prune  commit (amend): c2` with two spaces from the same run.
+#[test]
+fn the_answers_a_dry_run_gives_are_read_against_the_entries_it_was_asked_about() {
+    let messages: Vec<&str> = vec!["commit: c1", "commit (amend): c2"];
+    assert_eq!(
+        the_answers_git_gave(
+            "keep commit: c1\nwould prune  commit (amend): c2\n",
+            &messages
+        ),
+        Ok(Some(vec![true, false]))
+    );
+    assert_eq!(
+        the_answers_git_gave(
+            "keep commit: c1\nwould prune commit (amend): c2\n",
+            &messages
+        ),
+        Ok(Some(vec![true, false]))
+    );
+    assert_eq!(
+        the_answers_git_gave("prune  commit: c1\nprune  commit (amend): c2\n", &messages),
+        Ok(Some(vec![false, false]))
+    );
+    assert_eq!(
+        the_answers_git_gave("keep commit: c1\n", &messages),
+        Ok(None)
+    );
+    assert_eq!(
+        the_answers_git_gave("keep commit: c1\nkeep commit: c3\n", &messages),
+        Ok(None)
+    );
+    let refused: Result<Option<Vec<bool>>, String> =
+        the_answers_git_gave("dropped commit: c1\n", &messages);
+    assert!(
+        refused
+            .expect_err("a word Git does not write keeps the worktree")
+            .contains("neither keeping nor pruning"),
+    );
+}
+
+/// What:
+///  More references than one question may name are asked about in portions,
+///  and no one question's arguments hold all of them.
+/// Why:
+///  Issue 7320 measured one command line of 7,318 refs at 676,529 characters;
+///  Git's `--all` cannot replace the names because it also reads other worktrees' logs and orphan logs,
+///  so the same references are asked in bounded portions and their answers keep the entries' order.
+#[test]
+fn more_references_than_one_question_names_are_asked_about_in_portions() {
+    use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_the_entries_gits_own_expiry_keeps::{
+        REFERENCES_PER_EXPIRY_CALL,
+        expiry_call_arguments,
+        portions_of_references,
+    };
+    let count: usize = REFERENCES_PER_EXPIRY_CALL.saturating_add(1);
+    let references: Vec<String> = (0..count)
+        .map(|index| return format!("refs/heads/topic-{index}"))
+        .collect();
+    let asked: Vec<&str> = references.iter().map(String::as_str).collect();
+    let portions = portions_of_references(asked.as_slice());
+    assert!(
+        portions.len() > 1,
+        "more references than one question names take more than one question"
+    );
+    let mut asked_again: Vec<String> = Vec::new();
+    for portion in portions {
+        let arguments: Vec<std::ffi::OsString> =
+            expiry_call_arguments(Path::new("/repo/.git"), &asked[portion.clone()]);
+        let reference_words: Vec<String> = arguments
+            .iter()
+            .map(|word| return word.to_string_lossy().into_owned())
+            .filter(|word| return word.starts_with("refs/"))
+            .collect();
+        assert!(
+            reference_words.len() <= REFERENCES_PER_EXPIRY_CALL,
+            "one question names at most the bound: {}",
+            reference_words.len()
+        );
+        assert!(
+            reference_words.len() < asked.len(),
+            "one question never names every reference"
+        );
+        asked_again.extend(reference_words);
+    }
+    assert_eq!(
+        asked_again, references,
+        "every reference is asked about once, in its order"
     );
 }
 
@@ -459,6 +559,19 @@ fn a_lock_on_another_branch_stops_neither_the_proof_nor_its_next_update() {
 }
 
 /// What:
+///  The text one Git start printed,
+///  trimmed and owned.
+/// Why:
+///  Fixtures read each object name Git prints the same way.
+fn a_printed_object_name(output: std::process::Output) -> String {
+    let shown: Vec<u8> = output.stdout;
+    return String::from_utf8(shown)
+        .expect("a printed object name")
+        .trim()
+        .to_owned();
+}
+
+/// What:
 ///  The commit an amend in the linked worktree took off its branch,
 ///  and that branch's tip after the amend.
 /// Why:
@@ -516,17 +629,27 @@ fn an_amended_away_commit(worktree: &Path) -> String {
 fn a_commit_a_live_branch_log_entry_names_lets_the_worktree_go() {
     let made: ALandedWorktree = a_landed_worktree_with_its_branch("amended-commit-live-entry");
     let commit: String = an_amended_away_commit(made.worktree.as_path());
+    let log: PathBuf = made.root.join("git-starts.log");
+    let program: PathBuf = made.root.join("git-recording-starts");
+    let context: GitContext = a_git_recording_every_start(log.as_path(), program.as_path());
     let said: Option<String> = git_work_it_would_destroy(
-        &git_context(),
+        &context,
         made.common.as_path(),
         made.worktree.as_path(),
         made.admin.as_path(),
         false,
     );
+    let asked: Vec<String> = expiry_reference_words(log.as_path());
     remove(made.root.as_path());
     assert_eq!(
         said, None,
         "a live entry of the branch log names it past the removal: {commit}"
+    );
+    assert!(
+        asked
+            .iter()
+            .any(|one| return one == "refs/heads/feature"),
+        "the second step asked the branch's reflog expiry: {asked:?}"
     );
 }
 
@@ -546,6 +669,87 @@ fn a_commit_a_pattern_expiry_of_all_takes_keeps_the_worktree() {
         made.worktree.as_path(),
         &["config", "gc.refs/heads/feature.reflogExpire", "all"],
     );
+    let log: PathBuf = made.root.join("git-starts.log");
+    let program: PathBuf = made.root.join("git-recording-starts");
+    let context: GitContext = a_git_recording_every_start(log.as_path(), program.as_path());
+    let said: Option<String> = git_work_it_would_destroy(
+        &context,
+        made.common.as_path(),
+        made.worktree.as_path(),
+        made.admin.as_path(),
+        false,
+    );
+    let asked: Vec<String> = expiry_reference_words(log.as_path());
+    remove(made.root.as_path());
+    assert!(
+        asked
+            .iter()
+            .any(|one| return one == "refs/heads/feature"),
+        "the second step asked the branch's reflog expiry: {asked:?}"
+    );
+    let reason: String = said.expect("an expiry of all takes the only surviving entry");
+    assert!(
+        reason.contains(&commit[..12]),
+        "the reason names the commit: {reason}"
+    );
+}
+
+/// What:
+///  A commit a branch's log names only through a descendant,
+///  and the worktree whose detached HEAD names the ancestor.
+/// Why:
+///  Reachability keeps an ancestor of a name a log holds even when no line names the ancestor itself;
+///  a proof that compared object names alone would strand it.
+#[test]
+fn a_commit_a_branch_log_names_only_by_a_descendant_lets_the_worktree_go() {
+    let made: ALandedWorktree = a_landed_worktree_with_its_branch("log-descendant-names-commit");
+    let base: String = a_printed_object_name(git(made.worktree.as_path(), &["rev-parse", "HEAD"]));
+    let tree: String =
+        a_printed_object_name(git(made.worktree.as_path(), &["rev-parse", "HEAD^{tree}"]));
+    let ancestor: String = a_printed_object_name(git(
+        made.worktree.as_path(),
+        &[
+            "commit-tree",
+            tree.as_str(),
+            "-p",
+            base.as_str(),
+            "-m",
+            "the ancestor a record does not name",
+        ],
+    ));
+    let descendant: String = a_printed_object_name(git(
+        made.worktree.as_path(),
+        &[
+            "commit-tree",
+            tree.as_str(),
+            "-p",
+            ancestor.as_str(),
+            "-m",
+            "the descendant a branch log names",
+        ],
+    ));
+    git(
+        made.worktree.as_path(),
+        &[
+            "update-ref",
+            "refs/heads/feature",
+            descendant.as_str(),
+            base.as_str(),
+        ],
+    );
+    git(
+        made.worktree.as_path(),
+        &[
+            "update-ref",
+            "refs/heads/feature",
+            base.as_str(),
+            descendant.as_str(),
+        ],
+    );
+    git(
+        made.worktree.as_path(),
+        &["checkout", "--quiet", "--detach", ancestor.as_str()],
+    );
     let said: Option<String> = git_work_it_would_destroy(
         &git_context(),
         made.common.as_path(),
@@ -554,10 +758,9 @@ fn a_commit_a_pattern_expiry_of_all_takes_keeps_the_worktree() {
         false,
     );
     remove(made.root.as_path());
-    let reason: String = said.expect("an expiry of all takes the only surviving entry");
-    assert!(
-        reason.contains(&commit[..12]),
-        "the reason names the commit: {reason}"
+    assert_eq!(
+        said, None,
+        "a log entry on a descendant of {ancestor} keeps it past the removal: {descendant}"
     );
 }
 
