@@ -544,20 +544,21 @@ impl Dispatch<ExtDataControlOfferV1, ()> for ReaderState {
         else {
             return;
         };
-        // What:     `&mut state.offers` lets the loop change each record;
+        // What:     `.iter_mut()` lets `.find(...)` change the matching record;
         //           `.id()` is the proxy's stable object number, and `&proxy` borrows the handler's object.
         // Why:      The event names its offer only through the object it arrived on.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // for (const record of state.offers) {
-        //   if (record.offer === proxy) record.mimeTypes.push(event.mimeType);
-        // }
+        // const record = state.offers.find((record) => record.offer === proxy);
+        // if (record) record.mimeTypes.push(event.mimeType);
         // ```
-        for record in &mut state.offers {
-            if record.offer.id() == proxy.id() {
-                record.mime_types.push(mime_type);
-            }
+        if let Some(record) = state
+            .offers
+            .iter_mut()
+            .find(|record| return record.offer.id() == proxy.id())
+        {
+            record.mime_types.push(mime_type);
         }
     }
 }
@@ -793,7 +794,8 @@ fn read_text_from_socket(socket: &Path) -> Result<Option<String>, String> {
     // ```ts
     // const device = manager.getDataDevice(seat);
     // ```
-    let device = manager.get_data_device(&seat, &handle, ());
+    // `_device` keeps the device proxy alive while its events arrive.
+    let _device = manager.get_data_device(&seat, &handle, ());
     // What:     `ReaderState { offers: Vec::new(), selection: None, selection_received: false }` starts with
     //           no offers, an empty selection and no selection event seen yet.
     // Why:      The handlers fill these fields while the roundtrip runs.
