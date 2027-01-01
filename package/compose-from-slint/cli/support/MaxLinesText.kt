@@ -268,6 +268,14 @@ fun MaxLinesText(
         }
         // The measured width of the canvas in dp.
         val widthDp = with(density) { layoutResult.size.width.toDp() }
+        // What: `cellWidthDp` is the bounded width of the parent's cell, or the measured width when unbounded.
+        // Why: Slint's Text element fills a stretched layout cell, while its glyphs keep their measured width,
+        // so a wrapped supporting line reports the row's width rather than the width of its characters.
+        val cellWidthDp = if (constraints.hasBoundedWidth) {
+            with(density) { constraints.maxWidth.toDp() }
+        } else {
+            widthDp
+        }
         // The height of the kept lines; lines beyond max-lines take no room.
         val keptHeightPx = if (plan.elided) layoutResult.getLineBottom(plan.lastLine) else layoutResult.size.height.toFloat()
         // The measured height of the canvas in dp.
@@ -293,7 +301,7 @@ fun MaxLinesText(
         // Draw the measured layout, cutting only the last kept line when the text is elided.
         Canvas(
             modifier = Modifier
-                .size(widthDp, heightDp)
+                .size(cellWidthDp, heightDp)
                 .then(
                     Modifier.slintMeasuredTextSemantics(
                         state = state,
