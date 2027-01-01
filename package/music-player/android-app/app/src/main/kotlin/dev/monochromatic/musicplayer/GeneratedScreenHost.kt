@@ -90,6 +90,9 @@ import androidx.compose.ui.platform.LocalDensity
 // ```ts
 // import { LocalLayoutDirection } from '@compose/ui/platform';
 // ```
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.InputModeManager
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 
 // What:     `import dev.monochromatic.musicplayer.generated.support.SlintTextScaleArea` is the shared text-scale host
@@ -174,6 +177,15 @@ import dev.monochromatic.musicplayer.core.CREASE_FLOOR_WIDTH_PX
 // import { Fold } from './generated/Fold';
 // ```
 import dev.monochromatic.musicplayer.generated.Fold
+
+// What:     `import dev.monochromatic.musicplayer.generated.LastInput` is the generated `.slint` LastInput global.
+// Why:      a generated scrollbar reads which kind of input the lists last saw from this object.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { LastInput } from './generated/LastInput';
+// ```
+import dev.monochromatic.musicplayer.generated.LastInput
 
 // What:     `import dev.monochromatic.musicplayer.generated.S_RoleSet` is the generated `.slint` RoleSet struct.
 // Why:      the generated Theme global's dark and light roles use this type.
@@ -593,6 +605,8 @@ internal fun generatedScreenHost(
     val density: Density = LocalDensity.current
     /** Reading direction of this window. */
     val direction: LayoutDirection = LocalLayoutDirection.current
+    /** Kind of input the lists last saw, touch unless a keyboard or mouse drove them. */
+    val inputMode: InputMode = LocalInputModeManager.current.inputMode
     /** Size of this window in dp, which Slint calls logical pixels. */
     val windowInfo = LocalWindowInfo.current
     /** The shared crate's derived roles for both schemes. */
@@ -688,6 +702,12 @@ internal fun generatedScreenHost(
         val labelLargeLineFactor = lineHeightFactor(playerTypography.labelLarge)
         if (Theme.labelLargeLineFactor.value != labelLargeLineFactor) {
             Theme.labelLargeLineFactor.value = labelLargeLineFactor
+        }
+        // The generated LastInput global from the window's last input kind, so a scrollbar fades under touch.
+        /** Whether the last input was a finger on the touch screen. */
+        val touchInput: Boolean = inputMode == InputMode.Touch
+        if (LastInput.touch.value != touchInput) {
+            LastInput.touch.value = touchInput
         }
         // The screen's own reduced-motion property follows what BigMotion.kt knows, when it has one.
         if (reducedMotionProperty != null && reducedMotionProperty.value != !bigMotion) {
