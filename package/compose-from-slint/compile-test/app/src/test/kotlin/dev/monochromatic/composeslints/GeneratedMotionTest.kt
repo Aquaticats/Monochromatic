@@ -34,8 +34,9 @@ import org.robolectric.annotation.Config
 import java.io.File
 import kotlin.math.abs
 
-// What: `fun motionJson()` loads the Slint measurement file from the checkout.
-// Why: the generated screen is compared with Slint's own clock values, not copied numbers.
+// What: `fun motionJson()` loads the frame-aligned Slint measurement file from the checkout.
+// Why: the generated screen is compared with Slint's own clock values at the moments Compose frames land, not
+// copied numbers.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -44,7 +45,7 @@ import kotlin.math.abs
 private fun motionJson(): JSONObject {
     val root = File(System.getProperty("composeFromSlint.repoRoot") ?: error("composeFromSlint.repoRoot is unset"))
     return JSONObject(
-        File(root, "package/compose-from-slint/compose-support/fixtures/slint_motion_measurements.json").readText()
+        File(root, "package/compose-from-slint/compose-support/fixtures/slint_motion_frame_measurements.json").readText()
     )
 }
 
@@ -231,14 +232,17 @@ class GeneratedMotionTest {
             if (frame == 4) {
                 rule.onNodeWithContentDescription("Restart timer").assert(hasClickAction()).performClick()
                 rule.waitForIdle()
+                rule.mainClock.runCurrent()
             }
             if (frame == 14) {
                 rule.onNodeWithContentDescription("Stop timer").assert(hasClickAction()).performClick()
                 rule.waitForIdle()
+                rule.mainClock.runCurrent()
             }
             if (frame == 15) {
                 rule.onNodeWithContentDescription("Start timer").assert(hasClickAction()).performClick()
                 rule.waitForIdle()
+                rule.mainClock.runCurrent()
             }
             val actual = rule.runOnIdle { return@runOnIdle state.count.value }
             if (actual != expected[frame - 1]) {

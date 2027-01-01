@@ -292,8 +292,9 @@ timer intervals and restarts,
 and `animation-tick()`.
 It also counts a running animation's composable lambdas at zero and checks that a stopped or disposed timer
 does not fire.
-`GeneratedMotionTest` in `compile-test` drives the generated screens through the same measurement file and
-clicks the generated timer controls as TalkBack finds them.
+`GeneratedMotionTest` in `compile-test` drives the generated screens through
+`slint_motion_frame_measurements.json` (Slint's values re-measured at the frame-aligned times Compose's test
+clock lands on) and clicks the generated timer controls as TalkBack finds them.
 
 Unapproved and non-final (rule `SGO`).
 Written by Pi on 2026-12-31;
