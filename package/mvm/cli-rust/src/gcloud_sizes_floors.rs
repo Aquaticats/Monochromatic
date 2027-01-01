@@ -61,12 +61,8 @@ pub(crate) fn floors_in_effect(
     memory_option: Option<u64>,
     disk_option: Option<u64>,
 ) -> Floors {
-    let disk: Option<f64> = match disk_option {
-        // The caller named a disk floor.
-        Some(count) => Some(count as f64),
-        // No disk floor applies.
-        None => None,
-    };
+    // The disk floor, converted from the caller's number when they named one.
+    let disk: Option<f64> = disk_option.map(|count| return count as f64);
     if vcpus_option.is_some() || memory_option.is_some() {
         // What: processors in effect, which default to four only to read the memory ratio.
         // Why:  a caller who wrote memory alone leaves the vCPU floor unset.
@@ -91,12 +87,8 @@ pub(crate) fn floors_in_effect(
             None => processors_for_ratio * MEMORY_GIB_PER_VCPU,
         };
         return Floors {
-            vcpus: match vcpus_option {
-                // The caller named a vCPU floor.
-                Some(count) => Some(count as f64),
-                // No vCPU floor applies.
-                None => None,
-            },
+            // The caller's vCPU floor, converted when they named one.
+            vcpus: vcpus_option.map(|count| return count as f64),
             memory_gib: Some(memory_gib),
             disk_gib: disk,
             from_default: false,
@@ -201,24 +193,10 @@ pub(crate) fn describe_size_request(
     memory_option: Option<u64>,
     disk_option: Option<u64>,
 ) -> String {
-    let vcpus: Option<f64> = match vcpus_option {
-        // The caller named a vCPU floor.
-        Some(count) => Some(count as f64),
-        // No vCPU floor applies.
-        None => None,
-    };
-    let memory: Option<f64> = match memory_option {
-        // The caller named a memory floor.
-        Some(count) => Some(count as f64),
-        // No memory floor applies.
-        None => None,
-    };
-    let disk: Option<f64> = match disk_option {
-        // The caller named a disk floor.
-        Some(count) => Some(count as f64),
-        // No disk floor applies.
-        None => None,
-    };
+    // The three caller numbers, each converted to the float the description reads.
+    let vcpus: Option<f64> = vcpus_option.map(|count| return count as f64);
+    let memory: Option<f64> = memory_option.map(|count| return count as f64);
+    let disk: Option<f64> = disk_option.map(|count| return count as f64);
     return describe_request(vcpus, memory, disk);
 }
 

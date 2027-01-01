@@ -41,8 +41,8 @@ use std::time::{
 
 /// Import the timestamp type that formats the kept files' moments.
 use jiff::Timestamp;
-/// Import the JSON builder that writes the made-up kept files.
-use serde_json::json;
+/// Import the JSON value type that writes the made-up kept files.
+use serde_json::Value;
 /// Import the SHA-256 digest that names the kept machine-types file.
 use sha2::{
     Digest,
@@ -88,7 +88,7 @@ const OLD_AGE_MS: i64 = 2 * DAY_MS;
 struct Scenario {
     /// The case's name in failure messages.
     name: &'static str,
-    /// Words after `--backend gcloud`.
+    /// Arguments to the `sizes` command after `--backend gcloud sizes`.
     args: &'static [&'static str],
     /// Age of the kept machine-types file,
     /// or none to leave it absent.
@@ -399,15 +399,15 @@ fn kept_type(
     architecture: Option<&str>,
 ) -> serde_json::Value {
     let mut record = serde_json::Map::new();
-    record.insert("name".to_owned(), json!(name));
-    record.insert("zone".to_owned(), json!(zone));
-    record.insert("region".to_owned(), json!(region));
-    record.insert("vcpus".to_owned(), json!(vcpus));
-    record.insert("memoryGiB".to_owned(), json!(memory_gib));
+    record.insert("name".to_owned(), Value::String(name.to_owned()));
+    record.insert("zone".to_owned(), Value::String(zone.to_owned()));
+    record.insert("region".to_owned(), Value::String(region.to_owned()));
+    record.insert("vcpus".to_owned(), Value::from(vcpus));
+    record.insert("memoryGiB".to_owned(), Value::from(memory_gib));
     if let Some(word) = architecture {
-        record.insert("architecture".to_owned(), json!(word));
+        record.insert("architecture".to_owned(), Value::String(word.to_owned()));
     }
-    return serde_json::Value::Object(record);
+    return Value::Object(record);
 }
 
 /// Build one normalized price rate record.
@@ -418,13 +418,13 @@ fn rate(
     usage: &str,
     usd_per_hour: f64,
 ) -> serde_json::Value {
-    return json!({
-        "family": family,
-        "region": region,
-        "resource": resource,
-        "usage": usage,
-        "usdPerHour": usd_per_hour,
-    });
+    let mut entry = serde_json::Map::new();
+    entry.insert("family".to_owned(), Value::String(family.to_owned()));
+    entry.insert("region".to_owned(), Value::String(region.to_owned()));
+    entry.insert("resource".to_owned(), Value::String(resource.to_owned()));
+    entry.insert("usage".to_owned(), Value::String(usage.to_owned()));
+    entry.insert("usdPerHour".to_owned(), Value::from(usd_per_hour));
+    return Value::Object(entry);
 }
 
 /// Add both usage kinds of one family's CPU and RAM rates in one region.
@@ -495,15 +495,17 @@ fn write_kept_types(
     ];
     let read_at: String = iso_ago(age_ms);
     let mut zones = serde_json::Map::new();
-    zones.insert(
-        ZONE_A.to_owned(),
-        json!({ "readAt": read_at, "types": zone_a_types }),
-    );
-    zones.insert(
-        ZONE_B.to_owned(),
-        json!({ "readAt": read_at, "types": zone_b_types }),
-    );
-    let file = json!({ "zones": serde_json::Value::Object(zones) });
+    let mut zone_a = serde_json::Map::new();
+    zone_a.insert("readAt".to_owned(), Value::String(read_at.clone()));
+    zone_a.insert("types".to_owned(), Value::Array(zone_a_types));
+    zones.insert(ZONE_A.to_owned(), Value::Object(zone_a));
+    let mut zone_b = serde_json::Map::new();
+    zone_b.insert("readAt".to_owned(), Value::String(read_at));
+    zone_b.insert("types".to_owned(), Value::Array(zone_b_types));
+    zones.insert(ZONE_B.to_owned(), Value::Object(zone_b));
+    let mut file_map = serde_json::Map::new();
+    file_map.insert("zones".to_owned(), Value::Object(zones));
+    let file = Value::Object(file_map);
     let dir: PathBuf = home.join(".cache").join("mvm").join("gcloud-machine-types");
     fs::create_dir_all(dir.as_path()).expect("the kept types folder must be creatable");
     let path: PathBuf = dir.join(format!("{}.shape-1.json", project_digest()));
@@ -517,13 +519,16 @@ fn write_price_list(
 ) {
     let dir: PathBuf = home.join(".cache").join("mvm").join("price-lists");
     fs::create_dir_all(dir.as_path()).expect("the price list folder must be creatable");
-    let file = json!({
-        "version": 1,
-        "source": "https://example.test/skus",
-        "readOn": "2026-12-19",
-        "savedAt": iso_ago(age_ms),
-        "entries": price_entries(),
-    });
+    let mut file_map = serde_json::Map::new();
+    file_map.insert("version".to_owned(), Value::from(1));
+    file_map.insert(
+        "source".to_owned(),
+        Value::String("https://example.test/skus".to_owned()),
+    );
+    file_map.insert("readOn".to_owned(), Value::String("2026-12-19".to_owned()));
+    file_map.insert("savedAt".to_owned(), Value::String(iso_ago(age_ms)));
+    file_map.insert("entries".to_owned(), Value::Array(price_entries()));
+    let file = Value::Object(file_map);
     fs::write(dir.join("gcloud-compute.json").as_path(), file.to_string())
         .expect("the price list file must be writable");
 }
@@ -537,7 +542,7 @@ fn run_program(
 ) -> Output {
     let mut command = Command::new(program);
     command.args(pre_words);
-    command.args(["--backend", "gcloud"]);
+    command.args(["--backend", "gcloud", "sizes"]);
     command.args(scenario.args);
     command.env_clear();
     command.env("HOME", sandbox.home.as_os_str());

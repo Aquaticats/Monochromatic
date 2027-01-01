@@ -305,7 +305,7 @@ pub(crate) fn kept_zone_is_fresh(
     // In TS you'd write (pseudocode):
     // const age = now.getTime() - readAtMs;
     let age_ms: i64 = now_ms.saturating_sub(read_at_ms);
-    return age_ms >= 0 && age_ms < KEPT_ANSWER_MAX_AGE_MS;
+    return (0..KEPT_ANSWER_MAX_AGE_MS).contains(&age_ms);
 }
 
 /// Read one zone's kept record from its parsed JSON value.

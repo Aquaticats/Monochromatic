@@ -652,7 +652,7 @@ pub(crate) fn answer(matches: &ArgMatches) -> SizesAnswer {
     }
     if candidates.is_empty() {
         return refusal(format!(
-            "nothing on Google Cloud in {zones_joined}, can be made with {floors_text}; name a machine type outright with {override_options}; {kept_line}"
+            "nothing on Google Cloud in {zones_joined} can be made with {floors_text}; name a machine type outright with {override_options}; {kept_line}"
         ));
     }
     // What: the candidates sorted cheapest first by the rental kind's pinned rate, ties by size and name.

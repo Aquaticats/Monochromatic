@@ -204,7 +204,7 @@ pub(crate) fn project_id() -> Option<String> {
         }
         return None;
     }
-    let config_dir: String = env::var("CLOUDSDK_CONFIG").unwrap_or_default();
+    let config_dir: String = env::var(GCLOUD_CONFIG_ENV).unwrap_or_default();
     let folder: PathBuf = if config_dir.is_empty() {
         PathBuf::from(env::var("HOME").ok()?)
             .join(".config")
@@ -341,7 +341,7 @@ fn core_project_of(text: &str) -> String {
             // const section = line.slice(1, -1); inCore = section === 'core';
             let section: &str = line
                 .strip_prefix('[')
-                .and_then(|rest| rest.strip_suffix(']'))
+                .and_then(|rest| return rest.strip_suffix(']'))
                 .unwrap_or("");
             in_core = section == "core";
             continue;
@@ -388,9 +388,8 @@ fn looks_like_project_id(value: &str) -> bool {
         return false;
     }
     for character in value.chars() {
-        let allowed: bool = (character >= 'a' && character <= 'z')
-            || (character >= '0' && character <= '9')
-            || character == '-';
+        let allowed: bool =
+            character.is_ascii_lowercase() || character.is_ascii_digit() || character == '-';
         if !allowed {
             return false;
         }
@@ -398,7 +397,7 @@ fn looks_like_project_id(value: &str) -> bool {
     let Some(first) = value.chars().next() else {
         return false;
     };
-    if first < 'a' || first > 'z' {
+    if !first.is_ascii_lowercase() {
         return false;
     }
     return !value.ends_with('-');
@@ -449,7 +448,7 @@ pub(crate) fn selected_zones(location: Option<&str>) -> Option<Vec<String>> {
         let last: Option<char> = entry.chars().last();
         let is_zone: bool = match last {
             // An entry ending in a lowercase letter is a zone name.
-            Some(character) => character >= 'a' && character <= 'z',
+            Some(character) => character.is_ascii_lowercase(),
             // An empty entry names no zone.
             None => false,
         };

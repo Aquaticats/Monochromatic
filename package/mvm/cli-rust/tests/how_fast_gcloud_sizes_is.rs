@@ -48,8 +48,8 @@ use monochromatic_speed_comparison_in_turns::judging_the_turns::{
     Bounds,
     Figure,
 };
-/// Import the JSON builder that writes the kept files.
-use serde_json::json;
+/// Import the JSON value type that writes the kept files.
+use serde_json::Value;
 /// Import the SHA-256 digest that names the kept machine-types file.
 use sha2::{
     Digest,
@@ -115,20 +115,23 @@ fn write_fresh_files(home: &Path) {
     let read_at: String = iso_now();
     let types_dir: PathBuf = home.join(".cache").join("mvm").join("gcloud-machine-types");
     fs::create_dir_all(types_dir.as_path()).expect("the kept types folder must be creatable");
-    let kept = json!({
-        "zones": {
-            "northamerica-northeast1-a": {
-                "readAt": read_at,
-                "types": [{
-                    "name": "n4-highcpu-4",
-                    "zone": "northamerica-northeast1-a",
-                    "region": "northamerica-northeast1",
-                    "vcpus": 4,
-                    "memoryGiB": 8,
-                }],
-            },
-        },
-    });
+    let mut machine_type = serde_json::Map::new();
+    machine_type.insert("name".to_owned(), Value::String("n4-highcpu-4".to_owned()));
+    machine_type.insert("zone".to_owned(), Value::String(ZONE.to_owned()));
+    machine_type.insert("region".to_owned(), Value::String(REGION.to_owned()));
+    machine_type.insert("vcpus".to_owned(), Value::from(4));
+    machine_type.insert("memoryGiB".to_owned(), Value::from(8));
+    let mut zone = serde_json::Map::new();
+    zone.insert("readAt".to_owned(), Value::String(read_at));
+    zone.insert(
+        "types".to_owned(),
+        Value::Array(vec![Value::Object(machine_type)]),
+    );
+    let mut zones = serde_json::Map::new();
+    zones.insert(ZONE.to_owned(), Value::Object(zone));
+    let mut kept_map = serde_json::Map::new();
+    kept_map.insert("zones".to_owned(), Value::Object(zones));
+    let kept = Value::Object(kept_map);
     fs::write(
         types_dir.join(format!("{digest}.shape-1.json")).as_path(),
         kept.to_string(),
@@ -136,18 +139,31 @@ fn write_fresh_files(home: &Path) {
     .expect("the kept types file must be writable");
     let prices_dir: PathBuf = home.join(".cache").join("mvm").join("price-lists");
     fs::create_dir_all(prices_dir.as_path()).expect("the price list folder must be creatable");
-    let prices = json!({
-        "version": 1,
-        "source": "https://example.test/skus",
-        "readOn": "2026-12-19",
-        "savedAt": iso_now(),
-        "entries": [
-            { "family": "n4", "region": REGION, "resource": "CPU", "usage": "Preemptible", "usdPerHour": 0.00604 },
-            { "family": "n4", "region": REGION, "resource": "RAM", "usage": "Preemptible", "usdPerHour": 0.0008 },
-            { "family": "n4", "region": REGION, "resource": "CPU", "usage": "OnDemand", "usdPerHour": 0.0302 },
-            { "family": "n4", "region": REGION, "resource": "RAM", "usage": "OnDemand", "usdPerHour": 0.004 },
-        ],
-    });
+    let mut entries: Vec<Value> = Vec::new();
+    for (resource, usage, usd_per_hour) in [
+        ("CPU", "Preemptible", 0.00604),
+        ("RAM", "Preemptible", 0.0008),
+        ("CPU", "OnDemand", 0.0302),
+        ("RAM", "OnDemand", 0.004),
+    ] {
+        let mut entry = serde_json::Map::new();
+        entry.insert("family".to_owned(), Value::String("n4".to_owned()));
+        entry.insert("region".to_owned(), Value::String(REGION.to_owned()));
+        entry.insert("resource".to_owned(), Value::String(resource.to_owned()));
+        entry.insert("usage".to_owned(), Value::String(usage.to_owned()));
+        entry.insert("usdPerHour".to_owned(), Value::from(usd_per_hour));
+        entries.push(Value::Object(entry));
+    }
+    let mut prices_map = serde_json::Map::new();
+    prices_map.insert("version".to_owned(), Value::from(1));
+    prices_map.insert(
+        "source".to_owned(),
+        Value::String("https://example.test/skus".to_owned()),
+    );
+    prices_map.insert("readOn".to_owned(), Value::String("2026-12-19".to_owned()));
+    prices_map.insert("savedAt".to_owned(), Value::String(iso_now()));
+    prices_map.insert("entries".to_owned(), Value::Array(entries));
+    let prices = Value::Object(prices_map);
     fs::write(
         prices_dir.join("gcloud-compute.json").as_path(),
         prices.to_string(),

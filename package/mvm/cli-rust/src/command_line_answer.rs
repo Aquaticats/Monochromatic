@@ -405,9 +405,7 @@ fn gcloud_sizes_answer_of(
     //
     // In TS you'd write (pseudocode):
     // const sub = matches.subcommand(); if (sub?.[0] !== 'sizes') return undefined;
-    let Some(subcommand) = matches.subcommand() else {
-        return None;
-    };
+    let subcommand = matches.subcommand()?;
     if subcommand.0 != "sizes" {
         return None;
     }

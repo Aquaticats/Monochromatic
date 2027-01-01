@@ -155,9 +155,7 @@ pub(crate) fn read_dated_price_list<Entries>(
     //
     // In TS you'd write (pseudocode):
     // if (typeof parsed.source !== 'string' || typeof parsed.readOn !== 'string' || typeof parsed.savedAt !== 'string') return undefined;
-    if top.get("source").and_then(Value::as_str).is_none() {
-        return None;
-    }
+    top.get("source").and_then(Value::as_str)?;
     let read_on: &str = top.get("readOn").and_then(Value::as_str)?;
     let saved_at: &str = top.get("savedAt").and_then(Value::as_str)?;
     // What: `entries_of(entries)?` reads the saved entries, or gives nothing when their shape is not whole.
@@ -197,14 +195,14 @@ pub(crate) fn dated_price_list_is_fresh(
     saved_at_ms: Option<i64>,
     now_ms: i64,
 ) -> bool {
-    let Some(saved_at_ms) = saved_at_ms else {
+    let Some(saved_moment_ms) = saved_at_ms else {
         return false;
     };
-    // What: `now_ms - saved_at_ms` is the copy's age, negative for a moment in the future.
+    // What: `now_ms - saved_moment_ms` is the copy's age, negative for a moment in the future.
     // Why:  only ages from zero up to a day count as fresh.
     //
     // In TS you'd write (pseudocode):
     // const age = now.getTime() - savedAtMs;
-    let age_ms: i64 = now_ms.saturating_sub(saved_at_ms);
-    return age_ms >= 0 && age_ms <= PRICE_LIST_MAX_AGE_MS;
+    let age_ms: i64 = now_ms.saturating_sub(saved_moment_ms);
+    return (0..=PRICE_LIST_MAX_AGE_MS).contains(&age_ms);
 }
