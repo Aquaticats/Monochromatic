@@ -187,6 +187,8 @@ impl Writer {
         } else {
             None
         };
+        // The state init and composable both know where this definition's own slot sits.
+        self.current_slot = own_slot.clone();
         // Open the state class, marked stable for Compose.
         writeln!(
             out,
@@ -272,10 +274,7 @@ impl Writer {
             // A drawn root draws its background and every written child inside SlintComponent.
             _ => {
                 self.in_composable = true;
-                // Only this definition's own slot is placed in its tree.
-                self.current_slot = own_slot.clone();
                 let children = self.render_children(&component.root_element, &ctx);
-                self.current_slot = None;
                 self.in_composable = false;
                 writeln!(
                     out,
@@ -286,6 +285,8 @@ impl Writer {
         }
         // Close the composable.
         out.push_str("}\n\n");
+        // Nested scopes do not own this component's definition slot.
+        self.current_slot = None;
         // Emit one state class and one view composable for each nested `if` or `for` scope.
         for scope_index in 1..ctx.scopes.len() {
             self.emit_scope(&ctx, scope_index, out);
