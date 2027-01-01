@@ -1565,8 +1565,7 @@ fn file_details_builds_one_card_with_and_without_a_lying_fold() {
             let found = ElementHandle::find_by_element_id(&app, id).count();
             assert_eq!(found, 1, "lying {lying}: exactly one {id}, found {found}");
         }
-        let facts = ElementHandle::find_by_element_id(&app, "FileDetailsDialog::fact-line").count()
-            + ElementHandle::find_by_element_id(&app, "FileDetailsDialog::fact-line-lying").count();
+        let facts = ElementHandle::find_by_element_type_name(&app, "FactLine").count();
         assert_eq!(
             facts, rows,
             "lying {lying}: one fact row per visible fact row of the model"

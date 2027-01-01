@@ -381,6 +381,84 @@ fn each_fact_in_the_file_details_window_is_one_accessible_text() {
 }
 
 /// What:
+/// `a_lying_fold_keeps_the_keyboard_close_target_and_spoken_facts_unchanged` puts a made-up lying fold across the
+/// dialog and checks the focused Close button,
+/// its at-least 48 px target off the band,
+/// Tab and the spoken facts.
+/// Why:
+/// the one card carries the fold strip on its rows,
+/// so the keyboard and what a screen reader hears must not change.
+#[test]
+fn a_lying_fold_keeps_the_keyboard_close_target_and_spoken_facts_unchanged() {
+    const FOLD_WINDOW_HEIGHT: f32 = 1200.0;
+    let (app, host) = fresh_window_at(NARROW_WIDTH, FOLD_WINDOW_HEIGHT);
+    load_library(&app);
+    advance(64);
+    let path = sample_path();
+    open_file_details(&app, host.as_ref(), &path);
+    let before_label = focus_label(&app);
+    let before_spoken = focused_accessible(&app);
+    let expected = expected_fact_texts(&app);
+    let card = ElementHandle::find_by_element_id(&app, "FileDetailsDialog::card")
+        .next()
+        .expect("the File details card");
+    let centre = card.absolute_position().y + card.size().height / 2.0;
+    let fold = music_player::fold::FoldAnswer::Fold(music_player::fold::Fold {
+        bounds: music_player::fold::FoldBounds {
+            left: 0.0,
+            top: centre - 20.0,
+            right: NARROW_WIDTH,
+            bottom: centre + 20.0,
+        },
+        orientation: music_player::fold::FoldOrientation::Lying,
+        separating: true,
+        occlusion: music_player::fold::FoldOcclusion::Hides,
+    });
+    let band = music_player::fold::lying_band(&fold, NARROW_WIDTH, FOLD_WINDOW_HEIGHT)
+        .expect("the lying fold crosses the window");
+    crate::ui_fold::apply_answer(&app, &fold);
+    settle();
+    advance(200);
+    assert_eq!(focus_label(&app), before_label, "Close keeps the keyboard");
+    assert_eq!(
+        focused_accessible(&app),
+        before_spoken,
+        "Close is still spoken"
+    );
+    for id in [
+        "FileDetailsDialog::close-touch",
+        "FileDetailsDialog::close-stop",
+    ] {
+        let element = ElementHandle::find_by_element_id(&app, id)
+            .next()
+            .expect("the Close target");
+        let position = element.absolute_position();
+        let size = element.size();
+        assert!(
+            size.width >= 48.0 && size.height >= 48.0,
+            "{id} is {} by {} px",
+            size.width,
+            size.height
+        );
+        let top = position.y;
+        let bottom = position.y + size.height;
+        assert!(
+            !(bottom > band.0 + 0.5 && top < band.1 - 0.5),
+            "{id} at y {top}..{bottom} sits on the lying fold band {band:?}"
+        );
+    }
+    let group = file_details_group(&app);
+    assert_eq!(
+        actual_fact_texts(&group),
+        expected,
+        "a screen reader hears every fact once across the fold"
+    );
+    tap(&app, "Tab");
+    settle();
+    assert_eq!(focus_label(&app), before_label, "Tab stays on Close");
+}
+
+/// What:
 /// `a_click_outside_closes_file_details_and_returns_the_keyboard` checks the pointer dismissal path restores focus too.
 /// Why:
 /// the TouchArea backdrop calls dismiss without a key,
