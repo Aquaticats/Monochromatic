@@ -103,6 +103,46 @@ pub struct FetchTool {
 }
 
 /// What:
+/// The state of the copied folder's pnpm relink in a fetch record.
+/// Why:
+/// The worker records whether the relink is waiting,
+/// running,
+/// done or failed,
+/// and the next install retries an unfinished relink.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type FetchRelink = { state: FetchState; cause?: string };
+/// ```
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+pub struct FetchRelink {
+    /// Where the relink stands now.
+    pub state: FetchState,
+    /// The last failure's cause,
+    /// when `state` is `failed`.
+    pub cause: Option<String>,
+}
+
+/// What:
+/// The word `fetch status` prints for the relink's state.
+/// Why:
+/// A relink is not a download,
+/// so its running state is called running rather than downloading.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const relinkStateWord = (state: FetchState) => state === 'downloading' ? 'running' : stateWord(state);
+/// ```
+pub fn relink_state_word(state: FetchState) -> &'static str {
+    return match state {
+        FetchState::Waiting => "waiting",
+        FetchState::Downloading => "running",
+        FetchState::Done => "done",
+        FetchState::Failed => "failed",
+    };
+}
+
+/// What:
 /// One folder and lock digest's fetch record.
 /// Why:
 /// The record is written before the worker starts and read by status,
@@ -110,7 +150,7 @@ pub struct FetchTool {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type FetchRecord = { folder: string; global: boolean; tools: FetchTool[]; workerPid: number };
+/// type FetchRecord = { folder: string; global: boolean; tools: FetchTool[]; relink?: FetchRelink; workerPid: number };
 /// ```
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
 pub struct FetchRecord {
@@ -120,6 +160,10 @@ pub struct FetchRecord {
     pub global: bool,
     /// The tools being fetched.
     pub tools: Vec<FetchTool>,
+    /// The copied folder's pnpm relink,
+    /// when this record carries one.
+    #[serde(default)]
+    pub relink: Option<FetchRelink>,
     /// The worker's process number,
     /// or 0 when no worker holds the record.
     pub worker_pid: u32,
