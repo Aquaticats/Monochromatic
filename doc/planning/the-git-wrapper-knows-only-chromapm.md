@@ -1194,6 +1194,79 @@ the wrapper's call to `chromapm install --background`,
 the removal wait for chromapm's worker,
 and the tests planned for this part.
 No test ran and no rented machine was used.
+Closed by Claude,
+unapproved and non-final,
+on 2027-01-01T12:59:32-05:00:
+the two missed cases above are seen now.
+`the_folder_needs_relinking`
+in `package/chromapm/cli/src/toolchain/background_package_relink.rs`
+asks
+`the_copy_names_a_moved_virtual_store`
+in `package/chromapm/cli/src/toolchain/the_virtual_store_a_copied_folder_names.rs`,
+which reads `node_modules/.modules.yaml`,
+resolves `virtualStoreDir` from `node_modules` as pnpm reads it,
+and asks for the relink when that path leaves the folder,
+leaves pnpm's store,
+and names no directory that stands there.
+It lists no folder below the root and starts no program;
+the relink itself stays the repair library's `pnpm install --offline --frozen-lockfile`.
+The reading follows pnpm 12.31.0:
+`pnpm/crates/modules-yaml/src/lib.rs` writes `virtualStoreDir` relative to `node_modules`
+with `pathdiff::diff_paths` on non-Windows and keeps an absolute value on Windows,
+reads an empty value as `node_modules/.pnpm`,
+an absolute value as it stands,
+and a relative value joined onto `node_modules` and lexically normalized;
+`pnpm/crates/config/src/layout.rs` puts the virtual store at `<store_dir>/v11/links` under the global store
+and at `<modules_dir>/.pnpm` by default otherwise;
+`pnpm/crates/package-manager/src/install/modules_state/settings_diff.rs` raises
+`ERR_PNPM_UNEXPECTED_VIRTUAL_STORE` when the recorded value disagrees with the current config.
+A probe with pnpm 12.31.0 and `nodeLinker: hoisted` wrote `virtualStoreDir: .pnpm`
+inside `node_modules`,
+and a virtual store inside the folder moves with the copy at any depth.
+Copies the look does not see:
+one whose `.modules.yaml` is missing,
+unreadable,
+unparsable,
+or holds no value,
+which keeps the old direct-link check alone and never refuses the install;
+one whose stale path names another existing directory outside the folder and store;
+and one whose `.modules.yaml` already resolves right while a link below the root still leaves the folder,
+which pnpm's own install does not leave because it rewrites both in one pass.
+An absolute `virtualStoreDir` is read as it stands,
+so an absolute path to an existing outside directory is left alone.
+An install with nothing to do made 5 more calls after the change than before:
+`strace -f -c` in a private PID namespace gave 551 calls before (old source at `4c80f098c95`)
+and 556 after (`ad94c42dd22`),
+differing by one `openat`,
+two `read`,
+one `statx` and one `close` of the one file.
+The two new tests are:
+- `a_background_install_relinks_a_copy_whose_modules_file_names_an_old_virtual_store`
+- `a_background_install_relinks_a_copy_whose_links_only_below_the_root_leave_it`
+They stand in `package/chromapm/cli/tests/background_package_relink.rs`.
+Both failed on `4c80f098c95` and passed on `9f6fc5e283a`,
+and the first also checks that the relinked copy schedules no second relink,
+that an unparsable file is no refusal,
+and that an existing outside directory is only read.
+A real locked pnpm 12.31.0 probe on a two-package workspace with `virtualStoreType: global`
+and `verifyDepsBeforeRun: error`,
+below scratch with its own home and data folder,
+found `pnpm --dir <copy> run hello` failing before the install
+with `ERR_PNPM_VERIFY_DEPS_BEFORE_RUN: The workspace structure has changed since last install`
+and printing `42` after `chromapm install --frozen-lockfile --background` ran its relink
+and rewrote `.modules.yaml` from `../../data/pnpm/store/v11/links` to `../../../data/pnpm/store/v11/links`.
+Without `verifyDepsBeforeRun: error`,
+pnpm 12.31.0 warned
+`The modules directory ... has to be recreated. Unexpected virtual store location`
+and recreated it itself.
+The crate suite on a rented machine ran 1819 tests:
+1815 passed,
+4 failed,
+7 skipped;
+the 4 failures are in `init_puts_its_hook_into_every_shell` and name no file this change touches.
+Remaining for this part:
+the wrapper's call to `chromapm install --background`,
+and the removal wait for chromapm's worker.
 
 ### Part 9: the guard asks chromapm for cache folders
 
