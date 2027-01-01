@@ -563,11 +563,39 @@ and a Windows 11 computer with 16 threads and 32 GB.
 A job at GitHub cannot reach them,
 only the owner's computer can.
 
-A trial with one Rust test job comes first:
-how long the machine takes to be ready,
-what the job costs,
-and what happens when the machine is taken away in the middle.
-Nothing is switched over before the owner has seen that.
+### What the trial on Google Cloud measured
+
+On 2026-12-31 `mvm run-commit` ran three packages there
+(`package/chromapm/cli`,
+`package/folder-variables/cli` and `package/fy/cli-rust`)
+on a spot machine with 16 processors and 64 GB.
+
+- Every test passes there,
+  but only as a normal user and after the preparation the job on GitHub does first
+  (`ci-push-checks-rust-tests-prepare-runner.ts` and the steps after it).
+  `mvm` runs a command as `root`,
+  and 29 of the 81 failures of `chromapm` were due to that alone.
+- From the moment `mvm` asks for the machine until the tests begin:
+  133 s without a prepared disk,
+  101 s with one,
+  of which 27 s were the trial's own copy of the checkout for the normal user.
+  Four jobs on Namespace took 90 to 118 s from being queued.
+- The tests took 131 s without a prepared disk and 89 s with one.
+- `mvm` gave the cost of a run as $0.002 to $0.006.
+- A machine that Google takes away
+  (`gcloud compute instances simulate-maintenance-event`) is noticed within 42 s,
+  and `mvm` ends with status 121,
+  so a job can tell it from a failed test and rent the next one.
+- On a prepared disk the second run failed at first,
+  because a step of the job appends to `~/.cargo/config.toml` and expects a new machine.
+- Before its first line `mvm` took between 6 s and 113 s on the owner's computer,
+  which had a load above 100.
+  Nobody has measured that on a GitHub machine.
+
+Each of these was measured once,
+so small differences between them say nothing.
+
+Nothing is switched over yet.
 
 ## Kept open: GitHub self-hosted runners for ubuntu x86
 

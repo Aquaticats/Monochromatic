@@ -69,7 +69,7 @@ export async function gateArm({
     `export MONOCHROMATIC_ZFS_FIXTURE_GUEST=${options.backend
       .hostnameOf(options.name)}`,
     `export MONOCHROMATIC_ZFS_FIXTURE_GATE_EXPECT=${expectation}`,
-    `if cargo test --release --locked --lib ${GATE_ARM_FILTER} -- --ignored --nocapture > /root/${label}.log 2>&1; then status=0; else status=$?; fi`,
+    `if cargo test --locked --lib ${GATE_ARM_FILTER} -- --ignored --nocapture > /root/${label}.log 2>&1; then status=0; else status=$?; fi`,
     `tail --lines=20 /root/${label}.log`,
     'test "$status" = 0',
     `if grep --quiet '^SKIP gate_arm' /root/${label}.log; then echo 'the gate arm returned without running'; exit 1; fi`,
@@ -123,7 +123,7 @@ async function gateRed({
     `export MONOCHROMATIC_ZFS_FIXTURE_GUEST=${options.backend
       .hostnameOf(options.name)}`,
     `export MONOCHROMATIC_ZFS_FIXTURE_GATE_EXPECT=${expectation}`,
-    `if cargo test --release --locked --lib ${GATE_ARM_FILTER} -- --ignored --nocapture > /root/${label}.log 2>&1; then status=0; else status=$?; fi`,
+    `if cargo test --locked --lib ${GATE_ARM_FILTER} -- --ignored --nocapture > /root/${label}.log 2>&1; then status=0; else status=$?; fi`,
     `tail --lines=20 /root/${label}.log`,
     'test "$status" != 0',
     `grep --quiet '^MEASUREMENT gate ' /root/${label}.log`,

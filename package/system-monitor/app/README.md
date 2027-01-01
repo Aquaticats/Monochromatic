@@ -36,7 +36,7 @@ and [how one is made](../../../doc/runbook/release-the-system-monitor.md).
 
 ## Start
 
-It needs a desktop that runs Wayland or X11,
+It needs a Wayland desktop and does not run on X11,
 a Vulkan driver,
 `libfontconfig.so.1`
 and,
@@ -320,10 +320,8 @@ and it only says what was changed:
 The size of the window and whether it was maximized are kept in
 `~/.local/state/monochromatic-dev/system-monitor/window.toml`
 (or below `$XDG_STATE_HOME`).
-Where it was is kept too,
-if the desktop lets a program place its own window.
-X11 does,
-and Wayland does not.
+Where it was is not kept,
+because Wayland does not let a program place its own window.
 
 ## How it starts
 
@@ -417,9 +415,6 @@ On a Radeon RX 7600 the card works 9.4 ms of each second for the window
   because the only number at hand is what this program itself has allocated.
 - ARM computers:
   nobody has started the program on one.
-- X11:
-  the automatic tests run on Wayland only,
-  and nobody has looked whether the window comes back to its place there.
 - Used space of ZFS pools has no automatic test against a real pool,
   because the computers that run the tests have none.
   The tests cover the parts around the question to the kernel,

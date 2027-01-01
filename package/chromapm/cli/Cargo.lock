@@ -646,6 +646,7 @@ dependencies = [
  "monochromatic-empty-home",
  "monochromatic-jsonc-edit",
  "monochromatic-putting-a-hook-into-every-shell",
+ "monochromatic-speed-comparison-in-turns",
  "regex",
  "rustix",
  "rustls",
@@ -683,6 +684,10 @@ dependencies = [
  "windows",
  "zeroize",
 ]
+
+[[package]]
+name = "monochromatic-speed-comparison-in-turns"
+version = "0.1.0-alpha.1"
 
 [[package]]
 name = "once_cell"

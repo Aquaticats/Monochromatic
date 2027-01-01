@@ -14,7 +14,7 @@
 //!  directory instead,
 //! and the pass that finishes the copy an interrupted add owes reads a destination whose identity the
 //!  exchange itself changed as another command's work,
-//! so every command says a copy is still owed that no command makes.
+//! so a command would say a copy is still owed that no command makes.
 //! Nothing of the person's is removed:
 //! the folder holds Git's pointer and an empty directory,
 //! what was added to it meanwhile moves into the worktree that is there,

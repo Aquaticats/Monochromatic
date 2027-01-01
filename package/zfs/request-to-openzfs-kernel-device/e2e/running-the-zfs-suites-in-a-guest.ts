@@ -94,7 +94,7 @@ export async function run({
     `tar --extract --gzip --file /root/subject.tar.gz --directory ${CRATE_DIR}`,
     `cd ${CRATE_DIR}`,
     'export PATH=/root/.cargo/bin:$PATH',
-    'cargo build --release --tests --locked > /root/zfs-crate-build.log 2>&1',
+    'cargo build --tests --locked > /root/zfs-crate-build.log 2>&1',
     'tail --lines=3 /root/zfs-crate-build.log',
   ].join('\n');
   await guest({
@@ -125,7 +125,7 @@ export async function run({
     `cd ${CRATE_DIR}`,
     'export PATH=/root/.cargo/bin:$PATH',
     `export ${fixtureEnvironment(options)}`,
-    'if cargo nextest run --release --locked --run-ignored all --no-fail-fast --status-level all ' +
+    'if cargo nextest run --locked --run-ignored all --no-fail-fast --status-level all ' +
       '--no-capture --filterset "not test(live_account_tests)" '
       +
       '> /root/zfs-root-suite.log 2>&1; then status=0; else status=$?; fi',
@@ -156,7 +156,7 @@ export async function run({
   const accountScript = [
     'set -eu',
     `cd ${CRATE_DIR}`,
-    'if cargo nextest run --release --locked --run-ignored all --no-fail-fast --status-level all ' +
+    'if cargo nextest run --locked --run-ignored all --no-fail-fast --status-level all ' +
       '--no-capture --filterset "test(live_account_tests)" '
       +
       `> /home/${ACCOUNT}/zfs-account-suite.log 2>&1; then status=0; else status=$?; fi`,
