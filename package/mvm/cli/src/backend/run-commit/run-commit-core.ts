@@ -28,6 +28,7 @@ import {
 } from './run-commit-plan.ts';
 import { runCommitNoOfferMessage, } from './run-commit-refusal-message.ts';
 import { attemptsThatCanRunAsNormalUser, } from './normal-user.ts';
+import { runCommitCommandUserOf, } from './exec-context.ts';
 import type { RunCommitOutcome, } from './run-commit-outcome.ts';
 import { runOnChosenPort, } from './run-commit-on-chosen-port.ts';
 import {
@@ -42,6 +43,7 @@ import {
   providerTookTheMachine,
   startsAgainAfterALoss,
 } from './starting-again-after-a-machine-was-lost.ts';
+import type { RunCommitAttempt, } from './port.ts';
 import type { WhatARunCommitCallIsGiven, } from './what-a-run-commit-call-is-given.ts';
 
 /**
@@ -204,6 +206,14 @@ export async function runCommitWithPorts({
         passovers.push(reason,);
       },
       rl,
+    },).map(function markCommandUser(attempt,): RunCommitAttempt {
+      return {
+        ...attempt,
+        create: {
+          ...attempt.create,
+          commandUser: attempt.create.commandUser ?? runCommitCommandUserOf({ asNormalUser: args.asNormalUser === true, }),
+        },
+      };
     },);
     /**
      Start of the host's machine-create measurement.
@@ -294,7 +304,7 @@ export async function runCommitWithPorts({
       );
     }
     if (answerLine !== undefined) rl.info(answerLine,);
-    rl.info(`mvm: ran ${fullName} on the ${provider} provider`,);
+    rl.info(`mvm: ran ${chosen.machineName} on the ${provider} provider`,);
     /**
      Scripts this port builds itself, when it does not use the shared POSIX ones.
      */

@@ -72,6 +72,11 @@ export const AWS_ENDS_AT_TAG = 'mvm-ends-at';
  */
 export const AWS_REQUEST_TAG = 'mvm-request';
 
+/**
+ Tag holding the account a `run-commit` machine's command ran as.
+ */
+export const AWS_COMMAND_USER_TAG = 'mvm-command-user';
+
 //endregion Names in the account
 
 //region The machine

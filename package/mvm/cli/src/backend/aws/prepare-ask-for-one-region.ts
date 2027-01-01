@@ -66,6 +66,7 @@ import {
  */
 export async function prepareAskForOneRegion({
   afterSeconds,
+  commandUser,
   diskSizeGb,
   endsAt,
   kvm,
@@ -81,6 +82,7 @@ export async function prepareAskForOneRegion({
   templates,
 }: {
   readonly afterSeconds: number;
+  readonly commandUser?: string;
   readonly diskSizeGb?: number;
   readonly endsAt: string;
   readonly kvm: boolean;
@@ -151,6 +153,7 @@ export async function prepareAskForOneRegion({
    Template id the region's first request names.
    */
   const templateId = await createLaunchTemplate({
+    ...((commandUser === undefined) ? {} : { commandUser, }),
     ...((diskSizeGb === undefined) ? {} : { diskSizeGb, }),
     endsAt,
     imageId,

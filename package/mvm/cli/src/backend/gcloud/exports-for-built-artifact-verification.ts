@@ -327,6 +327,7 @@ export {
   RUN_COMMIT_HOST_LABEL,
   RUN_COMMIT_RUN_LABEL,
   RUN_COMMIT_TEMPLATE_LABEL,
+  runCommitMachineLabels,
 } from './run-commit-disk-owner.ts';
 export { isDiskOfALivingRun, } from './run-commit-disk-of-a-living-run.ts';
 export * from './exports-for-run-commit-built-artifact-verification.ts';

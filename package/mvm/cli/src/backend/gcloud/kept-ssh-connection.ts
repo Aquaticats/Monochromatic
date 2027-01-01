@@ -285,6 +285,7 @@ export async function runOnGcloudMachine({
   deadlineMs,
   forwardStdin,
   input,
+  target: givenTarget,
 }: {
   readonly name: string;
   readonly program: 'scp' | 'ssh';
@@ -292,6 +293,7 @@ export async function runOnGcloudMachine({
   readonly deadlineMs: number;
   readonly forwardStdin: boolean;
   readonly input?: string;
+  readonly target?: GcloudTarget;
 },): Promise<GcloudCallOutcome> {
   /**
    Folder of the sockets, when one can be used.
@@ -300,7 +302,7 @@ export async function runOnGcloudMachine({
   if (folder === NO_SOCKET_FOLDER) {
     return {
       kind: 'gcloud',
-      target: await resolveGcloudTarget({ name, },),
+      target: givenTarget ?? await resolveGcloudTarget({ name, },),
     };
   }
   /**
@@ -355,7 +357,7 @@ export async function runOnGcloudMachine({
   /**
    The machine, asked of Google Cloud.
    */
-  const target = await resolveGcloudTarget({ name, },);
+  const target = givenTarget ?? await resolveGcloudTarget({ name, },);
   /**
    How `ssh` connects to it by itself.
    */

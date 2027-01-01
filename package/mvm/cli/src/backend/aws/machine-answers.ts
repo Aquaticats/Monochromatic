@@ -14,6 +14,7 @@ import { isRecord, } from '@monochromatic-dev/type-guard-core/ts';
 import { VM_PREFIX, } from '../../config.ts';
 import { AwsCallError, } from './failure.ts';
 import {
+  AWS_COMMAND_USER_TAG,
   AWS_ENDS_AT_TAG,
   AWS_REQUEST_TAG,
 } from './machine-settings.ts';
@@ -171,6 +172,10 @@ export type AwsInstance = {
    When mvm set it to end, or absent.
    */
   readonly endsAt?: string;
+  /**
+   Account a `run-commit` machine's command ran as, when one made it.
+   */
+  readonly commandUser?: string;
 };
 
 /**
@@ -261,7 +266,15 @@ export function instancesOf({
             ],
             value: record,
           },);
+          /**
+           Account a `run-commit` command ran as, empty when not tagged.
+           */
+          const commandUser = tagOf({
+            key: AWS_COMMAND_USER_TAG,
+            value: record,
+          },);
           return [{
+            ...((commandUser === '') ? {} : { commandUser, }),
             ...((endsAt === '') ? {} : { endsAt, }),
             id,
             name: fullName.slice(VM_PREFIX.length,),

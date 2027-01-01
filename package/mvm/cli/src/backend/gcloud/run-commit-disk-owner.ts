@@ -16,6 +16,7 @@ import {
 import { join, } from 'node:path';
 
 import { DATA_DIR, } from '../../config.ts';
+import { RUN_COMMIT_COMMAND_USER_KEY, } from '../run-commit/exec-context.ts';
 import { gcloudLabelsOf, } from './create-arguments.ts';
 import type { GcloudDisk, } from './types.ts';
 
@@ -134,15 +135,19 @@ export function runCommitDiskLabels({
  ```
  */
 export function runCommitMachineLabels({
+  commandUser,
   hostMark,
   name,
   runName,
 }: {
+  readonly commandUser?: string;
   readonly hostMark: string;
   readonly name: string;
   readonly runName: string;
 },): string {
-  return `${gcloudLabelsOf(name,)},${RUN_COMMIT_RUN_LABEL}=${runName},${RUN_COMMIT_HOST_LABEL}=${hostMark}`;
+  return `${gcloudLabelsOf(name,)},${RUN_COMMIT_RUN_LABEL}=${runName},${RUN_COMMIT_HOST_LABEL}=${hostMark}${
+    (commandUser === undefined) ? '' : `,${RUN_COMMIT_COMMAND_USER_KEY}=${commandUser}`
+  }`;
 }
 
 /**

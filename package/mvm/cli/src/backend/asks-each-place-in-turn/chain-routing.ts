@@ -28,7 +28,6 @@ import {
   backendAt,
   everyPlaceAutoAsks,
   providerLabel,
-  validateNameAcrossChain,
   type RoutedMachine,
   type VirtualContext,
 } from './chain-types.ts';
@@ -62,7 +61,6 @@ export async function routeFollowUp({
   readonly name: string;
   readonly operation: string;
 },): Promise<RoutedMachine> {
-  validateNameAcrossChain(name,);
   /**
    Record the machine has, held in one mutable object so each reconciliation
    step replaces it without a function-root `let`.
@@ -159,6 +157,8 @@ export async function routeFollowUp({
       record: state.record,
     };
   }
+  // No provider's name rule stands before this record question: a machine a
+  // place's longer limit allowed is reached by the name its own record holds.
   /**
    Listings of every provider, asked when no record routes the call.
    */

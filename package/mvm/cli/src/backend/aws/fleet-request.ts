@@ -19,6 +19,7 @@ import {
   type AwsFleetOutcome,
 } from './machine-answers.ts';
 import {
+  AWS_COMMAND_USER_TAG,
   AWS_DISK_GIB,
   AWS_ENDS_AT_TAG,
   AWS_MACHINE_ROLE,
@@ -46,6 +47,7 @@ type Tag = {
  What one machine is described by.
  */
 export type AwsMachineDescription = {
+  readonly commandUser?: string;
   readonly name: string;
   /**
    Root volume size in gibibytes, or the backend default when omitted.
@@ -96,6 +98,7 @@ export type AwsMachineDescription = {
  ```
  */
 export function awsLaunchTemplateData({
+  commandUser,
   diskSizeGb = AWS_DISK_GIB,
   endsAt,
   imageId,
@@ -123,6 +126,7 @@ export function awsLaunchTemplateData({
    */
   const machineTags: readonly Tag[] = [
     ...marks,
+    ...((commandUser === undefined) ? [] : [{ Key: AWS_COMMAND_USER_TAG, Value: commandUser, },]),
     {
       Key: AWS_ENDS_AT_TAG,
       Value: endsAt,

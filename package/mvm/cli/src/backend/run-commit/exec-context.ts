@@ -1,0 +1,218 @@
+/**
+ What tells `exec` that a machine was made by `run-commit`, and which account and
+ checkout its command used: one metadata word the providers carry and one record
+ field the local providers carry, read in one place and turned into one guest
+ command line.
+
+ @module
+ */
+
+import { RUN_COMMIT_NORMAL_ACCOUNT, } from './normal-user.ts';
+import { RUN_COMMIT_REPOSITORY_DIR, } from './commit-checkout.ts';
+import {
+  createProviderRecordStore,
+  NO_PROVIDER_RECORD,
+  type ProviderRecordStore,
+} from '../provider-records.ts';
+
+//region Constants
+
+/**
+ Metadata key a `run-commit` machine carries, whose value is the account its
+ command ran as: `root` or `ubuntu`.
+ */
+export const RUN_COMMIT_COMMAND_USER_KEY = 'mvm-command-user';
+
+/**
+ Account a `run-commit` command runs as without `--as-normal-user`.
+ */
+export const RUN_COMMIT_ROOT_ACCOUNT = 'root';
+
+//endregion Constants
+
+//region Shapes
+
+/**
+ The account and checkout a `run-commit` machine's command used.
+ */
+export type RunCommitCommandContext = {
+  readonly directory: string;
+  readonly user: string;
+};
+
+//endregion Shapes
+
+//region Reading
+
+/**
+ The account a `run-commit` command runs as.
+
+ @param asNormalUser - whether the caller asked for the normal account
+
+ @returns `root` or `ubuntu`
+
+ @example
+ ```ts
+ runCommitCommandUserOf({ asNormalUser: true }); // 'ubuntu'
+ ```
+ */
+export function runCommitCommandUserOf({
+  asNormalUser,
+}: {
+  readonly asNormalUser: boolean;
+},): string {
+  return asNormalUser ? RUN_COMMIT_NORMAL_ACCOUNT : RUN_COMMIT_ROOT_ACCOUNT;
+}
+
+/**
+ Reads what a machine's provider metadata or provider record says about the
+ account and checkout of a `run-commit` command.
+
+ @param metadata - provider metadata labels, tags or key-value entries
+
+ @param record - provider record of this computer, when one stands
+
+ @returns the account and checkout, or `undefined` for a machine `create` made
+
+ @example
+ ```ts
+ runCommitCommandContextOf({ metadata: { 'mvm-command-user': 'root' } });
+ ```
+ */
+export function runCommitCommandContextOf({
+  metadata,
+  record,
+}: {
+  readonly metadata?: Readonly<Record<string, string>>;
+  readonly record?: { readonly commandUser?: string; };
+},): RunCommitCommandContext | undefined {
+  /**
+   Account the metadata or record names.
+   */
+  const user = record?.commandUser ?? metadata?.[RUN_COMMIT_COMMAND_USER_KEY];
+  if ((user !== RUN_COMMIT_ROOT_ACCOUNT) && (user !== RUN_COMMIT_NORMAL_ACCOUNT))
+    return undefined;
+  return {
+    directory: RUN_COMMIT_REPOSITORY_DIR,
+    user,
+  };
+}
+
+/**
+ Reads the provider record of one machine on this computer and answers what it
+ says about a `run-commit` command.
+
+ @param name - machine name without mvm's prefix
+
+ @param records - provider record store, defaulting to this account's folder
+
+ @returns the account and checkout, or undefined for a machine with no such record
+
+ @example
+ ```ts
+ await runCommitCommandContextOfName({ name: 'wt-e1a2b3c4' });
+ ```
+ */
+export async function runCommitCommandContextOfName({
+  name,
+  records = createProviderRecordStore(),
+}: {
+  readonly name: string;
+  readonly records?: ProviderRecordStore;
+},): Promise<RunCommitCommandContext | undefined> {
+  /**
+   Record of the machine, when one stands.
+   */
+  const record = await records.read(name,);
+  return runCommitCommandContextOf(record === NO_PROVIDER_RECORD ? {} : { record, },);
+}
+
+//endregion Reading
+
+//region Command
+
+/**
+ Quotes one shell word.
+
+ @param word - shell word
+
+ @returns the word single-quoted
+
+ @example
+ ```ts
+ shellQuoted(`it's`); // 'it'\''s'
+ ```
+ */
+function shellQuoted(word: string,): string {
+  return `'${word.replaceAll(
+    "'",
+    `'\\''`,
+  )}'`;
+}
+
+/**
+ Wraps a guest command line so a `run-commit` machine starts it as the account
+ that ran its command, in its checkout, and says which account and who owns the
+ checkout when it cannot. A machine `create` made gets the line unchanged.
+
+ @param command - line the guest's shell reads
+
+ @param context - account and checkout of a run-commit machine, or undefined
+
+ @returns the line to run
+
+ @example
+ ```ts
+ commandInRunCommitMachineOf({ command: 'uname -a', context: { directory: '/root/mvm-run-commit/repository', user: 'root' } });
+ ```
+ */
+export function commandInRunCommitMachineOf({
+  command,
+  context,
+}: {
+  readonly command: string;
+  readonly context?: RunCommitCommandContext;
+},): string {
+  if (context === undefined)
+    return command;
+  /**
+   Checkout named in the line.
+   */
+  const directory = shellQuoted(context.directory,);
+  /**
+   Account named in the line.
+   */
+  const user = shellQuoted(context.user,);
+  /**
+   Command run after entering the checkout.
+   */
+  const inside = `cd -- ${directory} && sh -c ${shellQuoted(command,)}`;
+
+  /**
+   Lines that check the checkout owner before any command runs.
+   */
+  const check = [
+    `mvm_checkout=${directory}`,
+    `mvm_owner="$(stat --format='%U' -- "$mvm_checkout" 2>/dev/null || printf unknown)"`,
+    `if [ ! -d "$mvm_checkout" ]; then printf '%s\\n' "mvm cannot run the command as ${context.user} in ${context.directory}: the checkout is missing; the checkout is owned by $mvm_owner" >&2; exit 1; fi`,
+    `if [ "$mvm_owner" != ${user} ]; then printf '%s\\n' "mvm cannot run the command as ${context.user} in ${context.directory}: the checkout is owned by $mvm_owner" >&2; exit 1; fi`,
+    `mvm_current="$(id --user --name 2>/dev/null || id --user)"`,
+    `if [ "$mvm_current" = ${user} ]; then ${inside}`,
+  ];
+  if (context.user === RUN_COMMIT_ROOT_ACCOUNT) {
+    check.push(
+      `elif [ "$mvm_current" = root ]; then ${inside}`,
+      `elif command -v sudo >/dev/null 2>&1 && sudo --non-interactive -- true; then sudo --non-interactive -- sh -c ${shellQuoted(inside,)}`,
+      `else printf '%s\\n' "mvm cannot run the command as ${context.user} in ${context.directory}: this account cannot become ${context.user}; the checkout is owned by $mvm_owner" >&2; exit 1; fi`,
+    );
+  }
+  else {
+    check.push(
+      `elif [ "$mvm_current" = root ] && command -v runuser >/dev/null 2>&1; then runuser --user ${RUN_COMMIT_NORMAL_ACCOUNT} -- env HOME=/home/${RUN_COMMIT_NORMAL_ACCOUNT} USER=${RUN_COMMIT_NORMAL_ACCOUNT} LOGNAME=${RUN_COMMIT_NORMAL_ACCOUNT} PATH="$PATH" sh -c ${shellQuoted(inside,)}`,
+      `else printf '%s\\n' "mvm cannot run the command as ${context.user} in ${context.directory}: this account cannot become ${context.user}; the checkout is owned by $mvm_owner" >&2; exit 1; fi`,
+    );
+  }
+  return check.join('\n',);
+}
+
+//endregion Command

@@ -127,6 +127,7 @@ function sayStillEnding(signal: NodeJS.Signals,): void {
  */
 export async function awsCreate({
   awsMarket,
+  commandUser,
   deleteAfter,
   diskGiB,
   image,
@@ -144,6 +145,7 @@ export async function awsCreate({
   onStoredImageChoice,
 }: {
   readonly awsMarket?: AwsMarket;
+  readonly commandUser?: string;
   readonly rental?: RentalKind;
   readonly name: string;
   readonly deleteAfter?: string;
@@ -195,6 +197,7 @@ export async function awsCreate({
   const progress: Progress = {
     mayStand: false,
     record: await claimName({
+      ...(commandUser === undefined ? {} : { commandUser, }),
       endsAt,
       name,
     },),
@@ -296,6 +299,7 @@ export async function awsCreate({
       roles,
     } = await askForOne({
       afterSeconds,
+      ...(commandUser === undefined ? {} : { commandUser, }),
       diskSizeGb,
       endsAt,
       interrupted,
@@ -348,6 +352,7 @@ export async function awsCreate({
         region,
       },);
       progress.record = {
+        ...(commandUser === undefined ? {} : { commandUser, }),
         endsAt,
         instanceId,
         memoryGiB: offer.memoryGiB,

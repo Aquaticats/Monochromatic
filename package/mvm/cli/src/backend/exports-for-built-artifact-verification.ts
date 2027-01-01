@@ -29,3 +29,10 @@ export {
   readyProviderRecordOf,
 } from './provider-record-construction.ts';
 export { recordText, } from './provider-record-types.ts';
+export {
+  commandInRunCommitMachineOf,
+  RUN_COMMIT_COMMAND_USER_KEY,
+  RUN_COMMIT_ROOT_ACCOUNT,
+  runCommitCommandContextOf,
+  runCommitCommandUserOf,
+} from './run-commit/exec-context.ts';

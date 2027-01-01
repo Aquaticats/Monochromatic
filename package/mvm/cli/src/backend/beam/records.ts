@@ -57,6 +57,11 @@ export type BeamMachine = {
    */
   readonly templateName?: string;
   /**
+   Metadata entries Beam shows for the machine, empty when the record carries
+   none.
+   */
+  readonly metadata?: Readonly<Record<string, string>>;
+  /**
    Why Beam says the machine is in its state, or absent when the record says
    none; masked before it reaches a sentence.
    */
@@ -245,6 +250,11 @@ export function machineOfRecord({
     ? value.template
     : (((typeof spec.template) === 'string') ? spec.template : '');
   /**
+   Metadata entries the record carries, from an object, key=value strings or
+   objects with key and value.
+   */
+  const metadata = metadataOf(value.metadata,);
+  /**
    Why Beam says the machine is in its state: `stop_reason` is `preempted` for a
    spot machine Beam took back, `crash_reason` and `error` hold a sentence.
    */
@@ -259,6 +269,7 @@ export function machineOfRecord({
   return {
     fullName: name,
     memoryGiB: ((typeof memory) === 'number') ? (memory / MEBIBYTES_PER_GIBIBYTE) : 0,
+    ...((Object.keys(metadata,).length === 0) ? {} : { metadata, }),
     ...((reason === undefined) ? {} : { reason, }),
     status: ((typeof status) === 'string') ? status.toLowerCase() : '',
     ...((tier === NO_TIER) ? {} : { tier, }),
@@ -445,6 +456,52 @@ export function machineFromCreateAnswer({
     );
   }
   return machine;
+}
+
+/**
+ Turns a Beam metadata field into string entries.
+
+ @param value - metadata field of a Beam record
+
+ @returns the metadata entries
+ */
+function metadataOf(value: unknown,): Readonly<Record<string, string>> {
+  /**
+   Collected entries.
+   */
+  const entries: Record<string, string> = {};
+  if (isRecord(value,)) {
+    for (const [key, entry] of Object.entries(value,)) {
+      if ((typeof entry) === 'string')
+        entries[key] = entry;
+    }
+    return entries;
+  }
+  if (!Array.isArray(value,))
+    return entries;
+  for (const entry of value) {
+    if ((typeof entry) === 'string') {
+      /**
+       Separator between key and value.
+       */
+      const at = entry.indexOf('=',);
+      if (at > 0)
+        entries[entry.slice(0, at,)] = entry.slice(at + 1,);
+    }
+    else if (isRecord(entry,)) {
+      /**
+       Key entry.
+       */
+      const key = ((typeof entry.key) === 'string') ? entry.key : entry.Key;
+      /**
+       Value entry.
+       */
+      const text = ((typeof entry.value) === 'string') ? entry.value : entry.Value;
+      if (((typeof key) === 'string') && ((typeof text) === 'string'))
+        entries[key] = text;
+    }
+  }
+  return entries;
 }
 
 //endregion JSON parsing

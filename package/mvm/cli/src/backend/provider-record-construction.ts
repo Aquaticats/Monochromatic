@@ -77,10 +77,12 @@ export function providerRecordOf({
   providerName,
   rental,
   state,
+  commandUser,
   worktree,
   zone,
 }: {
   readonly attempt: string;
+  readonly commandUser?: string;
   readonly createdAt: string;
   readonly host?: string;
   readonly identity: RecordOwnerIdentity;
@@ -97,6 +99,7 @@ export function providerRecordOf({
 },): ProviderRecord {
   return {
     attempt,
+    ...(commandUser === undefined ? {} : { commandUser, }),
     ...(identity.computer === undefined ? {} : { computer: identity.computer, }),
     createdAt,
     ...(host === undefined ? {} : { host, }),

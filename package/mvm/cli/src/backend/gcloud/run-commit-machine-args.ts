@@ -206,6 +206,7 @@ export function runCommitOptionInstanceCreateArgs({
       deleteAfter: gcloudOneCommandDeleteAfter(),
       diskName,
       labels: runCommitMachineLabels({
+        ...(request.commandUser === undefined ? {} : { commandUser: request.commandUser, }),
         hostMark: setup.hostMark,
         name: request.name,
         runName: request.templateName,

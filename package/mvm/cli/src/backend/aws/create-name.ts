@@ -35,9 +35,11 @@ import { awsMachinesIn, } from './machines-found.ts';
  ```
  */
 export async function claimName({
+  commandUser,
   endsAt,
   name,
 }: {
+  readonly commandUser?: string;
   readonly endsAt: string;
   readonly name: string;
 },): Promise<AwsMachineRecord> {
@@ -45,6 +47,7 @@ export async function claimName({
    The record of this create.
    */
   const record: AwsMachineRecord = {
+    ...(commandUser === undefined ? {} : { commandUser, }),
     endsAt,
     makerProcess: process.pid,
     name,

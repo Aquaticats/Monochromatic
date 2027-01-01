@@ -15,6 +15,10 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import { VM_PREFIX, } from '../../config.ts';
 import type { ExecResult, } from '../../exec.ts';
 import { shellLineFromWords, } from '../../exec-shell.ts';
+import {
+  commandInRunCommitMachineOf,
+  runCommitCommandContextOf,
+} from '../run-commit/exec-context.ts';
 import { gcloudGuestAccountOf, } from './cachyos-guest.ts';
 import { runGcloudWaitingForIap, } from './iap-not-ready-retry.ts';
 import { runOnGcloudMachine, } from './kept-ssh-connection.ts';
@@ -114,11 +118,13 @@ function execResultOf({
  ```
  */
 export async function gcloudExec({
+  inRunCommitMachine = false,
   input,
   name,
   standardInput = 'end',
   words,
 }: {
+  readonly inRunCommitMachine?: boolean;
   readonly input?: string;
   readonly name: string;
   readonly standardInput?: 'end' | 'forward';
@@ -129,11 +135,25 @@ export async function gcloudExec({
    */
   const forwardsStdin = (standardInput === 'forward') || (input !== undefined);
   /**
+   Target machine and its connection facts.
+   */
+  const target = await resolveGcloudTarget({ name, },);
+  /**
    Line the guest's shell reads, built from the caller's words.
    */
-  const command = shellLineFromWords({
+  const rawCommand = shellLineFromWords({
     osFamily: 'linux',
     words,
+  },);
+  /**
+   Line the guest's shell reads, starting as a run-commit machine's command did.
+   */
+  const context = inRunCommitMachine
+    ? runCommitCommandContextOf({ metadata: target.machine.labels, })
+    : undefined;
+  const command = commandInRunCommitMachineOf({
+    command: rawCommand,
+    ...(context === undefined ? {} : { context, }),
   },);
   /**
    What the command answered over a connection this backend made itself, or the
@@ -152,6 +172,7 @@ export async function gcloudExec({
       ];
     },
     program: 'ssh',
+    target,
   },);
   if (outcome.kind === 'answer') {
     return execResultOf({
@@ -161,9 +182,9 @@ export async function gcloudExec({
     },);
   }
   /**
-   Target machine and its connection facts.
+   Target machine resolved without a kept connection.
    */
-  const { target, } = outcome;
+  const { target: fallbackTarget, } = outcome;
   /**
    What the ssh command answered.
    */
@@ -171,9 +192,9 @@ export async function gcloudExec({
     args: [
       'compute',
       'ssh',
-      `${gcloudGuestAccountOf(target.machine
+      `${gcloudGuestAccountOf(fallbackTarget.machine
         .labels,)}@${VM_PREFIX}${name}`,
-      ...targetSshArgs(target,),
+      ...targetSshArgs(fallbackTarget,),
       `--command=${command}`,
     ],
     deadlineMs: GCLOUD_EXEC_TIMEOUT_MS,
@@ -185,7 +206,7 @@ export async function gcloudExec({
   return execResultOf({
     answer,
     name,
-    project: target.project
+    project: fallbackTarget.project
       .id,
   },);
 }

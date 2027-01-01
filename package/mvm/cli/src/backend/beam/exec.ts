@@ -10,9 +10,19 @@
  @module
  */
 
+import { tagged, } from '@monochromatic-dev/logger-core/ts';
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+
 import { VM_PREFIX, } from '../../config.ts';
 import type { ExecResult, } from '../../exec.ts';
 import { shellLineFromWords, } from '../../exec-shell.ts';
+import {
+  commandInRunCommitMachineOf,
+  runCommitCommandContextOf,
+  runCommitCommandContextOfName,
+  type RunCommitCommandContext,
+} from '../run-commit/exec-context.ts';
+import { listBeamMachines, } from './machine-presence.ts';
 import { refuseNetworkNoneOnRentedMachine, } from '../../network-mode.ts';
 import { ephemeralRun, } from '../ephemeral-run.ts';
 import { refuseANeedTheProviderLacks, } from '../which-providers-meet-a-need.ts';
@@ -31,6 +41,11 @@ import { validateBeamName, } from './config.ts';
 import { beamCreate, } from './create.ts';
 import { beamDestroy, } from './destroy-and-list.ts';
 import { runBeam, } from './runner.ts';
+
+/**
+ Logger root for mvm after removing the package log shim.
+ */
+const l = tagged({ tag: 'mvm', },);
 
 export { beamPush, } from './beam-push.ts';
 export {
@@ -126,6 +141,41 @@ async function runShellLine({
  const result = await beamExec({ name: 'dev-01', words: ['uname -a'] });
  ```
  */
+/**
+ Reads what a Beam machine's record or listing says about a run-commit command.
+
+ @param name - machine name without mvm's prefix
+
+ @returns account and checkout, or undefined
+ */
+async function runCommitContextOfBeamMachine(name: string,): Promise<RunCommitCommandContext | undefined> {
+  const fromRecord = await runCommitCommandContextOfName({ name, },);
+  if (fromRecord !== undefined)
+    return fromRecord;
+  try {
+    /**
+     Machines the listing holds.
+     */
+    const machines = await listBeamMachines();
+    /**
+     Machine this name reaches.
+     */
+    const machine = machines.find(function named(candidate,) {
+      return candidate.fullName === `${VM_PREFIX}${name}`;
+    },);
+    if (machine?.metadata === undefined)
+      return undefined;
+    return runCommitCommandContextOf({ metadata: machine.metadata, },);
+  }
+  catch (error: unknown) {
+    tagged({
+      l,
+      tag: 'runCommitContextOfBeamMachine',
+    },).debug(`could not read Beam machine metadata: ${caughtValueText(error,)}`,);
+    return undefined;
+  }
+}
+
 export async function beamExec({
   deadlineMs,
   name,
@@ -141,9 +191,20 @@ export async function beamExec({
   /**
    Line the guest's POSIX shell reads, built from the caller's words.
    */
-  const command = shellLineFromWords({
+  const rawCommand = shellLineFromWords({
     osFamily: 'linux',
     words,
+  },);
+  /**
+   Account and checkout of a run-commit machine, when this one is one.
+   */
+  const context = await runCommitContextOfBeamMachine(name,);
+  /**
+   Line the guest's shell reads, starting as a run-commit machine's command did.
+   */
+  const command = commandInRunCommitMachineOf({
+    command: rawCommand,
+    ...(context === undefined ? {} : { context, }),
   },);
   return await runShellLine({
     command,

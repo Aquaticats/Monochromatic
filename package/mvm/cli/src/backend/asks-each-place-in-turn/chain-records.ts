@@ -157,6 +157,7 @@ export function isoWithOffset(date: Date,): string {
  ```
  */
 export async function newRecord({
+  commandUser,
   ctx,
   host,
   identity: givenIdentity,
@@ -170,6 +171,7 @@ export async function newRecord({
   state,
   zone,
 }: {
+  readonly commandUser?: string;
   readonly ctx: VirtualContext;
   readonly name: string;
   readonly provider: ChainPlaceName;
@@ -190,6 +192,7 @@ export async function newRecord({
     .identity();
   return providerRecordOf({
     attempt: ctx.newAttemptId(),
+    ...(commandUser === undefined ? {} : { commandUser, }),
     createdAt: isoWithOffset(ctx.now(),),
     ...(host === undefined ? {} : { host, }),
     identity,

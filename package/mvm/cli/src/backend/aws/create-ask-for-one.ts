@@ -135,6 +135,7 @@ export type Made = {
  */
 export async function askForOne({
   afterSeconds,
+  commandUser,
   diskSizeGb,
   endsAt,
   interrupted,
@@ -150,6 +151,7 @@ export async function askForOne({
   onStoredImageChoice,
 }: {
   readonly afterSeconds: number;
+  readonly commandUser?: string;
   readonly diskSizeGb?: number;
   readonly endsAt: string;
   readonly interrupted: () => boolean;
@@ -209,6 +211,7 @@ export async function askForOne({
       // oxlint-disable-next-line no-await-in-loop -- the template of the region about to be asked
       await prepareAskForOneRegion({
         afterSeconds,
+        ...((commandUser === undefined) ? {} : { commandUser, }),
         ...((diskSizeGb === undefined) ? {} : { diskSizeGb, }),
         endsAt,
         kvm,

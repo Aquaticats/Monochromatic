@@ -19,6 +19,10 @@ import { scratchParent, } from '@monochromatic-dev/scratch-parent/ts';
 
 import { shellLineFromWords, } from '../../exec-shell.ts';
 import type { ExecResult, } from '../../exec.ts';
+import {
+  commandInRunCommitMachineOf,
+  runCommitCommandContextOf,
+} from '../run-commit/exec-context.ts';
 import type { ExitedCommand, } from '../../spawn.ts';
 import {
   AWS_ACCOUNT_REGION,
@@ -170,6 +174,7 @@ export async function reachAwsMachine({
  ```
  */
 export async function awsTargetOf(name: string,): Promise<{
+  readonly commandUser?: string;
   readonly instanceId: string;
   readonly region: string;
 }> {
@@ -180,6 +185,7 @@ export async function awsTargetOf(name: string,): Promise<{
   const record = await readAwsRecord(name,);
   if ((record !== NO_AWS_RECORD) && (record.instanceId !== undefined)) {
     return {
+      ...(record.commandUser === undefined ? {} : { commandUser: record.commandUser, }),
       instanceId: record.instanceId,
       region: record.region,
     };
@@ -209,6 +215,7 @@ export async function awsTargetOf(name: string,): Promise<{
     );
   }
   return {
+    ...(first.commandUser === undefined ? {} : { commandUser: first.commandUser, }),
     instanceId: first.id,
     region: first.region,
   };
@@ -289,7 +296,7 @@ export async function awsExec({
   /**
    Line the guest's shell reads.
    */
-  const command = shellLineFromWords({
+  const rawCommand = shellLineFromWords({
     osFamily: 'linux',
     words,
   },);
@@ -298,9 +305,23 @@ export async function awsExec({
    Machine reached.
    */
   const {
+    commandUser,
     instanceId,
     region,
   } = await awsTargetOf(name,);
+  /**
+   Account and checkout of a run-commit machine, when this one is one.
+   */
+  const context = commandUser === undefined
+    ? undefined
+    : runCommitCommandContextOf({ record: { commandUser, }, },);
+  /**
+   Line the guest's shell reads, starting as a run-commit machine's command did.
+   */
+  const command = commandInRunCommitMachineOf({
+    command: rawCommand,
+    ...(context === undefined ? {} : { context, }),
+  },);
   /**
    What `ssh` answered.
    */

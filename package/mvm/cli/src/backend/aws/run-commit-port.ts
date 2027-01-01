@@ -66,6 +66,7 @@ export function createAwsRunCommitPort(): RunCommitPort {
     async createMachine(request,): Promise<CreatedMachine> {
       return await awsCreate({
         ...((request.awsMarket === undefined) ? {} : { awsMarket: request.awsMarket, }),
+        ...((request.commandUser === undefined) ? {} : { commandUser: request.commandUser, }),
         ...((request.diskGiB === undefined) ? {} : { diskGiB: request.diskGiB, }),
         ...((request.location === undefined) ? {} : { location: request.location, }),
         ...((request.lostPlace === undefined) ? {} : { lostPlace: request.lostPlace, }),

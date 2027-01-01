@@ -104,6 +104,7 @@ export function ownedRunRecordPort({
        */
       const creating = providerRecordOf({
         attempt: randomUUID(),
+        ...(request.commandUser === undefined ? {} : { commandUser: request.commandUser, }),
         createdAt: isoWithOffset(new Date(),),
         identity: await records.identity(),
         name: request.name,

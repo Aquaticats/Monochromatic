@@ -18,6 +18,10 @@ import { DATA_DIR, } from '../../config.ts';
 import type { ExecResult, } from '../../exec.ts';
 import { shellLineFromWords, } from '../../exec-shell.ts';
 import {
+  commandInRunCommitMachineOf,
+  runCommitCommandContextOfName,
+} from '../run-commit/exec-context.ts';
+import {
   podmanCommand,
   podmanContainerName,
   validatePodmanName,
@@ -108,9 +112,17 @@ export async function podmanExec({
   /**
    Line the container's shell reads.
    */
-  const line = shellLineFromWords({
+  const rawLine = shellLineFromWords({
     osFamily: 'linux',
     words,
+  },);
+  /**
+   Line the container's shell reads, starting as a run-commit machine's command did.
+   */
+  const context = await runCommitCommandContextOfName({ name, },);
+  const line = commandInRunCommitMachineOf({
+    command: rawLine,
+    ...(context === undefined ? {} : { context, }),
   },);
   /**
    What `podman exec` answered.

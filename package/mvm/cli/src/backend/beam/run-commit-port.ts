@@ -71,7 +71,14 @@ export const beamRunCommitPort: RunCommitPort = {
       ...(request.cpuTier === undefined ? {} : { cpuTier: request.cpuTier, }),
       ...(request.memoryGiB === undefined ? {} : { memoryGiB: request.memoryGiB, }),
       name: request.name,
-      ...((request.worktree === undefined) ? {} : { metadata: [`mvm-worktree=${request.worktree}`,], }),
+      ...(((request.worktree === undefined) && (request.commandUser === undefined))
+        ? {}
+        : {
+          metadata: [
+            ...((request.worktree === undefined) ? [] : [`mvm-worktree=${request.worktree}`,]),
+            ...((request.commandUser === undefined) ? [] : [`mvm-command-user=${request.commandUser}`,]),
+          ],
+        }),
       ...(request.quotaWaitSeconds === undefined ? {} : { quotaWaitSeconds: request.quotaWaitSeconds, }),
       ...(request.rental === undefined ? {} : { rental: request.rental, }),
       ...((request.templatePresent) ? { template: request.templateName, } : {}),

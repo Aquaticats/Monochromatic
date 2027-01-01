@@ -8,6 +8,10 @@ import {
 } from './config.ts';
 import { shellLineFromWords, } from './exec-shell.ts';
 import {
+  commandInRunCommitMachineOf,
+  runCommitCommandContextOfName,
+} from './backend/run-commit/exec-context.ts';
+import {
   type ExecResult,
   runGuestCommand,
 } from './guest-exec.ts';
@@ -107,9 +111,17 @@ export async function exec(
   /**
    Line the guest's shell reads, built from the caller's words for this guest's shell.
    */
-  const command = shellLineFromWords({
+  const rawCommand = shellLineFromWords({
     osFamily: meta.osFamily,
     words,
+  },);
+  /**
+   Line the guest's shell reads, starting as a run-commit machine's command did.
+   */
+  const context = await runCommitCommandContextOfName({ name, },);
+  const command = commandInRunCommitMachineOf({
+    command: rawCommand,
+    ...(context === undefined ? {} : { context, }),
   },);
   rl.debug(`executing command in VM ${name} (${meta.osFamily}, ${meta.shell})`,);
   return await runGuestCommand({

@@ -43,7 +43,6 @@ import {
   providerLabel,
   removeRecordsWithoutAMachine,
   routeFollowUp,
-  validateNameAcrossChain,
   withGcloudPlacement,
   type ProviderListing,
   type VirtualContext,
@@ -94,7 +93,6 @@ export async function destroyOverChain({
    Machine name without mvm's prefix.
    */
   const name = target.word;
-  validateNameAcrossChain(name,);
   /**
    Logger scoped to this destroy.
    */

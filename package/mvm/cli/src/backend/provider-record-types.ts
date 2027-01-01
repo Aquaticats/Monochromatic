@@ -225,6 +225,10 @@ export type ProviderRecord = {
    */
   readonly worktree?: string;
   /**
+   Account a `run-commit` machine's command ran as: `root` or `ubuntu`.
+   */
+  readonly commandUser?: string;
+  /**
    Whether a create is in progress, finished, or left a refusal note.
    */
   readonly state: ProviderRecordState;
@@ -499,6 +503,9 @@ export function isProviderRecord(value: unknown,): value is ProviderRecord {
   if (('worktree' in value) && ((typeof value.worktree) !== 'string')) {
     return false;
   }
+  if (('commandUser' in value) && ((typeof value.commandUser) !== 'string')) {
+    return false;
+  }
   if (('host' in value) && ((typeof value.host) !== 'string')) {
     return false;
   }
@@ -560,6 +567,8 @@ export function recordText(record: ProviderRecord,): string {
     plain.computer = record.computer;
   if (record.worktree !== undefined)
     plain.worktree = record.worktree;
+  if (record.commandUser !== undefined)
+    plain.commandUser = record.commandUser;
   if (record.processNamespace !== undefined)
     plain.processNamespace = record.processNamespace;
   if (record.host !== undefined)

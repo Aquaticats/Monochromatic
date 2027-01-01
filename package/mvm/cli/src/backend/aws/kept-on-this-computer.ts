@@ -174,6 +174,10 @@ export type AwsMachineRecord = {
   readonly zone?: string;
   readonly memoryGiB?: number;
   /**
+   Account a `run-commit` machine's command ran as, when one made it.
+   */
+  readonly commandUser?: string;
+  /**
    Name of the schedule that deletes the machine at its time.
    */
   readonly scheduleName?: string;
