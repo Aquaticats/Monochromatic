@@ -119,7 +119,7 @@ pub mod worktree_attributes;
 /// The file-state comparison,
 /// streaming SHA-256,
 /// and the change refusal the guarded read uses.
-mod worktree_clean_content_file_helpers;
+pub(crate) mod worktree_clean_content_file_helpers;
 
 pub mod worktree_clean_content;
 
