@@ -787,7 +787,11 @@ fn nested_conditionals_and_repeaters_are_written() {
     // The `if` inside the repeated row draws each row's note conditionally.
     let (if_in_for, _support_if, _name_if) = generate("if_in_for.slint");
     assert!(
-        if_in_for.contains("state.lines.value).forEachIndexed"),
+        if_in_for.contains("syncList(lines.value,"),
+        "text: {if_in_for}"
+    );
+    assert!(
+        if_in_for.contains(".instances().forEachIndexed"),
         "text: {if_in_for}"
     );
     assert!(if_in_for.contains("if ("), "text: {if_in_for}");
@@ -800,7 +804,11 @@ fn nested_conditionals_and_repeaters_are_written() {
     let (for_in_if, _support_for, _name_for) = generate("for_in_if.slint");
     assert!(for_in_if.contains("if ("), "text: {for_in_if}");
     assert!(
-        for_in_if.contains("state.outer.names.value).forEachIndexed"),
+        for_in_if.contains("syncList(outer.names.value,"),
+        "text: {for_in_if}"
+    );
+    assert!(
+        for_in_if.contains(".instances().forEachIndexed"),
         "text: {for_in_if}"
     );
     assert!(!for_in_if.contains("key("), "text: {for_in_if}");
@@ -812,14 +820,12 @@ fn nested_conditionals_and_repeaters_are_written() {
 fn repeated_sources_are_written() {
     // Generated window text.
     let (text, _support, _name) = generate("repeated_sources.slint");
-    // The number source becomes a counted loop.
-    assert!(text.contains("until"), "text: {text}");
-    // The array literal and array property become lists walked with indices.
+    // The number source becomes a counted holder sync.
+    assert!(text.contains("syncCount("), "text: {text}");
+    // The array literal and array property become lists the holder syncs before walking their row instances.
     assert!(text.contains("listOf("), "text: {text}");
-    assert!(
-        text.contains("state.words.value).forEachIndexed"),
-        "text: {text}"
-    );
+    assert!(text.contains("syncList(words.value,"), "text: {text}");
+    assert!(text.contains(".instances().forEachIndexed"), "text: {text}");
 }
 
 // What: `--list-what-is-missing` writes no output folder and lists every refusal once, including one the writer finds.
@@ -1408,8 +1414,9 @@ fn focus_list_writes_scopes_inside_if_and_for_rows() {
         text.contains("SlintFocusScopeElement(state = state"),
         "text: {text}"
     );
-    // The conditional scope state is remembered inside the branch.
-    assert!(text.contains("remember {"), "text: {text}");
+    // The conditional scope state is held and drawn only while its condition is true.
+    assert!(text.contains("var scope_FocusList_"), "text: {text}");
+    assert!(text.contains("if (scope_FocusList_"), "text: {text}");
     assert!(
         text.contains(": SlintFocusScopeElementState()"),
         "text: {text}"

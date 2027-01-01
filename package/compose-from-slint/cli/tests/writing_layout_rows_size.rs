@@ -110,7 +110,7 @@ fn layout_cells_count_repeated_rows_and_conditionals() {
     );
     // The repeated rows are synced from the model before the cells are built.
     assert!(
-        text.contains("namesRow.cells = { syncSlintScopes()"),
+        text.contains("namesLayout.cells = { syncSlintScopes()"),
         "text: {text}"
     );
     // The repeated rows enter the layout's cell list in declaration order.
