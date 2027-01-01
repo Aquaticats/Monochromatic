@@ -105,7 +105,8 @@ pub fn check_commands_without_a_prompt() -> Result<Vec<String>, String> {
             other.display()
         ));
     }
-    let hook_changed: bool = write_when_different(&places.hook, &hook_text_without_a_prompt(Shell::Bash)?)?;
+    let hook_changed: bool =
+        write_when_different(&places.hook, &hook_text_without_a_prompt(Shell::Bash)?)?;
     let setting: PathBuf = places.settings.join(SETTING_NAME);
     let setting_changed: bool = write_when_different(&setting, &setting_text(&places.hook)?)?;
     let block: String = start_file_block(&places.hook)?;
@@ -148,7 +149,10 @@ pub fn stop_checking_commands_without_a_prompt() -> Result<Vec<String>, String> 
     let without: String = without_our_block(&start_file);
     if without != start_file {
         replace_start_file(&places.start_file, &without)?;
-        told.push(format!("The line in {} is gone.", places.start_file.display()));
+        told.push(format!(
+            "The line in {} is gone.",
+            places.start_file.display()
+        ));
     }
     for path in [setting, places.hook] {
         match fs::remove_file(&path) {
@@ -168,12 +172,18 @@ fn places() -> Result<Places, String> {
     let home: PathBuf = std::env::var_os("HOME")
         .filter(|value| return !value.is_empty())
         .map(PathBuf::from)
-        .ok_or_else(|| return String::from("HOME is not set, so the settings of the login cannot be found"))?;
+        .ok_or_else(|| {
+            return String::from("HOME is not set, so the settings of the login cannot be found");
+        })?;
     let folder = |name: &str, usual: &[&str]| -> PathBuf {
         return std::env::var_os(name)
             .filter(|value| return !value.is_empty())
             .map(PathBuf::from)
-            .unwrap_or_else(|| return usual.iter().fold(home.clone(), |path, part| return path.join(part)));
+            .unwrap_or_else(|| {
+                return usual
+                    .iter()
+                    .fold(home.clone(), |path, part| return path.join(part));
+            });
     };
     return Ok(Places {
         start_file: home.join(".bashrc"),
@@ -312,7 +322,9 @@ fn replace_start_file(
     text: &str,
 ) -> Result<(), String> {
     let real: PathBuf = fs::canonicalize(path).unwrap_or_else(|_| return path.to_path_buf());
-    let rights = fs::metadata(&real).map(|found| return found.permissions()).ok();
+    let rights = fs::metadata(&real)
+        .map(|found| return found.permissions())
+        .ok();
     let failed = |problem: std::io::Error| -> String {
         return format!("cannot write {}: {problem}", real.display());
     };
@@ -347,7 +359,9 @@ fn other_file_with_the_variable(settings: &Path) -> Result<Option<PathBuf>, Stri
         let path: PathBuf = entry
             .map_err(|problem| return format!("cannot read {}: {problem}", settings.display()))?
             .path();
-        let is_setting: bool = path.extension().is_some_and(|ending| return ending == "conf");
+        let is_setting: bool = path
+            .extension()
+            .is_some_and(|ending| return ending == "conf");
         if !is_setting || path.ends_with(SETTING_NAME) {
             continue;
         }
