@@ -382,7 +382,6 @@ fn repeated_rows_are_written_with_keys_and_row_state() {
     assert!(text.contains("SideEffect"), "text: {text}");
 }
 
-
 // What: an `animate` block writes a `bindAnimated` with its evaluated duration, delay, easing, iteration count and
 // direction, and `animation-tick()` reads the shared frame clock.
 // Why: an animation only runs the same as Slint when the generator copies every written setting.
@@ -391,7 +390,10 @@ fn animations_and_animation_tick_are_written() {
     // Generated window text.
     let (text, _support, _name) = generate("motion.slint");
     // The animated property uses the runtime track rather than a plain binding.
-    assert!(text.contains("r.x.bindAnimated({ SlintAnimationSpec("), "text: {text}");
+    assert!(
+        text.contains("r.x.bindAnimated({ SlintAnimationSpec("),
+        "text: {text}"
+    );
     // Every written setting reaches the spec expression.
     assert!(text.contains("duration = 250f"), "text: {text}");
     assert!(text.contains("delay = 50f"), "text: {text}");
@@ -400,9 +402,15 @@ fn animations_and_animation_tick_are_written() {
         "text: {text}"
     );
     assert!(text.contains("iterationCount = 2f"), "text: {text}");
-    assert!(text.contains("direction = AnimationDirection.Alternate"), "text: {text}");
+    assert!(
+        text.contains("direction = AnimationDirection.Alternate"),
+        "text: {text}"
+    );
     // Slint stops every animation when the system asks for less motion.
-    assert!(text.contains("&& !SlintMotionRuntime.reducedMotion"), "text: {text}");
+    assert!(
+        text.contains("&& !SlintMotionRuntime.reducedMotion"),
+        "text: {text}"
+    );
     // The frame clock builtin becomes its runtime read.
     assert!(
         text.contains("tick.bind { SlintMotionRuntime.animationTickMs() }"),
@@ -423,7 +431,10 @@ fn states_and_transitions_are_written() {
     );
     // The overridden property still binds the state-dependent expression.
     assert!(text.contains("r.x.bindAnimated({"), "text: {text}");
-    assert!(text.contains("(if (on.value) 100f else 0f)"), "text: {text}");
+    assert!(
+        text.contains("(if (on.value) 100f else 0f)"),
+        "text: {text}"
+    );
     // The in transition selects by the current state and the out transition by the previous one.
     assert!(
         text.contains("SlintStateMachineOf(r.stateInfo).currentState == 1"),

@@ -60,7 +60,7 @@ use std::rc::Rc;
 // ```
 /// Builtin element names the writer knows,
 /// separated by spaces.
-pub const ALLOWED_ELEMENTS: &str = "Window WindowItem Rectangle BasicBorderRectangle BorderRectangle Text SimpleText ComplexText Image ImageItem TouchArea Empty HorizontalLayout VerticalLayout";
+pub const ALLOWED_ELEMENTS: &str = "Window WindowItem Rectangle BasicBorderRectangle BorderRectangle Text SimpleText ComplexText Image ImageItem TouchArea Empty HorizontalLayout VerticalLayout Timer";
 
 // What: `SUPPORTED_FUNCTIONS` names builtin functions the writer turns into Kotlin calls.
 // Why: any other builtin function is refused at its call line instead of reaching the writer unknown.
@@ -71,7 +71,7 @@ pub const ALLOWED_ELEMENTS: &str = "Window WindowItem Rectangle BasicBorderRecta
 // ```
 /// Builtin function names the writer has Kotlin text for,
 /// separated by spaces.
-pub const SUPPORTED_FUNCTIONS: &str = "ColorWithAlpha ColorBrighter ColorDarker ColorTransparentize ReducedMotion GetWindowScaleFactor GetWindowDefaultFontSize DefaultWindowTitle Abs Ceil Floor Round Mod Sqrt Sin Cos Pow ColorMix StringCharacterCount StringIsEmpty StringReplaceAll StringToFloat StringIsFloat StringToStyledText";
+pub const SUPPORTED_FUNCTIONS: &str = "ColorWithAlpha ColorBrighter ColorDarker ColorTransparentize ReducedMotion AnimationTick StartTimer StopTimer RestartTimer GetWindowScaleFactor GetWindowDefaultFontSize DefaultWindowTitle Abs Ceil Floor Round Mod Sqrt Sin Cos Pow ColorMix StringCharacterCount StringIsEmpty StringReplaceAll StringToFloat StringIsFloat StringToStyledText";
 
 // What: `COMMON_PROPERTIES` lists the properties every element shares: place, size, visibility, opacity and
 // what a screen reader hears.
@@ -305,19 +305,26 @@ fn check_element(
     // Features left out for now are refused by their own written name and line.
     if matches!(
         class_name.as_str(),
-        "FlexboxLayout"
-            | "GridLayout"
-            | "ListView"
-            | "Flickable"
-            | "Timer"
-            | "TextInput"
-            | "PopupWindow"
+        "FlexboxLayout" | "GridLayout" | "ListView" | "Flickable" | "TextInput" | "PopupWindow"
     ) {
         refusals.push(format!(
             "{}: `{class_name}` can't be written as Compose yet",
             location_of_element(element)
         ));
         return;
+    }
+    // A timer must name its interval; without one it could never fire.
+    if class_name == "Timer" {
+        let has_interval = element.real_bindings().any(|(name, cell)| {
+            return name.as_str() == "interval" && cell.borrow().from_source;
+        });
+        if !has_interval {
+            refusals.push(format!(
+                "{}: a `Timer` needs an `interval`",
+                location_of_element(element)
+            ));
+            return;
+        }
     }
     // A builtin outside the supported list is refused by its own name and line.
     let builtin = matches!(
@@ -361,13 +368,6 @@ fn check_element(
             ));
             continue;
         }
-        // An animation on a property needs animation support the writer does not have.
-        if binding.animation.is_some() {
-            refusals.push(format!(
-                "{}: animation on `{name_text}` can't be written as Compose yet",
-                location_of_binding(&binding, element)
-            ));
-        }
         // A two-way binding would silently lose writes in a one-way writer.
         if !binding.two_way_bindings.is_empty() {
             refusals.push(format!(
@@ -378,21 +378,7 @@ fn check_element(
         // Walk the binding's expression tree.
         check_expression(&binding.expression, &binding, element, refusals);
     }
-    // A repeated or conditional element is written as a scope of its own, so no element refusal applies here.
-    // Transitions on an element are not written yet.
-    for _transition in &element.transitions {
-        refusals.push(format!(
-            "{}: a transition can't be written as Compose yet",
-            location_of_element(element)
-        ));
-    }
-    // States on an element are not written yet.
-    for _state in &element.states {
-        refusals.push(format!(
-            "{}: states can't be written as Compose yet",
-            location_of_element(element)
-        ));
-    }
+    // Transitions and states are written by the animation module; their expressions are checked by the writer.
 }
 
 // What: `is_callback_name(class_name, name)` says whether a name is a builtin callback of that element class.

@@ -423,6 +423,7 @@ class SlintMotionRuntimeTest {
         var count = 0
         val running = mutableStateOf(true)
         val shown = mutableStateOf(true)
+        val controller = SlintTimerController()
         rule.mainClock.autoAdvance = false
         rule.setContent {
             SlintMotionHost {
@@ -430,7 +431,7 @@ class SlintMotionRuntimeTest {
                     SlintTimerEffect(
                         intervalMs = { return 20f },
                         running = { return running.value },
-                        controller = SlintTimerController(),
+                        controller = controller,
                         onTriggered = { count += 1 },
                     )
                 }

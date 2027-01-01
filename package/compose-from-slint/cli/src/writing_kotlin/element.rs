@@ -321,6 +321,44 @@ impl ComponentCtx {
         }
     }
 
+    // What: `resolve_element_by_location(from_scope, element)` finds an element whose pointer differs from the
+    // early document's field because a snapshot gave the expression another copy.
+    // Why: state conditions can keep a pre-snapshot element reference, while the field table holds the snapshot
+    // element; the written source location is the same.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // resolveElementByLocation(fromScope: number, element: ElementRc): ResolvedElement | undefined { ... }
+    // ```
+    pub(super) fn resolve_element_by_location(
+        &self,
+        from_scope: usize,
+        element: &ElementRc,
+    ) -> Option<ResolvedElement> {
+        // The written source location of the referenced element.
+        let location = crate::checking_what_can_be_written::location_of_element(&element.borrow());
+        // Walk the scope chain looking for a field at the same source location.
+        let mut scope = from_scope;
+        let mut outer_chain: Vec<String> = Vec::new();
+        loop {
+            for field in &self.scopes.get(scope)?.fields {
+                let field_location = crate::checking_what_can_be_written::location_of_element(
+                    &field.element.borrow(),
+                );
+                if field_location == location {
+                    return Some(ResolvedElement {
+                        outer_chain,
+                        field: field.field.clone(),
+                        is_root: field.is_root,
+                    });
+                }
+            }
+            let parent = self.scopes.get(scope)?.parent?;
+            outer_chain.push(self.scopes.get(scope)?.outer_field.clone());
+            scope = parent;
+        }
+    }
+
     // What: `scope_for_repeater_element(element)` finds the scope of a `for` element a model reference names.
     // Why: the compiler's raw snapshot leaves `RepeaterModelReference` and `RepeaterIndexReference`
     // pointing at the pre-snapshot element, so the address lookup fails and the source location identifies it.
@@ -757,6 +795,8 @@ pub(super) fn item_state_class(builtin_name: &str) -> Option<&'static str> {
         // Box layouts are written by the layout support package.
         "HorizontalLayout" => return Some("HorizontalLayoutState"),
         "VerticalLayout" => return Some("VerticalLayoutState"),
+        // Timers hold interval, running and triggered and run through a frame-clock effect.
+        "Timer" => return Some("TimerState"),
         // Windows are only component roots.
         "Window" | "WindowItem" => return Some("SlintRootState"),
         // Any other builtin was refused by the checker.
@@ -804,6 +844,14 @@ pub(super) fn callback_signature(
         // A builtin touch area has a no-argument clicked callback.
         ElementType::Builtin(builtin) => {
             if builtin.name == "TouchArea" && matches!(name, "clicked" | "pressed" | "released") {
+                return Some(Function {
+                    return_type: Type::Void,
+                    args: Vec::new(),
+                    arg_names: Vec::new(),
+                });
+            }
+            // A timer fires its no-argument `triggered` callback on each elapsed interval.
+            if builtin.name == "Timer" && name == "triggered" {
                 return Some(Function {
                     return_type: Type::Void,
                     args: Vec::new(),

@@ -254,13 +254,17 @@ impl Writer {
     // ```ts
     // resolvedElementPrefix(element: ElementRc, ctx: ComponentCtx): [string, boolean] | undefined
     // ```
-    fn resolved_element_prefix(
+    pub(super) fn resolved_element_prefix(
         &self,
         element: &i_slint_compiler::object_tree::ElementRc,
         ctx: &ComponentCtx,
     ) -> Option<(String, bool)> {
         // Find the element from the scope whose code is being written, walking up enclosing scopes.
-        let resolved = ctx.resolve_element(self.current_scope, element_ptr(element))?;
+        // A snapshot can give an expression another copy of the same element, so fall back to its source location.
+        let resolved = match ctx.resolve_element(self.current_scope, element_ptr(element)) {
+            Some(resolved) => resolved,
+            None => ctx.resolve_element_by_location(self.current_scope, element)?,
+        };
         // The composable names its own state `state`; the state class names it directly.
         let mut prefix = String::new();
         if self.in_composable {

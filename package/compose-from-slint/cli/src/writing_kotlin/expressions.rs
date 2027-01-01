@@ -213,6 +213,8 @@ impl Writer {
                     .map_or_else(|| return String::new(), |name| return names::pascal(name));
                 return format!("{class_name}.{constant}");
             }
+            // An easing curve names one of the runtime's curve factories.
+            Expression::EasingCurve(curve) => return self.easing_text(curve),
             // A mouse cursor names the support MouseCursor constant.
             Expression::MouseCursor(cursor) => {
                 match cursor {
@@ -417,6 +419,30 @@ impl Writer {
         arguments: &[Expression],
         ctx: &ComponentCtx,
     ) -> String {
+        // Timer methods take the timer element itself rather than a value argument.
+        if let Callable::Builtin(builtin) = function {
+            let name = format!("{builtin:?}");
+            if matches!(name.as_str(), "StartTimer" | "StopTimer" | "RestartTimer") {
+                if let [Expression::ElementReference(timer_weak)] = arguments
+                    && let Some(timer) = timer_weak.upgrade()
+                    && let Some((prefix, _is_root)) = self.resolved_element_prefix(&timer, ctx)
+                {
+                    let method = match name.as_str() {
+                        "StartTimer" => "start",
+                        "StopTimer" => "stop",
+                        "RestartTimer" => "restart",
+                        _ => "start",
+                    };
+                    return format!("{prefix}{method}()");
+                }
+                self.refuse(format!("a timer method `{name}` needs its timer element"));
+                return "Unit".to_string();
+            }
+            // `animation-tick()` reads the shared frame clock and keeps frames coming.
+            if name == "AnimationTick" {
+                return "SlintMotionRuntime.animationTickMs()".to_string();
+            }
+        }
         // Render every argument as a Kotlin expression.
         let mut rendered: Vec<String> = Vec::new();
         for argument in arguments {
@@ -470,7 +496,7 @@ impl Writer {
                     "DefaultWindowTitle" => return "\"\"".to_string(),
                     "GetWindowScaleFactor" => return "1f".to_string(),
                     "GetWindowDefaultFontSize" => return "14f".to_string(),
-                    "ReducedMotion" => return "false".to_string(),
+                    "ReducedMotion" => return "SlintMotionRuntime.reducedMotion".to_string(),
                     _ => {
                         self.refuse(format!(
                             "builtin function `{name}` can't be written as Compose yet"
@@ -478,6 +504,50 @@ impl Writer {
                         return "Unit".to_string();
                     }
                 }
+            }
+        }
+    }
+
+    // What: `easing_text(curve)` spells one Slint easing curve as a runtime value.
+    // Why: named curves map to the runtime's curve constants and a cubic-bezier call keeps its four controls.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // easingText(curve: EasingCurve): string { ... }
+    // ```
+    fn easing_text(
+        &mut self,
+        curve: &i_slint_compiler::expression_types::EasingCurve,
+    ) -> String {
+        // Match each Slint curve variant to its runtime constructor.
+        match curve {
+            i_slint_compiler::expression_types::EasingCurve::Linear => {
+                return "SlintEasing.Linear".to_string();
+            }
+            i_slint_compiler::expression_types::EasingCurve::CubicBezier(a, b, c, d) => {
+                return format!("SlintEasing.cubicBezier({a}f, {b}f, {c}f, {d}f)");
+            }
+            i_slint_compiler::expression_types::EasingCurve::EaseInElastic => {
+                return "SlintEasing.EaseInElastic".to_string();
+            }
+            i_slint_compiler::expression_types::EasingCurve::EaseOutElastic => {
+                return "SlintEasing.EaseOutElastic".to_string();
+            }
+            i_slint_compiler::expression_types::EasingCurve::EaseInOutElastic => {
+                return "SlintEasing.EaseInOutElastic".to_string();
+            }
+            i_slint_compiler::expression_types::EasingCurve::EaseInBounce => {
+                return "SlintEasing.EaseInBounce".to_string();
+            }
+            i_slint_compiler::expression_types::EasingCurve::EaseOutBounce => {
+                return "SlintEasing.EaseOutBounce".to_string();
+            }
+            i_slint_compiler::expression_types::EasingCurve::EaseInOutBounce => {
+                return "SlintEasing.EaseInOutBounce".to_string();
+            }
+            i_slint_compiler::expression_types::EasingCurve::Spring(_) => {
+                self.refuse("a spring easing can't be written as Compose yet".to_string());
+                return "SlintEasing.Linear".to_string();
             }
         }
     }

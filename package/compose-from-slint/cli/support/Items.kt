@@ -142,6 +142,10 @@ open class ItemState {
     var assignedWidth: Float by mutableStateOf(0f)
     // Height Compose actually assigned to this element, in logical pixels.
     var assignedHeight: Float by mutableStateOf(0f)
+    // What: `var stateInfo: SlintStateMachine?` holds this element's state machine when the source wrote `states [ ]`.
+    // Why: the selected state and the previous one choose property overrides and transition animations.
+    // A null field costs one reference and is only allocated for elements that declare states.
+    var stateInfo: SlintStateMachine? = null
 
     // What: `open fun infoH(ownHeight: Float = Float.NaN): Info` reports horizontal constraints.
     // Why: a parent layout solves widths by asking this pure function, never by measuring Compose.

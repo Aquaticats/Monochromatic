@@ -21,7 +21,10 @@ import dev.monochromatic.composeslints.screens.StatesAndTimer
 import dev.monochromatic.composeslints.screens.StatesAndTimerState
 import dev.monochromatic.composeslints.screens.TimerRestart
 import dev.monochromatic.composeslints.screens.TimerRestartState
-import dev.monochromatic.composeslints.screens.support.SlintMotionHost
+import androidx.compose.runtime.CompositionLocalProvider
+import dev.monochromatic.composeslints.screens.support.HostAnswers
+import dev.monochromatic.composeslints.screens.support.LocalSlintContext
+import dev.monochromatic.composeslints.screens.support.SlintContext
 import org.json.JSONObject
 import org.junit.Rule
 import org.junit.Test
@@ -256,7 +259,11 @@ class GeneratedMotionTest {
         val state = MotionState()
         rule.mainClock.autoAdvance = false
         rule.setContent {
-            SlintMotionHost(reducedMotion = true) {
+            CompositionLocalProvider(
+                LocalSlintContext provides SlintContext(object : HostAnswers {
+                    override val reducedMotion: Boolean get() = true
+                })
+            ) {
                 Motion(state)
             }
         }

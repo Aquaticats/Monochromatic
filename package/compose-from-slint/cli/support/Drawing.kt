@@ -104,6 +104,15 @@ import androidx.compose.ui.draw.alpha
 // ```
 import androidx.compose.ui.draw.clip
 
+// What: `import androidx.compose.ui.draw.drawBehind` defers reading a fill until the draw phase.
+// Why: an animated background must not recompose the element on every frame.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { drawBehind } from '@compose/ui';
+// ```
+import androidx.compose.ui.draw.drawBehind
+
 // What: `import androidx.compose.ui.graphics.Brush` is a paint: a solid colour or a gradient.
 // Why: rectangle backgrounds and text colours are brushes in Slint.
 //
@@ -130,6 +139,24 @@ import androidx.compose.ui.graphics.Color
 // import { SolidColor } from '@compose/ui/graphics';
 // ```
 import androidx.compose.ui.graphics.SolidColor
+
+// What: `import androidx.compose.ui.graphics.graphicsLayer` applies opacity in the draw phase.
+// Why: an animated opacity read there recomposes nothing.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { graphicsLayer } from '@compose/ui/graphics';
+// ```
+import androidx.compose.ui.graphics.graphicsLayer
+
+// What: `import androidx.compose.ui.geometry.CornerRadius` draws a rounded fill.
+// Why: a deferred background keeps the element's corner radius.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { CornerRadius } from '@compose/ui/geometry';
+// ```
+import androidx.compose.ui.geometry.CornerRadius
 
 // What: `import androidx.compose.ui.input.pointer.pointerInput` attaches a pointer-input handler.
 // Why: a touch area listens for taps on its box.
@@ -309,8 +336,16 @@ fun SlintComponent(
     if (state is RectangleState) {
         // Shape from the common radius.
         val shape = RoundedCornerShape(state.borderRadius.value.dp)
-        // Background fill.
-        base = base.background(state.background.value, shape)
+        // Background fill read in the draw phase so an animated fill recomposes nothing.
+        base = base.drawBehind {
+            val brush = state.background.value
+            val radius = state.borderRadius.value * density.density
+            if (brush is SolidColor) {
+                drawRoundRect(color = brush.value, cornerRadius = CornerRadius(radius, radius), size = size)
+            } else {
+                drawRect(brush = brush, size = size)
+            }
+        }
         // Border when its width is positive.
         if (state.borderWidth.value > 0f) {
             base = base.border(state.borderWidth.value.dp, state.borderColor.value, shape)
@@ -320,16 +355,18 @@ fun SlintComponent(
             base = base.clip(shape)
         }
     }
-    // Apply opacity and the root's screen-reader semantics.
-    base = base.alpha(state.opacity.value).slintSemantics(state)
+    // Apply opacity in the draw phase and the root's screen-reader semantics.
+    base = base.graphicsLayer { alpha = state.opacity.value }.slintSemantics(state)
     // Record the size Compose gave this call so bindings can read it.
     base = base.onSizeChanged { measured ->
         state.assignedWidth = measured.width / density.density
         state.assignedHeight = measured.height / density.density
     }
-    // Draw the root and its written children.
+    // Draw the root and its written children inside the screen's motion host, fed by the device answer.
     Box(modifier = base) {
-        content()
+        SlintMotionHost(reducedMotion = LocalSlintContext.current.host.reducedMotion) {
+            content()
+        }
     }
 }
 
@@ -353,8 +390,16 @@ fun Rectangle(
     }
     // Shape from the common radius.
     val shape = RoundedCornerShape(state.borderRadius.value.dp)
-    // Compose the rectangle's modifiers.
-    var base = Modifier.fillMaxSize().background(state.background.value, shape)
+    // Compose the rectangle's modifiers, reading fill and opacity in draw-phase lambdas.
+    var base = Modifier.fillMaxSize().drawBehind {
+        val brush = state.background.value
+        val radius = state.borderRadius.value * density
+        if (brush is SolidColor) {
+            drawRoundRect(color = brush.value, cornerRadius = CornerRadius(radius, radius), size = size)
+        } else {
+            drawRect(brush = brush, size = size)
+        }
+    }
     // Border when its width is positive.
     if (state.borderWidth.value > 0f) {
         base = base.border(state.borderWidth.value.dp, state.borderColor.value, shape)
@@ -364,7 +409,7 @@ fun Rectangle(
         base = base.clip(shape)
     }
     // Draw opacity, semantics and children.
-    Box(modifier = base.alpha(state.opacity.value).slintSemantics(state)) {
+    Box(modifier = base.graphicsLayer { alpha = state.opacity.value }.slintSemantics(state)) {
         content()
     }
 }
@@ -405,7 +450,7 @@ fun Text(state: TextState) {
     // Draw the characters.
     MaterialText(
         text = state.text.value,
-        modifier = Modifier.alpha(state.opacity.value).then(semantics),
+        modifier = Modifier.graphicsLayer { alpha = state.opacity.value }.then(semantics),
         color = color,
         fontSize = state.fontSize.value.sp,
         fontWeight = FontWeight(state.fontWeight.value),
