@@ -105,12 +105,24 @@ fn app_drawn_component_gets_a_state_and_an_app_interface() {
         "pane: {pane}"
     );
     // Public properties and callbacks become typed fields the app draws from.
-    assert!(pane.contains("val caption = Prop<String>(\"\")"), "pane: {pane}");
+    assert!(
+        pane.contains("val caption = Prop<String>(\"\")"),
+        "pane: {pane}"
+    );
     assert!(pane.contains("caption.bind { \"plain\" }"), "pane: {pane}");
-    assert!(pane.contains("val accent = Prop<Boolean>(false)"), "pane: {pane}");
+    assert!(
+        pane.contains("val accent = Prop<Boolean>(false)"),
+        "pane: {pane}"
+    );
     assert!(pane.contains("val count = Prop<Int>(0)"), "pane: {pane}");
-    assert!(pane.contains("val scrollY = Prop<Float>(0f)"), "pane: {pane}");
-    assert!(pane.contains("val picked = Cb<(Int) -> Unit>()"), "pane: {pane}");
+    assert!(
+        pane.contains("val scrollY = Prop<Float>(0f)"),
+        "pane: {pane}"
+    );
+    assert!(
+        pane.contains("val picked = Cb<(Int) -> Unit>()"),
+        "pane: {pane}"
+    );
     // No body is written: the unsupported GridLayout must not appear, and the composable only hands to the app.
     assert!(!pane.contains("GridLayout"), "pane: {pane}");
     assert!(
@@ -128,9 +140,13 @@ fn app_drawn_component_gets_a_state_and_an_app_interface() {
     assert!(pane.contains("height.bind { 36f }"), "pane: {pane}");
     // The app interface takes the state, a modifier for its drawing and every public function.
     let app_file = file_named(&files, "DrawnPaneApp.kt");
-    assert!(app_file.contains("interface DrawnPaneApp"), "app: {app_file}");
     assert!(
-        app_file.contains("@Composable\n    fun DrawnPane(state: DrawnPaneState, modifier: Modifier)"),
+        app_file.contains("interface DrawnPaneApp"),
+        "app: {app_file}"
+    );
+    assert!(
+        app_file
+            .contains("@Composable\n    fun DrawnPane(state: DrawnPaneState, modifier: Modifier)"),
         "app: {app_file}"
     );
     assert!(
@@ -154,11 +170,11 @@ fn window_places_the_app_drawn_component_everywhere() {
         "window: {window}"
     );
     // Every place calls the generated wrapper inside a focus order scope, with the app interface in the state.
-    assert!(window.contains("DrawnPane(state.widePane)"), "window: {window}");
     assert!(
-        window.contains("SlintFocusOrderScope("),
+        window.contains("DrawnPane(state.widePane)"),
         "window: {window}"
     );
+    assert!(window.contains("SlintFocusOrderScope("), "window: {window}");
     // The public function call reaches the component's forwarding method from state initialization.
     assert!(window.contains("widePane.bump("), "window: {window}");
     // Two-way links attach both places to the window property and callbacks bind on the app state.
@@ -174,7 +190,10 @@ fn window_places_the_app_drawn_component_everywhere() {
     // The support wrapper handles visibility, assignment and the focus-scope root for the app's drawing.
     let support = file_named(&files, "support/AppDrawn.kt");
     assert!(support.contains("fun SlintAppDrawn("), "support: {support}");
-    assert!(support.contains("SlintFocusScopeElement("), "support: {support}");
+    assert!(
+        support.contains("SlintFocusScopeElement("),
+        "support: {support}"
+    );
 }
 
 // What: `app_drawn_component_body_is_not_checked_and_does_not_need_the_flag` checks the counterpart.
