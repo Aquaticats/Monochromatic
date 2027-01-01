@@ -553,6 +553,9 @@ object SlintMotionRuntime {
     // Last frame time in nanoseconds, read by timers and `animation-tick()`.
     internal var nowNanos: Long = 0L
 
+    // Spacing between the last two observed frames, used to place a timer start on the frame its change applies.
+    internal var lastFrameIntervalNanos: Long = 0L
+
     // Compose state mirror of the frame time so draw and layout readers invalidate on each frame.
     private val frameTime: MutableState<Long> = mutableStateOf(0L)
 
@@ -615,7 +618,10 @@ object SlintMotionRuntime {
     // function observeFrame(nanos: number): void { nowNanos = nanos; }
     // ```
     internal fun observeFrame(nanos: Long) {
-        nowNanos = maxOf(nowNanos, nanos)
+        if (nanos > nowNanos) {
+            lastFrameIntervalNanos = nanos - nowNanos
+            nowNanos = nanos
+        }
     }
 
     // What: `fun tick(nanos)` advances the shared frame clock and notifies active animations.
@@ -626,6 +632,9 @@ object SlintMotionRuntime {
     // function tick(nanos: number): void { nowNanos = nanos; frameTime.value = nanos; for (const l of [...listeners]) l.onFrame(nanos); }
     // ```
     internal fun tick(nanos: Long) {
+        if (nanos > nowNanos) {
+            lastFrameIntervalNanos = nanos - nowNanos
+        }
         nowNanos = nanos
         frameTime.value = nanos
         val snapshot = listeners.toList()
@@ -658,6 +667,7 @@ object SlintMotionRuntime {
         listeners.clear()
         tickRequested = false
         nowNanos = 0L
+        lastFrameIntervalNanos = 0L
         frameTime.value = 0L
         hasActiveFrameUsers.value = false
     }
@@ -695,7 +705,10 @@ fun SlintMotionHost(
     // Start the screen at time zero before composing content, so a request made during this composition keeps
     // the frame loop running.
     remember { SlintMotionRuntime.reset() }
-    // Read the active flag so this host starts and stops its frame loop with animations.
+    CompositionLocalProvider(LocalSlintMotionHost provides true) {
+        content()
+    }
+    // Read the active flag after content so an animation-tick read in this composition starts the loop at once.
     val active = SlintMotionRuntime.active
     LaunchedEffect(active) {
         if (!active) return@LaunchedEffect
@@ -710,9 +723,6 @@ fun SlintMotionHost(
             SlintMotionRuntime.reducedMotion = previousReducedMotion
             SlintMotionRuntime.reset()
         }
-    }
-    CompositionLocalProvider(LocalSlintMotionHost provides true) {
-        content()
     }
 }
 

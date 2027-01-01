@@ -118,7 +118,7 @@ class GeneratedMotionTest {
         rule.mainClock.autoAdvance = false
         rule.setContent { Motion(state) }
         rule.waitForIdle()
-        val json = motionJson().getJSONObject("motion_linear.slint")
+        val json = motionJson().getJSONObject("motion_example.slint")
         // Start from a fresh animation target and read at Slint's times.
         rule.runOnIdle { state.moved.set(true) }
         rule.waitForIdle()
@@ -245,6 +245,9 @@ class GeneratedMotionTest {
                 rule.mainClock.advanceTimeBy(0, ignoreFrameDuration = true)
             }
             val actual = rule.runOnIdle { return@runOnIdle state.count.value }
+            if (frame <= 8 || frame >= 21) {
+                println("generated timer debug frame=$frame clock=${rule.mainClock.currentTime} count=$actual")
+            }
             if (actual != expected[frame - 1]) {
                 throw AssertionError("timer frame $frame expected ${expected[frame - 1]}, got $actual")
             }
