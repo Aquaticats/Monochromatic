@@ -1076,6 +1076,11 @@ impl Output {
         self.playing.store(on, Ordering::Relaxed);
     }
 
+    /// Lets a paused stream rest;
+    /// asked at every engine look.
+    pub fn rest_when_quiet(&self) {
+    }
+
     /// What:
     ///      `pub fn set_draining(&self, on: bool)`.
     ///  Tell the output the decoder pushed the last frame of the track,
