@@ -569,12 +569,13 @@ fun textInputInfoV(
     assignedWidth: Float,
     fontWeight: Int = 400,
     letterSpacing: Float = 0f,
+    lineHeightFactor: Float = 1f,
     singleLine: Boolean = true,
     wrap: TextWrap = TextWrap.NoWrap,
     fontFamily: FontFamily? = null,
 ): LayoutInfo {
     val shown = textInputMeasuringText(text, singleLine)
-    val style = metrics.textStyle(fontSize, fontWeight, letterSpacing, fontFamily = fontFamily)
+    val style = metrics.textStyle(fontSize, fontWeight, letterSpacing, fontFamily = fontFamily, lineHeightFactor = lineHeightFactor)
     val softWrap = !singleLine && wrap != TextWrap.NoWrap
     val constraints = if (softWrap && assignedWidth.isFinite() && assignedWidth >= 0f) {
         androidx.compose.ui.unit.Constraints(maxWidth = (assignedWidth * metrics.density.density).toInt())
@@ -593,9 +594,16 @@ fun textInputInfoV(
     // Compose's whole-pixel height of the laid-out lines.
     val measuredHeight = measured.size.height.toFloat() / metrics.density.density
     // Slint's fractional line height for the field's font times its laid-out line count, before ceiling.
-    val fractionalHeight = metrics.naturalLineHeight(fontSize, fontWeight, false, fontFamily, 1f) * measured.lineCount
+    val resolvedFactor = if (!lineHeightFactor.isFinite() || lineHeightFactor < 0f) 1f else lineHeightFactor
+    val fractionalHeight = metrics.naturalLineHeight(fontSize, fontWeight, false, fontFamily, resolvedFactor) * measured.lineCount
     // The field's height in logical pixels, ceiled as Slint ceils its whole paragraph line box and keeping a taller fallback line room.
-    val height = maxOf(measuredHeight, wholePixelsUp(fractionalHeight))
+    val height = if (resolvedFactor == 0f) {
+        0f
+    } else if (resolvedFactor == 1f) {
+        maxOf(measuredHeight, wholePixelsUp(fractionalHeight))
+    } else {
+        wholePixelsUp(fractionalHeight)
+    }
     return LayoutInfo(
         min = height,
         preferred = height,
@@ -786,6 +794,8 @@ class SlintTextInputState(
     var fontItalic: Boolean by mutableStateOf(false)
     // Extra spacing between letters in sp.
     var letterSpacing: Float by mutableStateOf(0f)
+    // Slint's line-height factor of the field's font, one for its natural line height.
+    var lineHeightFactor: Float by mutableStateOf(1f)
     // The written font family name, empty to use the enclosing window default.
     var fontFamily: String by mutableStateOf("")
     // The written font variation settings, empty to use the enclosing window default.
@@ -855,6 +865,7 @@ class SlintTextInputState(
         assignedWidth = assignedWidth,
         fontWeight = fontWeight,
         letterSpacing = letterSpacing,
+        lineHeightFactor = lineHeightFactor,
         singleLine = singleLine,
         wrap = wrap,
         fontFamily = resolvedFontFamily,
@@ -1384,7 +1395,6 @@ fun SlintTextInput(
     modifier: Modifier = Modifier,
 ) {
     if (!state.visible) return
-    val inheritedStyle = LocalTextStyle.current
     val density = LocalDensity.current
     val resolvedFontFamily = rememberSlintFontFamily(state.fontFamily, state.fontVariations)
     state.resolvedFontFamily = resolvedFontFamily
@@ -1399,13 +1409,20 @@ fun SlintTextInput(
         HorizontalAlignment.Center -> TextAlign.Center
         HorizontalAlignment.Right -> TextAlign.Right
     }
-    val textStyle = inheritedStyle.copy(
+    // What: `metrics` is the measurer of this field's font at this density.
+    // Why: the drawn style must be the style the layout measured with, so wrapped lines fit the box the layout gave.
+    val metrics = rememberSlintTextMetrics(resolvedFontFamily)
+    // What: `textStyle` is the measured style for this field, recoloured and aligned for drawing.
+    // Why: its line height is Slint's factor times the font's natural height, as the measurer counted.
+    val textStyle = metrics.textStyle(
+        fontSize = state.fontSize,
+        fontWeight = state.fontWeight,
+        letterSpacing = state.letterSpacing,
+        fontItalic = state.fontItalic,
+        fontFamily = resolvedFontFamily,
+        lineHeightFactor = state.lineHeightFactor,
+    ).copy(
         color = textColor,
-        fontFamily = resolvedFontFamily ?: inheritedStyle.fontFamily,
-        fontSize = state.fontSize.sp,
-        fontWeight = FontWeight(state.fontWeight),
-        fontStyle = if (state.fontItalic) FontStyle.Italic else FontStyle.Normal,
-        letterSpacing = state.letterSpacing.sp,
         textAlign = textAlign,
     )
     val keyboardType = when (state.inputType) {

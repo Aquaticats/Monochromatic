@@ -226,6 +226,8 @@ open class TextInputState : ItemState() {
     val fontItalic = Prop(false)
     // Extra spacing between letters in logical pixels.
     val letterSpacing = Prop(0f)
+    // Slint's line-height factor of the field's font, one for its natural line height.
+    val lineHeightFactor = Prop(1f)
     // The written font family name, empty to use the enclosing window default.
     val fontFamily = Prop("")
     // The written OpenType variation settings, empty to use the enclosing window default.
@@ -340,6 +342,7 @@ open class TextInputState : ItemState() {
             assignedWidth = assignedWidth,
             fontWeight = fontWeight.value,
             letterSpacing = letterSpacing.value,
+            lineHeightFactor = lineHeightFactor.value,
             singleLine = singleLine.value,
             wrap = wrap.value,
             fontFamily = field.resolvedFontFamily,
@@ -435,6 +438,7 @@ fun TextInput(
     val fontWeight = state.fontWeight.value
     val fontItalic = state.fontItalic.value
     val letterSpacing = state.letterSpacing.value
+    val lineHeightFactor = state.lineHeightFactor.value
     val fontFamily = state.fontFamily.value
     val fontVariations = state.fontVariations.value
     val color = state.color.value
@@ -476,6 +480,7 @@ fun TextInput(
         if (field.fontWeight != fontWeight) field.fontWeight = fontWeight
         if (field.fontItalic != fontItalic) field.fontItalic = fontItalic
         if (field.letterSpacing != letterSpacing) field.letterSpacing = letterSpacing
+        if (field.lineHeightFactor != lineHeightFactor) field.lineHeightFactor = lineHeightFactor
         if (field.fontFamily != fontFamily) field.fontFamily = fontFamily
         if (field.fontVariations != fontVariations) field.fontVariations = fontVariations
         // The field support takes a colour, while Slint's text colour is a brush.
