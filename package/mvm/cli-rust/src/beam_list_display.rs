@@ -309,7 +309,8 @@ pub(crate) fn show_rows(
             Some(worktree) => format!("  made in {worktree}"),
             None => String::new(),
         };
-        // What: the provider word after the state, empty when the backend names none.
+        // What: the provider word after the state,
+        // empty when the backend names none.
         // Why:  today's rows put the provider after the state so the name stays first.
         let provider_clause: String = match machine.provider.as_ref() {
             Some(provider) => format!(" {provider}"),
@@ -333,7 +334,8 @@ pub(crate) fn show_rows(
                 same_name += 1;
             }
         }
-        // What: the identifier clause, empty unless a duplicate name carries an identifier.
+        // What: the identifier clause,
+        // empty unless a duplicate name carries an identifier.
         // Why:  today's row prints it only at the end of a duplicate row.
         let identifier_clause: String = match machine.identifier.as_ref() {
             Some(identifier) if same_name >= 2 => format!("  {identifier}"),

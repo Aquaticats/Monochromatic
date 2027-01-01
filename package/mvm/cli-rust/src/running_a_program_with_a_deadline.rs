@@ -97,22 +97,24 @@ use monochromatic_starting_and_watching_programs::{
     the_process_tree_the_device_and_inode_of_an_open_file_and_the_sockets::process_tree::descendants_of_read,
     watching_a_started_program_until_it_stops_making_progress::member_signalled_through_its_pidfd::kill_members,
 };
-/// Import safe process-group signalling and the process id type.
+/// Import safe signalling of one process and the process id type.
 /// What:
 ///     `Pid`,
-/// `Signal::KILL` and `kill_process_group` signal every process in one group.
-///     Their sibling is `kill_process` for one process.
+///     `Signal::KILL` and `kill_process` end one process by its number.
+///     Their sibling is `kill_process_group` for a whole group.
 /// Why:
-///     A child started in a process group of its own takes its whole group with it at the deadline.
+///     The child stays in this program's own process group,
+///     so Ctrl-C at the terminal reaches it too,
+///     and a deadline therefore ends it by its own number.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// process.kill(-child.pid, 'SIGKILL');
+/// process.kill(child.pid, 'SIGKILL');
 /// ```
 use rustix::process::{
     Pid,
     Signal,
-    kill_process_group,
+    kill_process,
 };
 /// Import the async writer that hands standard input to the child whole.
 /// What:
@@ -342,7 +344,6 @@ pub(crate) fn run_program(
     }
     // A program given up at the deadline is killed instead of running on.
     command.kill_on_drop(true);
-    command.process_group(0);
     // What: the loop that waits for the program and for the clock on this thread; `?` returns a failed build's error.
     // Why:  one call needs no second thread.
     let runtime: tokio::runtime::Runtime = tokio::runtime::Builder::new_current_thread()
@@ -388,11 +389,13 @@ pub(crate) fn run_program(
                 if let Some(number) = child_number
                     && let Ok(raw) = i32::try_from(number)
                 {
+                    // The tree is read while the child still leads it;
+                    // the child ends first so that it starts nothing more.
                     let below = descendants_of_read(raw);
-                    let _ = kill_members(below.as_deref().unwrap_or_default());
-                    if let Some(group) = Pid::from_raw(raw) {
-                        let _ = kill_process_group(group, Signal::KILL);
+                    if let Some(own) = Pid::from_raw(raw) {
+                        let _ = kill_process(own, Signal::KILL);
                     }
+                    let _ = kill_members(below.as_deref().unwrap_or_default());
                 }
                 Ok(ProgramAnswer {
                     status: None,
@@ -405,3 +408,8 @@ pub(crate) fn run_program(
     });
     return answer;
 }
+
+/// Controls for the process group of a started program and for what its deadline ends.
+#[cfg(test)]
+#[path = "running_a_program_with_a_deadline_tests.rs"]
+mod tests;

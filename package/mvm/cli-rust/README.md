@@ -286,6 +286,38 @@ when `MVM_GCLOUD_COMMAND` names a stand-in command,
 when gcloud's configuration carries an auth setting or cannot be read,
 or when the configured project or sign-in cannot be read.
 
+### `aws list`
+
+`--backend aws list` and its `ls` alias are answered here from Amazon EC2's signed HTTPS reads,
+with the role credentials read from the AWS CLI's cached Identity Center role-credentials file and kept in memory for one listing,
+the enabled regions,
+the standing machines asked side by side up to today's line of twenty-four requests,
+every page followed and the local records read for memory and worktrees:
+the same rows,
+states,
+sizes,
+zone names,
+gone times,
+duplicate-name identifiers,
+prefix filter and count,
+record and request failure words,
+masking of account numbers,
+ARNs,
+access key ids and tokens,
+and exit status are printed without Node,
+signed with HMAC-SHA256 and SHA-256 through the TLS client of rustls.
+The call is handed over before any request when a sweep line waits,
+when a run-owned record of this computer names an owner that ended,
+when the call is verbose,
+when the call named a host alias,
+when `MVM_AWS_COMMAND` names a stand-in command,
+when the local API address is not today's loopback root,
+when the profile is not a plain Identity Center profile,
+when the cached role credentials are missing or within botocore's fifteen-minute renewal window,
+when a local machine record cannot be read plainly,
+or when the sign-in would need a token,
+a browser or a store write.
+
 ### Every other call
 
 Every other call is handed over to today's TypeScript program unchanged.
@@ -393,7 +425,9 @@ which the branch scan's own parser refuses),
 `mvm --backend beam destroy` over the Beam stand-in,
 `mvm --backend beam exec` over the Beam stand-in,
 and `mvm --backend podman list`,
-`mvm --backend libvirt list`
-and `mvm --backend libvirt destroy` with the same calls to `node package/mvm/cli/src/cli.ts` directly,
+`mvm --backend libvirt list`,
+`mvm --backend libvirt destroy`,
+`mvm --backend hyper-v list`
+and `mvm --backend aws list` with the same calls to `node package/mvm/cli/src/cli.ts` directly,
 in turns,
 and hold the program to at most `1.25` times the direct program's time.

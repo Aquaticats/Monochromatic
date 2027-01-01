@@ -42,10 +42,16 @@ rustix = { workspace = true, features = ["process"] }
 monochromatic-starting-and-watching-programs = { path = "../../starting-and-watching-programs/core-rust", version = "=0.1.0-alpha.1" }
 # Reads gcloud's cached access token from its SQLite database read-only; bundled SQLite links its C source.
 rusqlite = { workspace = true, default-features = false, features = ["bundled"] }
-# Sends the authenticated Compute Engine HTTPS reads over rustls, keeping connections alive between pages and zones.
+# Sends the authenticated Compute Engine and Amazon HTTPS reads over rustls, keeping connections alive between pages and zones.
 ureq = { workspace = true, default-features = false, features = ["rustls"] }
 # Encodes one path segment as JavaScript's encodeURIComponent does; already in the lock through ureq.
 percent-encoding = { workspace = true }
+# Signs Amazon requests with HMAC-SHA256 over the derived signing key.
+hmac = { workspace = true }
+# Parses Amazon Query XML answers into their fields.
+quick-xml = { workspace = true }
+# Names an AWS CLI role-credential cache file by the SHA-1 digest of its profile arguments.
+sha1 = { workspace = true }
 
 [dev-dependencies]
 # Every test binary starts with an empty home, its own XDG folders and its own temporary folder before main.
@@ -74,12 +80,15 @@ shadow_unrelated = "deny"
 [workspace.dependencies]
 base64 = ">=0.23.1"
 clap = ">=4.6.10"
+hmac = ">=0.13.0"
 jiff = { version = ">=1.1.1", default-features = false }
 libc = ">=0.2.192"
 percent-encoding = ">=2.3.2"
+quick-xml = ">=0.43.0"
 rusqlite = { version = ">=0.44.0", default-features = false }
 rustix = ">=1.1.7"
 serde_json = ">=1.0.158"
+sha1 = ">=0.11.0"
 sha2 = ">=0.11.3"
 tempfile = ">=3.27.0"
 terminal_size = ">=0.4.4"

@@ -483,6 +483,59 @@ mod ssh_to_a_host;
 mod hyper_v_list_answer;
 
 /// What:
+///     Answers `mvm --backend libvirt destroy <name>` and `rm` from today's virsh steps.
+/// Why:
+///     One named libvirt machine is removed without starting Node,
+///     and every other form is handed over before libvirt changes anything.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { destroy } from './destroy.ts';
+/// ```
+#[cfg(unix)]
+mod libvirt_destroy_answer;
+
+/// What:
+///     Reads and removes one libvirt machine's local files and backing links.
+/// Why:
+///     The destroy keeps today's template check,
+///     shared-file count,
+///     folder removal and hidden-link removal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { removeMachineFolder } from './vm-folder.ts';
+/// ```
+#[cfg(unix)]
+mod libvirt_destroy_files;
+
+/// What:
+///     Builds today's libvirt destroy refusal and step-failure sentences.
+/// Why:
+///     Every refusal and stopped step prints today's exact words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { StopFailedError } from './destroy-errors.ts';
+/// ```
+#[cfg(unix)]
+mod libvirt_destroy_texts;
+
+/// What:
+///     Runs one virsh call and asks whether the session daemon answers.
+/// Why:
+///     Listing and ending libvirt's machines use today's words,
+///     environment,
+///     deadline and failure sentences.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { virshAnswer } from './virsh.ts';
+/// ```
+#[cfg(unix)]
+mod running_virsh_for_libvirt;
+
+/// What:
 ///     Reads the provider records in the account's folder,
 ///     decides whether a record's owner process still lives,
 ///     and reads the mark of this computer.
@@ -682,6 +735,18 @@ mod gcloud_logger_warning;
 /// ```
 #[cfg(unix)]
 mod gcloud_list_answer;
+
+/// What:
+///     Answers `mvm --backend aws list` from Amazon EC2's signed HTTPS reads.
+/// Why:
+///     The listing prints today's rows and failures without starting Node.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { printListing } from './list-command.ts';
+/// ```
+#[cfg(unix)]
+mod aws_list_answer;
 
 /// What:
 ///     Builds and orders the candidate machine types a Google Cloud sizes listing chooses from.
