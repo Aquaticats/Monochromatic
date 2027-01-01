@@ -682,6 +682,22 @@ gcloud's auth setting,
 an unreadable configuration or project,
 and a project id or sign-in this program cannot read.
 
+### auto exec
+
+`--backend auto exec <name> -- <command…>` is answered here when this computer's record of the name is a plain `ready` record whose provider has an exec answer here:
+the call goes to that provider's own answer,
+after setting a Google Cloud record's project and zone as today's chain does.
+A record naming a host is handed over,
+as are no record,
+a `creating` or `refused` record,
+a provider whose exec stays in today's program,
+or any other form.
+A create that makes a machine on a host computer writes a record naming that host,
+so such a Hyper-V or UTM machine is handed over;
+a record naming no host,
+like one today's program writes when it adopts a listed machine,
+is answered here for those two as well.
+
 ### Every other call
 
 Every other call is handed over to today's TypeScript program unchanged.
@@ -800,6 +816,7 @@ and `mvm --backend podman list`,
 `mvm --backend utm destroy`,
 `mvm --backend utm exec`
 and `mvm --backend aws list`
-and `mvm --backend aws destroy` with the same calls to `node package/mvm/cli/src/cli.ts` directly,
+and `mvm --backend aws destroy`
+and `mvm --backend auto exec` with the same calls to `node package/mvm/cli/src/cli.ts` directly,
 in turns,
 and hold the program to at most `1.25` times the direct program's time.
