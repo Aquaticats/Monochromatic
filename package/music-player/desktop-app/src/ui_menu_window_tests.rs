@@ -290,7 +290,7 @@ fn the_keyboard_keeps_the_ringed_row_in_view_and_reaches_every_row_in_order() {
     let row_handles = rows(&app);
     let card_y = app.get_menu_card_y();
     let card_height = app.get_menu_card_height();
-    let mut check = |index: usize, context: &str| {
+    let check = |index: usize, context: &str| {
         let row = &row_handles[index];
         let (x, y, width, height) = window_box(&app, row);
         assert!(
@@ -819,7 +819,7 @@ fn a_screen_reader_hears_the_same_menu_entries_at_every_width_and_text_size() {
                     "at {width} px and {scale} scale row {index} is named as before"
                 );
                 assert_eq!(
-                    seen[index].1, item.shortcut,
+                    seen[index].1, item.shortcut.to_string(),
                     "at {width} px and {scale} scale row {index} keeps its shortcut description"
                 );
             }
