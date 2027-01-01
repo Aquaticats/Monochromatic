@@ -383,7 +383,17 @@ pub(crate) fn run_program(
             // The program ended by itself or by a signal; its streams are decoded like Node's collector.
             Some(Ok(output)) => Ok(answer_from_output(output, false)),
             // The program could not start; the caller reads the error's kind.
-            Some(Err(cannot_start)) => Err(cannot_start),
+            // What: A program that was started and whose answer could not be read is answered, and is no error.
+            // Why:  An error says that nothing ran, and callers then hand the whole call to the TypeScript program, which
+            //       would run the command a second time.
+            Some(Err(cannot_read)) => Ok(ProgramAnswer {
+                status: None,
+                stdout: String::new(),
+                stderr: format!(
+                    "{executable} was started, and its answer could not be read: {cannot_read}\n"
+                ),
+                timed_out: false,
+            }),
             // The deadline ended the program and everything it started.
             None => {
                 if let Some(number) = child_number
