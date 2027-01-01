@@ -182,11 +182,10 @@ mod beam_list_answer;
 mod beam_destroy_answer;
 
 /// What:
-///     Decides whether a Beam destroy call is the plain case this program answers.
+///     Decides whether a destroy call is the plain case this program answers,
+///     and words today's refusal of an invalid Google Cloud machine name.
 /// Why:
-///     Name rules,
-///     logger settings,
-///     HOME and a standing host folder all hand the call over before Beam.
+///     Beam's and Podman's destroy calls share these name and logger checks.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -196,9 +195,9 @@ mod beam_destroy_answer;
 mod destroy_checks;
 
 /// What:
-///     Removes the provider record today's wrapper removes after a confirmed Beam destroy.
+///     Removes the provider record today's wrapper removes after a confirmed destroy.
 /// Why:
-///     A valid record of the Beam provider goes with its temporary files,
+///     A valid record of the destroyed backend goes with its temporary files,
 ///     and every other file stays.
 ///
 /// In TS you'd write (pseudocode):
