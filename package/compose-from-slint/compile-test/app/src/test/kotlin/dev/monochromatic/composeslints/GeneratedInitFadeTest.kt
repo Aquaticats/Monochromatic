@@ -41,7 +41,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.test.assertDoesNotExist
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -260,7 +259,10 @@ class GeneratedInitFadeTest {
         rule.runOnIdle { shown = false }
         rule.waitForIdle()
         rule.onNodeWithTag("card", useUnmergedTree = true).assertDoesNotExist()
-        assertFalse("a removed screen asks for no frames", SlintMotionRuntime.active)
+        assertFalse(
+            "a removed screen asks for no frames; hosts=${SlintMotionRuntime.hasHosts()}",
+            SlintMotionRuntime.active,
+        )
         // Show the same screen again and let the animation finish.
         rule.runOnIdle { shown = true }
         rule.waitForIdle()
