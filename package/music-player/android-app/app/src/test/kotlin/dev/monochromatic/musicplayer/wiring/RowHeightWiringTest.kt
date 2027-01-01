@@ -13,9 +13,9 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasAnyAncestor
-import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
@@ -211,12 +211,24 @@ class RowHeightWiringTest {
             .fetchSemanticsNode().boundsInRoot
 
     /** Bounds in root pixels of the subfolder heading row whose one spoken name holds [name]. */
-    private fun headingRowBounds(name: String): Rect =
-        composeTestRule.onNode(
-            SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading) and
-                hasAnyDescendant(hasContentDescription(name, substring = true)) and inTrackList(),
-            useUnmergedTree = true,
-        ).fetchSemanticsNode().boundsInRoot
+    private fun headingRowBounds(name: String): Rect {
+        /** The drawn heading name, under the list's one heading row. */
+        val text: SemanticsNode = composeTestRule.drawnTextNode("header-text")
+        check(text.config.getOrNull(SemanticsProperties.Text)?.any { part -> part.text == name } == true) {
+            "the drawn heading is not $name"
+        }
+        /** Highest ancestor that carries the heading role, which is the heading row's box. */
+        var box: SemanticsNode = text
+        /** Parent walked up from the heading name. */
+        var parent: SemanticsNode? = text.parent
+        while (parent != null) {
+            if (parent.config.contains(SemanticsProperties.Heading)) {
+                box = parent
+            }
+            parent = parent.parent
+        }
+        return box.boundsInRoot
+    }
 
     /** Layout result of the drawn text whose words are [text], read from the real Compose layout. */
     private fun lineCountOf(text: String): Int =

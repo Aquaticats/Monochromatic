@@ -833,7 +833,7 @@ class UndoTrashedSongWiringTest {
             composeTestRule.onAllNodesWithContentDescription(UNDO_LABEL).fetchSemanticsNodes().isNotEmpty()
         }
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
-            composeTestRule.onAllNodesWithText(OTHER_TITLE).fetchSemanticsNodes().isEmpty()
+            composeTestRule.rowsTitled(OTHER_TITLE) == 0
         }
         composeTestRule.waitForIdle()
         // What:     The receiver holds only Undo's read, which begins before the next move to the trash.
@@ -887,7 +887,7 @@ class UndoTrashedSongWiringTest {
         // awaitChosenRow(OTHER_TITLE);
         // ```
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
-            composeTestRule.onAllNodesWithText(OTHER_TITLE).fetchSemanticsNodes().isNotEmpty()
+            composeTestRule.rowsTitled(OTHER_TITLE) > 0
         }
         composeTestRule.waitForIdle()
         assertEquals(oneSong, controller.uiState.queueSize)

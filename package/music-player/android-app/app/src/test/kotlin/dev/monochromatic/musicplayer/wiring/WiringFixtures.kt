@@ -139,21 +139,27 @@ internal fun inTrackList(): SemanticsMatcher = hasAnyAncestor(hasTestTag(TRACK_L
 /** Matches the row whose one spoken name contains [title]. */
 internal fun rowNamed(title: String): SemanticsMatcher = rowTitled(title)
 
-/** Matches the row whose one spoken name is [title] or starts with [title] followed by a comma and its second line. */
+/** Matches the row whose one spoken name or heading text is [title] or starts with [title] and its second line. */
 internal fun rowTitled(title: String): SemanticsMatcher = SemanticsMatcher("row named $title") { node ->
-    node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().any { name ->
-        name == title || name.startsWith("$title, ")
-    }
+    val names: List<String> = node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() +
+        node.config.getOrNull(SemanticsProperties.Text).orEmpty().map { part -> part.text }
+    names.any { name -> name == title || name.startsWith("$title, ") }
+} and inTrackList()
+
+/** Matches a node in the track list whose spoken name or drawn text contains [text]. */
+internal fun rowNameHolds(text: String): SemanticsMatcher = SemanticsMatcher("row name holds $text") { node ->
+    val names: List<String> = node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() +
+        node.config.getOrNull(SemanticsProperties.Text).orEmpty().map { part -> part.text }
+    names.any { name -> name.contains(text) }
 } and inTrackList()
 
 /** Count of rows in the track list whose one spoken name is [title] or starts with it and its second line. */
 internal fun ComposeContentTestRule.rowsTitled(title: String): Int =
     onAllNodes(rowTitled(title), useUnmergedTree = true).fetchSemanticsNodes().size
 
-/** Count of rows in the track list whose one spoken name contains [text]. */
+/** Count of rows in the track list whose one spoken name or drawn text contains [text]. */
 internal fun ComposeContentTestRule.rowsNamed(text: String): Int =
-    onAllNodes(hasContentDescription(text, substring = true) and inTrackList(), useUnmergedTree = true)
-        .fetchSemanticsNodes().size
+    onAllNodes(rowNameHolds(text), useUnmergedTree = true).fetchSemanticsNodes().size
 
 /** Returns the drawn text node with [tag] in the track list, inside the row whose spoken name holds [rowName] when given. */
 internal fun ComposeContentTestRule.drawnTextNode(tag: String, rowName: String? = null): SemanticsNode {

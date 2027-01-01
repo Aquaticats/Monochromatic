@@ -29,6 +29,8 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performSemanticsAction
@@ -387,7 +389,7 @@ class TrackListPaneWiringTest {
         change { inputs.playing.value = libraryIndexOf(50) }
         change { inputs.folderReveal.value += 1 }
         awaitRow("Beta")
-        composeTestRule.onNode(hasContentDescription("Beta"), useUnmergedTree = true).assertIsDisplayed()
+        composeTestRule.onNode(hasTestTag("header-text") and hasText("Beta"), useUnmergedTree = true).assertIsDisplayed()
         composeTestRule.onNode(rowNamed(titleOf(0))).assertDoesNotExist()
     }
 

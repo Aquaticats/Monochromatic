@@ -569,7 +569,8 @@ a radio button reports `selected` and a switch or checkbox `toggleableState`,
 and only roles that offer a click get the default action.
 `accessible-action-set-value` becomes the progress action,
 `-increment` and `-decrement` become custom actions,
-and `-expand` becomes the expand or collapse action.
+and `-expand` becomes the expand or collapse action,
+or the long-press action labeled `Open menu` when the element authors no open or expandable state.
 An element with `accessible-role: none` clears its semantics and its children,
 and a text with an authored label replaces its drawn characters so a listener hears it once.
 A component named by `--heading` writes each element with `heading()`,
