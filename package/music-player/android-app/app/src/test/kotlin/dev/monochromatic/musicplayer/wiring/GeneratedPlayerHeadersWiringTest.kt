@@ -166,13 +166,6 @@ class GeneratedPlayerHeadersWiringTest {
             )
         }
         composeTestRule.waitForIdle()
-        println("DIAG labels=${controller.uiState.pageLabels} selected=${controller.uiState.selectedPage}")
-        /** Every content description the drawn window publishes. */
-        val descriptions = composeTestRule
-            .onAllNodes(SemanticsMatcher("any") { true }, useUnmergedTree = true)
-            .fetchSemanticsNodes()
-            .flatMap { node -> node.config.getOrElse(SemanticsProperties.ContentDescription) { emptyList() } }
-        println("DIAG descriptions=$descriptions")
     }
 
     /** Returns the one placed node with content description [name]. */
