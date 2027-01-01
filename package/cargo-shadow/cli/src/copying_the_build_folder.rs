@@ -471,7 +471,7 @@ fn hold_claim(
         }
         if names_held_file(&file, path.as_path()) {
             return Ok(Claim {
-                file,
+                _file: file,
                 path,
             });
         }
