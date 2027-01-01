@@ -102,6 +102,18 @@ use crate::gcloud_https_token::GcloudReadContext;
 /// ```
 use crate::gcloud_https_pages::encode_component;
 
+/// The warning with which Google marks a scope that holds nothing.
+/// What:
+///     A scope without machines carries this code in place of a list.
+/// Why:
+///     Google names it in the reference of `instances.aggregatedList`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NOTHING_HERE_WARNING = 'NO_RESULTS_ON_PAGE';
+/// ```
+const NOTHING_HERE_WARNING: &str = "NO_RESULTS_ON_PAGE";
+
 /// Why the aggregated reader did not answer with records.
 /// What:
 ///     `Fallback` asks the caller to use today's per-zone reader,
@@ -123,6 +135,28 @@ pub(crate) enum AggregatedFailure {
         /// Command answer that ended the read.
         answer: GcloudAnswer,
     },
+}
+
+/// Whether Google left one scope of the aggregated list unread.
+/// What:
+///     `fn is_left_unread(scoped: &Value) -> bool` reads the scope's `warning`.
+///     `NO_RESULTS_ON_PAGE` is how Google says that the scope holds nothing;
+///     every other warning,
+///     one without a code included,
+///     says that something is missing.
+/// Why:
+///     A machine in an unread zone goes on standing and costing money,
+///     so that zone must not be listed as empty.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isLeftUnread = (scoped) => scoped.warning !== undefined && scoped.warning.code !== 'NO_RESULTS_ON_PAGE';
+/// ```
+fn is_left_unread(scoped: &Value) -> bool {
+    let Some(warning) = scoped.get("warning") else {
+        return false;
+    };
+    return warning.get("code").and_then(Value::as_str) != Some(NOTHING_HERE_WARNING);
 }
 
 /// Read one aggregated instances list and return the selected zones' records in zone order.
@@ -157,7 +191,7 @@ pub(crate) fn read_aggregated_instances(
     // Why:  an empty token names the first page.
     let mut page_token: String = String::new();
     // What: page tokens already followed.
-    // Why:  a server repeating a token ends the read instead of looping forever.
+    // Why:  a server repeating a token gives no whole list, so each zone is asked instead of looping forever.
     let mut seen_tokens: Vec<String> = Vec::new();
     loop {
         // What: the query of this page.
@@ -220,6 +254,11 @@ pub(crate) fn read_aggregated_instances(
                 return Err(AggregatedFailure::Fallback);
             };
             for (scope, scoped) in items_object {
+                // What: a scope Google answered with a warning other than "nothing here" ends this reader.
+                // Why:  a zone that was not read must never look like a zone without machines.
+                if is_left_unread(scoped) {
+                    return Err(AggregatedFailure::Fallback);
+                }
                 // What: the zone name of this scope, or nothing for a scope that is not a zone.
                 // Why:  only `zones/<name>` scopes belong to an instances listing.
                 let Some(zone) = scope.strip_prefix("zones/") else {
@@ -245,8 +284,11 @@ pub(crate) fn read_aggregated_instances(
             .and_then(Value::as_str)
             .unwrap_or("")
             .to_owned();
-        if next.is_empty() || seen_tokens.contains(&next) {
+        if next.is_empty() {
             break;
+        }
+        if seen_tokens.contains(&next) {
+            return Err(AggregatedFailure::Fallback);
         }
         seen_tokens.push(next.clone());
         page_token = next;
@@ -263,3 +305,8 @@ pub(crate) fn read_aggregated_instances(
     }
     return Ok(items);
 }
+
+/// The controls of this reader.
+#[cfg(test)]
+#[path = "gcloud_instances_aggregated_tests.rs"]
+mod tests;
