@@ -22,7 +22,7 @@ import { MINIMUM_DISK_GIB, } from './backend/size-request.ts';
  TODO: deprecate Optique
  Option parser for `--disk-gib GIB` on `create` and `sizes`.
  */
-export const diskOption: Parser<'sync', number | undefined, any> = optional(
+export const diskOption: Parser<'sync', any, any> = optional(
   option(
     '--disk-gib',
     integer({
@@ -40,7 +40,7 @@ export const diskOption: Parser<'sync', number | undefined, any> = optional(
  TODO: deprecate Optique
  Option parser for `--disk-gib GIB` on `run-commit`.
  */
-export const runCommitDiskOption: Parser<'sync', number | undefined, any> = optional(
+export const runCommitDiskOption: Parser<'sync', any, any> = optional(
   option(
     '--disk-gib',
     integer({

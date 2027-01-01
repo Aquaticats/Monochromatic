@@ -251,6 +251,8 @@ await describe({
         expect(explicit,).toEqual(recipe,);
         expect(recipe.script,).toContain('apt-get',);
         expect(recipe.script,).not.toContain('pacman',);
+        // Placed after podman's settings, so a later `apt-get install podman` keeps them instead of asking nobody.
+        expect(recipe.script.indexOf('"--force-confold"',),).toBeGreaterThan(recipe.script.indexOf('/etc/containers/registries.conf',),);
       },
     },),
     it({
