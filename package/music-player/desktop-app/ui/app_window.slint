@@ -191,7 +191,10 @@ export component AppWindow inherits Window {
         root.hover-is-stale();
         // A window that grows while the deck is open keeps the deck; the next short one starts with the button.
         root.deck-open = false;
-        key-scope.focus();
+        // A text field keeps the keyboard through the change, and a page over the player has no deck to lose focus from.
+        if (root.route == 0 || (root.route == 1 && Focus.zone != 7)) {
+            key-scope.focus();
+        }
     }
     // The full deck is up over the list, opened from the button.
     in-out property <bool> deck-open;
@@ -1097,41 +1100,17 @@ export component AppWindow inherits Window {
         init => { root.permissions-page-shown(); }
     }
 
-    // Right pane of the wide Settings: the editor of the selected row, shown in place. It has no header band or Back of
-    // its own, and fades in when the selection changes.
-    if root.route == 2 && root.unfolded : TemplateEditor {
-        x: root.settings-list-width;
+    // Template editor: the right pane of the wide Settings or the narrow editor page. One instance stays mounted across
+    // the width switch, so the template field keeps the keyboard, its text, its caret and its selection; the zone check
+    // keeps it mounted for the frame in which narrowing turns the wide pane into the narrow page.
+    if root.route == 3 || (root.route == 2 && (root.unfolded || Focus.zone == 7)) : TemplateEditor {
+        x: root.route == 2 && root.unfolded ? root.settings-list-width : 0px;
         y: 0px;
-        width: root.width - root.settings-list-width;
+        width: root.width - self.x;
         height: root.height;
-        embedded: true;
-        start-inset: root.pane-clearance;
-        pane-opacity: root.settings-pane-opacity * root.page-enter;
-        title: root.editor-title;
-        text: root.editor-text;
-        preview-rows: root.editor-preview-rows;
-        mistake-lines: root.editor-mistakes;
-        help-signature: root.editor-help-signature;
-        help-description: root.editor-help-description;
-        has-help: root.editor-has-help;
-        fields: root.editor-fields;
-        notes: root.editor-notes;
-        kept-note: root.editor-kept-note;
-        can-reset: root.editor-can-reset;
-        text-edited(t, start, end) => { root.editor-text-edited(t, start, end); }
-        focus-changed(focused) => { root.editor-focus-changed(focused); }
-        insert-field(i) => { root.editor-insert-field(i); }
-        reset => { root.editor-reset(); }
-        back => { root.editor-back(); }
-    }
-
-    // Template editor route (narrow window): preview, fields and the template text for one template.
-    if root.route == 3 : TemplateEditor {
-        x: 0px;
-        y: 0px;
-        width: root.width;
-        height: root.height;
-        pane-opacity: root.page-enter;
+        embedded: root.route == 2 && root.unfolded;
+        start-inset: root.route == 2 && root.unfolded ? root.pane-clearance : 0px;
+        pane-opacity: root.route == 2 && root.unfolded ? root.settings-pane-opacity * root.page-enter : root.page-enter;
         title: root.editor-title;
         text: root.editor-text;
         preview-rows: root.editor-preview-rows;
