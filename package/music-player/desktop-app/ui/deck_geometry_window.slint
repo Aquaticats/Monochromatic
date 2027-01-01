@@ -27,8 +27,15 @@ export component DeckGeometryWindow inherits Window {
     in property <length> band-bottom: 0px;
 
     // The layout fills the window and keeps the deck at its top-left edge, so a fold strip that makes the deck taller
-    // does not move the deck's top edge.
+    // does not move the deck's top edge. Its explicit origin takes it out of the window's content sizing, so the deck's
+    // width follows the window and cannot feed back into it.
     VerticalLayout {
+        // The layout starts at the window's left edge.
+        x: 0px;
+        // The layout starts at the window's top edge.
+        y: 0px;
+        // The layout spans the window's width.
+        width: root.width;
         alignment: start;
         cross-axis-alignment: start;
         // The deck under test, at the window's whole width.
