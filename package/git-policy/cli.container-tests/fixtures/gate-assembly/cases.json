@@ -216,6 +216,20 @@
               "--offline",
               "--locked",
               "--manifest-path",
+              "<context>/package/cargo-build-folder-copy/core-rust/Cargo.toml"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
               "<context>/package/catalog-specifier/core-rust/Cargo.toml"
             ],
             "tmpdir": null
@@ -670,6 +684,20 @@
               "localhost/git-policy-native-test-base:111111111111-fa25bb48ce62",
               "--format",
               "{{.Id}}"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<context>/package/cargo-build-folder-copy/core-rust/Cargo.toml"
             ],
             "tmpdir": null
           },
@@ -1465,6 +1493,20 @@
               "--offline",
               "--locked",
               "--manifest-path",
+              "<context>/package/cargo-build-folder-copy/core-rust/Cargo.toml"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
               "<context>/package/catalog-specifier/core-rust/Cargo.toml"
             ],
             "tmpdir": null
@@ -1776,6 +1818,20 @@
               "localhost/git-policy-native-test-base:111111111111-fa25bb48ce62",
               "--format",
               "{{.Id}}"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<context>/package/cargo-build-folder-copy/core-rust/Cargo.toml"
             ],
             "tmpdir": null
           },
@@ -2237,6 +2293,20 @@
               "localhost/git-policy-native-test-base:111111111111-fa25bb48ce62",
               "--format",
               "{{.Id}}"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<context>/package/cargo-build-folder-copy/core-rust/Cargo.toml"
             ],
             "tmpdir": null
           },
