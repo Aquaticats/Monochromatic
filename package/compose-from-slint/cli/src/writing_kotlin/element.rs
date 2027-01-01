@@ -1173,7 +1173,7 @@ fn add_inherited_property_fields(
     let mut base_type = element.borrow().base_type.clone();
     let mut visited: BTreeSet<usize> = BTreeSet::new();
     while let ElementType::Component(component) = base_type {
-        let address = Rc::as_ptr(component) as usize;
+        let address = Rc::as_ptr(&component) as usize;
         if !visited.insert(address) {
             break;
         }
