@@ -270,14 +270,14 @@ open class TextInputState : ItemState() {
         }
     }
 
-    // What: `fun infoH(ownHeight)` returns the field's horizontal layout budget from its text and font.
+    // What: `override fun baseInfoH(ownHeight)` returns the field's horizontal layout budget from its text and font.
     // Why: a parent layout or a `preferred-width` binding asks this before Compose measures the field.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // override infoH(ownHeight: number): LayoutInfo { return textInputInfoH(metrics, text.value, ...); }
+    // override baseInfoH(ownHeight: number): LayoutInfo { return textInputInfoH(metrics, text.value, ...); }
     // ```
-    override fun infoH(ownHeight: Float): LayoutInfo {
+    override fun baseInfoH(ownHeight: Float): LayoutInfo {
         // Without metrics yet, answer a rough width from the character count and size.
         val installed = metrics ?: return LayoutInfo(
             min = text.value.length * fontSize.value * 0.6f,
@@ -296,14 +296,14 @@ open class TextInputState : ItemState() {
         )
     }
 
-    // What: `fun infoV(assignedWidth)` returns the field's vertical layout budget at the width its parent solved.
+    // What: `override fun baseInfoV(assignedWidth)` returns the field's vertical layout budget at the width its parent solved.
     // Why: wrapped multi-line text's height depends on that width.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // override infoV(assignedWidth: number): LayoutInfo { return textInputInfoV(metrics, text.value, ...); }
+    // override baseInfoV(assignedWidth: number): LayoutInfo { return textInputInfoV(metrics, text.value, ...); }
     // ```
-    override fun infoV(assignedWidth: Float): LayoutInfo {
+    override fun baseInfoV(assignedWidth: Float): LayoutInfo {
         // Without metrics yet, answer one line's height.
         val installed = metrics ?: return LayoutInfo(
             min = fontSize.value,

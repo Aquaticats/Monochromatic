@@ -156,7 +156,9 @@ impl Writer {
             return format!("{prefix}isOpen");
         }
         // A reserved layout size or stretch read without its own written constraint reads the element's
-        // computed layout info, as Slint's lowered references do.
+        // computed layout info, as Slint's lowered references do. A preferred size leaves out the element's own
+        // written width or height, because Slint's preferred size reads the content's size and not its fixed size;
+        // reading the fixed size would make a parent's height follow its child while the child fills that height.
         let layout_info_field = match name.as_str() {
             "min-width" | "min-height" => Some((true, "min")),
             "max-width" | "max-height" => Some((true, "max")),
@@ -182,6 +184,10 @@ impl Writer {
                     name.as_str(),
                     "min-width" | "max-width" | "preferred-width" | "horizontal-stretch"
                 ) {
+                    // Slint's preferred width is the content's preferred width, not a written fixed width.
+                    if name == "preferred-width" {
+                        return format!("{prefix}intrinsicInfoH().{field}");
+                    }
                     return format!("{prefix}infoH().{field}");
                 }
                 // Height-for-width: ask for vertical info at the element's width binding, or zero.
@@ -208,6 +214,10 @@ impl Writer {
                     Some(expression) => self.ex(&expression, ctx),
                     None => "0f".to_string(),
                 };
+                // Slint's preferred height is the content's preferred height, not a written fixed height.
+                if name == "preferred-height" {
+                    return format!("{prefix}intrinsicInfoV({width_text}).{field}");
+                }
                 return format!("{prefix}infoV({width_text}).{field}");
             }
         }
