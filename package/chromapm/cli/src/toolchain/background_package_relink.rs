@@ -24,16 +24,17 @@ use std::path::{
     PathBuf,
 };
 
-/// Imports the library's pnpm need,
-/// its relink,
-/// its finding and outcome types,
-/// and the environment it reads.
+/// Imports the library's answer whether pnpm must relink the folder,
+/// the look that gives it and the relink itself.
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_pnpm::{
     PnpmNeed,
     need_of,
     repair_pnpm,
 };
+/// Imports how one repair ended,
+/// which says whether a cause must be recorded.
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_report::Outcome;
+/// Imports the environment a repair reads and the library's own bounds for the tool it starts.
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::{
     REPAIR_TOOL_CEILING,
     RepairEnvironment,
