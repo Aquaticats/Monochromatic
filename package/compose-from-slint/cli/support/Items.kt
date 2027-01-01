@@ -330,6 +330,27 @@ open class ItemState : SlintLayoutInfoSource {
                 state.value = newValue
             }
         }
+    // What: `offerWidth(offered)` takes a width known before Compose measured this element, and only until it has.
+    // Why: a child reads a number on the first drawing. Written again after the measure, the exact length and the one
+    // rounded to whole pixels would replace each other with every composition, and the screen would never come to rest.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // offerWidth(offered: number): void { if (Number.isNaN(this.#assignedWidth)) this.assignedWidth = offered; }
+    // ```
+    fun offerWidth(offered: Float) {
+        if (assignedWidthValue.isNaN()) assignedWidth = offered
+    }
+    // What: `offerHeight(offered)` is the same for the height.
+    // Why: see `offerWidth`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // offerHeight(offered: number): void { if (Number.isNaN(this.#assignedHeight)) this.assignedHeight = offered; }
+    // ```
+    fun offerHeight(offered: Float) {
+        if (assignedHeightValue.isNaN()) assignedHeight = offered
+    }
     // What: `private var layoutPlace` holds the place state once a layout places this element, or null while none
     // has.
     // Why: one nullable reference costs an unread element no state allocation, and a read element gets one shared

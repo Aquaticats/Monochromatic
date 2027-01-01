@@ -514,8 +514,8 @@ fun SlintComponent(
     // What: `state.width.value` and `state.height.value` are the written lengths of a component root.
     // Why: a root whose source or caller wrote a length knows that size before Compose measures it,
     // so a binding that reads the root's size during composition gets a number instead of NaN.
-    if (state.width.value > 0f) state.assignedWidth = state.width.value
-    if (state.height.value > 0f) state.assignedHeight = state.height.value
+    if (state.width.value > 0f) state.offerWidth(state.width.value)
+    if (state.height.value > 0f) state.offerHeight(state.height.value)
     // A hidden root draws nothing, but still records the size its caller gave it.
     // Why: a scroll bar's visible binding reads its own height, which only layout reports after measuring.
     if (!state.visible.value) {
@@ -580,8 +580,8 @@ fun SlintComponent(
                 // What: `constraints` are the bounds the parent offers this root before its children compose.
                 // Why: when the parent bounds the root, that offered box is the size the root takes,
                 // so its children see a number for the root's width and height on the first drawing.
-                if (constraints.hasBoundedWidth) state.assignedWidth = constraints.maxWidth / density.density
-                if (constraints.hasBoundedHeight) state.assignedHeight = constraints.maxHeight / density.density
+                if (constraints.hasBoundedWidth) state.offerWidth(constraints.maxWidth / density.density)
+                if (constraints.hasBoundedHeight) state.offerHeight(constraints.maxHeight / density.density)
                 // Slint draws a rectangle's border before its children, so a child patch in the page colour hides the border.
                 if (state is RectangleState && state.borderWidth.value > 0f) {
                     Box(modifier = Modifier.matchParentSize().border(state.borderWidth.value.dp, state.borderColor.value, slintCornerShape(state)))
