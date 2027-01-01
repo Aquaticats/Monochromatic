@@ -171,6 +171,14 @@ home and temporary folders of the command belong to that account,
 while mvm's own checkout,
 tool and cache steps still run as root.
 
+`mvm --backend auto run-commit --again-when-taken-away` runs the command again
+from the beginning on another machine when its provider took the spot machine back
+or the machine went away for a reason that is not the command's own.
+After a second machine is taken away the next machine is not spot,
+unless `--rental spot` was asked,
+and each new start prints one line naming the machine taken away,
+how long it ran and where the command runs now.
+
 [Commands with examples](doc/commands-with-examples.md) shows the others,
 and `mvm --help` lists them all.
 What a place needs before its first machine,

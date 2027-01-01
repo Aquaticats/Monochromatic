@@ -59,6 +59,7 @@ const l = tagged({ tag: 'mvm', },);
  The parsed arguments one `run-commit` call carries.
  */
 export type RunCommitArguments = {
+  readonly againWhenTakenAway?: boolean;
   readonly asNormalUser?: boolean;
   readonly commit?: string;
   readonly image?: string;

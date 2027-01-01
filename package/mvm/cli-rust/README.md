@@ -15,8 +15,14 @@ A wrong call clap can refuse is refused with clap's own message on standard erro
 with exit status 1 and nothing on standard output,
 without starting Node.
 A missing,
-retired or unknown backend word keeps today's sentence,
-and every other call is handed over to today's TypeScript program unchanged.
+retired or unknown backend word keeps today's sentence.
+`scan-a-branch` is answered here when a listing file is handed with `--live-listing`:
+its own strict parser,
+its Git reads and its findings and counts print today's words and exit with today's statuses,
+without starting Node.
+Without a listing file the command still hands the call over,
+because only today's TypeScript asks the providers which machines exist now.
+Every other call is handed over to today's TypeScript program unchanged.
 
 Checked by its own Rust tests in `package/mvm/cli-rust` on a rented machine,
 including a test that compares every command name,
@@ -40,7 +46,7 @@ the usage and a suggestion,
 except a missing,
 retired or unknown backend word,
 which keeps today's sentence.
-`scan-a-branch` calls and the hidden worker words are handed over.
+The hidden worker words and a `scan-a-branch` call with no `--live-listing` file are handed over.
 Every other call replaces itself with Node running `package/mvm/cli/src/cli.ts` in the checkout that holds it,
 including a call whose words after `--` belong to the machine's command.
 
