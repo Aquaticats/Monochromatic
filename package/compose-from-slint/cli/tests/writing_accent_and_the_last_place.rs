@@ -103,7 +103,7 @@ fn accent_color_is_the_host_answer() {
     let props = support
         .iter()
         .find(|(name, _text)| return name.ends_with("Props.kt"))
-        .map(|(_name, text)| return text.clone())
+        .map(|(_name, file_text)| return file_text.clone())
         .expect("Props.kt is shipped");
     assert!(
         props.contains("val accentColor: Color get() = Color.Transparent"),
@@ -112,7 +112,7 @@ fn accent_color_is_the_host_answer() {
     let host = support
         .iter()
         .find(|(name, _text)| return name.ends_with("SlintHostAnswers.kt"))
-        .map(|(_name, text)| return text.clone())
+        .map(|(_name, file_text)| return file_text.clone())
         .expect("SlintHostAnswers.kt is shipped");
     assert!(
         host.contains("var accentColor: Color by mutableStateOf"),
