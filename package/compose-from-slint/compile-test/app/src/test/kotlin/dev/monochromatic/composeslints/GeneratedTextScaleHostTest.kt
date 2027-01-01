@@ -129,6 +129,15 @@ import dev.monochromatic.composeslints.player.support.SlintFontHost
 import dev.monochromatic.composeslints.player.support.SlintTextScaleArea
 import dev.monochromatic.composeslints.player.support.slintSpAt
 
+// What: `import org.junit.After` marks a function the test runner calls after every test of the class.
+// Why: the generated globals are shared by all test classes, so this class puts back what it changed.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { afterEach } from 'vitest';
+// ```
+import org.junit.After
+
 // What: JUnit and Robolectric draw the generated screen on the host JVM with real Compose.
 // Why: the checks read the real drawn bounds and text styles a listener sees.
 //
@@ -234,6 +243,71 @@ class GeneratedTextScaleHostTest {
         // Drawn node carrying the written id.
         val node: SemanticsNode = rule.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode()
         return node.boundsInRoot.height / rule.density.density
+    }
+
+    /** The generated text table before this test, which every test class of the process shares. */
+    private val tableBefore: List<Float> = Sp.to.value
+
+    /** The color scheme choice before this test, which every test class of the process shares. */
+    private val schemeBefore: Int = Theme.schemeOverride.value
+
+    /** Puts the shared values back, so a later test draws at the sizes it expects. */
+    @After
+    fun putTheSharedValuesBack() {
+        Sp.to.value = tableBefore
+        Theme.schemeOverride.value = schemeBefore
+    }
+
+    /** The first composition already reads the host's table, so no screen is laid out at other sizes before. */
+    @Test
+    fun theFirstCompositionReadsTheHostsTable() {
+        val density = densityAt(2.0f)
+        val table = slintSpAt(density, Sp.from.value)
+        val read = mutableListOf<List<Float>>()
+        rule.setContent {
+            SlintTextScaleArea(
+                density = density,
+                table = table,
+                applyTable = { given -> Sp.to.value = given },
+            ) {
+                read.add(Sp.to.value)
+            }
+        }
+        rule.waitForIdle()
+        assertEquals(listOf(table), read)
+    }
+
+    /** The table is written once for each change, and a standing area comes to rest instead of composing without end. */
+    @Test
+    fun theTableIsWrittenOnceForEachChange() {
+        val at100 = slintSpAt(densityAt(1.0f), Sp.from.value)
+        val at200 = slintSpAt(densityAt(2.0f), Sp.from.value)
+        val table = mutableStateOf(at100)
+        val unrelated = mutableStateOf(false)
+        val written = mutableListOf<List<Float>>()
+        rule.setContent {
+            val description = if (unrelated.value) "after an unrelated change" else "before it"
+            SlintTextScaleArea(
+                density = densityAt(1.0f),
+                table = table.value.toList(),
+                applyTable = { given ->
+                    written.add(given)
+                    Sp.to.value = given
+                },
+            ) {
+                Box(Modifier.requiredSize(Sp.to.value.first().dp).testTag(description))
+            }
+        }
+        rule.waitForIdle()
+        assertEquals(listOf(at100), written)
+        unrelated.value = true
+        rule.waitForIdle()
+        rule.onNodeWithTag("after an unrelated change").fetchSemanticsNode()
+        assertEquals(listOf(at100), written)
+        table.value = at200
+        rule.waitForIdle()
+        assertEquals(listOf(at100, at200), written)
+        assertEquals(at200, Sp.to.value)
     }
 
     /** Shows the generated Settings page with one short template row and checks the stated facts. */

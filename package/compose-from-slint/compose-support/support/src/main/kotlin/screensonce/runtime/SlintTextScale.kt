@@ -5,7 +5,7 @@
 package screensonce.runtime
 
 // What: `import androidx.compose.runtime.Composable` marks the host area composable.
-// Why: the area provides a composition local and runs its side effect after composition.
+// Why: the area provides a composition local and hands the host's sizes on before the screen reads them.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -22,14 +22,23 @@ import androidx.compose.runtime.Composable
 // ```
 import androidx.compose.runtime.CompositionLocalProvider
 
-// What: `import androidx.compose.runtime.SideEffect` writes the Sp table after a successful composition.
-// Why: Compose state must not be written while composing the generated screen.
+// What: `import androidx.compose.runtime.remember` keeps a value between compositions until a named input changes.
+// Why: the table is handed on once for each change and not with every composition.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { useEffect } from 'react';
+// import { useMemo } from 'react';
 // ```
-import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
+
+// What: `import androidx.compose.runtime.snapshots.Snapshot` is Compose's record of which state was read and written.
+// Why: handing the table on must not count as reading it here.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // Nothing like it: React does not record reads.
+// ```
+import androidx.compose.runtime.snapshots.Snapshot
 
 // What: `import androidx.compose.ui.platform.LocalDensity` reads the device density and font scale.
 // Why: the outer density turns each base sp size into the length Android's own curve makes of it.
@@ -91,7 +100,7 @@ fun slintSpAt(
 // In TS you'd write (pseudocode):
 // ```ts
 // function SlintTextScaleArea({ density, table, applyTable, children }) {
-//   useEffect(() => applyTable(table), [table]);
+//   useMemo(() => applyTable(table), [table]);
 //   return <LocalDensity.Provider value={{ density: density.density, fontScale: 1 }}>{children}</LocalDensity.Provider>;
 // }
 // ```
@@ -101,27 +110,32 @@ fun SlintTextScaleArea(
     density: Density,
     // The lengths the generated Sp table's `to` side holds at this scale.
     table: List<Float>,
-    // Writes the table into the generated Sp global after composition.
+    // Writes the table into the generated Sp global before the screen reads it.
     applyTable: (List<Float>) -> Unit,
     // The generated screen drawn at outer-scale lengths and font scale one.
     content: @Composable () -> Unit,
 ) {
-    // What: `SideEffect { applyTable(table) }` writes the table after every successful composition.
-    // Why: a system text-size change recomposes this area and the generated screen follows at once.
+    // What: `remember(table, density.density) { ... }` runs its block in the first composition and again when the sizes or
+    // the pixel density changed. The block hands the table on and answers `Density(density.density, 1f)`, which keeps the
+    // pixel density and removes the system font scale.
+    // Why: the table is there before `content()` reads it, so the first layout already has the right sizes. Written after
+    // the composition, every screen was laid out twice, and a row could keep the height of the first pass. The generated
+    // sp values already hold the scaled length, so Compose must not scale them again.
+    // Gotcha: writing a generated property also counts up its version, which reads the version first. Read and written in
+    // the same composition it would ask for the next one without end; `Snapshot.withoutReadObservation` keeps that read
+    // out of Compose's record, and `remember` keeps the write to real changes.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // useEffect(() => applyTable(table), [table]);
+    // const inner = useMemo(() => {
+    //   applyTable(table);
+    //   return { density: density.density, fontScale: 1 };
+    // }, [table, density.density]);
     // ```
-    SideEffect { applyTable(table) }
-    // What: `Density(density.density, 1f)` keeps the pixel density and removes the system font scale.
-    // Why: the generated sp values already hold the scaled length, so Compose must not scale them again.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const inner = { density: density.density, fontScale: 1 };
-    // ```
-    val inner: Density = Density(density.density, 1f)
+    val inner: Density = remember(table, density.density) {
+        Snapshot.withoutReadObservation { applyTable(table) }
+        Density(density.density, 1f)
+    }
     // Draw the generated screen under the inner density.
     CompositionLocalProvider(LocalDensity provides inner) {
         content()
