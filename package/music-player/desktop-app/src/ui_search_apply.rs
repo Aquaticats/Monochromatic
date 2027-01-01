@@ -297,10 +297,8 @@ fn current_result_row(
     current_name: &str,
     names: &[String],
 ) -> Option<usize> {
-    // End when no song is current.
-    let Some(index) = current_index else {
-        return None;
-    };
+    // The `?` operator returns `None` from this function at once when no song is current.
+    let index: usize = current_index?;
     // A walked list can set the index before a name arrives; the name tells songs apart after renumbering.
     let name: &str = if current_name.is_empty() {
         names.get(index).map(String::as_str).unwrap_or("")
