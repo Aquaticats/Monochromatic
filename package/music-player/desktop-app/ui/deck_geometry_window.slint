@@ -26,18 +26,12 @@ export component DeckGeometryWindow inherits Window {
     in property <length> band-top: 0px;
     in property <length> band-bottom: 0px;
 
-    // The holder takes the deck's top edge as its own, so a fold strip that makes the deck taller does not move the
-    // deck's top edge.
-    Rectangle {
-        // The holder starts at the deck area's left edge.
-        x: 0px;
-        // The holder starts at the deck area's top edge.
-        y: 0px;
-        // It spans the window's whole width, so the deck's top edge never moves when a fold makes it taller.
-        width: 100%;
-        // It spans the window's whole height, so the deck's top edge never moves when a fold makes it taller.
-        height: 100%;
-        // The deck under test, at the window's whole width, at the holder's top-left corner.
+    // The layout fills the window and keeps the deck at its top-left edge, so a fold strip that makes the deck taller
+    // does not move the deck's top edge.
+    VerticalLayout {
+        alignment: start;
+        cross-axis-alignment: start;
+        // The deck under test, at the window's whole width.
         deck := TransportDeck {
             width: root.width;
             folder: root.playing-folder;
