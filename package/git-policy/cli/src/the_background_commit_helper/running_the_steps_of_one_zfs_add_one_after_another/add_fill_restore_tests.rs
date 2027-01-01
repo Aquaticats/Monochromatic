@@ -1197,8 +1197,15 @@ fn a_tracked_file_deleted_after_the_questions_is_written_again() {
 fn diag_nested_worktrees_keep_questions() {
     let root: PathBuf = fixture("fill-restore-nested-worktrees");
     let mut f: ACloneTwoCommitsApart = a_clone_two_commits_apart(root.as_path());
-    let other: PathBuf = root.join("repo/.claude/worktrees/other");
+    let repo: PathBuf = root.join("repo");
+    let mut exclude: Vec<u8> = std::fs::read(repo.join(".git/info/exclude"))
+        .expect("the exclude file");
+    exclude.extend_from_slice(b".cache/\nlogs/\n");
+    std::fs::write(repo.join(".git/info/exclude"), exclude.as_slice())
+        .expect("the extra ignore rules");
+    let other: PathBuf = repo.join(".claude/worktrees/other");
     f.source.nested.push(other);
+    f.plan.destination = repo.join(".claude/worktrees/new");
     std::fs::create_dir_all(f.slot.join(".claude/worktrees/other"))
         .expect("the nested worktree folder");
     std::fs::write(f.slot.join(".claude/worktrees/other/.git"), b"gitdir: x\n")
@@ -1207,6 +1214,16 @@ fn diag_nested_worktrees_keep_questions() {
         .expect("a file");
     std::fs::write(f.slot.join(".claude/kept-cache"), b"cache\n")
         .expect("the ignored cache");
+    std::fs::create_dir_all(f.slot.join("kept/target/.cache"))
+        .expect("the ignored cache under a tracked folder");
+    std::fs::write(f.slot.join("kept/target/.cache/state"), b"cache\n")
+        .expect("the cache file");
+    std::fs::write(f.slot.join("kept/target/kept.txt"), b"kept\n")
+        .expect("the tracked file");
+    std::fs::create_dir_all(f.slot.join("logs/old"))
+        .expect("the logs folder");
+    std::fs::write(f.slot.join("logs/old/a.log"), b"log\n")
+        .expect("the ignored log");
     let context: GitContext = git_context();
     let stops: Stops = Stops::none();
     let input: FillInput<'_> = input_of(&f, &context, context.real_git.as_path(), &stops);
