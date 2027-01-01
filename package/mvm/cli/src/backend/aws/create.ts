@@ -33,6 +33,7 @@ import {
   scheduleTheEnd,
 } from './create-ending-what-was-made.ts';
 import { claimName, } from './create-name.ts';
+import { awsImageRefusal, } from './image-refusal.ts';
 import {
   AwsSignInError,
 } from './failure.ts';
@@ -81,22 +82,6 @@ const MILLISECONDS_PER_SECOND = 1_000;
  */
 function sayStillEnding(signal: NodeJS.Signals,): void {
   l.warn(`${signal}: still ending what this create made`,);
-}
-
-/**
- Refuses an image the backend does not boot.
-
- @param image - image the caller named
-
- @throws Error for any other than the default Ubuntu
- */
-function refuseOtherImage(image?: string,): void {
-  if ((image !== undefined) && (image !== '')
-    && (image !== 'ubuntu')) {
-    throw new Error(
-      `the aws backend boots Ubuntu 26.04 only so far: leave out --image, which named "${image}"`,
-    );
-  }
 }
 
 /**
@@ -178,7 +163,12 @@ export async function awsCreate({
     ...((network === undefined) ? {} : { network, }),
   },);
   validateAwsName(name,);
-  refuseOtherImage(image,);
+  /**
+   Why the named image cannot be booted, empty when it can.
+   */
+  const imageRefusal = awsImageRefusal({ image: image ?? '', },);
+  if (imageRefusal !== '')
+    throw new Error(imageRefusal,);
   /**
    Disk size this create asks Amazon for, in gibibytes.
    */

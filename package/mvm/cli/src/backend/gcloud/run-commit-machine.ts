@@ -22,10 +22,8 @@ import type {
 import { createGcloudIapNatGate, } from './iap-nat-gate.ts';
 import { startGcloudDevToolsImageBake, } from './stored-image-bake-start.ts';
 import { runCommitMachineStateOf, } from './gcloud-run-commit-machine-record.ts';
-import {
-  optionsWithLostPlaceLast,
-  orderGcloudOptionsByStandingNatPairs,
-} from './create-size.ts';
+import { orderGcloudOptionsByStandingNatPairs, } from './create-size.ts';
+import { optionsWithLostPlaceLast, } from './options-of-a-lost-place-last.ts';
 import {
   removeRunCommitInstance,
   type GcloudRunCommitMachineState,

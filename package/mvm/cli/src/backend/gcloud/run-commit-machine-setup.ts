@@ -34,10 +34,10 @@ import {
 } from './dev-tools-image-choice.ts';
 import {
   chooseGcloudCreatePlan,
-  optionsWithLostPlaceLast,
   type GcloudCreateOption,
   type GcloudCreatePlan,
 } from './create-size.ts';
+import { optionsWithLostPlaceLast, } from './options-of-a-lost-place-last.ts';
 import type { GcloudLog, } from './machine-presence.ts';
 import {
   deleteGcloudRunCommitDisk,

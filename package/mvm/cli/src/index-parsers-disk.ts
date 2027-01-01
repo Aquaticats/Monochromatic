@@ -15,14 +15,17 @@ import { option, } from '@optique/core/primitives';
 // TODO: deprecate Optique
 import { integer, } from '@optique/core/valueparser';
 
-import { MINIMUM_DISK_GIB, } from './backend/size-request.ts';
+import {
+  MINIMUM_DISK_GIB,
+  type SizeRequest,
+} from './backend/size-request.ts';
 
 /* oxlint-disable typescript/no-explicit-any -- Parser is invariant in TState; the option parser's state type is optique's own and no caller reads it */
 /**
  TODO: deprecate Optique
  Option parser for `--disk-gib GIB` on `create` and `sizes`.
  */
-export const diskOption: Parser<'sync', any, any> = optional(
+export const diskOption: Parser<'sync', SizeRequest['diskGiB'], any> = optional(
   option(
     '--disk-gib',
     integer({
@@ -40,7 +43,7 @@ export const diskOption: Parser<'sync', any, any> = optional(
  TODO: deprecate Optique
  Option parser for `--disk-gib GIB` on `run-commit`.
  */
-export const runCommitDiskOption: Parser<'sync', any, any> = optional(
+export const runCommitDiskOption: Parser<'sync', SizeRequest['diskGiB'], any> = optional(
   option(
     '--disk-gib',
     integer({
