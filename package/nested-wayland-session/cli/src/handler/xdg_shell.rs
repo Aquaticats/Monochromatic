@@ -55,6 +55,44 @@ use smithay::{
 };
 
 /// What:
+///      Grouped `use` of Smithay's popup grab helpers and the pointer focus selector.
+///  `PopupKeyboardGrab` and `PopupPointerGrab` implement the protocol's keyboard and
+///  owner-events pointer grabs for a popup,
+///  `PopupUngrabStrategy` chooses how many nested grabs to dismiss,
+///  `Seat` retrieves the seat from its wl_seat resource,
+///  and `Focus` says whether a pointer grab keeps the current focus.
+/// Why:
+///       The `grab` handler installs these Smithay implementations on the seat instead of
+///  reimplementing the xdg-shell grab state machine.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { PopupKeyboardGrab, PopupPointerGrab, PopupUngrabStrategy, Seat } from "smithay";
+/// import { Focus } from "smithay/input/pointer";
+/// ```
+use smithay::{
+    desktop::{
+        PopupKeyboardGrab,
+        PopupPointerGrab,
+        PopupUngrabStrategy,
+    },
+    input::{
+        Seat,
+        pointer::Focus,
+    },
+};
+
+/// What:
+///      `use tracing::{debug, warn};`.
+///  Structured logging macros.
+/// Why:
+///       A refused grab and its reason are logged so a client's missing input can be diagnosed.
+use tracing::{
+    debug,
+    warn,
+};
+
+/// What:
 ///      `use crate::state::Compositor;`.
 ///  Our state type.
 /// Why:
@@ -337,17 +375,125 @@ impl XdgShellHandler for Compositor {
     }
 
     /// What:
-    ///      `fn grab(&mut self, _surface: PopupSurface, _seat: wl_seat::WlSeat, _serial: Serial) {}`.
-    ///  The app requests a popup grab (keyboard capture).
+    ///      `fn grab(&mut self, surface: PopupSurface, seat: wl_seat::WlSeat, serial: Serial)`.
+    ///  The app asks for an explicit xdg_popup keyboard grab.
     /// Why:
-    ///       Not needed for scripted testing;
-    ///  ignore.
+    ///       The topmost grabbing popup must receive the keyboard while it stands,
+    ///  nested grabbing popups stack on top of their parent popup,
+    ///  and the keyboard returns to the toplevel when the grab ends.
+    ///  Smithay's `PopupManager::grab_popup` tracks the nesting and its keyboard
+    ///  and pointer grab types implement the xdg-shell dismissal rules.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// grab(surface, seatResource, serial) {
+    ///   const seat = Seat.fromResource(seatResource);
+    ///   const grab = this.popups.grabPopup(root, PopupKind.Xdg(surface), seat, serial);
+    ///   keyboard.setFocus(grab.currentGrab()); keyboard.setGrab(new PopupKeyboardGrab(grab));
+    ///   pointer.setGrab(new PopupPointerGrab(grab), serial, Focus.Keep);
+    /// }
+    /// ```
     fn grab(
         &mut self,
-        _surface: PopupSurface,
-        _seat: wl_seat::WlSeat,
-        _serial: Serial,
+        surface: PopupSurface,
+        seat: wl_seat::WlSeat,
+        serial: Serial,
     ) {
+        // What:     `let Some(seat) = Seat::<Compositor>::from_resource(&seat) else { ... };`
+        //           finds this display's seat behind the client's wl_seat resource;
+        //           the `let ... else` returns early when the resource belongs to no seat.
+        // Why:      The grab must be installed on the seat that owns the keyboard and pointer.
+        let Some(seat) = Seat::<Compositor>::from_resource(&seat) else {
+            warn!("a popup grab named a seat this compositor does not own");
+            return;
+        };
+
+        // What:     `let kind = PopupKind::Xdg(surface);` wraps the popup surface in the
+        //           popup-kind enum the popup manager takes.
+        // Why:      `find_popup_root_surface` and `grab_popup` work on managed popup kinds.
+        let kind = PopupKind::Xdg(surface);
+
+        // What:     `let root = match find_popup_root_surface(&kind) { ... };` walks the
+        //           popup's parent chain to its toplevel surface, logging and returning on error.
+        // Why:      The grab records the toplevel surface to restore keyboard focus to when it ends.
+        let root = match find_popup_root_surface(&kind) {
+            Ok(root) => root,
+            Err(error) => {
+                warn!(?error, "a popup grab had no living root toplevel");
+                return;
+            }
+        };
+
+        // What:     `let mut grab = match self.popups.grab_popup(root, kind, &seat, serial) { ... };`
+        //           registers the grab on the popup manager, getting a `PopupGrab` that carries
+        //           the dismissal state and chains nested popups.
+        // Why:      `PopupManager::grab_popup` enforces the protocol's nesting and serial rules;
+        //           a refusal (dead resource, already mapped, dismissed parent) logs and stops.
+        let mut grab = match self.popups.grab_popup(root, kind, &seat, serial) {
+            Ok(grab) => grab,
+            Err(error) => {
+                warn!(?error, "a popup grab was refused");
+                return;
+            }
+        };
+
+        // What:     `if let Some(keyboard) = seat.get_keyboard() { ... }` installs the keyboard grab
+        //           when this seat has a keyboard.
+        // Why:      A seat without a keyboard has no key focus to move.
+        if let Some(keyboard) = seat.get_keyboard() {
+            // What:     `if keyboard.is_grabbed() && !(keyboard.has_grab(serial) ||
+            //           keyboard.has_grab(grab.previous_serial().unwrap_or(serial))) { ... };`
+            //           checks whether another grab already owns the keyboard; the serial from this
+            //           request or the parent popup's grab serial proves this grab nests under it.
+            // Why:      An unrelated grab (such as the input method's keyboard grab) must not be
+            //           replaced; `grab.ungrab(All)` dismisses the popup as the protocol requires.
+            if keyboard.is_grabbed()
+                && !(keyboard.has_grab(serial)
+                    || keyboard.has_grab(grab.previous_serial().unwrap_or(serial)))
+            {
+                // What:     `let _ = grab.ungrab(PopupUngrabStrategy::All);` dismisses every
+                //           popup of this grab chain; a dead-resource error is deliberately ignored.
+                // Why:      The popup must be dismissed at once when its grab is denied.
+                let _ = grab.ungrab(PopupUngrabStrategy::All);
+                debug!("a popup keyboard grab was refused because another grab holds the keyboard");
+                return;
+            }
+            // What:     `keyboard.set_focus(self, grab.current_grab(), serial);` moves focus to
+            //           the topmost grabbing popup (or the root while the grab has ended).
+            // Why:      The protocol requires the topmost grabbing popup to always have keyboard focus.
+            keyboard.set_focus(self, grab.current_grab(), serial);
+            // What:     `keyboard.set_grab(self, PopupKeyboardGrab::new(&grab), serial);` installs
+            //           Smithay's popup keyboard grab, which updates focus on every key and unsets
+            //           itself when the grab has ended.
+            // Why:      The keyboard then follows nested popup dismissal and returns to the toplevel.
+            keyboard.set_grab(self, PopupKeyboardGrab::new(&grab), serial);
+        }
+
+        // What:     `if let Some(pointer) = seat.get_pointer() { ... }` installs the pointer grab
+        //           when this seat has a pointer.
+        // Why:      An owner-events pointer grab keeps pointer focus on the popup client and dismisses
+        //           the popup on a press outside it.
+        if let Some(pointer) = seat.get_pointer() {
+            // What:     `if pointer.is_grabbed() && !(pointer.has_grab(serial) ||
+            //           pointer.has_grab(grab.previous_serial().unwrap_or_else(|| grab.serial()))) { ... };`
+            //           refuses to replace an unrelated pointer grab, accepting a nested popup grab.
+            // Why:      Another active pointer grab must keep its pointer unless this popup nests in it.
+            if pointer.is_grabbed()
+                && !(pointer.has_grab(serial)
+                    || pointer.has_grab(grab.previous_serial().unwrap_or_else(|| grab.serial())))
+            {
+                // What:     `let _ = grab.ungrab(PopupUngrabStrategy::All);` dismisses the popup chain.
+                // Why:      The popup is denied its grab and must be dismissed.
+                let _ = grab.ungrab(PopupUngrabStrategy::All);
+                debug!("a popup pointer grab was refused because another grab holds the pointer");
+                return;
+            }
+            // What:     `pointer.set_grab(self, PopupPointerGrab::new(&grab), serial, Focus::Keep);`
+            //           installs Smithay's popup pointer grab and keeps the current pointer focus.
+            // Why:      The popup's client receives pointer events over its own surfaces and a press
+            //           outside dismisses the popup with `popup_done`.
+            pointer.set_grab(self, PopupPointerGrab::new(&grab), serial, Focus::Keep);
+        }
     }
 }
 

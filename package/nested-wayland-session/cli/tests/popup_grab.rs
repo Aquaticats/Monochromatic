@@ -70,10 +70,7 @@ use std::{
         Write,
     },
     os::unix::net::UnixStream,
-    path::{
-        Path,
-        PathBuf,
-    },
+    path::PathBuf,
     process::{
         Child,
         Command,
@@ -736,6 +733,27 @@ fn a_grabbing_popup_gets_the_keys_and_the_window_gets_them_back() -> Result<()> 
     // What:     `wait_for_line(&session, "key popup 48 1")?;` waits for the pressed `b` on the popup.
     // Why:      Evdev code 48 is `b`; the popup that asked for the grab must receive it.
     wait_for_line(&session, "key popup 48 1")?;
+    // What:     `assert_eq!(ask(&session, "type a")?, "ok");` types a character while the popup is open.
+    // Why:      The control command `type` goes through the keyboard and must reach the focus just as `key` does.
+    assert_eq!(ask(&session, "type a")?, "ok");
+    // What:     `wait_for_line(&session, "key popup 30 1")?;` waits for the typed `a` on the popup.
+    // Why:      Evdev code 30 is `a`; the popup receives typed text.
+    wait_for_line(&session, "key popup 30 1")?;
+    // What:     `assert_eq!(ask(&session, "key f press")?, "ok");` presses a key and keeps it held.
+    // Why:      The `press` action must reach the popup like a tap.
+    assert_eq!(ask(&session, "key f press")?, "ok");
+    // What:     `wait_for_line(&session, "key popup 33 1")?;` checks the held `f` reached the popup.
+    // Why:      Evdev code 33 is `f`; the popup must receive the press action.
+    wait_for_line(&session, "key popup 33 1")?;
+    // What:     `assert_eq!(ask(&session, "key f release")?, "ok");` releases the held key.
+    // Why:      The key must not stay pressed.
+    assert_eq!(ask(&session, "key f release")?, "ok");
+    // What:     `assert_eq!(ask(&session, "click 250 140")?, "ok");` clicks inside the popup card.
+    // Why:      A real pointer click on the popup must reach the popup while it holds the pointer grab.
+    assert_eq!(ask(&session, "click 250 140")?, "ok");
+    // What:     `wait_for_line(&session, "button popup 272 1")?;` waits for the popup's left press.
+    // Why:      Evdev button 272 is left; the click reached the popup.
+    wait_for_line(&session, "button popup 272 1")?;
     // What:     `assert_eq!(ask(&session, "key escape")?, "ok");` sends Escape to the focused popup.
     // Why:      The client closes the popup on Escape, as the player's menu does.
     assert_eq!(ask(&session, "key escape")?, "ok");
