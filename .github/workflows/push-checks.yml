@@ -292,6 +292,7 @@ jobs:
       check-package-tests-runs: ${{ steps.plan.outputs.check-package-tests-runs }}
       check-package-tests-since: ${{ steps.plan.outputs.check-package-tests-since }}
       check-package-tests-packages: ${{ steps.plan.outputs.check-package-tests-packages }}
+      check-package-tests-test-files: ${{ steps.plan.outputs.check-package-tests-test-files }}
       check-package-tests-matrix: ${{ steps.plan.outputs.check-package-tests-matrix }}
       check-package-tests-record: ${{ steps.plan.outputs.check-package-tests-record }}
       check-package-tests-carry: ${{ steps.plan.outputs.check-package-tests-carry }}
@@ -1195,6 +1196,7 @@ jobs:
         continue-on-error: true
         env:
           PACKAGES: ${{ needs.choose-checks.outputs.check-package-tests-packages }}
+          PACKAGE_TEST_FILES: ${{ needs.choose-checks.outputs.check-package-tests-test-files }}
           SHARD: ${{ matrix.shard }}/${{ matrix.shards }}
           GROUP: ${{ matrix.group }}
           START_LIMIT_MINUTES: '30'
