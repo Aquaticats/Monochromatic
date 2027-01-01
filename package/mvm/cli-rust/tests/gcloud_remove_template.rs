@@ -196,8 +196,7 @@ fn age_lock_link(
     let times: libc::timespec = libc::timespec {
         tv_sec: libc::time_t::try_from(since.as_secs())
             .expect("the seconds must fit the C time type"),
-        tv_nsec: libc::c_long::try_from(since.subsec_nanos())
-            .expect("the nanoseconds must fit the C long type"),
+        tv_nsec: libc::c_long::from(since.subsec_nanos()),
     };
     let c_path: CString =
         CString::new(path.as_os_str().as_bytes()).expect("a path must carry no nul byte");
