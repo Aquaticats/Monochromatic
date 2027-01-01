@@ -11,9 +11,12 @@ the program defines every command of `mvm` with `clap`
 and answers `mvm --help` and `mvm <command> --help` from those declarations without starting Node.
 Its help takes `clap`'s layout with today's words,
 as the owner chose on 2026-12-31.
-Every other call is handed over to today's TypeScript program unchanged,
-also a call `clap` would refuse;
-printing the refusals is left to the next person.
+A wrong call clap can refuse is refused with clap's own message on standard error,
+with exit status 1 and nothing on standard output,
+without starting Node.
+A missing,
+retired or unknown backend word keeps today's sentence,
+and every other call is handed over to today's TypeScript program unchanged.
 
 Checked by its own Rust tests in `package/mvm/cli-rust` on a rented machine,
 including a test that compares every command name,
@@ -30,11 +33,16 @@ and every system other than Unix is refused.
 
 `mvm --help` and `mvm <command> --help` print clap's help pages from the declarations in `src/`,
 without looking for Node or the checkout's script.
+A wrong call is refused by clap with its own message naming the option,
+the value,
+its choices or range,
+the usage and a suggestion,
+except a missing,
+retired or unknown backend word,
+which keeps today's sentence.
+`scan-a-branch` calls and the hidden worker words are handed over.
 Every other call replaces itself with Node running `package/mvm/cli/src/cli.ts` in the checkout that holds it,
-including a call that names no command,
-`-h`,
-`help`,
-and a call whose words after `--` belong to the machine's command.
+including a call whose words after `--` belong to the machine's command.
 
 On Unix the hand-over is `execve`:
 the process number stays the same,
@@ -98,7 +106,7 @@ Run the mvm suite through it:
 MVM_PROGRAM_UNDER_TEST="$PWD/package/mvm/cli-rust/target/release/mvm" pants --no-pantsd export-codegen //package/mvm/cli:test.unit
 ```
 
-Its speed test compares a call it hands over (`mvm --version`,
-which today's program refuses) with the same call to `node package/mvm/cli/src/cli.ts` directly,
+Its speed test compares a call it hands over (`mvm scan-a-branch --bogus`,
+which the branch scan's own parser refuses) with the same call to `node package/mvm/cli/src/cli.ts` directly,
 in turns,
 and holds the program to at most `1.25` times the direct program's time.

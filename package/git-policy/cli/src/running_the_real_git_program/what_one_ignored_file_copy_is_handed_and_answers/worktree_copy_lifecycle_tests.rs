@@ -2719,7 +2719,7 @@ fn a_creation_in_the_worktree_recovers_its_dead_journal_first() {
 }
 
 /// What:
-///  A creation that finds a journal whose owner is dead reports it and does not wait for it,
+///  A creation that finds a journal whose owner is dead says nothing about it and does not wait for it,
 ///  when the worktree that owed the copy is another one.
 /// Why:
 ///  The pending check runs before every forwarded command in a linked worktree or a bare repository,
@@ -2728,19 +2728,16 @@ fn a_creation_in_the_worktree_recovers_its_dead_journal_first() {
 ///  (measured at 15,151 ignored entries and 63.5 s of silence in a second worktree,
 ///  `doc/planning/cli-git-owed-copy-off-other-commands-path.md`).
 ///  The rule since then is that a copy is finished only by a command run in the worktree it fills,
-///  so this one names the worktree,
-///  says the copy is still owed and that nothing is lost,
-///  and its record stays for the command that will make it
-///  (`worktree_copy_owed_copy.rs`,
-///  `owed_in_another_worktree_notice`).
+///  and the worktree fills itself at its first command,
+///  so a command elsewhere says nothing and the dead journal stays for the command that will make it.
 /// The durability writes of its settlements stay in the page cache,
 /// because this control checks nothing about what a crash leaves.
 #[cfg(unix)]
 #[test]
-fn a_creation_reports_another_worktrees_owed_copy_and_does_not_wait_for_it() {
+fn a_creation_says_nothing_of_another_worktrees_owed_copy_and_makes_no_copy_there() {
     monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
-        "a_creation_reports_another_worktrees_owed_copy_and_does_not_wait_for_it",
+        "a_creation_says_nothing_of_another_worktrees_owed_copy_and_makes_no_copy_there",
         || {
             keep_the_durability_writes_in_the_page_cache();
             let root: PathBuf = fixture("lifecycle-owed-copy-another-worktree");
@@ -2780,16 +2777,11 @@ fn a_creation_reports_another_worktrees_owed_copy_and_does_not_wait_for_it() {
             .expect("settled");
             assert_eq!(exit_code(&settlement), 0, "{:?}", settlement.copy_failure);
             let text: String = String::from_utf8(stderr).expect("utf8");
+            let older_shown: String = quote(older.to_string_lossy().as_ref());
             assert!(
-        text.starts_with(
-            format!(
-                "monochromatic-git-policy-cli: the ignored-state copy an interrupted `git worktree add` owed {} is still owed; the first command run in that worktree makes it, and this command does not wait for it.\n",
-                quote(older.to_string_lossy().as_ref())
-            )
-            .as_str()
-        ),
-        "the copy `older` owes is named and this command does not wait for it: {text}"
-    );
+                !text.contains(older_shown.as_str()) && !text.contains("is still owed"),
+                "the copy `older` owes is not named in another worktree: {text}"
+            );
             assert!(
                 dead.path.exists(),
                 "the record of the copy `older` still owes is kept for its own command: {text}"
@@ -2808,22 +2800,23 @@ fn a_creation_reports_another_worktrees_owed_copy_and_does_not_wait_for_it() {
     );
 }
 
-/// A command in the main checkout names a dead journal that fills another worktree and makes no copy there;
+/// A command in the main checkout says nothing of a dead journal that fills another worktree and makes no copy there;
 /// the first command run in that worktree finishes it.
 ///
 /// The copy is the worktree's own work (owner,
 /// 2026-11-03:
 /// "Agents should never wait on each other on commits or merges",
 /// and the measurement of 63.5 s to 119.8 s of silence after an add was killed while copying 15,151 ignored entries),
-/// so the checkout that runs it is the one that pays for it.
+/// so the checkout that runs it is the one that pays for it,
+/// and a command elsewhere says nothing because it can do nothing and needs to do nothing.
 /// The durability writes of the settlements stay in the page cache,
 /// because this control checks nothing about what a crash leaves.
 #[cfg(unix)]
 #[test]
-fn a_creation_names_a_dead_journal_it_does_not_finish_and_that_worktree_finishes_it() {
+fn a_creation_says_nothing_of_a_dead_journal_in_another_worktree_and_that_worktree_finishes_it() {
     monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
-        "a_creation_names_a_dead_journal_it_does_not_finish_and_that_worktree_finishes_it",
+        "a_creation_says_nothing_of_a_dead_journal_in_another_worktree_and_that_worktree_finishes_it",
         || {
             keep_the_durability_writes_in_the_page_cache();
             let root: PathBuf = fixture("lifecycle-dead-journal-named-in-another-worktree");
@@ -2865,9 +2858,9 @@ fn a_creation_names_a_dead_journal_it_does_not_finish_and_that_worktree_finishes
             let text: String = String::from_utf8(stderr).expect("utf8");
             let older_shown: String = quote(older.to_string_lossy().as_ref());
             assert!(
-        text.starts_with(format!("monochromatic-git-policy-cli: the ignored-state copy an interrupted `git worktree add` owed {older_shown} is still owed; the first command run in that worktree makes it, and this command does not wait for it.\n").as_str()),
-        "{text}"
-    );
+                !text.contains(older_shown.as_str()) && !text.contains("is still owed"),
+                "a dead journal of another worktree is not named here: {text}"
+            );
             assert!(
                 !older.join("cache/data").exists(),
                 "a command in another worktree writes nothing into it"

@@ -154,9 +154,9 @@ export async function holdTheAddSuiteClaims({
   hold({
     claim: 'the rented-machine archive script builds the same archive selection and lists every add test',
     holds: rentedAddTestsBuildScript()
-      .includes('cargo nextest archive --release --locked --features test-only-switches --lib --test native_binary --archive-file /root/add-tests.tar.zst',)
+      .includes('cargo nextest archive --locked --features test-only-switches --lib --test native_binary --archive-file /root/add-tests.tar.zst',)
       && rentedAddTestsBuildScript()
-        .includes(`cargo nextest list --release --locked --features test-only-switches --lib --test native_binary --run-ignored all --filterset ${shellQuote(addSuiteAllListFilterset(),)} --message-format json > /root/add-tests-list.json`,),
+        .includes(`cargo nextest list --locked --features test-only-switches --lib --test native_binary --run-ignored all --filterset ${shellQuote(addSuiteAllListFilterset(),)} --message-format json > /root/add-tests-list.json`,),
   },);
   /**
    Every measured test name with its module prefix.
