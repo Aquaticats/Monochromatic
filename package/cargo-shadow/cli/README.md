@@ -2980,7 +2980,37 @@ The mechanisms
   A missing source folder,
   a failed copy or a full disk prints one plain line on standard error
   and Cargo runs as it would have.
-  A claim file beside the build folder holds an exclusive `flock` while one command copies;
+  A keyed folder that already stands at a path an earlier worktree used is cleaned of the workspace's own member
+  crates before Cargo runs when the worktree is newer than the folder's ledger:
+  Cargo judges freshness by modification times,
+  so a new worktree whose files are older than the build units would otherwise reuse the earlier worktree's own crates.
+  The worktree's entry is the nearest `.git` entry,
+  or the package's own folder when no repository holds it.
+  A folder entry is judged by its birth time alone,
+  because an ordinary repository's `.git` directory and a package folder change their change time with every commit,
+  fetch or file made in them;
+  where the file system tells no birth time,
+  an ordinary repository is left as before and cleans nothing.
+  A `.git` file in a linked worktree or a submodule is judged by its birth or change time.
+  The clean is the filling's own `cargo clean --offline --locked --package <member>` against the keyed folder,
+  so registry and git dependency builds stay usable,
+  and its lock is handled as the filling handles it.
+  When the clean cannot finish,
+  the keyed folder is moved into `<base>/.cargo-shadow-trash` by the package's removal primitive,
+  an atomic identity-checked rename beside its base,
+  so Cargo sees no old units,
+  the existing lean cleanup deletes the moved folder later,
+  and a kill leaves only a claim in the trash.
+  If even that rename fails,
+  cargo-shadow names the folder,
+  prints the `rm -rf` command that removes it by hand,
+  and stops before Cargo starts with exit status 1.
+  A missing ledger takes the same clean once
+  ([the danger and the check's cost](doc/a-reused-worktree-path-recompiles-its-own-crates-2027-01-01.md)).
+  The ledger is marked before the claim is released,
+  so the next build skips the clean,
+  and a build killed during the clean leaves the old ledger for the next build to clean again.
+  A claim file beside the build folder holds an exclusive `flock` while one command copies or cleans it;
   a second command waits for it and says so in one line,
   the claim ends with its holder even when the holder is killed,
   and a filling killed half done leaves its staging copy and marker,
@@ -2989,7 +3019,11 @@ The mechanisms
   a shorter copy is silent.
   Files are cloned where the filesystem allows and read through the page cache otherwise,
   so a file written through a shared memory map arrives whole without a sync.
-  An ordinary cargo call with the folder already there adds one look at the folder.
+  An ordinary cargo call with the folder already there adds one look at the folder and reads the worktree's entry and
+  the folder's ledger:
+  measured with `strace -c -f`,
+  that adds three `statx` calls at a repository root and six in a package three folders below the root;
+  it starts no Cargo before the user's command.
   Runs that bypass the shadow (an IDE starting cargo itself) and container builds keep their own location
   and are reached by B to F.
   The IDE and nested-wayland container images set `CARGO_BUILD_BUILD_DIR=/cargo/build` into their Cargo volume,

@@ -1,7 +1,7 @@
 //! What:
-//! The claim file held beside a build folder while one command copies it.
+//! The claim file held beside a build folder while one command copies or cleans it.
 //! Why:
-//! A second copy waits for it,
+//! A second command waits for it,
 //! a killed holder releases its `flock` with the process,
 //! and the file is removed while the lock is still held.
 //!
@@ -89,13 +89,14 @@ fn names_held_file(
 }
 
 /// What:
-/// `pub(super) fn hold_claim(folder: &Path, say: &mut dyn FnMut(&str)) -> io::Result<Claim>` takes the exclusive `flock`
-/// of the claim file beside `folder`.
+/// `pub(super) fn hold_claim(folder: &Path, activity: &str, say: &mut dyn FnMut(&str)) -> io::Result<Claim>`
+/// takes the exclusive `flock` of the claim file beside `folder` for one `activity`.
 /// Why:
-/// A second copy waits as it would for Cargo's own lock and says so in one line;
+/// A second command waits as it would for Cargo's own lock and says so in one line;
 /// the returned claim keeps the lock until it drops and removes the file then.
 pub(super) fn hold_claim(
     folder: &Path,
+    activity: &str,
     say: &mut dyn FnMut(&str),
 ) -> io::Result<Claim> {
     let parent: &Path = folder.parent().unwrap_or(Path::new(""));
@@ -125,7 +126,7 @@ pub(super) fn hold_claim(
         }
         if !said {
             say(&format!(
-                "cargo-shadow: waiting for another cargo command to finish copying the build folder at {}",
+                "cargo-shadow: waiting for another cargo command to finish {activity} the build folder at {}",
                 folder.display()
             ));
             said = true;
