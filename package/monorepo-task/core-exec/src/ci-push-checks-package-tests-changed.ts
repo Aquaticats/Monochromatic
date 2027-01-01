@@ -115,7 +115,7 @@ async function runPackageTestsStep(): Promise<void> {
   /**
    The unit test file selection the plan narrowed, empty when every test file of each selected package runs.
    */
-  const testFileSelections = decodeTestFileSelections({ text: process.env
+  const testFileSelections = await decodeTestFileSelections({ text: process.env
     .PACKAGE_TEST_FILES
     ?? '', },);
   /**

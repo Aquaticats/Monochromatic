@@ -198,9 +198,14 @@ impl Edit<'_> {
         }
         let start: usize = first_at(self.index.entries.as_slice(), path);
         let mut existing: Option<usize> = None;
+        let only_stage_zero: bool = match self.index.entries.get(start + 1) {
+            Some(next) => next.path.as_slice() != path,
+            None => true,
+        };
         if let Some(entry) = self.index.entries.get(start)
             && entry.path.as_slice() == path
             && entry.stage() == 0
+            && only_stage_zero
         {
             existing = Some(start);
         }

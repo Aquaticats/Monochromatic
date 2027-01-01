@@ -24,6 +24,9 @@
 /// Gives this test binary an empty home before main.
 use monochromatic_empty_home as _;
 
+/// Turns the logger's file sink off for programs this test starts.
+mod file_sink_off;
+
 /// Import the shared stand-in and comparison helpers.
 #[path = "aws_destroy/support.rs"]
 mod support;

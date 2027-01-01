@@ -17,38 +17,35 @@ import { VM_PREFIX, } from '../../config.ts';
 import { machineFolder, } from '../../vm-folder.ts';
 import {
   cloudLeftoverNames,
-  removeCloudMachineFolder,
   sweepCloudMachineFolders,
 } from '../cloud-machine-folder.ts';
 import type { DestroyTarget, } from '../types.ts';
-import {
-  DELETE_TIMEOUT_MS,
-  validateGcloudName,
-} from './config.ts';
+import { validateGcloudName, } from './config.ts';
 import {
   gcloudMachinesHolding,
   readGcloudMachines,
   requireWholeGcloudListing,
 } from './machine-presence.ts';
+import { waitUntilGcloudGone, } from './wait-until-a-gcloud-machine-is-gone.ts';
+import { destroyGcloudFound, } from './destroy-gcloud-found.ts';
+import { gcloudDestroyRunName, } from './gcloud-destroy-run-name.ts';
 import {
-  destroyNotConfirmedMessage,
-  waitUntilGcloudGone,
-} from './wait-until-a-gcloud-machine-is-gone.ts';
-import { closeGcloudConnections, } from './kept-ssh-connection.ts';
+  deleteFailureOf,
+  deleteGcloudInstance,
+} from './gcloud-instance-delete.ts';
 import {
   gcloudRunCommitTemplateLines,
   refuseGcloudTemplateNameAsMachine,
 } from './run-commit-templates.ts';
 import { RUN_COMMIT_RUN_LABEL, } from './run-commit-disk-owner.ts';
-import { maskGcloudText, } from './masking.ts';
 import {
   resolveGcloudProject,
-  type GcloudAnswer,
   type GcloudProject,
 } from './runner.ts';
-import { sendGcloudWriteUntilItAnswers, } from './gcloud-write-until-it-answers.ts';
 import type { GcloudMachine, } from './types.ts';
 import { resolveGcloudZones, } from './zones.ts';
+
+export { deleteGcloudInstance, } from './gcloud-instance-delete.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -81,123 +78,6 @@ function unprefixedName(machine: GcloudMachine,): string {
     ? machine.fullName
       .slice(VM_PREFIX.length,)
     : machine.fullName;
-}
-
-/**
- Why one `gcloud compute instances delete` did not confirm the deletion, masked
- and named by what the command did.
-
- @param answer - what the delete command answered
-
- @param project - project id to mask in the command's words
-
- @returns a clause naming what the command did and its masked words
-
- @example
- ```ts
- const reason = deleteFailureOf({ answer, project });
- ```
- */
-function deleteFailureOf({
-  answer,
-  project,
-}: {
-  readonly answer: GcloudAnswer;
-  readonly project: GcloudProject;
-},): string {
-  /**
-   What the command printed, masked.
-   */
-  const said = maskGcloudText({
-    project: project.id,
-    text: `${answer.stderr}${answer.stdout}`.trim(),
-  },);
-  /**
-   How the command ended.
-   */
-  const how = answer.timedOut
-    ? 'did not finish before its deadline'
-    : ((answer.apiUnanswered === true)
-      ? 'got no answer'
-      : ((answer.status === undefined)
-        ? 'ended by a signal'
-        : `exited ${String(answer.status,)}`));
-  return `gcloud compute instances delete ${how}${(said === '') ? '' : `: ${said}`}`;
-}
-
-/**
- Deletes one instance of the full name in one zone, naming the zone and the
- quiet flag.
-
- @param answerWhenAccepted - whether the delete is answered when Google
- returned its operation, without waiting for the operation to finish
-
- @param deletesDisks - whether the instance's attached disks go with it
-
- @param project - the project the command runs in
-
- @param fullName - full machine name to delete
-
- @param signal - abort signal that ends the wait at once, when any
-
- @param zone - zone the instance stands in
-
- @returns what the delete command answered
-
- @example
- ```ts
- const answer = await deleteGcloudInstance({ fullName: 'mvm-dev', project, zone: 'us-central1-a' });
- ```
- */
-export async function deleteGcloudInstance({
-  answerWhenAccepted,
-  deletesDisks = false,
-  fullName,
-  project,
-  signal,
-  zone,
-}: {
-  readonly answerWhenAccepted?: boolean;
-  readonly deletesDisks?: boolean;
-  readonly fullName: string;
-  readonly project: GcloudProject;
-  readonly signal?: AbortSignal;
-  readonly zone: string;
-},): Promise<GcloudAnswer> {
-  /**
-   What the delete answered, asked again with the same request id when Google
-   gave no answer and settled by the listing at the bound.
-   */
-  const answer = await sendGcloudWriteUntilItAnswers({
-    ...((answerWhenAccepted === true) ? { answerWhenAccepted: true, } : {}),
-    args: [
-      'compute',
-      'instances',
-      'delete',
-      fullName,
-      `--zone=${zone}`,
-      '--quiet',
-      // Sets the disks to go with the machine before it asks for the delete, so Google Cloud removes both once it
-      // has the request, also when this process ends while the delete runs.
-      ...(deletesDisks ? ['--delete-disks=all',] : []),
-      ...project.projectArgs,
-    ],
-    confirmGone: {
-      kind: 'instances',
-      name: fullName,
-      zone,
-    },
-    deadlineMs: DELETE_TIMEOUT_MS,
-    project,
-    ...((signal === undefined) ? {} : { signal, }),
-    what: `deleting Google Cloud instance ${fullName} in ${zone}`,
-  },);
-  if ((!answer.timedOut) && (answer.status === 0)) {
-    await closeGcloudConnections({
-      name: fullName.slice(VM_PREFIX.length,),
-    },);
-  }
-  return answer;
 }
 
 //endregion Helpers
@@ -236,6 +116,10 @@ export async function gcloudDestroy({
     throw new Error(
       `the Google Cloud backend looks no machine up by an identifier: mvm ends a Google Cloud machine by the name this tool gave it, and only the OVHcloud backend reads an identifier, so --by id ends nothing here. Name the machine instead, as mvm --backend gcloud destroy <name>, and list the names with mvm --backend gcloud list.`,
     );
+  }
+  if (by === 'run-name') {
+    await gcloudDestroyRunName({ word, },);
+    return;
   }
   validateGcloudName(word,);
   /**
@@ -283,50 +167,15 @@ export async function gcloudDestroy({
     },);
     rl.info(`no Google Cloud machine is named ${fullName} any more`,);
   }
-  else {
-    for (const machine of owned) {
-      rl.info(`destroying ${fullName} in ${machine.zone}`,);
-      /**
-       What `gcloud compute instances delete` answered.
-       */
-      // oxlint-disable-next-line no-await-in-loop -- one zone's delete at a time, so a failure names its zone
-      const answer = await deleteGcloudInstance({
-        deletesDisks: machine.labels[RUN_COMMIT_RUN_LABEL] !== undefined,
-        fullName,
-        project,
-        zone: machine.zone,
-      },);
-      if (answer.timedOut || (answer.status !== 0)) {
-        throw new Error(destroyNotConfirmedMessage({
-          name: word,
-          reason: deleteFailureOf({
-            answer,
-            project,
-          },),
-        },),);
-      }
-    }
-    await waitUntilGcloudGone({
-      name: word,
-      project,
-      rl,
-      zones: settleZones,
-    },);
-    rl.info(
-      `ended ${String(owned.length,)} Google Cloud instance${(owned.length === 1) ? '' : 's'} named ${fullName}`,
-    );
-    rl.info(`VM ${word} destroyed: Google Cloud's listing no longer names ${fullName}`,);
-  }
-  // A connection opened while the listings were read, or left to a machine
-  // already gone, ends with this destroy too.
-  await closeGcloudConnections({ name: word, },);
   /**
    Whether a folder stood under the machine's name on this host and went.
    */
-  const hadFolder = await removeCloudMachineFolder({
-    kind: 'gcloud',
-    name: word,
+  const hadFolder = await destroyGcloudFound({
+    found: owned,
+    project,
     rl,
+    word,
+    zones: settleZones,
   },);
   if ((owned.length === 0) && (!hadFolder)) {
     throw new Error(
@@ -335,8 +184,6 @@ export async function gcloudDestroy({
       },)} does not exist`,
     );
   }
-  if (hadFolder)
-    rl.info(`nothing this host kept for ${word} is left`,);
 }
 
 /**

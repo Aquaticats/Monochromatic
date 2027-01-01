@@ -19,6 +19,9 @@
 /// Gives this test binary an empty home before main.
 use monochromatic_empty_home as _;
 
+/// Turns the logger's file sink off for programs this test starts.
+mod file_sink_off;
+
 /// Import the filesystem calls that build the sandbox and its kept file.
 use std::fs;
 /// Import `PermissionsExt` to make the stand-in script executable.
@@ -308,7 +311,9 @@ fn run_program(
     command.env_clear();
     command.env("HOME", sandbox.home.as_os_str());
     command.env("PATH", sandbox.bin.as_os_str());
-    return command.output().expect("the program under test must start");
+    return file_sink_off::with_file_sink_off(command)
+        .output()
+        .expect("the program under test must start");
 }
 
 /// Remove the trap `node` markers between runs.

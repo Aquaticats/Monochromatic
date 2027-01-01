@@ -6013,6 +6013,7 @@ files(
         "package.json",
         "package/**/*.browser.test.ts",
         "package/**/*.e2e.test.ts",
+        "package/**/Cargo.toml",
         "package/async-prompt/cli/BUILD",
         "package/async-prompt/cli/src/lib.rs",
         "package/audio-decode/core-rust/Cargo.lock",

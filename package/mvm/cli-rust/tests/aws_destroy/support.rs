@@ -1392,7 +1392,7 @@ fn program_command(
     for (name, value) in extra_env {
         command.env(name, value);
     }
-    return command;
+    return super::file_sink_off::with_file_sink_off(command);
 }
 
 /// Reset one sandbox and its stand-in world before a program runs.
