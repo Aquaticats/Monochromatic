@@ -106,6 +106,19 @@ export const REPLACED_TWO_HERTZ = 440;
 export const REMOVED_TRACK_NAME = '03 Three.wav';
 
 /**
+ Number of measured levels the player lets wait before it writes them into the music folder's facts file while it
+ measures: more waiting levels than this make a write due (`WRITE_AFTER_WAITING_LEVELS` in
+ `package/music-player/truepeak-core/src/music_folder_library/when_a_write_is_due.rs`, 2027-01-01).
+ */
+export const LEVELS_WAITING_BEFORE_A_WRITE_WHILE_MEASURING = 32_768;
+
+/**
+ Tracks the SIGKILL step's library must still leave unmeasured when the player's first write while measuring becomes
+ due, so the SIGKILL lands in the middle of the sweep whatever the machine's speed.
+ */
+export const KILL_LIBRARY_TRACKS_LEFT_AT_FIRST_WRITE = 12_000;
+
+/**
  Number of tracks the SIGKILL step's library holds.
  */
 export const KILL_LIBRARY_TRACKS = 6_000;
