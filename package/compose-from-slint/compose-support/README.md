@@ -495,6 +495,9 @@ while a right press opens the menu at once.
   Tab at the host's last stop and Shift+Tab at its first stop hand on to Compose's own window focus order,
   so Tab enters a host from outside at its first stop and Shift+Tab enters at its last stop.
   An area with no eligible stop is passed over.
+  A focusable inside a generated screen that is not a scope,
+  such as a text field,
+  keeps Tab continuing from the last Slint scope's place in declaration order.
   Whether a generated area is the whole window is decided by the app that places it:
   when no other focusable control stands beside it in the window,
   Compose's own order wraps the window and the generated screen goes round its stops as Slint does.

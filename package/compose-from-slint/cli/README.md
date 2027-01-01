@@ -834,7 +834,8 @@ the two still meet at `TextInputState.hasFocus`,
 its `focus()` and `clearFocus()` methods,
 and the host's scope registry:
 a text field is not yet a scope in that registry,
-so a forwarded focus target that is a field and a Tab walk across a field need that bridge.
+so a forwarded focus target that is a field still needs that bridge;
+Tab from a focused field continues from the last Slint scope's declaration-order place.
 The popup piece's return-focus path meets the same host when a menu closes,
 and the text field and popup writers own those two joins.
 
