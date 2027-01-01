@@ -273,12 +273,8 @@ adhoc_tool(
 # Workspace: builds the shared Oxlint config into the checkout
 adhoc_tool(
     name="lint.oxlint",
-    runnable="//:node",
-    args=[
-        "--input-type=module-typescript",
-        "-e",
-        "\nconst { existsSync } = await import('node:fs')\nconst { join, resolve } = await import('node:path')\nconst { execFileSync } = await import('node:child_process')\nconst findMonorepoRoot = (start) => {\n  let current = resolve(start)\n  while (!existsSync(join(current, 'pants.toml'))) {\n    const parent = resolve(current, '..')\n    if (parent === current) { return resolve(start) }\n    current = parent\n  }\n  return current\n}\nconst monorepoRoot = findMonorepoRoot(process.cwd())\nconst runWorkspaceNode = (packagePath, entryName, entryArgs) => {\n  const packageRoot = join(monorepoRoot, packagePath)\n  const built = join(packageRoot, 'dist', 'final', 'node', entryName + '.mjs')\n  const source = join(packageRoot, 'src', entryName + '.ts')\n  const entry = existsSync(built) ? built : existsSync(source) ? source : null\n  if (entry === null) { throw new Error('missing built or source entry: ' + packagePath + '/' + entryName) }\n  execFileSync('node', [entry, ...entryArgs], { stdio: 'inherit' })\n}\nconst ensureOxlintConfig = () => {\n  runWorkspaceNode('package/monorepo-task/core-exec', 'ensure-oxlint-config', [])\n}\n\nensureOxlintConfig()\nrunWorkspaceNode('package/monorepo-task/core-exec', 'oxlint-wrapper', [])",
-    ],
+    runnable="//:oxlint",
+    args=[],
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
     environment="workspace",
@@ -698,8 +694,9 @@ adhoc_tool(
 # Workspace: Cargo reads and writes its target folder and records it in the checkout
 run_shell_command(
     name="oxlint.paths",
-    command="exec node ../../monorepo-task/core-exec/src/run-task-with-forwarded-arguments.ts eyJmbGFncyI6W10sInBvc2l0aW9uYWxzIjpbeyJuYW1lIjoicGF0aHMiLCJ2YXJpYWRpYyI6dHJ1ZSwicmVxdWlyZWQiOmZhbHNlfV19 WyJub2RlIiwgIi0taW5wdXQtdHlwZT1tb2R1bGUtdHlwZXNjcmlwdCIsICItZSIsICJjb25zdCB7IGV4aXN0c1N5bmMgfSA9IGF3YWl0IGltcG9ydCgnbm9kZTpmcycpXG5jb25zdCB7IGpvaW4sIHJlc29sdmUgfSA9IGF3YWl0IGltcG9ydCgnbm9kZTpwYXRoJylcbmNvbnN0IHsgZXhlY0ZpbGVTeW5jIH0gPSBhd2FpdCBpbXBvcnQoJ25vZGU6Y2hpbGRfcHJvY2VzcycpXG5jb25zdCBmaW5kTW9ub3JlcG9Sb290ID0gKHN0YXJ0KSA9PiB7XG4gIGxldCBjdXJyZW50ID0gcmVzb2x2ZShzdGFydClcbiAgd2hpbGUgKCFleGlzdHNTeW5jKGpvaW4oY3VycmVudCwgJ3BhbnRzLnRvbWwnKSkpIHtcbiAgICBjb25zdCBwYXJlbnQgPSByZXNvbHZlKGN1cnJlbnQsICcuLicpXG4gICAgaWYgKHBhcmVudCA9PT0gY3VycmVudCkgeyByZXR1cm4gcmVzb2x2ZShzdGFydCkgfVxuICAgIGN1cnJlbnQgPSBwYXJlbnRcbiAgfVxuICByZXR1cm4gY3VycmVudFxufVxuY29uc3QgbW9ub3JlcG9Sb290ID0gZmluZE1vbm9yZXBvUm9vdChwcm9jZXNzLmN3ZCgpKVxuY29uc3QgcnVuV29ya3NwYWNlTm9kZSA9IChwYWNrYWdlUGF0aCwgZW50cnlOYW1lLCBlbnRyeUFyZ3MpID0+IHtcbiAgY29uc3QgcGFja2FnZVJvb3QgPSBqb2luKG1vbm9yZXBvUm9vdCwgcGFja2FnZVBhdGgpXG4gIGNvbnN0IGJ1aWx0ID0gam9pbihwYWNrYWdlUm9vdCwgJ2Rpc3QnLCAnZmluYWwnLCAnbm9kZScsIGVudHJ5TmFtZSArICcubWpzJylcbiAgY29uc3Qgc291cmNlID0gam9pbihwYWNrYWdlUm9vdCwgJ3NyYycsIGVudHJ5TmFtZSArICcudHMnKVxuICBjb25zdCBlbnRyeSA9IGV4aXN0c1N5bmMoYnVpbHQpID8gYnVpbHQgOiBleGlzdHNTeW5jKHNvdXJjZSkgPyBzb3VyY2UgOiBudWxsXG4gIGlmIChlbnRyeSA9PT0gbnVsbCkgeyB0aHJvdyBuZXcgRXJyb3IoJ21pc3NpbmcgYnVpbHQgb3Igc291cmNlIGVudHJ5OiAnICsgcGFja2FnZVBhdGggKyAnLycgKyBlbnRyeU5hbWUpIH1cbiAgZXhlY0ZpbGVTeW5jKCdub2RlJywgW2VudHJ5LCAuLi5lbnRyeUFyZ3NdLCB7IHN0ZGlvOiAnaW5oZXJpdCcgfSlcbn1cbmNvbnN0IGVuc3VyZU94bGludENvbmZpZyA9ICgpID0+IHtcbiAgcnVuV29ya3NwYWNlTm9kZSgncGFja2FnZS9tb25vcmVwby10YXNrL2NvcmUtZXhlYycsICdlbnN1cmUtb3hsaW50LWNvbmZpZycsIFtdKVxufVxuXG5cbmNvbnN0IGZpbGVzID0gSlNPTi5wYXJzZShwcm9jZXNzLmVudi51c2FnZV9wYXRoc19qc29uID8/IHByb2Nlc3MuZW52LnVzYWdlX2FyZ3NfanNvbiA/PyAnW10nKVxuaWYgKGZpbGVzLmxlbmd0aCA9PT0gMCkgeyB0aHJvdyBuZXcgRXJyb3IoJ294bGludDpwYXRocyByZXF1aXJlcyBhdCBsZWFzdCBvbmUgZmlsZScpIH1cbmVuc3VyZU94bGludENvbmZpZygpXG5ydW5Xb3Jrc3BhY2VOb2RlKCdwYWNrYWdlL21vbm9yZXBvLXRhc2svY29yZS1leGVjJywgJ294bGludC13cmFwcGVyJywgZmlsZXMpIl0= \"$@\"",
+    command="if [ \"$#\" -eq 0 ]; then echo 'oxlint:paths requires at least one file' >&2; exit 1; fi; exec oxlint \"$@\"",
     execution_dependencies=[":sources", "//:gitignore"],
+    runnable_dependencies=["//:oxlint"],
     workdir=".",
 )
 
