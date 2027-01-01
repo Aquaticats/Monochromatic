@@ -48,6 +48,12 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_argumen
     GitContext,
     GitOutput,
 };
+/// Every directory on the way to a path of the merge,
+/// each once.
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::does_this_worktree_hold_uncommitted_state::with_ancestors;
+/// The merge's own paths,
+/// looked up by name.
+use std::collections::BTreeSet;
 /// `OsString` spells a path Git reads as bytes that need not be text.
 use std::ffi::OsString;
 /// `Path` and `PathBuf` are borrowed and owned filesystem paths.
@@ -67,32 +73,47 @@ use std::path::{
 /// ```ts
 /// const path = aFileTheMergeWouldReplace(root, touched);
 /// ```
-pub fn a_file_the_merge_would_replace(
+pub(crate) fn a_file_the_merge_would_replace(
     root: &Path,
     touched: &[Vec<u8>],
 ) -> Option<Vec<u8>> {
-    for path in touched {
-        for (index, byte) in path.iter().enumerate() {
-            if *byte != b'/' || index == 0 {
-                continue;
-            }
-            let ancestor: &[u8] = &path[..index];
-            if touched
-                .iter()
-                .any(|known| return known.as_slice() == ancestor)
-            {
-                continue;
-            }
-            let location: PathBuf = worktree_path(root, ancestor);
-            // A path the worktree holds as a file, link or other non-directory is replaced by the directory the merge needs.
-            if let Ok(found) = std::fs::symlink_metadata(location.as_path())
-                && !found.file_type().is_dir()
-            {
-                return Some(ancestor.to_vec());
-            }
+    return files_where_the_merge_needs_a_directory(root, touched)
+        .into_iter()
+        .next();
+}
+
+/// What:
+///  Every directory on the way to a path of the merge that the worktree holds as something else,
+/// in the order of their names,
+/// without the paths the merge itself writes or deletes.
+/// Why:
+///   A large merge names thousands of paths below a few directories,
+/// so each directory is looked at once and the merge's own paths are looked up in a set.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const own = new Set(touched);
+/// return withAncestors(touched).filter((path) => !own.has(path) && standsAndIsNoDirectory(join(root, path)));
+/// ```
+pub(crate) fn files_where_the_merge_needs_a_directory(
+    root: &Path,
+    touched: &[Vec<u8>],
+) -> Vec<Vec<u8>> {
+    let own: BTreeSet<&[u8]> = touched.iter().map(Vec::as_slice).collect();
+    let mut found: Vec<Vec<u8>> = Vec::new();
+    for path in with_ancestors(touched) {
+        if own.contains(path.as_slice()) {
+            continue;
+        }
+        let location: PathBuf = worktree_path(root, path.as_slice());
+        // A path the worktree holds as a file, link or other non-directory is replaced by the directory the merge needs.
+        if let Ok(standing) = std::fs::symlink_metadata(location.as_path())
+            && !standing.file_type().is_dir()
+        {
+            found.push(path);
         }
     }
-    return None;
+    return found;
 }
 
 /// What:
@@ -106,7 +127,7 @@ pub fn a_file_the_merge_would_replace(
 /// ```ts
 /// `git merge ${reference}: ${path} stands where this merge needs a directory, so the merge was not made ...`;
 /// ```
-pub fn the_file_line(
+pub(crate) fn the_file_line(
     reference: &str,
     path: &[u8],
 ) -> String {

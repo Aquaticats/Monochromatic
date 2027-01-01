@@ -2827,7 +2827,7 @@ fn a_merge_asks_git_only_about_the_paths_it_writes_before_and_after() {
             "--name-only",
             "-z",
             "--no-renames",
-            "HEAD",
+            "feature~1",
             "feature",
         ],
     );

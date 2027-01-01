@@ -36,12 +36,9 @@ use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running
 /// Names and sets of unsaved work.
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::paths_a_dirty_worktree_holds::status_paths;
 /// The bound one pathspec query's path text carries.
-use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::does_this_worktree_hold_uncommitted_state::{
-    IGNORED_PATHS_QUERY_BYTES,
-    with_ancestors,
-};
-/// The worktree location of one path Git names.
-use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_changes::worktree_path;
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::does_this_worktree_hold_uncommitted_state::IGNORED_PATHS_QUERY_BYTES;
+/// What the worktree holds where the merge needs a directory.
+use crate::merging_without_touching_your_files::reading_the_checkout_where_a_merge_or_pull_would_write::merge_isolation_a_directory_the_merge_replaces::files_where_the_merge_needs_a_directory;
 /// What a Git start wrote.
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitOutput,
@@ -115,27 +112,17 @@ pub(crate) fn status_commands(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function askedPaths(root, touched) { return withAncestors(touched).filter((p) => touched.includes(p) || !isDirectory(join(root, p))); }
+/// function askedPaths(root, touched) { return [...touched, ...filesWhereTheMergeNeedsADirectory(root, touched)].sort(); }
 /// ```
 fn asked_paths(
     root: &Path,
     touched: &[Vec<u8>],
 ) -> Vec<Vec<u8>> {
-    let mut asked: Vec<Vec<u8>> = Vec::new();
-    for path in with_ancestors(touched) {
-        if touched.contains(&path) {
-            asked.push(path);
-            continue;
-        }
-        let location = worktree_path(root, path.as_slice());
-        // What: whether a non-directory entry stands on the way to a path the merge writes.
-        // Why:  only such an ancestor can be lost when the merge creates the directory above it.
-        if let Ok(found) = std::fs::symlink_metadata(location.as_path())
-            && !found.file_type().is_dir()
-        {
-            asked.push(path);
-        }
-    }
+    let mut asked: Vec<Vec<u8>> = touched.to_vec();
+    asked.extend(files_where_the_merge_needs_a_directory(root, touched));
+    // Git reads each path once, and the same order every run.
+    asked.sort_unstable();
+    asked.dedup();
     return asked;
 }
 
