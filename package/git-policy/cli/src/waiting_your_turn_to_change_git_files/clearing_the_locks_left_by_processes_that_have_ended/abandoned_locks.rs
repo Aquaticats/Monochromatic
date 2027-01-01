@@ -2,7 +2,10 @@
 //!  The pass a command makes over its repository's lock files:
 //!  the lock files at the top level of the worktree's Git directory and of the common Git directory,
 //!  every lock below their `refs`,
-//!  and the reftable backend's list lock,
+//!  the reftable backend's list lock,
+//!  `info/sparse-checkout.lock`,
+//!  the sequencer's `todo.lock` and `head.lock`,
+//!  and the locks in `rebase-merge` or `rebase-apply`,
 //!  judged by one proof,
 //!  with the ones whose holder is proven gone removed.
 //! Why:
@@ -10,7 +13,11 @@
 //!  the index lock,
 //!  the lock of `HEAD`,
 //!  the shallow file,
-//!  a reference or the list of the reftable backend's tables.
+//!  a reference or the list of the reftable backend's tables,
+//!  the patterns of a sparse checkout,
+//!  the sequencer's todo and head files,
+//!  or the message,
+//!  todo or temporary merge index of an unfinished rebase.
 //!  The command that meets one of them must not wait a minute for a process that will never let go,
 //!  and must not fail for something the wrapper can prove.
 //!  So the pass is one walk and one proof,
@@ -20,7 +27,11 @@
 //!  so a symbolic link is never followed,
 //!  and it reads only where Git writes a lock a person's command can meet:
 //!  the Git directory's own top level,
-//!  `refs` below it and `reftable`,
+//!  `refs` below it,
+//!  `reftable`,
+//!  `info`,
+//!  `sequencer`,
+//!  `rebase-merge` and `rebase-apply`,
 //!  so the wrapper's own folders of records and hidden drawn copies,
 //!  the object store,
 //!  the logs,
@@ -89,8 +100,18 @@ const MOST_ENTRIES: usize = 8192;
 
 /// The folders of a Git directory that hold a lock a person's command can meet:
 /// `refs` holds every reference lock,
-/// and `reftable` holds the lock of the reftable backend's list of tables.
-const LOCK_FOLDERS: &[&str] = &["refs", "reftable"];
+/// `reftable` holds the lock of the reftable backend's list of tables,
+/// `info` holds `sparse-checkout.lock`,
+/// `sequencer` holds `todo.lock` and `head.lock`,
+/// and `rebase-merge` and `rebase-apply` hold the locks of an unfinished rebase or am.
+const LOCK_FOLDERS: &[&str] = &[
+    "refs",
+    "reftable",
+    "info",
+    "sequencer",
+    "rebase-merge",
+    "rebase-apply",
+];
 
 /// The folder of the common Git directory that holds each linked worktree's own administrative directory.
 pub(super) const LINKED_WORKTREES_FOLDER: &str = "worktrees";
@@ -192,7 +213,10 @@ pub struct Walked {
 ///  `config`,
 ///  the shallow file and the rerere list),
 ///  beside a reference under `refs`,
-///  and as `reftable/tables.list.lock` for the reftable backend;
+///  as `reftable/tables.list.lock` for the reftable backend,
+///  as `info/sparse-checkout.lock` for the sparse-checkout patterns,
+///  as `sequencer/todo.lock` and `sequencer/head.lock` for a cherry-pick or revert in progress,
+///  and below `rebase-merge` and `rebase-apply` while a rebase or am runs;
 ///  it writes none in the wrapper's own folders,
 ///  so descending `lfs`,
 ///  `monochromatic-git-policy-cli`,
@@ -234,7 +258,7 @@ pub fn walked(roots: &[PathBuf]) -> Walked {
                     let name = entry.file_name();
                     let child = entry.path();
                     // Below `refs` every folder is read, because a branch may carry any folder name.
-                    // At the root only `refs` and `reftable` hold a lock a person's command can meet.
+                    // At the root only the folders Git locks in are read.
                     let searched: bool = in_refs
                         || (depth == 0 && LOCK_FOLDERS.contains(&name.to_string_lossy().as_ref()));
                     if !searched {

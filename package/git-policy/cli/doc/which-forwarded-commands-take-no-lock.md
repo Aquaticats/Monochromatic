@@ -28,7 +28,11 @@ In this repository's main checkout the record folder held 1,756,015 records on 2
 the walk listed `.git/rr-cache` and every directory below `.git/worktrees`,
 and the whole pass cost about 1.2 s of every Git command (issue 6923).
 The walk now reads only the Git directory's top level,
-its `refs` and its `reftable` folder,
+its `refs`,
+`reftable`,
+`info`,
+`sequencer`,
+`rebase-merge` and `rebase-apply` folders,
 where Git writes the locks a person's command can meet;
 it never descends the wrapper's own record folders,
 its hidden drawn copies,
@@ -63,7 +67,11 @@ because it has not seen every standing lock of the Git directories.
 so an abandoned lock is still found by the command it would stop,
 and reads only folders where a lock can stand:
 the Git directory's top level,
-`refs` and `reftable`.
+`refs`,
+`reftable`,
+`info`,
+`sequencer`,
+`rebase-merge` and `rebase-apply`.
 It reads no other linked worktree's registration:
 a lock there is found by a command in that worktree.
 

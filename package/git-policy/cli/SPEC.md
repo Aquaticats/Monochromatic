@@ -20896,7 +20896,12 @@ and the index file that is really there is the one the repository had before the
 It is the same for `HEAD.lock`,
 `shallow.lock`,
 `packed-refs.lock`,
-`refs/**/*.lock` and the reftable backend's `reftable/tables.list.lock`:
+`refs/**/*.lock`,
+the reftable backend's `reftable/tables.list.lock`,
+`info/sparse-checkout.lock`,
+the locks below `sequencer`,
+the locks below `rebase-merge`,
+and the locks below `rebase-apply`:
 the target keeps the content it had,
 and the next command reads it.
 A person who removes such a lock by hand does exactly what this removal does,
@@ -20932,7 +20937,10 @@ the Git directory's own top level (`index.lock`,
 `shallow.lock`,
 `MERGE_RR.lock`),
 every folder below `refs`,
-and `reftable/tables.list.lock`.
+`reftable/tables.list.lock`,
+`info/sparse-checkout.lock`,
+the sequencer's `todo.lock` and `head.lock`,
+and the locks below `rebase-merge` and `rebase-apply`.
 It never descends the wrapper's own record folders,
 its hidden drawn copies,
 its job queue,
@@ -21035,7 +21043,11 @@ linked worktrees or the record folder for all of them.
 so no spelling of a command that writes or meets a lock is skipped,
 and an abandoned lock is still found and cleared by the command it would stop;
 the walk reads only the Git directory's top level,
-its `refs` and its `reftable` folder,
+its `refs`,
+`reftable`,
+`info`,
+`sequencer`,
+`rebase-merge` and `rebase-apply` folders,
 where Git writes a lock that can stand in the command's way.
 For `status` or `diff` a global `--no-optional-locks` option
 or a single `GIT_OPTIONAL_LOCKS` value the wrapper recognizes as false under Git's boolean rules answers `None`.
@@ -21186,10 +21198,14 @@ never as proof.
 
 #### The rule: a lock is removed only on a proof about its holder
 
-Candidates are reference locks of the Git directory and the common Git directory:
+Candidates are the locks of the Git directory and the common Git directory the walk reads:
 `packed-refs.lock`,
 `HEAD.lock`,
-`reftable/tables.list.lock` and every `*.lock` under `refs/`.
+`reftable/tables.list.lock`,
+`info/sparse-checkout.lock`,
+every `*.lock` under `refs/`,
+`sequencer/`,
+`rebase-merge/` and `rebase-apply/`.
 `index.lock`,
 `config.lock`,
 `shallow.lock`,
