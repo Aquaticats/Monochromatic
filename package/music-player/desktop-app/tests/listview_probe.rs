@@ -7,7 +7,10 @@ use slint::platform::{
     PointerEventButton,
     WindowEvent,
 };
-use slint::LogicalPosition;
+use slint::{
+    ComponentHandle,
+    LogicalPosition,
+};
 use slint_interpreter::{
     Compiler,
     ComponentInstance,
