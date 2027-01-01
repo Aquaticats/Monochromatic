@@ -227,6 +227,7 @@ internal fun generatedDeckCard(
     onArrived: (Boolean) -> Unit,
     onButtonRoom: (Float) -> Unit,
 ) {
+    println("DBGCOMPOSE card")
     /** Density of the composition, used to read the measured deck height in logical pixels. */
     val density = LocalDensity.current
     /** Desired open state: the user's choice in a short window, always open while the card travels to a tall deck. */
@@ -274,8 +275,10 @@ internal fun generatedDeckCard(
             this.rightToLeft.value = rightToLeft
             slintContentCells = { listOf(deckCell) }
             openRequested.f = {
+                println("DBGCLICK init cardState=${this@apply} open=${open.value}")
                 state.open = true
                 open.value = true
+                println("DBGCLICK init after open=${open.value}")
             }
             closeRequested.f = {
                 state.open = false
@@ -357,8 +360,10 @@ internal fun generatedDeckCard(
         if (cardState.deckLeft.value != deckLeftDp) cardState.deckLeft.value = deckLeftDp
         if (cardState.rightToLeft.value != rightToLeft) cardState.rightToLeft.value = rightToLeft
         cardState.openRequested.f = {
+            println("DBGCLICK side cardState=${cardState} open=${cardState.open.value}")
             state.open = true
             cardState.open.value = true
+            println("DBGCLICK side after open=${cardState.open.value}")
         }
         cardState.closeRequested.f = {
             state.open = false
