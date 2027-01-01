@@ -4,14 +4,15 @@
 // focus-on-tab-navigation is false while a programmatic focus can still reach it.
 package screensonce.runtime
 
-// What: `androidx.compose.runtime.Composable`, `compositionLocalOf` and `remember` declare the host and its locals.
+// What: `androidx.compose.runtime` supplies `Composable`, `CompositionLocalProvider`, `compositionLocalOf` and `remember`.
 // Why: a screen's FocusScopes find their shared host and their parent scope through these composition locals.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { Composable, compositionLocalOf, remember } from '@compose/runtime';
+// import { Composable, CompositionLocalProvider, compositionLocalOf, remember } from '@compose/runtime';
 // ```
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 // What: `androidx.compose.foundation.layout.Box` wraps the host content and carries its key preview handler.
@@ -30,12 +31,12 @@ import androidx.compose.foundation.layout.Box
 // import { Modifier } from '@compose/ui';
 // ```
 import androidx.compose.ui.Modifier
-// What: `androidx.compose.ui.input.key.KeyEvent`, `Key`, `KeyEventType`, `isShiftPressed` and `key` read Compose key events.
-// Why: the host translates each real key event into Slint's key event and walks the scopes itself.
+// What: `androidx.compose.ui.input.key` supplies `Key`, `KeyEvent`, `KeyEventType`, `isShiftPressed`, `key`, `type` and `onPreviewKeyEvent`.
+// Why: the host reads each real key event's type and key and walks the scopes itself.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { Key, KeyEvent, KeyEventType, isShiftPressed, key } from '@compose/ui/input/key';
+// import { Key, KeyEvent, KeyEventType, isShiftPressed, key, type, onPreviewKeyEvent } from '@compose/ui/input/key';
 // ```
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent as ComposeKeyEvent
@@ -43,6 +44,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 
 // What: `LocalSlintFocusHost` is the nearest focus host, or null when none is above.
 // Why: every FocusScope registers with one host and the topmost FocusScope creates one if the screen did not.
