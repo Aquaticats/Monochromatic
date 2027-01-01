@@ -39,7 +39,7 @@ private const val WHOLE_PERCENT: Int = 100
 private const val SMALL_ROUNDS: Int = 100
 
 /** Turns each side takes at the sort. */
-private const val MANY_ROUNDS: Int = 3
+private const val MANY_ROUNDS: Int = 12
 
 /** How many times faster than today's sort the packed one must at least be. */
 private const val SORT_ADVANTAGE: Int = 2
@@ -147,6 +147,7 @@ class PackedTracksBuildSpeedTest {
             }
             var list: PackedTracks? = null
             here = minOf(here, timed { list = builder.snapshot() })
+            println("sort $MANY shuffled, quickest so far: today $before ns, packed $here ns")
             assertEquals(sorted.first(), list!!.pathAt(0))
             assertEquals(sorted.last(), list!!.pathAt(MANY - 1))
         }
