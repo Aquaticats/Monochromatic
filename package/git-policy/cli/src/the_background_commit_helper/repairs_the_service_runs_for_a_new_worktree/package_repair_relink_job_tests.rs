@@ -1510,8 +1510,13 @@ fn a_new_worktrees_record_with_an_old_chromapm_tells_the_person_once() {
     let scene: Scene = scene("relink-job-new-worktree-old");
     let source: PathBuf = scene.root.join("source-checkout");
     std::fs::create_dir_all(source.as_path()).expect("the source folder");
+    // Value copied from the real chromapm 0.3.0-alpha.19 answer to
+    // `chromapm install --frozen-lockfile --folder <folder> --same-allowance-as <source> --background`
+    // (release `monochromatic-chromapm-v0.3.0-alpha.19`, measured 2026-12-31):
+    // `error: unexpected argument '--folder' found`, exit 2; that release names the first unknown
+    // option it meets, and a later old release meeting `--folder` names `--background` the same way.
     let record: PathBuf =
-        recording_chromapm(&scene, 2, "error: unexpected argument '--background'");
+        recording_chromapm(&scene, 2, "error: unexpected argument '--folder' found");
     let item: WorkItem = new_worktree_item(&scene, source.as_path());
     let verdict: Verdict = relink(&scene, &item);
     let Verdict::Failed(reason) = &verdict else {
@@ -1520,6 +1525,10 @@ fn a_new_worktrees_record_with_an_old_chromapm_tells_the_person_once() {
     assert!(
         reason.contains("too old to answer install --background"),
         "{reason}"
+    );
+    assert!(
+        reason.contains("unexpected argument"),
+        "chromapm's own words reach the record: {reason}"
     );
     let lines: Vec<String> = std::fs::read_to_string(record.as_path())
         .expect("chromapm recorded its start")
@@ -1537,6 +1546,51 @@ fn a_new_worktrees_record_with_an_old_chromapm_tells_the_person_once() {
         "the notice names the wrapper's chromapm command: {}",
         notices[0]
     );
+    remove(scene.root.as_path());
+}
+
+/// What:
+///  A plan chromapm refuses ends with status 2 in chromapm's own words,
+///  and the record shows those words rather than the sentence about an old version.
+/// Why:
+///  Status 2 is also chromapm's answer to a plan with a wrong field,
+///  measured with chromapm 0.3.0-alpha.27 on 2026-12-31:
+///  `chromapm: <folder>/chromapm.plan.jsonc: $.bogus is not a known field; the known fields are $schema, schemaVersion, tools, environment`,
+///  exit 2;
+///  the stand-in below is that sentence with the folder left out,
+///  and says so where it stands.
+///  Only a status 2 whose words name an unknown option is an old chromapm.
+#[test]
+fn a_new_worktrees_record_with_a_plan_chromapm_refuses_shows_chromapms_own_words() {
+    let scene: Scene = scene("relink-job-new-worktree-bad-plan");
+    let source: PathBuf = scene.root.join("source-checkout");
+    std::fs::create_dir_all(source.as_path()).expect("the source folder");
+    // Stand-in for the measured chromapm sentence above (a capture shortened to its deciding words):
+    // chromapm refuses a wrong plan field with status 2 and its own sentence, not with an unknown option.
+    let record: PathBuf = recording_chromapm(
+        &scene,
+        2,
+        "chromapm: chromapm.plan.jsonc: $.bogus is not a known field; the known fields are $schema, schemaVersion, tools, environment",
+    );
+    let item: WorkItem = new_worktree_item(&scene, source.as_path());
+    let verdict: Verdict = relink(&scene, &item);
+    let Verdict::Failed(reason) = &verdict else {
+        panic!("a refused plan fails the record once: {verdict:?}");
+    };
+    assert!(
+        reason.contains("$.bogus is not a known field"),
+        "chromapm's own words reach the record: {reason}"
+    );
+    assert!(
+        !reason.contains("too old to answer install --background"),
+        "a refused plan is not an old chromapm: {reason}"
+    );
+    let lines: Vec<String> = std::fs::read_to_string(record.as_path())
+        .expect("chromapm recorded its start")
+        .lines()
+        .map(str::to_owned)
+        .collect();
+    assert_eq!(lines.len(), 1, "chromapm is tried once: {lines:?}");
     remove(scene.root.as_path());
 }
 

@@ -232,6 +232,22 @@ fn repository_with_launcher_records(fixture: &Fixture) -> PathBuf {
     return repo;
 }
 
+/// What:
+///  Commit an empty chromapm plan into the repository,
+///  so the add finds the folder a chromapm install acts on.
+/// Why:
+///  An add in a repository without `chromapm.plan.jsonc` queues nothing and says nothing about packages;
+///  a control whose subject is the add's chromapm call needs the plan a chromapm repository has.
+fn give_repository_a_chromapm_plan(fixture: &Fixture, repo: &Path) {
+    std::fs::write(
+        repo.join("chromapm.plan.jsonc"),
+        b"{\"schemaVersion\":1,\"tools\":{}}\n",
+    )
+    .expect("the plan");
+    git(fixture, repo, &["add", "--", "chromapm.plan.jsonc"]);
+    git(fixture, repo, &["commit", "--quiet", "--message=plan"]);
+}
+
 /// A fixture `chromapm` that rewrites the record of the one launcher name the fixture's lock declares,
 /// which is all a real install does,
 /// and prints the summary of what it installed.
@@ -277,6 +293,7 @@ fn fake_chromapm(fixture: &Fixture) {
 fn a_launcher_record_the_lock_declares_nowhere_is_removed_and_never_fails_the_relink() {
     let fixture: Fixture = fixture("repair-toolchain-copy");
     let repo: PathBuf = repository_with_launcher_records(&fixture);
+    give_repository_a_chromapm_plan(&fixture, repo.as_path());
     fake_chromapm(&fixture);
     let created: Observed = add(&fixture, repo.as_path(), &[], "one", "../one");
     assert_eq!(created.code, Some(0), "{}", stderr_of(&created));
@@ -709,6 +726,7 @@ fn queued_records_holding(
 fn the_add_writes_the_record_it_hands_over_before_it_returns() {
     let fixture: Fixture = fixture("repair-record-at-return");
     let repo: PathBuf = repository_with_node_modules(&fixture);
+    give_repository_a_chromapm_plan(&fixture, repo.as_path());
     let record: PathBuf = recording_chromapm_for_an_add(&fixture, 0);
     let work: PathBuf = repo
         .join(".git")
@@ -1550,6 +1568,7 @@ fn an_add_after_the_snapshot_rung_calls_chromapm() {
     std::fs::write(repo.join(".gitignore"), b"ignored/\nnode_modules/\n").expect("gitignore");
     std::fs::write(repo.join("pnpm-lock.yaml"), b"lockfileVersion: '9.0'\n").expect("lockfile");
     commit_all(&fixture, repo.as_path(), "lockfile");
+    give_repository_a_chromapm_plan(&fixture, repo.as_path());
     std::fs::create_dir_all(repo.join("node_modules/dep")).expect("node_modules");
     std::fs::write(
         repo.join("node_modules/dep/index.js"),
@@ -1577,6 +1596,7 @@ fn an_add_after_the_snapshot_rung_calls_chromapm() {
 fn no_checkout_and_the_opt_out_start_nothing() {
     let fixture: Fixture = fixture("repair-chromapm-skipped");
     let repo: PathBuf = repository_with_node_modules(&fixture);
+    give_repository_a_chromapm_plan(&fixture, repo.as_path());
     let record: PathBuf = fake_pnpm(&fixture, 0);
     let bare: Observed = add(
         &fixture,
@@ -1800,6 +1820,7 @@ fn no_add_asks_git_for_the_common_directory() {
 fn quiet_hands_the_worktree_to_chromapm_and_says_nothing_about_success() {
     let fixture: Fixture = fixture("repair-chromapm-quiet");
     let repo: PathBuf = repository_with_node_modules(&fixture);
+    give_repository_a_chromapm_plan(&fixture, repo.as_path());
     let record: PathBuf = recording_chromapm_for_an_add(&fixture, 0);
     let created: Observed = add(&fixture, repo.as_path(), &["--quiet"], "one", "../one");
     settle_service_work(repo.as_path());
@@ -1817,6 +1838,7 @@ fn quiet_hands_the_worktree_to_chromapm_and_says_nothing_about_success() {
 fn a_failing_chromapm_never_fails_the_add() {
     let fixture: Fixture = fixture("repair-chromapm-fails");
     let repo: PathBuf = repository_with_node_modules(&fixture);
+    give_repository_a_chromapm_plan(&fixture, repo.as_path());
     let record: PathBuf = recording_chromapm_for_an_add(&fixture, 1);
     let created: Observed = add(&fixture, repo.as_path(), &[], "one", "../one");
     assert_eq!(created.code, Some(0), "{}", stderr_of(&created));
@@ -1845,6 +1867,7 @@ fn a_failing_chromapm_never_fails_the_add() {
 fn a_missing_chromapm_never_fails_the_add() {
     let fixture: Fixture = fixture("repair-chromapm-missing");
     let repo: PathBuf = repository_with_node_modules(&fixture);
+    give_repository_a_chromapm_plan(&fixture, repo.as_path());
     let _removed: std::io::Result<()> = std::fs::remove_file(bin(&fixture).join("chromapm"));
     link_real_git(&fixture);
     let path: String = format!(
@@ -1885,7 +1908,15 @@ fn a_missing_chromapm_never_fails_the_add() {
 fn an_old_chromapm_never_fails_the_add() {
     let fixture: Fixture = fixture("repair-chromapm-old");
     let repo: PathBuf = repository_with_node_modules(&fixture);
-    let record: PathBuf = recording_chromapm_for_an_add(&fixture, 2);
+    give_repository_a_chromapm_plan(&fixture, repo.as_path());
+    // Stand-in for the real chromapm 0.3.0-alpha.19 answer (release `monochromatic-chromapm-v0.3.0-alpha.19`,
+    // measured 2026-12-31): `error: unexpected argument '--folder' found`, exit 2;
+    // a later old release that knows `--folder` says the same of `--background`.
+    let record: PathBuf = recording_chromapm_for_an_add_answering(
+        &fixture,
+        2,
+        "error: unexpected argument '--folder' found",
+    );
     let created: Observed = add(&fixture, repo.as_path(), &[], "one", "../one");
     assert_eq!(created.code, Some(0), "{}", stderr_of(&created));
     settle_service_work(repo.as_path());
@@ -1896,6 +1927,11 @@ fn an_old_chromapm_never_fails_the_add() {
     assert!(
         notices[0].contains("too old to answer install --background"),
         "{}",
+        notices[0]
+    );
+    assert!(
+        notices[0].contains("unexpected argument"),
+        "chromapm's own words reach the notice: {}",
         notices[0]
     );
     assert!(
@@ -1916,6 +1952,7 @@ fn an_add_where_no_service_is_running_starts_it_and_installs_once() {
         ..ServiceLaunch::default()
     };
     let repo: PathBuf = repository_with_node_modules(&fixture);
+    give_repository_a_chromapm_plan(&fixture, repo.as_path());
     let record: PathBuf = recording_chromapm_for_an_add(&fixture, 0);
     let created: Observed = add(&fixture, repo.as_path(), &[], "one", "../one");
     assert_eq!(created.code, Some(0), "{}", stderr_of(&created));
@@ -2573,6 +2610,7 @@ fn an_add_queues_only_the_relink_work_item() {
         repo.as_path(),
         &["commit", "--quiet", "--message=manifest"],
     );
+    give_repository_a_chromapm_plan(&fixture, repo.as_path());
     let _pnpm: PathBuf = fake_pnpm(&fixture, 0);
     let cargo_record: PathBuf = fake_cargo_recording_starts(&fixture);
     add(&fixture, repo.as_path(), &[], "one", "../one");
@@ -2963,6 +3001,19 @@ fn recording_chromapm_for_an_add(
     fixture: &Fixture,
     status: i32,
 ) -> PathBuf {
+    return recording_chromapm_for_an_add_answering(fixture, status, "");
+}
+
+/// What:
+///  The same recording chromapm,
+///  also printing `words` on standard error.
+/// Why:
+///  A control of the words chromapm refuses with needs chromapm's own sentence on standard error.
+fn recording_chromapm_for_an_add_answering(
+    fixture: &Fixture,
+    status: i32,
+    words: &str,
+) -> PathBuf {
     let record: PathBuf = fixture.root.join("chromapm-record");
     let script: String = format!(
         "#!/bin/sh\n\
@@ -2978,8 +3029,10 @@ fn recording_chromapm_for_an_add(
          if [ -f \"$root/chromapm.lock.json\" ]; then filled=present; fi\n\
          printf '%s | %s | %s\\n' \"$*\" \"$root\" \"$filled\" >> '{record}'\n\
          if [ -d \"$root/.cache/chromapm-launchers\" ]; then printf '{{\"lockFile\":\"%s/chromapm.lock.json\"}}\\n' \"$root\" > \"$root/.cache/chromapm-launchers/own.launch\"; fi\n\
+         printf '%s\\n' '{words}' >&2\n\
          exit {status}\n",
-        record = record.display()
+        record = record.display(),
+        words = words
     );
     executable(bin(fixture).join("chromapm").as_path(), script.as_bytes());
     return record;
@@ -2995,6 +3048,7 @@ fn recording_chromapm_for_an_add(
 fn an_add_calls_chromapm_once_with_the_folder_and_flags_after_the_fill() {
     let fixture: Fixture = fixture("repair-add-chromapm-call");
     let repo: PathBuf = repository_with_launcher_records(&fixture);
+    give_repository_a_chromapm_plan(&fixture, repo.as_path());
     let record: PathBuf = recording_chromapm_for_an_add(&fixture, 0);
     let pnpm_record: PathBuf = fake_pnpm(&fixture, 0);
     let created: Observed = add(&fixture, repo.as_path(), &[], "one", "../one");
@@ -3033,6 +3087,7 @@ fn an_add_calls_chromapm_once_with_the_folder_and_flags_after_the_fill() {
 fn an_add_where_nothing_is_stale_still_calls_chromapm_once() {
     let fixture: Fixture = fixture("repair-add-chromapm-fresh");
     let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
+    give_repository_a_chromapm_plan(&fixture, repo.as_path());
     let record: PathBuf = recording_chromapm_for_an_add(&fixture, 0);
     let created: Observed = add(&fixture, repo.as_path(), &[], "one", "../one");
     assert_eq!(created.code, Some(0), "{}", stderr_of(&created));
@@ -3040,5 +3095,87 @@ fn an_add_where_nothing_is_stale_still_calls_chromapm_once() {
     let lines: Vec<String> = recorded(record.as_path());
     assert_eq!(lines.len(), 1, "{lines:?}\n{}", stderr_of(&created));
     assert!(fixture.root.join("one").is_dir(), "the worktree is made");
+    remove_settled(&fixture);
+}
+
+/// What:
+///  An add in a repository with a pnpm lockfile and no chromapm plan queues nothing
+///  and prints nothing about packages.
+/// Why:
+///  The owner decided the wrapper knows no package manager but chromapm;
+///  chromapm refuses a folder without `chromapm.plan.jsonc`,
+///  so the add must not queue an install chromapm cannot do and must not report one.
+#[test]
+fn an_add_in_a_repository_without_a_chromapm_plan_says_and_queues_nothing_about_packages() {
+    let fixture: Fixture = fixture("repair-add-no-plan");
+    let repo: PathBuf = repository_with_node_modules(&fixture);
+    let record: PathBuf = recording_chromapm_for_an_add(&fixture, 0);
+    let created: Observed = add(&fixture, repo.as_path(), &[], "one", "../one");
+    assert_eq!(created.code, Some(0), "{}", stderr_of(&created));
+    settle_service_work(repo.as_path());
+    assert!(
+        recorded(record.as_path()).is_empty(),
+        "chromapm was called in a repository without a plan: {:?}",
+        recorded(record.as_path())
+    );
+    let printed: String = stderr_of(&created);
+    assert!(
+        !printed.contains("package") && !printed.contains("queued"),
+        "the add said something about packages: {printed}"
+    );
+    assert!(
+        chromapm_notices(repo.as_path()).is_empty(),
+        "a notice was left in the worktree: {:?}",
+        chromapm_notices(repo.as_path())
+    );
+    let one: PathBuf = fixture.root.join("one");
+    let work: PathBuf =
+        git_policy_cli::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::work_directory(
+            repo.join(".git").as_path(),
+        );
+    let look: QueueLook = queued_records_holding(work.as_path(), one.to_str().expect("utf8"));
+    assert!(
+        look.counted.is_empty(),
+        "a record was queued for the worktree: {:?}",
+        look.counted
+    );
+    remove_settled(&fixture);
+}
+
+/// What:
+///  A plan chromapm refuses (status 2) reaches the person in chromapm's own words,
+///  not in the sentence about an old chromapm.
+/// Why:
+///  Measured with chromapm 0.3.0-alpha.27 on 2026-12-31:
+///  `chromapm: <folder>/chromapm.plan.jsonc: $.bogus is not a known field; the known fields are $schema, schemaVersion, tools, environment`,
+///  exit 2;
+///  the stand-in below says that sentence with the folder left out.
+#[test]
+fn a_plan_chromapm_refuses_reaches_the_person_in_chromapms_own_words() {
+    let fixture: Fixture = fixture("repair-add-chromapm-bad-plan");
+    let repo: PathBuf = repository_with_node_modules(&fixture);
+    give_repository_a_chromapm_plan(&fixture, repo.as_path());
+    // Stand-in for the measured chromapm sentence above, shortened to its deciding words.
+    let record: PathBuf = recording_chromapm_for_an_add_answering(
+        &fixture,
+        2,
+        "chromapm: chromapm.plan.jsonc: $.bogus is not a known field; the known fields are $schema, schemaVersion, tools, environment",
+    );
+    add(&fixture, repo.as_path(), &[], "one", "../one");
+    settle_service_work(repo.as_path());
+    let lines: Vec<String> = recorded(record.as_path());
+    assert_eq!(lines.len(), 1, "{lines:?}");
+    let notices: Vec<String> = chromapm_notices(repo.as_path());
+    assert_eq!(notices.len(), 1, "{notices:?}");
+    assert!(
+        notices[0].contains("$.bogus is not a known field"),
+        "chromapm's own words reach the notice: {}",
+        notices[0]
+    );
+    assert!(
+        !notices[0].contains("too old"),
+        "a refused plan is not an old chromapm: {}",
+        notices[0]
+    );
     remove_settled(&fixture);
 }
