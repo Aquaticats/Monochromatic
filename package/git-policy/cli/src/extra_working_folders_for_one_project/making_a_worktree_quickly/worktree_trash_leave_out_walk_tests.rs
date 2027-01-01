@@ -467,7 +467,7 @@ fn zfs_leave_out_measurement() {
 fn leave_out_table_repo(
     root: &Path,
     name: &str,
-) -> (PathBuf, Arc<PackageLeaveOuts>) {
+) -> (PathBuf, PathBuf, Arc<PackageLeaveOuts>) {
     let repo: PathBuf = repository(root, name);
     std::fs::write(
         repo.join(".git/info/exclude"),
@@ -489,23 +489,30 @@ fn leave_out_table_repo(
             "src",
         ],
     );
-    let other: PathBuf = repo.join("other");
+    let stage: PathBuf = root.join(format!("{name}-stage"));
+    std::fs::create_dir_all(stage.join("src/kept")).expect("the stage folder");
+    std::fs::write(stage.join("kept.txt"), b"kept\n").expect("the stage tracked file");
+    std::fs::write(stage.join("src/kept/tracked.txt"), b"tracked\n")
+        .expect("the stage tracked folder file");
+    let other: PathBuf = stage.join("other");
     std::fs::create_dir_all(other.as_path()).expect("the other checkout");
     std::fs::write(other.join(".git"), b"gitdir: elsewhere\n").expect("its marker");
     std::fs::write(other.join("marker"), b"another checkout\n").expect("its marker file");
-    let cache: PathBuf = repo.join("package/a/.cache");
+    let cache: PathBuf = stage.join("package/a/.cache");
     std::fs::create_dir_all(cache.as_path()).expect("the nested cache");
     std::fs::write(cache.join("marker"), b"nested cache\n").expect("its marker file");
-    let run_records: PathBuf = repo.join("test-results");
+    let run_records: PathBuf = stage.join("test-results");
     std::fs::create_dir_all(run_records.as_path()).expect("the run records");
     std::fs::write(run_records.join("marker"), b"run records\n").expect("its marker file");
-    let package_state: PathBuf = repo.join("package-state/store");
+    let package_state: PathBuf = stage.join("package-state/store");
     std::fs::create_dir_all(package_state.as_path()).expect("the chromapm leave-out");
     std::fs::write(package_state.join("marker"), b"chromapm leave-out\n").expect("its marker file");
-    let stage: PathBuf = repo.join(format!("{STAGE_PREFIX}table"));
-    std::fs::create_dir_all(stage.as_path()).expect("the stage container");
-    std::fs::write(stage.join("marker"), b"stage container\n").expect("its marker file");
-    std::fs::create_dir_all(repo.join("empty")).expect("the empty folder");
+    let container: PathBuf = stage
+        .join(".claude/worktrees")
+        .join(format!("{STAGE_PREFIX}table"));
+    std::fs::create_dir_all(container.as_path()).expect("the stage container");
+    std::fs::write(container.join("marker"), b"stage container\n").expect("its marker file");
+    std::fs::create_dir_all(stage.join("empty")).expect("the empty folder");
     let bin: PathBuf = root.join(format!("{name}-bin"));
     std::fs::create_dir_all(bin.as_path()).expect("the stand-in folder");
     executable(
@@ -522,7 +529,7 @@ fn leave_out_table_repo(
         &start,
     );
     assert_eq!(notice, None, "the chromapm stand-in answers");
-    return (repo, Arc::new(answer));
+    return (repo, stage, Arc::new(answer));
 }
 
 /// What:
@@ -572,18 +579,21 @@ fn moved_marker_kinds(
 #[test]
 fn the_leave_out_moves_the_same_folders_in_the_same_order_from_git_folders_and_the_full_walk() {
     let root: PathBuf = fixture("leave-out-table");
-    let (full_repo, full_leave_outs): (PathBuf, Arc<PackageLeaveOuts>) =
+    let (full_repo, full_stage, full_leave_outs): (PathBuf, PathBuf, Arc<PackageLeaveOuts>) =
         leave_out_table_repo(root.as_path(), "full");
     let full_source: SnapshotSource = main_source(full_repo.as_path(), Vec::new());
     let full_pruned: Pruned = prune_snapshot_beside_destination_with(
-        full_repo.as_path(),
+        full_stage.as_path(),
         &full_source,
-        full_repo.as_path(),
+        full_stage.as_path(),
         Some(full_leave_outs),
     )
     .expect("the full walk's leave-out");
-    let (candidate_repo, candidate_leave_outs): (PathBuf, Arc<PackageLeaveOuts>) =
-        leave_out_table_repo(root.as_path(), "candidates");
+    let (candidate_repo, candidate_stage, candidate_leave_outs): (
+        PathBuf,
+        PathBuf,
+        Arc<PackageLeaveOuts>,
+    ) = leave_out_table_repo(root.as_path(), "candidates");
     let candidate_source: SnapshotSource = main_source(candidate_repo.as_path(), Vec::new());
     let head: String = String::from_utf8_lossy(
         git(candidate_repo.as_path(), &["rev-parse", "HEAD"])
@@ -630,27 +640,30 @@ fn the_leave_out_moves_the_same_folders_in_the_same_order_from_git_folders_and_t
         "every kind is moved in path order"
     );
     assert_eq!(candidate_pruned.count, full_pruned.count);
-    for repo in [full_repo.as_path(), candidate_repo.as_path()] {
-        assert!(!repo.join("other").exists(), "the other checkout is gone");
+    for stage in [full_stage.as_path(), candidate_stage.as_path()] {
+        assert!(!stage.join("other").exists(), "the other checkout is gone");
         assert!(
-            !repo.join("package/a/.cache").exists(),
+            !stage.join("package/a/.cache").exists(),
             "the nested cache is gone"
         );
         assert!(
-            !repo.join("test-results").exists(),
+            !stage.join("test-results").exists(),
             "the run records are gone"
         );
         assert!(
-            !repo.join("package-state/store").exists(),
+            !stage.join("package-state/store").exists(),
             "the chromapm leave-out is gone"
         );
         assert!(
-            !repo.join(format!("{STAGE_PREFIX}table")).exists(),
+            !stage
+                .join(".claude/worktrees")
+                .join(format!("{STAGE_PREFIX}table"))
+                .exists(),
             "the stage container is gone"
         );
-        assert!(repo.join("empty").is_dir(), "the empty folder stays");
+        assert!(stage.join("empty").is_dir(), "the empty folder stays");
         assert!(
-            repo.join("src/kept/tracked.txt").is_file(),
+            stage.join("src/kept/tracked.txt").is_file(),
             "the tracked folder beside it stays"
         );
     }
