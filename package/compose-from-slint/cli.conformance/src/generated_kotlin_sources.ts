@@ -67,23 +67,22 @@ export function packageNameForEntry({ entry, }: {
 }
 
 /**
- Makes one generated example source folder once per generator input and returns its Kotlin folder.
+ Makes the generated example source folders: one generator run for every source and Kotlin package the cases name,
+ writing each run's Kotlin folder into the Compose module.
 
  @param generator - built compose-from-slint program
-
- @param generated - generated source folders already produced, keyed by generator inputs
 
  @param workDir - bench work folder holding generator output
 
  @param kotlinDir - Compose module source folder receiving the generated Kotlin
 
- @param generatedCase - Slint source, component and package to generate
+ @param generatedCases - every generated case whose Kotlin must be written
 
- @throws Error when the generator refuses the file or cannot start
+ @throws Error when the generator refuses a file or cannot start
 
  @example
  ```ts
- await prepareGeneratedKotlinSource({ generator, generated, workDir, kotlinDir, generatedCase });
+ await prepareGeneratedKotlinSources({ generator, workDir, kotlinDir, generatedCases });
  ```
  */
 export async function prepareGeneratedKotlinSources({
@@ -120,18 +119,15 @@ export async function prepareGeneratedKotlinSources({
         packageName: generatedCase.packageName,
         components: new Set<string>(),
       };
-    run.components.add(generatedCase.component,);
+    run.components
+      .add(generatedCase.component,);
     runs.set(
       key,
       run,
     );
   }
-  /**
-   Folder index of each generator run.
-   */
-  let index = 0;
   /* oxlint-disable eslint/no-await-in-loop -- each screen group is generated once before Gradle starts. */
-  for (const run of runs.values()) {
+  for (const [index, run,] of [...runs.values(),].entries()) {
     /**
      Output folder receiving the generator's Kotlin and support files.
      */
@@ -162,7 +158,6 @@ export async function prepareGeneratedKotlinSources({
         String(index,),
       ),
     },);
-    index += 1;
   }
   /* oxlint-enable eslint/no-await-in-loop */
 }

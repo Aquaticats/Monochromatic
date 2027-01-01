@@ -100,7 +100,10 @@ export function variantName({
  variantsFor({ asksRightToLeft: false, askedNames: ['text-100-light-ltr'] }).length; // 1
  ```
  */
-export function variantsFor({ asksRightToLeft, askedNames, }: {
+export function variantsFor({
+  asksRightToLeft,
+  askedNames,
+}: {
   readonly asksRightToLeft: boolean;
   readonly askedNames?: readonly string[];
 },): readonly Variant[] {

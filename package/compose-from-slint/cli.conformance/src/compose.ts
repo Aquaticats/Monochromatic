@@ -431,7 +431,7 @@ export async function runCompose({
           folder,
           'compose.png',
         ),
-        ...(typeof raw.error === 'string' ? { error: raw.error, } : {}),
+        ...(((typeof raw.error) === 'string') ? { error: raw.error, } : {}),
       },
     );
   }

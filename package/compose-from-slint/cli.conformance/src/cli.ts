@@ -89,7 +89,10 @@ async function main(options: Options,): Promise<number> {
       asksRightToLeft: example.caseFile
         .rtl
         ?? false,
-      ...(example.caseFile.variants === undefined ? {} : { askedNames: example.caseFile.variants, }),
+      ...(example.caseFile
+        .variants
+        === undefined ? {} : { askedNames: example.caseFile
+          .variants, }),
     },)) {
       planned.push({
         example,

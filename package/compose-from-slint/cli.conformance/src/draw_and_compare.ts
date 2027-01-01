@@ -103,10 +103,30 @@ const DRAW_LIMIT_MS = 10_000;
  ```
  */
 function pictureIsOneColour(picture: { readonly rgba: Buffer; }): boolean {
-  if (picture.rgba.length === 0) return true;
-  const first = picture.rgba.subarray(0, 4);
-  for (let offset = 4; offset < picture.rgba.length; offset += 4) {
-    for (let channel = 0; channel < 4; channel += 1) {
+  /**
+   Channels in one RGBA pixel.
+   */
+  const channels = 4;
+  /**
+   Bytes of the picture's pixel buffer.
+   */
+  const total = picture.rgba
+    .length;
+  if (total === 0) return true;
+  /**
+   First pixel's channel values, the colour every other pixel is compared with.
+   */
+  const first = picture.rgba
+    .subarray(
+    0,
+    channels,
+    );
+  for (
+    let offset = channels;
+    offset < total;
+    offset += channels
+  ) {
+    for (let channel = 0; channel < channels; channel += 1) {
       if (picture.rgba[offset + channel] !== first[channel]) return false;
     }
   }
@@ -206,8 +226,14 @@ export async function drawAndCompareExample({
           variant,
           workDir: options.output,
           picturePath,
-          ...(example.caseFile.edition === undefined ? {} : { edition: example.caseFile.edition, }),
-          ...(example.caseFile.experimentalFeatures === undefined ? {} : { experimentalFeatures: example.caseFile.experimentalFeatures, }),
+          ...(example.caseFile
+            .edition
+            === undefined ? {} : { edition: example.caseFile
+              .edition, }),
+          ...(example.caseFile
+            .experimentalFeatures
+            === undefined ? {} : { experimentalFeatures: example.caseFile
+              .experimentalFeatures, }),
           ...(example.caseFile
             .state
             === undefined ? {} : { state: example.caseFile
@@ -253,7 +279,7 @@ export async function drawAndCompareExample({
     /**
      Reason Slint gave no measurement for this variant.
      */
-    const slintError = typeof slintAnswer === 'string' ? slintAnswer : undefined;
+    const slintError = ((typeof slintAnswer) === 'string') ? slintAnswer : undefined;
     /**
      Failure lines collected for this variant, including picture differences.
      */
@@ -264,16 +290,22 @@ export async function drawAndCompareExample({
     const empty = {
       example: example.name,
       variant: variant.name,
-      width: example.caseFile.width,
-      height: example.caseFile.height,
+      width: example.caseFile
+        .width,
+      height: example.caseFile
+        .height,
       elements: [],
       elapsedMs: 0,
     };
     /**
      Slint's measurement for this variant.
      */
-    const slint: SideMeasurement = typeof slintAnswer === 'string' || slintAnswer === undefined ? empty : slintAnswer;
-    if (typeof slintAnswer === 'string') failures.push(`FAIL ${example.slintDisplayPath} element=window variant=${variant.name}: Slint did not draw: ${slintAnswer}`);
+    const slint: SideMeasurement = ((typeof slintAnswer) === 'string')
+      ? empty
+      : slintAnswer ?? empty;
+    if ((typeof slintAnswer) === 'string') {
+      failures.push(`FAIL ${example.slintDisplayPath} element=window variant=${variant.name}: Slint did not draw: ${slintAnswer}`);
+    }
     if (composeResult === undefined) {
       throw new Error(`Compose gave no answer for ${example.name} ${variant.name}`,);
     }
@@ -287,7 +319,7 @@ export async function drawAndCompareExample({
     /**
      Comparison of both sides with its failure lines.
      */
-    const comparison = slintError !== undefined || composeError !== undefined
+    const comparison = (slintError !== undefined) || (composeError !== undefined)
       ? {
         example: example.name,
         slintFile: example.slintDisplayPath,
@@ -302,10 +334,19 @@ export async function drawAndCompareExample({
         compose: composeResult.measurement,
         slintFile: example.slintDisplayPath,
       },);
-    if (slintError === undefined && composeError === undefined) {
+    if ((slintError === undefined) && (composeError === undefined)) {
       failures.push(...comparison.failures,);
-      if (slint.elapsedMs > DRAW_LIMIT_MS) failures.push(`FAIL ${example.slintDisplayPath} element=window variant=${variant.name}: Slint took ${String(Math.round(slint.elapsedMs,))} ms to draw, more than ${String(DRAW_LIMIT_MS)} ms`);
-      if (composeResult.measurement.elapsedMs > DRAW_LIMIT_MS) failures.push(`FAIL ${example.slintDisplayPath} element=window variant=${variant.name}: Compose took ${String(Math.round(composeResult.measurement.elapsedMs,))} ms to draw, more than ${String(DRAW_LIMIT_MS)} ms`);
+      if (slint.elapsedMs > DRAW_LIMIT_MS) {
+        failures.push(`FAIL ${example.slintDisplayPath} element=window variant=${variant.name}: Slint took ${String(Math.round(slint.elapsedMs,))} ms to draw, more than ${String(DRAW_LIMIT_MS)} ms`);
+      }
+      /**
+       Compose's drawing time of this variant.
+       */
+      const composeElapsedMs = composeResult.measurement
+        .elapsedMs;
+      if (composeElapsedMs > DRAW_LIMIT_MS) {
+        failures.push(`FAIL ${example.slintDisplayPath} element=window variant=${variant.name}: Compose took ${String(Math.round(composeElapsedMs,))} ms to draw, more than ${String(DRAW_LIMIT_MS)} ms`);
+      }
       /**
        Picture path for this variant's Slint drawing.
        */

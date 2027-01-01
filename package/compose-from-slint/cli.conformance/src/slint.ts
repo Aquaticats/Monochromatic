@@ -8,9 +8,6 @@ import {
   spawn,
 } from 'node:child_process';
 import {
-  randomUUID,
-} from 'node:crypto';
-import {
   once,
 } from 'node:events';
 import {
@@ -39,7 +36,9 @@ import {
   type ViewerTree,
 } from './slint_elements.ts';
 import {
+  controlSocketPathOf,
   stopSession,
+  viewerArguments,
 } from './slint_session.ts';
 import type {
   Variant,
@@ -163,23 +162,9 @@ export async function measureSlint({
    */
   const port = await freePort();
   /**
-   Short folder holding the control socket, whose path must fit the Unix socket path limit.
+   Control socket path short enough for the Unix socket path limit.
    */
-  const socketDir = join(
-    workDir,
-    's',
-  );
-  await mkdir(
-    socketDir,
-    { recursive: true, },
-  );
-  /**
-   Control socket path with a short unique name.
-   */
-  const socketPath = join(
-    socketDir,
-    `${randomUUID().slice(0, 8)}.sock`,
-  );
+  const socketPath = await controlSocketPathOf(workDir,);
   /**
    What the compositor and viewer printed, kept for an error message.
    */
@@ -204,12 +189,12 @@ export async function measureSlint({
       `SLINT_MCP_PORT=${String(port)}`,
       ...(experimentalFeatures === undefined ? [] : [`SLINT_ENABLE_EXPERIMENTAL_FEATURES=${experimentalFeatures.join(',',)}`,]),
       'slint-viewer',
-      ...(edition === undefined ? [] : ['--edition', edition,]),
-      '--component',
-      component,
-      '--load-data',
-      dataPath,
-      slintFile,
+      ...viewerArguments({
+        component,
+        dataPath,
+        slintFile,
+        ...(edition === undefined ? {} : { edition, }),
+      },),
     ],
     {
       cwd: folder,
