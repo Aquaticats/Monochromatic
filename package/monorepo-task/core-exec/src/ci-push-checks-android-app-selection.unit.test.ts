@@ -187,6 +187,10 @@ await describe({
           fn: async () => {
             for (const path of [
               'package/music-player/desktop-app/Cargo.toml',
+              'package/music-player/desktop-app/ui/app_window.slint',
+              'package/music-player/desktop-app/asset/icon.svg',
+              'package/compose-from-slint/cli/src/main.rs',
+              'package/compose-from-slint/compose-support/support/src/main/kotlin/screensonce/runtime/SlintPath.kt',
               'package/linter/kotlin/detekt.yml',
               'chromapm.lock.json',
               'chromapm.plan.jsonc',

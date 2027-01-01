@@ -71,6 +71,10 @@ const FLATPAK_INPUTS: readonly string[] = [
  */
 const ANDROID_INPUTS: readonly string[] = [
   'package/music-player/android-app/',
+  'package/compose-from-slint/cli/',
+  'package/compose-from-slint/compose-support/support/src/',
+  'package/music-player/desktop-app/ui/',
+  'package/music-player/desktop-app/asset/icon.svg',
   ...PLAYER_LIBRARIES,
 ];
 
