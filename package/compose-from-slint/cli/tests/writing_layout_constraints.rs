@@ -177,9 +177,8 @@ fn layout_constraints_example_is_written_with_its_bounds_stretch_and_cells() {
         text.contains("crossAxisAlignment = state.centered.crossAxisSelfAlignment.value"),
         "text: {text}"
     );
-    // The parent-width axis fills the holder's final box instead of pinning the holder's previous assigned width.
     assert!(
-        text.contains("SlintPlace(state.inner.x.value, state.inner.y.value, Float.NaN, state.inner.height.value, widthPercent = state.inner.widthPercent.value, heightPercent = state.inner.heightPercent.value, fillWidth = true)"),
+        text.contains("SlintPlace(state.inner.x.value, state.inner.y.value, state.inner.width.value, state.inner.height.value, widthPercent = state.inner.widthPercent.value, heightPercent = state.inner.heightPercent.value)"),
         "text: {text}"
     );
     assert!(

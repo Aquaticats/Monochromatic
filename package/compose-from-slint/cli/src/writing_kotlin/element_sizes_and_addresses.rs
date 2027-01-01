@@ -189,6 +189,33 @@ fn parent_element_of(element: &ElementRc) -> Option<ElementRc> {
     return find_parent_in(&root, element);
 }
 
+/// `parent_carries_fill_size(element, parent)` says whether a parent's size is one its child fills.
+/// Why:
+/// a component root and a touch area size from their children and a list of them;
+/// filling every inner rectangle
+/// from a sibling's assigned size would change layouts that already size themselves.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function parentCarriesFillSize(element: ElementRc, parent: ElementRc): boolean { ... }
+/// ```
+fn parent_carries_fill_size(
+    element: &ElementRc,
+    parent: &ElementRc,
+) -> bool {
+    // The component root is the box whose content sets the row or heading height.
+    let component = element.borrow().enclosing_component.upgrade();
+    if component.is_some_and(|enclosing| return Rc::ptr_eq(&enclosing.root_element, parent)) {
+        return true;
+    }
+    // A touch area is the tap target whose content layout sizes the row.
+    let base = parent.borrow().base_type.clone();
+    return match &base {
+        ElementType::Builtin(builtin) if builtin.name == "TouchArea" => true,
+        _ => false,
+    };
+}
+
 /// `find_parent_in(parent, target)` searches `parent`'s children for `target`.
 /// Why:
 /// the element tree keeps only child links,
@@ -259,11 +286,10 @@ pub(crate) fn fills_parent_size(
             if std::rc::Rc::ptr_eq(&target, element) {
                 continue;
             }
-            // A child whose written size follows its parent fills that parent's final box.
-            if parent
-                .as_ref()
-                .is_some_and(|found| return Rc::ptr_eq(found, &target))
-            {
+            // A child whose written size follows the component root or its touch parent fills that parent's box.
+            if parent.as_ref().is_some_and(|found| {
+                return Rc::ptr_eq(found, &target) && parent_carries_fill_size(element, found);
+            }) {
                 return true;
             }
             let target_base = target.borrow().base_type.clone();
