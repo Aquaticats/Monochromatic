@@ -76,7 +76,7 @@ class GeneratedArrayLengthTest {
             state.names.set(listOf("Alder", "Birch"))
         }
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithText("count: 9").assertExists()
+        composeTestRule.onNodeWithText("count: 2").assertExists()
         composeTestRule.onNodeWithText("count: 3").assertDoesNotExist()
     }
 }
