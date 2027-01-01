@@ -353,8 +353,8 @@ private fun comparePicture(
     if (rawMismatchRatio > 0.01) {
         return String.format(Locale.ROOT, "%s: %.2f percent of pixels differ by more than 72", name, rawMismatchRatio * 100.0)
     }
-    if (maxBlurred > 96) {
-        return "$name: blurred colour differs by $maxBlurred (tolerance 96)"
+    if (maxBlurred > 32) {
+        return "$name: blurred colour differs by $maxBlurred (tolerance 32)"
     }
     return null
 }
