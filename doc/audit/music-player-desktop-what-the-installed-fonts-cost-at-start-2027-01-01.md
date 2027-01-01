@@ -50,8 +50,7 @@ adds 60 to 90 ms of its own in the current branch.
 - The brief says our copy of Slint reads the fonts on a thread of its own (`slint-font-collection`).
   That thread is started by Slint's backend selector
   (`internal/backends/selector/api.rs:283`,
-  in our copy of Slint
-  `/home/user/.cargo/git/checkouts/slint-ba8c57b54e9ba251/0a499ee`),
+  in our copy of Slint pinned in `package/music-player/desktop-app/Cargo.toml`),
   and by `with_global_context` (`internal/core/context.rs:632`).
   This player does not use the selector:
   `package/music-player/desktop-app/src/main_startup_backend.rs:368` builds the winit backend explicitly,
@@ -114,8 +113,8 @@ adds 60 to 90 ms of its own in the current branch.
   The live-label scan class is unverified here;
   the session's scan before merge decides it.
 - Nested session:
-  `package/nested-wayland-session` installed binary
-  `/home/user/Monochromatic/.cache/chromapm-bin/monochromatic-nested-wayland-session`,
+  the installed `monochromatic-nested-wayland-session` binary of
+  `package/nested-wayland-session`,
   `--headless --size 1000x720 --color-scheme light`,
   once with `--gpu software` (llvmpipe,
   Mesa 23.1.7)
