@@ -21,11 +21,13 @@ import type { DestroyReading, } from './backend/types.ts';
 import type { DevToolsSystem, } from './dev-tools-recipe-systems.ts';
 import {
   createCmd,
-  execCmd,
   runCmd,
-  shellCmd,
   sizesCmd,
 } from './index-parsers-cmds.ts';
+import {
+  execCmd,
+  shellCmd,
+} from './index-parsers-shell-and-exec.ts';
 import {
   listCmd,
   lsCmd,
