@@ -381,6 +381,7 @@ impl PlayerScreens {
             output_folder: folder.path().join("output"),
             style_folder: None,
             app_drawn_components: vec![APP_DRAWN_SCREEN.to_string()],
+            heading_component: None,
         };
         // What:     `reading_a_slint_file::read(&options)` reads the window and its imports into the early document.
         // Why:      the selected components live in the documents this loader returns.
