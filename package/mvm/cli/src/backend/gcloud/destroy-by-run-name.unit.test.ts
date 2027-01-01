@@ -482,8 +482,16 @@ await describe({
          Calls the stand-in recorded.
          */
         const calls = await gcloudCalls({ state, },);
-        expect(calls.some(function listsOperations(call,) {
+        /**
+         The questions for operations.
+         */
+        const asked = calls.filter(function listsOperations(call,) {
           return (call[0] === 'compute') && (call[1] === 'operations') && (call[2] === 'list');
+        },);
+        expect(asked.length,).toBeGreaterThan(0,);
+        // Without the filter Google answers every operation the project ever had.
+        expect(asked.every(function asksForUnfinishedCreates(call,) {
+          return call.includes('--filter=operationType=insert AND status!=DONE',);
         },),).toBe(true,);
         expect(calls.some(function deletesPending(call,) {
           return (call[0] === 'compute') && (call[1] === 'instances')

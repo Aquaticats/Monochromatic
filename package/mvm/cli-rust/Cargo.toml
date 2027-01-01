@@ -22,6 +22,8 @@ clap = { workspace = true, features = ["wrap_help"] }
 jiff = { workspace = true, default-features = false, features = ["std"] }
 # Trims text as JavaScript's String.prototype.trim does, so failure words match today's program.
 monochromatic-javascript-text = { path = "../../javascript-text/core-rust", version = "=0.1.0-alpha.1" }
+# Quotes one word for the Mac shell, as the shared shell quoter spells it.
+monochromatic-quoting-a-word-for-every-shell = { path = "../../quoting-a-word-for-every-shell/core-rust", version = "=0.1.0-alpha.1" }
 # Finds the traces a branch may not publish, so the scan answers without starting Node.
 monochromatic-machine-traces-in-text = { path = "../../machine-traces-in-text/core-rust", version = "=0.1.0-alpha.1" }
 # Reads the hosts file's JSON with comments using the repository's own JSONC reader.
@@ -38,6 +40,8 @@ tokio = { workspace = true, features = ["process", "rt", "time"] }
 [target.'cfg(unix)'.dependencies]
 # Sends signals to process groups and reads the account's user id without unsafe, on Unix only.
 rustix = { workspace = true, features = ["process"] }
+# Installs the signal handlers that end a Hyper-V command in the machine, on Unix only.
+libc = { workspace = true }
 # Reads the operating system random source for request ids and launch markers.
 getrandom = { workspace = true }
 # Reads process birth identities and namespace facts for provider-record owners, on Unix only.
@@ -60,8 +64,6 @@ sha1 = { workspace = true }
 monochromatic-empty-home = { path = "../../test-harness/empty-home-rust", version = "=0.1.0-alpha.1" }
 # Takes turns of the handed-over call and the same call without the hand-over and judges their ratio.
 monochromatic-speed-comparison-in-turns = { path = "../../speed-comparison-in-turns/core-rust", version = "=0.1.0-alpha.1" }
-# Sends one signal to the child started by a test.
-libc = { workspace = true }
 # Disposable folders for fake checkouts, stand-in programs and working folders.
 tempfile = { workspace = true }
 

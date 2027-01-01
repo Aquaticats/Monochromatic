@@ -104,7 +104,7 @@ pub(crate) struct LocalRecord {
 /// ```ts
 /// function awsDataDir(): string { const override = process.env.MVM_AWS_DATA_DIR ?? ''; return override === '' ? join(DATA_DIR, 'aws') : override; }
 /// ```
-fn aws_data_dir() -> Option<PathBuf> {
+pub(crate) fn aws_data_dir() -> Option<PathBuf> {
     let override_text: String = env::var(AWS_DATA_DIR_ENV).unwrap_or_default();
     if !override_text.is_empty() {
         return Some(PathBuf::from(override_text));

@@ -36,7 +36,7 @@ use std::env;
 /// import { maskAwsText } from './masking.ts';
 /// import { profileWords } from './failure.ts';
 /// ```
-use crate::aws_list_answer::aws_text_masking::{
+use crate::aws_requests::aws_text_masking::{
     mask_aws_text,
     profile_words,
 };
@@ -144,6 +144,24 @@ pub(crate) struct AwsQueryFailure {
     pub(crate) message: String,
     /// Whether today's `readAws` would run the `aws` command instead.
     pub(crate) fallback: bool,
+}
+
+/// What one direct request failure carries for both reads and changes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type AwsHttpFailure = { message: string; fallback: boolean; refusedCode: string; uncertain: boolean };
+/// ```
+pub(crate) struct AwsHttpFailure {
+    /// Today's failure message.
+    pub(crate) message: String,
+    /// Whether today's `readAws` would run the `aws` command instead.
+    pub(crate) fallback: bool,
+    /// Amazon's refusal code,
+    /// empty when the answer named none.
+    pub(crate) refused_code: String,
+    /// Whether the change may have reached Amazon (`AwsUncertainError`).
+    pub(crate) uncertain: bool,
 }
 
 /// Read the call deadline from the environment or today's default.
@@ -270,26 +288,99 @@ pub(crate) fn aws_failure_of(
     );
 }
 
+/// Whether a refusal that ended a change may have acted anyway.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const refusalMayHaveActed = ({ code, status }) => ((status === 429) || (status >= 500 && status <= 599)) && !THROTTLING_CODES.has(code);
+/// ```
+pub(crate) fn refusal_may_have_acted(
+    status: u16,
+    code: &str,
+) -> bool {
+    return (status == TOO_MANY_REQUESTS_STATUS
+        || (FIRST_SERVER_ERROR_STATUS..=LAST_SERVER_ERROR_STATUS).contains(&status))
+        && !THROTTLING_CODES.contains(&code);
+}
+
 /// Build today's failure for one HTTP refusal.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const refusalError = ({ body, operation, profile, status, what }) => { const { code, message } = refusalWords(...); return awsFailureOf({ profile, said: `An error occurred (${code}) when calling the ${operation} operation: ${message}`, status: 254, what }); };
+/// const refusalError = ({ body, operation, profile, protocol, status, what, read }) => { const { code, message } = refusalWords(...); const refusal = awsFailureOf({ profile, said: `An error occurred (${code}) when calling the ${operation} operation: ${message}`, status: 254, what }); if (!read && !(refusal instanceof AwsSignInError) && refusalMayHaveActed({ code, status })) throw new AwsUncertainError(refusal.message); return refusal; };
 /// ```
-pub(crate) fn refusal_error(
+pub(crate) fn refusal_failure(
     profile: &str,
     operation: &str,
     code: &str,
     message: &str,
+    status: u16,
+    read: bool,
     what: &str,
-) -> AwsQueryFailure {
+) -> AwsHttpFailure {
     let said: String =
         format!("An error occurred ({code}) when calling the {operation} operation: {message}");
-    let status: i32 = i32::try_from(CLI_REFUSAL_STATUS).unwrap_or(i32::MAX);
-    let (failure, answer_itself) =
-        aws_failure_of(profile, said.as_str(), Some(status), what, !code.is_empty());
-    return AwsQueryFailure {
+    let cli_status: i32 = i32::try_from(CLI_REFUSAL_STATUS).unwrap_or(i32::MAX);
+    let (failure, answer_itself) = aws_failure_of(
+        profile,
+        said.as_str(),
+        Some(cli_status),
+        what,
+        !code.is_empty(),
+    );
+    let sign_in: bool = failure.starts_with("nobody is signed in to AWS:")
+        || failure.starts_with("no AWS profile of the asked name is set up:")
+        || failure.starts_with("the AWS sign-in has ended:");
+    return AwsHttpFailure {
         message: failure,
-        fallback: !answer_itself,
+        fallback: read && !answer_itself,
+        refused_code: code.to_owned(),
+        uncertain: !read && !sign_in && refusal_may_have_acted(status, code),
     };
+}
+
+/// Read Amazon's code and message out of one REST-JSON refusal body.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function jsonRefusalWords({ body, headerCode, status }): { code: string; message: string } { ... }
+/// ```
+pub(crate) fn json_refusal_words(
+    body: &str,
+    header_code: Option<&str>,
+    status: u16,
+) -> (String, String) {
+    let Ok(parsed) = serde_json::from_str::<serde_json::Value>(body) else {
+        return (status.to_string(), String::new());
+    };
+    let Some(object) = parsed.as_object() else {
+        return (status.to_string(), String::new());
+    };
+    let raw_code: Option<&str> = object
+        .get("__type")
+        .and_then(serde_json::Value::as_str)
+        .or_else(|| return object.get("code").and_then(serde_json::Value::as_str))
+        .or_else(|| return object.get("Code").and_then(serde_json::Value::as_str));
+    let message: String = object
+        .get("message")
+        .and_then(serde_json::Value::as_str)
+        .or_else(|| return object.get("Message").and_then(serde_json::Value::as_str))
+        .unwrap_or("")
+        .to_owned();
+    let chosen: String = match header_code {
+        Some(code) if !code.is_empty() => code.to_owned(),
+        _ => match raw_code {
+            Some(code) => code.to_owned(),
+            None => status.to_string(),
+        },
+    };
+    let before_colon: &str = match chosen.split_once(':') {
+        Some((head, _rest)) => head,
+        None => chosen.as_str(),
+    };
+    let code: String = match before_colon.rfind('#') {
+        Some(index) => before_colon[index + 1..].to_owned(),
+        None => before_colon.to_owned(),
+    };
+    return (code, message);
 }

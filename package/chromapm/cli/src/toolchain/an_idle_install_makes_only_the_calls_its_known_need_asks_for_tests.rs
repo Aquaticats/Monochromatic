@@ -3,7 +3,7 @@
 //! Why:
 //! A checkout's new worktree runs `install --frozen-lockfile` with every tool already present,
 //! and the run must not read the process table,
-//! read another folder's record twice,
+//! read no other folder's files when it has nothing to do,
 //! list one manager's tools once per row or rewrite a link that already matches.
 
 use std::fs;
@@ -24,7 +24,16 @@ use super::lock::{
     Lock,
     render_lock,
 };
-use super::model::LockedTool;
+use super::manager_installs::{
+    Entry,
+    Manager,
+    Record,
+    write_record,
+};
+use super::model::{
+    LockedTool,
+    Route,
+};
 use super::observe::{
     observe_all,
     observe_tool,
@@ -110,7 +119,7 @@ fn counts_of_an_idle_install(
 }
 
 #[test]
-fn an_idle_install_reads_each_record_once_and_no_process_table_as_folders_and_processes_grow() {
+fn an_idle_install_reads_no_other_folder_as_folders_and_processes_grow() {
     let small = Rig::new();
     let (small_counts, small_starts) = counts_of_an_idle_install(&small, 1, 1);
     let large = Rig::new();
@@ -120,19 +129,68 @@ fn an_idle_install_reads_each_record_once_and_no_process_table_as_folders_and_pr
     for (folders, counts) in [(1, small_counts), (4, large_counts)] {
         assert_eq!(counts.process_tables, 0, "the process table: {counts:?}");
         assert_eq!(
-            counts.folder_entries, folders,
-            "one folder record entry read for each folder: {counts:?}"
+            counts.folder_entries, 0,
+            "no folder record entry read for {folders} other folders: {counts:?}"
         );
         assert_eq!(
-            counts.manager_records, folders,
-            "one manager record read for each folder: {counts:?}"
+            counts.manager_records, 0,
+            "no manager record read for {folders} other folders: {counts:?}"
         );
         assert_eq!(
-            counts.locks,
-            folders + 1,
-            "one read of each known lock: {counts:?}"
+            counts.locks, 0,
+            "no lock read to judge {folders} other folders: {counts:?}"
         );
     }
+}
+
+#[test]
+fn an_install_with_one_removable_version_removes_it_with_the_same_line_as_before() {
+    let rig = Rig::new();
+    write_an_empty_project(&rig);
+    record_folders_with_one_kept_install(&rig, 4);
+    rig.install_binary("pnpm", "pnpm");
+    let entry = Entry {
+        id: "npm:gone".to_string(),
+        scope: rig.scope.root.to_string_lossy().to_string(),
+        route: Route::Pnpm,
+        manager: Manager::Pnpm,
+        package: "gone".to_string(),
+        version: "1.0.0".to_string(),
+        programs: vec!["gone".to_string()],
+    };
+    let mut record = Record::default();
+    record.installs.insert(entry.id.clone(), entry);
+    write_record(&rig.context(), &record).expect("write this folder's record");
+    rig.runner.answer(
+        "pnpm list --global",
+        "[{\"dependencies\":{\"gone\":{\"version\":\"1.0.0\"}}}]",
+        0,
+    );
+    rig.runner.answer_after(
+        "pnpm remove",
+        "pnpm list --global",
+        "[{\"dependencies\":{}}]",
+        0,
+    );
+    let host = Host::current();
+    let report = run_sync(&rig.scope, &rig.env, &rig.runner, &rig.http, &host)
+        .expect("the install with one removable version succeeds");
+    assert_eq!(
+        report.removed_manager_installs,
+        vec![
+            "removed the pnpm package gone 1.0.0 (it was installed for the row npm:gone, which no row of the lock declares any more)"
+                .to_string()
+        ],
+        "{report:?}"
+    );
+    assert!(
+        rig.runner
+            .lines()
+            .iter()
+            .any(|line| return line == "pnpm remove --global gone"),
+        "the manager removes the package: {:?}",
+        rig.runner.lines()
+    );
 }
 
 #[test]
