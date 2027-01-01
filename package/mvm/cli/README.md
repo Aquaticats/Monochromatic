@@ -177,6 +177,22 @@ and `sizes` lists and prices only the kind asked for.
 the same as `--rental on-demand`;
 beside `--rental spot` it is refused in one sentence naming both words.
 
+Before a `run-commit` machine is rented,
+`mvm` prints one line on standard error naming in plain words what the machine will carry for the command:
+rust (Rust and a C compiler),
+npm (the repository's npm packages),
+android (the Android SDK and Java) and pinned-tools (the repository's pinned build tools),
+with the word of the command,
+the package folder it names,
+or the `--needs` value that asked for each one.
+When no tool name in the command was recognized,
+the line says so first.
+Add a missing need by name with `--needs rust`,
+`--needs npm`,
+`--needs android`,
+`--needs pinned-tools`
+or `--needs <package folder>`.
+
 `run-commit --as-normal-user` runs the command line as an ordinary account that
 can use `sudo` without a password instead of root.
 The checkout,
