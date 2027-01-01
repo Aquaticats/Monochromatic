@@ -6,6 +6,25 @@ description: "AGENTS.md continuation past Antigravity's 24,000-byte per-file rul
 Generated from `AGENTS.md` by file-enforcer.
 Links are relative to the repository root.
 
+NHR:
+High CPU load,
+memory pressure,
+swap,
+slow SSD or I/O,
+near-full disk or GPU memory and nearly exhausted process or descriptor limits are normal.
+Possible causes,
+never excuses or reasons to wait.
+
+SLW:
+Slowness under host pressure is our defect:
+measure,
+under that pressure,
+what we add over the baseline (native tool,
+last release),
+then remove it,
+make it cheaper,
+or move it off the waiting path.
+
 SUF:
 A test that passes alone but fails in its suite has a contention or ordering defect until measured otherwise;
 report the measured cause,
@@ -976,19 +995,3 @@ History (who decided,
 when,
 what went wrong) goes where someone asks why,
 such as [`doc/decision/`](doc/decision/).
-
-DL1:
-Repo-wide docs:
-`doc/<family>/<kebab-topic>.md`,
-runbooks in [`doc/runbook/`](doc/runbook/),
-handovers in [`doc/handover/`](doc/handover/).
-If a family has an index,
-it is `doc/<family>/README.md`.
-
-DL3:
-A bug report,
-or a defect,
-quirk or workaround diagnosed in an external tool,
-gets its own `doc/troubleshooting/<topic>.md` that turn,
-through the `troubleshooting-doc` skill;
-others link there.
