@@ -82,6 +82,7 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
     RemoveOperations,
 };
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_request_and_last_look::RemoveRequest;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_with_an_environment_of_its_own;
 use std::path::{
     Path,
     PathBuf,
@@ -928,6 +929,49 @@ fn a_landed_worktree_holding_another_registered_worktree_stays() {
         b"work the person has not committed\n"
     );
     assert!(inside.exists(), "the nested worktree is where it was");
+}
+
+/// What:
+///  A landed sweep on a computer without chromapm writes no line about it.
+/// Why:
+///  The service's sweep ends a landed worktree's removal by calling `chromapm forget`;
+///  with no chromapm installed there is no record to forget and nothing to report.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const entries = entriesOf(() => sweep);
+/// expect(entries.some((entry) => entry.message.includes('chromapm'))).toBe(false);
+/// ```
+#[test]
+fn a_landed_sweep_without_chromapm_writes_no_line_about_it() {
+    run_the_body_with_an_environment_of_its_own(
+        module_path!(),
+        "a_landed_sweep_without_chromapm_writes_no_line_about_it",
+        &[("PATH", std::ffi::OsStr::new("/usr/bin:/bin"))],
+        &["MONOCHROMATIC_VERBOSE", "MONOCHROMATIC_WARN"],
+        || {
+            let landed: Landed = a_repository_with_a_worktree("landed-sweep-no-chromapm");
+            record(landed.common.as_path(), landed.worktree.as_path())
+                .expect("the record of a worktree this program made");
+            let entries = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::capture::entries_of(|| {
+                let sweep: LandedSweep = land_feature(&landed);
+                assert!(
+                    the_sweep_took_the_worktree(&sweep, landed.worktree.as_path()),
+                    "the landed worktree goes: {sweep:?}"
+                );
+                if !sweep.handed_over.is_empty() {
+                    let _ = let_the_service_finish(&sweep, &landed);
+                }
+            });
+            assert!(
+                entries
+                    .iter()
+                    .all(|entry| return !entry.message.contains("chromapm")),
+                "no chromapm is installed, so the service log says nothing about it: {entries:?}"
+            );
+            remove(landed.root.as_path());
+        },
+    );
 }
 
 /// What:
@@ -2437,7 +2481,7 @@ fn a_refused_landed_sweep_names_a_command_that_finishes_the_removal() {
     let notice: String =
         crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_sweep_notice::landed_sweep_lines(&sweep).join("\n");
     println!("{notice}");
-    let quoted: String = monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::operand_after_the_end_of_options(
+    let quoted: String = monochromatic_quoting_a_word_for_every_shell::shell_quotes::operand_after_the_end_of_options(
         landed.worktree.as_os_str().as_encoded_bytes(),
     );
     let finishes: String = format!("git worktree remove {quoted}");

@@ -5471,11 +5471,12 @@ it runs in the work after the answer,
 in the service or in the command,
 and a refusal or a partly removed tree put back calls nothing.
 When chromapm is absent,
-answers that it is too old,
-or ends with an error,
-one line says so in the service's log or,
-where there is no service,
-on standard error.
+one debug line says so,
+shown only when `MONOCHROMATIC_VERBOSE=true`;
+when it answers that it is too old or ends with an error,
+one warning line says so.
+The line goes to the service's log when the service does the removal and to standard error in the command,
+with no `at_ms`.
 The command and the service that ends its removal may both ask;
 chromapm answers the second with success,
 so nothing is kept to remember the first.
@@ -16028,6 +16029,13 @@ a rejected push,
 a missing repository) is not tried again,
 and the manual-push probe's own query is tried on the same schedule.
 An `ls-remote` or `remote update` whose remote ssh carries keeps the process replacement it had.
+A typed `fetch` over ssh or HTTP(S) relays its bytes as they arrive and holds back only from the first line starting with `error: `,
+`fatal: ` or ` ! `;
+when Git ends and every held line is a reference standing at another expected value or a reference lock,
+the held lines are discarded and Git runs again up to `MAX_RECONCILE_ATTEMPTS` attempts,
+the automatic push reconcile's bound;
+in every other case the held lines are written out in order and the exit status is Git's,
+and a fetch with `--porcelain` is not tried again.
 A command neither ssh nor HTTP(S) carries names no next step and keeps the process replacement it has today.
 Four limits stand with it:
 `kill -9` of the typed process number is not one of the four signals the relay carries:
