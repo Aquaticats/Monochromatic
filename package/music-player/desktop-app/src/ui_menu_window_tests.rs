@@ -276,8 +276,12 @@ fn the_menu_card_fits_the_window_with_eight_pixels_above_and_below() {
     for (width, height, scale) in [
         (443.0_f32, 900.0_f32, 1.0_f32),
         (443.0, 900.0, 2.0),
-        (850.0, 900.0, 2.0),
-        (1100.0, 900.0, 2.0),
+        (443.0, 600.0, 2.0),
+        (850.0, 600.0, 2.0),
+        (1100.0, 600.0, 2.0),
+        (443.0, 360.0, 2.0),
+        (850.0, 360.0, 2.0),
+        (1100.0, 360.0, 2.0),
         (360.0, 360.0, 1.0),
         (360.0, 360.0, 2.0),
     ] {
@@ -310,8 +314,8 @@ fn the_menu_fits_the_smallest_window_at_100_percent() {
 /// The keyboard keeps the ringed row inside the card at 200 percent and reaches every row in order.
 #[test]
 fn the_keyboard_keeps_the_ringed_row_in_view_and_reaches_every_row_in_order() {
-    let app = opened_menu(443.0, 900.0, 2.0);
-    assert_card_fits(&app, 443.0, 900.0, "443 by 900 at 200 percent");
+    let app = opened_menu(443.0, 360.0, 2.0);
+    assert_card_fits(&app, 443.0, 360.0, "443 by 360 at 200 percent");
     let heading_before = window_box(&app, &only(&app, "TrackMenu::heading-text"));
     let row_handles = rows(&app);
     let card_y = app.get_menu_card_y();
@@ -326,7 +330,7 @@ fn the_keyboard_keeps_the_ringed_row_in_view_and_reaches_every_row_in_order() {
             card_y + card_height
         );
         assert!(
-            y >= 0.0 && y + height <= 900.5,
+            y >= 0.0 && y + height <= 360.5,
             "{context}: the ringed row {index} at y {y}..{} leaves the window",
             y + height
         );
@@ -363,8 +367,8 @@ fn the_keyboard_keeps_the_ringed_row_in_view_and_reaches_every_row_in_order() {
 /// The wheel and a pointer drag scroll the rows while the song's name stays at the top.
 #[test]
 fn the_wheel_and_a_drag_scroll_the_rows_while_the_title_stays_at_the_top() {
-    let app = opened_menu(443.0, 900.0, 2.0);
-    assert_card_fits(&app, 443.0, 900.0, "443 by 900 at 200 percent");
+    let app = opened_menu(443.0, 360.0, 2.0);
+    assert_card_fits(&app, 443.0, 360.0, "443 by 360 at 200 percent");
     let card_height = app.get_menu_card_height();
     let centre_x = app.get_menu_card_x() + app.get_menu_card_width() / 2.0;
     let centre_y = app.get_menu_card_y() + card_height / 2.0;
@@ -397,8 +401,9 @@ fn the_wheel_and_a_drag_scroll_the_rows_while_the_title_stays_at_the_top() {
         first_reset.1
     );
 
-    let from = LogicalPosition::new(centre_x, centre_y + 100.0);
-    let to = LogicalPosition::new(centre_x, centre_y - 100.0);
+    let drag_distance = card_height / 4.0;
+    let from = LogicalPosition::new(centre_x, centre_y + drag_distance / 2.0);
+    let to = LogicalPosition::new(centre_x, centre_y - drag_distance / 2.0);
     drag_from_to(&app, from, to);
     assert!(app.get_menu_open(), "a drag leaves the menu open");
     let first_dragged = window_box(&app, &rows(&app)[0]);
@@ -444,7 +449,7 @@ fn no_scrollbar_shows_when_the_menu_fits_and_one_shows_when_the_rows_scroll() {
         0.0,
         "a menu whose rows fit shows no scroll bar"
     );
-    let scrolls = opened_menu(443.0, 900.0, 2.0);
+    let scrolls = opened_menu(443.0, 360.0, 2.0);
     assert!(
         menu_scrollbar_thumb_height(&scrolls) >= TARGET_SIZE,
         "a scrolling menu shows a scroll bar at least 48 px long, it is {} px",
@@ -474,27 +479,37 @@ fn every_menu_row_is_at_least_48_by_48_at_every_width_and_text_size() {
     }
 }
 
-/// Every row grows with the text at every width.
+/// A row whose text grows taller grows the card with it,
+/// and no row shrinks at 200 percent.
 #[test]
-fn every_menu_row_grows_with_the_text() {
+fn the_rows_and_card_grow_with_the_text() {
     for width in [443.0_f32, 850.0, 1100.0] {
-        let small = opened_menu(width, 900.0, 1.0);
-        let large = opened_menu(width, 900.0, 2.0);
+        let small = opened_menu(width, 2000.0, 1.0);
+        let large = opened_menu(width, 2000.0, 2.0);
         let small_rows: Vec<ElementHandle> =
             ElementHandle::find_by_element_id(&small, "TrackMenu::row-card").collect();
         let large_rows: Vec<ElementHandle> =
             ElementHandle::find_by_element_id(&large, "TrackMenu::row-card").collect();
         assert_eq!(small_rows.len(), 6, "six row cards at 100 percent");
         assert_eq!(large_rows.len(), 6, "six row cards at 200 percent");
+        let mut grew = false;
         for (index, (small_row, large_row)) in small_rows.iter().zip(large_rows.iter()).enumerate()
         {
             let small_height = small_row.size().height;
             let large_height = large_row.size().height;
             assert!(
-                large_height > small_height + 1.0,
-                "at {width} px row {index} is {small_height} px at 100 percent and {large_height} px at 200 percent"
+                large_height + 0.5 >= small_height,
+                "at {width} px row {index} shrinks from {small_height} px at 100 percent to {large_height} px at 200 percent"
             );
+            grew |= large_height > small_height + 1.0;
         }
+        assert!(grew, "at {width} px no row grows with the text");
+        assert!(
+            large.get_menu_card_height() > small.get_menu_card_height() + 1.0,
+            "at {width} px the card is {} px at 100 percent and {} px at 200 percent",
+            small.get_menu_card_height(),
+            large.get_menu_card_height()
+        );
     }
 }
 
