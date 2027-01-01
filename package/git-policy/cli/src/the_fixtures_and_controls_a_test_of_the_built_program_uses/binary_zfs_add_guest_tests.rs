@@ -8926,7 +8926,10 @@ fn first_restore_file_write_order(path: &Path) -> usize {
         .unwrap_or_else(|error| panic!("{} cannot be read: {error}", path.display()));
     for (order, row) in text.lines().enumerate() {
         if row.contains("plain.txt")
-            && (row.contains("O_WRONLY") || row.contains("O_RDWR") || row.contains("O_CREAT"))
+            && (row.contains("O_WRONLY")
+                || row.contains("O_RDWR")
+                || row.contains("O_CREAT")
+                || row.contains("rename"))
         {
             return order;
         }
@@ -9055,7 +9058,6 @@ fn how_many_write_rounds_one_add_waits_for() {
     }
     let fixture: Fixture = Fixture::prepare();
     let name: &str = "write-rounds";
-    let restore: SharedFixtureRestore = fixture.shared_restore(Some(name));
     std::fs::write(
         fixture.root.join("plain.txt"),
         b"an edit the restore writes\n",
@@ -9074,7 +9076,7 @@ fn how_many_write_rounds_one_add_waits_for() {
         .arg("--follow-forks")
         .arg("--absolute-timestamps=unix,us")
         .arg("--syscall-times")
-        .arg("--trace=ioctl,fsync,fdatasync,syncfs,sync,openat,rename")
+        .arg("--trace=ioctl,fsync,fdatasync,syncfs,sync,openat,rename,renameat,renameat2")
         .arg("--raw=ioctl")
         .arg(format!("--output={}/trace", trace.display()))
         .arg(add.get_program())
@@ -9092,6 +9094,7 @@ fn how_many_write_rounds_one_add_waits_for() {
     let child: Child = spawn_owned(&mut traced).expect("the traced add starts");
     fixture.mount_when_the_clone_appears(name, &child);
     let output: Output = output_of_the_started_child(child);
+    let _restored_plain: String = fixture.git(&["checkout", "--", "plain.txt"]);
     let said: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
     assert!(
         output.status.success(),
@@ -9211,7 +9214,6 @@ fn how_many_write_rounds_one_add_waits_for() {
     let _gone: std::io::Result<()> = std::fs::remove_dir_all(trace.as_path());
     fixture.retire_the_services_of_this_guest();
     fixture.clear_the_slot(name);
-    restore.forget();
 }
 
 //endregion How many write rounds of the pool one add waits for
