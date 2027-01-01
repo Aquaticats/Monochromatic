@@ -723,14 +723,23 @@ fn the_gone_sentence_and_the_lost_outcome_match() {
         }
     }
     for name in hostile_texts() {
-        let mut gone_case = Case::of("gone");
-        gone_case.a = name.clone();
-        gone_case.b = String::from("beam");
-        gone_case.c = name;
-        gone_case.p = 17;
-        cases.push(gone_case);
+        for provider in [String::from("beam"), name.clone()] {
+            let mut gone_case = Case::of("gone");
+            gone_case.a = name.clone();
+            gone_case.b = provider;
+            gone_case.c = name.clone();
+            gone_case.p = 17;
+            cases.push(gone_case);
+        }
+        let mut spot_case = Case::of("gone");
+        spot_case.a = name.clone();
+        spot_case.b = String::from("gcloud");
+        spot_case.p = 5;
+        cases.push(spot_case);
         let mut outcome = Case::of("outcome");
         outcome.n1 = 255.0;
+        outcome.p = 1;
+        outcome.a = name.clone();
         cases.push(outcome);
     }
     for code in [255.0, 0.0, 1.0, 254.0, 256.0, -1.0, 121.0] {
@@ -776,17 +785,22 @@ fn the_connection_sentences_match() {
         }
     }
     for name in hostile_texts() {
+        for kind in ["no-record", "connection-lost-sentence"] {
+            let mut gave_up = Case::of(kind);
+            gave_up.a = name.clone();
+            gave_up.b = name.clone();
+            gave_up.n1 = 30_000.0;
+            cases.push(gave_up);
+        }
         let mut broke = Case::of("broke-running");
         broke.a = name.clone();
         cases.push(broke);
-        let mut unanswered = Case::of("broke-unanswered");
-        unanswered.a = name.clone();
-        unanswered.b = String::from("Beam");
-        cases.push(unanswered);
-        let mut amazon = Case::of("broke-unanswered");
-        amazon.a = name;
-        amazon.b = String::from("Amazon");
-        cases.push(amazon);
+        for provider_word in [String::from("Beam"), String::from("Amazon")] {
+            let mut unanswered = Case::of("broke-unanswered");
+            unanswered.a = name.clone();
+            unanswered.b = provider_word;
+            cases.push(unanswered);
+        }
     }
     for kind_word in ["ovh", "gcloud", ""] {
         for name in [String::from("ephemeral-example"), String::new()] {
@@ -795,6 +809,12 @@ fn the_connection_sentences_match() {
             case.b = name;
             cases.push(case);
         }
+    }
+    for kind_word in hostile_texts() {
+        let mut case = Case::of("may-still-stand");
+        case.a = kind_word.clone();
+        case.b = kind_word;
+        cases.push(case);
     }
     assert_same(cases);
 }
@@ -825,6 +845,12 @@ fn the_refusal_messages_match() {
         case.la = passovers;
         cases.push(case);
     }
+    for name in [String::from("wt-e1a2b3c4"), String::new(), String::from("-\n\"")] {
+        let mut case = Case::of("no-offer");
+        case.a = name;
+        case.la = hostile_texts();
+        cases.push(case);
+    }
     for (refusals, passovers) in [
         (Vec::new(), Vec::new()),
         (vec![String::from("beam-container: capacity refusal")], Vec::new()),
@@ -832,12 +858,15 @@ fn the_refusal_messages_match() {
             vec![String::from("one refusal")],
             vec![String::from("one passover")],
         ),
+        (hostile_texts(), hostile_texts()),
     ] {
-        let mut case = Case::of("exhausted");
-        case.a = String::from("mvm-wt-e1a2b3c4");
-        case.la = refusals;
-        case.lb = passovers;
-        cases.push(case);
+        for name in [String::from("mvm-wt-e1a2b3c4"), String::from("-")] {
+            let mut case = Case::of("exhausted");
+            case.a = name;
+            case.la = refusals.clone();
+            case.lb = passovers.clone();
+            cases.push(case);
+        }
     }
     assert_same(cases);
 }
@@ -926,6 +955,20 @@ fn the_kept_machine_ask_matches() {
     memory_only.p = 4;
     memory_only.n3 = 8.0;
     cases.push(memory_only);
+    let mut user_false = Case::of("ask-of");
+    user_false.p = 1;
+    user_false.b1 = false;
+    cases.push(user_false);
+    let mut zero_processors = Case::of("ask-of");
+    zero_processors.p = 8;
+    zero_processors.n1 = 0.0;
+    cases.push(zero_processors);
+    let mut hostile_call = Case::of("ask-of");
+    hostile_call.p = 1 | 2;
+    hostile_call.b1 = true;
+    hostile_call.c = String::from("-\n\"é🚀");
+    hostile_call.la = vec![String::from("rust")];
+    cases.push(hostile_call);
     let mut same = base();
     same.la = vec![String::from("npm"), String::from("rust")];
     same.lb = vec![String::from("rust"), String::from("npm"), String::from("rust")];
@@ -955,6 +998,21 @@ fn the_kept_machine_ask_matches() {
     first_only.n3 = 16.0;
     first_only.n4 = 2.0;
     cases.push(first_only);
+    let mut hostile_name = base();
+    hostile_name.e = String::from("task -\n\"é🚀");
+    cases.push(hostile_name);
+    let mut other_scripts = base();
+    other_scripts.la = vec![String::from("é"), String::from("🚀"), String::from("-")];
+    other_scripts.lb = vec![String::from("🚀"), String::from("é")];
+    cases.push(other_scripts);
+    let mut hostile_needs = base();
+    hostile_needs.la = vec![String::from("rust"), String::from("-")];
+    hostile_needs.lb = vec![String::from("rust")];
+    cases.push(hostile_needs);
+    let mut hostile_fields = base();
+    hostile_fields.b = String::from("\"quoted\"\nimage");
+    hostile_fields.d = String::from("");
+    cases.push(hostile_fields);
     assert_same(cases);
 }
 
@@ -994,6 +1052,19 @@ fn the_kept_template_lines_match() {
             case.d = String::from("it keeps no template between runs");
             case.e = String::from("setup failed before the command started");
             case.p = bits;
+            cases.push(case);
+        }
+    }
+    for text in hostile_texts() {
+        for kind in ["kept-start", "kept-end"] {
+            let mut case = Case::of(kind);
+            case.a = text.clone();
+            case.b = text.clone();
+            case.b1 = true;
+            case.c = text.clone();
+            case.d = text.clone();
+            case.e = text.clone();
+            case.p = 7;
             cases.push(case);
         }
     }
