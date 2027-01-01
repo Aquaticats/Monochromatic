@@ -376,6 +376,11 @@ pub(crate) mod test_scratch;
 #[path = "scale_tests.rs"]
 mod scale_tests;
 
+/// Cost tests of the song list's resize and update steps at 1k and 100k songs.
+#[cfg(test)]
+#[path = "ui_lists_scale_tests.rs"]
+mod ui_lists_scale_tests;
+
 /// Search page tests with the testing backend:
 /// refresh in place while a slow scan adds tracks (D111).
 #[cfg(test)]
@@ -427,6 +432,11 @@ mod ui_window_thread_cost_tests;
 #[cfg(test)]
 #[path = "ui_picker_cost_tests.rs"]
 mod ui_picker_cost_tests;
+
+/// Temporary measurement of the track list's costs at three sizes.
+#[cfg(test)]
+#[path = "ui_lists_measure_tests.rs"]
+mod ui_lists_measure_tests;
 
 /// What the window does with the rows of a walk that still runs.
 #[cfg(test)]

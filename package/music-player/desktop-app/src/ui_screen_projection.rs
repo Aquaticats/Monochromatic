@@ -75,8 +75,6 @@ use slint::{
 use crate::ui_screen_scroll::{
     ScrollRequest,
     next_scroll_request,
-    row_at_px,
-    scroll_offset_for_heights,
 };
 /// What:
 ///      `use crate::ui_screen_view::{...}` brings the screen state and the view it projects.
@@ -152,8 +150,7 @@ fn apply_scroll_request(
     anchor: Option<(usize, f32)>,
 ) {
     if let Some(request) = pending {
-        let heights: Vec<f32> = crate::ui_lists::published_heights();
-        app.set_scroll_offset(scroll_offset_for_heights(request, rows, &heights));
+        app.set_scroll_offset(crate::ui_lists::scroll_offset_for_published(request, rows));
         app.set_scroll_tick(app.get_scroll_tick() + 1);
         return;
     }
@@ -208,12 +205,18 @@ pub(crate) fn project(app: &AppWindow) {
     let view_ms = started.elapsed().as_millis();
     // What:     Store the projected rows before publishing the layout so the viewport callback maps them at once.
     // Why:      Publishing the layout bumps its generation and can fire the viewport callback before projection ends.
+    // The rows the last projection showed move out whole, so their texts are compared with the new rows and freed
+    // without copying them or keeping a second copy beside the widths.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // screenState.shownRows = screen.rows;
+    // const previousRows = screenState.shownRows;
+    // screenState.shownRows = screen.rows.slice();
     // ```
-    write_screen().shown_rows = screen.rows.clone();
+    let previous_rows: Vec<crate::ui_screen_rows::ListRow> = {
+        let mut state = write_screen();
+        std::mem::replace(&mut state.shown_rows, screen.rows.clone())
+    };
     // What:
     // `anchor` is the row at the top of the list and how far into it the view sat before this projection.
     // Why:
@@ -221,31 +224,41 @@ pub(crate) fn project(app: &AppWindow) {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const oldTops = publishedTops();
-    // const anchor = request === null && oldTops.length > 1
-    //   ? { row: rowAtPx(oldTops, scroll), delta: scroll - oldTops[row] }
+    // const anchor = request === null
+    //   ? topRowAndDelta(-window.trackLayout.scrollY)
     //   : null;
     // ```
     let anchor: Option<(usize, f32)> = if request.is_none() {
-        let old_tops: Vec<f32> = crate::ui_lists::published_tops();
-        if old_tops.len() > 1 {
-            let scroll: f32 = (-app.global::<crate::TrackLayout>().get_scroll_y()).max(0.0);
-            let top: usize = row_at_px(&old_tops, scroll);
-            let top_offset: f32 = old_tops.get(top).copied().unwrap_or(0.0);
-            Some((top, scroll - top_offset))
-        } else {
-            None
-        }
+        let scroll: f32 = (-app.global::<crate::TrackLayout>().get_scroll_y()).max(0.0);
+        crate::ui_lists::top_row_and_delta(scroll)
     } else {
         None
     };
     let lines: Vec<crate::ui_screen_scroll::RowLines> = crate::ui_lists::publish_track_layout(
         app,
         &screen.rows,
+        Some(&previous_rows),
         crate::ui_lists::active_pane_width(app),
     );
-    app.set_track_rows(model_of(track_rows_with_lines(&screen.rows, &lines)));
+    drop(previous_rows);
+    app.set_track_rows(track_rows_in_the_shown_model(
+        app.get_track_rows(),
+        &screen.rows,
+        &lines,
+    ));
     apply_scroll_request(app, request, &screen.rows, anchor);
+    let requested_offset: f32 = if request.is_some() {
+        app.get_scroll_offset()
+    } else {
+        (-app.global::<crate::TrackLayout>().get_scroll_y()).max(0.0)
+    };
+    let visible_offset: f32 = crate::ui_lists::measure_visible_rows_exact(
+        app,
+        &screen.rows,
+        requested_offset,
+    )
+    .unwrap_or(requested_offset);
+    crate::ui_lists::refresh_rows_in_view(app, &screen.rows, visible_offset);
     app.set_current_folder(screen.folder_title.as_str().into());
     write_screen().shown_folder = screen.folder_title.clone();
     crate::ui_picker::show(app);
@@ -280,33 +293,88 @@ pub(crate) fn track_rows_with_lines(
     rows: &[crate::ui_screen_rows::ListRow],
     lines: &[crate::ui_screen_scroll::RowLines],
 ) -> Vec<TrackListRow> {
-    return rows
-        .iter()
-        .enumerate()
-        .map(|(index, row)| {
-            // What:
-            // `row_lines` is the measured lines of this row, or the default when a row was not measured.
-            // Why:
-            // every drawn row carries the cut flags of its own measured lines.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const rowLines = lines[index] ?? { title: 1, supporting: 0, titleCut: false, supportingCut: false };
-            // ```
-            let row_lines: crate::ui_screen_scroll::RowLines =
-                lines.get(index).copied().unwrap_or_default();
-            return TrackListRow {
+    let mut out: Vec<TrackListRow> = Vec::with_capacity(rows.len());
+    for (index, row) in rows.iter().enumerate() {
+        // What:
+        // `row_lines` is the measured lines of this row, or the default when a row was not measured.
+        // Why:
+        // every drawn row carries the cut flags of its own measured lines.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const rowLines = lines[index] ?? { title: 1, supporting: 0, titleCut: false, supportingCut: false };
+        // ```
+        let row_lines: crate::ui_screen_scroll::RowLines =
+            lines.get(index).copied().unwrap_or_default();
+        out.push(TrackListRow {
+            kind: row.kind,
+            title: SharedString::from(row.title.as_str()),
+            supporting: SharedString::from(row.supporting.as_str()),
+            current: row.current,
+            index: row.index,
+            title_wrapped: row_lines.title > 1,
+            title_cut: row_lines.title_cut,
+            supporting_cut: row_lines.supporting_cut,
+        });
+    }
+    return out;
+}
+
+/// What:
+/// `track_rows_in_the_shown_model` puts the track rows `rows` and their measured lines into the model the list
+/// already shows,
+/// touching only the rows whose text,
+/// place or wrapped marker differ,
+/// and returns that same model;
+/// a model of another length gets a new one.
+/// Why:
+/// an unchanged update,
+/// a playing change and a resize keep the model and the rows they did not change,
+/// so they ask the allocator for no per-row text and keep the keyboard where it was.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function trackRowsInTheShownModel(shown: Model<TrackListRow>, rows: ListRow[], lines: RowLines[]): Model<TrackListRow> { ... }
+/// ```
+pub(crate) fn track_rows_in_the_shown_model(
+    shown: ModelRc<TrackListRow>,
+    rows: &[crate::ui_screen_rows::ListRow],
+    lines: &[crate::ui_screen_scroll::RowLines],
+) -> ModelRc<TrackListRow> {
+    if shown.row_count() != rows.len() {
+        return model_of(track_rows_with_lines(rows, lines));
+    }
+    for (position, row) in rows.iter().enumerate() {
+        let Some(existing) = shown.row_data(position) else {
+            continue;
+        };
+        let row_lines: crate::ui_screen_scroll::RowLines =
+            lines.get(position).copied().unwrap_or_default();
+        let title_wrapped: bool = row_lines.title > 1;
+        if existing.kind == row.kind
+            && existing.title.as_str() == row.title.as_str()
+            && existing.supporting.as_str() == row.supporting.as_str()
+            && existing.current == row.current
+            && existing.index == row.index
+            && existing.title_wrapped == title_wrapped
+        {
+            continue;
+        }
+        shown.set_row_data(
+            position,
+            TrackListRow {
                 kind: row.kind,
                 title: SharedString::from(row.title.as_str()),
                 supporting: SharedString::from(row.supporting.as_str()),
                 current: row.current,
                 index: row.index,
-                title_wrapped: row_lines.title > 1,
-                title_cut: row_lines.title_cut,
-                supporting_cut: row_lines.supporting_cut,
-            };
-        })
-        .collect();
+                title_wrapped,
+                title_cut: false,
+                supporting_cut: false,
+            },
+        );
+    }
+    return shown;
 }
 
 /// What:

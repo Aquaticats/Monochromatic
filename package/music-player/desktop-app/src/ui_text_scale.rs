@@ -73,6 +73,14 @@ pub(crate) fn reset_factor() {
 }
 
 /// What:
+/// `shown_rows` copies the last projected track rows from the screen state.
+/// Why:
+/// a text scale change measures those rows again and keeps the top one in view.
+fn shown_rows(state: &crate::ui_screen_view::ScreenState) -> Vec<crate::ui_screen_rows::ListRow> {
+    return state.shown_rows.clone();
+}
+
+/// What:
 /// `set_text_scale` stores `text_scale` as the UI-thread factor and writes its table into `Sp.to`.
 /// Why:
 /// the running app calls it once with 100 percent,
@@ -97,9 +105,7 @@ pub(crate) fn set_text_scale(
     // Why:
     // the row heights grow with the scale, so keeping the same pixel scroll offset would bring another row to
     // the top; remembering the row and scrolling to its new top keeps what the listener was looking at.
-    let rows: Vec<crate::ui_screen_rows::ListRow> = crate::ui_screen::read_state(|state| {
-        return state.shown_rows.clone();
-    });
+    let rows: Vec<crate::ui_screen_rows::ListRow> = crate::ui_screen::read_state(shown_rows);
     let top_row: Option<usize> = if previous_factor != text_scale && !rows.is_empty() {
         let offset: f32 = -app.global::<crate::TrackLayout>().get_scroll_y();
         let old_tops: Vec<f32> = crate::ui_lists::published_tops();
@@ -117,17 +123,25 @@ pub(crate) fn set_text_scale(
         let lines = crate::ui_lists::publish_track_layout(
             app,
             &rows,
+            None,
             crate::ui_lists::active_pane_width(app),
         );
-        let updated_rows = crate::ui_screen::track_rows_with_lines(&rows, &lines);
-        app.set_track_rows(crate::ui_screen::rows_in_the_shown_model(
+        app.set_track_rows(crate::ui_screen::track_rows_in_the_shown_model(
             app.get_track_rows(),
-            updated_rows,
+            &rows,
+            &lines,
         ));
         let new_offset: f32 =
             crate::ui_lists::row_offset_at(index.min(rows.len().saturating_sub(1)));
         app.set_scroll_offset(new_offset);
         app.set_scroll_tick(app.get_scroll_tick() + 1);
+        let measured_offset: f32 = crate::ui_lists::measure_visible_rows_exact(
+            app,
+            &rows,
+            new_offset,
+        )
+        .unwrap_or(new_offset);
+        crate::ui_lists::refresh_rows_in_view(app, &rows, measured_offset);
     }
 }
 
