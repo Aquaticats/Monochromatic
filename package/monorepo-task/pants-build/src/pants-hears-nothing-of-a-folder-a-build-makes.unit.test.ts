@@ -20,13 +20,13 @@ import {
   matchesGlob,
 } from 'node:path';
 
-import { buildBesideAndMoveIn, } from '@monochromatic-dev/config-rolldown/build-beside-and-move-in.ts';
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import { buildBesideAndMoveIn, } from '@monochromatic-dev/config-rolldown/build-beside-and-move-in.ts';
 
 //region The rules
 

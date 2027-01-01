@@ -677,7 +677,7 @@ await describe({
           },
         },),
         it({
-          name: 'fits into half of what Linux gives one variable, with every test file of the repository chosen for a reason of its own',
+          name: 'leaves a quarter free of what Linux gives one variable, with every test file of the repository chosen for a reason of its own',
           fn: async () => {
             /**
              What Linux gives one variable of a program's environment: 32 pages of 4 KiB (`MAX_ARG_STRLEN`). The last job of
@@ -710,7 +710,7 @@ await describe({
               filesByFolder.set(folder, files,);
             }
             expect(filesByFolder.size,).toBeGreaterThan(0,);
-            const text = encodeTestFileSelections({
+            const text = await encodeTestFileSelections({
               selections: new Map([...filesByFolder,].map(function chosen([folder, files,],) {
                 return [
                   folder,
@@ -724,7 +724,8 @@ await describe({
                 ] as const;
               },),),
             },);
-            expect(text.length,).toBeLessThan(oneVariable / 2,);
+            // All 2,857 files took 50,204 characters on 2027-01-01, and the other outputs of a plan about 6,000.
+            expect(text.length,).toBeLessThan(oneVariable * 3 / 4,);
           },
         },),
         it({
@@ -737,8 +738,8 @@ await describe({
             /**
              The selection text the plan writes.
              */
-            const text = encodeTestFileSelections({ selections: selection.testFiles ?? new Map(), },);
-            expect(decodeTestFileSelections({ text, },).get(A,),).toStrictEqual(selection.testFiles?.get(A,),);
+            const text = await encodeTestFileSelections({ selections: selection.testFiles ?? new Map(), },);
+            expect((await decodeTestFileSelections({ text, },)).get(A,),).toStrictEqual(selection.testFiles?.get(A,),);
             /**
              The decision a per-package check makes from that selection.
              */

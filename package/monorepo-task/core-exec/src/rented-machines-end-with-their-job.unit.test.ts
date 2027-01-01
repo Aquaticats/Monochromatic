@@ -154,14 +154,14 @@ await describe({
           it({
             name: 'names its machines after this run and attempt, so it ends no other run\'s',
             fn: async () => {
-              expect(job.env?.['MACHINE_NAME'],).toContain(`-\${{ github.run_id }}-\${{ github.run_attempt }}`,);
+              expect(job.env?.MACHINE_NAME,).toContain(`-\${{ github.run_id }}-\${{ github.run_attempt }}`,);
             },
           },),
           it({
             name: 'asks Google to end each machine after the time the job itself may take',
             fn: async () => {
               expect(job['timeout-minutes'],).toBeDefined();
-              expect(job.env?.['MVM_GCLOUD_ONE_COMMAND_DELETE_AFTER'],).toBe(`${String(job['timeout-minutes'],)}m`,);
+              expect(job.env?.MVM_GCLOUD_ONE_COMMAND_DELETE_AFTER,).toBe(`${String(job['timeout-minutes'],)}m`,);
             },
           },),
         ],
