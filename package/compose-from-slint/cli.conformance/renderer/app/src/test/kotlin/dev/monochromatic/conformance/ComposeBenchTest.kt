@@ -227,9 +227,16 @@ class ComposeBenchTest {
                     }
                     composeTestRule.waitForIdle()
                 }
-                val capture = composeTestRule.onNodeWithTag("bench-root", useUnmergedTree = true).captureToImage()
-                bitmap = capture.asAndroidBitmap()
                 val rootNode = composeTestRule.onNodeWithTag("bench-root", useUnmergedTree = true).fetchSemanticsNode()
+                val capture = try {
+                    composeTestRule.onNodeWithTag("bench-root", useUnmergedTree = true).captureToImage()
+                } catch (captureError: Throwable) {
+                    throw IllegalStateException(
+                        "capture failed: bounds=${rootNode.boundsInRoot} placed=${rootNode.layoutInfo.isPlaced} size=${rootNode.size} children=${rootNode.children.size} nodeCount=${rootNode.layoutInfo.getModifierInfo().size}",
+                        captureError,
+                    )
+                }
+                bitmap = capture.asAndroidBitmap()
                 dumpElements(rootNode, elements, true, rootNode.boundsInRoot)
             } catch (throwable: Throwable) {
                 error = throwable.stackTraceToString()
