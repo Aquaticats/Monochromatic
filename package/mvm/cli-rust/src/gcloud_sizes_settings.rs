@@ -109,6 +109,22 @@ pub(crate) const GCLOUD_PRICE_LIST_NAME: &str = "gcloud-compute";
 /// ```
 pub(crate) const KEPT_SHAPE: u32 = 1;
 
+/// Shape number of the kept zone-list file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const KEPT_ZONES_SHAPE = 1;
+/// ```
+pub(crate) const KEPT_ZONES_SHAPE: u32 = 1;
+
+/// File name stem of the kept zone-list file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const KEPT_ZONES_FILE_STEM = 'zones-';
+/// ```
+pub(crate) const KEPT_ZONES_FILE_STEM: &str = "zones-";
+
 /// Fewest virtual CPUs a request gets when the caller wrote no number.
 ///
 /// In TS you'd write (pseudocode):

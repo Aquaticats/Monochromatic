@@ -582,6 +582,7 @@ files(
         "package/installing-a-user-unit/core-rust/**",
         "package/old-leftover-removal/core-rust/**",
         "package/parallel-work-within-a-budget/core-rust/**",
+        "package/quoting-a-word-for-every-shell/core-rust/**",
     ],
 )
 
@@ -2458,7 +2459,6 @@ files(
         "package/async-time/core/**",
         "package/cachyos-image/core/**",
         "package/cargo-build-folder-copy/core-rust/**",
-        "package/catalog-specifier/core-rust/**",
         "package/caught-value/core/**",
         "package/config/rolldown/**",
         "package/config/typescript/**",
@@ -2499,7 +2499,6 @@ files(
         "package/async-time/core/**",
         "package/cachyos-image/core/**",
         "package/cargo-build-folder-copy/core-rust/**",
-        "package/catalog-specifier/core-rust/**",
         "package/caught-value/core/**",
         "package/config/rolldown/**",
         "package/config/typescript/**",

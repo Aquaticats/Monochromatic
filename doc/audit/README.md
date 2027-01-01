@@ -88,6 +88,7 @@ moved there on 2026-12-15.
 - [`generalize-ssg-plan.md`](generalize-ssg-plan.md)
 - [`git-usage.2026-06-05.md`](git-usage.2026-06-05.md)
 - [`glm-4-7-flash-across-every-stage.md`](glm-4-7-flash-across-every-stage.md)
+- [`how-many-write-rounds-of-the-pool-a-worktree-add-waits-for.md`](how-many-write-rounds-of-the-pool-a-worktree-add-waits-for.md)
 - [`incumbent-almost-never-wins-a-contest.md`](incumbent-almost-never-wins-a-contest.md)
 - [`introduced-defect-probe-false-negatives.md`](introduced-defect-probe-false-negatives.md)
 - [`issue-397-checkout-relocation-review-2026-11-10.md`](issue-397-checkout-relocation-review-2026-11-10.md)
