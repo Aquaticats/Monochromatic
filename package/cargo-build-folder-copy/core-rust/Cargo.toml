@@ -55,6 +55,9 @@ serde_json = { workspace = true }
 # says them through `tracing` and the program installs the output that builds and masks them
 # (`package/git-policy/cli/src/foundation/diagnostic_log.rs`).
 tracing = { workspace = true }
+# The process runtime a synchronous clone enters and the places slow work and every job take, so a clone of a
+# source build folder leaves one place of the process's bound free for the work a person waits for.
+monochromatic-parallel-work-within-a-budget = { path = "../../parallel-work-within-a-budget/core-rust", version = "=0.1.0-alpha.1" }
 
 [dev-dependencies]
 # Every test binary starts with an empty home, its own XDG folders and its own temporary folder before main.

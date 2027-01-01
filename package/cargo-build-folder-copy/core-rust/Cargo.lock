@@ -66,6 +66,7 @@ dependencies = [
  "libc",
  "monochromatic-disposable-test-folders",
  "monochromatic-empty-home",
+ "monochromatic-parallel-work-within-a-budget",
  "monochromatic-starting-and-watching-programs",
  "rustix",
  "serde_json",

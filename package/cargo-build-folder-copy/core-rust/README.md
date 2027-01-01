@@ -70,7 +70,11 @@ The crate names no process runner of the wrapper:
 the caller hands its own synchronous `RunTool` in `Fill`,
 the way it hands its exclusive write,
 its path encoder and its one-file copy.
-The crate needs no tokio runtime and names no tokio dependency.
+The crate names no tokio dependency.
+Its synchronous clone enters the process runtime through the job-budget library,
+and `clone_tree_awaiting` awaits the clone on the caller's runtime.
+The clone holds a place slow work may take,
+so one place of the process's bound stays free for the work a person waits for.
 A wrapper that pauses a filling while a removal waits does that check in its own loop before each entry.
 
 ## Two fillings of one folder run together
