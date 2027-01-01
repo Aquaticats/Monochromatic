@@ -58,8 +58,9 @@ export component FirstRunWords inherits Rectangle {
     // Top and bottom of a lying fold's widened band in the window, zero when none crosses it (E3).
     in property <length> band-top: 0px;
     in property <length> band-bottom: 0px;
-    // The headline's line height is 1.21 of its size.
-    property <length> headline-line: Theme.title-large * 1.21;
+    // Distance from the pane's top edge to the words: puts the middle of the headline's first line on the middle of
+    // the first track title, whose top gap is 12px. The Android host writes the line heights its Material roles give.
+    in property <length> words-top: max(0px, 12px + TextSize.line-height(TextSize.track-title) / 2 - (Theme.title-large * 1.21) / 2);
     // The gap above the button, twice the gap between the headline and the sentence.
     out property <length> button-gap: 24px;
 
@@ -74,8 +75,7 @@ export component FirstRunWords inherits Rectangle {
         height: parent.height;
         padding-left: root.left-inset;
         padding-right: root.right-inset;
-        // Puts the middle of the headline's first line on the middle of the first track title, whose top gap is 12px.
-        padding-top: max(0px, 12px + TextSize.line-height(TextSize.track-title) / 2 - root.headline-line / 2);
+        padding-top: root.words-top;
         spacing: 12px;
         alignment: start;
 
@@ -153,9 +153,9 @@ export component FirstRunPane inherits Rectangle {
     callback secondary();
 
     // The headline's line height is 1.21 of its size.
-    private property <length> headline-line: Theme.title-large * 1.21;
-    // Puts the middle of the headline's first line on the middle of the first track title, whose top gap is 12px.
-    private property <length> words-top: max(0px, 12px + TextSize.line-height(TextSize.track-title) / 2 - root.headline-line / 2);
+    // Distance from the pane's top edge to the words: puts the middle of the headline's first line on the middle of
+    // the first track title, whose top gap is 12px. The Android host writes the line heights its Material roles give.
+    in property <length> words-top: max(0px, 12px + TextSize.line-height(TextSize.track-title) / 2 - (Theme.title-large * 1.21) / 2);
     // Top and bottom of a lying fold's widened band in the window, zero when none crosses it (E3).
     private property <length> band-top: Fold.band-top(root.width, root.height);
     private property <length> band-bottom: Fold.band-bottom(root.width, root.height);
@@ -181,6 +181,7 @@ export component FirstRunPane inherits Rectangle {
                 body: root.body;
                 spoken-label: root.spoken-label;
                 place-width: root.width;
+                words-top: root.words-top;
                 left-inset: root.left-inset;
                 right-inset: root.right-inset;
                 band-top: root.band-top;
