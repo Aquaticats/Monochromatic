@@ -8,6 +8,8 @@ import { Focus, PlayerStop, FocusRing, KeyBadge, Keys } from "focus.slint";
 import { Tip } from "tip.slint";
 import { ModeSegment } from "mode_segment.slint";
 import { StateLine } from "state_line.slint";
+import { TransportButton } from "transport_button.slint";
+import { RowClearOfLyingFold } from "row_clear_of_lying_fold.slint";
 
 // Position the glyph origin separately from the ink rectangle. The two lines
 // have a common visible start even when their first letters have different bearings.
@@ -80,7 +82,7 @@ export component TransportDeck inherits Rectangle {
     in property <bool> keeps-tab: false;
     in property <int> focus-tick: 0;
     changed focus-tick => {
-        play-stop.focus();
+        play-button.take-focus();
     }
     out property <length> mode-control-height: root.mode-h;
 
@@ -111,6 +113,8 @@ export component TransportDeck inherits Rectangle {
     // Top and bottom of a lying fold's hinge band in window pixels; zero when none crosses the window (E3).
     in property <length> band-top: 0px;
     in property <length> band-bottom: 0px;
+    // Window top edge of the deck before any fold strip, so the controls row learns its window place (E3).
+    in property <length> window-top: 0px;
     // Which of the two the line says; without any sound output nothing is heard, so that comes first.
     property <bool> state-shown: root.output-missing || root.folder-missing;
     // What the transport buttons say about the output to assistive technology.
@@ -355,10 +359,10 @@ export component TransportDeck inherits Rectangle {
     property <length> outer-r: root.rows == 1 ? root.seg-h / 2 : min(root.outer-max, root.seg-h / 2);
     // Height of the seek row: the 48 px target or a taller clock line.
     property <length> seek-row-height: max(root.target, m-time.preferred-height);
-    // Height of the shared line when the controls fit on one line: the mode control or a 48px target, whichever is taller.
-    property <length> line-h: max(root.target, root.mode-h);
-    // Height of the transport and mode controls: one shared line, or the transport row above the mode row.
-    property <length> controls-height: root.one-line ? root.line-h : root.target + root.group-gap + root.mode-h;
+    // Window top edge of the controls row before any fold strip: the deck's window top plus its padding and the rows
+    // above it, so the controls row keeps clear of a lying fold's band (E3).
+    property <length> controls-row-top: root.window-top + root.pad-y + heading-layout.preferred-height
+        + root.group-gap + seek-row.preferred-height + root.group-gap;
 
 
     // Mode control height for the keyboard scroll of the card (D162).
@@ -674,286 +678,101 @@ export component TransportDeck inherits Rectangle {
 
 
 
-        // Transport buttons and the mode control: one shared line when they fit, otherwise two rows.
-        controls := FlexboxLayout {
-            height: root.controls-height;
-            flex-direction: root.one-line ? row : column;
-            flex-wrap: no-wrap;
-            alignment: root.one-line ? center : start;
-            spacing: root.one-line ? root.one-gap : root.group-gap;
-            cross-axis-alignment: root.one-line ? center : stretch;
-            transport-row := Rectangle {
-                width: root.one-line ? root.transport-w : root.avail;
-                height: root.target;
-                cross-axis-self-alignment: center;
-                HorizontalLayout {
-                    width: parent.width;
-                    height: parent.height;
+        // Transport buttons and the mode control: a wrapping flexbox places them on one shared line when they fit and
+        // wraps the mode control onto its own row when they do not, so the row grows with its own content (D214).
+        fold-controls := RowClearOfLyingFold {
+            band-top: root.band-top;
+            band-bottom: root.band-bottom;
+            row-top: root.controls-row-top;
+            row-height: controls.preferred-height;
+            // The whole controls group is kept off the band, as Android moves the deck's controls group whole (E3).
+            text-inset: 0px;
+            text-height: controls.preferred-height;
+            controls := FlexboxLayout {
+                flex-direction: row;
+                flex-wrap: wrap;
+                alignment: center;
+                spacing-horizontal: root.one-gap;
+                spacing-vertical: root.group-gap;
+                cross-axis-alignment: center;
+                // The transport group keeps its buttons in one row; the flexbox centers them on their own line.
+                transport-group := HorizontalLayout {
                     spacing: root.control-gap;
                     alignment: center;
-                // Previous button: outlined circle in a 48px target.
-                Rectangle {
-                    width: root.target;
-                    height: root.target;
-                    prev-touch := TouchArea {
-                        x: 0px;
-                        y: 0px;
-                        width: root.target;
-                        height: root.target;
-                        mouse-cursor: pointer;
-                        clicked => {
-                            Focus.ring-visible = false;
-                            root.previous();
-                        }
-                        Tooltip {
-                            Tip {
-                                text: "Previous track (\{Keys.texts.previous})";
-                            }
-                        }
-                    }
-                    Rectangle {
-                        x: (root.target - root.circle) / 2;
-                        y: (root.target - root.circle) / 2;
-                        width: root.circle;
-                        height: root.circle;
-                        border-radius: root.circle / 2;
-                        border-width: 1px;
-                        border-color: Theme.on-surface;
-                    }
-                    // Hover and pressed layer over the previous circle.
-                    StateLayer {
-                        x: (root.target - root.circle) / 2;
-                        y: (root.target - root.circle) / 2;
-                        width: root.circle;
-                        height: root.circle;
-                        radius: root.circle / 2;
-                        hovered: prev-touch.has-hover;
-                        pressed: prev-touch.pressed;
-                        tint: Theme.on-surface;
-                    }
-                    Path {
-                        x: (root.target - root.icon-size) / 2;
-                        y: (root.target - root.icon-size) / 2;
-                        width: root.icon-size;
-                        height: root.icon-size;
-                        viewbox-width: 24;
-                        viewbox-height: 24;
-                        commands: "M6 6h2v12H6zM9.5 12l8.5 6V6z";
-                        fill: Theme.on-surface;
-                    }
-                    prev-stop := PlayerStop {
-                        enabled: Focus.player-active && !DeckState.disabled;
-                        label: "previous";
+                    cross-axis-alignment: center;
+                    // Previous button: outlined circle in a 48px target.
+                    prev-button := TransportButton {
+                        glyph: "M6 6h2v12H6zM9.5 12l8.5 6V6z";
+                        tip: "Previous track (\{Keys.texts.previous})";
                         spoken-name: "Previous track";
-                        accessible-description: root.output-description;
-                        zone: 5;
-                        x: 0px;
-                        y: 0px;
-                        width: root.target;
-                        height: root.target;
+                        description: root.output-description;
+                        stop-name: "previous";
+                        badge: Keys.badges.previous;
+                        enabled: Focus.player-active && !DeckState.disabled;
+                        target: root.target;
+                        circle: root.circle;
+                        icon-size: root.icon-size;
                         activated => {
                             root.previous();
                         }
                     }
-                    FocusRing {
-                        x: (root.target - root.circle) / 2;
-                        y: (root.target - root.circle) / 2;
-                        width: root.circle;
-                        height: root.circle;
-                        round: true;
-                        active: prev-stop.ring;
-                    }
-                    KeyBadge {
-                        x: root.target - self.width;
-                        y: 0px;
-                        text: Keys.badges.previous;
-                    }
-                }
-
-                // Play or pause button: filled primary circle in a 48px target.
-                Rectangle {
-                    width: root.target;
-                    height: root.target;
-                    play-touch := TouchArea {
-                        x: 0px;
-                        y: 0px;
-                        width: root.target;
-                        height: root.target;
-                        mouse-cursor: pointer;
-                        clicked => {
-                            Focus.ring-visible = false;
-                            root.toggle-play();
-                        }
-                        Tooltip {
-                            Tip {
-                                text: "\{root.playing ? "Pause" : "Play"} (\{Keys.texts.play})";
-                            }
-                        }
-                    }
-                    Rectangle {
-                        x: (root.target - root.circle) / 2;
-                        y: (root.target - root.circle) / 2;
-                        width: root.circle;
-                        height: root.circle;
-                        border-radius: root.circle / 2;
-                        background: Theme.primary;
-                    }
-                    // Hover and pressed layer over the play or pause circle, tinted with its own content color.
-                    StateLayer {
-                        x: (root.target - root.circle) / 2;
-                        y: (root.target - root.circle) / 2;
-                        width: root.circle;
-                        height: root.circle;
-                        radius: root.circle / 2;
-                        hovered: play-touch.has-hover;
-                        pressed: play-touch.pressed;
-                        tint: Theme.on-primary;
-                    }
-                    Path {
-                        visible: !root.playing;
-                        x: (root.target - root.icon-size) / 2;
-                        y: (root.target - root.icon-size) / 2;
-                        width: root.icon-size;
-                        height: root.icon-size;
-                        viewbox-width: 24;
-                        viewbox-height: 24;
-                        commands: "M8 5v14l11-7z";
-                        fill: Theme.on-primary;
-                    }
-                    Path {
-                        visible: root.playing;
-                        x: (root.target - root.icon-size) / 2;
-                        y: (root.target - root.icon-size) / 2;
-                        width: root.icon-size;
-                        height: root.icon-size;
-                        viewbox-width: 24;
-                        viewbox-height: 24;
-                        commands: "M6 19h4V5H6v14zm8-14v14h4V5h-4z";
-                        fill: Theme.on-primary;
-                    }
-                    play-stop := PlayerStop {
-                        enabled: Focus.player-active && !DeckState.disabled;
-                        label: "play";
+                    // Play or pause button: filled primary circle in a 48px target.
+                    play-button := TransportButton {
+                        filled: true;
+                        glyph: "M8 5v14l11-7z";
+                        alternate-glyph: "M6 19h4V5H6v14zm8-14v14h4V5h-4z";
+                        alternate: root.playing;
+                        tip: "\{root.playing ? "Pause" : "Play"} (\{Keys.texts.play})";
                         spoken-name: root.playing ? "Pause" : "Play";
-                        accessible-description: root.output-description;
-                        zone: 5;
-                        x: 0px;
-                        y: 0px;
-                        width: root.target;
-                        height: root.target;
+                        description: root.output-description;
+                        stop-name: "play";
+                        enabled: Focus.player-active && !DeckState.disabled;
+                        target: root.target;
+                        circle: root.circle;
+                        icon-size: root.icon-size;
                         activated => {
                             root.toggle-play();
                         }
                     }
-                    // The ring hugs the filled circle, flush outside it. The circle is filled with the same primary role as the near ring, so
-                    // the 1 px on-primary ring around it is what shows the ring against the deck.
-                    FocusRing {
-                        x: (root.target - root.circle) / 2;
-                        y: (root.target - root.circle) / 2;
-                        width: root.circle;
-                        height: root.circle;
-                        round: true;
-                        active: play-stop.ring;
-                    }
-                }
-
-                // Next button: outlined circle in a 48px target.
-                Rectangle {
-                    width: root.target;
-                    height: root.target;
-                    next-touch := TouchArea {
-                        x: 0px;
-                        y: 0px;
-                        width: root.target;
-                        height: root.target;
-                        mouse-cursor: pointer;
-                        clicked => {
-                            Focus.ring-visible = false;
-                            root.next();
-                        }
-                        Tooltip {
-                            Tip {
-                                text: "Next track (\{Keys.texts.next})";
-                            }
-                        }
-                    }
-                    Rectangle {
-                        x: (root.target - root.circle) / 2;
-                        y: (root.target - root.circle) / 2;
-                        width: root.circle;
-                        height: root.circle;
-                        border-radius: root.circle / 2;
-                        border-width: 1px;
-                        border-color: Theme.on-surface;
-                    }
-                    // Hover and pressed layer over the next circle.
-                    StateLayer {
-                        x: (root.target - root.circle) / 2;
-                        y: (root.target - root.circle) / 2;
-                        width: root.circle;
-                        height: root.circle;
-                        radius: root.circle / 2;
-                        hovered: next-touch.has-hover;
-                        pressed: next-touch.pressed;
-                        tint: Theme.on-surface;
-                    }
-                    Path {
-                        x: (root.target - root.icon-size) / 2;
-                        y: (root.target - root.icon-size) / 2;
-                        width: root.icon-size;
-                        height: root.icon-size;
-                        viewbox-width: 24;
-                        viewbox-height: 24;
-                        commands: "M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z";
-                        fill: Theme.on-surface;
-                    }
-                    next-stop := PlayerStop {
-                        enabled: Focus.player-active && !DeckState.disabled;
-                        label: "next";
+                    // Next button: outlined circle in a 48px target.
+                    next-button := TransportButton {
+                        glyph: "M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z";
+                        tip: "Next track (\{Keys.texts.next})";
                         spoken-name: "Next track";
-                        accessible-description: root.output-description;
-                        zone: 5;
-                        x: 0px;
-                        y: 0px;
-                        width: root.target;
-                        height: root.target;
+                        description: root.output-description;
+                        stop-name: "next";
+                        badge: Keys.badges.next;
+                        enabled: Focus.player-active && !DeckState.disabled;
+                        target: root.target;
+                        circle: root.circle;
+                        icon-size: root.icon-size;
                         activated => {
                             root.next();
                         }
                     }
-                    FocusRing {
-                        x: (root.target - root.circle) / 2;
-                        y: (root.target - root.circle) / 2;
-                        width: root.circle;
-                        height: root.circle;
-                        round: true;
-                        active: next-stop.ring;
-                    }
-                    KeyBadge {
-                        x: root.target - self.width;
-                        y: 0px;
-                        text: Keys.badges.next;
-                    }
                 }
-            }
-            }
-
-
-            // Mode control container: the seek row's span below the transport row, or right of the transport group on the shared
-            // line. In every own-row arrangement its outer edges line up with the time labels' outer edges (D136).
-            mode-row := Rectangle {
-                width: root.one-line ? root.one-sum : root.avail;
-                height: root.mode-h;
+                // Mode control container: the seek row's span below the transport row, or right of the transport group on the shared
+                // line. In every own-row arrangement its outer edges line up with the time labels' outer edges (D136).
+                mode-row := Rectangle {
+                    // The mode row takes its natural width on the shared line and the full span on its own row (D136).
+                    width: root.one-line ? root.one-sum : root.avail;
+                    // The height the mode button plan gives the rows of segments (D136).
+                    height: root.mode-h;
                 // The inner layout fills the mode row and carries the subpixel snap, so the group lands on a whole pixel.
                 VerticalLayout {
+                    // The inner layout starts at the mode row's start edge.
                     x: 0px;
+                    // The inner layout starts at the mode row's top edge.
                     y: 0px;
+                    // The inner layout spans the mode row's width.
                     width: parent.width;
+                    // The inner layout spans the mode row's height.
                     height: parent.height;
                     padding-top: root.mode-snap;
                     mode-control := PlayerStop {
                         // The focus group fills the mode row the flexbox gave it, so its box holds the four segments.
                         width: parent.width;
+                        // The focus group fills the mode row's height, so its ring hugs the same segment boxes.
                         height: parent.height;
                 enabled: Focus.player-active && !DeckState.disabled;
                 label: "mode-group";
@@ -1140,8 +959,7 @@ export component TransportDeck inherits Rectangle {
             }
                 }
             }
-
-
+            }
         }
     }
     // Click target over the folder part of the title line, from the deck's top edge so it is at least 48 px high.
@@ -1289,7 +1107,7 @@ export component TransportDeck inherits Rectangle {
 
     // The mode control's top from the layout, snapped to a whole pixel so its outline lands as it did before the stack
     // was laid out. Its row is placed by the layout; only the subpixel remainder is removed.
-    property <length> mode-row-y: controls.y + mode-row.y;
+    property <length> mode-row-y: fold-controls.y + controls.y + mode-row.y;
     property <length> mode-snap: root.round-px(root.mode-row-y) - root.mode-row-y;
     property <length> mode-top: root.mode-row-y + root.mode-snap;
 

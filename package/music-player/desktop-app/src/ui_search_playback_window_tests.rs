@@ -410,10 +410,11 @@ fn the_search_results_move_the_playing_mark_when_the_deck_starts_the_next_song()
     rendered.app.on_next(move || {
         report_next.set(report_next.get() + 1);
     });
-    // Click the drawn Next target of the unfolded deck.
+    // Click the drawn Next target of the unfolded deck, the rightmost of the three play buttons.
     let next_touch: ElementHandle =
-        ElementHandle::find_by_element_id(&rendered.app, "TransportDeck::next-touch")
-            .find(|element| return box_of(element).2 > 0.0)
+        ElementHandle::find_by_element_id(&rendered.app, "TransportButton::button-touch")
+            .filter(|element| return box_of(element).2 > 0.0)
+            .max_by(|left, right| return box_of(left).0.total_cmp(&box_of(right).0))
             .expect("the unfolded deck draws its Next target");
     click_center(&rendered.app, &next_touch);
     assert_eq!(

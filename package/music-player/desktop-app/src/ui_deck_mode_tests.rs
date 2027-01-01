@@ -424,6 +424,19 @@ fn box_one(
 }
 
 /// What:
+/// `first_transport_button` is the box of the Previous button,
+/// the leftmost play button of the deck.
+/// Why:
+/// the three play buttons share one component's id,
+/// so the tests find the first one by its place on the row.
+fn first_transport_button(deck: &DeckGeometryWindow) -> (f32, f32, f32, f32) {
+    let mut buttons = all(deck, "TransportButton::button-touch");
+    assert!(!buttons.is_empty(), "the deck draws its three play buttons");
+    buttons.sort_by(|left, right| return box_of(left).0.total_cmp(&box_of(right).0));
+    return box_of(&buttons[0]);
+}
+
+/// What:
 /// `segments` lists the four mode segments' boxes in mode order:
 /// Repeat,
 /// In order,
@@ -467,7 +480,7 @@ fn rows_of(deck: &DeckGeometryWindow) -> i32 {
 /// while comparing their top edges alone would read a shared line as two rows at a larger text scale,
 /// where a segment grows taller than the 48 px transport target.
 fn on_shared_line(deck: &DeckGeometryWindow) -> bool {
-    let prev = box_one(deck, "TransportDeck::prev-touch");
+    let prev = first_transport_button(deck);
     let control = box_one(deck, "TransportDeck::mode-control");
     return prev.1 < control.1 + control.3 && control.1 < prev.1 + prev.3;
 }
@@ -1594,7 +1607,7 @@ fn the_shared_line_keeps_the_control_beside_the_transport_group() {
     );
     let control = box_one(&deck, "TransportDeck::mode-control");
     let total = box_one(&deck, "TransportDeck::total-text");
-    let prev = box_one(&deck, "TransportDeck::prev-touch");
+    let prev = first_transport_button(&deck);
     assert!(
         control.0 > prev.0,
         "the control starts right of the transport group, not at the seek row's left edge"
