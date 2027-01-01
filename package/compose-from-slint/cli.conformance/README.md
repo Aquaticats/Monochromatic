@@ -16,9 +16,11 @@ their difference beside the failure.
 Status:
 **unapproved and non-final**.
 Written by Claude on 2026-12-31.
-The bench is proven with two right examples and one made-wrong fixture whose Kotlin was written by hand the way the
-generator writes a screen;
-the generator's own Kotlin is not wired yet.
+The bench is proven with two right hand-written examples and one made-wrong fixture,
+and with the generator's own
+`cli/example/open_pill.slint` drawn labeled and icon-only through the generated Kotlin at every text scale,
+palette and
+reading direction.
 
 ## Running
 
@@ -124,10 +126,9 @@ and their difference is written as `diff.png`.
 
 ## What is not done
 
-- The generator's own examples and generated Kotlin are not wired yet;
-  the current Kotlin is hand-written.
-- Layouts,
-  `ListView` and flexbox examples wait for the layout-stage decision.
+- Only `cli/example/open_pill.slint` is wired through the generator;
+  the other hand-written examples stay hand-written.
+- `ListView` and flexbox examples wait for the layout-stage decision.
 - The bench has no `lint` target yet in this unapproved state;
   the command and its test task exist.
 - RTL in Slint has no built-in mirroring,

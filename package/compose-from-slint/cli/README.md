@@ -44,9 +44,10 @@ The supported subset of this piece:
 - layouts:
   `HorizontalLayout` and `VerticalLayout`,
   emitted as `SlintHorizontalLayout` and `SlintVerticalLayout` calls with `Cell` children;
-  those two composables and their state classes are written by the layout support package
-  (`package/compose-from-slint/compose-support`),
-  and `compile-test` uses a small stand-in for them
+  those two composables,
+  their solver and the pure layout-info functions are copied into the output from
+  `package/compose-from-slint/compose-support`,
+  and both `compile-test` and the conformance bench compile and draw them directly
 - properties:
   place,
   size,

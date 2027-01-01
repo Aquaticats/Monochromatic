@@ -353,7 +353,12 @@ impl Writer {
                 ElementType::Builtin(builtin)
                     if builtin.name == "Window" || builtin.name == "WindowItem"
             );
-            let is_selected_root = self.root_component == Some(Rc::as_ptr(component) as usize);
+            let owner_ptr = element
+                .borrow()
+                .enclosing_component
+                .upgrade()
+                .map(|component| return Rc::as_ptr(&component) as usize);
+            let is_selected_root = owner_ptr == self.root_component;
             if is_selected_root && !is_global && !is_window {
                 writeln!(out, "{indent}slintTestId.init(\"root\")")
                     .expect("writing into a String cannot fail");

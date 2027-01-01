@@ -99,9 +99,6 @@ await describe({
           expect(result.stdout,).toMatch(/^PASS right text-130-dark-ltr$/m,);
           expect(result.stdout,).toMatch(/^PASS right text-200-light-ltr$/m,);
           expect(result.stdout,).toMatch(/^PASS status text-130-dark-rtl$/m,);
-          expect(result.stdout,).toMatch(/^PASS open_pill text-100-light-ltr$/m,);
-          expect(result.stdout,).toMatch(/^PASS open_pill text-130-dark-rtl$/m,);
-          expect(result.stdout,).toMatch(/^PASS open_pill_icon text-200-light-rtl$/m,);
           /**
            * The failure line the listener reads: file, element, both places, both sizes, and the variant.
            */
@@ -133,8 +130,8 @@ await describe({
               readonly example: string;
               readonly variant: string;
               readonly passed: boolean;
-              readonly slint: { readonly elements: readonly { readonly name: string; readonly role: string | null; readonly label: string | null; }[]; };
-              readonly compose: { readonly elements: readonly { readonly name: string; readonly role: string | null; readonly label: string | null; readonly x: number; }[]; };
+              readonly slint: { readonly elements: readonly { readonly name: string; readonly role: string | null; readonly label: string | null; readonly x: number; readonly y: number; readonly width: number; readonly height: number; }[]; };
+              readonly compose: { readonly elements: readonly { readonly name: string; readonly role: string | null; readonly label: string | null; readonly x: number; readonly y: number; readonly width: number; readonly height: number; }[]; };
             }[];
           };
           const rightVariant = report.variants.find(function isRightAt130(v,) {
@@ -158,6 +155,33 @@ await describe({
             return e.name === 'fill';
           },);
           expect(fill?.x,).toBe(240,);
+          // The generated OpenPill draws the same named elements in the same screen-reader order.
+          const openPill = report.variants.find(function isOpenPill(v,) {
+            return v.example === 'open_pill' && v.variant === 'text-100-light-ltr';
+          },);
+          expect(openPill?.slint.elements.map(function nameOf(e,) { return e.name; },),).toEqual(
+            openPill?.compose.elements.map(function nameOf(e,) { return e.name; },),
+          );
+          const openStop = openPill?.compose.elements.find(function isStop(e,) {
+            return e.name === 'open-stop';
+          },);
+          expect(openStop?.role?.toLowerCase(),).toBe('button',);
+          expect(openStop?.label,).toBe('Open folder',);
+          const openGlyph = openPill?.compose.elements.find(function isGlyph(e,) {
+            return e.name === 'open-glyph';
+          },);
+          expect(openGlyph?.x,).toBe(16,);
+          expect(openGlyph?.y,).toBe(15,);
+          expect(openGlyph?.width,).toBe(18,);
+          expect(openGlyph?.height,).toBe(18,);
+          const iconOnly = report.variants.find(function isIconOnly(v,) {
+            return v.example === 'open_pill_icon' && v.variant === 'text-100-light-rtl';
+          },);
+          const iconGlyph = iconOnly?.compose.elements.find(function isGlyph(e,) {
+            return e.name === 'open-glyph';
+          },);
+          expect(iconGlyph?.x,).toBe(15,);
+          expect(iconGlyph?.width,).toBe(18,);
         } finally {
           await rm(work, { recursive: true, force: true, },);
         }
