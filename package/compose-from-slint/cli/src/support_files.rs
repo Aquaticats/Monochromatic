@@ -184,6 +184,13 @@ pub const SUPPORT_FILES: &[(&str, &str)] = &[
         "MaxLinesText.kt",
         include_str!("../support/MaxLinesText.kt"),
     ),
+    // Slint's names for keys and the key event a text field and a focus scope hand on.
+    (
+        "SlintKeyEvents.kt",
+        include_str!(
+            "../../compose-support/support/src/main/kotlin/screensonce/runtime/SlintKeyEvents.kt"
+        ),
+    ),
     // What: the real Compose text field the generated TextInput elements draw through.
     // Why: generated screens call the text field support's byte-offset and input-method behaviour.
     (
