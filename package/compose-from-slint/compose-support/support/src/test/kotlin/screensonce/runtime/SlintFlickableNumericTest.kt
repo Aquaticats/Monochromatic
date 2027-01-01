@@ -128,6 +128,7 @@ import androidx.compose.ui.unit.dp
 // ```ts
 // import { captureToImage, performKeyInput, performMouseInput, performSemanticsAction, performTouchInput, scroll, swipeUp, pressKey } from '@compose/ui-test';
 // ```
+import androidx.compose.ui.test.animateMoveTo
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
