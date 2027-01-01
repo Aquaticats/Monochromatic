@@ -487,7 +487,7 @@ export component TrackListPane inherits Rectangle {
                     }
 
                     // Track rows: title and optional second line, both inset by the row padding or the fold clearance.
-                    if entry.kind == 0 : VerticalLayout {
+                    if entry.kind == 0 : track-content := VerticalLayout {
                         x: 0px;
                         y: 0px;
                         width: parent.width;
@@ -545,7 +545,7 @@ export component TrackListPane inherits Rectangle {
                     }
 
                     // Subfolder headers: primary name over a count line, with a 16 px gap above and 4 px below.
-                    if entry.kind == 1 : VerticalLayout {
+                    if entry.kind == 1 : header-content := VerticalLayout {
                         x: 0px;
                         y: 0px;
                         width: parent.width;
