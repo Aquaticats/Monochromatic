@@ -268,6 +268,24 @@ impl Fixture {
     }
 }
 
+impl Drop for Fixture {
+    /// Stops any stand-in pnpm or worker a failed control left running.
+    fn drop(&mut self) {
+        let _ = fs::write(self.release(), b"abort");
+        if let Ok(text) = fs::read_to_string(self.tool_pid())
+            && let Ok(pid) = text.trim().parse::<i32>()
+            && let Ok(pid) = Pid::from_raw(pid)
+        {
+            let _ = kill_process(pid, Signal::KILL);
+        }
+        if let Some(pid) = self.worker_pid()
+            && let Ok(pid) = Pid::from_raw(pid as i32)
+        {
+            let _ = kill_process(pid, Signal::KILL);
+        }
+    }
+}
+
 /// Recursively reads every symbolic link under `folder`
 /// and answers their resolved targets,
 /// without following a link while walking.

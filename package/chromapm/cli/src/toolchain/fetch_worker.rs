@@ -4,6 +4,7 @@
 //! downloads each unfinished tool into the existing staging directory through the existing installer,
 //! records its state and any failure cause,
 //! links what is installed with a local sync,
+//! relinks a copied folder's pnpm links when the record asks for that,
 //! and leaves the record ready for the next look.
 //! Why:
 //! This is the process that owns the network work of a background install;
@@ -55,6 +56,8 @@ use super::scope::{
 };
 /// Imports the local sync entry point.
 use super::sync::run_sync_in_the_background;
+/// Imports the copied folder's pnpm relink.
+use super::background_package_relink::relink_the_copied_packages;
 
 /// Marks every unfinished tool failed with `cause`.
 fn fail_unfinished(
@@ -66,6 +69,12 @@ fn fail_unfinished(
             tool.state = FetchState::Failed;
             tool.cause = Some(cause.to_string());
         }
+    }
+    if let Some(relink) = &mut record.relink
+        && relink.state != FetchState::Done
+    {
+        relink.state = FetchState::Failed;
+        relink.cause = Some(cause.to_string());
     }
 }
 
@@ -141,15 +150,7 @@ pub fn run_fetch_worker(
         }
     };
     let host: Host = Host::current();
-    let http = match HyperClient::new() {
-        Ok(client) => client,
-        Err(reason) => {
-            fail_unfinished(&mut record, &reason);
-            record.worker_pid = 0;
-            write_record(record_path, &record);
-            return 1;
-        }
-    };
+    let mut http: Option<HyperClient> = None;
     for index in 0..record.tools.len() {
         if record.tools[index].state == FetchState::Done {
             continue;
@@ -166,11 +167,26 @@ pub fn run_fetch_worker(
             record.tools[index].cause = Some(format!("{id} is not in the lock"));
             continue;
         };
+        let client: &HyperClient = match http.as_ref() {
+            Some(client) => client,
+            None => {
+                let built = match HyperClient::new() {
+                    Ok(client) => client,
+                    Err(reason) => {
+                        fail_unfinished(&mut record, &reason);
+                        record.worker_pid = 0;
+                        write_record(record_path, &record);
+                        return 1;
+                    }
+                };
+                &*http.insert(built)
+            }
+        };
         let context = Context {
             scope: &scope,
             env,
             runner: &ProcessRunner,
-            http: &http,
+            http: client,
             host: &host,
             tools: &lock_file.tools,
         };
@@ -197,6 +213,33 @@ pub fn run_fetch_worker(
             error.text()
         ));
     }
+    let relink_unfinished: bool = record
+        .relink
+        .as_ref()
+        .is_some_and(|relink| return relink.state != FetchState::Done);
+    if relink_unfinished {
+        if let Some(relink) = record.relink.as_mut() {
+            relink.state = FetchState::Downloading;
+            relink.cause = None;
+        }
+        record.worker_pid = pid;
+        if !write_record(record_path, &record) {
+            return 1;
+        }
+        let outcome = relink_the_copied_packages(&scope.root, &scope.home, env);
+        if let Some(relink) = record.relink.as_mut() {
+            match outcome {
+                Ok(()) => {
+                    relink.state = FetchState::Done;
+                    relink.cause = None;
+                }
+                Err(cause) => {
+                    relink.state = FetchState::Failed;
+                    relink.cause = Some(cause);
+                }
+            }
+        }
+    }
     record.worker_pid = 0;
     write_record(record_path, &record);
     let mut all_done: bool = true;
@@ -204,6 +247,13 @@ pub fn run_fetch_worker(
         if tool.state != FetchState::Done {
             all_done = false;
         }
+    }
+    if record
+        .relink
+        .as_ref()
+        .is_some_and(|relink| return relink.state != FetchState::Done)
+    {
+        all_done = false;
     }
     if all_done {
         // The lock stays held while the files go away:
