@@ -193,31 +193,36 @@ use crate::knowing_the_operating_system::operating_system::{
     operating_system_of_this_process,
 };
 
+/// Import the check for an absolute path.
 /// What:
-/// Import the path check and folder joiner for each operating system.
+/// `path_is_absolute_on` says whether a path names one place on the given system,
+/// whatever folder a person stands in.
 /// Why:
-/// On Windows an XDG variable counts only when absolute,
-/// and the folder path is spelled with backslashes.
+/// Only such a home folder may be used.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { folderUnder, pathIsAbsoluteOn } from '../knowing_the_operating_system/paths_on_the_operating_system.ts';
+/// import { pathIsAbsoluteOn } from '../knowing_the_operating_system/paths_on_the_operating_system.ts';
 /// ```
-use crate::knowing_the_operating_system::paths_on_the_operating_system::{
-    folder_under,
-    path_is_absolute_on,
-};
+use crate::knowing_the_operating_system::paths_on_the_operating_system::path_is_absolute_on;
 
+/// Import the shared rule for where a tool keeps its files.
 /// What:
-/// The folder every program of this repository keeps its files under.
+/// `tool_folders` gives the folders of one tool on one system,
+/// `Environment` holds the variables it reads,
+/// and `PublisherPlacement::Everywhere` puts `monochromatic-dev` above the tool's folder on every system.
 /// Why:
-/// Both the Unix and Windows rules add this one folder name.
+/// Every tool of this repository answers this question the same way.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const CONFIGURATION_FOLDER_OWNER = 'monochromatic-dev';
+/// import { toolFolders } from '@monochromatic-dev/fs-path-tool-folders/ts';
 /// ```
-const CONFIGURATION_FOLDER_OWNER: &str = "monochromatic-dev";
+use monochromatic_tool_folders::{
+    Environment,
+    PublisherPlacement,
+    tool_folders,
+};
 
 /// What:
 /// The folder this program's configuration files live in.
@@ -232,9 +237,12 @@ const CONFIGURATION_FOLDER_NAME: &str = "async-prompt";
 
 /// What:
 /// Works out the configuration folder from the operating system and the environment values.
+/// `home` is the person's home folder,
+/// which counts only as an absolute path.
 /// Why:
-/// Tests pass values directly without changing the process environment,
-/// and the real reader only fetches the values for its own system.
+/// Tests pass values directly without changing the process environment.
+/// A relative home would make this read the folder a person stands in,
+/// whose files could then name commands to run.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -252,127 +260,45 @@ pub fn config_directory_from(
     appdata: Option<&OsStr>,
 ) -> Result<PathBuf, String> {
     // What:
-    // `if operating_system == OperatingSystem::Windows` picks the Windows folder rule.
+    // `.map(OsStr::to_os_string)` copies a borrowed value, `..Environment::default()` leaves every other variable unset,
+    // and `.filter(...)` drops a home folder that is not absolute.
     // Why:
-    // Windows reads `APPDATA` and only an absolute XDG variable,
-    // while Unix keeps its existing rule.
+    // The shared rule reads owned values, and only these three decide this folder.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (operatingSystem === 'windows') { /* ... */ }
+    // const { config } = toolFolders({ tool: 'async-prompt', platform, environment: { XDG_CONFIG_HOME, APPDATA }, home });
     // ```
-    if operating_system == OperatingSystem::Windows {
-        // What:
-        // `if let Some(xdg) = xdg_config_home && !xdg.is_empty() && path_is_absolute_on(operating_system, xdg)`
-        // runs only for a set, non-empty and absolute XDG variable;
-        // `&&` joins the conditions and skips the rest after a false one.
-        // Why:
-        // The owner chose Windows folders by default,
-        // with a set absolute XDG variable winning there as on Linux.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (xdgConfigHome !== undefined && xdgConfigHome !== '' && pathIsAbsoluteOn('windows', xdgConfigHome)) { /* ... */ }
-        // ```
-        if let Some(xdg) = xdg_config_home
-            && !xdg.is_empty()
-            && path_is_absolute_on(operating_system, xdg)
-        {
-            // What:
-            // `folder_under(...)` builds the folder path with Windows backslashes,
-            // `&[CONFIGURATION_FOLDER_OWNER, CONFIGURATION_FOLDER_NAME]` borrows the two folder names as a list,
-            // and `Ok(...)` wraps the path as the success case of `Result`.
-            // Why:
-            // A set absolute XDG folder is the only folder to read.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // return ok(folderUnder('windows', xdgConfigHome, [CONFIGURATION_FOLDER_OWNER, CONFIGURATION_FOLDER_NAME]));
-            // ```
-            return Ok(folder_under(
-                operating_system,
-                xdg,
-                &[CONFIGURATION_FOLDER_OWNER, CONFIGURATION_FOLDER_NAME],
-            ));
-        }
-        // What:
-        // `if let Some(appdata_folder) = appdata && !appdata_folder.is_empty()` runs only for a set and non-empty `APPDATA`.
-        // Why:
-        // Windows keeps a person's roaming option files under `%APPDATA%`.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (appdata !== undefined && appdata !== '') { /* ... */ }
-        // ```
-        if let Some(appdata_folder) = appdata
-            && !appdata_folder.is_empty()
-        {
-            // `folder_under(...)` builds `<APPDATA>\monochromatic-dev\async-prompt`.
-            return Ok(folder_under(
-                operating_system,
-                appdata_folder,
-                &[CONFIGURATION_FOLDER_OWNER, CONFIGURATION_FOLDER_NAME],
-            ));
-        }
-        // What:
-        // `return Err(String::from("..."))` builds the failure case of `Result` with an owned message.
-        // `String` owns its text; its sibling `&str` would borrow a literal that must be returned owned.
-        // Why:
-        // With no usable variable there is no folder to read,
-        // so the hook leaves its plain prompt.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // throw new Error('APPDATA is not set and XDG_CONFIG_HOME is not set to an absolute path');
-        // ```
-        return Err(String::from(
-            "APPDATA is not set and XDG_CONFIG_HOME is not set to an absolute path",
-        ));
-    }
+    let folders = tool_folders(
+        OsStr::new(CONFIGURATION_FOLDER_NAME),
+        PublisherPlacement::Everywhere,
+        operating_system.in_the_folder_rule(),
+        &Environment {
+            xdg_config_home: xdg_config_home.map(OsStr::to_os_string),
+            appdata: appdata.map(OsStr::to_os_string),
+            ..Environment::default()
+        },
+        home.filter(|folder| return path_is_absolute_on(operating_system, folder)),
+    );
     // What:
-    // `if let Some(xdg) = xdg_config_home && !xdg.is_empty()` runs only for a set and non-empty variable.
+    // `.ok_or_else(...)` turns a missing folder into the failure case with a message.
     // Why:
-    // Unix keeps its existing rule: any non-empty XDG variable wins, even a relative one.
+    // With no folder to read, the hook leaves its plain prompt and says which variables are missing.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (xdgConfigHome !== undefined && xdgConfigHome !== '') { /* ... */ }
+    // if (config === undefined) throw new Error(...);
     // ```
-    if let Some(xdg) = xdg_config_home
-        && !xdg.is_empty()
-    {
-        // `folder_under(...)` adds the two folder names to the given base.
-        return Ok(folder_under(
-            operating_system,
-            xdg,
-            &[CONFIGURATION_FOLDER_OWNER, CONFIGURATION_FOLDER_NAME],
-        ));
-    }
-    // What:
-    // `let ... else` takes the home value out or returns the missing-variable error.
-    // Why:
-    // With neither variable there is no folder to read,
-    // and a guess could read another person's settings.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (home === undefined) throw new Error('HOME is not set and XDG_CONFIG_HOME is not set');
-    // ```
-    let Some(home_folder) = home else {
-        return Err(String::from(
-            "HOME is not set and XDG_CONFIG_HOME is not set",
-        ));
-    };
-    // `folder_under(...)` builds `<HOME>/.config/monochromatic-dev/async-prompt`.
-    return Ok(folder_under(
-        operating_system,
-        home_folder,
-        &[
-            ".config",
-            CONFIGURATION_FOLDER_OWNER,
-            CONFIGURATION_FOLDER_NAME,
-        ],
-    ));
+    return folders.config.ok_or_else(|| {
+        return match operating_system {
+            OperatingSystem::Unix => {
+                String::from("neither HOME nor XDG_CONFIG_HOME is set to an absolute path")
+            }
+            OperatingSystem::Windows => String::from(
+                "none of APPDATA, USERPROFILE and XDG_CONFIG_HOME is set to an absolute path",
+            ),
+        };
+    });
 }
 
 /// What:
@@ -385,26 +311,21 @@ pub fn config_directory_from(
 /// function configDirectory(): string
 /// ```
 pub fn config_directory() -> Result<PathBuf, String> {
+    // `operating_system` is the system this program was built for.
+    let operating_system: OperatingSystem = operating_system_of_this_process();
     // What:
-    // `env::var_os` reads one variable as an `Option<OsString>`,
-    // `.as_deref()` borrows the text out of that `Option` as `Option<&OsStr>`,
-    // and `operating_system_of_this_process()` names the system this binary runs on.
+    // `env::var_os` reads one variable, and `.as_deref()` borrows its text when it is set.
     // Why:
-    // The folder depends on the system plus `XDG_CONFIG_HOME`, `HOME` and `APPDATA`.
+    // The folder depends on the system, these two variables and the home folder.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return configDirectoryFrom(
-    //   operatingSystemOfThisProcess(),
-    //   process.env.XDG_CONFIG_HOME,
-    //   process.env.HOME,
-    //   process.env.APPDATA,
-    // );
+    // return configDirectoryFrom(system, process.env.XDG_CONFIG_HOME, process.env[homeVariable(system)], process.env.APPDATA);
     // ```
     return config_directory_from(
-        operating_system_of_this_process(),
+        operating_system,
         env::var_os("XDG_CONFIG_HOME").as_deref(),
-        env::var_os("HOME").as_deref(),
+        env::var_os(operating_system.home_variable()).as_deref(),
         env::var_os("APPDATA").as_deref(),
     );
 }
