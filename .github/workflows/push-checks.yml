@@ -2946,6 +2946,7 @@ jobs:
           sparse-checkout: |
             package/monorepo-task/core-exec/src/
             package/github-actions-step/core/
+            package/download-retry/core/
             package/pants-task-invocation/core/
           sparse-checkout-cone-mode: false
           persist-credentials: false
@@ -3329,10 +3330,11 @@ jobs:
       - name: Check out the program this step runs
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
-# Only the folder the comparison program loads: this job reads no file of the tree it judges.
+# Only the folders the comparison program loads: this job reads no file of the tree it judges.
           sparse-checkout: |
             package/monorepo-task/core-exec/src/
             package/github-actions-step/core/
+            package/download-retry/core/
             package/pants-task-invocation/core/
           sparse-checkout-cone-mode: false
           persist-credentials: false
