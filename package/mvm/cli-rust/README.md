@@ -93,7 +93,13 @@ The guest script carries the end marker that keeps a command printing Beam's cli
 when the marker arrives the command's own output is not judged,
 and only without it is standard error checked for Beam's output-too-large refusal.
 Each stream keeps only a bounded tail in memory,
-and bytes held back while a possible refusal awaits the marker print when the marker arrives.
+and bytes held back while a possible refusal awaits the marker print when the marker arrives;
+once more than that bound is held,
+the text is the command's own and is printed from then on.
+A slow reader of standard output or error gets every byte while a reader still writes,
+and the pipe wait ends only while a reader has waited on Beam's pipe past its bound.
+A failed standard-output write other than a closed reader ends Beam,
+names its reason in one line and exits 1.
 A gone machine ends with today's status and sentence after one listing call,
 an output larger than Beam passes on prints today's masked sentence,
 a command stopped at the deadline prints today's sentence,

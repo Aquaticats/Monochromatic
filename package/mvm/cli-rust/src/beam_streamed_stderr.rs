@@ -30,6 +30,37 @@ use std::io::{
     Write,
 };
 
+/// Import the lock that records whether a reader waits on its pipe.
+/// What:
+///     `Mutex` gives one shared record between the waiting main thread and each reader thread.
+///     Its sibling `RwLock` allows many readers and one writer.
+/// Why:
+///     The main thread gives up only while a reader waits on its pipe,
+///     not while it writes forwarded bytes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: one object read and written on one thread.
+/// ```
+use std::sync::Mutex;
+
+/// Import the clock that times a reader's wait on its pipe.
+/// What:
+///     `Instant` measures elapsed time,
+///     and `Duration` names the bound.
+///     Their sibling `SystemTime` is wall-clock time and can step.
+/// Why:
+///     Only a wait on the pipe that passes the bound ends the wait.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // performance.now().
+/// ```
+use std::time::{
+    Duration,
+    Instant,
+};
+
 /// Sentinel the streaming wrapper prints on standard error after the guest script ends,
 /// copied from `BEAM_STREAM_END_MARKER` in `package/mvm/cli/src/backend/beam/beam-client-end.ts:31`.
 ///
@@ -106,14 +137,18 @@ pub(crate) struct StreamedStderr {
 
 /// What streamed standard output answered.
 /// What:
-///     `tail` holds its bounded end and `broken` says its reader is gone.
+///     `tail` holds its bounded end,
+///     `broken` says its reader is gone,
+///     and `write_error` names another failed write's reason.
 ///     Its sibling is the filtered stderr stream.
 /// Why:
-///     The caller sizes the timeout message from the tail and ends Beam when the reader is gone.
+///     The caller sizes the timeout message from the tail,
+///     ends Beam when the reader is gone,
+///     and says another write failure in one line.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type StdoutStream = { tail: string; broken: boolean };
+/// type StdoutStream = { tail: string; broken: boolean; writeError?: string };
 /// ```
 #[derive(Default)]
 pub(crate) struct StdoutStream {
@@ -121,6 +156,84 @@ pub(crate) struct StdoutStream {
     pub(crate) tail: String,
     /// Whether a write failed because the standard-output reader went away.
     pub(crate) broken: bool,
+    /// Another write failure's reason,
+    /// or nothing when writes succeeded.
+    pub(crate) write_error: Option<String>,
+}
+
+/// Whether one reader is waiting on its pipe and since when.
+/// What:
+///     `waiting` is true only while a read call waits on the pipe,
+///     and `since` is the moment that wait began.
+///     Its sibling is the reader's result channel.
+/// Why:
+///     Writes to the caller's streams and arriving bytes do not count as waiting for the pipe.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ReaderProgressState = { waiting: boolean; since: number };
+/// ```
+#[derive(Default)]
+struct ReaderProgressState {
+    /// Whether the reader is blocked in a read call.
+    waiting: bool,
+    /// When the current read call began.
+    since: Option<Instant>,
+}
+
+/// Shared record of one reader's wait on its pipe.
+/// What:
+///     `ReaderProgress` holds the locked state of one reader thread.
+///     Its sibling is the channel that carries the reader's result.
+/// Why:
+///     The main thread checks whether a reader has waited on its pipe past the bound.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const progress = { waiting: false, since: 0 };
+/// ```
+#[derive(Default)]
+pub(crate) struct ReaderProgress {
+    /// The locked wait record.
+    state: Mutex<ReaderProgressState>,
+}
+
+/// Build one reader's shared wait record.
+impl ReaderProgress {
+    /// Borrow the locked wait record,
+    /// even after another thread panicked.
+    fn state(&self) -> std::sync::MutexGuard<'_, ReaderProgressState> {
+        return match self.state.lock() {
+            Ok(guard) => guard,
+            Err(poisoned) => poisoned.into_inner(),
+        };
+    }
+
+    /// Mark that this reader is about to wait on its pipe.
+    fn begin_read(&self) {
+        let mut state = self.state();
+        state.waiting = true;
+        state.since = Some(Instant::now());
+    }
+
+    /// Mark that this reader's read call has answered.
+    fn end_read(&self) {
+        let mut state = self.state();
+        state.waiting = false;
+        state.since = None;
+    }
+
+    /// Whether this reader has been waiting on its pipe for at least `bound`.
+    pub(crate) fn stalled_for(
+        &self,
+        bound: Duration,
+    ) -> bool {
+        let state = self.state();
+        let Some(since) = state.since else {
+            return false;
+        };
+        return state.waiting && since.elapsed() >= bound;
+    }
 }
 
 /// Build the stderr filter state one streaming call starts with.
@@ -144,8 +257,9 @@ struct StderrFilter {
     /// Whether a Beam output-too-large refusal was seen,
     /// so later bytes wait for a marker.
     suppress_forwarding: bool,
-    /// Bytes held while a possible refusal awaits the marker,
-    /// bounded to the tail size.
+    /// Whether more than the held bound proved the text was the command's own.
+    refusal_check_ended: bool,
+    /// Bytes held while a possible refusal awaits the marker.
     held_back: Vec<u8>,
 }
 
@@ -277,22 +391,16 @@ fn append_and_keep_tail(
     }
 }
 
-/// Keep the last `limit` bytes of a held-back buffer.
+/// Write one run of bytes to standard error and flush it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const keepBytes = (held, added, limit) => Buffer.concat([held, added]).subarray(-limit);
+/// function writeStderrBytes(bytes: Buffer): void { target.write(bytes); }
 /// ```
-fn append_and_keep_bytes(
-    existing: &mut Vec<u8>,
-    added: &[u8],
-    limit: usize,
-) {
-    existing.extend_from_slice(added);
-    if existing.len() > limit {
-        let remove: usize = existing.len() - limit;
-        existing.drain(..remove);
-    }
+fn write_stderr_bytes(bytes: &[u8]) {
+    let mut error_stream = std::io::stderr().lock();
+    let _ = error_stream.write_all(bytes);
+    let _ = error_stream.flush();
 }
 
 /// Write forwarded bytes and update the filter's recorded text.
@@ -316,13 +424,10 @@ impl StderrFilter {
     /// function flushHeld(): void { target.write(held); held = Buffer.alloc(0); }
     /// ```
     fn flush_held_back(&mut self) {
-        if self.held_back.is_empty() {
-            return;
+        if !self.held_back.is_empty() {
+            write_stderr_bytes(self.held_back.as_slice());
+            self.held_back.clear();
         }
-        let mut error_stream = std::io::stderr().lock();
-        let _ = error_stream.write_all(self.held_back.as_slice());
-        let _ = error_stream.flush();
-        self.held_back.clear();
     }
 
     /// Emit one run of bytes that carried no end marker.
@@ -343,29 +448,31 @@ impl StderrFilter {
             );
             return;
         }
-        let mut detection: String = self.detection_tail.clone();
-        detection.push_str(text.as_str());
-        if is_beam_output_too_large(detection.as_str()) {
-            self.suppress_forwarding = true;
+        if !self.refusal_check_ended {
+            let mut detection: String = self.detection_tail.clone();
+            detection.push_str(text.as_str());
+            if is_beam_output_too_large(detection.as_str()) {
+                self.suppress_forwarding = true;
+            }
+            append_and_keep_tail(&mut detection, "", DETECTION_TAIL_CHARS);
+            self.detection_tail = detection;
         }
-        append_and_keep_tail(&mut detection, "", DETECTION_TAIL_CHARS);
-        self.detection_tail = detection;
         if self.suppress_forwarding {
-            append_and_keep_bytes(&mut self.held_back, bytes, HELD_BACK_BYTES);
+            if self.held_back.len() + bytes.len() <= HELD_BACK_BYTES {
+                self.held_back.extend_from_slice(bytes);
+                return;
+            }
+            self.suppress_forwarding = false;
+            self.refusal_check_ended = true;
+            let mut to_print: Vec<u8> = std::mem::take(&mut self.held_back);
+            to_print.extend_from_slice(bytes);
+            write_stderr_bytes(to_print.as_slice());
             return;
         }
         // What: standard error's locked handle,
         //       written and flushed now.
         // Why:  a held buffer would hide a first line until the command ends.
-        let mut error_stream = std::io::stderr().lock();
-        // What: the write result,
-        //       ignored when the reader has gone.
-        // Why:  a closed output must not stop the command.
-        let _ = error_stream.write_all(bytes);
-        // What: the flush result,
-        //       ignored the same way.
-        // Why:  bytes must reach the reader at once.
-        let _ = error_stream.flush();
+        write_stderr_bytes(bytes);
     }
 
     /// Remove markers from pending bytes,
@@ -414,11 +521,16 @@ impl StderrFilter {
 /// ```ts
 /// function forwardBeamStderr({ stream, streams, target }): void { ... }
 /// ```
-pub(crate) fn stream_stderr(mut pipe: impl Read) -> StreamedStderr {
+pub(crate) fn stream_stderr(
+    mut pipe: impl Read,
+    progress: &ReaderProgress,
+) -> StreamedStderr {
     let mut filter = StderrFilter::default();
     let mut buffer = [0u8; READ_CHUNK_BYTES];
     loop {
+        progress.begin_read();
         let read_result = pipe.read(buffer.as_mut_slice());
+        progress.end_read();
         let count: usize = match read_result {
             Ok(0) => break,
             Ok(found) => found,
@@ -435,16 +547,6 @@ pub(crate) fn stream_stderr(mut pipe: impl Read) -> StreamedStderr {
     };
 }
 
-/// Whether a write failed because its reader has gone.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const gone = (error) => error.code === 'EPIPE';
-/// ```
-fn is_broken_pipe(error: &std::io::Error) -> bool {
-    return error.kind() == ErrorKind::BrokenPipe;
-}
-
 /// Read standard output to its end,
 /// forwarding every byte and keeping only a bounded tail.
 ///
@@ -452,11 +554,16 @@ fn is_broken_pipe(error: &std::io::Error) -> bool {
 /// ```ts
 /// stream.on('data', (chunk) => target.write(chunk));
 /// ```
-pub(crate) fn stream_stdout(mut pipe: impl Read) -> StdoutStream {
+pub(crate) fn stream_stdout(
+    mut pipe: impl Read,
+    progress: &ReaderProgress,
+) -> StdoutStream {
     let mut result = StdoutStream::default();
     let mut buffer = [0u8; READ_CHUNK_BYTES];
     loop {
+        progress.begin_read();
         let read_result = pipe.read(buffer.as_mut_slice());
+        progress.end_read();
         let count: usize = match read_result {
             Ok(0) => break,
             Ok(found) => found,
@@ -471,10 +578,16 @@ pub(crate) fn stream_stdout(mut pipe: impl Read) -> StdoutStream {
         let mut output_stream = std::io::stdout().lock();
         let write_result = output_stream.write_all(chunk);
         let flush_result = output_stream.flush();
-        if write_result.as_ref().is_err_and(is_broken_pipe)
-            || flush_result.as_ref().is_err_and(is_broken_pipe)
-        {
-            result.broken = true;
+        let write_failure: Option<std::io::Error> = match write_result {
+            Ok(()) => flush_result.err(),
+            Err(error) => Some(error),
+        };
+        if let Some(error) = write_failure {
+            if error.kind() == ErrorKind::BrokenPipe {
+                result.broken = true;
+            } else {
+                result.write_error = Some(error.to_string());
+            }
             return result;
         }
     }

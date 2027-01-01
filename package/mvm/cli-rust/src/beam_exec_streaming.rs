@@ -38,20 +38,24 @@ use std::process::{
     Stdio,
 };
 
-/// Import the channel that carries each reader's bounded result.
+/// Import the channel that carries each reader's result and the shared wait records.
 /// What:
 ///     `mpsc::channel` passes one reader's result to the waiting thread,
-///     and `TryRecvError` says whether it has arrived.
+///     `TryRecvError` says whether it has arrived,
+///     and `Arc` shares one reader's wait record with the main thread.
 ///     Their sibling `AtomicBool` shares a flag without a wait.
 /// Why:
 ///     Each pipe reader may stay blocked when a child keeps the pipes open,
-///     so its result waits under a bound.
+///     so its result waits under a bound only while it waits on the pipe.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // Node promises settle or race a timer.
 /// ```
-use std::sync::mpsc;
+use std::sync::{
+    Arc,
+    mpsc,
+};
 
 /// Import the thread spawner that drains each pipe beside the waiting main thread.
 /// What:
@@ -109,6 +113,7 @@ use crate::beam_list_command::{
 /// import { forwardBeamStderr } from './backend/beam/beam-stream-stderr.ts';
 /// ```
 use crate::beam_streamed_stderr::{
+    ReaderProgress,
     StdoutStream,
     StreamedStderr,
     stream_stderr,
@@ -153,7 +158,7 @@ const PIPE_CLOSE_WAIT_MS: u64 = 2_000;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type StreamingAnswer = { status?: number; timedOut: boolean; sawCommandEndMarker: boolean; stderrAfterCommandEnd: string; stderrTail: string; stdoutTail: string; stdoutBroken: boolean };
+/// type StreamingAnswer = { status?: number; timedOut: boolean; sawCommandEndMarker: boolean; stderrAfterCommandEnd: string; stderrTail: string; stdoutTail: string; stdoutWriteError?: string };
 /// ```
 pub(crate) struct StreamingAnswer {
     /// Exit status,
@@ -170,8 +175,9 @@ pub(crate) struct StreamingAnswer {
     pub(crate) stderr_tail: String,
     /// The bounded end of standard output.
     pub(crate) stdout_tail: String,
-    /// Whether the standard-output reader went away.
-    pub(crate) stdout_broken: bool,
+    /// Another failed standard-output write's reason,
+    /// or nothing when writes succeeded.
+    pub(crate) stdout_write_error: Option<String>,
 }
 
 /// Read one exit status's numeric code,
@@ -185,28 +191,41 @@ fn status_code_of(status: ExitStatus) -> Option<i32> {
     return status.code();
 }
 
-/// Receive one reader's result before its deadline passes.
+/// Receive one reader's result while it is still working,
+/// and give up only when it has waited on its pipe past `bound`.
 /// What:
-///     `fn receive_until` waits for a channel value until `deadline`,
-///     or answers nothing when none arrives.
+///     `fn receive_while_reading` visits the result channel and the reader's wait record,
+///     answering its result or nothing when the pipe wait passes the bound.
 ///     Its sibling is `RecvTimeoutError`,
-///     which names why a wait ended.
+///     which names why a short wait ended.
 /// Why:
-///     One bound covers both pipes when a child keeps them open.
+///     A slow reader of our output may still write for longer than the bound,
+///     and only waiting on Beam's pipe can be given up.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const result = await Promise.race([reader, delay(1000)]);
+/// async function receiveWhileReading(receiver, progress, bound) { while (!progress.stalledFor(bound)) { if (receiver.hasValue) return receiver.value; await delay(10); } return undefined; }
 /// ```
-fn receive_until<T>(
+fn receive_while_reading<T>(
     receiver: &mpsc::Receiver<T>,
-    deadline: Instant,
+    progress: &ReaderProgress,
+    bound: Duration,
 ) -> Option<T> {
-    let remaining: Duration = deadline.saturating_duration_since(Instant::now());
-    if remaining.is_zero() {
-        return receiver.try_recv().ok();
+    loop {
+        match receiver.try_recv() {
+            Ok(value) => return Some(value),
+            Err(mpsc::TryRecvError::Disconnected) => return None,
+            Err(mpsc::TryRecvError::Empty) => {}
+        }
+        if progress.stalled_for(bound) {
+            return None;
+        }
+        match receiver.recv_timeout(Duration::from_millis(POLL_MILLISECONDS)) {
+            Ok(value) => return Some(value),
+            Err(mpsc::RecvTimeoutError::Timeout) => {}
+            Err(mpsc::RecvTimeoutError::Disconnected) => return None,
+        }
     }
-    return receiver.recv_timeout(remaining).ok();
 }
 
 /// Start one streaming `beam vm exec` call and answer its streams and status.
@@ -270,11 +289,15 @@ pub(crate) fn run_streaming(
     };
     let (stdout_sender, stdout_receiver) = mpsc::channel();
     let (stderr_sender, stderr_receiver) = mpsc::channel();
+    let stdout_progress: Arc<ReaderProgress> = Arc::new(ReaderProgress::default());
+    let stderr_progress: Arc<ReaderProgress> = Arc::new(ReaderProgress::default());
+    let stdout_thread_progress: Arc<ReaderProgress> = Arc::clone(&stdout_progress);
+    let stderr_thread_progress: Arc<ReaderProgress> = Arc::clone(&stderr_progress);
     let _stdout_thread = thread::spawn(move || {
-        let _ = stdout_sender.send(stream_stdout(stdout_pipe));
+        let _ = stdout_sender.send(stream_stdout(stdout_pipe, stdout_thread_progress.as_ref()));
     });
     let _stderr_thread = thread::spawn(move || {
-        let _ = stderr_sender.send(stream_stderr(stderr_pipe));
+        let _ = stderr_sender.send(stream_stderr(stderr_pipe, stderr_thread_progress.as_ref()));
     });
     let started: Instant = Instant::now();
     let mut finished: Option<ExitStatus> = None;
@@ -291,9 +314,9 @@ pub(crate) fn run_streaming(
                 if stdout_result.is_none() {
                     match stdout_receiver.try_recv() {
                         Ok(outcome) => {
-                            let broken: bool = outcome.broken;
+                            let failed: bool = outcome.broken || outcome.write_error.is_some();
                             stdout_result = Some(outcome);
-                            if broken {
+                            if failed {
                                 let _ = child.kill();
                                 let _ = child.wait();
                                 break;
@@ -321,23 +344,23 @@ pub(crate) fn run_streaming(
             }
         }
     }
-    // What: the one moment both pipe waits end at.
-    // Why:  both pipes are bounded by one wait after Beam ended or was killed.
-    let pipe_deadline: Instant = Instant::now() + Duration::from_millis(PIPE_CLOSE_WAIT_MS);
+    let bound: Duration = Duration::from_millis(PIPE_CLOSE_WAIT_MS);
     if stdout_result.is_none() {
-        stdout_result = receive_until(&stdout_receiver, pipe_deadline);
+        stdout_result = receive_while_reading(&stdout_receiver, stdout_progress.as_ref(), bound);
     }
     let stdout_stream: StdoutStream = stdout_result.unwrap_or_default();
     let stderr_stream: StreamedStderr =
-        receive_until(&stderr_receiver, pipe_deadline).unwrap_or_default();
+        receive_while_reading(&stderr_receiver, stderr_progress.as_ref(), bound)
+            .unwrap_or_default();
     if let Some(message) = wait_failure {
         return Err(message);
     }
-    let status: Option<i32> = if timed_out || stdout_stream.broken {
-        None
-    } else {
-        finished.and_then(status_code_of)
-    };
+    let status: Option<i32> =
+        if timed_out || stdout_stream.broken || stdout_stream.write_error.is_some() {
+            None
+        } else {
+            finished.and_then(status_code_of)
+        };
     return Ok(StreamingAnswer {
         status,
         timed_out,
@@ -345,6 +368,6 @@ pub(crate) fn run_streaming(
         stderr_after_command_end: stderr_stream.after_marker,
         stderr_tail: stderr_stream.tail,
         stdout_tail: stdout_stream.tail,
-        stdout_broken: stdout_stream.broken,
+        stdout_write_error: stdout_stream.write_error,
     });
 }

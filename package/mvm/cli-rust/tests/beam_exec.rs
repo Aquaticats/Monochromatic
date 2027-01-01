@@ -1002,10 +1002,12 @@ fn keeps_no_more_than_a_bounded_tail_of_each_output() {
 }
 
 /// A slow standard-output reader that pauses longer than the pipe bound still gets every byte.
+#[cfg(target_os = "linux")]
 #[test]
 fn delivers_every_byte_to_a_reader_that_pauses_longer_than_the_pipe_bound() {
+    const PIPE_BYTES: i32 = 4_096;
     let node: PathBuf = node_on_path();
-    let out_bytes: Vec<u8> = vec![b'a'; 300_000];
+    let out_bytes: Vec<u8> = vec![b'a'; (PIPE_BYTES as usize) * 2];
     let mut bytes_reply = serde_json::Map::new();
     bytes_reply.insert("contains".to_owned(), Value::from("slow-reader"));
     bytes_reply.insert("exit_code".to_owned(), Value::from(0));
@@ -1029,7 +1031,22 @@ fn delivers_every_byte_to_a_reader_that_pauses_longer_than_the_pipe_bound() {
     .spawn()
     .expect("the Rust program must start");
     let mut stdout = child.stdout.take().expect("stdout must be piped");
+    let pipe_size: i32 = unsafe {
+        libc::fcntl(
+            std::os::unix::io::AsRawFd::as_raw_fd(&stdout),
+            libc::F_SETPIPE_SZ,
+            PIPE_BYTES,
+        )
+    };
+    assert_eq!(pipe_size, PIPE_BYTES);
     thread::sleep(Duration::from_millis(3_500));
+    assert!(
+        child
+            .try_wait()
+            .expect("the child status must be readable")
+            .is_none(),
+        "the program must still be waiting to write to the slow reader"
+    );
     let mut received: Vec<u8> = Vec::new();
     std::io::Read::read_to_end(&mut stdout, &mut received).expect("the output must be readable");
     let status = child.wait().expect("the Rust program must finish");

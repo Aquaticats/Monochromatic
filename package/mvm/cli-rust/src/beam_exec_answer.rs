@@ -583,12 +583,8 @@ pub(crate) fn answer(
         Ok(found) => found,
         Err(message) => return refused(message),
     };
-    if answer.stdout_broken {
-        return SizesAnswer::Answered {
-            stdout: String::new(),
-            stderr: String::new(),
-            status: 1,
-        };
+    if let Some(reason) = answer.stdout_write_error.as_deref() {
+        return refused(format!("cannot write standard output: {reason}"));
     }
     let stderr_text: &str = answer.stderr_tail.as_str();
     let stdout_text: &str = answer.stdout_tail.as_str();
