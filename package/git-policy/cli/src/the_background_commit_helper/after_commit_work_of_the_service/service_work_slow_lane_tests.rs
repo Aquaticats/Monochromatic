@@ -2290,6 +2290,9 @@ fn a_push_goes_out_while_every_slow_kind_is_busy() {
         module_path!(),
         "a_push_goes_out_while_every_slow_kind_is_busy",
         || {
+            let _room: usize = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::room_for_blocking_jobs_in_a_control::for_a_control(
+                THE_SERVICES_PLACES,
+            );
             monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::hold_the_blocking_jobs_to(
                 THE_SERVICES_PLACES,
             );

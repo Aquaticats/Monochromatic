@@ -49,10 +49,10 @@ const COMPILER_RUNNABLE = '//:tsrs';
 /**
  The arguments that make the compiler write build information, so a passing run prints the line naming that file.
  */
-const BUILD_MODE_FLAGS: readonly string[] = [
+const BUILD_MODE_FLAGS: ReadonlySet<string> = new Set([
   '--build',
   '-b',
-];
+],);
 
 /**
  The file that says which files the compiler reads for one package.
@@ -161,7 +161,7 @@ function compilersReachedBy({
     typescript: compilers.length > 0,
     printsWhatItWrote: compilers.some(function writesBuildInfo({ args, }: BuildTarget,): boolean {
       return args.some(function isBuildMode(argument: string,): boolean {
-        return BUILD_MODE_FLAGS.includes(argument,);
+        return BUILD_MODE_FLAGS.has(argument,);
       },);
     },),
     cargo: reached.some(function runsCargo(target: BuildTarget,): boolean {
