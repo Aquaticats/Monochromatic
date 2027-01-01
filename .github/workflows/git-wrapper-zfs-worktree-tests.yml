@@ -1,7 +1,10 @@
-# Runs the ZFS worktree-add suite on throwaway GitHub runners: one job builds the present native_binary
-# archive and lists its tests, one job builds the removal-lineage library archive and lists its tests, a
-# matrix of jobs runs each present share and one job runs the library share, and a last job turns the
-# downloaded share logs into the one result that is red when a build, share or test is missing or red.
+# Runs the ZFS worktree-add suite from one GitHub job: that job calls the rented-machines workflow, which signs in to
+# Google and runs `zfs-add-suite --backend gcloud` on machines rented there, building the archive on one machine and
+# running every plan share on a guest of its own. When no machine can be rented, or Google refuses the sign-in, the
+# parts run on throwaway GitHub runners as before: one job builds the present native_binary archive and lists its
+# tests, one job builds the removal-lineage library archive and lists its tests, a matrix runs each present share and
+# one runs the library share. The last job turns the downloaded share logs into the one result that is red when a
+# build, share or test is missing or red.
 # The program that prepares the machine and divides the suite lives in package/zfs/request-to-openzfs-kernel-device/e2e.
 name: git-wrapper-zfs-worktree-tests
 
@@ -28,6 +31,18 @@ on:
         required: false
         type: string
         default: ''
+      rental:
+        description: 'The mvm --rental kind every rented machine is asked for (spot or on-demand); empty keeps mvm own order'
+        required: false
+        type: string
+        default: ''
+    secrets:
+      GOOGLE_PROJECT:
+        required: true
+      GOOGLE_SIGN_IN_PROVIDER:
+        required: true
+      GOOGLE_SIGN_IN_ACCOUNT:
+        required: true
   workflow_dispatch:
     inputs:
       commit:
@@ -50,6 +65,11 @@ on:
         required: false
         type: string
         default: ''
+      rental:
+        description: 'The mvm --rental kind every rented machine is asked for (spot or on-demand); empty keeps mvm own order'
+        required: false
+        type: string
+        default: ''
   schedule:
     - cron: '53 2 * * *'
 
@@ -65,12 +85,31 @@ env:
   SUITE_REPEAT: ${{ inputs.suite-repeat || '' }}
 
 jobs:
-  # Which test programs this run builds, shares out and checks: `both`, `library` for a word that names a removal arm, or
-  # `present` for any other word. The one place that names the arms; the-add-suite-on-this-machine.check.ts compares it
-  # with the arms the plan knows.
+  rented:
+    name: run the ZFS worktree suite on rented machines
+    if: ${{ inputs.suite-only != 'orders_a_real_boot' && inputs.suite-only != 'shutdown' && inputs.archive-run == '' }}
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/git-wrapper-zfs-worktree-tests-on-rented-machines.yml
+    with:
+      commit: ${{ inputs.commit || github.sha }}
+      suite-only: ${{ inputs.suite-only || '' }}
+      suite-repeat: ${{ inputs.suite-repeat || '' }}
+      include-joined: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_call' || inputs.suite-only != '') && '1' || '' }}
+      rental: ${{ inputs.rental || '' }}
+    secrets:
+      GOOGLE_PROJECT: ${{ secrets.GOOGLE_PROJECT }}
+      GOOGLE_SIGN_IN_PROVIDER: ${{ secrets.GOOGLE_SIGN_IN_PROVIDER }}
+      GOOGLE_SIGN_IN_ACCOUNT: ${{ secrets.GOOGLE_SIGN_IN_ACCOUNT }}
+
+  # Which test programs the GitHub fallback builds, shares out and checks: `both`, `library` for a word that names a
+  # removal arm, or `present` for any other word. The one place that names the arms; the-add-suite-on-this-machine.check.ts
+  # compares it with the arms the plan knows.
   select:
     name: select the test programs this run needs
-    if: ${{ inputs.suite-only != 'orders_a_real_boot' && inputs.suite-only != 'shutdown' }}
+    needs: [rented]
+    if: ${{ !cancelled() && inputs.suite-only != 'orders_a_real_boot' && inputs.suite-only != 'shutdown' && (needs.rented.outputs.no-machine == 'true' || inputs.archive-run != '') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -100,7 +139,8 @@ jobs:
 
   module:
     name: build the guest OpenZFS module once
-    if: ${{ inputs.suite-only != 'orders_a_real_boot' && inputs.suite-only != 'shutdown' }}
+    needs: [rented]
+    if: ${{ !cancelled() && inputs.suite-only != 'orders_a_real_boot' && inputs.suite-only != 'shutdown' && (needs.rented.outputs.no-machine == 'true' || inputs.archive-run != '') }}
     runs-on: ubuntu-latest
     # The module build measure includes the Ubuntu package install and the OpenZFS build; updated after measurement.
     timeout-minutes: 30
@@ -155,8 +195,8 @@ jobs:
 
   build:
     name: build the ZFS add tests archive
-    needs: [select]
-    if: ${{ inputs.suite-only != 'orders_a_real_boot' && inputs.suite-only != 'shutdown' && needs.select.outputs.programs != 'library' }}
+    needs: [rented, select]
+    if: ${{ !cancelled() && inputs.suite-only != 'orders_a_real_boot' && inputs.suite-only != 'shutdown' && needs.select.result == 'success' && (needs.rented.outputs.no-machine == 'true' || inputs.archive-run != '') && needs.select.outputs.programs != 'library' }}
     runs-on: ubuntu-latest
     # The build job took 11.3 minutes in run 52259374014; 30 minutes leaves room for a cold runner and the nextest cache.
     timeout-minutes: 30
@@ -225,8 +265,8 @@ jobs:
 
   library-build:
     name: build the ZFS library removal tests archive
-    needs: [select]
-    if: ${{ inputs.suite-only != 'orders_a_real_boot' && inputs.suite-only != 'shutdown' && needs.select.outputs.programs != 'present' }}
+    needs: [rented, select]
+    if: ${{ !cancelled() && inputs.suite-only != 'orders_a_real_boot' && inputs.suite-only != 'shutdown' && needs.select.result == 'success' && (needs.rented.outputs.no-machine == 'true' || inputs.archive-run != '') && needs.select.outputs.programs != 'present' }}
     runs-on: ubuntu-latest
     # The library build compiles the lib test program alone beside the present build; 30 minutes matches the present job.
     timeout-minutes: 30
@@ -290,8 +330,8 @@ jobs:
 
   shares:
     name: share (${{ matrix.module }} ${{ matrix.index }})
-    if: ${{ inputs.suite-only != 'orders_a_real_boot' && inputs.suite-only != 'shutdown' }}
-    needs: [build, module]
+    if: ${{ !cancelled() && inputs.suite-only != 'orders_a_real_boot' && inputs.suite-only != 'shutdown' && (needs.rented.outputs.no-machine == 'true' || inputs.archive-run != '') && needs.build.result == 'success' && needs.module.result == 'success' }}
+    needs: [rented, build, module]
     strategy:
       fail-fast: false
       # Five machines on the nightly schedule leave room in the account's 20 concurrent GitHub jobs for the push checks
@@ -370,8 +410,8 @@ jobs:
 
   library-share:
     name: share (${{ matrix.module }} ${{ matrix.index }})
-    if: ${{ inputs.suite-only != 'orders_a_real_boot' && inputs.suite-only != 'shutdown' && needs.select.outputs.programs != 'present' }}
-    needs: [library-build, module, select]
+    if: ${{ !cancelled() && inputs.suite-only != 'orders_a_real_boot' && inputs.suite-only != 'shutdown' && (needs.rented.outputs.no-machine == 'true' || inputs.archive-run != '') && needs.library-build.result == 'success' && needs.module.result == 'success' && needs.select.result == 'success' && needs.select.outputs.programs != 'present' }}
+    needs: [rented, library-build, module, select]
     strategy:
       fail-fast: false
       matrix:
@@ -454,7 +494,7 @@ jobs:
 
   check:
     name: check every share and test
-    needs: [select, build, library-build, shares, library-share]
+    needs: [rented, select, module, build, library-build, shares, library-share]
     if: ${{ always() && inputs.suite-only != 'orders_a_real_boot' && inputs.suite-only != 'shutdown' }}
     runs-on: ubuntu-latest
     # The last job only reads the downloaded logs; 15 minutes leaves room for the artifact download and tail print.
@@ -477,6 +517,7 @@ jobs:
 
       - name: Download the archive, its list and its plan
         if: ${{ needs.select.outputs.programs != 'library' }}
+        continue-on-error: true
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
         with:
           name: zfs-add-tests-build

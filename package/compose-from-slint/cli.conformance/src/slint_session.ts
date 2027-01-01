@@ -1,9 +1,10 @@
 /**
- Bounded cleanup of one headless compositor and viewer session the Slint side started.
+ Starts and stops one headless compositor and viewer session the Slint side draws in.
  */
 
-import type {
-  ChildProcess,
+import {
+  spawn,
+  type ChildProcess,
 } from 'node:child_process';
 import {
   randomUUID,
@@ -101,6 +102,103 @@ export function viewerArguments({
     dataPath,
     slintFile,
   ];
+}
+
+/**
+ Starts one headless nested Wayland compositor hosting `slint-viewer` with its MCP server on.
+
+ @param folder - this drawing's scratch folder, the session's working folder
+
+ @param width - window width in logical pixels
+
+ @param height - window height in logical pixels
+
+ @param socketPath - control socket path the drawing asks the compositor for
+
+ @param port - loopback port the viewer's MCP server listens on
+
+ @param runtimeDir - private runtime folder the compositor creates its Wayland socket in
+
+ @param component - exported component to view
+
+ @param dataPath - JSON data file with the bench properties
+
+ @param slintFile - Slint source to load
+
+ @param edition - language edition, or omitted for the viewer's default
+
+ @param experimentalFeatures - experimental feature names the viewer enables
+
+ @returns the compositor process for the session
+
+ @example
+ ```ts
+ startSlintSession({ folder, width: 320, height: 160, socketPath, port, runtimeDir, component: 'Right', dataPath, slintFile });
+ ```
+ */
+export function startSlintSession({
+  folder,
+  width,
+  height,
+  socketPath,
+  port,
+  runtimeDir,
+  component,
+  dataPath,
+  slintFile,
+  edition,
+  experimentalFeatures,
+}: {
+  readonly folder: string;
+  readonly width: number;
+  readonly height: number;
+  readonly socketPath: string;
+  readonly port: number;
+  readonly runtimeDir: string;
+  readonly component: string;
+  readonly dataPath: string;
+  readonly slintFile: string;
+  readonly edition?: string;
+  readonly experimentalFeatures?: readonly string[];
+},): ChildProcess {
+  return spawn(
+    'monochromatic-nested-wayland-session',
+    [
+      '--headless',
+      '--gpu',
+      'software',
+      '--size',
+      `${String(width)}x${String(height)}`,
+      '--socket',
+      socketPath,
+      '--',
+      'env',
+      'SLINT_BACKEND=winit-femtovg',
+      'SLINT_EMIT_DEBUG_INFO=1',
+      `SLINT_MCP_PORT=${String(port)}`,
+      ...(experimentalFeatures === undefined ? [] : [`SLINT_ENABLE_EXPERIMENTAL_FEATURES=${experimentalFeatures.join(',',)}`,]),
+      'slint-viewer',
+      ...viewerArguments({
+        component,
+        dataPath,
+        slintFile,
+        ...(edition === undefined ? {} : { edition, }),
+      },),
+    ],
+    {
+      cwd: folder,
+      detached: true,
+      env: {
+        ...process.env,
+        XDG_RUNTIME_DIR: runtimeDir,
+      },
+      stdio: [
+        'ignore',
+        'ignore',
+        'pipe',
+      ],
+    },
+  );
 }
 
 /**

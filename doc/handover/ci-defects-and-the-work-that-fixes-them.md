@@ -279,6 +279,15 @@ Found by a review on 2026-12-24 and confirmed at the source or by the session th
 
 ## Left over
 
+- The nightly run of the ZFS worktree tests has not rented its machines at Google yet.
+  A run started by hand has (run 53161438941),
+  and Google accepts the nightly one by the same rule
+  ([how a job signs in](../decision/ci-provider.md#how-a-job-signs-in-to-google)).
+  The first one after 2027-01-01T16:13Z shows it:
+  the job "run the ZFS add suite on a machine rented at Google" says "Signed in to Google for this job.".
+  If it was refused,
+  the tests ran on GitHub's machines instead.
+
 - Most packages that `npm-publish.yml` offers cannot publish yet.
   It offers every public package,
   40 on 2026-12-27,

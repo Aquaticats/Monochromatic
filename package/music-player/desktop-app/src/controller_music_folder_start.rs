@@ -149,6 +149,7 @@ impl Controller {
         for event in look_events {
             self.handle_look_event(event);
         }
+        let retried_writes: bool = self.poll_a_failed_write_again();
         self.poll_music_folder_work();
         let handled_listing: bool = self.poll_private_listing();
         let handled_answers: bool = self.poll_folder_answers();
@@ -157,6 +158,7 @@ impl Controller {
         return handled_events
             || handled_look
             || listening_due
+            || retried_writes
             || handled_listing
             || handled_answers
             || handled_names

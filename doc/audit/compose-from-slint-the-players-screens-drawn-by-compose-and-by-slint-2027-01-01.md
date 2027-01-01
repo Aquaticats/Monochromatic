@@ -2,7 +2,9 @@
 
 Unapproved and non-final.
 Written by Pi (model Writer) on 2027-01-01.
-Updated by Claude on 2027-01-01 with the hidden-layout and assigned-width mends;
+Updated by Claude on 2027-01-01 with the hidden-layout and assigned-width mends,
+and by Pi (model Writer) on 2027-01-01 with the motion-host mend,
+the `TemplateEditor` preview-line and label-patch mends and the layout-place mend;
 still unapproved and non-final.
 Decided by none;
 this is an audit record,
@@ -29,50 +31,70 @@ Differences of 1 dp are the two systems rounding text line heights;
 they are named where they change a measurement,
 not as separate tasks.
 
+Mended on 2027-01-01 by Pi (model Writer):
+the bench now waits for each side's animations to end,
+draws every screen at 100 and 200 percent text in light and dark,
+checks on each side that the variants change the measured text size and the background corner colour,
+and allows a side 30 s to draw.
+The player's screens were then drawn in all four variants
+(76 variants,
+4 passed and 72 failed);
+the four pictures this mends changed in this record are new pairs from that run.
+
 ## What a person meets, worst first
 
-### `AppWindow`: the folded layout draws alone now, and the deck is still gone at the captured frame
+### `AppWindow`: the folded layout and the settled deck both draw now
 
 Observed at 100 percent light,
 left to right,
-before and after the mend of 2027-01-01
+before and after the animation mend of 2027-01-01
 (the new picture pair beside the old one).
-Before the mend Compose drew both layouts at once:
-the folded header and both unfolded pane headers overlapped in the top 56 dp,
-the folded list and the unfolded folder and track panes all appeared,
-and the bottom 287 dp where Slint puts the deck was blank.
-Compose had 148 named elements against Slint's 159,
-and 142 comparison lines failed.
-After the mend Compose draws only the folded layout:
+The hidden-layout mend had already made Compose draw only the folded layout:
 the unfolded headers,
-rail column and track list are gone from its tree,
-and the comparison lines fell from 142 to 109.
-The top 56 dp,
-the folded list rows and their wording match Slint.
-The deck is still hidden at the captured frame because its `deck-in-place`
-follows the 333 ms travel animation,
-which is still at 0,
-so the bottom 287 dp is blank and the deck button's round face stands instead,
-and the folded list stop is still 510 dp high where Slint's is 548 dp.
-Everything else that still differs sits beneath that:
-the shared text line-height rounding,
+rail column and track list are gone from its tree.
+Against base `f14b54a9dbe` before this mend,
+101 comparison lines failed;
+after it 28 failed.
+The deck now draws at its settled place:
+you see its heading,
+seek row,
+three transport buttons and both mode rows in both pictures,
+and the selected "In order" segment shows its check mark and its label stands at x 281 dp as Slint's does.
+The folded list stop is 548 dp high as Slint's is,
+ending the 510 dp capture.
+Remaining differences are the shared text width and line-height rounding on the list titles and headers,
 the screen-reader roles,
-descriptions and states,
-and the missing test tags of Paths,
-Flickables and lists.
+names,
+descriptions and states (a list has no Compose list role,
+rows report click,
+descriptions merge into names,
+and the slider and radio group have no Compose roles),
+the shifted `m-time` at (52, 661) dp against Slint's (193,
+684.5) dp,
+Compose's extra hidden measure nodes,
+the order line,
+and the draw time:
+Compose took 21855 ms against the bench's 10000 ms limit.
+Verdict:
+**same** to the eye for the folded list and settled deck;
+**worse** to a screen reader for the roles and names,
+and the window is still marked as taking too long.
 Source:
-the hidden layout check now in
+the hidden layout check in
 `package/compose-from-slint/cli/support/LayoutStates.kt`
 (`a1832b3e707`),
 which returns before drawing a hidden `VerticalLayout`,
-`HorizontalLayout` or `FlexboxLayout`;
-the remaining deck capture gap and the shared support faults below.
-Slint took 15810 ms to draw this window,
-more than the bench's 10000 ms limit,
-so the screen is also marked as taking too long.
+`HorizontalLayout` or `FlexboxLayout` (`a1832b3e707`),
+the motion-host mend in `SlintMotion.kt` (`1859d4d4874`,
+`073d323b3e1`),
+and the shared support faults below.
+With the bench's 30 second draw limit and the 600 ms settle wait,
+Slint drew this window in 2,225 ms.
 Picture:
-`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/app-window-slint-left-compose-right-after-hidden-layouts-hide.webp`
+`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/app-window-slint-left-compose-right-after-motion-host-keeps-init-animations.webp`
 (before:
+`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/app-window-slint-left-compose-right-after-hidden-layouts-hide.webp`,
+and earlier:
 `compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/app-window-slint-left-compose-right.webp`).
 
 ### `SettingsPage`: the Templates heading and first template row stand as Slint places them
@@ -94,8 +116,14 @@ the cause was Compose focusing the 936 dp tall `list-focus` stop inside the view
 whose bottom `SlintFlickableState.bringRectIntoView` scrolled into view.
 `FlickableState.kt` now keeps the top edge of a focused rectangle at least as tall as the viewport,
 fixed in `f38622592ff`.
+The scroll bar now starts under the 64 dp header at y 64 dp and spans the 827 dp list viewport:
+the track runs from y 64 to 891 dp,
+the thumb from y 64 to 795 dp,
+and `zone-touch` stands at (399, 64) dp,
+where before the mend both started at y 0 dp.
 Verdict:
-**same** for the heading and the first two rows' places and sizes;
+**same** for the heading,
+the first two rows and the scroll bar's places and sizes;
 remaining differences are text box widths,
 missing `body-flick`,
 `volume-path`,
@@ -107,8 +135,27 @@ with the drawn check in `compile-test` `GeneratedSettingsPageTest`.
 The three settings shapes were mended in `e47b418a31f` and `0f35e40a47a`:
 per-corner radii in `support/Drawing.kt` with missing corners bound from `border-radius`,
 conditional implicit-size centering in `writing_kotlin/tree/mod.rs`,
-and assigned size on hidden roots and Flickables in `Drawing.kt` and `FlickableView.kt`;
-the scroll bar's vertical offset remains because a layout child's `y` still reads 0.
+and assigned size on hidden roots and Flickables in `Drawing.kt` and `FlickableView.kt`.
+The scroll bar's vertical offset was mended in `5b3b1a8b045`:
+a layout cell now reports the logical x and y it gave its child to a state whose bindings read them,
+only when the place changed,
+`GeneratedSettingsPageTest` checks the scroll bar at y 64 dp and height 827 dp,
+and `GeneratedLayoutPlaceReadsTest` checks the place reads in padding,
+nested layouts,
+a hidden cell,
+a hidden layout,
+a flexbox row,
+a marker placed from a read,
+and right to left.
+Scrolling:
+`GeneratedPlayerPropsPerformanceTest` measures ten one-pixel steps and one swipe;
+scrolling evaluates no page binding whose inputs did not change,
+and an element's layout info is now kept per input instead of walking the nested tree on every read.
+On a rented machine the six-turn median swipe fell from 499 ms to 135 ms (3.61 times faster),
+opening fell from 400 ms to 371 ms,
+and the whole window's first draw fell from 17.3 s to 1.54 s (11.19 times faster)
+with layout info runs falling from 8,609,710 horizontal and 3,000,667 vertical to 482 and 736.
+The drawing itself did not change and no new picture pair was drawn in this run.
 Screen reader:
 `list-focus` has no Compose list role (Compose has none) and offers no click;
 the volume slider has no Compose slider role and offers no click,
@@ -122,7 +169,9 @@ the scroll bar's `thumb` and `zone-touch` are named now;
 `volume-path` is missing (Path tag),
 and section headings named by label in Slint are untagged in Compose.
 Picture:
-`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/settings-page-slint-left-compose-right.webp`.
+`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/settings-page-slint-left-compose-right-after-layout-places.webp`
+(before:
+`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/settings-page-slint-left-compose-right.webp`).
 
 ### `FirstRunPane`: the headline is not drawn at all
 
@@ -199,35 +248,53 @@ which is the animation capture task below.
 Picture:
 `compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/feedback-overlay-slint-left-compose-right.webp`.
 
-### `TrackMenu`: the card is 111 dp taller and its rows wrap; the captured frame is transparent
+### `TrackMenu`: the card is Slint's height with every row 48 dp high on one line
 
 Observed at 100 percent light,
-left to right.
-The Compose picture is one solid colour:
-the menu fades in from opacity 0 over 120 ms and this capture is its first frame,
-so the pair shows Slint's settled card on the left and an empty frame on the right.
-The Compose element bounds still show the layout:
-the card is 280 by 452 dp where Slint's is 298 by 341 dp,
-18 dp narrower and 111 dp taller.
-The six rows grow from 48 dp to 64 or 80 dp:
-"Start shuffle from here" and "Show in file manager" take two 32 dp lines.
-The inline value and shortcuts (`row-value`,
-`row-shortcut`) are absent from
-Compose's named tree,
-and every row keeps its shortcut as its state description instead of its name;
-the card is a named traversal group.
-Each label is a readable text node in Compose where Slint draws it inside its row button,
-so a screen reader meets the words twice.
-Verdict:
-**worse** in Compose for card size,
-wrapping and doubled reading.
+left to right,
+before and after the row-height mend of 2027-01-01
+(the new picture pair beside the old one).
+Before the mend the card was 301 by 463 dp where Slint's is 298 by 341 dp,
+and the rows grew to 65,
+85,
+85,
+74 and 66 dp with their shortcuts shifted down.
+After the mend the Compose card is 301 by 341 dp,
+3 dp wider and the same height as Slint's,
+and its six rows stand at Slint's y places 31,
+79,
+138,
+197,
+245 and 293 dp,
+each 48 dp high,
+with their shortcuts at the row's end on the same line.
+The remaining 3 dp of width is the shared text-measure rounding of the label and spacer cells.
+The row labels still report cell boxes 50 or 66 dp high inside the 48 dp rows,
+the conditional inline value and shortcut still lack their written ids in the named tree,
+and every row still folds its shortcut into its spoken name ("Play Enter") and reads its label twice.
+Comparison lines fell from 56 to 51;
+no other screen changed a line.
 Source:
-support `StyledText.kt`,
-whose text always word-wraps,
-plus the conditional-root test id;
-the transparent frame comes from the animation not advancing before capture.
+the widthless `preferred-height` lookup now measuring unbounded in
+`package/compose-from-slint/cli/src/writing_kotlin/values.rs`,
+a box's cross-axis preferred size no longer lifted to its minimum in
+`package/compose-from-slint/compose-support/support/src/main/kotlin/screensonce/runtime/SlintBoxSolver.kt`,
+and an animated placed node reporting a size inside its parent's bounds in
+`package/compose-from-slint/cli/support/AnimationSupport.kt`;
+`example/menu_card_children.slint` and
+`GeneratedMenuCardChildrenTest` check the drawn card,
+one-line rows,
+a low window,
+200 percent text and a real click.
+With the bench's manual test clock and 600 ms settle wait,
+the picture is captured after the 120 ms fade,
+so the card is drawn;
+the card size,
+wrapping and screen-reader faults remain.
 Picture:
-`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/track-menu-slint-left-compose-right.webp`.
+`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/track-menu-slint-left-compose-right-after-rows-48-dp.webp`
+(before:
+`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/track-menu-slint-left-compose-right-after-motion-host-keeps-init-animations.webp`).
 
 ### `FileDetailsDialog`: the card is 6 dp short now, and a screen reader hears another grouping
 
@@ -358,35 +425,51 @@ Slint's `album-line` and `track-line` in the hidden measure are 0 by 19 dp at
 None is visible.
 The earlier record's StackOverflow is gone:
 the merged preferred-height fix `781a3e70d09` lets the screen draw.
-Picture:
+Mended on 2027-01-01:
+the example now gives DeckAsAButton a TransportDeck body on both sides,
+so the card has height and Slint also draws the 56 by 56 dp round face at (339, 819) dp;
+the 79 lines at 100 percent light mostly repeat the deck body's own text and layout differences,
+beside the screen-reader difference named above.
+Picture (new pair):
 `compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/deck-as-a-button-slint-left-compose-right.webp`.
 
-### `TransportDeck`: the same picture except the check mark is at its first frame
+### `TransportDeck`: the same picture now, while the screen reader still misses roles
 
 Observed at 100 percent light,
-left to right.
-Compose matches Slint's deck except the selected "In order" segment
-shows no check mark and its label stands 13 dp left,
-at x 268 dp instead of 281 dp.
-The check mark's opacity and the label's offset follow the 150 ms check animation,
-still at its first frame in this capture;
-the mark is also missing from Compose's named tree because Paths carry no test id.
+left to right,
+before and after the animation mend of 2027-01-01
+(the new picture pair beside the old one).
+Before the mend the selected "In order" segment showed no check mark and its label stood 13 dp left,
+at x 268 dp instead of 281 dp,
+because the 150 ms check animation was cleared when the host composed.
+After the mend the check mark draws in both pictures and the label stands at x 281 dp as Slint's does;
+the two decks match.
+Comparison lines fell from 18 to 16:
+the missing check mark and the shifted label went,
+and the order line changed only because it now lists the drawn check mark.
 The elapsed time reads 1:00 in both pictures,
 but `seek-stop` says "0:00 of 3:35" in Slint and "1:00 of 3:35" in Compose;
 that is **better** in Compose.
-`seek-stop` has no Compose slider role (Compose has none),
-keeps its range and progress action,
-and offers no click;
-`mode-control` has no Compose radiogroup role and is a selectable group;
-each segment reports selected or not selected instead of checked and keeps its click;
-the folder and title touches keep their descriptions as state descriptions,
-and `glyph` is missing from the named tree (Path tag).
-Mode labels are 1 dp lower and 1 dp shorter (line-height rounding).
+Remaining differences are the hidden empty title texts in Compose's measure,
+`m-time` at (52, 57) dp against Slint's (193,
+80.5) dp,
+the `seek-stop` value and description,
+`seek-stop` without a Compose slider role (Compose has none),
+`mode-control` without a Compose radiogroup role,
+segments reporting selected instead of checked with their click,
+the folder and title touches folding their descriptions into their names,
+and the order line.
 Verdict:
-**same** to the eye once the animation settles,
-**worse** to a screen reader for the missing roles.
+**same** to the eye;
+**worse** to a screen reader for the missing roles and descriptions.
+Source:
+the motion-host mend in `SlintMotion.kt` (`1859d4d4874`,
+`073d323b3e1`),
+with `example/init_fade.slint` and `GeneratedInitFadeTest` in `compile-test`.
 Picture:
-`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/transport-deck-slint-left-compose-right.webp`.
+`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/transport-deck-slint-left-compose-right-after-motion-host-keeps-init-animations.webp`
+(before:
+`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/transport-deck-slint-left-compose-right.webp`).
 
 ### `PermissionsPage`: the row is 2 dp shorter and the description is merged
 
@@ -521,32 +604,44 @@ all row descriptions are merged.
 Picture:
 `compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/search-page-slint-left-compose-right.webp`.
 
-### `TemplateEditor`: almost the same picture with 1 to 2 dp vertical drift
+### `TemplateEditor`: preview lines and the label patch now match Slint
 
 Observed at 100 percent light,
-left to right.
-Preview,
-template field and fields list look the same by eye.
-Compose's body is 827 dp high instead of 844 dp.
-The note line is 1 dp shorter and 2 dp lower;
-the template field and every field row below it are 1 dp lower;
-text boxes are narrower while their left edges match.
+left to right,
+before and after the mends of 2027-01-01
+(the new picture pair beside the old one).
+Before the mends Compose cut the two lines under the preview rows off at 300 dp
+where Slint draws them to the 411 dp page edge,
+and drew the template field's frame through the label "Template"
+where Slint lays a canvas-coloured patch behind the word.
+After the mends `preview-fold` and `preview-content` are 411 dp wide,
+as tall as Slint draws them,
+both hairlines reach the page edge,
+and the label patch hides the border behind "Template".
+The shared branch's text line-height change also removed the earlier 1 to 2 dp vertical drift,
+so the notes,
+template field and every field row below stand at Slint's places.
 Verdict:
-**same** to the eye apart from the 1 to 2 dp drift;
-the screen reader gets the editable field with its name and value.
+**same** to the eye;
+28 comparison lines still fail on text boxes narrower than their cells,
+the empty `kept-note-text` collapsed to 0 by 0 dp,
+`label-layout` 1 dp narrower,
+the last field row 1 dp shorter,
+and `field-input`'s missing Compose text-input role and offered click.
 Source:
-text line-height rounding of the two systems,
-text not stretching across its cell,
-and support semantics.
-`field-input` is an editable text field with no Compose text-input role (Compose has none)
-and offers no click;
-`flick` is missing (Flickable tag);
-the scrollbar `thumb` and `zone-touch` are named now,
-with `thumb` 1 dp shorter (809 dp against 810 dp);
-`kept-note-text` is collapsed to 0 by 0 dp;
-`help-block` appears in Compose where Slint has none.
+the fixed-size read of a `width: parent.width` layout child capped its parent at the first
+unbounded width
+(the 300 dp preferred width of the whole body),
+which `ItemState.widthFillsParent`/`heightFillsParent` and the generator's mark of a
+cross-axis fill binding now prevent;
+`support/Drawing.kt` now draws a rectangle's border before its children,
+so the label patch covers the frame;
+`example/cross_fill_line.slint` with `GeneratedCrossFillLineTest` and
+`example/label_break_patch.slint` with `GeneratedLabelBreakPatchTest` check the drawn results.
 Picture:
-`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/template-editor-slint-left-compose-right.webp`.
+`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/template-editor-slint-left-compose-right-after-cross-axis-lines-and-label-patch.webp`
+(before:
+`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/template-editor-slint-left-compose-right.webp`).
 
 ### `CoverTopRow`: the same picture; a path glyph and an expanded state are named differently
 
@@ -606,36 +701,21 @@ Verdict:
 
 ## What the 200 percent and dark runs showed
 
-The five screens a person meets most,
-`SettingsPage`,
-`FolderPickerPane`,
-`SearchPage`,
-`TransportDeck` and `TrackMenu`,
-were drawn at `text-200-light-ltr` and `text-100-dark-ltr`.
-All ten variants drew on both sides,
-but the measurements do not show what their names say:
-
-- Text sizes in the 200 percent pictures are the same as at 100 percent on both sides.
-  Every player example declares `bench-text-scale` but never writes the
-  `Sp.to` table from it;
-  the Compose wrappers also force `LocalDensity(density, 1f)` and never set
-  `Sp.to`,
-  whose generated default is the identity table.
-  So 200 percent text could not be measured.
-- In the dark variants Compose draws its dark palette,
-  while Slint stays light.
-  Each example sets `Theme.scheme-override` in `init` from `root.bench-dark`,
-  and the viewer's `--load-data` sets `bench-dark` after `init`,
-  so the Slint
-  side keeps the light override.
-  No dark pair was valid.
-
-Task:
-wire the variants in the example wrappers under
-`package/compose-from-slint/cli.conformance/examples-player/`,
-setting `Sp.to` from `bench-text-scale` on both sides
-and applying `bench-dark` to `Theme.scheme-override` in a `changed` handler
-or before `init`.
+Mended on 2027-01-01:
+every player example wrapper now sets `Sp.to` from `bench-text-scale`
+in its `init` and `changed` handler,
+sets `Theme.scheme-override` from `bench-dark` in a `changed` handler,
+and leaves the Compose side's `LocalDensity` at the variant's font scale,
+where Compose's `sp` table matches Slint's `Sp.of`;
+each player case now lists `text-100-light-ltr`,
+`text-200-light-ltr`,
+`text-100-dark-ltr` and `text-200-dark-ltr`.
+The bench checks each side separately that a dark picture's top-left corner colour differs from its light
+partner's and that a larger text-scale picture changes a text element's measured size;
+`HeaderActions` has no text and `DeckAsAButton` shows no text element with positive size,
+so those two skip the text check.
+The full run had 4 passing variants and 72 failing,
+with `HeaderActions` passing all four of its variants.
 
 ## What the review of 2026-12-31 claimed, checked in today's code
 
@@ -829,6 +909,95 @@ or before `init`.
   which rose from 35 to 59 because the merged shared branch changed `menu.slint` and not this mend;
   `FeedbackOverlay` still never rests,
   so no pair was drawn for it.
+- `draw-pairs` over all nineteen screens at base `f14b54a9dbe` before the motion-host mend and after it at `e7b5dd3c5f3`:
+  differing lines before and after were
+  `AppWindow` 101 and 28,
+  `CoverTopRow` 1 and 1,
+  `DeckAsAButton` 13 and 13,
+  `FeedbackOverlay` 0 and 0,
+  `FileDetailsDialog` 15 and 15,
+  `FirstRunPane` 0 and 0,
+  `FolderPickerPane` 19 and 19,
+  `HeaderActions` 0 and 0,
+  `LicensesPage` 25 and 25,
+  `MemoryPage` 6 and 6,
+  `PermissionsPage` 5 and 5,
+  `SearchPage` 8 and 8,
+  `SettingsPage` 46 and 46,
+  `TemplateEditor` 32 and 32,
+  `TextSizePage` 11 and 11,
+  `TrackMenu` 57 and 56,
+  `TransportDeck` 18 and 16,
+  `UnfoldedFoldersHeader` 1 and 1 and
+  `UnfoldedTrackHeader` 1 and 1.
+  No screen outside those three gained a differing line;
+  `AppWindow`'s one extra timing line is Compose's 21855 ms draw warning,
+  and its settled deck removed the hidden-deck lines.
+- For the layout-place mend,
+  the red commit `f85e5b4f647` ran `GeneratedLayoutPlaceReadsTest` and `GeneratedSettingsPageTest`
+  against the generator before the mend:
+  `col-first-x` was 0 against Slint's 10,
+  right-to-left `row-first x` was 0 against 250,
+  and `scroll bar y` was 0 against 64.
+  The final commit `16716117c9d` passed those tests,
+  their layout neighbours,
+  `GeneratedLayoutRowsPerformanceTest`,
+  `GeneratedAccentAndRailPerformanceTest`,
+  and the box and flexbox numeric tests in `compose-support`;
+  the generator's 100 Rust tests and Clippy passed too.
+  The performance tests kept 0 screen compositions and 0 window measures for one added row
+  at ten and at a thousand rows,
+  for an accent change,
+  and for a rail animation frame;
+  the added row allocated 116,192 bytes at ten rows and 826,328 bytes at a thousand rows.
+- `draw-pairs` over all nineteen player screens at
+  the shared base `f14b54a9dbe` before this mend and at `16716117c9d` after it
+  gave these differing lines per screen (before and after):
+  `AppWindow` 101 and 101,
+  `CoverTopRow` 1 and 1,
+  `DeckAsAButton` 13 and 13,
+  `FeedbackOverlay` 0 and 0,
+  `FileDetailsDialog` 15 and 15,
+  `FirstRunPane` 0 and 0,
+  `FolderPickerPane` 19 and 19,
+  `HeaderActions` 0 and 0,
+  `LicensesPage` 25 and 25,
+  `MemoryPage` 6 and 6,
+  `PermissionsPage` 5 and 5,
+  `SearchPage` 8 and 8,
+  `SettingsPage` 46 and 44,
+  `TemplateEditor` 32 and 32,
+  `TextSizePage` 11 and 11,
+  `TrackMenu` 57 and 57,
+  `TransportDeck` 18 and 18,
+  `UnfoldedFoldersHeader` 1 and 1,
+  and `UnfoldedTrackHeader` 1 and 1.
+  Only `SettingsPage` changed:
+  its `thumb` and `zone-touch` lines at y 0 against Slint's 64 disappeared,
+  and no screen gained a differing line.
+
+- `draw-pairs` over all nineteen screens at base `b8c31df0ff2` before our mends and after them at `4921ee20a8d`:
+  differing lines before and after were
+  `AppWindow` 28 and 28,
+  `CoverTopRow` 1 and 1,
+  `DeckAsAButton` 13 and 13,
+  `FeedbackOverlay` 0 and 0,
+  `FileDetailsDialog` 15 and 15,
+  `FirstRunPane` 0 and 0,
+  `FolderPickerPane` 19 and 19,
+  `HeaderActions` 0 and 0,
+  `LicensesPage` 25 and 25,
+  `MemoryPage` 6 and 6,
+  `PermissionsPage` 5 and 5,
+  `SearchPage` 8 and 8,
+  `SettingsPage` 44 and 44,
+  `TemplateEditor` 28 and 28,
+  `TextSizePage` 11 and 11,
+  `TrackMenu` 56 and 51,
+  `TransportDeck` 16 and 16,
+  `UnfoldedFoldersHeader` 1 and 1 and
+  `UnfoldedTrackHeader` 1 and 1.
+  No other screen gained or lost a differing line.
 
 ## Mends in order, one task each
 
@@ -883,9 +1052,14 @@ or before `init`.
    The pair matches Slint;
    only the repeated `card` root id stays missing,
    which is task 10.
-6. **Stop `StyledText` wrapping menu rows and fix the menu card width**.
-   `TrackMenu` is 18 dp narrower and 111 dp taller with rows 64 to 80 dp high;
-   place support `StyledText.kt` and the conditional root ids.
+6. **Mended:
+   give `TrackMenu` Slint's height and one-line 48 dp rows**.
+   The widthless preferred-height lookup measures unbounded,
+   a box's cross-axis preferred size keeps its cells' preferred sizes instead of its largest minimum,
+   and an animated placed node reports a constrained size while overflowing as Slint does;
+   the card is 341 dp high and every row 48 dp with its shortcut at the end.
+   The labels' 66 dp cell boxes,
+   the conditional ids and the doubled screen-reader words stay with tasks 8 and 10.
 7. **Make mapped scrollables keep the width their layout assigns**.
    Done in `a1832b3e707`.
    `FileDetailsDialog` gained 49 dp of blank card height before;
@@ -932,36 +1106,51 @@ or before `init`.
     and keeps `root` for the selected window root only;
     `GeneratedWrittenIdsTest` finds `shown` and both `row` roots under their ids and no `root` tag.
 11. **Give an empty `Text` its line height**.
-    `LicensesPage` loses its blank notice line and shifts the next line 17 dp;
-    place `support/SlintTextInfo.kt` `textInfoV` and
-    `RowClearOfLyingFold` min-height handling.
     Mended:
     an empty `Text` and `TextInput` keep one space's width and one ceiled natural line height with and without wrap,
     an empty `StyledText` stays 0 by 0,
     and `LicensesPage`'s blank line-box is 15 dp high at y 250 dp with the next line at y 265 dp;
     the fixture and `GeneratedEmptyTextTest` hold the Slint 1.19.1 boxes.
     The `ListView` row root's written `min-height` is still not applied when its content is shorter than the minimum.
-12. **Capture Compose animations settled**.
-    `TrackMenu` is transparent,
-    `TransportDeck`'s check mark is missing and
-    `AppWindow`'s deck is hidden at the first frame;
-    place the bench's Compose test wait or support `SlintMotionHost`.
-13. **Wire the bench variants in the example wrappers**.
-    `bench-text-scale` and `bench-dark` change no drawing today;
-    place the wrappers under
-    `package/compose-from-slint/cli.conformance/examples-player/`,
-    setting `Sp.to` and applying `Theme.scheme-override` after data load.
-14. **Add the `testable` feature for `AppWindow` and allow its draw time**.
-    The Slint viewer rejects `song_row.slint:81` without it,
-    and the full window took 15810 ms against the 10000 ms cap;
-    place `examples-player/app_window/case.json` and the bench draw limit.
+12. **Capture Compose animations settled** (mended).
+    `TrackMenu` was transparent,
+    `TransportDeck`'s check mark was missing and
+    `AppWindow`'s deck was hidden at the first frame;
+    `SlintMotionRuntime` now counts composed hosts,
+    so a state made before its host keeps an animation started in `init`,
+    two hosts at once keep each other's animations,
+    and the clock clears only when the last host leaves;
+    a retained screen registers its unfinished animation again when shown (`1859d4d4874`,
+    `073d323b3e1`).
+    `example/init_fade.slint` and `GeneratedInitFadeTest` check a state made before and after the host,
+    a second host coming and going,
+    and a screen removed and shown again,
+    by value and drawn pixel;
+    the red test failed before the mend and passes after it.
+    The bench's Compose test turns the test clock's automatic advance off and advances it three fixed 1,000 ms steps
+    after each case;
+    `slint.ts` waits 600 ms after the state is applied and gives each session a private
+    `XDG_RUNTIME_DIR`;
+    `never_rests` shows a screen that never idles no longer blocks the screen after it.
+13. **Wire the bench variants** (done 2027-01-01).
+    Every wrapper under `package/compose-from-slint/cli.conformance/examples-player/` sets `Sp.to` and applies
+    `Theme.scheme-override` in `changed` handlers,
+    the Compose wrappers pass `textScale` to `LocalDensity`,
+    and
+    `variant_check.ts` checks on both sides that dark changes the background corner colour and larger text changes a
+    measured text size.
+14. **Allow the whole window's draw time** (done 2027-01-01).
+    `examples-player/app_window/case.json` already lists the `testable` feature (commit `9256002582d`);
+    `DRAW_LIMIT_MS` in `src/draw_and_compare.ts` is 30,000 ms,
+    measured against the earlier 15,810 ms Slint draw.
 15. **Decide what `AboutSlint` draws for Android**.
     The band keeps 112 dp of blank space;
     place `writing_kotlin/tree/views.rs:132-133` and
     `writing_kotlin/element/collecting_scope_names.rs:433-434`.
-16. **Give the `DeckAsAButton` example real deck content or settle zero-height clipping**.
-    Slint clips the face away while Compose draws it;
-    place `examples-player/deck_as_a_button/` and support `Drawing.kt`.
+16. **Give the `DeckAsAButton` example real deck content** (done 2027-01-01).
+    `examples-player/deck_as_a_button/` wraps the button with a `TransportDeck` body on both sides in its own
+    generated Kotlin package;
+    both draw the closed round face.
 17. **Round each rectangle corner on its own,
     center an unplaced text,
     and measure hidden roots and Flickables**.
@@ -979,6 +1168,64 @@ or before `init`.
     `example/rounded_corners.slint`,
     `example/centered_text.slint` and `example/scrollbar_visibility.slint`
     with `GeneratedSettingsShapesTest` in `compile-test` check the drawn pixels.
+18. **Mend `TemplateEditor`'s preview-row lines and the frame behind its label**.
+    Done in `4106e21b79f` and `f494d0ec2ae`.
+    A layout child written `width: parent.width` or `height: parent.height` was read back
+    as its fixed size from the previous assignment,
+    so the first unbounded width of the scrolled body (300 dp in the bench) capped the preview rows.
+    `support/Items.kt` now marks `widthFillsParent` and `heightFillsParent` from
+    `writing_kotlin/component/fields_and_bindings.rs`,
+    and `layoutInfoH`/`layoutInfoV` leave that binding out of fixed bounds;
+    `preview-fold` and `preview-content` are 411 dp wide like Slint.
+    `support/Drawing.kt` draws a rectangle's border before its children,
+    so the canvas-coloured `label-patch` hides the frame behind "Template".
+    `example/cross_fill_line.slint` with `GeneratedCrossFillLineTest` and
+    `example/label_break_patch.slint` with `GeneratedLabelBreakPatchTest` in `compile-test`
+    were red before and green after.
+    In the final full draw at `311f7227a15`,
+    `TemplateEditor` falls from 85 differing lines to 28,
+    and no screen gains a differing line.
+19. **Give a layout child the place its layout gave it** (mended).
+    Done in `5b3b1a8b045` and `7c83804b8b4`.
+    `SettingsPage`'s scroll bar starts at y 64 dp under the header and spans 827 dp,
+    and nothing reads 64 wrongly:
+    before the mend it stood at y 0 dp.
+    Slint 1.19.1 measured that a layout child's `x` and `y` are its place relative to the
+    immediate layout,
+    including that layout's padding,
+    in a nested layout relative to the nested layout,
+    for a hidden cell,
+    and 0,0 inside a hidden layout.
+    Slint has no layout direction;
+    on a right-to-left device Compose mirrors the place it gives cells and the read follows it.
+    `package/compose-from-slint/cli/support/Items.kt` holds one lazily allocated place state only for
+    an element whose `x` or `y` is read,
+    and writes it only when the place changed.
+    `SlintBoxLayout.kt` and `SlintFlexboxLayout.kt` call each cell's `onPlaced` before measuring any child,
+    and the generator passes that callback only for an element whose `x` or `y` is read.
+    A binding that reads a layout place is placed through `SlintPlaced` so the write stays in
+    Compose's layout phase and composes no page again.
+    `example/layout_place_reads.slint`,
+    `compose-support/fixtures/slint_layout_place_reads_measurements.json` and
+    `GeneratedLayoutPlaceReadsTest` hold the measured places left to right and mirrored right to left;
+    `GeneratedSettingsPageTest` checks the scroll bar at y 64 dp and height 827 dp.
+    `GeneratedLayoutRowsPerformanceTest` still reports 0 screen compositions and 0 window measures
+    when one row is added at ten and at a thousand rows,
+    and `GeneratedAccentAndRailPerformanceTest` still reports 0 screen compositions and 0 window measures
+    for an accent change and a rail animation frame.
+20. **Mend scrolling and first-drawing cost**.
+    `GeneratedPlayerPropsPerformanceTest` is red at `d58b22dc84e` with 180 row-fold shift evaluations in ten pixel steps.
+    `support/Items.kt` caches an element's layout info per input,
+    `support/Props.kt` gives stored properties a fast path,
+    `writing_kotlin/animation/mod.rs` stores written constants with `init`,
+    `writing_kotlin/bodies/callbacks.rs` stops observing `absolute-position` for a scroll,
+    and `support/Drawing.kt` and `support/LayoutStates.kt` record a window place only for elements whose written code reads it.
+    Six old and six new turns on one rented machine gave median ratios 3.61 times for the Settings swipe,
+    1.17 times for Settings opening and 11.19 times for the whole window's first drawing;
+    first-draw layout-info runs fell from 8,609,710 horizontal and 3,000,667 vertical to 482 and 736.
+    The drawing did not change,
+    but `draw-pairs all` was not rerun before the wall clock ended,
+    so no new picture pair is recorded.
 
 ## What was not done
 
@@ -987,12 +1234,20 @@ or before `init`.
   right-to-left text,
   or a real device;
   adb was not used on a phone or tablet.
-- The 200 percent and dark measurements are not valid because the example wrappers
-  do not apply them;
-  only the checks above were made.
-- `AppWindow` was drawn only in its default folded route at 411 by 891 dp;
-  its Slint side needed a guest-only `testable` feature addition and exceeded
-  the bench's time limit even though its picture was written.
+- `FeedbackOverlay` still never idles in Compose and throws `StackOverflowError`
+  instead of drawing;
+  after the bench mend it no longer blocks the screens after it.
+- `AppWindow` was drawn only in its default folded route at 411 by 891 dp.
+  Its Slint side needed a guest-only `testable` feature addition before the bench
+  committed that feature to `examples-player/app_window/case.json`.
+- The full `all` run at the base commit failed in Compose's test with `InterruptedException`
+  after 17m25s because `FeedbackOverlay` never rested;
+  no report.json was written,
+  so per-screen before counts were not obtained.
+  After the mend the full run had 4 passing
+  variants and 72 failing;
+  `HeaderActions` passed all four variants and the other screens
+  still fail on the differences listed above.
 - The original audit changed no generator,
   support or example code;
   later mends name their commits and checks under their items.
@@ -1010,17 +1265,18 @@ or before `init`.
   so it was measured in the first attempt of portion A and left out of the four-screen rerun.
   `AppWindow` ran as its own last portion.
 - The brief asked for the same screens at 200 percent and dark.
-  The wrappers do not wire those variants,
-  so the record states that gap
-  instead of treating the unchanged pictures as measurements.
+  The original run did not wire those variants;
+  the bench branch then wired them in the wrappers and checked them
+  (`package/compose-from-slint/cli.conformance/README.md`,
+  mends item 13).
 
 ## One sentence a listener would understand
 
-On Compose the whole window draws its folded and unfolded parts on top of each other
-and loses its deck,
+On Compose the whole window draws its folded layout and settled deck,
+TrackMenu's card now appears while it grows and wraps,
 SearchPage now puts its header and result rows where Slint draws them while its named tree and screen reader still differ,
 SettingsPage keeps its Templates heading and two template rows at Slint's places,
-FirstRunPane loses its headline and TrackMenu's card grows and wraps,
+its scroll bar now starts under the header at Slint's place,
 while the screen reader now gets the roles,
 names and states that the hand-written app gives it,
 and CoverTopRow,

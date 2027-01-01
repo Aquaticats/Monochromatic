@@ -54,6 +54,9 @@ pub(super) struct Writer {
     /// Whether the current component contains an animation,
     /// so places read bounds in layout lambdas.
     pub(super) deferred_places: bool,
+    /// Addresses of elements in the current component whose `x` or `y` is read anywhere.
+    /// A layout cell updates the place of one of these elements and passes no callback for any other.
+    pub(super) layout_place_readers: std::collections::BTreeSet<usize>,
     /// Address of the first selected component whose root stands for the window in the debug tree.
     pub(super) root_component: Option<usize>,
     /// Kotlin names of the parameters of the function or handler being written,
@@ -72,6 +75,9 @@ pub(super) struct Writer {
     /// The component whose elements are written with the heading semantics,
     /// named by `--heading` when the app supplies one.
     pub(super) heading_component: Option<String>,
+    /// Element addresses whose written code reads or watches `absolute-position`.
+    /// Only those states record their place during layout.
+    pub(super) absolute_position_readers: std::collections::BTreeSet<usize>,
 }
 
 /// What:

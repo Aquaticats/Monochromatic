@@ -4,8 +4,7 @@
 //! running it in a directory with its output captured and a quiet window,
 //! and saying how it ended.
 //! Why:
-//!  The repairs of a new worktree (`package_repair.rs`) start tools the repository uses (pnpm,
-//! Cargo,
+//!  The repairs of a new worktree (`package_repair.rs`) start tools the repository uses (pnpm
 //! and the toolchain program:
 //!  `chromapm`).
 //! Each one must end in a plain verdict the add can word for the person:

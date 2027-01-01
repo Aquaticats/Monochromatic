@@ -2585,6 +2585,7 @@ jobs:
         package/music-player/desktop-app/fixture/**
         package/music-player/desktop-app/src/scale_library_tests.rs
         package/music-player/folder-rail/**
+        package/music-player/license-notice-blocks/**
         package/music-player/paired-text/**
         package/music-player/play-queue/**
         package/music-player/play-session/**
@@ -2942,6 +2943,7 @@ jobs:
         with:
           sparse-checkout: |
             package/monorepo-task/core-exec/src/
+            package/github-actions-step/core/
           sparse-checkout-cone-mode: false
           persist-credentials: false
           fetch-depth: 1
@@ -3094,6 +3096,7 @@ jobs:
             package/parallel-work-within-a-budget/core-rust/
             package/quoting-a-word-for-every-shell/core-rust/
             package/monorepo-task/core-exec/src/
+            package/github-actions-step/core/
             package/speed-comparison-in-turns/core-rust/
             package/test-harness/empty-home-rust/
             package/time-growth-with-input-size/core-rust/
@@ -3176,6 +3179,7 @@ jobs:
             package/fs-path/tool-folders-rust/
             package/jsonc-edit/core-rust/
             package/monorepo-task/core-exec/src/
+            package/github-actions-step/core/
             package/putting-a-hook-into-every-shell/core-rust/
             package/reading-a-shells-screen/core-rust/
             package/rewrite-template/core-rust/
@@ -3323,6 +3327,7 @@ jobs:
 # Only the folder the comparison program loads: this job reads no file of the tree it judges.
           sparse-checkout: |
             package/monorepo-task/core-exec/src/
+            package/github-actions-step/core/
           sparse-checkout-cone-mode: false
           persist-credentials: false
 # A leg that ended before it wrote the outcome leaves no artifact. The step "Compare what was planned with what concluded" still runs then, reads no outcome

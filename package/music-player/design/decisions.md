@@ -8427,3 +8427,54 @@ so a frame that stays within one row calculates no row.
 A slow drag takes 0.72 times as long per frame,
 for about twenty lines
 ([why Slint needs it](../../../doc/troubleshooting/slint-binding-with-the-same-value-still-recalculates-its-readers.md)).
+
+### D224. A folder that refused a write is asked again by itself (2027-01-01T11:27:00-05:00)
+
+**Written by Claude**,
+approved by nobody.
+On the desktop,
+five minutes after a write into the music folder failed,
+the player tries the kept levels and the last place again,
+and every five minutes after that.
+When the folder takes them,
+the warning goes and both are in the folder,
+without the listener doing anything.
+Before,
+the warning could stay although the folder had long been writable again,
+until the listener moved within a song or chose another one.
+The five minutes are the wait that the measuring of levels already uses after a failed write.
+A folder that stays read-only gets no second notification:
+one comes per folder and reason.
+It was found because a test of the warning waited forever in one run of the push checks.
+
+### D225. A paused player lets its sound output rest (2027-01-01T12:57:23-05:00)
+
+**Written by Claude**,
+approved by nobody.
+While a player is only open or paused,
+or its last song has ended,
+its sound output rests in both apps,
+so the phone,
+the tablet or the computer can sleep.
+Before,
+the output ran from the opening of the app on,
+also in 0.2.1-alpha.6:
+on the test tablet Android held its lock `AudioMix` for more than ten minutes after a pause,
+and the player used about 9 percent of one core meanwhile.
+With the output at rest the lock is gone three seconds after the pause,
+stays away for the thirteen minutes measured,
+and the player uses about half a percent.
+
+- On Android a pause freezes what the device still holds,
+  so Play goes on with the next sample.
+  The end of a song asks for a stop instead,
+  which comes after the last sound has been heard.
+- On the desktop the output rests after half a second of silence,
+  so everything handed over before has been heard.
+  The player keeps its place,
+  its name and its volume in the system's mixer.
+- Play after a rest sounds about 18 ms later on Linux,
+  which is one turn of PipeWire;
+  asking PipeWire for a turn at once repeated a part of the sound.
+- A sound device that cannot pause (some with ALSA) keeps running as before.
+- A device that leaves while the output rests is noticed on Play at the latest.

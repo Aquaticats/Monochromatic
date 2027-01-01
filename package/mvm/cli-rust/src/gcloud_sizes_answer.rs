@@ -132,10 +132,23 @@ use crate::gcloud_sizes_floors::{
 use crate::gcloud_sizes_folders::{
     cache_dir,
     price_lists_dir,
-    project_id,
     selected_zones,
     system_clock_ms,
 };
+
+/// Import the project id reader shared with the Google Cloud listing.
+/// What:
+///     `project_id` reads `MVM_GCLOUD_PROJECT` or the project in gcloud's configuration files.
+///     Its sibling is today's `resolveGcloudProject`,
+/// which may also run gcloud.
+/// Why:
+///     Both Google Cloud listings name their read paths by the configured project.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { resolveGcloudProject } from './runner.ts';
+/// ```
+use crate::gcloud_configuration::project_id;
 
 /// Import the dated price list's entry reader.
 /// What:

@@ -121,3 +121,233 @@ interface SlintLayoutInfoSource {
     // ```
     fun infoV(assignedWidth: Float): LayoutInfo
 }
+
+// What: `object SlintLayoutPass` numbers one synchronous layout pass across nested elements.
+// Why: reading the same element's layout info several times in one pass must compute it once, not once per level.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const SlintLayoutPass = { depth: 0, nextId: 0, currentId: 0, run(block) { ... } };
+// ```
+internal object SlintLayoutPass {
+    // What: `private var depth: Int = 0` counts nested pass scopes so only the outermost starts a new pass.
+    // Why: a nested layout measure runs inside its parent's pass and must keep that pass's cached sizes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let depth = 0;
+    // ```
+    private var depth: Int = 0
+
+    // What: `private var nextId: Int = 0` makes every top-level pass's number differ from earlier ones.
+    // Why: an element's cached layout info must never match a later pass by number alone.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let nextId = 0;
+    // ```
+    private var nextId: Int = 0
+
+    // What: `var currentId: Int = 0` is the number of the running pass, or zero outside one.
+    // Why: each element keeps the pass number beside its cached layout info to know whether it still applies.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let currentId = 0;
+    // ```
+    var currentId: Int = 0
+        private set
+
+    // What: `fun run(block)` runs one block in a layout pass, reusing the enclosing pass when there is one.
+    // Why: one top-level size query, or one layout measure, computes every nested element's layout info once.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function run(block) {
+    //   if (depth > 0) return block();
+    //   nextId += 1;
+    //   if (nextId === 0) nextId = 1;
+    //   currentId = nextId;
+    //   depth = 1;
+    //   try { return block(); } finally { depth = 0; currentId = 0; }
+    // }
+    // ```
+    fun <T> run(block: () -> T): T {
+        // A nested call keeps the enclosing pass and its cached sizes.
+        if (depth > 0) {
+            return block()
+        }
+        // Advance to a pass number no live cache still holds.
+        nextId += 1
+        if (nextId == 0) {
+            nextId = 1
+        }
+        currentId = nextId
+        depth = 1
+        try {
+            return block()
+        } finally {
+            depth = 0
+            currentId = 0
+        }
+    }
+}
+
+// What: `class LayoutInfoCache` remembers one element's horizontal and vertical layout info for one pass.
+// Why: a layout asks a child for the same budget again and again, and each answer walked the whole nested tree.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// class LayoutInfoCache {
+//   private layoutH?: LayoutInfo; private layoutHKey = { pass: 0, bits: 0 };
+//   private layoutV?: LayoutInfo; private layoutVKey = { pass: 0, bits: 0 };
+//   private fixedH?: LayoutInfo; private fixedHKey = { pass: 0, bits: 0 };
+//   private fixedV?: LayoutInfo; private fixedVKey = { pass: 0, bits: 0 };
+//   layoutHorizontal(pass, ownHeight, compute) { ... }
+//   layoutVertical(pass, assignedWidth, compute) { ... }
+//   fixedHorizontal(pass, ownHeight, compute) { ... }
+//   fixedVertical(pass, assignedWidth, compute) { ... }
+// }
+// ```
+internal class LayoutInfoCache {
+    // The horizontal content budget last computed, its pass number and its own-height bits.
+    private var horizontalLayout: LayoutInfo? = null
+    private var horizontalLayoutPass: Int = 0
+    private var horizontalLayoutParameter: Int = 0
+    // The vertical content budget last computed, its pass number and its assigned-width bits.
+    private var verticalLayout: LayoutInfo? = null
+    private var verticalLayoutPass: Int = 0
+    private var verticalLayoutParameter: Int = 0
+    // The horizontal budget with the element's own fixed size last computed, its pass and height bits.
+    private var horizontalFixed: LayoutInfo? = null
+    private var horizontalFixedPass: Int = 0
+    private var horizontalFixedParameter: Int = 0
+    // The vertical budget with the element's own fixed size last computed, its pass and width bits.
+    private var verticalFixed: LayoutInfo? = null
+    private var verticalFixedPass: Int = 0
+    private var verticalFixedParameter: Int = 0
+
+    // What: `fun layoutHorizontal(pass, ownHeight, compute)` caches `layoutInfoH` for one pass and height.
+    // Why: a parent asks a child's content budget before assigning its width and again when solving its row.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // layoutHorizontal(pass, ownHeight, compute) { ... }
+    // ```
+    fun layoutHorizontal(
+        pass: Int,
+        ownHeight: Float,
+        compute: () -> LayoutInfo,
+    ): LayoutInfo {
+        // Outside a pass there is no shared lifetime to reuse.
+        if (pass == 0) {
+            return compute()
+        }
+        // The own height as raw bits lets NaN compare equal to itself.
+        val parameter = java.lang.Float.floatToRawIntBits(ownHeight)
+        // Return the cached answer when it belongs to this pass and height.
+        val cached = horizontalLayout
+        if (cached != null && horizontalLayoutPass == pass && horizontalLayoutParameter == parameter) {
+            return cached
+        }
+        // Compute the answer once and remember it for the rest of this pass.
+        val computed = compute()
+        horizontalLayout = computed
+        horizontalLayoutPass = pass
+        horizontalLayoutParameter = parameter
+        return computed
+    }
+
+    // What: `fun layoutVertical(pass, assignedWidth, compute)` caches `layoutInfoV` for one pass and width.
+    // Why: a column asks a child's height for the same width from several levels and solve steps.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // layoutVertical(pass, assignedWidth, compute) { ... }
+    // ```
+    fun layoutVertical(
+        pass: Int,
+        assignedWidth: Float,
+        compute: () -> LayoutInfo,
+    ): LayoutInfo {
+        // Outside a pass there is no shared lifetime to reuse.
+        if (pass == 0) {
+            return compute()
+        }
+        // The assigned width as raw bits lets NaN compare equal to itself.
+        val parameter = java.lang.Float.floatToRawIntBits(assignedWidth)
+        // Return the cached answer when it belongs to this pass and width.
+        val cached = verticalLayout
+        if (cached != null && verticalLayoutPass == pass && verticalLayoutParameter == parameter) {
+            return cached
+        }
+        // Compute the answer once and remember it for the rest of this pass.
+        val computed = compute()
+        verticalLayout = computed
+        verticalLayoutPass = pass
+        verticalLayoutParameter = parameter
+        return computed
+    }
+
+    // What: `fun fixedHorizontal(pass, ownHeight, compute)` caches `infoH` with the element's own fixed size.
+    // Why: a parent cell reads the same child's horizontal budget repeatedly, including the child's width binding.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // fixedHorizontal(pass, ownHeight, compute) { ... }
+    // ```
+    fun fixedHorizontal(
+        pass: Int,
+        ownHeight: Float,
+        compute: () -> LayoutInfo,
+    ): LayoutInfo {
+        // Outside a pass there is no shared lifetime to reuse.
+        if (pass == 0) {
+            return compute()
+        }
+        // The own height as raw bits lets NaN compare equal to itself.
+        val parameter = java.lang.Float.floatToRawIntBits(ownHeight)
+        // Return the cached answer when it belongs to this pass and height.
+        val cached = horizontalFixed
+        if (cached != null && horizontalFixedPass == pass && horizontalFixedParameter == parameter) {
+            return cached
+        }
+        // Compute the answer once and remember it for the rest of this pass.
+        val computed = compute()
+        horizontalFixed = computed
+        horizontalFixedPass = pass
+        horizontalFixedParameter = parameter
+        return computed
+    }
+
+    // What: `fun fixedVertical(pass, assignedWidth, compute)` caches `infoV` with the element's own fixed size.
+    // Why: a parent column reads the same child's vertical budget repeatedly, including the child's height binding.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // fixedVertical(pass, assignedWidth, compute) { ... }
+    // ```
+    fun fixedVertical(
+        pass: Int,
+        assignedWidth: Float,
+        compute: () -> LayoutInfo,
+    ): LayoutInfo {
+        // Outside a pass there is no shared lifetime to reuse.
+        if (pass == 0) {
+            return compute()
+        }
+        // The assigned width as raw bits lets NaN compare equal to itself.
+        val parameter = java.lang.Float.floatToRawIntBits(assignedWidth)
+        // Return the cached answer when it belongs to this pass and width.
+        val cached = verticalFixed
+        if (cached != null && verticalFixedPass == pass && verticalFixedParameter == parameter) {
+            return cached
+        }
+        // Compute the answer once and remember it for the rest of this pass.
+        val computed = compute()
+        verticalFixed = computed
+        verticalFixedPass = pass
+        verticalFixedParameter = parameter
+        return computed
+    }
+}

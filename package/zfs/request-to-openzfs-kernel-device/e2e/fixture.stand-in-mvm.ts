@@ -45,6 +45,26 @@ import { machineStoreUnder, } from './fixture.the-home-a-check-writes-under.ts';
 const NAME_COLUMN_WIDTH = 24;
 
 /**
+ Whether a machine name holds only the characters Google Compute Engine takes.
+
+ @param name - machine name to check
+
+ @returns whether every character is a lowercase letter, a digit or a hyphen
+
+ @example
+ ```ts
+ nameHasOnlyGoogleCharacters('zfs-suite-1'); // true
+ ```
+ */
+function nameHasOnlyGoogleCharacters(name: string,): boolean {
+  for (const character of name) {
+    if (!'abcdefghijklmnopqrstuvwxyz0123456789-'.includes(character,))
+      return false;
+  }
+  return true;
+}
+
+/**
  The name of the folder inside a machine's folder that a libvirt guest's virtiofs share is mounted from
  (`SHARED_DIR_NAME` in `package/mvm/cli/src/config.ts`).
  */
@@ -918,13 +938,27 @@ if (verb === 'pull') {
    */
   const guestPath = args.at(-2,) ?? '';
   /**
+   The machine whose file this pull copies.
+   */
+  const pulledMachine = args.at(-3,) ?? '';
+  /**
+   A scenario's own text for this machine's suite or account log, empty when it names none.
+   */
+  const customPulledText = guestPath.endsWith('step10-suite.log',)
+    ? await control({ controlName: `pull-log-${pulledMachine}`, },)
+    : (guestPath.endsWith('step10-account.log',)
+      ? await control({ controlName: `pull-account-log-${pulledMachine}`, },)
+      : '');
+  /**
    The stand-in log a pull writes for the two logs the add suite reads.
    */
-  const pulledText = guestPath.endsWith('step10-suite.log',)
-    ? '        PASS [ 1.000s] (1/1) pkg::native_binary zfs_add_guest::a_test\n'
-    : (guestPath.endsWith('step10-account.log',)
-      ? '        PASS [ 1.000s] (1/1) pkg::native_binary zfs_add_guest::grants::the_add_as_the_delegated_account_makes_a_clone_that_inherits_legacy\n'
-      : 'stand-in pull\n');
+  const pulledText = (customPulledText !== '')
+    ? `${customPulledText}\n`
+    : (guestPath.endsWith('step10-suite.log',)
+      ? '        PASS [ 1.000s] (1/1) pkg::native_binary zfs_add_guest::a_test\n'
+      : (guestPath.endsWith('step10-account.log',)
+        ? '        PASS [ 1.000s] (1/1) pkg::native_binary zfs_add_guest::grants::the_add_as_the_delegated_account_makes_a_clone_that_inherits_legacy\n'
+        : 'stand-in pull\n'));
   if ((localPath !== '') && (!localPath.startsWith('-',)))
     await writeFile(
       localPath,
@@ -1000,6 +1034,39 @@ if (verb === 'run-commit') {
      */
     const omitArchive = (await control({ controlName: 'run-commit-omit-archive', },)) === 'yes';
     /**
+     A scenario's own test list JSON, empty when it uses the stand-in's default list.
+     */
+    const customListJson = await control({ controlName: 'run-commit-list-json', },);
+    /**
+     Whether this stand-in's archive machine built the stored OpenZFS module the guests may use.
+     */
+    const moduleOk = (await control({ controlName: 'run-commit-module-ok', },)) === 'yes';
+    /**
+     The kernel release the stand-in stored module info names.
+     */
+    const moduleKernel = (await control({ controlName: 'run-commit-module-kernel-release', },))
+      || '6.8.0-147-generic';
+    /**
+     The OpenZFS release the stand-in stored module info names.
+     */
+    const moduleOpenZfs = (await control({ controlName: 'run-commit-module-openzfs-release', },))
+      || '2.4.4-1';
+    /**
+     The BTF mode the stand-in stored module info names.
+     */
+    const moduleBtf = (await control({ controlName: 'run-commit-module-btf-mode', },))
+      || 'real';
+    /**
+     Why the stand-in's archive machine could not build the stored module.
+     */
+    const moduleReason = (await control({ controlName: 'run-commit-module-reason', },))
+      || 'the OpenZFS module build on the stand-in archive machine failed';
+    /**
+     The tar bytes the stand-in pulls for a successful stored module build.
+     */
+    const moduleTar = (await control({ controlName: 'run-commit-module-tar', },))
+      || 'stand-in openzfs module tar\n';
+    /**
      Every file this run-commit pulls, with the basename and bytes it writes.
      */
     const pulledFiles: readonly PulledStandInFile[] = args.flatMap(
@@ -1023,10 +1090,16 @@ if (verb === 'run-commit') {
          The bytes the stand-in writes for that pulled file.
          */
         const content = (pulledName === 'add-tests-list.json')
-          ? '{"rust-suites":{"a::native_binary":{"testcases":{"zfs_add_guest::a_test":{}}}}}\n'
+          ? ((customListJson === '')
+            ? '{"rust-suites":{"a::native_binary":{"testcases":{"zfs_add_guest::a_test":{}}}}}\n'
+            : `${customListJson}\n`)
           : ((pulledName === 'add-tests.tar.zst')
             ? ((emptyArchive) ? '' : 'stand-in nextest archive bytes\n')
-            : 'stand-in\n');
+            : ((pulledName === 'zfs-add-module.info')
+              ? `ok=${moduleOk ? 'yes' : 'no'}\nkernel_release=${moduleKernel}\nopenzfs_release=${moduleOpenZfs}\nbtf_mode=${moduleBtf}\nreason=${moduleOk ? '' : moduleReason}\n`
+              : ((pulledName === 'zfs-add-module.tar')
+                ? (moduleOk ? moduleTar : '')
+                : 'stand-in\n')));
         return [
           {
             name: pulledName,
@@ -1203,6 +1276,12 @@ if (verb === 'list') {
 }
 
 if (verb === 'create') {
+  // The name rule of the real one for Google Cloud (`package/mvm/cli/src/backend/gcloud`), met by the first real run of the
+  // rented suite on 2027-01-01: a share named after a Rust module asked for a machine with underscores.
+  if (!nameHasOnlyGoogleCharacters(name ?? '',)) {
+    console.error(`mvm: invalid VM name "${name ?? ''}": only lowercase letters, digits and hyphens are allowed for Google Compute Engine machine names`,);
+    process.exit(1,);
+  }
   if ((await control({ controlName: 'require-archive-listed', },)) === 'yes') {
     /**
      Name of the archive machine a scenario says must stand before any guest is asked for.

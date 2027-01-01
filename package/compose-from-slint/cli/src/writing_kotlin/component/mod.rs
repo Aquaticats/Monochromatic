@@ -4,6 +4,7 @@
 //! this top file emits the global object and component class and composable,
 //! `support.rs` names callback fields and finds focus scopes,
 //! `path_elements.rs` writes a Path's child command list,
+//! `layout_cells_and_counted_children.rs` writes layout cell and counted-child callbacks,
 //! `fields_and_bindings.rs` declares fields and installs bindings,
 //! `runtime_attachments.rs` attaches list and scroll runtimes,
 //! `popup_content.rs` installs popup bindings and init when it opens,
@@ -20,6 +21,7 @@
 //! - `path_elements.rs`
 //! - `runtime_attachments.rs`
 //! - `popup_content.rs`
+//! - `layout_cells_and_counted_children.rs`
 //! - `fields_and_bindings.rs`
 //! - `scopes.rs`
 //! - `app_drawn.rs`
@@ -85,6 +87,31 @@ mod runtime_attachments;
 /// // import './popup_content';
 /// ```
 mod popup_content;
+
+/// What:
+/// `mod layout_cells_and_counted_children;` declares the sibling file that writes layout cell
+/// and counted-child callbacks.
+/// Why:
+/// a layout's cells,
+/// a component slot's content cells,
+/// and a non-layout element's counted children are installed beside the bindings.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import './layout_cells_and_counted_children';
+/// ```
+mod layout_cells_and_counted_children;
+
+/// What:
+/// `mod states_that_record_their_window_place;` declares the sibling file that marks those states.
+/// Why:
+/// only an element whose `absolute-position` is read or watched records it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import './states_that_record_their_window_place';
+/// ```
+mod states_that_record_their_window_place;
 
 /// What:
 /// `mod fields_and_bindings;` declares the sibling file that declares fields and installs bindings.
@@ -164,6 +191,17 @@ use super::writer_state::Writer;
 /// import { ComponentCtx } from '../element';
 /// ```
 use super::element::ComponentCtx;
+
+/// What:
+/// `use super::element_layout_place_reads::absolute_position_reader_elements;` imports the place-reader scan.
+/// Why:
+/// only elements whose written code reads or watches `absolute-position` record their place.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { absolutePositionReaderElements } from './element_layout_place_reads';
+/// ```
+use super::element_layout_place_reads::absolute_position_reader_elements;
 
 /// What:
 /// `use crate::checking_what_can_be_written::location_of_element;` formats an element's written line.
@@ -248,8 +286,11 @@ impl Writer {
         let object_name = names::type_name(&component.id);
         // Build the component's scope table; globals have only their root scope.
         let ctx = ComponentCtx::new(component);
-        // Globals need no app-drawn interfaces.
+        // Note which elements' written code reads absolute-position.
+        self.absolute_position_readers = absolute_position_reader_elements(&ctx);
+        // Globals need no app-drawn interfaces and have no layout cells.
         self.current_component_uses = std::collections::BTreeSet::new();
+        self.layout_place_readers = std::collections::BTreeSet::new();
         // Globals write their bindings inside their root state class, not inside compose.
         self.current_scope = 0;
         self.in_composable = false;
@@ -272,9 +313,47 @@ impl Writer {
         // Register changed callbacks after the bindings and run any init bodies.
         self.emit_change_callbacks_for_scope(&ctx, 0, out, "        ");
         self.emit_init_callbacks_for_scope(&ctx, 0, out, "        ");
+        self.emit_absolute_position_readers(&ctx, 0, out, "        ");
         out.push_str("    }\n");
         // Close the object.
         out.push_str("}\n\n");
+    }
+
+    /// What:
+    /// `emit_layout_place_reads(ctx, scope_index, out, indent)` allocates place state for elements of one scope
+    /// whose `x` or `y` is read.
+    /// Why:
+    /// a reader must subscribe to its place state before the layout writes it,
+    /// while an unread element allocates
+    /// no place state.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// emitLayoutPlaceReads(ctx, scopeIndex, out, indent): void {
+    ///   for (const field of ctx.scopes[scopeIndex].fields) {
+    ///     if (!this.placeRead(field.element)) continue;
+    ///     out += `${indent}${field.isRoot ? '' : field.field + '.'}readPlace()\n`;
+    ///   }
+    /// }
+    /// ```
+    pub(crate) fn emit_layout_place_reads(
+        &self,
+        ctx: &ComponentCtx,
+        scope_index: usize,
+        out: &mut String,
+        indent: &str,
+    ) {
+        for field in &ctx.scopes[scope_index].fields {
+            if !self.place_read(&field.element) {
+                continue;
+            }
+            if field.is_root {
+                writeln!(out, "{indent}readPlace()").expect("writing into a String cannot fail");
+            } else {
+                writeln!(out, "{indent}{}.readPlace()", field.field)
+                    .expect("writing into a String cannot fail");
+            }
+        }
     }
 
     /// What:
@@ -293,6 +372,8 @@ impl Writer {
     ) {
         // Collect the component's scopes and element lookup table.
         let ctx = ComponentCtx::new(component);
+        // Note which elements' written code reads absolute-position.
+        self.absolute_position_readers = absolute_position_reader_elements(&ctx);
         // The app-drawn interfaces every state class of this component hands down.
         self.current_component_uses = self
             .component_app_drawn_uses
@@ -301,6 +382,9 @@ impl Writer {
             .unwrap_or_default();
         // Animated components read element bounds in layout lambdas rather than recomposing per frame.
         self.deferred_places = super::animation::component_has_animation(component);
+        // Remember which elements of this component read their layout place.
+        self.layout_place_readers =
+            super::element_layout_place_reads::collect_layout_place_readers(component);
         // Component declarations and the root view use the root scope.
         self.current_scope = 0;
         self.in_composable = false;
@@ -372,6 +456,8 @@ impl Writer {
         self.emit_function_methods(&component.root_element, &ctx, &mut *out, "    ");
         // Install every written binding once when the state is made.
         out.push_str("\n    init {\n");
+        // Allocate place state only for elements whose x or y is read.
+        self.emit_layout_place_reads(&ctx, 0, out, "        ");
         // Link two-way properties before ordinary bindings, as Slint does.
         self.emit_two_way_links_for_scope(&ctx, 0, out, "        ", false);
         for index in 0..ctx.scopes[0].fields.len() {
@@ -380,6 +466,7 @@ impl Writer {
         // Register changed callbacks after the bindings and run init callbacks inside out.
         self.emit_change_callbacks_for_scope(&ctx, 0, out, "        ");
         self.emit_init_callbacks_for_scope(&ctx, 0, out, "        ");
+        self.emit_absolute_position_readers(&ctx, 0, out, "        ");
         out.push_str("    }\n");
         // Close the state class.
         out.push_str("}\n\n");
@@ -498,10 +585,10 @@ impl Writer {
                     "VerticalLayout" => "SlintVerticalLayout(state, modifier)",
                     _ => "SlintFlexboxLayout(state, modifier)",
                 };
-                let call = format!("{layout_call} {{\n{body}\n    }}");
-                let call = self.wrap_layout_semantics(&component.root_element, "state", call);
-                writeln!(out, "    {call}")
-                    .expect("writing into a String cannot fail");
+                let layout_view = format!("{layout_call} {{\n{body}\n    }}");
+                let call =
+                    self.wrap_layout_semantics(&component.root_element, "state", layout_view);
+                writeln!(out, "    {call}").expect("writing into a String cannot fail");
             }
             // A drawn root draws its background and every written child inside SlintComponent.
             _ => {
