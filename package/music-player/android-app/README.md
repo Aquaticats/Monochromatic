@@ -1453,7 +1453,8 @@ It opens the page generated from the desktop's
 ([Screens generated from the desktop's Slint files](#screens-generated-from-the-desktops-slint-files)).
 In a wide window the page fills Settings' right pane beside the list and the row is marked selected;
 in a narrow window the page fills the window with a Back control.
-The row's supporting line says **Default sizes** while all four are at their defaults and **Custom sizes** otherwise.
+The row's supporting line says **Default sizes** while all four are at their defaults and **Custom sizes** otherwise,
+and TalkBack's description names each text and its size.
 
 The page has four rows,
 **Pane titles**,
