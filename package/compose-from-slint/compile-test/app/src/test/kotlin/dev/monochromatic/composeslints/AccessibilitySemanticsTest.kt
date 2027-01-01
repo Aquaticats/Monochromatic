@@ -82,6 +82,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextInputSelection
+import androidx.compose.ui.test.performTextReplacement
 
 // What: `import dev.monochromatic.composeslints.screens.AccessibilitySample` imports the generated screen and its state.
 // Why: the test renders the exact Kotlin the generator wrote from `accessibility.slint`.
@@ -501,21 +502,34 @@ class AccessibilitySemanticsTest {
         val field = composeTestRule.onNodeWithContentDescription("Adopted")
         // The node is a real editable field, not only a named box.
         field.assert(SemanticsMatcher.keyIsDefined(SemanticsActions.SetText))
+        // The field's starting text is its value.
+        assertEquals(
+            "Title",
+            field.fetchSemanticsNode().config.getOrNull(SemanticsProperties.EditableText)?.text,
+        )
+        // Moving the caret to the end reaches the field's selection action.
+        field.performTextInputSelection(TextRange(5))
+        composeTestRule.waitForIdle()
+        // The field reports the caret place the listener chose.
+        assertEquals(
+            TextRange(5),
+            field.fetchSemanticsNode().config.getOrNull(SemanticsProperties.TextSelectionRange),
+        )
         // Typing through the field changes its text as a listener's keyboard does.
         field.performTextInput("!")
         composeTestRule.waitForIdle()
-        // The field's text is its value and holds the typed character.
+        // The typed character lands where the listener placed the caret.
         assertEquals(
             "Title!",
             field.fetchSemanticsNode().config.getOrNull(SemanticsProperties.EditableText)?.text,
         )
-        // Moving the caret to the start reaches the field's selection action.
-        field.performTextInputSelection(TextRange(1))
+        // Setting the whole text through TalkBack reaches the same field.
+        field.performTextReplacement("Other")
         composeTestRule.waitForIdle()
-        // The field reports the caret place the listener chose.
+        // The field holds the text the listener set.
         assertEquals(
-            TextRange(1),
-            field.fetchSemanticsNode().config.getOrNull(SemanticsProperties.TextSelectionRange),
+            "Other",
+            field.fetchSemanticsNode().config.getOrNull(SemanticsProperties.EditableText)?.text,
         )
         // The hidden input adds no second editable node.
         composeTestRule.onAllNodes(hasSetTextAction()).assertCountEquals(1)
