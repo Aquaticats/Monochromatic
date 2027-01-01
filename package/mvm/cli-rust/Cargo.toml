@@ -32,6 +32,8 @@ terminal_size = { workspace = true }
 tokio = { workspace = true, features = ["process", "rt", "time"] }
 
 [target.'cfg(unix)'.dependencies]
+# Sends signals to process groups and reads the account's user id for the kept SSH connection, on Unix only.
+libc = { workspace = true }
 # Reads process birth identities and namespace facts for provider-record owners, on Unix only.
 monochromatic-starting-and-watching-programs = { path = "../../starting-and-watching-programs/core-rust", version = "=0.1.0-alpha.1" }
 # Reads gcloud's cached access token from its SQLite database read-only; bundled SQLite links its C source.

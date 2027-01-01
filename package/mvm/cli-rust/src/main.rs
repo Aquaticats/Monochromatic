@@ -407,6 +407,43 @@ mod libvirt_list_reading;
 mod libvirt_list_answer;
 
 /// What:
+///     Reads the hosts file that names the computers `mvm` reaches over SSH.
+/// Why:
+///     Host backends pick their computer before any host is asked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { hostsForBackend } from './backend/hosts/config.ts';
+/// ```
+#[cfg(unix)]
+mod hosts_file_reading;
+
+/// What:
+///     Runs commands on a host computer over SSH with today's kept connection,
+///     deadlines and failure words.
+/// Why:
+///     `list` at Hyper-V reaches another computer and later host backends share this layer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runOnHost } from './backend/hosts/ssh-command-run.ts';
+/// ```
+#[cfg(unix)]
+mod ssh_to_a_host;
+
+/// What:
+///     Answers `mvm --backend hyper-v list` from the notes and states read over SSH.
+/// Why:
+///     The listing prints today's rows without starting Node.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { hyperVBackend } from './backend/hyper-v/operations.ts';
+/// ```
+#[cfg(unix)]
+mod hyper_v_list_answer;
+
+/// What:
 ///     Reads the provider records in the account's folder,
 ///     decides whether a record's owner process still lives,
 ///     and reads the mark of this computer.

@@ -235,6 +235,9 @@ fn rows_of(
                 return pair.1;
             }),
             reason: None,
+            provider: None,
+            owner: None,
+            identifier: None,
         });
     }
     return rows;

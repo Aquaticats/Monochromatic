@@ -6375,6 +6375,7 @@ files(
         "package/mvm/cli/src/cli.ts",
         "package/mvm/cli/src/fixture.fake-virsh.ts",
         "package/mvm/cli/src/fixture.fake-podman.ts",
+        "package/mvm/cli/src/backend/hosts/fixture.ssh-stand-in.ts",
     ],
 )
 
