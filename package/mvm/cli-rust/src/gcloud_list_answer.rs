@@ -234,6 +234,7 @@ fn rows_of(
             memory_gib: sizes.map(|pair| {
                 return pair.1;
             }),
+            reason: None,
         });
     }
     return rows;
