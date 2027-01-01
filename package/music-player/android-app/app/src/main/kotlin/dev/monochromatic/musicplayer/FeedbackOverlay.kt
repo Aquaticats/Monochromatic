@@ -38,6 +38,34 @@ import androidx.compose.runtime.rememberUpdatedState
 // ```
 import androidx.compose.ui.Modifier
 
+// What:     `import androidx.compose.ui.layout.layout` builds the placement wrapper that reports the stack height.
+// Why:      The overlay's card draws down by a fold strip without moving its top edge, so the placed root reports
+//           the height without the strip and lets the strip overflow downward.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { layout } from 'compose/ui/layout';
+// ```
+import androidx.compose.ui.layout.layout
+
+// What:     `import androidx.compose.ui.unit.Constraints` carries the unbounded height the drawn root is measured at.
+// Why:      The bottom placement keeps the top fixed while the fold strip draws below it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { Constraints } from 'compose/ui/unit';
+// ```
+import androidx.compose.ui.unit.Constraints
+
+// What:     `import androidx.compose.ui.unit.dp` turns the stack's logical height into Compose dp.
+// Why:      The reported height is the generated stack's own preferred height.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { dp } from 'compose/ui/unit';
+// ```
+import androidx.compose.ui.unit.dp
+
 // What:     `import androidx.compose.ui.semantics.semantics` attaches semantics to the generated root.
 // Why:      `testTagsAsResourceId` lets the shared screen reader helper see the id of the focused message part.
 //
@@ -350,10 +378,20 @@ fun feedbackOverlay(
                 inUseIds.clear()
             }
         }
+        /** The overlay's own stack height, which decides how high the placement stands above the deck. */
+        val reportsContentHeight: Modifier = Modifier.layout { measurable, constraints ->
+            /** The drawn root at its own height, including a fold strip below the stack. */
+            val placed = measurable.measure(constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity))
+            /** Height the placement sees, which leaves out the strip so the top edge stays put. */
+            val reportedHeightPx: Int = with(density) { state.contentHeight.value.dp.roundToPx() }.coerceAtLeast(0)
+            layout(placed.width, reportedHeightPx) {
+                placed.place(0, 0)
+            }
+        }
         generatedScreenHost(fold = fold) {
             FeedbackOverlay(
                 state,
-                Modifier.semantics { testTagsAsResourceId = true },
+                reportsContentHeight.semantics { testTagsAsResourceId = true },
             )
         }
     }
