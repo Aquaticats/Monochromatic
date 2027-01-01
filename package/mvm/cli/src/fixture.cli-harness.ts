@@ -110,6 +110,11 @@ export const MVM_UNDER_TEST: MvmUnderTest = mvmUnderTest({
 },);
 
 /**
+ Node processes one started `mvm` is by itself: one for the built program, none for a named program that needs no Node.
+ */
+export const NODE_PROCESSES_OF_MVM_ITSELF: number = (MVM_UNDER_TEST.program === process.execPath) ? 1 : 0;
+
+/**
  Source of the stand-in `virsh`.
  */
 export const FAKE_VIRSH_PATH: string = join(
