@@ -26,6 +26,7 @@ use crate::AppWindow;
 use crate::ui_render_support::Rendered;
 use crate::ui_settings::open_settings;
 use crate::ui_test_support::{
+    advance,
     fresh_window_at,
     load_library,
     settle,
@@ -388,4 +389,59 @@ fn without_a_fold_and_with_a_fold_outside_or_not_separating_every_pixel_stays_as
         None,
         "no fold draws the pixels the window drew before any fold was known"
     );
+}
+
+#[test]
+fn an_upright_fold_starts_the_template_field_box_past_the_fold_clearance() {
+    let (app, _host) = fresh_window_at(1000.0, 500.0);
+    load_library(&app);
+    let clearance = 50.0;
+    apply_fold(&app, &upright_fold(550.0, 100.0, 500.0));
+    open_settings(&app);
+    settle();
+    let boxes_found = boxes(&app, "TemplateEditor::field-box");
+    let inputs = boxes(&app, "TemplateEditor::field-input");
+    assert!(!boxes_found.is_empty(), "the template field box is drawn");
+    assert!(!inputs.is_empty(), "the template field text is drawn");
+    let (box_x, _box_y, box_width, _box_height) = boxes_found[0];
+    let (input_x, _input_y, input_width, _input_height) = inputs[0];
+    assert!(
+        box_x >= 550.0 + clearance - 0.5,
+        "the template field box starts at {box_x}, left of the fold free edge {}",
+        550.0 + clearance
+    );
+    assert!(
+        input_x >= box_x - 0.5 && input_x + input_width <= box_x + box_width + 0.5,
+        "the template field text at {input_x}..{} stays inside its box at {box_x}..{}",
+        input_x + input_width,
+        box_x + box_width
+    );
+}
+
+#[test]
+fn an_upright_fold_keeps_the_settings_scrollbar_out_of_the_clearance() {
+    let (app, _host) = fresh_window_at(1000.0, 500.0);
+    load_library(&app);
+    let clearance = 50.0;
+    apply_fold(&app, &upright_fold(550.0, 100.0, 500.0));
+    open_settings(&app);
+    settle();
+    advance(200);
+    let bars: Vec<(f32, f32)> = ElementHandle::find_by_element_type_name(&app, "Scrollbar")
+        .map(|bar| {
+            let (x, _y, width, _height) = box_of(&bar);
+            return (x, width);
+        })
+        .filter(|(_x, width)| return *width > 0.0)
+        .filter(|(x, _width)| return *x < 550.0)
+        .collect();
+    assert!(!bars.is_empty(), "the Settings list scrolls and shows its bar");
+    for (x, width) in bars {
+        assert!(
+            x + width <= 550.0 - clearance + 0.5,
+            "the Settings scrollbar ends at {}, inside the fold clearance up to {}",
+            x + width,
+            550.0 - clearance
+        );
+    }
 }
