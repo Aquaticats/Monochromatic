@@ -11,7 +11,10 @@
 //! ```
 
 use std::fs;
-use std::path::Path;
+use std::path::{
+    Path,
+    PathBuf,
+};
 use std::process::{
     Child,
     Output,
@@ -287,13 +290,18 @@ fn hands_over_a_lock_or_a_waiting_sweep_line() {
     let sandbox: Sandbox = make_sandbox("mvm-podman-create-lock-", "ok");
     fs::write(sandbox.nolock.join("chromapm.lock.json").as_path(), "{}")
         .expect("the lock file must be writable");
+    let lock_root: String = sandbox
+        .nolock
+        .to_str()
+        .expect("the lock root path must be UTF-8")
+        .to_owned();
     let output: Output = program_command(
         Path::new(BIN),
         &[],
         &["create", "pc-test"],
         &sandbox,
         "ok",
-        &[],
+        &[("MVM_DEV_TOOLS_LOCK_ROOT", lock_root.as_str())],
     )
     .output()
     .expect("the Rust program must start");

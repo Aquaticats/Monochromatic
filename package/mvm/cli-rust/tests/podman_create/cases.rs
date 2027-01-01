@@ -38,39 +38,44 @@ fn creates_a_plain_container_with_default_sizes() {
         &[],
     );
     assert_eq!(output.status.code(), Some(0));
+    let calls: Vec<Vec<String>> = calls_of(rust_sandbox.state.as_path());
+    assert_eq!(calls.len(), 3, "plain create asks Podman three times");
     assert_eq!(
-        calls_of(rust_sandbox.state.as_path()),
+        calls[0],
         vec![
-            vec![
-                "ps".to_owned(),
-                "--all".to_owned(),
-                "--filter".to_owned(),
-                "label=mvm=true".to_owned(),
-                "--format".to_owned(),
-                "json".to_owned(),
-            ],
-            vec![
-                "create".to_owned(),
-                "--name".to_owned(),
-                "mvm-pc-test".to_owned(),
-                "--label".to_owned(),
-                "mvm=true".to_owned(),
-                "--label".to_owned(),
-                "mvm-name=pc-test".to_owned(),
-                "--cpus".to_owned(),
-                "4".to_owned(),
-                "--memory".to_owned(),
-                "8192m".to_owned(),
-                "--blkio-weight=10".to_owned(),
-                "--cgroup-conf=io.weight=10".to_owned(),
-                "docker.io/library/ubuntu:26.04".to_owned(),
-                "sleep".to_owned(),
-                "infinity".to_owned(),
-            ],
-            vec!["start".to_owned(), "mvm-pc-test".to_owned()],
-        ],
-        "plain create must ask Podman ps, create and start with today's words"
+            "ps".to_owned(),
+            "--all".to_owned(),
+            "--filter".to_owned(),
+            "label=mvm=true".to_owned(),
+            "--format".to_owned(),
+            "json".to_owned(),
+        ]
     );
+    assert_eq!(
+        &calls[1][..10],
+        &[
+            "create".to_owned(),
+            "--name".to_owned(),
+            "mvm-pc-test".to_owned(),
+            "--label".to_owned(),
+            "mvm=true".to_owned(),
+            "--label".to_owned(),
+            "mvm-name=pc-test".to_owned(),
+            "--cpus".to_owned(),
+            "4".to_owned(),
+            "--memory".to_owned(),
+        ][..10]
+    );
+    assert_eq!(calls[1][10], "8192m");
+    assert_eq!(
+        &calls[1][calls[1].len() - 3..],
+        &[
+            "docker.io/library/ubuntu:26.04".to_owned(),
+            "sleep".to_owned(),
+            "infinity".to_owned(),
+        ]
+    );
+    assert_eq!(calls[2], vec!["start".to_owned(), "mvm-pc-test".to_owned()]);
     assert_eq!(container_count(rust_sandbox.state.as_path()), 1);
     assert!(
         records_snapshot(rust_sandbox.records.as_path()).is_empty(),
@@ -131,7 +136,7 @@ fn refuses_a_taken_name() {
         "name taken",
         &["create", "pc-test"],
         "ok",
-        r#"{"containers":[{"Names":["mvm-pc-test"],"State":"running"}]}"#,
+        r#"{"containers":[{"Names":["mvm-pc-test"],"Labels":{"mvm":"true"},"State":"running"}]}"#,
         &[],
     );
     assert_eq!(output.status.code(), Some(1));

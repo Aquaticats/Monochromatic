@@ -14,6 +14,7 @@
 use std::fs;
 use std::os::unix::fs::PermissionsExt as _;
 use std::os::unix::process::CommandExt as _;
+use std::os::unix::process::ExitStatusExt as _;
 use std::path::{
     Path,
     PathBuf,
@@ -239,7 +240,7 @@ pub fn program_command(
     command.env("MVM_FAKE_PODMAN_DIR", sandbox.state.as_os_str());
     command.env("MVM_FAKE_PODMAN_MODE", mode);
     command.env("MVM_PROVIDER_RECORDS_DIR", sandbox.records.as_os_str());
-    command.env("MVM_DEV_TOOLS_LOCK_ROOT", sandbox.nolock.as_os_str());
+    command.env("MVM_DEV_TOOLS_LOCK_ROOT", "/");
     for (name, value) in extra_env {
         command.env(name, value);
     }
@@ -445,7 +446,7 @@ pub fn spawn_held(
     hold_file: &str,
 ) -> Child {
     command.process_group(0);
-    let mut child: Child = command
+    let child: Child = command
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null())

@@ -95,6 +95,7 @@ use crate::beam_destroy_answer::answer as beam_destroy_answer;
 /// ```ts
 /// import { podmanDestroy } from './backend/podman/lifecycle.ts';
 /// ```
+use crate::podman_create_answer::answer as podman_create_answer;
 use crate::podman_destroy_answer::answer as podman_destroy_answer;
 
 /// Import the beam exec answer.
@@ -366,6 +367,12 @@ pub(crate) fn answer_of_the_backend(
             aws_destroy_answer(matches, raw_words)
         } else if backend_word == "hyper-v" {
             hyper_v_destroy_answer(matches, raw_words)
+        } else {
+            return None;
+        }
+    } else if command == "create" {
+        if backend_word == "podman" {
+            podman_create_answer(matches, raw_words)
         } else {
             return None;
         }
