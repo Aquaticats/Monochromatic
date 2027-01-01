@@ -311,8 +311,6 @@ internal data class FileFactRow(
     val value: String,
     /** Whether the value stands below its label over the whole width, as comments and lyrics do. */
     val standsBelowItsLabel: Boolean,
-    /** Whether this row is a later piece of the long text above it and so sits without a gap under that piece. */
-    val continuesAbove: Boolean = false,
 )
 
 /**
@@ -461,87 +459,103 @@ internal fun fileDetailRows(
     return groups
 }
 
-/** Longest line one visible row lays out before the next chunk is its own row. */
+/** Longest text one visible row lays out before the next chunk is its own row. */
 internal const val LONG_TEXT_ROW_CHARS: Int = 2_000
 
+/** Number of Unicode code points in [text], as the desktop's splitting counts them. */
+private fun codePointCount(text: String): Int = text.codePointCount(0, text.length)
+
+/** Index after [count] code points of [text]. */
+private fun indexAfterCodePoints(text: String, count: Int): Int {
+    var index: Int = 0
+    var seen: Int = 0
+    while (index < text.length && seen < count) {
+        index += Character.charCount(text.codePointAt(index))
+        seen += 1
+    }
+    return index
+}
+
+/** Index of the last space before [limit] code points of [line], or the end index of [limit] code points. */
+private fun cutPoint(line: String, limit: Int): Int {
+    val end: Int = indexAfterCodePoints(line, limit)
+    return line.lastIndexOf(' ', startIndex = end - 1).let { space ->
+        if (space > 0) space + 1 else end
+    }
+}
+
 /**
- * What: Cuts one long text at every line break into rows, and a longer line at the last space before
- * [LONG_TEXT_ROW_CHARS], or inside a word only when that piece has no space.
- * Why: One Text of 256 KiB lays out in one go on the main thread; each visible row stays one short line or a bounded
- * piece, an ordinary paragraph never reaches 2,000 characters, and words break only when unavoidable.
+ * What: Cuts a long text into bounded pieces at line breaks, blank lines and spaces, keeping every normal text whole.
+ * Why: The desktop's Slint dialog and this one both split the same way, so a long lyric or comment is bounded without
+ * changing an ordinary paragraph or a blank line between verses.
  *
  * In TS you'd write (pseudocode):
  * ```ts
- * function longTextChunks(text: string, maxChars = 2000): string[] { /* one row per line and per 2000-char piece */ }
+ * function splitBelowText(text: string, limit = 2000): string[] { /* bounded pieces of a long text */ }
  * ```
  */
-internal fun longTextChunks(
+internal fun splitBelowText(
     text: String,
     maxChars: Int = LONG_TEXT_ROW_CHARS,
 ): List<String> {
     require(maxChars > 0) { "Chunk size must be positive, was $maxChars." }
-    if (text.isEmpty()) {
+    if (codePointCount(text) <= maxChars) {
         return listOf(text)
     }
-    /** Pieces cut from the text in order, one per line and per bounded piece of a longer line. */
-    val chunks: MutableList<String> = mutableListOf()
-    /** Start of the line being cut. */
-    var lineStart: Int = 0
-    while (lineStart < text.length) {
-        /** Next line break at or after the line start, or -1 for the last line. */
-        val newline: Int = text.indexOf('\n', lineStart)
-        /** End of this line, before its line break. */
-        val lineEnd: Int = if (newline < 0) text.length else newline
-        if (lineEnd == lineStart) {
-            chunks.add("")
-        } else {
-            /** Start of the piece of this line being cut. */
-            var chunkStart: Int = lineStart
-            while (chunkStart < lineEnd) {
-                /** Furthest character this piece may reach. */
-                val maxEnd: Int = minOf(lineEnd, chunkStart + maxChars)
-                if (maxEnd == lineEnd) {
-                    chunks.add(text.substring(chunkStart, maxEnd))
-                    chunkStart = lineEnd
-                } else {
-                    /** Last space before the limit inside this piece, or -1 when this piece has none. */
-                    var space: Int = maxEnd - 1
-                    while (space > chunkStart && text[space] != ' ') {
-                        space -= 1
-                    }
-                    if (space > chunkStart && text[space] == ' ') {
-                        chunks.add(text.substring(chunkStart, space))
-                        chunkStart = space + 1
-                    } else {
-                        /** End of a word cut: step before a surrogate pair's low half, or take the pair whole. */
-                        var end: Int = maxEnd
-                        if (end < lineEnd && text[end].isLowSurrogate()) {
-                            if (end - 1 > chunkStart) {
-                                end -= 1
-                            } else {
-                                end += 1
-                            }
-                        }
-                        chunks.add(text.substring(chunkStart, end))
-                        chunkStart = end
-                    }
-                }
+    /** Pieces cut from the text in order. */
+    val parts: MutableList<String> = mutableListOf()
+    /** Text collected for the next piece. */
+    val current = StringBuilder()
+    /** Characters in [current]. */
+    var currentChars: Int = 0
+    for (line in text.split('\n')) {
+        if (line.isEmpty()) {
+            if (current.isNotEmpty()) {
+                parts.add(current.toString())
+                current.setLength(0)
+                currentChars = 0
             }
+            parts.add("")
+            continue
         }
-        if (newline < 0) {
-            break
+        val lineChars: Int = codePointCount(line)
+        if (lineChars > maxChars) {
+            if (current.isNotEmpty()) {
+                parts.add(current.toString())
+                current.setLength(0)
+            }
+            var rest: String = line
+            while (codePointCount(rest) > maxChars) {
+                val cut: Int = cutPoint(rest, maxChars)
+                parts.add(rest.substring(0, cut))
+                rest = rest.substring(cut)
+            }
+            current.append(rest)
+            currentChars = codePointCount(rest)
+            continue
         }
-        lineStart = newline + 1
+        val added: Int = if (current.isEmpty()) lineChars else lineChars + 1
+        if (currentChars + added > maxChars) {
+            parts.add(current.toString())
+            current.setLength(0)
+            currentChars = 0
+        }
+        if (current.isNotEmpty()) {
+            current.append('\n')
+            currentChars += 1
+        }
+        current.append(line)
+        currentChars += lineChars
     }
-    if (chunks.isEmpty()) {
-        chunks.add("")
+    if (current.isNotEmpty() || parts.isEmpty()) {
+        parts.add(current.toString())
     }
-    return chunks
+    return parts
 }
 
 /**
- * What: Turns every long text row into one row per chunk, keeping the label on the first chunk only.
- * Why: The LazyColumn then builds and lays out only the visible chunks instead of one huge text in one row.
+ * What: Turns every long text row into one row per piece, keeping the label on the first piece only.
+ * Why: The lazy list then builds and lays out only the visible pieces instead of one huge text in one row.
  *
  * In TS you'd write (pseudocode):
  * ```ts
@@ -550,7 +564,7 @@ internal fun longTextChunks(
  */
 internal fun splitLongTextRows(groups: List<FileFactGroup>): List<FileFactGroup> {
     return groups.map { group ->
-        /** Rows of this group, with long texts cut into one row per chunk. */
+        /** Rows of this group, with long texts cut into bounded pieces. */
         val rows: MutableList<FileFactRow> = mutableListOf()
         for (row in group.rows) {
             if (!row.standsBelowItsLabel) {
@@ -558,14 +572,13 @@ internal fun splitLongTextRows(groups: List<FileFactGroup>): List<FileFactGroup>
                 continue
             }
             /** Pieces this long text is cut into. */
-            val chunks: List<String> = longTextChunks(row.value)
-            for ((index, chunk) in chunks.withIndex()) {
+            val pieces: List<String> = splitBelowText(row.value)
+            for ((index, piece) in pieces.withIndex()) {
                 rows.add(
                     FileFactRow(
                         label = if (index == 0) row.label else "",
-                        value = chunk,
+                        value = piece,
                         standsBelowItsLabel = true,
-                        continuesAbove = index > 0,
                     ),
                 )
             }

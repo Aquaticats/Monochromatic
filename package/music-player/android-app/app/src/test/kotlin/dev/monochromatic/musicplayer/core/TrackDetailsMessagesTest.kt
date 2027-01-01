@@ -68,56 +68,53 @@ class TrackDetailsMessagesTest {
         assertTrue(fileDetailRows(null, TrackMeasure(durationSec = 84.0)).isEmpty())
     }
 
-    /** Long texts become one row per line break, and a line without a break is cut at the chosen length. */
+    /** A normal text stays whole; longer texts cut at line breaks, blank lines, spaces and the chosen length. */
     @Test
-    fun longTextChunksCutAtEveryLineBreakAndThenAtTheChosenLength() {
+    fun splitBelowTextCutsLongTextsWhereTheDesktopDoes() {
         assertEquals(
-            listOf("line one", "line two", "xxxx"),
-            longTextChunks("line one\nline two\nxxxx", maxChars = 8),
+            listOf("line one\nline two"),
+            splitBelowText("line one\nline two"),
         )
+        val first = "a".repeat(1_500)
+        val second = "b".repeat(1_500)
         assertEquals(
-            listOf("line one", "line two"),
-            longTextChunks("line one\nline two"),
+            listOf(first, "", second),
+            splitBelowText("$first\n\n$second"),
         )
+        val withSpace = "x".repeat(1_900) + " " + "y".repeat(300)
+        val spaced = splitBelowText(withSpace)
+        assertEquals(2, spaced.size)
+        assertEquals(1_901, spaced[0].length)
+        assertEquals("y".repeat(300), spaced[1])
+        val unbroken = "z".repeat(2_500)
+        val hard = splitBelowText(unbroken)
         assertEquals(
-            listOf("abcdefgh", "ij"),
-            longTextChunks("abcdefghij", maxChars = 8),
-        )
-        assertEquals(
-            listOf("abc def", "ghijk"),
-            longTextChunks("abc def ghijk", maxChars = 8),
+            listOf("z".repeat(LONG_TEXT_ROW_CHARS), "z".repeat(2_500 - LONG_TEXT_ROW_CHARS)),
+            hard,
         )
         val longLine = "a".repeat(LONG_TEXT_ROW_CHARS + 1)
         assertEquals(
             listOf("a".repeat(LONG_TEXT_ROW_CHARS), "a"),
-            longTextChunks(longLine),
+            splitBelowText(longLine),
         )
     }
 
     @Test
-    fun longTextChunksStopAtThePieceStartWhenThereIsNoSpace() {
-        assertEquals(
-            listOf("あいう", "えおか", "き"),
-            longTextChunks("あいうえおかき", maxChars = 3),
-        )
-    }
-
-    @Test
-    fun longTextChunksNeverSplitASurrogatePair() {
+    fun splitBelowTextCountsCodePoints() {
         val emoji = "😀"
         assertEquals(
             listOf("a", emoji, "b"),
-            longTextChunks("a${emoji}b", maxChars = 2),
+            splitBelowText("a${emoji}b", maxChars = 2),
         )
         assertEquals(
-            listOf(emoji, emoji),
-            longTextChunks("${emoji}${emoji}", maxChars = 1),
+            listOf("あいう", "えおか", "き"),
+            splitBelowText("あいうえおかき", maxChars = 3),
         )
     }
 
-    /** Each long-text chunk becomes its own row, with the label kept on the first chunk only. */
+    /** Each long-text piece becomes its own row, with the label kept on the first piece only. */
     @Test
-    fun longTextsBecomeOneRowPerChunk() {
+    fun longTextsBecomeOneRowPerPiece() {
         val firstChunk = "a".repeat(LONG_TEXT_ROW_CHARS)
         val lyrics = "$firstChunk\nsecond line"
         val groups = listOf(
@@ -135,7 +132,7 @@ class TrackDetailsMessagesTest {
             listOf(
                 FileFactRow(label = "Title", value = "Song", standsBelowItsLabel = false),
                 FileFactRow(label = "Lyrics", value = firstChunk, standsBelowItsLabel = true),
-                FileFactRow(label = "", value = "second line", standsBelowItsLabel = true, continuesAbove = true),
+                FileFactRow(label = "", value = "second line", standsBelowItsLabel = true),
                 FileFactRow(label = "Comment", value = "note", standsBelowItsLabel = false),
             ),
             split.single().rows,
@@ -153,7 +150,7 @@ class TrackDetailsMessagesTest {
             ),
         )
         assertEquals(
-            listOf("verse one", "", "verse two"),
+            listOf("verse one\n\nverse two"),
             splitLongTextRows(verses).single().rows.map { row -> row.value },
         )
     }
