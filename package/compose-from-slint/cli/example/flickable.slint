@@ -1,0 +1,43 @@
+// Shows a Flickable body cut from the player's Settings page with invented words: content width and height,
+// content offsets read and written, interactive and mouse-drag-pan-enabled, and the flicked callback.
+export component FlickablePane inherits Window {
+    in-out property <length> scroll-x: -20px;
+    in-out property <length> scroll-y: -40px;
+    out property <length> last-offset: 0px;
+    out property <bool> flicked-seen: false;
+    width: 200px;
+    height: 120px;
+
+    flick := Flickable {
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: root.height;
+        content-width: 260px;
+        content-height: 240px;
+        content-x: root.scroll-x;
+        content-y: root.scroll-y;
+        interactive: true;
+        mouse-drag-pan-enabled: false;
+        flicked => {
+            root.scroll-x = self.content-x;
+            root.scroll-y = self.content-y;
+            root.flicked-seen = true;
+        }
+        changed content-y => {
+            root.last-offset = self.content-y;
+        }
+        body := VerticalLayout {
+            x: 0px;
+            y: 0px;
+            width: root.width;
+            height: 240px;
+            padding-top: 8px;
+            Text { text: "Shelf memory reserve"; font-size: 14px; }
+            Text { text: "Another invented row"; font-size: 14px; }
+        }
+    }
+    jump := TouchArea {
+        clicked => { flick.content-y = -80px; }
+    }
+}

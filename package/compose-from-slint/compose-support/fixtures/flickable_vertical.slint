@@ -1,0 +1,30 @@
+// Numeric case: a 200 by 100 Flickable showing 400 px of content at a written vertical offset.
+export component FlickableVertical inherits Window {
+    in property <length> offset-y: -70px;
+    width: 200px;
+    height: 100px;
+    background: white;
+    flick := Flickable {
+        x: 0px;
+        y: 0px;
+        width: 200px;
+        height: 100px;
+        content-width: 200px;
+        content-height: 400px;
+        content-y: root.offset-y;
+        first := Rectangle {
+            x: 0px;
+            y: 80px;
+            width: 80px;
+            height: 30px;
+            background: #FF0000;
+        }
+        second := Rectangle {
+            x: 0px;
+            y: 130px;
+            width: 80px;
+            height: 30px;
+            background: #00FF00;
+        }
+    }
+}

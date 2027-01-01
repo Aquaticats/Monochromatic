@@ -190,6 +190,8 @@ fn scan_element(
     if let Some(component) = base_component
         && !component.is_global()
         && !component.from_library.get()
+        // Slint's std-widget ScrollView is mapped by the generator's own support, not written from its style file.
+        && component.id != "ScrollView"
         && library
             .iter()
             .any(|known| return Rc::ptr_eq(known, &component))

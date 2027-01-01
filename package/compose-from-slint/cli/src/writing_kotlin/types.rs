@@ -87,6 +87,8 @@ impl Writer {
             }
             // An untyped model becomes a list of nullable Kotlin values (sibling: a typed List).
             Type::Model => return "List<Any?>".to_string(),
+            // Slint's styled text is Compose's text with styled spans.
+            Type::StyledText => return "AnnotatedString".to_string(),
             // A callback's function type is written without the wrapper type.
             Type::Callback(signature) | Type::Function(signature) => {
                 return self.callback_type(signature);
@@ -146,6 +148,8 @@ impl Writer {
             "FlexboxLayoutDirection" => Some("FlexDirection"),
             "FlexboxLayoutWrap" => Some("FlexWrap"),
             "BuiltInMouseCursor" => Some("MouseCursor"),
+            "ScrollBehavior" => Some("SlintScrollBehavior"),
+            "ScrollBarPolicy" => Some("ScrollBarPolicy"),
             _ => None,
         };
         if let Some(name) = support_name {
@@ -241,6 +245,8 @@ impl Writer {
             Type::Array(_) => return "emptyList()".to_string(),
             // An untyped model starts as an empty list of nullable values.
             Type::Model => return "emptyList<Any?>()".to_string(),
+            // Styled text starts empty.
+            Type::StyledText => return "AnnotatedString(\"\")".to_string(),
             // An enum starts at its declared default value.
             Type::Enumeration(enumeration) => {
                 // Kotlin enum class name.

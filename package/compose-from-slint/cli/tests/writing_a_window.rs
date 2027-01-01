@@ -131,6 +131,105 @@ fn refused_fixture(
     assert!(refusal.contains("fixture.slint:3"), "refusal: {refusal}");
 }
 
+// What: an array's length becomes the Kotlin list size, so the count text follows its model.
+// Why: Slint's `ArrayLength` counts the rows a model holds; a List's `size` is the same number.
+#[test]
+fn array_length_is_written_as_the_list_size() {
+    // Generated window text, support files and file name.
+    let (text, _support, name) = generate("array_length.slint");
+    // The window file is named after the exported component.
+    assert_eq!(name, "CountedNames.kt");
+    // The count text binds the list size through the string cast.
+    assert!(text.contains("countText.text.bind"), "text: {text}");
+    assert!(text.contains("names.value).size"), "text: {text}");
+}
+
+// What: a color's channel reads become byte helpers on the color, so the text follows a tint.
+// Why: Slint's `.red`, `.green`, `.blue` and `.alpha` are bytes from 0 to 255.
+#[test]
+fn color_channels_are_written_as_bytes() {
+    // Generated window text, support files and file name.
+    let (text, _support, name) = generate("color_channels.slint");
+    // The window file is named after the exported component.
+    assert_eq!(name, "ColorChannels.kt");
+    // Every channel read goes through the support helper.
+    assert!(text.contains("colorChannels("), "text: {text}");
+    assert!(text.contains(".red"), "text: {text}");
+    assert!(text.contains(".alpha"), "text: {text}");
+}
+
+// What: a text's line limit becomes Compose's max-lines, keeping the written number.
+// Why: Slint's `max-lines` stops wrapped text at that many lines and elides the rest.
+#[test]
+fn max_lines_is_written_as_compose_max_lines() {
+    // Generated window text, support files and file name.
+    let (text, _support, name) = generate("max_lines.slint");
+    // The window file is named after the exported component.
+    assert_eq!(name, "MaxLines.kt");
+    // Every limited text binds the written limit into Compose's max-lines.
+    assert!(text.contains("maxLines.bind {"), "text: {text}");
+    assert!(text.contains("2f"), "text: {text}");
+}
+
+// What: a styled label becomes a StyledText call drawing a Compose AnnotatedString from @markdown.
+// Why: Slint's StyledText and ParseMarkdown keep the written item's words and its underlined access letter.
+#[test]
+fn styled_text_is_written_as_annotated_string() {
+    // Generated window text, support files and file name.
+    let (text, _support, name) = generate("styled_text.slint");
+    // The window file is named after the exported component.
+    assert_eq!(name, "StyledLabel.kt");
+    // The element draws through the StyledText support view.
+    assert!(text.contains("StyledText(state.rowLabel)"), "text: {text}");
+    // The markdown call and its plain arguments become support helpers.
+    assert!(text.contains("parseMarkdown("), "text: {text}");
+    assert!(text.contains("stringToStyledText("), "text: {text}");
+}
+
+// What: Slint's styled-text features this generator does not write are refused by name and line.
+// Why: bold markdown and selection are left out on purpose, never dropped silently.
+#[test]
+fn unsupported_markdown_and_styled_text_properties_are_refused_by_name() {
+    // A disposable folder for the two fixtures.
+    let folder = fixture_folder();
+    // Path of the bold markdown fixture.
+    let markdown_fixture = folder.path().join("markdown.slint");
+    // Bold markdown is allowed by Slint and not written yet.
+    let markdown_source = "export component Marked inherits Window {\n    width: 100px;\n    StyledText {\n        text: @markdown(\"**bold**\");\n    }\n}\n";
+    // Write the fixture.
+    std::fs::write(&markdown_fixture, markdown_source).expect("writing the fixture");
+    // Ask the generator for it.
+    let markdown_refusal = window_to_kotlin(&options_for(markdown_fixture))
+        .expect_err("bold markdown must be refused");
+    // The refusal names bold markdown and its line.
+    assert!(
+        markdown_refusal.contains("markdown.slint:4"),
+        "refusal: {markdown_refusal}"
+    );
+    assert!(
+        markdown_refusal.contains("bold"),
+        "refusal: {markdown_refusal}"
+    );
+    // Path of the selection fixture.
+    let selection_fixture = folder.path().join("selection.slint");
+    // Selection is allowed by Slint's StyledText and not written yet.
+    let selection_source = "export component Selectable inherits Window {\n    width: 100px;\n    StyledText {\n        selectable: true;\n        text: @markdown(\"plain\");\n    }\n}\n";
+    // Write the fixture.
+    std::fs::write(&selection_fixture, selection_source).expect("writing the fixture");
+    // Ask the generator for it.
+    let selection_refusal = window_to_kotlin(&options_for(selection_fixture))
+        .expect_err("selectable StyledText must be refused");
+    // The refusal names the property and its element at its own line.
+    assert!(
+        selection_refusal.contains("selection.slint:4"),
+        "refusal: {selection_refusal}"
+    );
+    assert!(
+        selection_refusal.contains("property `selectable` of `StyledText`"),
+        "refusal: {selection_refusal}"
+    );
+}
+
 // What: a red rectangle example keeps its written component, element field and bindings.
 // Why: the smallest screen shows written names, the fill casting and the written place.
 #[test]
@@ -758,6 +857,134 @@ fn a_missing_component_name_is_refused() {
     assert!(refusal.contains("NoSuchWindow"), "refusal: {refusal}");
     assert!(
         refusal.contains("one_rectangle.slint"),
+        "refusal: {refusal}"
+    );
+}
+
+// What: a Flickable example writes its content bounds, read and written offsets, interaction flags and callback.
+// Why: the player's screens live in Flickables, so the generator maps Slint Flickable to its scroll element.
+#[test]
+fn flickable_writes_content_bounds_offsets_and_callback() {
+    // Generated window text from the example cut from the player's Settings page.
+    let (text, _support, name) = generate("flickable.slint");
+    // The window file keeps the written component name.
+    assert_eq!(name, "FlickablePane.kt");
+    // One Flickable state field under the written id.
+    assert!(
+        text.contains("val flick = FlickableElementState()"),
+        "text: {text}"
+    );
+    // The content size and offsets are bound under their written names.
+    assert!(
+        text.contains("flick.contentWidth.bind { 260f }"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("flick.contentHeight.bind { 240f }"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("flick.contentX.bind { scrollX.value }"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("flick.contentY.bind { scrollY.value }"),
+        "text: {text}"
+    );
+    // The interaction flags and the flicked callback travel with the element.
+    assert!(
+        text.contains("flick.interactive.bind { true }"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("flick.mouseDragPanEnabled.bind { false }"),
+        "text: {text}"
+    );
+    assert!(text.contains("flick.flicked.f = {"), "text: {text}");
+    // The composable calls the scroll support and attaches the remembered runtime state.
+    assert!(
+        text.contains("SlintFlickableElement(state.flick)"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("rememberSlintFlickableState()"),
+        "text: {text}"
+    );
+    // Writing content-y in a callback reaches the live scroll property.
+    assert!(text.contains("flick.contentY.set("), "text: {text}");
+    // A changed content-y handler registers on the live scroll property and observes it in composition.
+    assert!(text.contains("flick.contentY.onChanged {"), "text: {text}");
+    assert!(
+        text.contains("state.flick.contentY.observe()"),
+        "text: {text}"
+    );
+}
+
+// What: a ScrollView example writes the scroll view element with its policies and bars over the content.
+// Why: Slint std-widgets ScrollView is a scroll container with its own bars, which the support draws.
+#[test]
+fn scroll_view_writes_policies_and_content() {
+    // Generated window text from the ScrollView example.
+    let (text, _support, name) = generate("scroll_view.slint");
+    // The window file keeps the written component name.
+    assert_eq!(name, "ScrollViewPane.kt");
+    // The ScrollView is one state field with its scroll view support class.
+    assert!(
+        text.contains("val view = ScrollViewElementState()"),
+        "text: {text}"
+    );
+    // Policies, content size and offset and the mouse drag flag bind under their written names.
+    assert!(
+        text.contains("view.verticalScrollbarPolicy.bind { ScrollBarPolicy.AlwaysOn }"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("view.horizontalScrollbarPolicy.bind { ScrollBarPolicy.AsNeeded }"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("view.contentWidth.bind { 300f }"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("view.contentHeight.bind { 300f }"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("view.contentY.bind { scrollY.value }"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("view.mouseDragPanEnabled.bind { false }"),
+        "text: {text}"
+    );
+    // The composable calls the ScrollView support with its bars.
+    assert!(
+        text.contains("SlintScrollViewElement(state.view)"),
+        "text: {text}"
+    );
+}
+
+// What: a Flickable function Slint allows but this piece does not write is refused by name and line.
+// Why: scroll-to takes a point and a scroll behavior; neither has a Compose mapping in this piece.
+#[test]
+fn flickable_scroll_to_is_refused_by_name() {
+    // A disposable folder for the fixture.
+    let folder = fixture_folder();
+    // Path of the fixture inside it.
+    let fixture = folder.path().join("flickable_scroll_to.slint");
+    // The unsupported call stands on line 7.
+    let source = "export component ScrollToFixture inherits Window {\n    width: 100px;\n    height: 100px;\n    flick := Flickable {\n        content-height: 200px;\n        init => {\n            flick.scroll-to({ x: 0px, y: 50px }, ScrollBehavior.instant);\n        }\n    }\n}\n";
+    // Write the fixture.
+    std::fs::write(&fixture, source).expect("writing the fixture");
+    // Ask the generator for it.
+    let result = window_to_kotlin(&options_for(fixture));
+    // It must be refused.
+    let refusal = result.expect_err("the fixture must be refused");
+    // The refusal names the scroll-to function and its init binding line.
+    assert!(refusal.contains("scroll-to"), "refusal: {refusal}");
+    assert!(
+        refusal.contains("flickable_scroll_to.slint:6"),
         "refusal: {refusal}"
     );
 }

@@ -67,6 +67,42 @@ import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.semantics.selected
 
+// What: `import androidx.compose.ui.semantics.getTextLayoutResult` exposes a measured text layout to accessibility services.
+// Why: an elided text reports the visible layout it drew through this action.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { getTextLayoutResult } from '@compose/ui/semantics';
+// ```
+import androidx.compose.ui.semantics.getTextLayoutResult
+
+// What: `import androidx.compose.ui.semantics.text` sets the words a screen reader reads for a text node.
+// Why: an elided text still carries its full characters into the semantics tree.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { text } from '@compose/ui/semantics';
+// ```
+import androidx.compose.ui.semantics.text
+
+// What: `import androidx.compose.ui.text.AnnotatedString` is Compose's text with spans.
+// Why: an elided text reports its whole characters as a spoken AnnotatedString.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { AnnotatedString } from '@compose/ui/text';
+// ```
+import androidx.compose.ui.text.AnnotatedString
+
+// What: `import androidx.compose.ui.text.TextLayoutResult` is a text's measured layout result.
+// Why: accessibility services query the layout of elided text through this result.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { TextLayoutResult } from '@compose/ui/text';
+// ```
+import androidx.compose.ui.text.TextLayoutResult
+
 // What: `enum class AccessibleLiveness` is Slint's `AccessibleLiveness` values.
 // Why: a `.slint` file's `accessible-live-region` property holds one of these three values.
 //
@@ -356,14 +392,55 @@ fun Modifier.slintSemantics(
     }
 }
 
+// What: `fun Modifier.slintMeasuredTextSemantics(state, spokenText, textLayout)` attaches the semantics of a text drawn from a measured layout.
+// Why: an elided text keeps its full spoken words, its authored label once, and its visible layout for accessibility services.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function slintMeasuredTextSemantics(modifier: Modifier, state: ItemState, spokenText: AnnotatedString, textLayout: () => TextLayoutResult): Modifier
+// ```
+fun Modifier.slintMeasuredTextSemantics(
+    state: ItemState,
+    spokenText: AnnotatedString,
+    textLayout: () -> TextLayoutResult,
+): Modifier {
+    // An explicit none removes the element and its children from the accessibility tree.
+    if (state.accessibleRole.value == AccessibleRole.None) {
+        return this.clearAndSetSemantics { }
+    }
+    // An authored label replaces the drawn characters as the spoken name.
+    if (state.accessibleLabel.value != null) {
+        return this.clearAndSetSemantics {
+            applySlintAccessibility(state, null)
+            getTextLayoutResult(
+                action = { results ->
+                    results.add(textLayout())
+                    true
+                },
+            )
+        }
+    }
+    // Other authored semantics keep the full spoken text and the visible layout beside them.
+    return this.semantics {
+        applySlintAccessibility(state, null)
+        text = spokenText
+        getTextLayoutResult(
+            action = { results ->
+                results.add(textLayout())
+                true
+            },
+        )
+    }
+}
+
 // What: `fun Modifier.slintTextSemantics(state)` attaches a text's written semantics without reading it twice.
 // Why: a text with its own label says that label once instead of its drawn characters and the label together.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function slintTextSemantics(modifier: Modifier, state: TextState): Modifier
+// function slintTextSemantics(modifier: Modifier, state: ItemState): Modifier
 // ```
-fun Modifier.slintTextSemantics(state: TextState): Modifier {
+fun Modifier.slintTextSemantics(state: ItemState): Modifier {
     // The written element id stays a test tag even when the text clears its semantics.
     val testId = state.slintTestId.value
     // An explicit none clears the text's own semantics.

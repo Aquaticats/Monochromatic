@@ -74,6 +74,7 @@ import androidx.compose.ui.text.style.TextOverflow
 // ```
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 // What: `kotlin.math.max` picks the widest word for a wrapped text's minimum width.
 // Why: Slint's wrapped text minimum is its longest word when it clips.
@@ -98,16 +99,18 @@ class SlintTextMetrics(
     internal val measurer: TextMeasurer,
     // The density and font scale whose pixels the measurements use.
     internal val density: Density,
-    // The text style whose font family and line metrics every measured text inherits.
+    // The text style whose font family every measured text inherits.
     internal val baseStyle: TextStyle,
 ) {
     // What: `fun textStyle(fontSize, fontWeight, letterSpacing)` builds the style for one text.
     // Why: size is in sp so the system text scale changes it, and letter spacing is zero unless written.
+    // Slint lays lines out at the font's own height, so a line height the app's theme sets is left out,
+    // here as where the text is drawn.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // textStyle(fontSize, fontWeight, letterSpacing) {
-    //   return { ...this.baseStyle, fontSize: fontSize.sp, fontWeight: FontWeight(fontWeight), letterSpacing: letterSpacing.sp };
+    //   return { ...this.baseStyle, fontSize: fontSize.sp, fontWeight: FontWeight(fontWeight), letterSpacing: letterSpacing.sp, lineHeight: undefined };
     // }
     // ```
     internal fun textStyle(
@@ -118,6 +121,7 @@ class SlintTextMetrics(
         fontSize = fontSize.sp,
         fontWeight = FontWeight(fontWeight),
         letterSpacing = letterSpacing.sp,
+        lineHeight = TextUnit.Unspecified,
         textMotion = TextMotion.Animated,
     )
 }
