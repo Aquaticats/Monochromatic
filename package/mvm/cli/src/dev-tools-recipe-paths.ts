@@ -109,6 +109,11 @@ export const DEV_TOOLS_GIT_PREFIX: string = `${DEV_TOOLS_ROOT}/git`;
 export const DEV_TOOLS_GIT_LFS_PREFIX: string = `${DEV_TOOLS_ROOT}/git-lfs`;
 
 /**
+ Folder holding the PowerShell 7 archive contents.
+ */
+export const DEV_TOOLS_PWSH_DIR: string = `${DEV_TOOLS_ROOT}/pwsh`;
+
+/**
  Prefix OpenSSH is built and installed into.
  */
 export const DEV_TOOLS_OPENSSH_PREFIX: string = `${DEV_TOOLS_ROOT}/openssh`;
