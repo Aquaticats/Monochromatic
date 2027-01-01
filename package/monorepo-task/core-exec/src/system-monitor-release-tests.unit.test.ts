@@ -43,8 +43,10 @@ const CHECKOUT = join(import.meta.dirname, '../../../..',);
  */
 type Step = {
   readonly id?: string;
+  readonly uses?: string;
   readonly run?: string;
   readonly env?: Readonly<Record<string, string>>;
+  readonly with?: Readonly<Record<string, unknown>>;
 };
 
 /**
@@ -318,7 +320,7 @@ await describe({
       },
     },),
     it({
-      name: 'runs the product\'s speed tasks after the build, with the crates its product list names',
+      name: 'runs the product\'s speed tasks after the build, with the crates its product list names and nextest installed',
       fn: async () => {
         expect(releasedProductNamed('system-monitor',).crateRoots,).toEqual(['package/system-monitor/app',],);
         /**
@@ -348,6 +350,14 @@ await describe({
         expect(steps[packagesAt]?.id,).toBe('packages',);
         expect(steps[packagesAt]?.env?.RELEASED_PRODUCT,).toBe('system-monitor',);
         expect(steps[speedAt]?.env?.PACKAGES,).toBe(`\${{ steps.packages.outputs.packages }}`,);
+        /**
+         The step that installs the repository's tools.
+         */
+        const tools = steps.find(function installsTools(step: Step,): boolean {
+          return (step.uses ?? '').startsWith('./.github/actions/repo-tools-setup',);
+        },);
+        expect(tools,).toBeDefined();
+        expect(String(tools?.with?.tools ?? ''),).toContain('nextest',);
       },
     },),
     it({
