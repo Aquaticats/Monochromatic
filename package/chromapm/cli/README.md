@@ -4283,6 +4283,13 @@ and its postinstall links (`.cache/monochromatic-git-policy-cli-bin/git`) point 
   The kernel resolves a symlink chain to its final file,
   so a hard link per tree is what lets the running process learn which tree's link started it
   (`/proc/self/exe`).
+  The record also names the device,
+  inode,
+  size and modification time of the program the launcher was made from
+  and of the launcher file it became.
+  An install leaves a launcher and its record alone when those fields still agree,
+  so an unchanged launcher is neither copied nor renamed,
+  and one program copy in a launcher folder serves its other launchers as hard links.
 - Started under that path,
   `chromapm` reads the record and the lock.
   A matching version string in a generated lock rules out a warning.
