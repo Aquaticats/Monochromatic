@@ -41,6 +41,11 @@ pub const SUPPORT_FILES: &[(&str, &str)] = &[
     // ['Props.kt', propsSource]
     // ```
     ("Props.kt", include_str!("../support/Props.kt")),
+    // The Compose state bridge that carries the host's accent answer to generated bindings.
+    (
+        "SlintHostAnswers.kt",
+        include_str!("../support/SlintHostAnswers.kt"),
+    ),
     // The element item classes and their fields: Rectangle, Text, Image, TouchArea.
     ("Items.kt", include_str!("../support/Items.kt")),
     // The Compose drawing of each item kind and the screen-reader mapping.
