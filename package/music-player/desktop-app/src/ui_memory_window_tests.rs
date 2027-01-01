@@ -1136,4 +1136,154 @@ fn a_page_switched_after_widening_keeps_its_way_back_when_narrowed() {
     );
 }
 
+//region Layout, fold and text size
+
+/// Opens the Memory page at `width` and `height` with the system text scale at `scale`.
+fn memory_page_at(width: f32, height: f32, scale: f32) -> AppWindow {
+    let (app, _host) = fresh_window_at(width, height);
+    clear_records();
+    crate::ui_memory::replace_saver(record_save);
+    crate::ui_memory::set_applier(|chosen| {
+        APPLIED.with(|applied| return applied.borrow_mut().push(chosen));
+    });
+    load_library(&app);
+    open_settings(&app);
+    settle();
+    app.invoke_settings_open_memory();
+    crate::ui_text_scale::set_text_scale(&app, scale);
+    settle();
+    advance(200);
+    return app;
+}
+
+/// Gives every visible text of the Memory page as `(x, y, width, height)` in window pixels.
+fn memory_page_text_boxes(app: &AppWindow) -> Vec<(f32, f32, f32, f32)> {
+    let page = ElementHandle::find_by_element_type_name(app, "MemoryPage")
+        .next()
+        .expect("the Memory page");
+    return page
+        .query_descendants()
+        .match_inherits("Text")
+        .find_all()
+        .into_iter()
+        .filter_map(|element| {
+            let position = element.absolute_position();
+            let size = element.size();
+            if size.width <= 0.0 || size.height <= 0.0 || element.computed_opacity() <= 0.05 {
+                return None;
+            }
+            return Some((position.x, position.y, size.width, size.height));
+        })
+        .collect();
+}
+
+/// A made-up lying fold across the whole window width at `centre_y`,
+/// `height` logical pixels tall.
+fn lying_fold(centre_y: f32, height: f32, width: f32) -> music_player::fold::FoldAnswer {
+    return music_player::fold::FoldAnswer::Fold(music_player::fold::Fold {
+        bounds: music_player::fold::FoldBounds {
+            left: 0.0,
+            top: centre_y - height / 2.0,
+            right: width,
+            bottom: centre_y + height / 2.0,
+        },
+        orientation: music_player::fold::FoldOrientation::Lying,
+        separating: true,
+        occlusion: music_player::fold::FoldOcclusion::Hides,
+    });
+}
+
+/// A lying fold across each row of the Memory page moves that row's text below its band at every width and text
+/// size,
+/// leaving no text of the page on the band.
+#[test]
+fn a_lying_fold_moves_each_memory_row_off_its_band_at_every_width_and_text_size() {
+    const TALL_WINDOW_HEIGHT: f32 = 1200.0;
+    const LYING_FOLD_HEIGHT: f32 = 40.0;
+    for width in [NARROW_WIDTH, 850.0, 1100.0] {
+        for scale in [1.0_f32, 2.0_f32] {
+            for row in 0..2 {
+                let app = memory_page_at(width, TALL_WINDOW_HEIGHT, scale);
+                let before = memory_page_text_boxes(&app);
+                let row_box = if row == 0 {
+                    let label = ElementHandle::find_by_element_id(&app, "MemoryRow::label-line")
+                        .next()
+                        .expect("the memory row label");
+                    let position = label.absolute_position();
+                    let size = label.size();
+                    (position.x, position.y, size.width, size.height)
+                } else {
+                    let reset = labelled(&app, "Reset to Automatic");
+                    let position = reset.absolute_position();
+                    let size = reset.size();
+                    (position.x, position.y, size.width, size.height)
+                };
+                let row_text = before
+                    .iter()
+                    .filter(|(_x, y, _width, height)| {
+                        let centre = y + height / 2.0;
+                        return centre > row_box.1 && centre < row_box.1 + row_box.3;
+                    })
+                    .min_by(|left, right| left.1.total_cmp(&right.1))
+                    .copied()
+                    .expect("the row's text is drawn");
+                let centre = row_text.1 + row_text.3 / 2.0;
+                let fold = lying_fold(centre, LYING_FOLD_HEIGHT, width);
+                let band = music_player::fold::lying_band(&fold, width, TALL_WINDOW_HEIGHT)
+                    .expect("the lying fold crosses the window");
+                crate::ui_fold::apply_answer(&app, &fold);
+                settle();
+                advance(200);
+                let after = memory_page_text_boxes(&app);
+                for (x, y, text_width, text_height) in &after {
+                    let top = *y;
+                    let bottom = *y + *text_height;
+                    let touches = bottom > band.0 + 0.5 && top < band.1 - 0.5;
+                    assert!(
+                        !touches,
+                        "row {row} at {width} px and {scale} scale: a text box at x {x}, y {top}..{bottom} (width {text_width}) sits on the lying fold band {band:?}"
+                    );
+                }
+                assert!(
+                    after
+                        .iter()
+                        .any(|(_x, y, _width, _height)| return *y >= band.1 - 0.5),
+                    "row {row} at {width} px and {scale} scale moved below the band {band:?}"
+                );
+            }
+        }
+    }
+}
+
+/// The reset line wraps instead of being cut on one line at 200 percent text.
+#[test]
+fn the_reset_line_wraps_inside_its_row_at_200_percent() {
+    let app = memory_page_at(NARROW_WIDTH, 1200.0, 2.0);
+    let reset = labelled(&app, "Reset to Automatic");
+    let position = reset.absolute_position();
+    let size = reset.size();
+    let top = position.y;
+    let bottom = top + size.height;
+    let mut texts: Vec<(f32, f32, f32, f32)> = memory_page_text_boxes(&app)
+        .into_iter()
+        .filter(|(_x, y, _width, height)| {
+            let centre = y + height / 2.0;
+            return centre > top && centre < bottom;
+        })
+        .collect();
+    texts.sort_by(|left, right| left.1.total_cmp(&right.1));
+    assert!(
+        texts.len() >= 2,
+        "the reset row draws its title and line, found {texts:?}"
+    );
+    let line = texts[texts.len() - 1];
+    let table = music_player::text_scale::table_for_factor(2.0);
+    let one_line = music_player::text_scale::scaled_px(14.0, &table) * 10.0 / 7.0;
+    assert!(
+        line.3 > one_line * 1.5,
+        "at 443 px and 200 percent the reset line needs more than one line: its box is {} px tall and one 14 sp line is {one_line} px",
+        line.3
+    );
+}
+
 //endregion
