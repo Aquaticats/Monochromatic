@@ -15,6 +15,10 @@ a pasted command runs what follows the separator or substitution,
 or passes the wrong arguments.
 `shell_quote` takes the bytes and answers one word the four shells read back unchanged,
 writing a control character or a byte that is not UTF-8 through the shell's own `printf`.
+`shell_quote_on_one_line` answers the same word with a line break or a tab also written through that `printf`,
+for a caller whose printed line must stay one line of printable characters.
+A word that ends in a line break is the one it cannot spell for fish,
+which then refuses the command.
 `operand_after_the_end_of_options` puts `--` before the word,
 and `operand_under_a_dot_slash` puts `./` before a word that starts with a dash for a program that refuses `--`.
 

@@ -5,7 +5,7 @@
 //! Every path here comes from the account,
 //! and a folder's name may hold a line break or a terminal escape.
 //! `src/a_path_in_a_printed_line.rs` states the two spellings that keep such a character out of printed lines:
-//! `quoted_for_a_shell` for a path inside a command a person pastes,
+//! and `shell_quote_on_one_line` from the shared package for a path inside a command a person pastes,
 //! and `shown_in_a_sentence` for one inside a sentence,
 //! and two hundred and twenty-eight places of `src` call the second of them,
 //! while nothing failed when a new line interpolated a path with neither (issue 6871).
@@ -24,7 +24,7 @@
 //! `.display()`,
 //! `.to_string_lossy()`,
 //! and a `{:?}` placement whose own name says the value is a path,
-//! and where that text does not pass through `shown_in_a_sentence` or `quoted_for_a_shell`.
+//! and where that text does not pass through `shown_in_a_sentence` or the shared one-line quoting function.
 //! The two routes out of a finding are these:
 //! the site shows the path with one of the two functions where the path stands,
 //! or the site names itself in the table beside this file with the reason the text it makes cannot add a line.
@@ -688,7 +688,7 @@ fn unaccounted(
             .join(", ");
         findings.push(format!(
             "{}:{}: spells a path with {shapes} and shows it with neither `shown_in_a_sentence` nor \
-             `quoted_for_a_shell`, and no row of the audit table accounts for it:\n    {}",
+             the shared one-line quoting function, and no row of the audit table accounts for it:\n    {}",
             line.file, line.number, line.code
         ));
     }
@@ -787,7 +787,7 @@ fn no_shipped_line_spells_a_path_without_the_rule() {
     assert!(
         findings.is_empty(),
         "{} of the {} flagged lines of {} shipped files spell a path's text with neither \
-         `shown_in_a_sentence` nor `quoted_for_a_shell`:\n{}",
+         `shown_in_a_sentence` nor the shared one-line quoting function:\n{}",
         findings.len(),
         flagged.len(),
         files.len(),
