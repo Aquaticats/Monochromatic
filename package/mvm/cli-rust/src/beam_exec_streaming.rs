@@ -92,6 +92,7 @@ use std::time::{
 /// Import the shared Beam command words and missing-program sentence.
 /// What:
 ///     `BeamCommand` holds the configured executable and leading words,
+///     `BEAM_REMEDY` is the advice line today's program gives,
 ///     and `missing_program_sentence` builds today's refusal for a missing Beam.
 ///     Their siblings are the shared runner and this streaming starter.
 /// Why:
@@ -102,9 +103,10 @@ use std::time::{
 /// import { beamCommand, BEAM_REMEDY } from './backend/beam-configuration.ts';
 /// ```
 use crate::beam_list_command::{
+    BEAM_REMEDY,
     BeamCommand,
-    missing_program_sentence,
 };
+use crate::running_a_program_with_a_deadline::missing_program_sentence;
 
 /// Import the stream helpers that forward bytes and filter the end marker.
 ///
@@ -270,7 +272,7 @@ pub(crate) fn run_streaming(
         Ok(started) => started,
         Err(error) => {
             if error.kind() == ErrorKind::NotFound {
-                return Err(missing_program_sentence(executable));
+                return Err(missing_program_sentence(executable, BEAM_REMEDY));
             }
             return Err(format!("{error}"));
         }
