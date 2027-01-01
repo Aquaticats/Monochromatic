@@ -214,15 +214,11 @@ export component FileDetailsDialog inherits Rectangle {
     property <bool> long-list: root.facts.length > 80;
     property <[FileFact]> long-facts: root.long-list ? root.facts : [];
     property <[FileFact]> short-facts: root.long-list ? [] : root.facts;
-    property <length> scroll-y: root.long-list
-        ? (root.lying-band ? long-body-lying.content-y : long-body.content-y)
-        : (root.lying-band ? short-body-lying.content-y : short-body.content-y);
-    property <length> scroll-height: root.long-list
-        ? (root.lying-band ? long-body-lying.height : long-body.height)
-        : (root.lying-band ? short-body-lying.height : short-body.height);
+    property <length> scroll-y: root.long-list ? long-body.content-y : short-body.content-y;
+    property <length> scroll-height: root.long-list ? long-body.height : short-body.height;
     property <length> scroll-content-height: root.long-list
-        ? (root.lying-band ? long-body-lying.content-height : long-body.content-height)
-        : (root.lying-band ? short-content-lying.preferred-height : short-content.preferred-height);
+        ? long-body.content-height
+        : short-content.preferred-height;
     background: #00000052;
 
     // True when a lying separating fold crosses the window: the dialog then keeps its texts clear of its band (E3).
@@ -245,27 +241,15 @@ export component FileDetailsDialog inherits Rectangle {
 
     function scroll-to(y: length) {
         if (root.long-list) {
-            if (root.lying-band) {
-                long-body-lying.content-y = y;
-            } else {
-                long-body.content-y = y;
-            }
+            long-body.content-y = y;
         } else {
-            if (root.lying-band) {
-                short-body-lying.content-y = y;
-            } else {
-                short-body.content-y = y;
-            }
+            short-body.content-y = y;
         }
     }
 
-    // Puts the keyboard on Close, whichever card form the fold gives the dialog.
+    // Puts the keyboard on Close, the one card's only close target.
     function focus-close() {
-        if (root.lying-band) {
-            close-stop-lying.focus();
-        } else {
-            close-stop.focus();
-        }
+        close-stop.focus();
     }
 
     public function reset(by-key: bool) {
@@ -294,23 +278,25 @@ export component FileDetailsDialog inherits Rectangle {
     }
 
     dialog-area := VerticalLayout {
-        visible: !root.lying-band;
         // The dialog area fills the window behind the card, so its place comes from the window and not its content.
         x: 0px;
         y: 0px;
         width: root.width;
         height: root.height;
-        // The dialog area keeps the window's 16 px margins and, on a right-pane upright fold, the crease clearance.
+        // With a lying hinge the card keeps the window's 16 px margins and starts at the top, so a fold strip can grow
+        // its rows downward without moving the card's top edge under the rule that measures those strips (E3). Without
+        // one the card is centered in the window.
         padding-left: root.card-start;
         padding-right: 16px;
         padding-top: 16px;
         padding-bottom: 16px;
-        alignment: center;
+        alignment: root.lying-band ? LayoutAlignment.start : LayoutAlignment.center;
         cross-axis-alignment: center;
         card := Rectangle {
-            // The card is at most 840 px wide and grows with its rows up to the window's room (D188, D214).
+            // The card is at most 840 px wide and grows with its rows up to the window's room (D188, D214); a lying fold
+            // or a tall or long list takes the whole room.
             width: min(840px, root.card-area-width);
-            height: root.details.tall || root.long-list
+            height: root.lying-band || root.details.tall || root.long-list
                 ? root.card-area-height
                 : min(root.card-area-height, content.preferred-height);
             // For assistive technology the card is one group named "File details" whose description names the song the
@@ -333,177 +319,22 @@ export component FileDetailsDialog inherits Rectangle {
                 side-margin: 24px;
                 spacing: 0px;
                 alignment: stretch;
-                header := HorizontalLayout {
-                    padding-top: 20px;
-                    padding-bottom: 20px;
-                    Text {
-                        font-variations: Theme.variations(self.font-size, 0);
-                        horizontal-stretch: 1;
-                        text: "File details";
-                        color: Theme.on-surface;
-                        font-size: Theme.title-large;
-                        // The card is a group already named File details, so the drawn title adds no second accessible text.
-                        accessible-role: none;
-                        vertical-alignment: center;
-                    }
-                }
-                long-body := ListView {
-                    visible: root.long-list;
-                    preferred-height: 0px;
-                    min-height: 0px;
-                    vertical-stretch: 1;
-                    vertical-scrollbar-policy: ScrollBarPolicy.always-off;
-                    horizontal-scrollbar-policy: ScrollBarPolicy.always-off;
-                    for fact[index] in root.long-facts : fact-line := FactLine {
-                        // The row fills the list width so its wrapped text stays inside the card.
-                        width: long-body.width;
-                        fact: fact;
-                        cell-width: root.cell-width;
-                        after-divider: index == 3;
-                    }
-                }
-                short-body := Flickable {
-                    visible: !root.long-list;
-                    preferred-height: short-content.preferred-height;
-                    min-height: 0px;
-                    vertical-stretch: 1;
-                    content-width: self.width;
-                    content-height: short-content.preferred-height;
-                    short-content := VerticalLayout {
-                        // The content fills the body width so its rows wrap inside the card.
-                        width: short-body.width;
-                        spacing: 0px;
-                        alignment: start;
-                        for fact[index] in root.short-facts : FactLine {
-                            fact: fact;
-                            cell-width: root.cell-width;
-                            after-divider: index == 3;
-                        }
-                    }
-                }
-                footer := HorizontalLayout {
-                    padding-top: 12px;
-                    padding-bottom: 12px;
-                    alignment: end;
-                    cross-axis-alignment: center;
-                    close-button := Rectangle {
-                        // The least target is 48 px in each direction, growing wider with its label at a larger text size.
-                        min-width: Theme.touch-target;
-                        min-height: Theme.touch-target;
-                        preferred-width: close-content.preferred-width;
-                        preferred-height: close-content.preferred-height;
-                        StateLayer {
-                            tint: Theme.primary;
-                            radius: parent.height / 2;
-                            hovered: close-touch.has-hover;
-                            pressed: close-touch.pressed;
-                        }
-                        close-content := HorizontalLayout {
-                            padding-left: 20px;
-                            padding-right: 20px;
-                            alignment: center;
-                            cross-axis-alignment: center;
-                            close-label := Text {
-                                font-variations: Theme.variations(self.font-size, 0);
-                                text: "Close";
-                                horizontal-alignment: center;
-                                vertical-alignment: center;
-                                font-size: Theme.label-large;
-                                font-weight: 700;
-                                color: Theme.primary;
-                                // The label keeps at least the 48 px touch target and grows with its line.
-                                min-height: max(Theme.touch-target, Theme.label-large-line);
-                                // The Close control carries its spoken name, so the drawn word adds no second accessible text.
-                                accessible-role: none;
-                                accessible-label: "";
-                            }
-                        }
-                        FocusRing { active: root.keyboard; round: true; }
-                        close-touch := TouchArea {
-                            mouse-cursor: pointer;
-                            clicked => { root.dismiss(); }
-                        }
-                        // The focused element while the dialog is open: a button that closes it. The message return value is
-                        // kept as it was given to the dialog, so closing restores the control that held the keyboard before.
-                        close-stop := FocusStop {
-                            // The stop fills the same target as the button.
-                            width: parent.width;
-                            height: parent.height;
-                            label: "details-close";
-                            spoken-name: "Close file details";
-                            in-message: true;
-                            activated => { root.dismiss(); }
-                        }
-                    }
-                }
-            }
-            details-scrollbar := Scrollbar {
-                // The scroll bar lies over the body at the card's end edge, below the header and above the footer.
-                x: parent.width - self.width - 4px;
-                y: header.height;
-                height: max(0px, footer.y - header.height);
-                content-y: root.scroll-y;
-                content-height: root.scroll-content-height;
-                scroll-to(y) => { root.scroll-to(y); }
-            }
-        }
-    }
-
-    dialog-area-lying := VerticalLayout {
-        visible: root.lying-band;
-        // The dialog area fills the window behind the card, so its place comes from the window and not its content.
-        x: 0px;
-        y: 0px;
-        width: root.width;
-        height: root.height;
-        // With a lying hinge the card keeps the window's 16 px margins and starts at the top, so a fold strip can grow
-        // its rows downward without moving the card's top edge under the rule that measures those strips (E3).
-        padding-left: root.card-start;
-        padding-right: 16px;
-        padding-top: 16px;
-        padding-bottom: 16px;
-        alignment: start;
-        cross-axis-alignment: center;
-        lying-card := Rectangle {
-            // The card is at most 840 px wide and takes the window's room while a lying fold moves its rows.
-            width: min(840px, root.card-area-width);
-            height: root.card-area-height;
-            // For assistive technology the card is one group named "File details" whose description names the song the
-            // facts are about.
-            accessible-role: groupbox;
-            accessible-label: "File details";
-            accessible-description: root.details.name;
-            border-radius: 24px;
-            background: Theme.canvas;
-            border-color: Theme.outline-variant;
-            border-width: 1px;
-            // Consume presses on the panel itself, including the gaps around labels.
-            TouchArea { }
-            content-lying := PageBodyPadding {
-                // The content fills the card from its top-left corner at the card's width and height.
-                x: 0px;
-                y: 0px;
-                width: parent.width;
-                height: root.card-area-height;
-                side-margin: 24px;
-                spacing: 0px;
-                alignment: stretch;
-                header-lying := RowClearOfLyingFold {
+                header := RowClearOfLyingFold {
                     vertical-stretch: 0;
                     // The header's height is its own row plus the strip it opens, not a share of the card's height.
-                    height: header-lying-row.preferred-height + header-lying.shift;
+                    height: header-row.preferred-height + header.shift;
                     band-top: root.band-top;
                     band-bottom: root.band-bottom;
-                    // The header starts at the card's top edge; its title starts below the header's top padding.
-                    row-top: lying-card.y;
-                    row-height: header-lying-row.preferred-height;
+                    // The dialog's 16 px top padding puts the card's top edge here; only a lying fold moves its rows.
+                    row-top: 16px;
+                    row-height: header-row.preferred-height;
                     text-inset: 20px;
-                    text-height: header-lying-title.preferred-height;
+                    text-height: header-title.preferred-height;
                     strip-taken: false;
-                    header-lying-row := HorizontalLayout {
+                    header-row := HorizontalLayout {
                         padding-top: 20px;
                         padding-bottom: 20px;
-                        header-lying-title := Text {
+                        header-title := Text {
                             font-variations: Theme.variations(self.font-size, 0);
                             horizontal-stretch: 1;
                             text: "File details";
@@ -515,54 +346,54 @@ export component FileDetailsDialog inherits Rectangle {
                         }
                     }
                 }
-                long-fold-lying := RowClearOfLyingFold {
+                long-fold := RowClearOfLyingFold {
                     visible: root.long-list;
                     band-top: root.band-top;
                     band-bottom: root.band-bottom;
                     // The list viewport starts below the header and moves whole below the band when the band crosses it.
-                    row-top: lying-card.y + header-lying.height;
-                    row-height: max(0px, root.card-area-height - header-lying.height - footer-lying-row.preferred-height);
+                    row-top: 16px + header.height;
+                    row-height: max(0px, root.card-area-height - header.height - footer-row.preferred-height);
                     text-inset: 0px;
-                    text-height: max(0px, root.card-area-height - header-lying.height - footer-lying-row.preferred-height);
+                    text-height: max(0px, root.card-area-height - header.height - footer-row.preferred-height);
                     strip-taken: false;
                     vertical-stretch: 1;
                     min-height: 0px;
-                    long-body-lying := ListView {
+                    long-body := ListView {
                         preferred-height: 0px;
                         min-height: 0px;
                         vertical-stretch: 1;
                         vertical-scrollbar-policy: ScrollBarPolicy.always-off;
                         horizontal-scrollbar-policy: ScrollBarPolicy.always-off;
-                        for fact[index] in root.long-facts : fact-line-lying := FactLine {
+                        for fact[index] in root.long-facts : fact-line := FactLine {
                             // The row fills the list width so its wrapped text stays inside the card.
-                            width: long-body-lying.width;
+                            width: long-body.width;
                             fact: fact;
                             cell-width: root.cell-width;
                             after-divider: index == 3;
                         }
                     }
                 }
-                short-fold-lying := RowClearOfLyingFold {
+                short-fold := RowClearOfLyingFold {
                     visible: !root.long-list;
                     band-top: root.band-top;
                     band-bottom: root.band-bottom;
                     // The short facts start below the header and all move below the band when it crosses them.
-                    row-top: lying-card.y + header-lying.height + short-body-lying.content-y;
-                    row-height: short-content-lying.preferred-height;
+                    row-top: 16px + header.height + short-body.content-y;
+                    row-height: short-content.preferred-height;
                     text-inset: 0px;
-                    text-height: short-content-lying.preferred-height;
+                    text-height: short-content.preferred-height;
                     strip-taken: false;
                     vertical-stretch: 1;
                     min-height: 0px;
-                    short-body-lying := Flickable {
-                        preferred-height: short-content-lying.preferred-height;
+                    short-body := Flickable {
+                        preferred-height: short-content.preferred-height;
                         min-height: 0px;
                         vertical-stretch: 1;
                         content-width: self.width;
-                        content-height: short-content-lying.preferred-height;
-                        short-content-lying := VerticalLayout {
+                        content-height: short-content.preferred-height;
+                        short-content := VerticalLayout {
                             // The content fills the body width so its rows wrap inside the card.
-                            width: short-body-lying.width;
+                            width: short-body.width;
                             spacing: 0px;
                             alignment: start;
                             for fact[index] in root.short-facts : FactLine {
@@ -573,39 +404,39 @@ export component FileDetailsDialog inherits Rectangle {
                         }
                     }
                 }
-                footer-lying := RowClearOfLyingFold {
+                footer := RowClearOfLyingFold {
                     vertical-stretch: 0;
                     band-top: root.band-top;
                     band-bottom: root.band-bottom;
                     // The footer rests above the card's bottom edge, below the folding body.
-                    row-top: lying-card.y + max(0px, root.card-area-height - footer-lying-row.preferred-height);
-                    row-height: footer-lying-row.preferred-height;
+                    row-top: 16px + max(0px, root.card-area-height - footer-row.preferred-height);
+                    row-height: footer-row.preferred-height;
                     text-inset: 12px;
-                    text-height: footer-lying-row.preferred-height - 24px;
+                    text-height: footer-row.preferred-height - 24px;
                     strip-taken: false;
-                    footer-lying-row := HorizontalLayout {
+                    footer-row := HorizontalLayout {
                         padding-top: 12px;
                         padding-bottom: 12px;
                         alignment: end;
                         cross-axis-alignment: center;
-                        close-button-lying := Rectangle {
+                        close-button := Rectangle {
                             // The least target is 48 px in each direction, growing wider with its label at a larger text size.
                             min-width: Theme.touch-target;
                             min-height: Theme.touch-target;
-                            preferred-width: close-content-lying.preferred-width;
-                            preferred-height: close-content-lying.preferred-height;
+                            preferred-width: close-content.preferred-width;
+                            preferred-height: close-content.preferred-height;
                             StateLayer {
                                 tint: Theme.primary;
                                 radius: parent.height / 2;
-                                hovered: close-touch-lying.has-hover;
-                                pressed: close-touch-lying.pressed;
+                                hovered: close-touch.has-hover;
+                                pressed: close-touch.pressed;
                             }
-                            close-content-lying := HorizontalLayout {
+                            close-content := HorizontalLayout {
                                 padding-left: 20px;
                                 padding-right: 20px;
                                 alignment: center;
                                 cross-axis-alignment: center;
-                                close-label-lying := Text {
+                                close-label := Text {
                                     font-variations: Theme.variations(self.font-size, 0);
                                     text: "Close";
                                     horizontal-alignment: center;
@@ -621,11 +452,13 @@ export component FileDetailsDialog inherits Rectangle {
                                 }
                             }
                             FocusRing { active: root.keyboard; round: true; }
-                            close-touch-lying := TouchArea {
+                            close-touch := TouchArea {
                                 mouse-cursor: pointer;
                                 clicked => { root.dismiss(); }
                             }
-                            close-stop-lying := FocusStop {
+                            // The focused element while the dialog is open: a button that closes it. The message return value is
+                            // kept as it was given to the dialog, so closing restores the control that held the keyboard before.
+                            close-stop := FocusStop {
                                 // The stop fills the same target as the button.
                                 width: parent.width;
                                 height: parent.height;
@@ -638,11 +471,11 @@ export component FileDetailsDialog inherits Rectangle {
                     }
                 }
             }
-            details-scrollbar-lying := Scrollbar {
+            details-scrollbar := Scrollbar {
                 // The scroll bar lies over the body at the card's end edge, below the header and above the footer.
                 x: parent.width - self.width - 4px;
-                y: header-lying.height;
-                height: max(0px, footer-lying.y - header-lying.height);
+                y: header.height;
+                height: max(0px, footer.y - header.height);
                 content-y: root.scroll-y;
                 content-height: root.scroll-content-height;
                 scroll-to(y) => { root.scroll-to(y); }
