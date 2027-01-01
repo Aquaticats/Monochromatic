@@ -97,278 +97,30 @@ use crate::scan_a_branch_answer::{
 /// ```
 use crate::spot_providers_answer::answer as spot_providers_answer;
 
-/// Import the beam sizes answer.
+/// Import the answer a command gets from the module of its backend.
 /// What:
-///     `answer` answers `mvm --backend beam sizes` from the kept price list.
-///     Its sibling is the TypeScript listing that stays for a missing or old file.
-/// Why:
-///     The command answers without Node while its kept price list is young.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { beamSizes } from './backend/beam/sizes.ts';
-/// ```
-use crate::beam_sizes_answer::answer as beam_sizes_answer;
-
-/// Import the gcloud sizes answer and its hand-over marker.
-/// What:
-///     `answer` answers `mvm --backend gcloud sizes` from the kept files,
+///     `answer_of_the_backend` finds the module for one command and one backend and returns what it says,
 ///     and `SizesAnswer` says whether it answered or asks for a hand-over.
-///     Their sibling is the TypeScript listing that stays for a missing or old file.
 /// Why:
-///     The command answers without Node while both kept lists are young.
+///     This file reads the command line and does not know the backends.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { gcloudSizes } from './backend/gcloud/sizes.ts';
+/// import { answerOfTheBackend } from './which-backend-answers-a-command.ts';
 /// ```
-use crate::gcloud_sizes_answer::{
-    SizesAnswer,
-    answer as gcloud_sizes_answer,
-};
+use crate::which_backend_answers_a_command::answer_of_the_backend;
 
-/// Import the beam list answer.
+/// Import what an answer module returns.
 /// What:
-///     `answer` answers `mvm --backend beam list` from one Beam listing call.
-///     Its sibling is the TypeScript report that stays for provider-record reads and failures it cannot print.
+///     `SizesAnswer` is either an answer with both streams and a status or the wish to hand the call over.
 /// Why:
-///     The command answers without Node while no provider record or other read stands in its way.
+///     The two cases become an answer or a hand-over of the whole command line.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { printListing } from './list-command.ts';
+/// type SizesAnswer = { kind: 'answered'; stdout: string; stderr: string; status: number } | { kind: 'handOver' };
 /// ```
-use crate::beam_list_answer::answer as beam_list_answer;
-
-/// Import the beam destroy answer.
-/// What:
-///     `answer` answers `mvm --backend beam destroy <name>` from Beam's listing,
-///     delete and record-removal order.
-///     Its sibling is the TypeScript command that stays for every other form.
-/// Why:
-///     The plain destroy answers without Node while every other form is handed over.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { beamDestroy } from './backend/beam/destroy-and-list.ts';
-/// ```
-use crate::beam_destroy_answer::answer as beam_destroy_answer;
-/// Import the podman destroy answer.
-/// What:
-///     `answer` answers `mvm --backend podman destroy <name>` from Podman's delete,
-///     confirmation reads and provider-record removal.
-///     Its sibling is the listing answer that shares the Podman command runner.
-/// Why:
-///     The plain destroy answers without Node while every other form is handed over.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { podmanDestroy } from './backend/podman/lifecycle.ts';
-/// ```
-use crate::podman_destroy_answer::answer as podman_destroy_answer;
-
-/// Import the beam exec answer.
-/// What:
-///     `answer` answers `mvm --backend beam exec <name> -- <command…>` by streaming one Beam call,
-///     and its sibling is the TypeScript `beamExec` and `runExecCommand` pair.
-/// Why:
-///     The ordinary exec runs its command without starting Node,
-///     and every other form is handed over before Beam is asked.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { beamExec } from './backend/beam/exec.ts';
-/// ```
-use crate::beam_exec_answer::answer as beam_exec_answer;
-/// Import the podman exec answer.
-/// What:
-///     `answer` answers `mvm --backend podman exec <name> -- <command…>` by streaming one Podman call,
-///     and its sibling is the TypeScript `podmanExec`.
-/// Why:
-///     The ordinary exec runs its command without starting Node,
-///     and every other form is handed over before Podman is asked.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { podmanExec } from './backend/podman/exec.ts';
-/// ```
-use crate::podman_exec_answer::answer as podman_exec_answer;
-/// Import the podman list answer.
-/// What:
-///     `answer` answers `mvm --backend podman list` from one Podman listing call.
-///     Its sibling is the TypeScript report that stays for provider-record reads and failures it cannot print.
-/// Why:
-///     The command answers without Node while no provider record or other read stands in its way.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { printListing } from './list-command.ts';
-/// ```
-use crate::podman_list_answer::answer as podman_list_answer;
-
-/// Import the gcloud list answer.
-/// What:
-///     `answer` answers `mvm --backend gcloud list` from Compute Engine's HTTPS reads.
-///     Its sibling is the TypeScript listing that stays for hand-overs.
-/// Why:
-///     The command answers without Node while provider records show no ended owner,
-/// no sweep starts and the sign-in and configuration are plain.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { printListing } from './list-command.ts';
-/// ```
-use crate::gcloud_list_answer::answer as gcloud_list_answer;
-
-/// Import the aws destroy answer.
-/// What:
-///     `answer` answers `mvm --backend aws destroy <name>` from Amazon's signed requests
-///     and today's local record and folder removals.
-///     Its sibling is the TypeScript command that stays for every other form.
-/// Why:
-///     The plain destroy answers without Node while every other form is handed over.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { awsDestroy } from './backend/aws/destroy.ts';
-/// ```
-use crate::aws_destroy_answer::answer as aws_destroy_answer;
-
-/// Import the gcloud destroy answer.
-/// What:
-///     `answer` answers `mvm --backend gcloud destroy <name>` over Compute Engine's HTTPS reads and writes.
-///     Its sibling is the TypeScript destroy that stays for hand-overs.
-/// Why:
-///     The plain destroy answers without Node and keeps today's lines,
-/// status and record removal.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { gcloudDestroy } from './backend/gcloud/destroy-and-list.ts';
-/// ```
-use crate::gcloud_destroy_answer::answer as gcloud_destroy_answer;
-
-/// Import the aws list answer.
-use crate::aws_list_answer::answer as aws_list_answer;
-
-/// Import the libvirt destroy answer.
-/// What:
-///     `answer` answers `mvm --backend libvirt destroy <name>` and `rm` without Node.
-///     Its sibling is the libvirt listing answer.
-/// Why:
-///     The plain destroy prints today's lines and status while every other form is handed over.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { destroy } from './destroy.ts';
-/// ```
-use crate::libvirt_destroy_answer::answer as libvirt_destroy_answer;
-/// Import the libvirt list answer.
-/// What:
-///     `answer` answers `mvm --backend libvirt list` from one libvirt listing call.
-///     Its sibling is the TypeScript report that stays for provider-record reads,
-/// daemon starts and failures it cannot print.
-/// Why:
-///     The command answers without Node while no provider record,
-/// daemon start or other read stands in its way.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { printListing } from './list-command.ts';
-/// ```
-use crate::libvirt_list_answer::answer as libvirt_list_answer;
-
-/// Import the libvirt exec answer.
-/// What:
-///     `answer` answers `mvm --backend libvirt exec` for a Linux machine through the guest agent.
-///     Its sibling is today's TypeScript exec that stays for Windows and ReactOS machines.
-/// Why:
-///     The command runs its guest command without Node while other families and the daemon start stay handed over.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { exec } from './exec.ts';
-/// ```
-use crate::libvirt_exec_answer::answer as libvirt_exec_answer;
-
-/// Import the gcloud exec answer.
-/// What:
-///     `answer` answers `mvm --backend gcloud exec <name> -- <command…>` over today's listing and ssh call.
-///     Its sibling is today's TypeScript exec that stays for every call handed over.
-/// Why:
-///     The plain exec runs its guest command without starting Node.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { gcloudExec } from './backend/gcloud/ssh.ts';
-/// ```
-use crate::gcloud_exec_answer::answer as gcloud_exec_answer;
-
-/// Import the Hyper-V destroy answer.
-/// What:
-///     `answer` answers `mvm --backend hyper-v destroy <name>` from notes read over SSH and today's host script.
-///     Its sibling is the TypeScript destroy that stays for every case this program hands over.
-/// Why:
-///     The command ends one named machine without Node while the note and host script are the plain cases.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { destroyHyperVMachine } from './backend/hyper-v/destroy.ts';
-/// ```
-use crate::hyper_v_destroy_answer::answer as hyper_v_destroy_answer;
-/// Import the Hyper-V list answer.
-/// What:
-///     `answer` answers `mvm --backend hyper-v list` from the notes and states read over SSH.
-///     Its sibling is the TypeScript listing that stays for every case this program hands over.
-/// Why:
-///     The command answers without Node while the hosts file,
-/// socket folder and SSH call are the plain cases.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { printListing } from './list-command.ts';
-/// ```
-use crate::hyper_v_list_answer::answer as hyper_v_list_answer;
-
-/// Import the Hyper-V exec answer.
-/// What:
-///     `answer` answers `mvm --backend hyper-v exec` for a Linux or Windows machine.
-///     Its sibling is the TypeScript exec that stays for every case this program hands over.
-/// Why:
-///     The command runs its guest command without Node while other forms hand over before a host is asked.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { hyperVExec } from './backend/hyper-v/machine-command.ts';
-/// ```
-use crate::hyper_v_exec_answer::answer as hyper_v_exec_answer;
-
-/// Import the UTM listing answer.
-/// What:
-///     `answer` answers `mvm --backend utm list` from the Mac's notes and UTM's list.
-///     Its sibling is the Hyper-V listing answer.
-/// Why:
-///     The dispatcher hands the parsed call to the backend's own module.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { printListing } from './list-command.ts';
-/// ```
-use crate::utm_list_answer::answer as utm_list_answer;
-
-/// Import the Windows Sandbox list answer.
-/// What:
-///     `answer` answers `mvm --backend windows-sandbox list` from the notes and open sandboxes read over SSH.
-///     Its sibling is the TypeScript listing that stays for every case this program hands over.
-/// Why:
-///     The command answers without Node while the hosts file,
-/// socket folder and SSH call are the plain cases.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { printListing } from './list-command.ts';
-/// ```
-use crate::windows_sandbox_list_answer::answer as windows_sandbox_list_answer;
+use crate::gcloud_sizes_settings::SizesAnswer;
 
 /// The hidden words today's program answers before its ordinary parser.
 /// What:
@@ -686,68 +438,13 @@ fn command_answer_of(
     // module never answers here.
     // Why:  each backend reads its own files or calls its own provider and hands
     // over on its own rule.
-    let sizes_answer: SizesAnswer = if subcommand.0 == "sizes" {
-        if backend_word == "gcloud" {
-            gcloud_sizes_answer(subcommand.1)
-        } else if backend_word == "beam" {
-            beam_sizes_answer(subcommand.1)
-        } else {
-            return None;
-        }
-    } else if subcommand.0 == "list" || subcommand.0 == "ls" {
-        if backend_word == "beam" {
-            beam_list_answer(subcommand.1, issued.raw_words.as_slice())
-        } else if backend_word == "podman" {
-            podman_list_answer(subcommand.1, issued.raw_words.as_slice())
-        } else if backend_word == "gcloud" {
-            gcloud_list_answer(subcommand.1, issued.raw_words.as_slice())
-        } else if backend_word == "aws" {
-            aws_list_answer(subcommand.1, issued.raw_words.as_slice())
-        } else if backend_word == "libvirt" {
-            libvirt_list_answer(subcommand.1, issued.raw_words.as_slice())
-        } else if backend_word == "hyper-v" {
-            hyper_v_list_answer(subcommand.1, issued.raw_words.as_slice())
-        } else if backend_word == "utm" {
-            utm_list_answer(subcommand.1, issued.raw_words.as_slice())
-        } else if backend_word == "windows-sandbox" {
-            windows_sandbox_list_answer(subcommand.1, issued.raw_words.as_slice())
-        } else {
-            return None;
-        }
-    } else if subcommand.0 == "destroy" || subcommand.0 == "rm" {
-        if backend_word == "beam" {
-            beam_destroy_answer(subcommand.1, issued.raw_words.as_slice())
-        } else if backend_word == "podman" {
-            podman_destroy_answer(subcommand.1, issued.raw_words.as_slice())
-        } else if backend_word == "gcloud" {
-            gcloud_destroy_answer(subcommand.1, issued.raw_words.as_slice())
-        } else if backend_word == "libvirt" {
-            libvirt_destroy_answer(subcommand.1, issued.raw_words.as_slice())
-        } else if backend_word == "aws" {
-            aws_destroy_answer(subcommand.1, issued.raw_words.as_slice())
-        } else if backend_word == "hyper-v" {
-            hyper_v_destroy_answer(subcommand.1, issued.raw_words.as_slice())
-        } else {
-            return None;
-        }
-    } else if subcommand.0 == "exec" {
-        if backend_word == "beam" {
-            beam_exec_answer(subcommand.1, issued.raw_words.as_slice())
-        } else if backend_word == "podman" {
-            podman_exec_answer(subcommand.1, issued.raw_words.as_slice())
-        } else if backend_word == "libvirt" {
-            libvirt_exec_answer(subcommand.1, issued.raw_words.as_slice())
-        } else if backend_word == "gcloud" {
-            gcloud_exec_answer(subcommand.1, issued.raw_words.as_slice())
-        } else if backend_word == "hyper-v" {
-            hyper_v_exec_answer(subcommand.1, issued.raw_words.as_slice())
-        } else {
-            return None;
-        }
-    } else {
-        return None;
-    };
-    return match sizes_answer {
+    let found: SizesAnswer = answer_of_the_backend(
+        subcommand.0,
+        backend_word.as_str(),
+        subcommand.1,
+        issued.raw_words.as_slice(),
+    )?;
+    return match found {
         // The kept files were missing or old, so today's program answers.
         SizesAnswer::HandOver => None,
         // The listing was answered with today's streams and status.
@@ -764,7 +461,8 @@ fn command_answer_of(
 }
 
 /// Read one issued command line,
-/// or nothing when an argument is not UTF-8./// What:
+/// or nothing when an argument is not UTF-8.
+/// What:
 ///     `fn read(arguments: &[OsString]) -> Option<IssuedCommandLine>` converts every argument
 ///     to owned text and then splits the infrastructure flags off a filtered copy.
 ///     Its sibling would read straight from `std::env::args()`,
