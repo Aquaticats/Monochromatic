@@ -445,7 +445,10 @@ fn put_a_package_in_the_main_checkout(repo: &Path) {
 /// after it records the call.
 /// This is a stand-in,
 /// and no claim about the real chromapm rests on it.
-fn write_package_links_action(fixture: &Fixture, script: &str) {
+fn write_package_links_action(
+    fixture: &Fixture,
+    script: &str,
+) {
     executable(
         fixture.root.join("bin/chromapm-package-links").as_path(),
         script.as_bytes(),

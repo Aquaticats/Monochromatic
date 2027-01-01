@@ -425,7 +425,8 @@ pub fn chromapm_forget_calls(fixture: &Fixture) -> Vec<String> {
 /// const calls = readFileSync(join(fixture.root, 'chromapm-package-links-calls'), 'utf8').trim().split('\n');
 /// ```
 pub fn chromapm_package_links_calls(fixture: &Fixture) -> Vec<String> {
-    let Ok(text) = std::fs::read_to_string(fixture.root.join("chromapm-package-links-calls")) else {
+    let Ok(text) = std::fs::read_to_string(fixture.root.join("chromapm-package-links-calls"))
+    else {
         return Vec::new();
     };
     return text

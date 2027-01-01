@@ -1,7 +1,7 @@
 //! What:
 //!  The separate folder one merge builds a branch's task in:
 //!  a checkout of the merge tree from Git objects,
-//!  the repository's installed dependencies copied beside it as links,
+//!  the main checkout's packages linked beside it by chromapm,
 //!  and the removal that leaves the main checkout untouched.
 //! Why:
 //!  The owner's answer of 2026-12-16 says the folder is not the main checkout:
@@ -18,6 +18,18 @@
 /// The questions an isolated merge asks Git,
 /// awaited so a slow disk never holds a runtime worker.
 use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_git_runner::ContextRunner;
+/// The bounds and runner the commands of this merge build use.
+use crate::merging_without_touching_your_files::reading_the_checkout_where_a_merge_or_pull_would_write::built_files_in_conflict_task::{
+    BUILT_FILE_TASK_BOUNDS,
+    run_command_under_bounds,
+};
+/// The start directory chromapm's path lookup resolves relative entries from.
+use crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory;
+/// Collapsing one program's failure words onto one line.
+use crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::one_line;
+/// The program that owns every package-manager question,
+/// found as the other chromapm calls find it.
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_toolchain::install::find_chromapm_for_folder;
 /// The names the program's scratch places are made under.
 use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::SCRATCH_PLACES;
 /// The private per-user scratch directory and the creators of private folders.
@@ -34,6 +46,11 @@ use std::path::{
 };
 /// An owned OS text for the environment the scratch folder is resolved from.
 use std::ffi::OsString;
+/// Starting a program with its own standard input and capturing its output.
+use std::process::{
+    Command,
+    Stdio,
+};
 
 /// What:
 ///  One separate folder a merge builds in,
@@ -96,175 +113,102 @@ impl Drop for BuildFolder {
     }
 }
 
-/// The absolute destination a copied dependency link names:
-/// the build folder's copy of a path inside the main checkout,
-/// or the store path the link resolved to outside it.
-fn link_destination(
-    source_root: &Path,
-    destination_root: &Path,
-    entry: &Path,
-) -> Result<PathBuf, String> {
-    let resolved: PathBuf = match std::fs::canonicalize(entry) {
-        Ok(found) => found,
-        Err(_) => match std::fs::read_link(entry) {
-            Ok(target) => target,
-            Err(error) => return Err(format!("cannot read the link {}: {error}", entry.display())),
-        },
+/// What:
+///  The first non-empty stream of one failed program,
+///  turned into one line naming its reason.
+/// Why:
+///  A failure said beside the merge must stay one line,
+///  and chromapm writes its reason on standard error unless only standard output holds one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const failureLine = (stderr, stdout) => oneLine((stderr.trim() || stdout.trim()));
+/// ```
+fn failure_line(
+    stderr: &[u8],
+    stdout: &[u8],
+) -> String {
+    let errors: String = String::from_utf8_lossy(stderr).into_owned();
+    let reason: String = if errors.trim().is_empty() {
+        String::from_utf8_lossy(stdout).into_owned()
+    } else {
+        errors
     };
-    let canonical_source: PathBuf = match std::fs::canonicalize(source_root) {
-        Ok(found) => found,
-        Err(error) => return Err(format!("cannot resolve {}: {error}", source_root.display())),
-    };
-    return match resolved.strip_prefix(canonical_source.as_path()) {
-        Ok(inside) => Ok(destination_root.join(inside)),
-        Err(_) => Ok(resolved),
-    };
+    return one_line(reason.as_str());
 }
 
-/// Copy one symlink of the installed dependencies,
-/// pointing it at the build folder's tree when it names a path inside the main checkout.
-fn copy_one_link(
-    source_root: &Path,
-    destination_root: &Path,
-    entry: &Path,
+/// What:
+///  Ask `chromapm package-links` to link the main checkout's packages into the build folder.
+/// Why:
+///  The wrapper knows no package manager but chromapm;
+///  a missing,
+///  old or failing chromapm leaves the build folder without links and gives the reason the merge reports,
+///  and the command's own output stays captured unless it failed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await packageLinks(destination, source);
+/// ```
+async fn package_links(
     destination: &Path,
-) -> Result<(), String> {
-    let wanted: PathBuf = link_destination(source_root, destination_root, entry)?;
-    return match std::os::unix::fs::symlink(wanted.as_path(), destination) {
-        Ok(()) => Ok(()),
-        Err(error) => Err(format!(
-            "cannot make the link {}: {error}",
-            destination.display()
-        )),
-    };
-}
-
-/// The dependency entries a build never reads as input:
-/// the root `node_modules/.cache` and `node_modules/.monochromatic` folders this checkout holds.
-/// Measured on 2026-12-17:
-/// they held 16,121 files and 730 MB of the 23,618 files and 796 MB under the installed dependencies,
-/// and copying them cost part of the 7.4 to 13.1 seconds one merge's dependency copy took;
-/// a build folder starts without them and a task that writes a cache makes its own there.
-fn skipped_dependency_name(name: &std::ffi::OsStr) -> bool {
-    return name == ".cache" || name == ".monochromatic";
-}
-
-/// Copy one directory of installed dependencies,
-/// keeping only links and small launcher files.
-fn copy_dependencies(
-    source_root: &Path,
-    destination_root: &Path,
     source: &Path,
-    destination: &Path,
 ) -> Result<(), String> {
-    if let Err(error) = std::fs::create_dir_all(destination) {
-        return Err(format!("cannot make {}: {error}", destination.display()));
-    }
-    let entries = match std::fs::read_dir(source) {
-        Ok(found) => found,
-        Err(error) => return Err(format!("cannot list {}: {error}", source.display())),
+    let start_directory: Result<PathBuf, String> =
+        StartDirectory::read_from_the_process().into_outcome();
+    let search_path: Option<OsString> = std::env::var_os("PATH");
+    let Some(program): Option<PathBuf> =
+        find_chromapm_for_folder(source, search_path.as_deref(), &start_directory)
+    else {
+        return Err(String::from(
+            "chromapm was not found; the merge build folder got no package links",
+        ));
     };
-    for entry_result in entries {
-        let entry = match entry_result {
-            Ok(found) => found,
-            Err(error) => {
-                return Err(format!(
-                    "cannot read an entry of {}: {error}",
-                    source.display()
-                ));
-            }
-        };
-        let from: PathBuf = entry.path();
-        if skipped_dependency_name(entry.file_name().as_os_str()) {
-            continue;
-        }
-        let to: PathBuf = destination.join(entry.file_name());
-        let metadata = match std::fs::symlink_metadata(from.as_path()) {
-            Ok(found) => found,
-            Err(error) => return Err(format!("cannot stat {}: {error}", from.display())),
-        };
-        if metadata.file_type().is_symlink() {
-            copy_one_link(source_root, destination_root, from.as_path(), to.as_path())?;
-        } else if metadata.is_dir() {
-            copy_dependencies(source_root, destination_root, from.as_path(), to.as_path())?;
-        } else if metadata.is_file() {
-            if let Err(error) = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::copy_file_bytes_by_reading_and_writing(
-                from.as_path(),
-                to.as_path(),
-            ) {
-                return Err(format!("cannot copy {}: {error}", from.display()));
-            }
-            if let Err(error) = std::fs::set_permissions(to.as_path(), metadata.permissions()) {
-                return Err(format!("cannot set the mode of {}: {error}", to.display()));
-            }
-        }
+    let mut command: Command = Command::new(program.as_path());
+    command
+        .arg("package-links")
+        .arg("--folder")
+        .arg(destination)
+        .arg("--from")
+        .arg(source)
+        .arg("--leave-out")
+        .arg("node_modules/.monochromatic")
+        .stdin(Stdio::null());
+    if let Ok(directory) = start_directory.as_ref() {
+        command.current_dir(directory.as_path());
     }
-    return Ok(());
-}
-
-/// Copy every `node_modules` folder of the main checkout into the build folder.
-fn copy_node_modules(
-    source_root: &Path,
-    destination_root: &Path,
-) -> Result<(), String> {
-    let root_dependencies: PathBuf = source_root.join("node_modules");
-    if root_dependencies.is_dir() {
-        copy_dependencies(
-            source_root,
-            destination_root,
-            root_dependencies.as_path(),
-            destination_root.join("node_modules").as_path(),
-        )?;
-    }
-    let packages: PathBuf = source_root.join("package");
-    let groups = match std::fs::read_dir(packages.as_path()) {
+    let output: std::process::Output = match run_command_under_bounds(
+        &mut command,
+        BUILT_FILE_TASK_BOUNDS,
+    )
+    .await
+    {
         Ok(found) => found,
-        Err(_) => return Ok(()),
+        Err(error) => {
+            return Err(format!(
+                "chromapm package-links --folder {} --from {} could not be run ({error}); the merge build folder got no package links",
+                destination.display(),
+                source.display()
+            ));
+        }
     };
-    for group_result in groups {
-        let Ok(group) = group_result else {
-            continue;
-        };
-        let Ok(group_metadata) = std::fs::symlink_metadata(group.path()) else {
-            continue;
-        };
-        if !group_metadata.is_dir() || group_metadata.file_type().is_symlink() {
-            continue;
-        }
-        let members = match std::fs::read_dir(group.path()) {
-            Ok(found) => found,
-            Err(_) => continue,
-        };
-        for member_result in members {
-            let Ok(member) = member_result else {
-                continue;
-            };
-            let Ok(member_metadata) = std::fs::symlink_metadata(member.path()) else {
-                continue;
-            };
-            if !member_metadata.is_dir() || member_metadata.file_type().is_symlink() {
-                continue;
-            }
-            let dependencies: PathBuf = member.path().join("node_modules");
-            if !dependencies.is_dir() {
-                continue;
-            }
-            let member_path: PathBuf = member.path();
-            let Ok(relative) = member_path.strip_prefix(source_root) else {
-                continue;
-            };
-            copy_dependencies(
-                source_root,
-                destination_root,
-                dependencies.as_path(),
-                destination_root
-                    .join(relative)
-                    .join("node_modules")
-                    .as_path(),
-            )?;
-        }
+    if output.status.success() {
+        return Ok(());
     }
-    return Ok(());
+    if output.status.code() == Some(2) {
+        return Err(String::from(
+            "chromapm is too old to answer package-links; the merge build folder got no package links. Update chromapm and run the command again",
+        ));
+    }
+    let reason: String = failure_line(output.stderr.as_slice(), output.stdout.as_slice());
+    let status: String = match output.status.code() {
+        Some(code) => code.to_string(),
+        None => String::from("signal"),
+    };
+    return Err(format!(
+        "chromapm package-links --folder {} --from {} failed ({status}): {reason}; the merge build folder got no package links",
+        destination.display(),
+        source.display()
+    ));
 }
 
 /// The scratch directory the program keeps short-lived folders in.
@@ -285,7 +229,7 @@ fn make_private_folder(root: &Path) -> Result<(), String> {
 
 /// What:
 ///  Check `tree` out into a new folder of the program's private scratch,
-///  copy the main checkout's dependency links beside it,
+///  have chromapm link the main checkout's packages beside it,
 ///  and hand back the folder and its guard.
 /// Why:
 ///  `checkout-index` reads a private index and writes only the new folder,
@@ -346,16 +290,9 @@ pub(crate) async fn materialize_build_folder(
         Ok(()) => {}
         Err(reason) => return Err(reason),
     }
-    let source: PathBuf = main_root.to_path_buf();
-    let destination: PathBuf = folder.root.clone();
-    match run_blocking_job_within_the_budget(move || {
-        return copy_node_modules(source.as_path(), destination.as_path());
-    })
-    .await
-    {
-        Ok(Ok(())) => {}
-        Ok(Err(reason)) => return Err(reason),
-        Err(refusal) => return Err(format!("the dependencies could not be copied: {refusal}")),
+    match package_links(folder.root.as_path(), main_root).await {
+        Ok(()) => {}
+        Err(reason) => return Err(reason),
     }
     return Ok(folder);
 }
