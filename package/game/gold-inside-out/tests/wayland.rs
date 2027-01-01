@@ -75,7 +75,10 @@ fn starts_without_wayland_and_says_it_needs_one() {
     // ```ts
     // assert(!out.status.success(), stderr);
     // ```
-    assert!(!out.status.success(), "the game ended successfully: {stderr}");
+    assert!(
+        !out.status.success(),
+        "the game ended successfully: {stderr}"
+    );
     // What: `stderr.contains("panicked")` searches the text for the word Rust prints before a crash.
     // Why: A panic is not the plain explanation a listener needs.
     //
@@ -83,7 +86,10 @@ fn starts_without_wayland_and_says_it_needs_one() {
     // ```ts
     // assert(!stderr.includes('panicked'), stderr);
     // ```
-    assert!(!stderr.contains("panicked"), "the game panicked instead of explaining: {stderr}");
+    assert!(
+        !stderr.contains("panicked"),
+        "the game panicked instead of explaining: {stderr}"
+    );
     // What: `stderr.contains("Wayland desktop")` searches for the words naming what the game needs.
     // Why: The listener must be told plainly that a Wayland desktop is required.
     //
@@ -91,5 +97,8 @@ fn starts_without_wayland_and_says_it_needs_one() {
     // ```ts
     // assert(stderr.includes('Wayland desktop'), stderr);
     // ```
-    assert!(stderr.contains("Wayland desktop"), "the game did not say it needs a Wayland desktop: {stderr}");
+    assert!(
+        stderr.contains("Wayland desktop"),
+        "the game did not say it needs a Wayland desktop: {stderr}"
+    );
 }
