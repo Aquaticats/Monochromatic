@@ -8,6 +8,7 @@ package dev.monochromatic.composeslints
 // import { createComposeRule, onNodeWithText } from '@compose/ui/test';
 // ```
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 
 // What: `import dev.monochromatic.composeslints.screens.*` imports the generated Flickable window and state.
@@ -74,6 +75,10 @@ class FlickableTest {
         composeTestRule.waitForIdle()
         // The invented text inside the Flickable is drawn.
         composeTestRule.onNodeWithText("Shelf memory reserve").assertExists()
+        // The Flickable records the size Compose assigned and keeps its written id as a test tag.
+        assertEquals(200f, state.flick.assignedWidth, 1f)
+        assertEquals(120f, state.flick.assignedHeight, 1f)
+        composeTestRule.onNodeWithTag("flick", useUnmergedTree = true).assertExists()
         // A written scroll offset moves the live content-y.
         composeTestRule.runOnIdle { state.scrollY.set(-80f) }
         composeTestRule.waitForIdle()

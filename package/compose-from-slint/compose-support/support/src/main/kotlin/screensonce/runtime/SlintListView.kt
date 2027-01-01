@@ -47,6 +47,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 // What: `androidx.compose.ui.Modifier` configures the list node.
 // Why: tags and semantics passed by generated code stay on the same node as the list.
 //
@@ -111,6 +112,10 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.round
 import kotlin.math.roundToInt
+
+// What: `private const val BOTTOM_SCROLL_STEPS` bounds the frames `settleAtBottom` waits for the list layout.
+// Why: each step moves at least one viewport or lines the last row up, and the list ends the loop as soon as it fits.
+private const val BOTTOM_SCROLL_STEPS: Int = 16
 
 // What: `enum class SlintScrollBehavior` selects an immediate or animated programmatic scroll.
 // Why: Slint's ensure-row-visible and scroll callbacks take an instant or animated behavior.
@@ -556,6 +561,28 @@ class SlintListViewState internal constructor(
         return (index + inside) to (remaining - inside * step)
     }
 
+    // What: `settleAtBottom` scrolls on to the last row and lines its bottom up with the viewport bottom.
+    // Why: content-height adds one frozen estimate for rows not measured yet, so a long jump to the bottom can land
+    //      short when the last rows are taller than the first rows; End must still show the last notice line.
+    private suspend fun settleAtBottom(count: Int) {
+        for (attempt in 0 until BOTTOM_SCROLL_STEPS) {
+            // Let Compose lay out the rows the last scroll request placed before reading their bounds.
+            withFrameNanos { }
+            val after = listState.layoutInfo
+            val last = after.visibleItemsInfo.lastOrNull() ?: return
+            if (last.index < count - 1) {
+                if (!listState.canScrollForward) return
+                listState.scrollBy((after.viewportEndOffset - after.viewportStartOffset).toFloat())
+                continue
+            }
+            val gap = (last.offset + last.size - after.viewportEndOffset).toFloat()
+            if (abs(gap) < 1f) return
+            if (gap > 0f && !listState.canScrollForward) return
+            if (gap < 0f && !listState.canScrollBackward) return
+            listState.scrollBy(gap)
+        }
+    }
+
     // What: `scrollToContentY` clamps a requested content-y and schedules the matching list scroll.
     // Why: a small page step scrolls by its delta, while a long jump resolves to an item and offset.
     //
@@ -578,17 +605,20 @@ class SlintListViewState internal constructor(
         val current = contentY
         val delta = target - current
         if (abs(delta) < 0.001f) return
+        val atBottom = target <= minimum + 0.5f
         scrollJob?.cancel()
         val scale = density.density
         scrollJob = scope.launch {
             if (behavior == SlintScrollBehavior.Animated || behavior == SlintScrollBehavior.Smooth) {
                 val resolved = resolveTarget(-target, info)
                 listState.animateScrollToItem(resolved.first, (resolved.second * scale).roundToInt())
-            } else if (abs(delta) <= viewport * 1.5f) {
+                if (atBottom) settleAtBottom(count)
+            } else if (!atBottom && abs(delta) <= viewport * 1.5f) {
                 listState.scrollBy(-delta * scale)
             } else {
                 val resolved = resolveTarget(-target, info)
                 listState.scrollToItem(resolved.first, (resolved.second * scale).roundToInt())
+                if (atBottom) settleAtBottom(count)
             }
         }
     }

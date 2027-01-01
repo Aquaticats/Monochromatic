@@ -49,6 +49,9 @@ because the Android package is a Gradle build that no parent cargo workspace own
   [`folder-rail`](../../folder-rail/README.md) crate through its `uniffi` feature,
   so Kotlin receives the rail cells with positions into its own folder list,
   the folding answer and the rail offset as generated records and functions.
+- The license notice splitter comes from the shared
+  [`license-notice-blocks`](../../license-notice-blocks/README.md) crate through its `uniffi` feature,
+  so Kotlin receives the bounded notice blocks and the block line limit as generated records and functions.
 - A decode-throughput benchmark exposed to Kotlin (`src/bench.rs`).
 - The deck heading bridge in [`src/heading_jni.rs`](src/heading_jni.rs).
   It gives the [paired text library](../../paired-text/README.md) the glyph measurements from Compose.
@@ -62,7 +65,8 @@ The desktop app's library search and this crate both use the shared [`search-cor
 This crate depends on its `uniffi` feature,
 and `build.rs` generates the JNI scaffolding for its `SharedSearchIndex` surface,
 for the `audio-file-facts` object and records,
-for the `theme-roles` and `folder-rail` records and functions,
+for the `theme-roles`,
+`folder-rail` and `license-notice-blocks` records and functions,
 and the decoder-stack identity constant from `Cargo.lock`.
 
 ## Build
