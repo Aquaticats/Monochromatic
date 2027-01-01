@@ -5,8 +5,7 @@
 //! and `emit_bindings_for_field` writes handlers,
 //! property bindings,
 //! two-way links,
-//! state machines,
-//! test tags and layout cells for one element.
+//! state machines and test tags for one element.
 //! Why:
 //! a component state class holds all written members and installs its bindings once at construction.
 //!
@@ -88,19 +87,15 @@ use i_slint_compiler::native_class::PropertyVisibility;
 use super::super::literals::kotlin_string;
 
 /// What:
-/// `use super::super::{element_ptr, source_binding_is_percent};` imports the address helper and percent binding check.
+/// `use super::super::element_sizes_and_addresses::source_binding_is_percent;` imports the percent binding check.
 /// Why:
-/// layout cell lambdas match elements by address and percent preferred sizes are refused by name.
+/// percent preferred sizes are refused by name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { elementPtr, sourceBindingIsPercent } from '../mod';
+/// import { sourceBindingIsPercent } from '../element_sizes_and_addresses';
 /// ```
-use super::super::element_sizes_and_addresses::{
-    element_is_layout,
-    element_ptr,
-    source_binding_is_percent,
-};
+use super::super::element_sizes_and_addresses::source_binding_is_percent;
 
 /// What:
 /// `use crate::checking_what_can_be_written::{location_of_binding, location_of_element, location_of_property_declaration};`
@@ -482,71 +477,6 @@ impl Writer {
             )
             .expect("writing into a String cannot fail");
         }
-        // A component instance whose slot is inside a layout tells that layout about its direct cell children.
-        if let ElementType::Component(child_component) = &base_type {
-            let slot_in_layout = matches!(
-                crate::children_slots::accepted_default_slot(child_component),
-                Some(slot) if slot.in_layout
-            );
-            let children = element.borrow().children.clone();
-            if slot_in_layout && !children.is_empty() {
-                let body =
-                    self.layout_cells_lambda_body(ctx, scope_index, &element, &children, None);
-                let content_prefix = if field.is_root {
-                    String::new()
-                } else {
-                    format!("{}.", field.field)
-                };
-                writeln!(
-                    out,
-                    "{indent}{content_prefix}slintContentCells = {{ {body} }}"
-                )
-                .expect("writing into a String cannot fail");
-            }
-        }
-        // A layout state holds the cells its pure info functions and its composable solve.
-        let is_layout = matches!(
-            &base_type,
-            ElementType::Builtin(builtin)
-                if matches!(
-                    builtin.name.as_str(),
-                    "HorizontalLayout" | "VerticalLayout" | "FlexboxLayout"
-                )
-        );
-        if is_layout {
-            let children = element.borrow().children.clone();
-            let slot_insertion = self
-                .current_slot
-                .as_ref()
-                .filter(|slot| return slot.parent_ptr == element_ptr(&element))
-                .map(|slot| return slot.insertion_index);
-            let body = self.layout_cells_lambda_body(
-                ctx,
-                scope_index,
-                &element,
-                &children,
-                slot_insertion,
-            );
-            let target = if field.is_root {
-                "cells".to_string()
-            } else {
-                format!("{}.cells", field.field)
-            };
-            writeln!(out, "{indent}{target} = {{ {body} }}")
-                .expect("writing into a String cannot fail");
-        }
-        // A non-layout element merges the unplaced children that contribute layout info into its own info.
-        if !element_is_layout(&element) {
-            for (horizontal, method) in
-                [(true, "addLayoutChildrenH"), (false, "addLayoutChildrenV")]
-            {
-                if let Some(body) =
-                    self.layout_children_lambda_body(ctx, scope_index, &element, horizontal)
-                {
-                    writeln!(out, "{indent}{prefix}{method} {{ {body} }}")
-                        .expect("writing into a String cannot fail");
-                }
-            }
-        }
+        self.emit_layout_cells_and_counted_children(ctx, scope_index, field, out, indent);
     }
 }

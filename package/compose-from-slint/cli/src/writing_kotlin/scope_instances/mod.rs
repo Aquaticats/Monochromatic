@@ -59,10 +59,23 @@ use super::element::{
 /// ```
 use super::element_sizes_and_addresses::{
     cell_constraint_arguments,
-    element_contributes_layout_info,
-    element_has_explicit_position,
     element_ptr,
     layout_cell,
+};
+
+/// What:
+/// `use super::element_layout_info_contribution::{element_contributes_layout_info, element_has_explicit_position};`
+/// imports the layout-info contribution helpers.
+/// Why:
+/// layout children lambdas count only unplaced children that contribute layout info.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { elementContributesLayoutInfo, elementHasExplicitPosition } from './element_layout_info_contribution';
+/// ```
+use super::element_layout_info_contribution::{
+    element_contributes_layout_info,
+    element_has_explicit_position,
 };
 
 /// What:
