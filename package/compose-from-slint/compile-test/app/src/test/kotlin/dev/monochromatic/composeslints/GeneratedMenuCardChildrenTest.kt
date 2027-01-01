@@ -109,6 +109,6 @@ class GeneratedMenuCardChildrenTest {
         val valueProbe = composeTestRule.onNodeWithTag("value-probe", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         assertTrue("value measure width was ${valueProbe.width / density}", valueProbe.width / density > 70f)
         // The button is found by the words TalkBack reads for it.
-        composeTestRule.onNodeWithContentDescription("Show in the song folder", substring = true).assertExists()
+        composeTestRule.onNodeWithContentDescription("Show in the song folder today", substring = true).assertExists()
     }
 }

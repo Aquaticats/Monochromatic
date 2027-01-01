@@ -22,7 +22,7 @@ export component MenuCardChildren inherits Window {
                     spacing: 12px;
 
                     row-label := StyledText {
-                        text: @markdown("Show in the song folder");
+                        text: @markdown("Show in the song folder today");
                         default-font-size: 14px;
                     }
                     Rectangle {
@@ -45,7 +45,7 @@ export component MenuCardChildren inherits Window {
                     visible: false;
                     label-measure := StyledText {
                         width: 100000px;
-                        text: @markdown("Show in the song folder");
+                        text: @markdown("Show in the song folder today");
                         default-font-size: 14px;
                         accessible-role: none;
                     }
@@ -59,7 +59,7 @@ export component MenuCardChildren inherits Window {
                 }
                 row-touch := TouchArea {
                     accessible-role: button;
-                    accessible-label: "Show in the song folder";
+                    accessible-label: "Show in the song folder today";
                     accessible-description: "Ctrl+Shift+Tab";
                 }
             }
