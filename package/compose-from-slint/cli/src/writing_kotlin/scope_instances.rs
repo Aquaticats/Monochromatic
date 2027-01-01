@@ -412,20 +412,19 @@ impl Writer {
         // Whether any dynamic child starts a nested scope and needs the sync call first.
         let mut has_dynamic = false;
         // Walk each child and the slot position at the end in order.
-        for child_index in 0..children.len() {
+        for (child_index, child) in children.iter().enumerate() {
             if slot_insertion == Some(child_index) {
                 statements.push("addAll(slintContentCells())".to_string());
             }
-            let child = &children[child_index];
             let child_ptr = element_ptr(child);
-            let nested_index = ctx.scopes[scope_index]
+            let nested_scope = ctx.scopes[scope_index]
                 .nested
                 .iter()
                 .copied()
                 .find(|nested| {
                     return element_ptr(&ctx.scopes[*nested].owner_element) == child_ptr;
                 });
-            if let Some(nested_index) = nested_index {
+            if let Some(nested_index) = nested_scope {
                 let child_scope = &ctx.scopes[nested_index];
                 // ListView delegates are drawn by the lazy list, not as ordinary layout content.
                 if child_scope.is_list_view_delegate {
@@ -483,7 +482,7 @@ impl Writer {
             let indented = statement.replace('\n', "\n        ");
             body.push_str("        ");
             body.push_str(&indented);
-            body.push_str("\n");
+            body.push();
         }
         body.push_str("    }");
         return body;
