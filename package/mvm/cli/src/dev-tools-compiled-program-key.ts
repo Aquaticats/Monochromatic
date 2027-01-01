@@ -3,8 +3,8 @@
  dev-tools recipe compiles (Git and OpenSSH).
 
  The key binds the target image base (`base`), the program name, its release,
- the source archive address and digest and the build recipe version, so a change
- to any of them asks for another archive and an archive built for one base is
+ the source archive address and digest, the lines that build it and the build
+ recipe version, so a change to any of them asks for another archive and an archive built for one base is
  never delivered to another.
 
  @module
@@ -199,8 +199,8 @@ export type DevToolsCompiledFile = {
 
 /**
  Key one compiled program's archive is kept under, made from the target base,
- program name, release, source archive address and digest and the remote build
- version.
+ program name, release, source archive address and digest, the lines that build it
+ and the remote build version.
 
  @param program - source the archive is made from
 

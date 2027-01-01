@@ -203,17 +203,20 @@ pub(super) async fn push_the_branches_awaiting<H: WorkHandlers + Sync + ?Sized>(
                     &fields,
                 );
             }
-            match settle_after_the_push(
-                held,
-                work_dir,
-                git_dir,
-                members,
-                verdict,
-                pushing_since,
-                replanning,
-            )
-            .await
-            {
+            // The other pushes go on while this one is settled: the settling needs a place of the process's bound, and
+            //  the next free one may already be given to one of them.
+            let settled: Option<HeldClaims> = answers
+                .while_awaiting(settle_after_the_push(
+                    held,
+                    work_dir,
+                    git_dir,
+                    members,
+                    verdict,
+                    pushing_since,
+                    replanning,
+                ))
+                .await;
+            match settled {
                 Some(back) => held = back,
                 None => {
                     // The set went with a job the system refused a thread for, so the branches still pushing are
