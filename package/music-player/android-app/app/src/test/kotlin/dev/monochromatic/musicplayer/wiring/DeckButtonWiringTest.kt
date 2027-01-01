@@ -462,7 +462,11 @@ class DeckButtonWiringTest {
         rule.mainClock.autoAdvance = false
         show()
         rule.mainClock.advanceTimeBy(96)
-        assertTrue("the deck is on its way", deckIsPlaced())
+        assertTrue(
+            "the deck is on its way: short=${state.short} open=${state.open} settled=${state.settled} " +
+                "deck=${deckIsPlaced()} button=${buttonIsPlaced()}",
+            deckIsPlaced(),
+        )
         rule.mainClock.advanceTimeBy(SETTLED_MS)
         assertTrue(buttonIsPlaced() && !deckIsPlaced())
     }

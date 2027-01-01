@@ -331,6 +331,9 @@ internal fun generatedDeckCard(
     val frozen: Boolean = !ready || travelRunning
     // Copy every changed input into the generated state after composition, never while it runs.
     SideEffect {
+        println("DBGCARD open=${cardState.open.value} desired=$desiredOpen frozen=$frozen ready=$ready " +
+            "travelRunning=$travelRunning holder=${cardState.holder.visible.value} arrived=${cardState.arrived.value} " +
+            "travel=${cardState.travel.value} settled=${state.settled} short=${state.short}")
         if (deckHeightState.floatValue != deckHeightDp) {
             deckHeightState.floatValue = deckHeightDp
         }
