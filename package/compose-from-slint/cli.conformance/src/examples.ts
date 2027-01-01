@@ -101,6 +101,10 @@ type CaseFileFields = {
    */
   readonly generated?: boolean;
   /**
+   Variant names this case file asks for, or undefined for every variant.
+   */
+  readonly variants?: readonly string[];
+  /**
    Compose file, relative to the case file.
    */
   readonly kotlin?: string;
@@ -302,6 +306,7 @@ export async function readExample({
       entry: caseFields.entry,
       ...(caseFields.state === undefined ? {} : { state: caseFields.state, }),
       ...(caseFields.generated === true ? { generated: true, } : {}),
+      ...(caseFields.variants === undefined ? {} : { variants: caseFields.variants, }),
       ...(caseFields.generateSlint === undefined ? {} : { generateSlint: caseFields.generateSlint, }),
       ...(caseFields.generateComponent === undefined ? {} : { generateComponent: caseFields.generateComponent, }),
     },

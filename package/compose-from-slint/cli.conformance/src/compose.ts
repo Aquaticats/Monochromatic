@@ -27,7 +27,7 @@ import {
 } from './compose_json.ts';
 import {
   type GeneratedCase,
-  prepareGeneratedKotlinSource,
+  prepareGeneratedKotlinSources,
 } from './generated_kotlin_sources.ts';
 import type {
   SideMeasurement,
@@ -101,6 +101,10 @@ export type ComposeResult = {
    Where the picture was written.
    */
   readonly picturePath: string;
+  /**
+   Why Compose could not draw the case, when it threw.
+   */
+  readonly error?: string;
 };
 
 /**
@@ -183,21 +187,21 @@ export async function runCompose({
    */
   const entries = new Set<string>();
   /**
-   Generated source folders already produced, keyed by generator inputs.
+   Generated cases whose Kotlin the generator writes before Gradle starts.
    */
-  const generated = new Map<string, string>();
+  const generatedCases: GeneratedCase[] = [];
+  for (const benchCase of cases) {
+    if (benchCase.generated !== undefined) generatedCases.push(benchCase.generated,);
+  }
+  await prepareGeneratedKotlinSources({
+    generator,
+    workDir,
+    kotlinDir,
+    generatedCases,
+  },);
   /* oxlint-disable eslint/no-await-in-loop -- each example is copied once in case order before Gradle starts. */
   for (const benchCase of cases) {
     entries.add(benchCase.entry,);
-    if (benchCase.generated !== undefined) {
-      await prepareGeneratedKotlinSource({
-        generator,
-        generated,
-        workDir,
-        kotlinDir,
-        generatedCase: benchCase.generated,
-      },);
-    }
     if (copied.has(benchCase.example,)) continue;
     copied.add(benchCase.example,);
     await cp(
@@ -402,6 +406,7 @@ export async function runCompose({
       readonly height: number;
       readonly elapsedMs: number;
       readonly elements: readonly RawElement[];
+      readonly error?: string;
     };
     /* oxlint-enable typescript/no-unsafe-type-assertion */
     results.set(
@@ -426,6 +431,7 @@ export async function runCompose({
           folder,
           'compose.png',
         ),
+        ...(typeof raw.error === 'string' ? { error: raw.error, } : {}),
       },
     );
   }

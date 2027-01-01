@@ -140,6 +140,10 @@ export type CaseFile = {
    */
   readonly generated?: boolean;
   /**
+   Variant names the case file asks for, or undefined for every variant.
+   */
+  readonly variants?: readonly string[];
+  /**
    Optional state the example asks the bench to put the screen into before drawing.
    */
   readonly state?: {

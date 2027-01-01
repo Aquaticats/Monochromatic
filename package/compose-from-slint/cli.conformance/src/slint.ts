@@ -404,6 +404,11 @@ export async function measureSlint({
     },);
     return measurement;
   } catch (error) {
+    await writeFile(
+      `${picturePath}.error.txt`,
+      String(error,),
+      'utf8',
+    );
     await stopSession({
       session,
       exited,
