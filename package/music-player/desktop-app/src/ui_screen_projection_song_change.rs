@@ -132,7 +132,7 @@ pub(crate) fn project_song_change(
     previous_index: Option<usize>,
 ) -> bool {
     let mut state = write_screen();
-    if state.shown_rows.is_empty() || !state.startup_reveal_done || state.scroll_request.is_some() {
+    if state.shown_rows.is_empty() {
         return false;
     }
     let (page_key, page_label, page_track_count): (String, String, usize) = {
@@ -241,6 +241,27 @@ pub(crate) fn project_song_change(
         }
     }
     let deck_disabled: bool = state.deck_disabled();
+    let mut scroll_offset: Option<f32> = None;
+    if let Some(request) = state.scroll_request.take() {
+        scroll_offset = Some(match request {
+            crate::ui_screen_scroll::ScrollRequest::Top => 0.0,
+            crate::ui_screen_scroll::ScrollRequest::PlayingRow => match new_row {
+                Some((position, _ordinal)) => crate::ui_lists::row_offset_at(position),
+                None => 0.0,
+            },
+            crate::ui_screen_scroll::ScrollRequest::PlayingFolder => {
+                crate::ui_lists::scroll_offset_for_published(request, &state.shown_rows)
+            }
+        });
+        if request == crate::ui_screen_scroll::ScrollRequest::PlayingRow && new_row.is_some() {
+            state.startup_reveal_done = true;
+        }
+    } else if !state.startup_reveal_done
+        && let Some((position, _ordinal)) = new_row
+    {
+        scroll_offset = Some(crate::ui_lists::row_offset_at(position));
+        state.startup_reveal_done = true;
+    }
     drop(state);
     for (position, current) in changed_rows {
         let Some(mut row) = model.row_data(position) else {
@@ -251,6 +272,10 @@ pub(crate) fn project_song_change(
         }
         row.current = current;
         model.set_row_data(position, row);
+    }
+    if let Some(offset) = scroll_offset {
+        app.set_scroll_offset(offset);
+        app.set_scroll_tick(app.get_scroll_tick() + 1);
     }
     app.set_deck_title(deck_title.as_str().into());
     app.set_deck_folder(deck_folder.as_str().into());
