@@ -1,7 +1,7 @@
 {
   "license": "LGPL-3.0-or-later",
   "name": "@monochromatic-dev/monorepo-task-core-exec",
-  "description": "CLI utilities for Pants tasks: command executor with allowFailure support, file append helper, and make-style dependency checker.",
+  "description": "CLI utilities for Pants tasks: Oxlint and tsrs wrappers, the Playwright image step, the chromapm runner, daily update and plugin bundle tools.",
   "type": "module",
   "private": true,
   "pants": {
@@ -66,16 +66,11 @@
       }
     }
   },
-  "main": "src/command.ts",
   "exports": {
     "./ts/*": "./src/*"
   },
   "bin": {
-    "task-command": "src/command.ts",
-    "task-append": "src/append.ts",
-    "task-depends": "src/depends.ts",
     "task-oxlint": "src/oxlint-wrapper.ts",
-    "task-pnpm": "src/pnpm-filter.ts",
     "task-tsrs": "src/tsrs-filter.ts",
     "task-playwright-image": "src/playwright-image.ts",
     "task-chromapm": "src/chromapm.ts",
@@ -86,11 +81,7 @@
   },
   "publishConfig": {
     "bin": {
-      "task-command": "dist/final/node/command.published.mjs",
-      "task-append": "dist/final/node/append.published.mjs",
-      "task-depends": "dist/final/node/depends.published.mjs",
       "task-oxlint": "dist/final/node/oxlint-wrapper.published.mjs",
-      "task-pnpm": "dist/final/node/pnpm-filter.published.mjs",
       "task-tsrs": "dist/final/node/tsrs-filter.published.mjs",
       "task-playwright-image": "dist/final/node/playwright-image.published.mjs",
       "task-chromapm": "dist/final/node/chromapm.published.mjs",
@@ -115,15 +106,10 @@
     "@monochromatic-dev/environment-checkout-folders-on-search-path": "workspace:*",
     "@monochromatic-dev/installing-a-user-unit-core-ts": "workspace:*",
     "string-dedent": "catalog:",
-    "@monochromatic-dev/const-core": "workspace:*",
-    "@optique/core": "catalog:",
-    "@optique/run": "catalog:",
     "nano-spawn": "catalog:",
-    "tiny-readdir-glob": "catalog:",
-    "ts-pattern": "catalog:",
     "yaml": "catalog:"
   },
-  "version": "0.0.516",
+  "version": "0.0.517",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",
