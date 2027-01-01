@@ -101,7 +101,7 @@ and exits non-zero.
 Use a Public Cloud project for nothing else.
 OVHcloud's schema gives an instance no label,
 so the backend recognises its own machines by the `mvm-` name prefix inside the one project,
-and `destroy --all` deletes every instance and every snapshot carrying that prefix.
+and `destroy --all --no-enforce-one-round` deletes every instance and every snapshot carrying that prefix.
 A machine someone else made,
 and happened to name with the same prefix,
 would be swept with them;
@@ -154,7 +154,7 @@ pants --no-pantsd run //package/mvm/cli:run -- --backend ovh destroy dev-01
 # List or destroy every mvm-owned instance and snapshot (scoped by the mvm-
 # name prefix inside the project)
 pants --no-pantsd run //package/mvm/cli:run -- --backend ovh list
-pants --no-pantsd run //package/mvm/cli:run -- --backend ovh destroy --all
+pants --no-pantsd run //package/mvm/cli:run -- --backend ovh destroy --all --no-enforce-one-round
 
 # End one machine of two that carry one name, by the identifier the listing
 # prints at the end of each of those two rows
@@ -190,7 +190,7 @@ a machine the provider has accepted a delete for can be listed as `DELETING`,
 then as `ACTIVE` again,
 and only later leave the listing.
 `destroy` reads both every three seconds and says each status once,
-`destroy --all` sends every delete before it waits for all of them,
+`destroy --all --no-enforce-one-round` sends every delete before it waits for all of them,
 and the wait gives up after fifteen minutes,
 with one line that says the machine still stands,
 by what name,
@@ -239,7 +239,7 @@ that record's section on the single resolving read
 and the one below on such a read record the change that came of it.
 
 `list`,
-`destroy --all` and every lookup by name leave out an instance the listing calls `DELETED`,
+`destroy --all --no-enforce-one-round` and every lookup by name leave out an instance the listing calls `DELETED`,
 because it runs nowhere and its name is free again.
 An instance the listing calls `DELETING` is still billed,
 so `list` shows it as `deleting` and it counts against any limit on how many machines run at once.
@@ -316,7 +316,7 @@ and that read is the first thing it does:
 `run` reaches the same two reads through the create or the clone it makes,
 `destroy` reads the word it was given against the listing,
 and `list`,
-`leftovers` and `destroy --all` read the listing to report it,
+`leftovers` and `destroy --all --no-enforce-one-round` read the listing to report it,
 or to sweep it.
 
 Such a read is not the destroy's wait:
@@ -383,7 +383,7 @@ At its two minutes a clone's snapshot wait says the same of its image and boots 
 so OVHcloud's own answer,
 not a status this backend cannot enumerate,
 is what reports an image that is not usable.
-A snapshot whose delete fails is named with the bill it keeps every month and with `mvm --backend ovh destroy --all`,
+A snapshot whose delete fails is named with the bill it keeps every month and with `mvm --backend ovh destroy --all --no-enforce-one-round`,
 the command that sweeps it.
 
 ## Regions and quota
@@ -444,7 +444,7 @@ the lookups by name (`exec`,
 `pull`,
 `shell`,
 `destroy`,
-`destroy --all`) find a machine by that same listing,
+`destroy --all --no-enforce-one-round`) find a machine by that same listing,
 `update` and `sizes` answer for every region of the list,
 and the managed key,
 the image and the size are looked up per region wherever OVHcloud makes them so.
@@ -531,7 +531,7 @@ and mvm names none.
    before it snapshots anything,
    because its disk is the snapshot's;
    the refusal names `MVM_OVH_FLAVOR` as a clone's own size word.
-   `destroy --all` sweeps snapshots carrying the prefix as a backstop.
+   `destroy --all --no-enforce-one-round` sweeps snapshots carrying the prefix as a backstop.
 - **A create that cannot reach its instance deletes it** before reporting the failure,
    so a failed create leaves nothing billed;
    when that delete also fails,

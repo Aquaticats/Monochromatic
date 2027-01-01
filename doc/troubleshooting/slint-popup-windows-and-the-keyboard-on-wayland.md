@@ -249,11 +249,12 @@ right-clicks the second row (`Fourth Tone.wav`,
 the second name in alphabetical order),
 waits for the popup surface's first buffer to be attached and committed,
 left-clicks Copy filename,
-and reads `Fourth Tone.wav` back with `wl-paste --no-newline`.
+and reads `Fourth Tone.wav` back from the clipboard with `wl-paste --no-newline` at that time
+(the test now reads through the helper's `ext_data_control_manager_v1` client).
 Its `WAYLAND_DEBUG` check saw the keyboard on popup surface 53 (main window surface 38),
 and `wl_data_device.set_selection` carrying serial 166,
 a serial of the pointer button event;
-KWin accepted the selection because `wl-paste` then returned the new name.
+KWin accepted the selection because the clipboard read then returned the new name.
 
 `package/music-player/desktop-e2e/src/menu-popup-frame.ts` reads the app's Wayland debug lines to tell when the newly
 created popup surface attached a buffer and committed it.
