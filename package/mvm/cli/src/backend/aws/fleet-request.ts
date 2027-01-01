@@ -316,7 +316,10 @@ export async function awsLaunchTemplates(region: string,): Promise<readonly {
        Name text of this entry, when it carries one.
        */
       const name = ((typeof rawName) === 'string') ? rawName : '';
-      return ((id === '') || (name === '')) ? [] : [{ id, name, },];
+      return ((id === '') || (name === '')) ? [] : [{
+        id,
+        name,
+      },];
     },);
 }
 
