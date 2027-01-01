@@ -591,7 +591,8 @@ fun Text(state: TextState) {
     MaterialText(
         text = state.text.value,
         modifier = Modifier.graphicsLayer { alpha = state.opacity.value }.then(semantics).slintAssignedSize(state).slintTestTag(state)
-            // Center or bottom-align the text's own line box inside a taller layout cell, as Slint's vertical-alignment asks.
+            // Fill the layout cell's height, then place the text's own line box at Slint's vertical alignment inside it.
+            .fillMaxHeight()
             .wrapContentHeight(verticalAlignmentOf(state.verticalAlignment.value)),
         color = color,
         textAlign = alignment,

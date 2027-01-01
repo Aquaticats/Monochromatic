@@ -16,6 +16,7 @@ import androidx.compose.material3.LocalTextStyle
 // ```ts
 // import { wrapContentHeight } from '@compose/foundation/layout';
 // ```
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.wrapContentHeight
 
 // What: `import androidx.compose.material3.MaterialTheme` provides Material 3's default surface colour.
@@ -361,7 +362,8 @@ fun StyledText(state: StyledTextState) {
     MaterialText(
         text = state.text.value,
         modifier = Modifier.alpha(state.opacity.value).then(semantics)
-            // Center or bottom-align the styled text inside a taller layout cell, as Slint's vertical-alignment asks.
+            // Fill the layout cell's height, then place the styled text at Slint's vertical alignment inside it.
+            .fillMaxHeight()
             .wrapContentHeight(verticalAlignmentOf(state.verticalAlignment.value)),
         color = color,
         fontSize = state.defaultFontSize.value.sp,

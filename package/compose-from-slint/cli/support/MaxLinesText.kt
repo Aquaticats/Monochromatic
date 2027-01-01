@@ -17,6 +17,7 @@ import androidx.compose.foundation.Canvas
 // import { BoxWithConstraints } from '@compose/foundation/layout';
 // ```
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxHeight
 
 // What: `import androidx.compose.foundation.layout.size` sizes the canvas to the measured text.
 // Why: the text node keeps the size the measured layout gave it.
@@ -208,7 +209,8 @@ fun MaxLinesText(
 ) {
     // The box gives this text the width its parent assigned before the one measure runs.
     BoxWithConstraints(
-        modifier = Modifier.alpha(state.opacity.value),
+        // Fill the layout cell's height before placing the measured canvas at the written vertical alignment.
+        modifier = Modifier.alpha(state.opacity.value).fillMaxHeight(),
         // Keep the canvas at the start edge horizontally while placing it at the written vertical alignment.
         contentAlignment = when (state.verticalAlignment.value) {
             VerticalAlignment.Top -> Alignment.TopStart
