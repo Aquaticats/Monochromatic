@@ -28,6 +28,8 @@
 /package/wc/app/public/* !filter !diff !merge
 /package/music-player/desktop-app/ui/fonts/* !filter !diff !merge
 /package/music-player/desktop-app/fixture/* !filter !diff !merge
+# The path and shadow picture fixtures are read by the Compose support tests on machines without Git LFS.
+/package/compose-from-slint/compose-support/fixtures/slint_path_shadow_pictures/* !filter !diff !merge
 
 # Handover logs only grow by entries appended at the end, so two branches that both append should merge without a
 # conflict: Git's built-in union driver keeps both sides' lines. It never reports a conflict, even when both sides

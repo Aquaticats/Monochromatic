@@ -1,0 +1,28 @@
+// Shows init callbacks on children and the root, running from the inside out.
+export component InitCallbacks inherits Window {
+    width: 120px;
+    height: 80px;
+    in-out property <string> order: "";
+    in-out property <int> count: 0;
+
+    first := Rectangle {
+        width: 10px;
+        height: 10px;
+        init => {
+            root.order = root.order + "a";
+        }
+    }
+
+    second := Rectangle {
+        width: 10px;
+        height: 10px;
+        init => {
+            root.order = root.order + "b";
+        }
+    }
+
+    init => {
+        root.order = root.order + "r";
+        root.count += 1;
+    }
+}

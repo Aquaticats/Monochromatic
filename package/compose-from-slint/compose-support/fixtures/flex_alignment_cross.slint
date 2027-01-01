@@ -1,0 +1,57 @@
+// Numeric case: the container's cross-axis alignment and one cell's self alignment place 20 high cells in 50 high rows.
+export component FlexAlignmentCross inherits Window {
+    width: 200px;
+    height: 250px;
+    background: white;
+    VerticalLayout {
+        width: 100%;
+        height: 100%;
+        spacing: 0px;
+        alignment: start;
+        rowStart := FlexboxLayout {
+            width: 100%;
+            height: 50px;
+            flex-direction: row;
+            flex-wrap: no-wrap;
+            alignment: start;
+            cross-axis-alignment: start;
+            startCell := Rectangle { width: 40px; height: 20px; background: #FF0000; }
+        }
+        rowCenter := FlexboxLayout {
+            width: 100%;
+            height: 50px;
+            flex-direction: row;
+            flex-wrap: no-wrap;
+            alignment: start;
+            cross-axis-alignment: center;
+            centerCell := Rectangle { width: 40px; height: 20px; background: #00FF00; }
+        }
+        rowEnd := FlexboxLayout {
+            width: 100%;
+            height: 50px;
+            flex-direction: row;
+            flex-wrap: no-wrap;
+            alignment: start;
+            cross-axis-alignment: end;
+            endCell := Rectangle { width: 40px; height: 20px; background: #0000FF; }
+        }
+        rowStretch := FlexboxLayout {
+            width: 100%;
+            height: 50px;
+            flex-direction: row;
+            flex-wrap: no-wrap;
+            alignment: start;
+            cross-axis-alignment: stretch;
+            stretchCell := Rectangle { width: 40px; preferred-height: 20px; background: #00FFFF; }
+        }
+        rowSelf := FlexboxLayout {
+            width: 100%;
+            height: 50px;
+            flex-direction: row;
+            flex-wrap: no-wrap;
+            alignment: start;
+            cross-axis-alignment: center;
+            selfCell := Rectangle { width: 40px; height: 20px; cross-axis-self-alignment: end; background: #FFFF00; }
+        }
+    }
+}

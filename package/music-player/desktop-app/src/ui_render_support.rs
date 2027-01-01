@@ -723,19 +723,40 @@ pub(crate) struct Rendered {
 /// ```
 impl Rendered {
     /// Moves the clock on by `milliseconds`,
+    /// runs the pending timers and change handlers,
     /// and draws a frame only if the window asks for one.
-    /// True means a frame was drawn,
+    /// `None` means no frame was drawn,
     /// so a test can count what something costs.
     pub(crate) fn frame_after(
         &self,
         milliseconds: u64,
-    ) -> bool {
+    ) -> Option<Frame> {
         CLOCK.set(CLOCK.get() + std::time::Duration::from_millis(milliseconds));
         slint::platform::update_timers_and_animations();
         let mut pixels = vec![Rgb8Pixel::default(); self.width * self.height];
-        return self.window.draw_if_needed(|renderer| {
+        let drawn: bool = self.window.draw_if_needed(|renderer| {
             renderer.render(&mut pixels, self.width);
         });
+        return drawn.then_some(Frame {
+            width: self.width,
+            height: self.height,
+            pixels,
+        });
+    }
+
+    /// Like `frame_after`,
+    /// but the window is asked to draw.
+    /// Why:
+    /// a test of the first frame after a move must read the pixels of that frame,
+    /// whether or not something asked for it.
+    pub(crate) fn frame_image_after(
+        &self,
+        milliseconds: u64,
+    ) -> Frame {
+        self.window.request_redraw();
+        return self
+            .frame_after(milliseconds)
+            .expect("a window that is asked to draw draws a frame");
     }
 
     /// What:
@@ -764,6 +785,17 @@ impl Rendered {
         // const window = installSoftwarePlatform();
         // ```
         let window = install_software_platform();
+        // What:
+        // `put_remembered_families_first` does what the application's startup does before the window is made:
+        // it puts the installed remembered families at the head of SystemUi.
+        // Why:
+        // a rendered window test simulates a start and its cache file must take effect before the first row is measured.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // putRememberedFamiliesFirst();
+        // ```
+        music_player::fallback_families_for_missing_characters::put_remembered_families_first();
         // What:     `update_state(|state| { *state = ScreenState::default(); });` resets the screen state. The closure `|state| ...` receives
         //           the state as a mutable borrow, and `*state = value` writes through the borrow, replacing the whole state with an
         //           empty one from `ScreenState::default()`. The `*` follows a reference to the value it points at; it is not

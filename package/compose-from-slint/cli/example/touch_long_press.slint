@@ -1,0 +1,74 @@
+// Shows a row whose long press opens a menu, while a right press opens it at once and a release after opening
+// plays no row. The shape comes from the player's tracks.slint, with invented words.
+
+export component TouchLongPress inherits Window {
+    width: 320px;
+    height: 200px;
+    background: white;
+
+    @testable in-out property <string> menu: "";
+    @testable in-out property <int> plays: 0;
+    @testable in-out property <int> opens: 0;
+    @testable in-out property <bool> suppress: false;
+
+    row := Rectangle {
+        x: 0px;
+        y: 0px;
+        width: 320px;
+        height: 200px;
+        background: #EEEEEE;
+
+        row-touch := TouchArea {
+            width: parent.width;
+            height: parent.height;
+            mouse-cursor: pointer;
+            accessible-role: list-item;
+            accessible-label: "Harbour Bell row";
+            accessible-action-default => {
+                if (!root.suppress) {
+                    root.plays += 1;
+                    root.menu = "";
+                }
+            }
+
+            hold := Timer {
+                interval: 400ms;
+                running: false;
+                triggered => {
+                    self.stop();
+                    root.suppress = true;
+                    root.opens += 1;
+                    root.menu = "row-menu";
+                }
+            }
+
+            pointer-event(event) => {
+                if (event.button == PointerEventButton.right && event.kind == PointerEventKind.down) {
+                    root.suppress = true;
+                    root.opens += 1;
+                    root.menu = "row-menu";
+                }
+                if (event.button == PointerEventButton.left && event.kind == PointerEventKind.down) {
+                    root.suppress = false;
+                    hold.start();
+                }
+                if (event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel) {
+                    hold.stop();
+                }
+            }
+            clicked => {
+                if (!root.suppress) {
+                    root.plays += 1;
+                    root.menu = "";
+                }
+            }
+        }
+
+        row-text := Text {
+            x: 12px;
+            y: 12px;
+            text: "Harbour Bell";
+            font-size: 16px;
+        }
+    }
+}

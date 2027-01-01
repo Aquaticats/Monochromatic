@@ -1,0 +1,55 @@
+// Numeric case: stretch grows to fill the line by stretch weight, respects a max cap, and an all-zero line beside a stretchy one does not grow.
+export component FlexGrow inherits Window {
+    width: 200px;
+    height: 240px;
+    background: white;
+    VerticalLayout {
+        width: 100%;
+        height: 100%;
+        spacing: 0px;
+        alignment: start;
+        allZero := FlexboxLayout {
+            width: 100%;
+            height: 50px;
+            flex-direction: row;
+            flex-wrap: no-wrap;
+            alignment: stretch;
+            cross-axis-alignment: start;
+            a := Rectangle { preferred-width: 60px; height: 20px; background: #FF0000; }
+            b := Rectangle { preferred-width: 60px; height: 20px; background: #00FF00; }
+        }
+        weighted := FlexboxLayout {
+            width: 100%;
+            height: 50px;
+            flex-direction: row;
+            flex-wrap: no-wrap;
+            alignment: stretch;
+            cross-axis-alignment: start;
+            c := Rectangle { preferred-width: 60px; height: 20px; horizontal-stretch: 1; background: #FF0000; }
+            d := Rectangle { preferred-width: 60px; height: 20px; background: #00FF00; }
+        }
+        capped := FlexboxLayout {
+            width: 100px;
+            height: 50px;
+            flex-direction: row;
+            flex-wrap: no-wrap;
+            alignment: stretch;
+            cross-axis-alignment: start;
+            e := Rectangle { max-width: 20px; height: 20px; horizontal-stretch: 1; background: #FF0000; }
+            f := Rectangle { max-width: 100px; height: 20px; horizontal-stretch: 1; background: #00FF00; }
+            g := Rectangle { max-width: 100px; height: 20px; horizontal-stretch: 1; background: #0000FF; }
+        }
+        mixed := FlexboxLayout {
+            width: 140px;
+            height: 80px;
+            flex-direction: row;
+            flex-wrap: wrap;
+            alignment: stretch;
+            cross-axis-alignment: start;
+            cross-axis-line-alignment: start;
+            h := Rectangle { preferred-width: 60px; height: 20px; horizontal-stretch: 0; background: #FF0000; }
+            i := Rectangle { preferred-width: 60px; height: 20px; horizontal-stretch: 0; background: #00FF00; }
+            j := Rectangle { preferred-width: 60px; height: 20px; horizontal-stretch: 1; background: #0000FF; }
+        }
+    }
+}

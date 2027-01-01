@@ -80,8 +80,39 @@ pub(super) fn rows_for_window(
     reading: bool,
     groups: Vec<monochromatic_audio_file_facts::FactGroup>,
 ) -> (usize, f32, Vec<FileFact>) {
-    let logical_width = window.window().size().width as f32 / window.window().scale_factor();
-    let card_width = (logical_width - 32.0).min(840.0).max(0.0);
+    let window_size = window.window().size();
+    let scale_factor = window.window().scale_factor();
+    let logical_width = window_size.width as f32 / scale_factor;
+    let logical_height = window_size.height as f32 / scale_factor;
+    let answer = crate::ui_fold::answer_of(window);
+    // With a lying hinge the dialog keeps the window's whole width; an upright fold moves it to the right pane and keeps
+    // its crease clearance (D188, E2), so the measured columns follow the same card width the Slint layout gives it.
+    let lying_band =
+        music_player::fold::lying_band(&answer, logical_width, logical_height).is_some();
+    let upright_crease = music_player::fold::upright_crease(&answer, logical_width, logical_height);
+    let right_pane = !lying_band && upright_crease.is_some();
+    let crease_clearance = if right_pane {
+        upright_crease
+            .as_ref()
+            .map(music_player::fold::crease_half_clearance)
+            .unwrap_or(16.0)
+            .max(16.0)
+    } else {
+        16.0
+    };
+    let pane_start = if right_pane {
+        music_player::fold::pane_split_x(
+            &answer,
+            logical_width,
+            logical_height,
+            logical_width / 2.0,
+        )
+    } else {
+        0.0
+    };
+    let card_width = (logical_width - pane_start - crease_clearance - 16.0)
+        .min(840.0)
+        .max(0.0);
     let list_width = (card_width - 48.0).max(0.0);
     let context_result = with_existing_context(SlintContext::clone);
     let Ok(context) = context_result else {
