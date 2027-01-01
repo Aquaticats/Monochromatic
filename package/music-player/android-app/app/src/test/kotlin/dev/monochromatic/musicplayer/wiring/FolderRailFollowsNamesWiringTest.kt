@@ -53,6 +53,9 @@ private const val MOST_STEPS: Int = 400
 /** Pixels in which a measured edge may differ from a whole-pixel bound. */
 private const val TOLERANCE_PX: Float = 1.5f
 
+/** Time in milliseconds the rail's short glide over the shared motion-enter duration is given to finish. */
+private const val GLIDE_SETTLE_MS: Long = 200L
+
 /** Top padding of a letter heading above its text, in dp, from the shared folder heading. */
 private const val HEADING_TOP_DP: Int = 8
 
@@ -291,6 +294,8 @@ class FolderRailFollowsNamesWiringTest {
         val before: Float = scrollValue()
         composeTestRule.onNode(hasScrollToIndexAction())
             .performSemanticsAction(SemanticsActions.ScrollBy) { scroll -> scroll(0f, deltaPx) }
+        composeTestRule.waitForIdle()
+        composeTestRule.mainClock.advanceTimeBy(GLIDE_SETTLE_MS)
         composeTestRule.waitForIdle()
         return scrollValue() != before
     }
