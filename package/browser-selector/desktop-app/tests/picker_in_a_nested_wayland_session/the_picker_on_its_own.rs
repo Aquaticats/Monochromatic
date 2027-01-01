@@ -26,6 +26,50 @@ use crate::running_server;
 /// import { waitWithoutASession } from './running_server.ts';
 /// ```
 use crate::running_server::wait_without_a_session;
+/// The server program.
+/// What:
+///     The path Cargo built it at.
+/// Why:
+///     The picker on its own is the server program with the mode's argument.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { SERVER_PROGRAM } from './running_server.ts';
+/// ```
+use crate::running_server::SERVER_PROGRAM;
+/// A desktop for the picker that runs without a server.
+/// What:
+///     `Desk` is the compositor with its folders and fixture browsers.
+/// Why:
+///     It gives the picker a home and runtime folder with the usual socket in it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Desk } from './running_client.ts';
+/// ```
+use crate::running_client::Desk;
+/// The argument that makes the server program the picker on its own.
+/// What:
+///     A fixed text of the shared crate.
+/// Why:
+///     The test starts the picker directly.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { PICKER_ON_ITS_OWN_ARGUMENT } from '@monochromatic-dev/browser-selector-shared/command-line';
+/// ```
+use browser_selector_shared_by_client_and_server::command_line_of_the_server_program::PICKER_ON_ITS_OWN_ARGUMENT;
+/// A borrowed path.
+/// What:
+///     `Path` is a path someone else owns.
+/// Why:
+///     Programs are described by their path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import: a `string`.
+/// ```
+use std::path::Path;
 /// The methods of a file object.
 /// What:
 ///     `FileExt` gives `gio::File` its `uri`.
@@ -110,4 +154,38 @@ fn the_picker_on_its_own_starts_a_profile_and_ends() {
     // `.split_terminator('\0')` cuts the record at the zero byte after each argument.
     let got: Vec<&str> = written.split_terminator('\0').collect();
     assert_eq!(got, expected);
+}
+
+/// What:
+///     The picker on its own started without `WAYLAND_DISPLAY` or `WAYLAND_SOCKET`
+///     opens its window through the socket named `wayland-0`,
+///     opens the chosen browser,
+///     and ends with success.
+/// Why:
+///     When no server runs,
+///     the picker on its own is the program that opens the window,
+///     and it must hand the usual socket's name to the windowing system.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test.skipIf(noCompositor)('the picker on its own without the Wayland variables', () => { });
+/// ```
+#[test]
+#[ignore = "needs the nested-wayland-session release binary; run via the test.wayland Pants target"]
+fn the_picker_on_its_own_without_the_wayland_variables_opens_the_usual_socket_s_window() {
+    let mut desk = Desk::new("own-without-wayland-variables");
+    desk.put_the_usual_wayland_socket_in_place();
+    let link = "https://example.test/without-wayland-variable-on-its-own";
+    let mut command = desk.command(Path::new(SERVER_PROGRAM));
+    command
+        .args([PICKER_ON_ITS_OWN_ARGUMENT, link])
+        .env_remove("WAYLAND_DISPLAY");
+    let mut picker = desk.start(command);
+    desk.hosting.wait_for_windows(1);
+    desk.hosting.wait_for_text("Alpha Browser");
+    desk.hosting.key("enter");
+    picker.succeeded();
+    desk.hosting.wait_for_windows(0);
+    assert_eq!(desk.hosting.opened_by_the_plain_browser(), link);
+    assert_eq!(picker.said(), "");
 }
