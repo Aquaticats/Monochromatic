@@ -401,15 +401,15 @@ impl Queue {
 
     /// Put the cursor on the first track of the scope and return it.
     pub fn rewind_scope(&mut self) -> Option<usize> {
-        let track: Option<usize> = self.core.rewind_scope();
-        if let Some(track) = track {
+        let first: Option<usize> = self.core.rewind_scope();
+        if let Some(track) = first {
             tracing::info!(
                 slot = ?self.core.cursor_position(),
                 track,
                 "the cursor is back on the first track of the scope"
             );
         }
-        return track;
+        return first;
     }
 
     /// Step backward through the scope or the shuffle history.
@@ -432,6 +432,16 @@ fn drop_elsewhere(
 
 /// Lets `Queue::default()` work and matches the seeded constructor.
 impl Default for Queue {
+    /// What:
+    /// `fn default() -> Queue` gives the queue that stands there before any folder was opened.
+    /// Why:
+    /// a type that holds a queue can be made with `Default` only when the queue can,
+    /// and both ways of making an empty one have to give the same.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// static default(): Queue { return new Queue(); }
+    /// ```
     fn default() -> Queue {
         return Queue::new();
     }

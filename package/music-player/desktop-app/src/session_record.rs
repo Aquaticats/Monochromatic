@@ -86,6 +86,24 @@ pub struct PlaceByHash {
 /// const playbackModeWire = { serialize: (m) => m.storedName };
 /// ```
 mod playback_mode_wire {
+    /// Import the writing side of serde.
+    /// What:
+    ///     `serde` turns Rust values into text or bytes and back,
+    ///     and leaves the format to another library,
+    ///     here the one for JSON.
+    ///     `Serializer` is the interface such a format fills in:
+    ///     it has one method for each kind of value,
+    ///     such as `serialize_str`.
+    /// Why:
+    ///     The function of this module receives the format as a parameter
+    ///     and hands it the stored name of the mode,
+    ///     so it has to name the interface.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// // Built in, so there is nothing to import: JSON.stringify calls a value's own toJSON().
+    /// const session = { toJSON: () => ({ playbackMode: mode.storedName }) };
+    /// ```
     use serde::Serializer;
 
     /// Import the shared playback mode.
