@@ -4,6 +4,7 @@
 package dev.monochromatic.musicplayer.wiring
 
 import android.content.Context
+import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -34,7 +35,6 @@ import dev.monochromatic.musicplayer.core.ALLOW_ACCESS_LABEL
 import dev.monochromatic.musicplayer.core.FirstRunState
 import dev.monochromatic.musicplayer.core.OPEN_FOLDER_LABEL
 import dev.monochromatic.musicplayer.core.TemplateKind
-import dev.monochromatic.musicplayer.generated.Focus
 import dev.monochromatic.musicplayer.core.libraryDisplayName
 import dev.monochromatic.musicplayer.playerHost
 import dev.monochromatic.musicplayer.playerTheme
@@ -141,7 +141,7 @@ class FirstRunWiringTest {
                     break
                 }
             }
-            assertTrue("Tab never reached $label (playerActive=${Focus.playerActive.value})", reached)
+            assertTrue("Tab never reached $label", reached)
             composeTestRule.onRoot().performKeyInput { pressKey(Key.Enter) }
             composeTestRule.waitForIdle()
         }
@@ -156,7 +156,7 @@ class FirstRunWiringTest {
         composeTestRule.runOnIdle { message = shown }
         composeTestRule.waitForIdle()
         val view = (composeTestRule.onRoot().fetchSemanticsNode().root as androidx.compose.ui.platform.ViewRootForTest).view
-        val nodes = talkBackNodes(view)
+        val nodes = readingOrderTalkBackNodes(view)
         val spoken = spokenMessage(shown.copy)
         val messageIndex = nodes.indexOfFirst { node ->
             node.info.contentDescription?.toString() == spoken || node.info.text?.toString() == spoken
@@ -179,6 +179,30 @@ class FirstRunWiringTest {
             "TalkBack order message=$messageIndex primary=$primaryIndex secondary=$secondaryIndex",
             messageIndex < primaryIndex && primaryIndex < secondaryIndex,
         )
+    }
+
+    /** Returns the nodes Android gives TalkBack, in the order the provider lists them. */
+    private fun readingOrderTalkBackNodes(view: View): List<TalkBackNode> {
+        val provider = view.accessibilityNodeProvider ?: error("the Compose view has no accessibility node provider")
+        val found: MutableList<TalkBackNode> = mutableListOf()
+        val seen: MutableSet<Int> = mutableSetOf()
+        val pending: ArrayDeque<Int> = ArrayDeque(listOf(-1))
+        while (pending.isNotEmpty()) {
+            val id: Int = pending.removeFirst()
+            if (!seen.add(id)) {
+                continue
+            }
+            val info: android.view.accessibility.AccessibilityNodeInfo =
+                provider.createAccessibilityNodeInfo(id) ?: continue
+            found += TalkBackNode(id, info)
+            for (index in 0 until info.childCount) {
+                val packed: Long = info.javaClass
+                    .getMethod("getChildId", Integer.TYPE)
+                    .invoke(info, index) as Long
+                pending.addLast((packed ushr (Long.SIZE_BITS - Int.SIZE_BITS)).toInt())
+            }
+        }
+        return found
     }
 
     /** Every state draws the same message once and its buttons. */

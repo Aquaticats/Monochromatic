@@ -351,13 +351,17 @@ class PlayerWithoutTracksWiringTest {
         show()
         composeTestRule.waitForIdle()
         val live = SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)
-        val silent = composeTestRule.onNode(live).fetchSemanticsNode()
+        val first: TrackListMessage = messageOf(FirstRunState.NOT_ASKED)
+        composeTestRule.runOnIdle { message = first }
+        composeTestRule.waitForIdle()
+        val firstNode = composeTestRule.onNodeWithContentDescription(spokenMessage(first.copy)).fetchSemanticsNode()
         val shown: TrackListMessage = messageOf(FirstRunState.DECLINED)
         composeTestRule.runOnIdle { message = shown }
+        composeTestRule.waitForIdle()
         val spoken = composeTestRule.onNodeWithContentDescription(spokenMessage(shown.copy))
         spoken.assert(live)
         spoken.assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
-        assertEquals("the element that spoke", silent.id, spoken.fetchSemanticsNode().id)
+        assertEquals("the element that spoke", firstNode.id, spoken.fetchSemanticsNode().id)
         composeTestRule.onNodeWithText(tieShortWords(shown.copy.title)).assertDoesNotExist()
         composeTestRule.onNodeWithText(tieShortWords(shown.copy.body)).assertDoesNotExist()
     }
@@ -387,7 +391,8 @@ class PlayerWithoutTracksWiringTest {
     }
 
     private fun textsOf(node: SemanticsNode): List<String> =
-        node.config.getOrElse(SemanticsProperties.Text) { emptyList() }.map { text -> text.text }
+        node.config.getOrElse(SemanticsProperties.Text) { emptyList() }.map { text -> text.text } +
+            node.config.getOrElse(SemanticsProperties.ContentDescription) { emptyList() }
 
     @OptIn(ExperimentalTestApi::class)
     @Test(timeout = CASE_LIMIT_MS)

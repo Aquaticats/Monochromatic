@@ -450,8 +450,9 @@ fun SlintFocusHost(
                 state.handleKeyEvent(event)
             },
         ) {
-            SlintFocusSink(state)
             content()
+            // The hidden sink comes last, so Compose's own Tab walk from outside the host reaches a real scope first.
+            SlintFocusSink(state)
         }
     }
 }
