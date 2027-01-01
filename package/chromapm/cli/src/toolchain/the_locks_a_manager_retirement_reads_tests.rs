@@ -129,8 +129,8 @@ fn an_account_install_keeps_a_version_a_checkout_lock_names() {
         "the lock already answers, so the manager is never asked: {:?}",
         rig.runner.lines()
     );
-    let record_after: String = fs::read_to_string(record_file(&context))
-        .expect("the account's record stays readable");
+    let record_after: String =
+        fs::read_to_string(record_file(&context)).expect("the account's record stays readable");
     assert!(
         record_after.contains("npm:wrangler") && record_after.contains("1.2.3"),
         "the record keeps the version the checkout's lock names: {record_after}"
@@ -215,7 +215,8 @@ fn an_install_whose_record_cannot_be_read_still_names_a_program_no_record_covers
     );
     assert!(
         report.failed.iter().any(|(id, text)| {
-            return id == "manager installs" && text.contains("is not a record of manager installs");
+            return id == "manager installs"
+                && text.contains("is not a record of manager installs");
         }),
         "the unreadable record still fails the run: {:?}",
         report.failed
