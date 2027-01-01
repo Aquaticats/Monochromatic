@@ -137,7 +137,7 @@ fn fixture(kind: Kind) -> Vec<u8> {
 /// Why:
 /// The old push form pushed one lookup per byte;
 /// building the table from the production converter keeps its values identical without timing the table construction.
-fn law_values(kind: Kind) -> Vec<f32> {
+fn expanded_law_values(kind: Kind) -> Vec<f32> {
     let convert = match kind {
         Kind::ALaw => pcm::alaw,
         Kind::MuLaw => pcm::mulaw,
@@ -302,7 +302,7 @@ fn uncompressed_pcm_conversion_stays_ahead_of_a_per_sample_push() {
     let mut failures = Vec::new();
     for (name, kind, most_times) in cases {
         let bytes = fixture(kind);
-        let law_values = law_values(kind);
+        let law_values = expanded_law_values(kind);
         let mut case = Case {
             kind,
             bytes,

@@ -154,6 +154,7 @@ fn measure(
     compare_turns(&format!("{name} {:?}", batch.operation), batch, failures);
 }
 
+/// Check every decoded sample and seek result against the previous player.
 fn verify(
     name: &str,
     bytes: &'static [u8],
@@ -182,6 +183,8 @@ fn verify(
     eprintln!("{name}: {frames} frames, {width} channels, maximum absolute error {error}");
 }
 
+/// Time startup,
+/// complete drain and repeated seeks against the previous player.
 fn time(
     name: &str,
     bytes: &'static [u8],

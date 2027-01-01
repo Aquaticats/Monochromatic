@@ -13,17 +13,6 @@
 //! ```
 
 /// What:
-///     `matroska_pcm_tests` is the sidecar child module that feeds these generated recordings
-///     into the Matroska sample check and timing comparison.
-/// Why:
-///     The generated recordings reuse the case record and timing rule the stored fixtures use.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // import "./matroska_pcm_tests.ts"; // tests only
-/// ```
-
-/// What:
 ///     `RATE: u32 = 48_000` is the sample rate of the fixed-size generated recordings.
 ///     Its siblings are `u16`,
 ///     which cannot hold 48,000,

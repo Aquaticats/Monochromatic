@@ -1,20 +1,22 @@
 //! Sidecar test for the generated Matroska PCM recordings.
-//! It checks that the shared and previous players decode every stored width identically
-//! and that the shared player is no slower on the same synthetic input.
+//! It checks that the shared and previous players decode every stored width identically,
+//! and in the speed task that the shared player is no slower on the same synthetic input.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! test("matroska pcm matches the original samples and cost", () => { ... });
+//! test("matroska pcm matches the original samples", () => { ... });
+//! test("matroska pcm meets the original cost", () => { ... });
 //! ```
 
 /// What:
 ///     `super` is the parent `matroska_pcm` module.
 ///     It supplies `recording` (the generated container bytes,
 ///     rate and frame count),
-///     `CHANNELS` (stereo frame width),
-///     `Case` (a benchmark case description) and `measure` (the turn-taking comparison).
+///     `CHANNELS` (stereo frame width) and the generated fixture builder.
+///     From `matroska_tests` it imports the case record,
+///     sample check and timing comparison.
 /// Why:
-///     The sidecar can reach the private fixture builder and the parent's existing speed harness
+///     The sidecar can reach the private fixture builder and the existing checks
 ///     without making either public to the rest of the package.
 ///
 /// In TS you'd write (pseudocode):

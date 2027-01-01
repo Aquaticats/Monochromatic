@@ -100,6 +100,7 @@ impl TakeATurn for Batch<'_> {
     }
 }
 
+/// Check packet extraction and decoded samples against the previous player.
 fn verify(
     name: &str,
     bytes: &[u8],
@@ -120,6 +121,7 @@ fn verify(
     }
 }
 
+/// Time packet extraction and decoded playback against the previous player.
 fn time(
     name: &str,
     bytes: &[u8],

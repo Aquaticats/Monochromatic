@@ -95,12 +95,12 @@ fn quicktime_and_mp4_audio_meet_player_speed() {
     let cases = INPUTS.get_or_init(fixture::cases);
     let mut failures = Vec::new();
     for case in cases {
-        let samples = samples(&case.bytes).0.len();
+        let sample_count = samples(&case.bytes).0.len();
         measure(
             case.name,
             &case.bytes,
             Access::Complete,
-            samples,
+            sample_count,
             &mut failures,
         );
     }

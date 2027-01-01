@@ -1,9 +1,10 @@
 //! Header probe inputs and speed test for the held moving-picture room.
-//! The test embeds short fixtures so the same executable runs on an Android device without a checkout.
+//! The tests embed short fixtures so the same executable runs on an Android device without a checkout.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! test("held picture header preserves room inputs and probe cost", () => { ... });
+//! test("held picture header preserves room inputs", () => { ... });
+//! test("held picture header probe meets previous cost", () => { ... });
 //! ```
 
 /// What:

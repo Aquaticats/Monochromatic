@@ -26,19 +26,17 @@
 use super::*;
 
 /// What:
-///     `he_aac_seek_meets_previous_player_speed` checks two HE-AAC fixtures:
+///     `he_aac_seek_meets_previous_player_speed` times two HE-AAC fixtures:
 ///     for each,
 ///     it opens the old path and shared MP4 track once,
-///     decodes the whole fixture with the previous player as the sample reference,
 ///     builds four targets including the fixture's boundary frame,
-///     validates every jump's presented samples against the reference,
 ///     and times cold and replay seeks with `compare_turns`.
 ///     `failures` collects timing failures for the final assertion.
 /// Why:
 ///     Each jump includes packet lookup,
 ///     decoder reset,
 ///     hidden packet synthesis and first samples,
-///     and the shared player must match the old control's audible samples and speed on both cold and replay paths.
+///     and the shared player must match the old control's speed on both cold and replay paths.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
