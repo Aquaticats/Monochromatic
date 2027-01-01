@@ -1,0 +1,37 @@
+// Shows a placed element reading the written height of a component that its layout hides before any measure.
+component TallRow inherits Rectangle {
+    height: 64px;
+    width: 120px;
+    background: #3355aa;
+}
+
+export component ComponentHeightRead inherits Window {
+    width: 200px;
+    height: 200px;
+    background: white;
+    // An animated property places this window's children in Compose's layout phase, where x and y are rounded.
+    in-out property <float> fade: 1;
+    animate fade {
+        duration: 100ms;
+    }
+
+    // The row stands in a layout that is hidden, so Compose never measures it, as the unfolded headers are folded away.
+    hidden := FlexboxLayout {
+        visible: false;
+        tall-row := TallRow {
+            x: 0px;
+            y: 0px;
+        }
+    }
+
+    height-marker := Rectangle {
+        // The marker sits at the right of the row, whose height is written on its own root.
+        x: tall-row.height;
+        y: 8px;
+        width: 20px;
+        height: 20px;
+        background: #ff0000;
+        accessible-role: text;
+        accessible-label: "Height marker";
+    }
+}

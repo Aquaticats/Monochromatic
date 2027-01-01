@@ -163,6 +163,7 @@ abstract class GenerateKotlinTask @Inject constructor(
             "empty_text.slint" to "*",
             "preferred_height_row.slint" to "*",
             "root_sized_by_content.slint" to "*",
+            "component_height_read.slint" to "*",
             "layout_stretch_from_preferred.slint" to "*",
 
             "nested_header_share.slint" to "*",
