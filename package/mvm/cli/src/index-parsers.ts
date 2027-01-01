@@ -165,6 +165,7 @@ export type MvmArgs =
     }
     | {
       cmd: 'runCommit';
+      asNormalUser?: boolean;
       commit?: string;
       image?: string;
       name?: string;

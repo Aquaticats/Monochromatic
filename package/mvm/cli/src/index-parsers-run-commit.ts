@@ -54,6 +54,22 @@ const commandToken = string({ metavar: 'COMMAND', },);
 
 /**
  TODO: deprecate Optique
+ Option parser for `--as-normal-user`, which runs the command as the normal
+ account instead of root and leaves the default root.
+ */
+const asNormalUserOption = withDefault(
+  flag(
+    '--as-normal-user',
+    {
+      description:
+        message`Run the command line as a normal user account that can use sudo without a password, instead of as root; mvm's own steps before the command still run as root, and the checkout, home and temporary folders belong to the account; the default stays root`,
+    },
+  ),
+  false,
+);
+
+/**
+ TODO: deprecate Optique
  Option parser for `--commit REVISION`, the commit the machine checks out.
  */
 const commitOption = optional(
@@ -175,6 +191,7 @@ export const runCommitCmd: SubcommandParser = command(
   'run-commit',
   map(
     object({
+      asNormalUser: asNormalUserOption,
       commitOption,
       imageOption,
       nameOption: optional(
@@ -221,6 +238,7 @@ export const runCommitCmd: SubcommandParser = command(
         cmd: 'runCommit',
         words: v.args,
         needs: v.needs,
+        ...((v.asNormalUser === true) ? { asNormalUser: true, } : {}),
         ...(v.commitOption === undefined ? {} : { commit: v.commitOption, }),
         ...(v.imageOption === undefined ? {} : { image: v.imageOption, }),
         ...(v.nameOption === undefined ? {} : { name: v.nameOption, }),

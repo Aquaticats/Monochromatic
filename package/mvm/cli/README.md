@@ -164,6 +164,13 @@ Omitted keeps today's order at every place;
 a backend that rents nothing refuses the option when named alone,
 and `sizes` lists and prices only the kind asked for.
 
+`run-commit --as-normal-user` runs the command line as an ordinary account that
+can use `sudo` without a password instead of root.
+The checkout,
+home and temporary folders of the command belong to that account,
+while mvm's own checkout,
+tool and cache steps still run as root.
+
 [Commands with examples](doc/commands-with-examples.md) shows the others,
 and `mvm --help` lists them all.
 What a place needs before its first machine,

@@ -114,6 +114,15 @@ export type RunCommitPort = {
    */
   readonly validateName: (name: string,) => void;
   /**
+   Whether this port runs the caller's command as root, which
+   `--as-normal-user` turns into the normal account.
+   */
+  readonly runsCommandsAsRoot?: boolean;
+  /**
+   Why `--as-normal-user` cannot work on this port, said in one sentence.
+   */
+  readonly normalUserRefusal?: string;
+  /**
    Validates one template name for this provider, defaulting to {@link validateName}.
    */
   readonly validateTemplateName?: (name: string,) => void;
