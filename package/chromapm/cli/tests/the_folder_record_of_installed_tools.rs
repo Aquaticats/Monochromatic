@@ -856,6 +856,14 @@ fn a_take_over_removes_deleted_folders_allowances_and_keeps_a_forbidden_marker_a
         "a folder whose parent is missing keeps its borrowed record"
     );
     assert!(
+        !fixture.entry_file(&away_physical).exists(),
+        "a missing folder whose parent is missing gets no entry"
+    );
+    assert!(
+        !fixture.entry_file(&deleted_physical).exists(),
+        "a deleted folder gets no entry"
+    );
+    assert!(
         !nested_allowance.join("list").exists(),
         "the deleted folder's allowed list is removed"
     );
@@ -920,5 +928,40 @@ fn a_take_over_that_cannot_remove_one_file_says_so_and_removes_the_other_deleted
     assert!(
         stderr.contains("cannot remove") && stderr.contains(locked_list.to_string_lossy().as_ref()),
         "the line names the file: {stderr}"
+    );
+}
+
+/// What:
+/// An entry naming a missing folder with zero parent evidence and no tools counts as deleted.
+/// Why:
+/// The take-over once wrote such entries for missing folders,
+/// and they can never match their parent's device and inode,
+/// so they would block cleanup for ever.
+#[test]
+fn an_entry_with_no_evidence_of_a_missing_folder_is_dropped() {
+    let fixture = Fixture::new();
+    fixture.write_empty_project(&fixture.checkout());
+    let missing: PathBuf = fixture.directory.path().join("unmounted").join("gone");
+    let entry: PathBuf = fixture.entry_file(&missing);
+    fs::create_dir_all(entry.parent().expect("a parent")).expect("make the entry's folder");
+    fs::write(
+        &entry,
+        format!(
+            "{{\"folder\":{:?},\"parentDevice\":0,\"parentInode\":0,\"tools\":{{}}}}",
+            missing.to_string_lossy()
+        ),
+    )
+    .expect("write the evidence-free entry");
+    let pruned = fixture.run_in(&fixture.checkout(), &["store", "prune"]);
+    assert_eq!(
+        pruned.status.code(),
+        Some(0),
+        "{}{}",
+        text(&pruned.stdout),
+        text(&pruned.stderr)
+    );
+    assert!(
+        !entry.exists(),
+        "the evidence-free entry of a missing folder is dropped"
     );
 }
