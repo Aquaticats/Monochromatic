@@ -2673,6 +2673,10 @@ and the support line.
 The cover centers the block and the inner panel aligns it to the content start;
 a window shorter than the block scrolls it with the wheel.
 `src/ui_search_restyle_tests.rs` pins these numbers on the real window in both schemes.
+The empty field draws the `Search music` placeholder only while it has no committed text
+and no unfinished letters from an input method,
+so the invitation is not drawn behind a composition;
+the query's spoken value is its committed text.
 The result list's scrollbar track starts where the rounded shape ends.
 
 ### The Search index
