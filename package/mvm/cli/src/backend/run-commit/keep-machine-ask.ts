@@ -43,32 +43,6 @@ export type KeepMachineCall = {
 
 //endregion Shapes
 
-//region Constants
-
-/**
- Need names and the field of the reasons that asked for each, in sorted order.
- */
-const NEED_REASON_FIELDS = [
-  [
-    'android',
-    'android',
-  ],
-  [
-    'npm',
-    'npm',
-  ],
-  [
-    'pinned-tools',
-    'pinnedTools',
-  ],
-  [
-    'rust',
-    'rust',
-  ],
-] as const;
-
-//endregion Constants
-
 //region Building
 
 /**
@@ -123,17 +97,26 @@ export function keepMachineAskOf({
    */
   const processors = vcpus ?? DEFAULT_FLOOR_VCPUS;
   /**
+   Reasons the command's words and options gave for each kind of need.
+   */
+  const {
+    android,
+    npm,
+    pinnedTools,
+    rust,
+  } = needs.reasons;
+  /**
    Need names the command's reasons asked for.
    */
   const needNames: string[] = [];
-  for (const [name, field,] of NEED_REASON_FIELDS) {
-    /**
-     Reasons that asked for this need.
-     */
-    const reasons = needs.reasons[field];
-    if (reasons.length > 0)
-      needNames.push(name,);
-  }
+  if (android.length > 0)
+    needNames.push('android',);
+  if (npm.length > 0)
+    needNames.push('npm',);
+  if (pinnedTools.length > 0)
+    needNames.push('pinned-tools',);
+  if (rust.length > 0)
+    needNames.push('rust',);
   return {
     commandUser: asNormalUser === true ? RUN_COMMIT_NORMAL_ACCOUNT : 'root',
     image: image ?? DEFAULT_IMAGE,
@@ -146,22 +129,6 @@ export function keepMachineAskOf({
 //endregion Building
 
 //region Comparing
-
-/**
- Says how the kept and asked needs read in the line.
-
- @param needs - sorted need names
-
- @returns the kept machine's clause
-
- @example
- ```ts
- keptNeedsWordsOf(['rust']); // 'the needs rust'
- ```
- */
-function keptNeedsWordsOf(needs: readonly string[],): string {
-  return (needs.length === 0) ? 'no needs' : `the needs ${needs.join(', ',)}`;
-}
 
 /**
  The one plain line naming the first field that differs between two asks.
@@ -216,10 +183,14 @@ export function keepMachineAskDifferenceOf({
       return need !== askedNeeds[index];
     },)) {
     /**
+     Kept needs as the line lists them.
+     */
+    const keptWords = (keptNeeds.length === 0) ? 'no needs' : `the needs ${keptNeeds.join(', ',)}`;
+    /**
      Asked needs as the line lists them.
      */
     const askedWords = (askedNeeds.length === 0) ? 'none' : askedNeeds.join(', ',);
-    return `mvm: the machine kept for ${name} has ${keptNeedsWordsOf(keptNeeds,)} and this call asks for ${askedWords}, so this call rents a new one`;
+    return `mvm: the machine kept for ${name} has ${keptWords} and this call asks for ${askedWords}, so this call rents a new one`;
   }
   return 'the same';
 }
