@@ -1720,6 +1720,9 @@ from `symbols/web/<name>/materialsymbolsoutlined/<name>_24px.svg` at commit `49d
 - `volume_up` and `volume_off`,
   for the Volume row of both apps,
   the second at 0%.
+- `format_size`,
+  for the Android Text size row,
+  scaled onto the same 960 unit grid as the other Android icons.
 - `memory`,
   for the Memory for track levels row of both apps.
 - `license`,
