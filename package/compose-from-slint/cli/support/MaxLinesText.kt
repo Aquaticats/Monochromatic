@@ -348,7 +348,7 @@ private fun planElision(
         lineWidth > maxWidth + 0.01f
     if (!textCut) {
         // The text fits on its lines, so nothing is elided.
-        return ElisionPlan(elided = false, lastLine = lastLine, cutOffset = lineEnd, cutX = lineEndX)
+        return ElisionPlan(elided = false, lastLine = lastLine, cutOffset = lineEnd, cutX = lineRight)
     }
     // The character offset where the last kept line stops for the ellipsis.
     val cutOffset = graphemeCutOffset(
