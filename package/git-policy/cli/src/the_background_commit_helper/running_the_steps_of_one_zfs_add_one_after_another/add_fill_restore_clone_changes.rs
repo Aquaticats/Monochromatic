@@ -28,13 +28,18 @@ use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::MetadataExt;
 use std::path::Path;
 
+/// Whether one byte is the separator between two path components.
+fn is_slash(byte: &u8) -> bool {
+    return *byte == b'/';
+}
+
 /// Record a folder and every folder above it.
 fn add_parent_folders(
     path: &[u8],
     folders: &mut HashSet<Vec<u8>>,
 ) {
     let mut end: usize = path.len();
-    while let Some(at) = path[..end].iter().rposition(|byte| return *byte == b'/') {
+    while let Some(at) = path[..end].iter().rposition(is_slash) {
         folders.insert(path[..at].to_vec());
         end = at;
     }
@@ -76,16 +81,21 @@ fn path_was_known(
         return true;
     }
     let entries = input.capture.entries.as_slice();
-    match entries.binary_search_by(|entry| entry.path.as_slice().cmp(path)) {
-        Ok(_) => return true,
-        Err(at) => {
-            if let Some(next) = entries.get(at)
-                && next.path.starts_with(path)
-                && next.path.get(path.len()) == Some(&b'/')
-            {
-                return true;
-            }
+    let mut low: usize = 0;
+    let mut high: usize = entries.len();
+    while low < high {
+        let middle: usize = (low + high) / 2;
+        if entries[middle].path.as_slice() < path {
+            low = middle + 1;
+        } else {
+            high = middle;
         }
+    }
+    if let Some(next) = entries.get(low)
+        && (next.path.as_slice() == path
+            || (next.path.starts_with(path) && next.path.get(path.len()) == Some(&b'/')))
+    {
+        return true;
     }
     return a_question_path_names(path, &questions.untracked)
         || a_question_path_names(path, &questions.ignored);
@@ -100,11 +110,15 @@ fn changed_folder_names(
     since: (i64, i64),
 ) -> Result<Option<Vec<std::ffi::OsString>>, String> {
     let shown: String = String::from_utf8_lossy(folder).into_owned();
-    let components = plain_components(Path::new(OsStr::from_bytes(folder)))
-        .map_err(|_unplanned| return String::from("a clone folder is not a plain path"))?;
+    let components = match plain_components(Path::new(OsStr::from_bytes(folder))) {
+        Ok(found) => found,
+        Err(_unplanned) => return Err(String::from("a clone folder is not a plain path")),
+    };
     let metadata: std::fs::Metadata = if folder.is_empty() {
-        root.metadata()
-            .map_err(|error| return format!("the clone root cannot be examined ({error})"))?
+        match root.metadata() {
+            Ok(found) => found,
+            Err(error) => return Err(format!("the clone root cannot be examined ({error})")),
+        }
     } else {
         let Some((name, parents)) = components.split_last() else {
             return Ok(None);
@@ -189,8 +203,10 @@ pub(crate) fn clone_changed_since_questions(
         let trimmed: &[u8] = path.strip_suffix(b"/").unwrap_or(path.as_slice());
         add_parent_folders(trimmed, &mut folders);
     }
-    let root: std::fs::File = open_root(input.clone_root)
-        .map_err(|error| return format!("the clone root cannot be opened ({error})"))?;
+    let root: std::fs::File = match open_root(input.clone_root) {
+        Ok(found) => found,
+        Err(error) => return Err(format!("the clone root cannot be opened ({error})")),
+    };
     let Ok(mut chain) = DirectoryChain::new(&root) else {
         return Err(String::from("the clone root cannot be walked"));
     };
