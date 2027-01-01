@@ -695,8 +695,14 @@ function classifyTrace(
         if (!ret || Number(ret[1]) <= 0) continue;
         outcome = Number(ret[1]);
       }
-      const pathMatch = /"([^"]*)"/.exec(body);
-      const opened = pathMatch ? pathMatch[1] : '';
+      let opened = '';
+      if (isRead) {
+        const fdPath = /^[a-zA-Z0-9_]+\(\d+<([^>]*)>/.exec(body);
+        opened = fdPath ? fdPath[1] : '';
+      } else {
+        const pathMatch = /"([^"]*)"/.exec(body);
+        opened = pathMatch ? pathMatch[1] : '';
+      }
       const isFontFile = opened.startsWith('/usr/share/fonts/') || opened.startsWith('/usr/local/share/fonts/') || opened.includes('/.local/share/fonts/');
       const isFontConfig =
         opened.startsWith('/etc/fonts/') ||
@@ -819,6 +825,7 @@ async function runTurn(
       '-f',
       '-ff',
       '-ttt',
+      '-y',
       '-o',
       join(traceDir, tracePrefix),
       '-e',
