@@ -304,6 +304,27 @@ fn the_whole_build_folders_option_is_passed_only_when_asked() {
 }
 
 /// What:
+/// The chromapm question always asks for whole Cargo build folders.
+/// Why:
+/// The Git program copies no Cargo build folder for a new worktree,
+/// so every copy route leaves each target folder out whole.
+#[test]
+fn every_copy_route_asks_for_whole_cargo_build_folders() {
+    let (root, bin) = fixture_with_stand_in(
+        "leaves-out-whole-always",
+        "#!/bin/sh\ncase \" $* \" in *\" --whole-build-folders \"*) exec cat \"$(dirname \"$0\")/../recorded-answer\" ;; *) echo 'missing --whole-build-folders' >&2; exit 3 ;; esac\n",
+        b"target\0",
+    );
+    let source: PathBuf = root.join("source");
+    let start: Result<PathBuf, String> = Ok(root.clone());
+    let (answer, notice): (PackageLeaveOuts, Option<String>) =
+        package_leave_outs(source.as_path(), &[], false, Some(bin.as_os_str()), &start);
+    assert!(answer.skips(b"target"), "{notice:?}");
+    assert!(notice.is_none(), "{notice:?}");
+    remove(root.as_path());
+}
+
+/// What:
 /// An unreadable index gives no tracked paths at all.
 /// Why:
 /// The snapshot and clone then ask chromapm nothing instead of trusting an empty tracked list.

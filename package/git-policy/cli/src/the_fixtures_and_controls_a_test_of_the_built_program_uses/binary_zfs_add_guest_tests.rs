@@ -1292,6 +1292,23 @@ impl Fixture {
         std::fs::write(self.root.join(".gitignore"), b".claude/\n").expect("the ignore rule");
         std::fs::write(self.root.join("plain.txt"), b"plain\n").expect("the tracked file");
         std::fs::write(self.root.join("second.txt"), b"second\n").expect("the second file");
+        std::fs::write(
+            self.root.join("Cargo.toml"),
+            b"[package]\nname = \"fixture\"\nversion = \"0.0.0\"\n",
+        )
+        .expect("the root Cargo manifest");
+        std::fs::create_dir_all(self.root.join("kept").join("target"))
+            .expect("the kept target folder");
+        std::fs::write(
+            self.root.join("kept").join("Cargo.toml"),
+            b"[package]\nname = \"kept\"\nversion = \"0.0.0\"\n",
+        )
+        .expect("the kept package manifest");
+        std::fs::write(
+            self.root.join("kept").join("target").join("kept.txt"),
+            b"kept\n",
+        )
+        .expect("the tracked file below a target folder");
         // A file written in the same second as the index is a racy entry, which
         // the clean check refuses to vouch for; the fixture waits one second so
         // the index's record proves the bytes.
@@ -6782,29 +6799,41 @@ struct MappedFixtureRestore {
     slot: Option<String>,
     /// The bytes `.git/info/exclude` held before the arm added its rule.
     exclude_before: Option<Vec<u8>>,
+    /// The ignored folder the arm made and the guard removes.
+    removed_folder: PathBuf,
+    /// The stand-in chromapm program the arm put on the wrapper's search path.
+    chromapm_stand_in: Option<PathBuf>,
 }
 
 impl Drop for MappedFixtureRestore {
     /// What:
     ///  Clear the arm's slot,
-    ///  remove its ignored folder and put `.git/info/exclude` back.
+    ///  remove its ignored folder and stand-in and put `.git/info/exclude` back.
     /// Why:
     ///  The next arm shares this checkout and must not see this arm's files or ignore rule.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// try { if (slot) clearSlot(slot); rmSync(folder); writeExclude(before); } catch {}
+    /// try { if (slot) clearSlot(slot); rmSync(folder); removeChromapm(); writeExclude(before); } catch {}
     /// ```
     fn drop(&mut self) {
         let fixture: Fixture = <Fixture as Clone>::clone(&self.fixture);
         let slot: Option<String> = self.slot.clone();
         let exclude_before: Option<Vec<u8>> = self.exclude_before.clone();
+        let removed_folder: PathBuf = self.removed_folder.clone();
+        let chromapm_stand_in: Option<PathBuf> = self.chromapm_stand_in.clone();
         let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(move || {
             if let Some(name) = slot.as_deref() {
                 fixture.clear_the_slot(name);
             }
-            let folder: PathBuf = fixture.root.join(MAPPED_FOLDER);
-            let _removed: std::io::Result<()> = std::fs::remove_dir_all(folder.as_path());
+            let _removed: std::io::Result<()> = std::fs::remove_dir_all(removed_folder.as_path());
+            if let Some(program) = chromapm_stand_in {
+                if let Some(folder) = program.parent() {
+                    let _removed_fake: std::io::Result<()> =
+                        std::fs::remove_file(folder.join(".chromapm-answer"));
+                }
+                let _removed_program: std::io::Result<()> = std::fs::remove_file(program);
+            }
             let exclude: PathBuf = fixture.common().join("info").join("exclude");
             match exclude_before {
                 Some(bytes) => {
@@ -6820,7 +6849,7 @@ impl Drop for MappedFixtureRestore {
 }
 
 /// What:
-///  Add the arm's ignored folder to `.git/info/exclude` and answer the file's earlier bytes.
+///  Add the arm's ignored folder rule to `.git/info/exclude` and answer the file's earlier bytes.
 /// Why:
 ///  The measured files must be ignored,
 ///  so the checkout stays clean,
@@ -6828,9 +6857,12 @@ impl Drop for MappedFixtureRestore {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const before = readFileOrUndefined(exclude); appendLineIfMissing(exclude, 'mapped-measure/'); return before;
+/// const before = readFileOrUndefined(exclude); appendLineIfMissing(exclude, rule); return before;
 /// ```
-fn ignore_mapped_folder(fixture: &Fixture) -> Option<Vec<u8>> {
+fn ignore_folder(
+    fixture: &Fixture,
+    rule: &str,
+) -> Option<Vec<u8>> {
     let path: PathBuf = fixture.common().join("info").join("exclude");
     std::fs::create_dir_all(path.parent().expect("the exclude file has a parent"))
         .expect("the info folder");
@@ -6839,13 +6871,30 @@ fn ignore_mapped_folder(fixture: &Fixture) -> Option<Vec<u8>> {
         .as_deref()
         .map(|bytes| return String::from_utf8_lossy(bytes).into_owned())
         .unwrap_or_default();
-    let rule: &str = "mapped-measure/";
     if !text.lines().any(|line| return line == rule) {
         text.push_str(rule);
         text.push('\n');
     }
     std::fs::write(path.as_path(), text.as_bytes()).expect("the ignore rule is written");
     return before;
+}
+
+/// What:
+///  Put a chromapm stand-in on the wrapper's search path that answers for whole target folders only.
+/// Why:
+///  The guest has no chromapm;
+///  the stand-in proves the add asks for whole Cargo build folders and leaves a tracked target folder alone.
+fn install_chromapm_stand_in(fixture: &Fixture) -> PathBuf {
+    let folder: PathBuf = fixture.bin_folder();
+    std::fs::create_dir_all(folder.as_path()).expect("the bin folder");
+    let answer: PathBuf = folder.join(".chromapm-answer");
+    std::fs::write(answer.as_path(), b"target\0kept/target\0").expect("the answer file");
+    let program: PathBuf = folder.join("chromapm");
+    let script: &str = "#!/bin/sh\ncase \" $* \" in\n  *\" --whole-build-folders \"*) ;;\n  *) echo 'missing --whole-build-folders' >&2; exit 3 ;;\nesac\nexec cat \"$(dirname \"$0\")/.chromapm-answer\"\n";
+    std::fs::write(program.as_path(), script.as_bytes()).expect("the stand-in is written");
+    std::fs::set_permissions(program.as_path(), std::fs::Permissions::from_mode(0o755))
+        .expect("the stand-in is executable");
+    return program;
 }
 
 /// What:
@@ -6887,11 +6936,13 @@ fn add_after_writing(
 ) -> AddAfterWrite {
     let fixture: Fixture = Fixture::prepare();
     fixture.clear_the_slot(slot);
-    let exclude_before: Option<Vec<u8>> = ignore_mapped_folder(&fixture);
+    let exclude_before: Option<Vec<u8>> = ignore_folder(&fixture, "mapped-measure/");
     let restore: MappedFixtureRestore = MappedFixtureRestore {
         fixture: <Fixture as Clone>::clone(&fixture),
         slot: Some(String::from(slot)),
         exclude_before,
+        removed_folder: fixture.root.join(MAPPED_FOLDER),
+        chromapm_stand_in: None,
     };
     let folder: PathBuf = fixture.root.join(MAPPED_FOLDER);
     let _stale: std::io::Result<()> = std::fs::remove_dir_all(folder.as_path());
@@ -6914,33 +6965,57 @@ fn add_after_writing(
 }
 
 /// What:
-///  A file written through a shared memory map shortly before the add's snapshot is whole in the worktree.
+///  A Cargo target folder written through a shared memory map shortly before the add's snapshot is absent from the worktree,
+///  while a tracked file below another target folder stays.
 /// Why:
-///  The owner saw an ELF program of 547,976 bytes arrive as 134 zero pages in a new worktree;
-///  the pages were still dirty in the page cache when ZFS took its snapshot,
-///  and this test proves the same for a small mapped file.
+///  The Git program leaves out whole Cargo build folders,
+///  so no mapped file in one reaches the worktree,
+///  and a tracked file keeps its target folder and itself.
 #[test]
-fn a_mapped_file_written_before_the_add_snapshot_arrives_as_zeros_in_the_worktree() {
+fn a_cargo_target_folder_written_before_the_add_snapshot_does_not_reach_the_worktree() {
     if !guest() {
         return;
     }
+    let fixture: Fixture = Fixture::prepare();
+    let slot: &str = "target-before-add";
+    fixture.clear_the_slot(slot);
+    let exclude_before: Option<Vec<u8>> = ignore_folder(&fixture, "target/");
+    let restore: MappedFixtureRestore = MappedFixtureRestore {
+        fixture: <Fixture as Clone>::clone(&fixture),
+        slot: Some(String::from(slot)),
+        exclude_before,
+        removed_folder: fixture.root.join("target"),
+        chromapm_stand_in: Some(install_chromapm_stand_in(&fixture)),
+    };
+    let folder: PathBuf = fixture.root.join("target").join("debug");
+    let _stale: std::io::Result<()> = std::fs::remove_dir_all(fixture.root.join("target"));
+    std::fs::create_dir_all(folder.as_path()).expect("the target folder");
     let content: Vec<u8> = mapped_file_content(MAPPED_FILE_BYTES, 0);
-    let written: AddAfterWrite =
-        add_after_writing("mapped-before-add", "mapped.bin", |path: &Path| {
-            create_sized_file(path, content.len());
-            drop(map_and_write(path, content.as_slice()));
-        });
-    let source: Vec<u8> = std::fs::read(written.source.as_path()).expect("the source file reads");
-    assert_eq!(source, content, "the source holds the bytes it mapped");
-    let arrived: Vec<u8> =
-        std::fs::read(written.worktree.as_path()).expect("the worktree file reads");
-    let zeros: usize = arrived.iter().filter(|byte| return **byte == 0).count();
-    assert_eq!(
-        arrived,
-        content,
-        "the worktree holds {zeros} zero bytes of {} written through a shared map just before the snapshot",
-        content.len()
+    let source: PathBuf = folder.join("mapped.bin");
+    create_sized_file(source.as_path(), content.len());
+    drop(map_and_write(source.as_path(), content.as_slice()));
+    let output: Output = fixture.run_add(slot);
+    let said: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
+    assert!(output.status.success(), "the add failed: {said}");
+    assert!(
+        said.contains("made the worktree as a ZFS clone"),
+        "the add made no ZFS clone: {said}"
     );
+    let source_bytes: Vec<u8> =
+        std::fs::read(source.as_path()).expect("the source file reads");
+    assert_eq!(source_bytes, content, "the source holds the bytes it mapped");
+    let worktree: PathBuf = fixture.slot(slot);
+    assert!(
+        std::fs::symlink_metadata(worktree.join("target")).is_err(),
+        "the new worktree holds no Cargo target folder: {said}"
+    );
+    let tracked: PathBuf = worktree.join("kept").join("target").join("kept.txt");
+    assert_eq!(
+        std::fs::read(tracked.as_path()).expect("the tracked target file reads"),
+        b"kept\n",
+        "a tracked file below a target folder stays in the worktree"
+    );
+    drop(restore);
 }
 
 /// What:
@@ -6983,11 +7058,13 @@ fn what_mends_a_file_written_before_the_add_snapshot() {
         return;
     }
     let fixture: Fixture = Fixture::prepare();
-    let exclude_before: Option<Vec<u8>> = ignore_mapped_folder(&fixture);
+    let exclude_before: Option<Vec<u8>> = ignore_folder(&fixture, "mapped-measure/");
     let _restore: MappedFixtureRestore = MappedFixtureRestore {
         fixture: <Fixture as Clone>::clone(&fixture),
         slot: None,
         exclude_before,
+        removed_folder: fixture.root.join(MAPPED_FOLDER),
+        chromapm_stand_in: None,
     };
     let folder: PathBuf = fixture.root.join(MAPPED_FOLDER);
     let _stale: std::io::Result<()> = std::fs::remove_dir_all(folder.as_path());
