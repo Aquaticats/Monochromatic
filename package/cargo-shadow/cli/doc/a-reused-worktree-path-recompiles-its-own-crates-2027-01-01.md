@@ -7,7 +7,7 @@ A path used by an earlier worktree can be made again with source files older tha
 build folder that still stands for that path.
 Cargo judges freshness by modification times,
 so the earlier worktree's own crates could be taken as fresh although the source differs.
-`src/copying_the_build_folder.rs` now compares the birth or change time of the worktree's `.git` entry with the
+`src/copying_the_build_folder_clean.rs` now compares the birth or change time of the worktree's `.git` entry with the
 modification time of the keyed folder's ledger,
 and when the worktree is newer it takes the workspace's own member crates out of the folder before Cargo runs.
 

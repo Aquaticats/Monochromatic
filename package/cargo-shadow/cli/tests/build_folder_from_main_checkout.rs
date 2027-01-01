@@ -428,8 +428,7 @@ fn wait_for_file(
 }
 
 /// Build the main checkout and a worktree at its path,
-/// then replace the worktree with new sources dated older than
-/// the build units its keyed folder holds.
+/// then replace the worktree with new sources dated older than the build units its keyed folder holds.
 fn reused_worktree_with_older_sources() -> RealWorld {
     let world: RealWorld = real_world();
     let main_output: Output = real_shadow_command(&world, &world.main, &["build", "--offline"])
@@ -543,24 +542,24 @@ fn two_builds_starting_together_at_a_reused_path_both_leave_the_new_source() {
         .stderr(Stdio::piped())
         .spawn()
         .expect("start the second build");
-    let first: Output = first.wait_with_output().expect("wait for the first build");
-    let second: Output = second
+    let first_output: Output = first.wait_with_output().expect("wait for the first build");
+    let second_output: Output = second
         .wait_with_output()
         .expect("wait for the second build");
     assert!(
-        first.status.success(),
+        first_output.status.success(),
         "the first build failed: {}",
-        String::from_utf8_lossy(&first.stderr)
+        String::from_utf8_lossy(&first_output.stderr)
     );
     assert!(
-        second.status.success(),
+        second_output.status.success(),
         "the second build failed: {}",
-        String::from_utf8_lossy(&second.stderr)
+        String::from_utf8_lossy(&second_output.stderr)
     );
     let all_stderr: String = format!(
         "{}{}",
-        String::from_utf8_lossy(&first.stderr),
-        String::from_utf8_lossy(&second.stderr)
+        String::from_utf8_lossy(&first_output.stderr),
+        String::from_utf8_lossy(&second_output.stderr)
     );
     assert!(
         all_stderr.contains("Compiling app"),
@@ -683,12 +682,12 @@ fn two_builds_starting_together_wait_for_one_clean_and_both_build() {
             let _sent = sender.send(line);
         }
     });
-    let line: String = receiver
+    let waiting_line: String = receiver
         .recv_timeout(Duration::from_secs(10))
         .expect("the second build did not say it waits");
     assert!(
-        line.contains("waiting"),
-        "the second build did not wait for the clean: {line}"
+        waiting_line.contains("waiting"),
+        "the second build did not wait for the clean: {waiting_line}"
     );
     put(&release, b"");
     let first_status = first.wait().expect("wait for the first build");
@@ -700,9 +699,9 @@ fn two_builds_starting_together_wait_for_one_clean_and_both_build() {
     let log: String = fs::read_to_string(&world.log).expect("the stand-in log");
     let cleans: usize = log
         .lines()
-        .filter(|line| return line.starts_with("clean"))
+        .filter(|entry| return entry.starts_with("clean"))
         .count();
-    let builds: usize = log.lines().filter(|line| return *line == "build").count();
+    let builds: usize = log.lines().filter(|entry| return *entry == "build").count();
     assert_eq!(
         cleans, 1,
         "the keyed folder was cleaned more than once: {log}"
