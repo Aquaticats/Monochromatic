@@ -561,11 +561,19 @@ await describe({
           expect(condition).toContain('!inputs.build-and-test-only');
           expect(condition).toContain('(!inputs.dry-run || (inputs.run-git-wrapper-release-checks && !inputs.build-and-test-only))');
           /**
-           Its permissions, which are the least the called workflow needs.
+           Its permissions: the ZFS suite also rents machines at Google with a job note, so it carries `id-token: write`.
            */
           const declared = permissionsOf(job.lines);
           expect(declared.declared).toBe(true);
-          expect([...declared.entries]).toEqual([['contents', 'read']]);
+          expect([...declared.entries]).toEqual(check.id === 'git-wrapper-zfs-worktree-tests'
+            ? [['contents', 'read'], ['id-token', 'write']]
+            : [['contents', 'read']]);
+          if (check.id === 'git-wrapper-zfs-worktree-tests') {
+            expect(text).toContain('rental: on-demand');
+            expect(text).toContain(`GOOGLE_PROJECT: \${{ secrets.GOOGLE_PROJECT }}`);
+            expect(text).toContain(`GOOGLE_SIGN_IN_PROVIDER: \${{ secrets.GOOGLE_SIGN_IN_PROVIDER }}`);
+            expect(text).toContain(`GOOGLE_SIGN_IN_ACCOUNT: \${{ secrets.GOOGLE_SIGN_IN_ACCOUNT }}`);
+          }
         }
       },
     }),

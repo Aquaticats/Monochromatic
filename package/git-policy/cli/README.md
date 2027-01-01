@@ -560,15 +560,15 @@ run the real Git unchanged.
   see "Merging" for the full list.
 - Package-manager state in a new worktree.
   After `git worktree add` has filled a worktree and copied its ignored files,
-   the wrapper repairs that state at its new location:
-   `cargo clean --package <member>` for each workspace member whose copied build state the worktree holds,
-   and the two tools that rewrite link layouts in place,
+   the wrapper repairs the link layouts tools record at their installation location:
    `pnpm install --offline --frozen-lockfile` and `chromapm install --frozen-lockfile`,
    through the commit service where one answers and the add itself otherwise.
-  The Git program copies no Cargo build folder:
+  The Git program starts no Cargo for a worktree it creates,
+  and copies no Cargo build folder:
   every copy,
   clone and snapshot leaves each Cargo build folder out whole unless a tracked file stands below it,
   and `cargo-shadow` fills a package's build folder from the main checkout at the package's first build.
+  Users of real Cargo with a shared `build-dir` keyed by path and no `cargo-shadow` can meet an older worktree's crates at a reused path.
   When a pnpm install fails because pnpm's offline metadata mirror lacks a package,
   it runs once with the network.
   A repair never fails the add:
@@ -5795,7 +5795,7 @@ which is wrong for tools that record where they were installed or built;
 in the specification explains what each tool records and why a copied worktree resolves through the source.
 After the ladder (or Git's checkout) and the ignored-file copy,
 the wrapper repairs each tool's own state in the new worktree.
-Cargo's build state is planned and cleaned here;
+The Git program starts no Cargo for a worktree it creates;
 the two tools that rewrite link layouts in place are the commit service's work whenever a service answers,
 and the add's own when none does:
 
@@ -5823,45 +5823,17 @@ and the add's own when none does:
   holds the exact rule,
   the record fields,
   the retries and the claim the add makes when no service takes the record.
-- Cargo:
-  for each Cargo workspace,
-   the source's external build directory is filled in after the add returns,
-   by the commit service's clone of it into the worktree's when the worktree has none,
-   then `cargo clean --offline --package <member>` runs for every member
-   (a `Cargo.lock` the clean would rewrite is put back as checked out,
-  so the worktree is not dirty).
-  Where the copy carried the worktree's own build state inside the worktree,
-   the add moves that state aside in one rename before it returns and the commit service cleans it,
-   so a build you start at once finds no build directory and compiles everything itself:
-   correct,
-  and slower than a build that waits for the service's clean.
-   The worktree's own crates never come back from the repair as fresh artifacts with another checkout's paths.
-  The clean that still runs inside the add,
-  which is the case only where the copied state cannot be moved aside,
-  runs in a worktree you may already be working in,
-   and nothing read afterwards can tell Cargo's own rewrite of the lock from a newer one of yours,
-   so the bytes standing there when the clean ends are kept whole under the repository's Git directory,
-   in `monochromatic-git-policy-cli-displaced-locks`,
-   under a directory named by the lock's path in hexadecimal,
-   and the success line names each copy.
-  A lock whose bytes cannot be kept there is left as the clean found it and the worktree shows the difference.
-  The clean the commit service runs after the add returned never writes your `Cargo.lock`:
-   it passes `--locked`,
-   asks Cargo for the resolution a stale lock needs as a step of its own,
-   and puts the checked-out lock back only when the file still holds exactly what that resolution wrote.
-  A `Cargo.lock` you write while that clean runs is left exactly as you wrote it,
-   even one that lands in the moment between the repair's last look and its restore:
-   the restore replaces the file itself in one step and puts back what it found there,
-   so your write stays and the checked-out lock is the copy kept under the repository's Git directory.
+- Cargo build folders:
+  the copy leaves each Cargo build folder out whole unless a tracked file stands below it,
+  and `cargo-shadow` fills a package's build folder from the main checkout at the package's first build.
+  Users of real Cargo with a shared `build-dir` keyed by path and no `cargo-shadow` can meet an older worktree's crates at a reused path.
+  A `Cargo.lock` that a `cargo-shadow` clean displaces is kept whole under the repository's Git directory,
+  in `monochromatic-git-policy-cli-displaced-locks`,
+  under a directory named by the lock's path in hexadecimal,
+  and the warning lines that name a copy or a lock that could not be kept stay.
   A `target` or `node_modules` you keep as a link to a directory outside the worktree is left alone:
-   a clean or an install through it would delete or rewrite the files of the checkout the link names,
-   so the repair does nothing there and your first build recompiles what it needs.
-  Registry and git dependencies stay reused;
-  the worktree's own crates rebuild with their own paths.
-  A file or directory in the source's build directory that you cannot read is left out of the clone and counted in the success line;
-   the source is never touched.
-  The workspaces are planned side by side,
-  on as many threads as your machine's available parallelism.
+  a `cargo-shadow` clean or an install through it would delete or rewrite the files of the checkout the link names,
+  so the repair does nothing there and your first build recompiles what it needs.
 - Toolchain:
   `chromapm install --frozen-lockfile`,
   written into the same `relink` record as pnpm when the worktree's launcher records still name another checkout's lock.
@@ -5890,7 +5862,6 @@ Check the link in the importing workspace before relying on the result.
 The [registry check](doc/zfs-startup-and-worktree-checks-on-the-current-kernel-2026-12-11.md)
 shows how to prove which package loaded.
 
-A Cargo job the wrapper saved can still run even if the service did not answer.
 A failed write gives no receipt.
 Your first build can compile missing dependencies itself.
 For a relink the report names the record and the commit service's journal.
@@ -5973,9 +5944,9 @@ its offline data is incomplete,
 a lock does not match or the run exceeds its limit,
 the add still succeeds and prints one line that names the reason and the command to run,
 such as `pnpm --dir <worktree> install --offline --frozen-lockfile`.
-Another process changing files while a worktree is copied or repaired is your risk and is not defended against,
-except for the `Cargo.lock` a repair's clean rewrites:
-the bytes that clean displaces are kept under the repository's Git directory and the success line names them.
+Another process changing files while a worktree is copied or repaired is your risk and is not defended against;
+a `cargo-shadow` clean later keeps the `Cargo.lock` bytes it displaces under the repository's Git directory,
+and its warning line names them.
 Times measured on this repository are in `doc/planning/cli-git-main-worktree-ignored-copy.md`,
 section "Package-manager state of a new worktree".
 
@@ -5983,8 +5954,7 @@ section "Package-manager state of a new worktree".
 
 A clone-filled worktree is repaired at the add's end through the same repair a copied worktree gets,
 so where the ZFS route serves an add,
-`pnpm install --offline --frozen-lockfile`,
-the Cargo member clean,
+`pnpm install --offline --frozen-lockfile`
 and the chromapm launchers' repair run there too.
 The end of that add then asks whether the slot still names the directory object the record holds,
 and writes the sentence naming the watches you must reopen;
@@ -10851,7 +10821,7 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run <vers
   where the root it replaces was,
   because a fixture crate that runs Cargo reads the vendored-source mapping in `/work/.cargo/config.toml`
   from its ancestors;
-  the Cargo repair controls build a fixture workspace offline and need that mapping.
+  the real Cargo controls in the package repair tests build a fixture workspace offline and need that mapping.
   Without it the fixtures inherit the container root's file system,
   which on a rootless podman whose storage sits on a ZFS dataset is a user-space
   `fuse.fuse-overlayfs` mount over that dataset:
@@ -14015,8 +13985,7 @@ beside the commit timing file.
 `steps` gives each step's milliseconds and calls (a step inside another is taken out of the outer one,
 while steps that overlap may add up to more than `totalMs`,
 and `otherMs` is the time outside every step's stretch),
-`work` gives the time spent on worker threads by name (the Cargo workspaces,
-the tools' repairs and the source checks run side by side,
+`work` gives the time spent on worker threads by name (the tools' repairs and the source checks run side by side,
 so a name's sum can exceed the step that waited for it),
 and `notes.route` names the rung that served the add.
 Every add also says whether it made a clone (`notes.cloneMade`,

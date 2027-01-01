@@ -127,9 +127,6 @@ fn scene(name: &str) -> Scene {
         notice_after: NO_NOTICE_INSIDE_A_CONTROL,
         start_ceiling: A_START_NO_CONTROL_REACHES,
         notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
-        workers: 1,
-        cargo_build_environment_is_set: false,
-        last_folder_searched_for_a_manifest_above: None,
         start_directory: Ok(root.to_path_buf()),
     };
     return Scene {
@@ -265,9 +262,6 @@ fn main_checkout_scene(name: &str) -> Scene {
         notice_after: NO_NOTICE_INSIDE_A_CONTROL,
         start_ceiling: A_START_NO_CONTROL_REACHES,
         notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
-        workers: 1,
-        cargo_build_environment_is_set: false,
-        last_folder_searched_for_a_manifest_above: None,
         start_directory: Ok(root.to_path_buf()),
     };
     return Scene {

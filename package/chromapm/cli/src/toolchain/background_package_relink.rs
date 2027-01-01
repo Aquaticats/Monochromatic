@@ -39,7 +39,6 @@ use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packa
     REPAIR_TOOL_CEILING,
     RepairEnvironment,
     TOOL_QUIET_WINDOW,
-    workers_for,
 };
 
 /// Imports the pnpm home directory rule,
@@ -84,15 +83,6 @@ fn repair_environment(env_map: &EnvMap) -> RepairEnvironment {
         // What: the notice write bound is the same large span.
         // Why: the notice threshold is never reached, so no notice write waits on a shorter bound.
         notice_write_ceiling: TOOL_QUIET_WINDOW,
-        // What: one thread runs this one relink.
-        // Why: every worker of this record runs one relink at a time, and the pnpm tool itself may use processes.
-        workers: workers_for(1),
-        // What: the pnpm relink reads no Cargo build environment.
-        // Why: only the Cargo lane of the library asks this fact.
-        cargo_build_environment_is_set: false,
-        // What: no manifest folder above the folder is named by chromapm.
-        // Why: only the Cargo lane searches above the folder for a manifest.
-        last_folder_searched_for_a_manifest_above: None,
         // What: the directory this worker was started in,
         // as a path or the operating system's words for why there is none.
         // Why: a relative entry of the search path resolves from the directory the caller's path named.

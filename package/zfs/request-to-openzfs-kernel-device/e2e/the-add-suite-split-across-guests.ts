@@ -28,20 +28,9 @@ import {
 
 //region Constants
 
-/**
- The most guest shares one run may make beside the archive machine and the account guest.
- The measured add suite takes 648 s over two shares, about 324 s each, so a third share would save about 108 s;
- guest preparation measured 349 to 512 s per guest in proof-run-6, so a further guest costs more preparation than
- it saves in tests.
- */
-export const MAX_ADD_SUITE_GUESTS = 2;
-
-/**
- The guest share count the suite step uses when the run names none.
- Two balanced shares put the measured 648 s suite near 324 s each; with the dedicated account guest and the one
- archive machine that is four rents at once.
- */
-export const DEFAULT_ADD_SUITE_GUESTS = 2;
+// The plan bounds how many guests run side by side: measured run 53128294082 had 15 shares and 3,852 seconds of
+// tests beside the library share's 264 seconds, so every share of the plan gets its own guest and no fixed guest cap
+// stands in front of the measured share count.
 
 /**
  Measured seconds an unknown test is given when balancing.
@@ -126,13 +115,11 @@ export function weightOfTest(name: string,): number {
 
  @param names - every test name the archive lists in the add suite
 
- @param guestCount - how many guests the tests are shared over
- 
- @param guestBound - the most guests this caller's backend allows, defaulting to the rented guest bound {@link MAX_ADD_SUITE_GUESTS}
+ @param guestCount - how many guests the tests are shared over, as the plan's measured share count gives it
 
  @returns one list of test names per guest, in the order the guests are named
 
- @throws Error when no guest was asked for or a guest count above the bound is named
+ @throws Error when no guest was asked for
 
  @example
  ```ts
@@ -142,14 +129,12 @@ export function weightOfTest(name: string,): number {
 export function partitionAddSuiteTests({
   names,
   guestCount,
-  guestBound = MAX_ADD_SUITE_GUESTS,
 }: {
   readonly names: readonly string[];
   readonly guestCount: number;
-  readonly guestBound?: number;
 },): readonly (readonly string[])[] {
-  if ((guestCount < 1) || (guestCount > guestBound))
-    throw new Error(`the add suite runs over 1 to ${guestBound} guests, and ${guestCount} was named`,);
+  if (guestCount < 1)
+    throw new Error(`the add suite runs over at least one guest, and ${guestCount} was named`,);
   /**
    The load each guest has so far, in measured seconds.
    */

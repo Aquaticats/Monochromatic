@@ -23,11 +23,18 @@ import {
   loadTheBuiltModuleStep,
 } from './load-the-built-module-step.ts';
 import {
+  ZFS_MODULE_ARCHIVE_FILE_NAME,
+  ZFS_MODULE_INFO_FILE_NAME,
+  stagingOpenZfsModuleLines,
+  writeModuleInfoLines,
+} from './storing-the-openzfs-module-of-a-rented-guest.ts';
+import {
   DOWNLOAD_RETRIES,
   DOWNLOAD_TIMEOUT_SECONDS,
   FIXTURE_ROOT,
   KERNEL_BTF,
   MODULE_BTF,
+  OPENZFS_MODULE_RELEASE_MARKER,
   OPENZFS_PATH,
   OPENZFS_PREFIX,
   OPENZFS_RELEASE,
@@ -292,6 +299,21 @@ async function stageModuleIntoCache({
       `cp --archive /lib/modules/$KERNEL_RELEASE/extra/spl.ko /lib/modules/$KERNEL_RELEASE/extra/zfs.ko ${quoted}/modules/$KERNEL_RELEASE/extra/`,
       `if [ -f /usr/lib/systemd/system/zfs-zed.service ]; then mkdir --parents ${quoted}/usr/lib/systemd/system && cp --archive /usr/lib/systemd/system/zfs-zed.service ${quoted}/usr/lib/systemd/system/zfs-zed.service; fi`,
       `if [ -f /lib/systemd/system/zfs-zed.service ]; then mkdir --parents ${quoted}/lib/systemd/system && cp --archive /lib/systemd/system/zfs-zed.service ${quoted}/lib/systemd/system/zfs-zed.service; fi`,
+      `printf '%s\\n' ${OPENZFS_RELEASE} > ${quoted}/${OPENZFS_MODULE_RELEASE_MARKER}`,
+      ...stagingOpenZfsModuleLines({
+        stagingParent: '/root/zfs-module-cache-staging',
+        tarPath: `${quoted}/${ZFS_MODULE_ARCHIVE_FILE_NAME}`,
+        openZfsRelease: OPENZFS_RELEASE,
+      },),
+      "module_cache_btf_mode=$(cat /root/zfs-kernel-btf-mode 2>/dev/null || echo unknown)",
+      ...writeModuleInfoLines({
+        infoPath: `${quoted}/${ZFS_MODULE_INFO_FILE_NAME}`,
+        okValueShell: "'yes'",
+        kernelReleaseShell: '"$KERNEL_RELEASE"',
+        openZfsRelease: OPENZFS_RELEASE,
+        btfModeShell: '"$module_cache_btf_mode"',
+        reasonShell: "''",
+      },),
       `echo "zfs prepare: staged the built OpenZFS userspace and $KERNEL_RELEASE modules in the cache folder"`,
     ].join('\n',),
     log: 'this-machine-module-cache.log',
