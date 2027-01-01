@@ -72,9 +72,11 @@ export component StateLine inherits Rectangle {
             font-variations: Theme.variations(self.font-size, 0);
             // The dot joins the place to the state only while both parts share one line.
             text: root.broken ? root.place : root.place + "  ·";
-            // The place keeps the whole-line place's width when the line breaks, so the state still wraps below it and
-            // the place centers on the line's axis without the dot's space showing at one end.
-            width: root.broken ? m-place.preferred-width : self.preferred-width;
+            // The place keeps at least the whole-line place's width when the line breaks, so the state still wraps
+            // below it and the place centers on the line's axis without the dot's space showing at one end; otherwise
+            // it may shrink and elide alone on a line, as before.
+            min-width: root.broken ? m-place.preferred-width : 0px;
+            min-height: root.least-height;
             // A screen reader keeps hearing the same place and dot at every width and text size, however the line
             // wraps.
             accessible-label: root.place + "  ·";
@@ -84,8 +86,6 @@ export component StateLine inherits Rectangle {
             vertical-alignment: center;
             wrap: no-wrap;
             overflow: elide;
-            min-width: 0px;
-            min-height: root.least-height;
         }
         // The state glyph and its words stay together, so the glyph never leaves the words it stands for.
         state := HorizontalLayout {
