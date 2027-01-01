@@ -3506,6 +3506,11 @@ fn an_old_snapshot_ahead_record_ends_as_upkeep() {
 ///   The new program copies no Cargo build folder for a new worktree,
 ///   and a queue on somebody's disk may still hold a `prewarm` record of the old program.
 ///   Such a record is settled done without starting a handler and without a journal line about a build directory.
+///   The record is built the way installed wrapper `0.6.1-alpha.154` wrote a Cargo look record
+///   (`package_repair_prewarm.rs` `item_of_payload` and `package_repair_cargo_look_request.rs` `encode` at that release):
+///   kind `prewarm`,
+///  ref `refs/monochromatic/cargo-prewarm`,
+///  and the look payload in `parent`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -3514,12 +3519,19 @@ fn an_old_snapshot_ahead_record_ends_as_upkeep() {
 #[test]
 fn an_old_prewarm_record_ends_done_without_calling_the_filling() {
     let repo: Repo = repo("work-old-prewarm");
-    let old: WorkItem = item(
-        &repo,
-        WorkKind::Prewarm,
-        OID,
-        "refs/monochromatic/cargo-prewarm",
-    );
+    let old: WorkItem = WorkItem {
+        kind: WorkKind::Prewarm,
+        repository: repo.worktree.clone(),
+        git_dir: repo.common.clone(),
+        branch_ref: String::from("refs/monochromatic/cargo-prewarm"),
+        oid: String::from(OID),
+        parent: String::from(
+            "{\"kind\":\"cargo-look\",\"source\":\"/r/repo\",\"manifestDirectories\":[\"/r/worktree\"]}",
+        ),
+        created: String::from("2026-12-31T23:59:00.000Z"),
+        tries: 0,
+        transport: false,
+    };
     enqueue_all(&repo, std::slice::from_ref(&old));
     let recorder: Recorder = Recorder::answering(Verdict::Done);
     let lines: Vec<String> = journal_of(|| {

@@ -160,9 +160,9 @@ pub(super) fn the_worktrees_link_to_the_program(
 
 /// What:
 ///  The worktree's own link to one toolchain program,
-///  for a caller that resolves the program by name such as `cargo`.
+///  for a caller that resolves a toolchain program by its name.
 /// Why:
-///  The prewarm job asks for Cargo without owning the folder name,
+///  A caller asks for a program without owning the folder name,
 ///  so it asks this function instead of spelling a path.
 ///
 /// In TS you'd write (pseudocode):

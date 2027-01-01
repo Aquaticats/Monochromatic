@@ -8,6 +8,9 @@ import {
 import type {
   ArchiveOutcome,
 } from './one-add-suite-guest-share.ts';
+import {
+  NoMachineToRentError,
+} from './the-suite-could-not-rent-a-machine.ts';
 
 /**
  The run facts the final refusal is built from: the archive outcome and the names the summary found.
@@ -25,6 +28,10 @@ export type AddSuiteRunFailure = {
    Tests that failed in a share or the account arm.
    */
   readonly failedNames: readonly string[];
+  /**
+   Mismatches between the planned tests and the result rows the logs hold, empty when every plan test has its rows.
+   */
+  readonly coverageProblems?: readonly string[];
   /**
    Machines the provider has not yet removed.
    */
@@ -44,6 +51,8 @@ export type AddSuiteRunFailure = {
 
  @param failedNames - tests that failed
 
+ @param coverageProblems - planned tests whose result rows do not match the plan
+
  @param standingMachines - machines the provider has not yet removed
 
  @param combinedLogPath - where the combined log was written
@@ -59,10 +68,13 @@ export function throwIfTheAddSuiteRunFailed({
   outcome,
   neverRanNames,
   failedNames,
+  coverageProblems,
   standingMachines,
   combinedLogPath,
 }: AddSuiteRunFailure,): void {
   if (!outcome.ok) {
+    if (outcome.noMachine === true)
+      throw new NoMachineToRentError(`the add suite could not rent a machine for its archive: ${outcome.errorText}`,);
     /**
      The archive failure's words before standing machines are appended.
      */
@@ -105,6 +117,16 @@ export function throwIfTheAddSuiteRunFailed({
     const suiteFailure = `the add suite failed ${failedNames.length} tests: ${failedList}; combined log in ${combinedLogPath}`;
     throw new Error(failureTextWithStandingMachines({
       message: suiteFailure,
+      machines: standingMachines,
+    },),);
+  }
+  if ((coverageProblems !== undefined) && (coverageProblems.length > 0)) {
+    /**
+     The planned-test coverage error's words before standing machines are appended.
+     */
+    const coverageFailure = `the add suite's ran names do not match the archive's names: ${coverageProblems.join('; ',)}; combined log in ${combinedLogPath}`;
+    throw new Error(failureTextWithStandingMachines({
+      message: coverageFailure,
       machines: standingMachines,
     },),);
   }

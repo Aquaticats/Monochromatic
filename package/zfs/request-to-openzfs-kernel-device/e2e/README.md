@@ -220,6 +220,12 @@ which `prepare` still installs and builds against;
 which `prepare` only asserts;
 `--vcpus <count>` and `--memory <gib>` are the two floors `mvm create` takes,
 forwarded for a backend that has no named catalogue size.
+`zfs-add-suite` keeps those two words for its guests;
+its archive machine takes its own measured size,
+`ARCHIVE_MACHINE_VCPUS` and `ARCHIVE_MACHINE_MEMORY_GIB` in
+[`building-the-add-tests-on-a-rented-machine.ts`](building-the-add-tests-on-a-rented-machine.ts),
+chosen from two measured builds of the archive part with one waiting agent at 5 USD an hour
+(the measurement is beside the constant).
 `--delete-after <duration>` is forwarded to `mvm create`,
 which has Google Cloud delete the machine after that time and refuses it on other providers.
 `zfs-add-suite` gives each of its guests at Google Cloud such an end by itself,
@@ -1312,15 +1318,37 @@ and its file-backed `zfsstep21` pool on the fresh runner before its share runs.
 
 #### The whole add suite from one command across several guests
 
-`zfs-add-suite` builds that archive on a rented machine from the pushed commit with `mvm run-commit` (nothing is
+`zfs-add-suite` builds the add tests archive on a rented machine from the pushed commit with `mvm run-commit` (nothing is
 compiled or packed on this computer).
+The archive holds the `native_binary` add tests and the removal-lineage library tests in one archive,
+and its list names
+every selected module's tests.
 It waits until the archive's machine stands,
-and only then starts the test guests' create,
-prepare and pool beside the archive build,
-so a suite that waits for its archive holds no guest.
-It reads the rental's `cargo nextest list` answer,
-and shares every selected add-suite module's test over up to two guests plus one delegated account guest by the measured
-times in [`measured-add-suite-times.ts`](measured-add-suite-times.ts) (longest first onto the lightest guest).
+then starts guest creates for the measured plan
+([`prewarming-add-suite-guests.ts`](prewarming-add-suite-guests.ts)) while the archive builds:
+a guest needs neither the archive nor the stored OpenZFS module until it has been made,
+and `prepare` waits for the archive's list and module.
+When the archive's list arrives it computes the plan the workflow makes,
+reuses the precreated guest of every matching share name,
+starts any missing share's guest,
+and destroys every prewarmed guest the plan does not use;
+an archive that fails,
+a guest that cannot be made,
+and an interrupted suite also destroy every prewarmed machine they remember.
+The plan comes from [`the-add-suite-share-plan.ts`](the-add-suite-share-plan.ts),
+the same plan the workflow uses:
+the add family split by the measured times in [`measured-add-suite-times.ts`](measured-add-suite-times.ts) (longest first
+onto the lightest share),
+the delegated account share,
+one fresh share for each joined module,
+and the removal-lineage
+library share with its removal arms.
+Every share gets a guest of its own,
+and every share runs side by side,
+so the plan's share count bounds the guests:
+no fixed guest cap stands in front of it,
+and measured run 53128294082 had 15 shares and 3,852 seconds of tests beside
+the library share's 264 seconds.
 `--backend` names one backend as before,
 including `auto`,
 whose machine choice and quota fallback are `mvm`'s own.
@@ -1335,15 +1363,34 @@ because its caller,
 such as the wrapper's release gate,
 goes on using the machine after the step has ended;
 a suite stopped by `SIGINT` or `SIGTERM` ends its remembered machines by name before it goes.
-`--suite-guests` sets the guest count,
-default two;
-more than two is refused.
+`--include-joined` runs the joined modules outside the add family.
+Without the flag the joined modules follow the workflow's `INCLUDE_JOINED` variable and its suite-only rule:
+they run for any non-empty `--suite-only` word and stay off for an empty word.
 `--suite-only <word>` runs only tests whose full name holds that word,
 refusing an empty word or one that matches no test,
 and its summary line says in words that only so many of so many tests ran.
+`--suite-only joined-modules` runs only the joined modules,
+and a word naming a removal arm runs only the library share.
 `--suite-repeat <count>` runs each guest's share that many times,
 refusing a count that is no positive whole number.
-Every guest is named `<name>-part-<number>` and installs the same pushed archive without a compiler.
+`--rental spot|on-demand` asks every machine the suite rents for that billing kind,
+and `--quota-wait-seconds <seconds>` bounds how long a create waits for quota room before refusing;
+the release call passes `--rental on-demand` so a release waits for none of its machines on spot capacity.
+When the archive's `mvm run-commit` ends with status 120 because no machine could be rented,
+the suite ends with status 120 and starts no guest,
+so the GitHub workflow runs its parts on GitHub's own machines instead.
+Every share is named for its plan entry:
+the add-family shares are `<name>-part-<number>`,
+the account share is `<name>-account`,
+and a joined module or the library share is `<name>-<module>`.
+Every share leaves its own log at `suite-share-<index>/step10-suite.log` under the log directory,
+with the index the plan gives it;
+the account share also leaves `suite-share-<index>/step10-account.log`,
+and the library share also leaves its copy at `suite-share-removal_lineage_arms/step10-suite.log`.
+The command ends red when a planned test failed,
+never ran,
+or produced no result row,
+and names each test in the refusal.
 The delegated account arm runs on a guest of its own,
 so no root-owned worktree of another add arm stands in its checkout;
 the reboot and power-cut arms need libvirt and stay in their own `zfs-add-boot-*` and `zfs-add-power-*` steps,
@@ -1353,8 +1400,9 @@ also when another share fails.
 A guest the provider takes back before its log comes back is destroyed if it still exists,
 created again under the same name,
 and only its share runs again.
-The guests' logs are gathered into `step10-suite.log` with one nextest-shaped `Summary [` line and any `FAIL` rows;
-the delegated account log is `step10-account.log`,
+The share logs are also gathered at the root of the log directory as `step10-suite.log` with one nextest-shaped
+`Summary [` line and any `FAIL` rows;
+the delegated account log is `step10-account.log` beside it,
 and `step10-suite-timing.log` holds the step timings.
 An archive `mvm run-commit` that ends `3` with the cleanup sentence of `package/mvm/cli/src/machine-may-still-stand.ts`
 promises a succeeded command and a machine that may still stand
@@ -1372,10 +1420,35 @@ also when the suite stops.
 A guest whose tests are done and whose log is here keeps its log when its destroy does not confirm the machine gone,
 as does the delegated account share.
 
+The archive machine also builds one OpenZFS module in the background beside the tests archive,
+from the same Ubuntu packages,
+headers and BTF path a guest uses,
+and pulls its tar and info file with the archive.
+A guest uses a stored module only when its info names the guest's kernel release,
+the pinned OpenZFS release and real BTF;
+it is pushed to the guest,
+installed beside the guest's kernel modules,
+loaded through the same load step as today,
+and `/sys/module/zfs/version` must answer the pinned release.
+A guest that boots another kernel,
+or has no matching stored module,
+compiles its own module as today,
+and `guest-build.log` says which of the two it did and why.
+The folder the caller names in `ZFS_MODULE_CACHE_DIR` is tried before the archive build folder,
+and the module built once on the archive machine is staged into that folder with its info when it does not already hold
+that module,
+so a GitHub job can keep it between runs.
+When the archive machine's module build fails,
+its info file records why,
+the suite still runs every guest,
+and each guest compiles its own module,
+so a failed shortcut never turns the suite red.
+
 ```sh
 # package/zfs/request-to-openzfs-kernel-device: the whole add suite in one command
 pants --no-pantsd run //package/zfs/request-to-openzfs-kernel-device:e2e -- \
-  zfs-add-suite --backend gcloud --name zfs-suite-quick --vcpus 8 --memory 16 --suite-guests 2
+  zfs-add-suite --backend gcloud --name zfs-suite-quick --vcpus 8 --memory 16 \
+    --rental on-demand --quota-wait-seconds 300
 ```
 
 ### The root sweep's guest tests

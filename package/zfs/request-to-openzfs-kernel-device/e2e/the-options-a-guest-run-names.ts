@@ -13,9 +13,6 @@ import {
   type GuestBackend,
   resolveGuestBackend,
 } from './guest-backend.ts';
-import {
-  MAX_ADD_SUITE_GUESTS,
-} from './the-add-suite-split-across-guests.ts';
 
 //region The options a run names
 
@@ -39,9 +36,10 @@ export type Options = {
    */
   readonly libraryTestsBuildDir?: string;
   /**
-   How many guests the `zfs-add-suite` step shares the add tests over, or `undefined` for its own default of two.
+   Whether the suite runs the joined modules outside the add family, or `undefined` to follow the workflow's
+   `INCLUDE_JOINED` and suite-only word rule.
    */
-  readonly suiteGuests?: number;
+  readonly includeJoined?: boolean;
   /**
    The word only tests whose full name holds it run, or `undefined` when every add test runs.
    */
@@ -92,52 +90,18 @@ export type Options = {
    */
   readonly kernelRelease?: string;
   /**
+   The rental kind every machine this run rents is asked for with, or `undefined` to keep `mvm`'s own order.
+   */
+  readonly rental?: 'spot' | 'on-demand';
+  /**
+   How long a provider's create waits for its quota before refusing, in seconds, or `undefined` for no deadline.
+   */
+  readonly quotaWaitSeconds?: string;
+  /**
    The backend every guest command and every `mvm` of this run is made for.
    */
   readonly backend: GuestBackend;
 };
-
-/**
- Read the guest count `--suite-guests` names, refusing a word that is no whole number or a count out of range.
-
- This runs while the options are read, before any step rents or builds anything.
-
- @param value - the option's text
-
- @returns the whole guest count between one and the most the split supports
-
- @throws Error when the text is not a whole number in the supported range
-
- @example
- ```ts
- parseSuiteGuestCount('2'); // 2
- ```
- */
-export function parseSuiteGuestCount(value: string,): number {
-  /**
-   The number the option's text parses to, which is NaN for a word that is no number.
-   */
-  const count = Number(value,);
-  /**
-   Whether the option parsed to a whole number.
-   */
-  const wholeNumber = Number.isInteger(count,);
-  /**
-   Whether the whole number is below the supported range.
-   */
-  const belowRange = count < 1;
-  /**
-   Whether the whole number is above the most the split supports.
-   */
-  const aboveRange = count > MAX_ADD_SUITE_GUESTS;
-  if (
-    (!wholeNumber)
-      || belowRange
-      || aboveRange
-  )
-    throw new Error(`--suite-guests must be a whole number from 1 to ${MAX_ADD_SUITE_GUESTS}, and '${value}' was named`,);
-  return count;
-}
 
 /**
  Read the repeat count `--suite-repeat` names, refusing a word that is no positive whole number.
@@ -190,6 +154,50 @@ export function parseSuiteShareIndex(value: string,): number {
 }
 
 /**
+ Read the rental kind `--rental` names, refusing a word that is neither `spot` nor `on-demand`.
+
+ @param value - the option's text
+
+ @returns the rental kind
+
+ @throws Error when the text names neither kind
+
+ @example
+ ```ts
+ parseRentalKind('on-demand'); // 'on-demand'
+ ```
+ */
+export function parseRentalKind(value: string,): 'spot' | 'on-demand' {
+  if ((value === 'spot') || (value === 'on-demand'))
+    return value;
+  throw new Error(`--rental must be 'spot' or 'on-demand', and '${value}' was named`,);
+}
+
+/**
+ Read the quota wait `--quota-wait-seconds` names, refusing a word that is no whole number at least zero.
+
+ @param value - the option's text
+
+ @returns the wait in whole seconds, as mvm takes it
+
+ @throws Error when the text is not a non-negative whole number
+
+ @example
+ ```ts
+ parseQuotaWaitSeconds('300'); // '300'
+ ```
+ */
+export function parseQuotaWaitSeconds(value: string,): string {
+  /**
+   The number the option's text parses to, which is NaN for a word that is no number.
+   */
+  const seconds = Number(value,);
+  if ((!Number.isInteger(seconds,)) || (seconds < 0))
+    throw new Error(`--quota-wait-seconds must be a whole number at least zero, and '${value}' was named`,);
+  return String(seconds,);
+}
+
+/**
  The step, the guest name, the log directory, the crate source directory and whether `all` keeps the guest.
 
  An option this recipe does not know ends the run before any step. It was dropped without a word until 2026-12-23, and the
@@ -232,7 +240,9 @@ export async function parseFixtureOptions(): Promise<Options> {
         type: 'string',
         multiple: true,
       },
-      'suite-guests': { type: 'string', },
+      'quota-wait-seconds': { type: 'string', },
+      rental: { type: 'string', },
+      'include-joined': { type: 'boolean', },
       'suite-logs-dir': { type: 'string', },
       'suite-only': { type: 'string', },
       'suite-repeat': { type: 'string', },
@@ -275,9 +285,7 @@ export async function parseFixtureOptions(): Promise<Options> {
     ...((values['library-tests-build-dir'] === undefined) ? {} : {
       libraryTestsBuildDir: resolve(values['library-tests-build-dir'],),
     }),
-    ...((values['suite-guests'] === undefined) ? {} : {
-      suiteGuests: parseSuiteGuestCount(values['suite-guests'],),
-    }),
+    ...((values['include-joined'] === undefined) ? {} : { includeJoined: values['include-joined'], }),
     ...((values['suite-only'] === undefined) ? {} : { suiteOnly: values['suite-only'], }),
     ...((values['suite-repeat'] === undefined) ? {} : {
       suiteRepeats: parseSuiteRepeatCount(values['suite-repeat'],),
@@ -293,6 +301,8 @@ export async function parseFixtureOptions(): Promise<Options> {
     vmNeeds: values['needs-vm'] ?? [],
     ...((values['delete-after'] === undefined) ? {} : { deleteAfter: values['delete-after'], }),
     ...((values['kernel-release'] === undefined) ? {} : { kernelRelease: values['kernel-release'], }),
+    ...((values.rental === undefined) ? {} : { rental: parseRentalKind(values.rental,), }),
+    ...((values['quota-wait-seconds'] === undefined) ? {} : { quotaWaitSeconds: parseQuotaWaitSeconds(values['quota-wait-seconds'],), }),
     // The one place this run takes its machine from: the run's own word, then `MVM_BACKEND`; a run that names
     // neither refuses here, before any step reaches a guest.
     backend: await resolveGuestBackend({
