@@ -71,7 +71,6 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the
     HandedOver,
     hand,
     wait_until_written,
-    write_until_the_stream_has_it as queue_write_until_the_stream_has_it,
     write_what_waits as queue_write_what_waits,
 };
 /// The stream that is this process's standard error without the shared lock.
@@ -539,29 +538,6 @@ pub fn write_what_waits(within: std::time::Duration) -> bool {
         return true;
     };
     return queue_write_what_waits(queue, within);
-}
-
-/// What:
-///  Waits until every line handed over is in the stream,
-///  or the stream is gone,
-///  with no deadline of its own.
-/// Why:
-///   A process that ends by a signal raises the signal instead of returning through `main`,
-///  so the wait `main` makes for its diagnostic lines would never run;
-///  waiting here before the signal is raised puts the person's line in the stream first,
-///  and a second signal ends the process at once through the handler that asks for it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const writeWhatASignalEndWaitsFor = () => queue === undefined ? true : waitUntilEveryLineIsWritten(queue);
-/// ```
-pub fn write_what_a_signal_end_waits_for() -> bool {
-    // No queue exists before the first line, so there is nothing a signal end must wait for.
-    let Some(queue) = QUEUE.get() else {
-        return true;
-    };
-    // Wait for the line's own event, or for the stream to be gone.
-    return queue_write_until_the_stream_has_it(queue);
 }
 
 /// How many lines are waiting for the stream,
