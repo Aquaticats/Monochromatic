@@ -114,6 +114,7 @@ export async function appendRunnerWorkspaceCargoSettings({
   const path = join(folder, 'config.toml',);
   const current = await readTextIfPresent(path,);
   const table = [BUILD_TABLE, ...buildLines,].join('\n',);
+  if (current.includes(`${table}\n`,)) return;
   const text = current.includes(`${BUILD_TABLE}\n`,)
     ? current.replace(`${BUILD_TABLE}\n`, `${table}\n`,)
     : `${current}${(current === '') || current.endsWith('\n',) ? '' : '\n'}${table}\n`;
