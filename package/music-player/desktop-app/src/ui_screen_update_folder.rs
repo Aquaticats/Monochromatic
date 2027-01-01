@@ -16,17 +16,6 @@
 /// import type { AppWindow } from "./app_window";
 /// ```
 use crate::AppWindow;
-/// Import the folder write notice view.
-/// What:
-///     `FolderWriteNoticeView` holds the Settings line and help address of one notice.
-/// Why:
-///     the window copies both strings from it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { FolderWriteNoticeView } from "./folder_write_notice";
-/// ```
-use crate::folder_write_notice::FolderWriteNoticeView;
 /// Import what redraws the screen and reaches its state.
 /// What:
 ///     `project` redraws from the state;
@@ -42,6 +31,17 @@ use crate::ui_screen::{
     project,
     write_screen,
 };
+/// Import the folder write notice view.
+/// What:
+///     `FolderWriteNoticeView` holds the Settings line and help address of one notice.
+/// Why:
+///     the window copies both strings from it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { FolderWriteNoticeView } from "music-player/folder_write_notice";
+/// ```
+use music_player::folder_write_notice::FolderWriteNoticeView;
 
 /// Show the opened folder's name and cancel a pending file-details look.
 /// Why:
@@ -49,12 +49,12 @@ use crate::ui_screen::{
 /// and the old dialog no longer belongs to the screen.
 pub(super) fn show_source_root(
     app: &AppWindow,
-    name: &str,
+    name: &Option<String>,
 ) {
     crate::ui_file_details::cancel_pending();
     {
         let mut state = write_screen();
-        state.set_source_root_name(Some(name.to_string()));
+        state.set_source_root_name(name.clone());
     }
     project(app);
 }
