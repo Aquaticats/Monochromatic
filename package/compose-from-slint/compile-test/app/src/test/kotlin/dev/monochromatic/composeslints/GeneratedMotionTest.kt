@@ -232,17 +232,17 @@ class GeneratedMotionTest {
             if (frame == 4) {
                 rule.onNodeWithContentDescription("Restart timer").assert(hasClickAction()).performClick()
                 rule.waitForIdle()
-                rule.mainClock.runCurrent()
+                rule.mainClock.advanceTimeBy(0, ignoreFrameDuration = true)
             }
             if (frame == 14) {
                 rule.onNodeWithContentDescription("Stop timer").assert(hasClickAction()).performClick()
                 rule.waitForIdle()
-                rule.mainClock.runCurrent()
+                rule.mainClock.advanceTimeBy(0, ignoreFrameDuration = true)
             }
             if (frame == 15) {
                 rule.onNodeWithContentDescription("Start timer").assert(hasClickAction()).performClick()
                 rule.waitForIdle()
-                rule.mainClock.runCurrent()
+                rule.mainClock.advanceTimeBy(0, ignoreFrameDuration = true)
             }
             val actual = rule.runOnIdle { return@runOnIdle state.count.value }
             if (actual != expected[frame - 1]) {

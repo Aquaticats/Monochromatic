@@ -257,7 +257,7 @@ class SlintMotionRuntimeTest {
         val colorJson = json.getJSONObject("motion_color.slint")
         val color = pureValues(Color.Blue, Color.Red, SlintAnimationSpec(duration = 1000f, easing = SlintEasing.Linear), csvInts(colorJson.getString("times")))
         val expectedChannels = colorJson.getString("rgbas").split("],[")
-            .map { it.trim([, ]).split(,).map { value -> value.toInt() } }
+            .map { it.trim('[', ']').split(',').map { value -> value.toInt() } }
         for (index in color.indices) {
             val colorValue = color[index]
             val expected = expectedChannels[index]
@@ -345,7 +345,7 @@ class SlintMotionRuntimeTest {
             }
         }
         rule.waitForIdle()
-        rule.mainClock.runCurrent()
+        rule.mainClock.advanceTimeBy(0, ignoreFrameDuration = true)
         var current = 0
         for (index in times.indices) {
             // Wall time passing without frames must not fire a timer (screen off).
@@ -396,7 +396,7 @@ class SlintMotionRuntimeTest {
             }
         }
         rule.waitForIdle()
-        rule.mainClock.runCurrent()
+        rule.mainClock.advanceTimeBy(0, ignoreFrameDuration = true)
         var current = 0
         for (frame in 1..times.size) {
             rule.mainClock.advanceTimeBy((times[frame - 1] - current).toLong())
@@ -407,7 +407,7 @@ class SlintMotionRuntimeTest {
             if (frame == 15) rule.runOnIdle { running.value = true }
             if (frame == 4 || frame == 14 || frame == 15) {
                 rule.waitForIdle()
-                rule.mainClock.runCurrent()
+                rule.mainClock.advanceTimeBy(0, ignoreFrameDuration = true)
             }
             if (count != expectedCounts[frame - 1]) {
                 throw AssertionError("restart timer frame $frame expected ${expectedCounts[frame - 1]}, got $count")
@@ -427,7 +427,7 @@ class SlintMotionRuntimeTest {
         hostScreen {}
         val baseline = rule.runOnIdle { return@runOnIdle SlintMotionRuntime.animationTickMs() }
         rule.waitForIdle()
-        rule.mainClock.runCurrent()
+        rule.mainClock.advanceTimeBy(0, ignoreFrameDuration = true)
         rule.mainClock.advanceTimeBy(16, ignoreFrameDuration = true)
         rule.waitForIdle()
         val after16 = rule.runOnIdle { return@runOnIdle SlintMotionRuntime.animationTickMs() }
