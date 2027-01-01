@@ -292,20 +292,20 @@ pub(crate) fn kept_answer_is_fresh(
     read_at_ms: Option<i64>,
     now_ms: i64,
 ) -> bool {
-    // What: `Some(read_at_ms)` is the answer's read moment when its text was readable.
+    // What: `Some(read_moment_ms)` is the answer's read moment when its text was readable.
     // Why:  an unreadable time is never fresh.
     //
     // In TS you'd write (pseudocode):
     // const readAtMs = Date.parse(readAt); if (!Number.isFinite(readAtMs)) return false;
-    let Some(read_at_ms) = read_at_ms else {
+    let Some(read_moment_ms) = read_at_ms else {
         return false;
     };
-    // What: `now_ms - read_at_ms` is the answer's age, negative for a moment in the future.
+    // What: `now_ms - read_moment_ms` is the answer's age, negative for a moment in the future.
     // Why:  only ages from zero up to a day count as fresh.
     //
     // In TS you'd write (pseudocode):
     // const age = now.getTime() - readAtMs;
-    let age_ms: i64 = now_ms.saturating_sub(read_at_ms);
+    let age_ms: i64 = now_ms.saturating_sub(read_moment_ms);
     return (0..KEPT_ANSWER_MAX_AGE_MS).contains(&age_ms);
 }
 
