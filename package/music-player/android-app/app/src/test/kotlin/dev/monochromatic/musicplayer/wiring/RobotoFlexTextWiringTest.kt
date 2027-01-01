@@ -46,6 +46,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import dev.monochromatic.musicplayer.LocalPlayingIndex
@@ -380,6 +381,39 @@ class RobotoFlexTextWiringTest {
             composeTestRule.onNodeWithTag("slint-sample", useUnmergedTree = true).fetchSemanticsNode(),
         )
         assertEquals("drawn body text width in logical pixels", SLINT_BODY_MEDIUM_WIDTH_PX, layout.size.width)
+    }
+
+    /** Text drawn at another system text size and then back keeps the width of its own optical size. */
+    @Test(timeout = CASE_LIMIT_MS)
+    @Config(qualifiers = "w800dp-h1600dp-mdpi")
+    fun drawnBodyTextKeepsItsWidthWhenTheTextScaleReturnsToOne() {
+        /** System text scale the composition draws with, first at 200 percent. */
+        val scale = mutableStateOf(2f)
+        composeTestRule.setContent {
+            /** Density of the test window, carrying the mutable text scale. */
+            val inherited: Density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(inherited.density, scale.value)) {
+                playerTheme {
+                    Text(
+                        text = SLINT_SAMPLE_TEXT,
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.testTag("slint-sample"),
+                    )
+                }
+            }
+        }
+        composeTestRule.waitForIdle()
+        composeTestRule.runOnIdle { scale.value = 1f }
+        composeTestRule.waitForIdle()
+        /** Layout of the drawn sample at 100 percent text size. */
+        val layout: TextLayoutResult = layoutOfNode(
+            composeTestRule.onNodeWithTag("slint-sample", useUnmergedTree = true).fetchSemanticsNode(),
+        )
+        assertEquals(
+            "drawn body text width after the text scale returns to 100 percent",
+            SLINT_BODY_MEDIUM_WIDTH_PX,
+            layout.size.width,
+        )
     }
 
     /** Every Material text role draws in Roboto Flex at an optical size equal to its own text size. */
