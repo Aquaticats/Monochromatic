@@ -3261,9 +3261,23 @@ fn a_machine_wide_lock_names_an_install_a_checkout_dropped() {
 #[test]
 fn an_install_a_worktree_recorded_is_removed_once_no_lock_names_it() {
     // M3: the checkout that keeps the row is the one able to see the worktree's record.
+    // A stale entry in this checkout's own record makes this run read the other folders;
+    // a --lockfile lock names that entry's package, so only the worktree's install leaves.
     let rig = Rig::new();
     let host: Host = Host::current();
     rig.install_binary("pnpm", "pnpm");
+    let candidate = an_entry(
+        &rig,
+        "npm:trigger",
+        Route::Pnpm,
+        Manager::Pnpm,
+        "trigger",
+        "1.0.0",
+        &["trigger"],
+    );
+    plant_a_record(&rig, std::slice::from_ref(&candidate));
+    let keeper: std::path::PathBuf = rig._directory.path().join("keeper.lock.json");
+    fs::write(&keeper, a_lock_naming_a_pnpm_package("trigger")).expect("write the keeper lock");
     let other: std::path::PathBuf =
         with_another_worktree(&rig, "{\"schemaVersion\":1,\"tools\":{}}");
     let mut entry = an_entry(
@@ -3298,7 +3312,7 @@ fn an_install_a_worktree_recorded_is_removed_once_no_lock_names_it() {
         &without_a_lock(&rig, &host),
         false,
         Some(an_install_run_nobody_failed()),
-        &[],
+        std::slice::from_ref(&keeper),
     )
     .expect("a plan");
     assert_eq!(retirement.removed.len(), 1, "{retirement:?}");
@@ -3313,6 +3327,50 @@ fn an_install_a_worktree_recorded_is_removed_once_no_lock_names_it() {
         theirs.installs.is_empty(),
         "the removal is written back to the record the entry lives in"
     );
+}
+
+#[test]
+fn a_folder_whose_record_is_older_than_its_lock_keeps_the_install_the_lock_names() {
+    let rig = Rig::new();
+    let host: Host = Host::current();
+    rig.install_binary("pnpm", "pnpm");
+    let entry = an_entry(
+        &rig,
+        "npm:gone",
+        Route::Pnpm,
+        Manager::Pnpm,
+        "gone",
+        "1.0.0",
+        &["gone"],
+    );
+    plant_a_record(&rig, std::slice::from_ref(&entry));
+    let other: std::path::PathBuf = rig._directory.path().join("a-newer-lock-folder");
+    fs::create_dir_all(&other).expect("make the other folder");
+    let newer_lock: String = a_lock_naming_a_pnpm_package("gone");
+    fs::write(other.join("chromapm.lock.json"), &newer_lock).expect("write the newer lock");
+    super::installed_folders::record_folder(
+        &rig.scope.state_dir,
+        &other,
+        Some("{\"schemaVersion\":1,\"tools\":{}}"),
+    )
+    .expect("record the folder with an older lock snapshot");
+    let retirement = retire_with(
+        &without_a_lock(&rig, &host),
+        false,
+        Some(an_install_run_nobody_failed()),
+        &[],
+    )
+    .expect("a plan");
+    assert!(retirement.removed.is_empty(), "{retirement:?}");
+    assert!(
+        retirement.left.iter().any(|line| {
+            return line.contains(&other.join("chromapm.lock.json").display().to_string())
+                && line.contains("still names it");
+        }),
+        "the line names the newer lock that asks for the install: {:?}",
+        retirement.left
+    );
+    assert!(installs_on_disk(&rig).contains_key("npm:gone"));
 }
 
 //endregion

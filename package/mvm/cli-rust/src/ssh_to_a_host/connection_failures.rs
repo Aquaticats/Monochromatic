@@ -132,7 +132,7 @@ pub(super) fn host_connection_broke(messages: &str) -> bool {
 /// ```ts
 /// function noAnswerMessage(alias, answeredAt, timeoutMs) { return answeredAt === undefined ? `host ${alias} did not answer within ${timeoutMs} ms; it may be asleep, off the network, or have its lid closed` : `host ${alias} answered at ${answeredAt} but did not answer the command within ${timeoutMs} ms`; }
 /// ```
-pub(super) fn no_answer_message(
+pub(crate) fn no_answer_message(
     alias: &str,
     answered_at: Option<&str>,
     timeout_ms: u64,

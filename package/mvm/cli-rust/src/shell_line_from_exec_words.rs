@@ -26,7 +26,7 @@
 /// ```ts
 /// const posixQuotedWord = (word) => `'${word.replaceAll("'", "'\\''")}'`;
 /// ```
-fn posix_quoted_word(word: &str) -> String {
+pub(crate) fn posix_quoted_word(word: &str) -> String {
     // What: the word's single quotes replaced by `'\''`, wrapped in single quotes.
     // Why:  one single-quoted run cannot hold a single quote, so each one closes,
     //       escapes and reopens the run.
