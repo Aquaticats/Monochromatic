@@ -227,7 +227,8 @@ private class OpenedFiles {
 }
 
 // What:     `EditLog` records editor apply and commit calls and can fail settings writes.
-// Why:      One test proves the session write lands first; another lets the settings write fail as a dead process would.
+// Why:      One test proves the session write lands first;
+//           another lets the settings write fail as a dead process would.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -607,7 +608,10 @@ class SessionStoreSettingsMirrorTest {
         settingsPrefs().edit().putBoolean(KEY_AUTO_PLAY_ON_SELECT, false).commit()
         /** Process after a crash in the old settings-first order. */
         val afterSettingsWrite = freshProcess()
-        assertTrue("the session file wins once the mirror is complete", SessionStore.loadAutoPlayOnSelect(afterSettingsWrite))
+        assertTrue(
+            "the session file wins once the mirror is complete",
+            SessionStore.loadAutoPlayOnSelect(afterSettingsWrite),
+        )
         assertTrue(settingsPrefs().getBoolean(KEY_AUTO_PLAY_ON_SELECT, true))
     }
 
@@ -708,14 +712,15 @@ class SessionStoreSettingsMirrorTest {
         writeReleasedSettings()
         /** Process that fills both files from the update. */
         val updated = freshProcess()
-        assertTrue(SessionStore.loadAutoPlayOnSelect(updated))
+        SessionStore.saveAutoPlayOnSelect(updated, enabled = false)
+        assertFalse(SessionStore.loadAutoPlayOnSelect(updated))
         settingsPrefs().edit()
             .putString(KEY_AUTO_PLAY_ON_SELECT, "perhaps")
             .commit()
         /** Process after the settings value broke. */
         val recovered = freshProcess()
-        assertTrue(SessionStore.loadAutoPlayOnSelect(recovered))
-        assertTrue(settingsPrefs().getBoolean(KEY_AUTO_PLAY_ON_SELECT, true))
+        assertFalse(SessionStore.loadAutoPlayOnSelect(recovered))
+        assertFalse(settingsPrefs().getBoolean(KEY_AUTO_PLAY_ON_SELECT, true))
         assertEquals(INITIAL_VOLUME, SessionStore.loadAppVolumePercent(recovered))
     }
 
@@ -744,7 +749,8 @@ class SessionStoreSettingsMirrorTest {
         writeReleasedSettings()
         /** Process that fills both files from the update. */
         val updated = freshProcess()
-        assertTrue(SessionStore.loadAutoPlayOnSelect(updated))
+        SessionStore.saveAutoPlayOnSelect(updated, enabled = false)
+        assertFalse(SessionStore.loadAutoPlayOnSelect(updated))
         sessionPrefs().edit()
             .putString(KEY_AUTO_PLAY_ON_SELECT, "perhaps")
             .commit()

@@ -446,7 +446,8 @@ class BackupRulesKeepOnlySettingsTest {
         assertEquals(true, newPrefs.getBoolean("invert_theme", false))
         assertEquals(64, newPrefs.getInt("track_level_memory_limit", 0))
         for (key in EXPECTED_SETTING_KEYS) {
-            assertFalse("the old session file no longer holds $key", oldPrefs.contains(key))
+            assertTrue("the session file mirrors $key for 0.2.1-alpha.6", oldPrefs.contains(key))
+            assertEquals("the session mirror equals the settings file for $key", newPrefs.all[key], oldPrefs.all[key])
         }
         assertTrue("the session file still holds the music access flag", oldPrefs.contains("audio_access_requested"))
         assertTrue(
