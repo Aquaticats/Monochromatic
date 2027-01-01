@@ -258,3 +258,38 @@ fn a_file_of_the_commit_below_an_inherited_untracked_folder_stays() {
     assert_eq!(paths, vec![b"loose/new.txt".to_vec()]);
     remove(root.as_path());
 }
+
+/// What:
+///  An untracked file the main checkout held at the snapshot,
+///  written after the add listed its untracked files,
+///  is nobody's write and goes the way the other untracked files go.
+/// Why:
+///  The clone took it over from the snapshot,
+///  so the clean removes it and it is never recorded as written in the trash.
+#[test]
+fn an_untracked_file_written_after_the_listing_and_before_the_snapshot_is_not_set_aside() {
+    let (root, clone, snapshot) = a_clone_beside_its_snapshot("keep-inherited-late");
+    an_inherited_file(
+        snapshot.as_path(),
+        clone.as_path(),
+        "late.txt",
+        b"written before the snapshot\n",
+    );
+    let baseline: Vec<Vec<u8>> = Vec::new();
+    let listed: Vec<Vec<u8>> = vec![b"late.txt".to_vec()];
+    let paths: Vec<Vec<u8>> = differing_paths_between(
+        (clone.as_path(), &[snapshot.as_path()]),
+        &no_commit(),
+        &[],
+        baseline.as_slice(),
+        listed.as_slice(),
+        &[],
+    )
+    .expect("the clone is read");
+    assert!(
+        paths.is_empty(),
+        "the file came from the snapshot, not a writer: {:?}",
+        paths
+    );
+    remove(root.as_path());
+}
