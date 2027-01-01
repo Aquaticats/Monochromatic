@@ -303,7 +303,7 @@ pub async fn work_loop_awaiting(
                 watch = remember_awaiting(watch, directory.as_path()).await;
             }
             // The same repositories are looked at for the kinds that can take minutes, beside the round below: the round claims the
-            //  pushes alone, so a person's push is taken however long a trash, a prewarm, an upkeep or a review then runs.
+            //  pushes alone, so a person's push is taken however long a trash, a relink, an upkeep or a review then runs.
             for wake in &wakes {
                 slow.ask(wake.clone());
             }

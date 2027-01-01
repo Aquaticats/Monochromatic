@@ -354,7 +354,31 @@ pub(crate) fn check(typed: &TypedLine) -> Result<String, String> {
     let result: EvalResult = evaluate(&program, &line, typed.shell, floor);
     let new_from: usize = floor.unwrap_or(0);
     if !result.hold {
-        messages.extend(typed_line_message(&line, &result.line, new_from));
+        // What:
+        // `flat_map` puts the rules of all lines into one list,
+        // `filter` keeps those without a `warn`,
+        // and `as_str` lends each name.
+        // Why:
+        // A rule with a `warn` is named in its own message.
+        // Without a hold there is one changed line at most.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const silentRules = result.offers.flatMap((offer) => offer.rules).filter((rule) => !rule.hasWarning).map((rule) => rule.name);
+        // ```
+        let silent_rules: Vec<&str> = result
+            .offers
+            .iter()
+            .flat_map(|offer| return &offer.rules)
+            .filter(|rule| return !rule.has_warning)
+            .map(|rule| return rule.name.as_str())
+            .collect();
+        messages.extend(typed_line_message(
+            &line,
+            &result.line,
+            new_from,
+            &silent_rules,
+        ));
     }
     for warning in result.warnings {
         messages.extend(warning.text);

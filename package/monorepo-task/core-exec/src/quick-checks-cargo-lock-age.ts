@@ -191,6 +191,8 @@ async function main(): Promise<void> {
     file: 'git',
     args: [
       'diff',
+      // A lock file the change deletes names no release, and its folder may be gone.
+      '--diff-filter=d',
       '--name-only',
       base,
       'HEAD',
