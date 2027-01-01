@@ -1460,6 +1460,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "monochromatic-cargo-build-folder-copy"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "libc",
+ "rustix",
+ "serde_json",
+ "tracing",
+]
+
+[[package]]
 name = "monochromatic-catalog-specifier"
 version = "0.1.1"
 dependencies = [
@@ -1484,6 +1494,7 @@ name = "monochromatic-fix-packages-after-copying-a-folder"
 version = "0.1.0-alpha.1"
 dependencies = [
  "libc",
+ "monochromatic-cargo-build-folder-copy",
  "monochromatic-parallel-work-within-a-budget",
  "monochromatic-starting-and-watching-programs",
  "rustix",
@@ -1512,6 +1523,7 @@ dependencies = [
  "jiff",
  "libc",
  "miniz_oxide",
+ "monochromatic-cargo-build-folder-copy",
  "monochromatic-catalog-specifier",
  "monochromatic-dependent-version-bump-check",
  "monochromatic-fix-packages-after-copying-a-folder",

@@ -9,10 +9,10 @@
 //! section "Tests that name a higher crate").
 
 use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes;
-use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::printed_word_is_for_pwsh;
-use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::what_pwsh_reads_differently_and_the_note_about_it::pwsh_note_for_line;
-use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote;
-use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::WORDS_CEILING;
+use monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::printed_word_is_for_pwsh;
+use monochromatic_cargo_build_folder_copy::copying_a_build_folder::what_pwsh_reads_differently_and_the_note_about_it::pwsh_note_for_line;
+use monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::shell_quote;
+use monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::WORDS_CEILING;
 use std::process::Command;
 
 /// What:

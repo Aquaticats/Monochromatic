@@ -28,6 +28,10 @@
     "rust-windows-clippy": "a helper of tests that run on Linux: it does not compile for Windows (std::os::unix), and nothing released for Windows uses it",
     "rust-macos-clippy": "a helper of tests that run on Linux: it does not compile for macOS (libc::prctl), and nothing released for macOS uses it"
   },
+  "package/cargo-build-folder-copy/core-rust": {
+    "rust-windows-clippy": "used on Linux only: its tests depend on disposable-test-folders, which does not compile for Windows",
+    "rust-macos-clippy": "used on Linux only: its tests depend on disposable-test-folders, which does not compile for macOS"
+  },
   "package/fix-packages-after-copying-a-folder/core-rust": {
     "rust-windows-clippy": "used on Linux only: it depends on parallel-work-within-a-budget and disposable-test-folders, which do not compile for Windows",
     "rust-macos-clippy": "used on Linux only: it depends on starting-and-watching-programs and disposable-test-folders, which do not compile for macOS"

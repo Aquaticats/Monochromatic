@@ -22,12 +22,12 @@
 /// Import the staged copy the checked-out bytes are taken from,
 /// and the write the program handed this repair,
 /// which the staging is made with.
-use crate::repairing_installed_packages::package_repair_cargo_lock_keeping_the_bytes::{
+use crate::copying_a_build_folder::cargo_lock_keeping_the_bytes::{
     ExclusiveWrite,
     stage_the_checkout,
 };
 /// Import the name a file taken aside is moved to.
-use crate::repairing_installed_packages::package_repair_cargo_lock_names::a_free_staging_name;
+use crate::copying_a_build_folder::cargo_lock_names::a_free_staging_name;
 /// Import the borrowed and owned filesystem paths a step names.
 use std::path::{
     Path,

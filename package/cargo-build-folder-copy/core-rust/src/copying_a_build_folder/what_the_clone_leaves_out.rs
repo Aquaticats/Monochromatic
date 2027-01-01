@@ -28,27 +28,27 @@
 //! if (leftOut.leavesOut(source, relativeDirectory)) continue;
 //! ```
 
-/// Import the awaited run of one tool.
-use crate::repairing_installed_packages::package_repair_command::run_tool_awaiting;
-/// Import the command and the bounds of one tool.
-use crate::repairing_installed_packages::package_repair_command_answers::{
-    ToolCommand,
-    ToolLimits,
-};
-/// Import the end of a run and the run itself.
-use crate::repairing_installed_packages::package_repair_command_answers::{
-    ToolEnd,
-    ToolRun,
-};
+/// Import the choice of the newest usable unit folder for every profile and package.
+use crate::copying_a_build_folder::newest_unit_folders::stale_unit_folders_within_the_budget;
 /// Import the reading of the worktree's lock and the names and versions it lists.
-use crate::repairing_installed_packages::package_repair_prewarm_job_lock_packages::{
+use crate::copying_a_build_folder::packages_in_the_lock::{
     LockPackages,
     packages_in_lock,
 };
 /// Import the log tag the filling's lines carry.
-use crate::repairing_installed_packages::package_repair_prewarm_job_names::TAG;
-/// Import the choice of the newest usable unit folder for every profile and package.
-use crate::repairing_installed_packages::package_repair_prewarm_job_newest_unit_folders::stale_unit_folders_within_the_budget;
+use crate::copying_a_build_folder::the_names_a_filling_works_in::TAG;
+/// Import the command,
+/// the bounds of one tool and the runner the caller hands in.
+use crate::copying_a_build_folder::tool_command_and_its_end::{
+    RunTool,
+    ToolCommand,
+    ToolLimits,
+};
+/// Import the end of a run and the run itself.
+use crate::copying_a_build_folder::tool_command_and_its_end::{
+    ToolEnd,
+    ToolRun,
+};
 /// What:
 ///  `BTreeSet` is a sorted set from the standard library,
 ///  the sibling of `HashSet`,
@@ -261,11 +261,12 @@ pub fn path_package_names(metadata: &str) -> Result<BTreeSet<String>, String> {
 /// ```ts
 /// async function whatTheCloneLeavesOut(cargo, root, members, limits, source): Promise<WhatTheCloneLeavesOut>;
 /// ```
-pub(super) async fn what_the_clone_leaves_out(
+pub(super) fn what_the_clone_leaves_out(
     cargo: &Path,
     root: &Path,
     members: &[String],
     limits: ToolLimits,
+    run_tool: RunTool,
     source: &Path,
 ) -> WhatTheCloneLeavesOut {
     let arguments: Vec<OsString> = ["metadata", "--offline", "--locked", "--format-version", "1"]
@@ -277,7 +278,7 @@ pub(super) async fn what_the_clone_leaves_out(
         directory: PathBuf::from(root),
         set: Vec::new(),
     };
-    let run: ToolRun = run_tool_awaiting(cargo, &command, limits).await;
+    let run: ToolRun = (run_tool)(cargo, &command, limits);
     // What: `match` over how the run ended, with a guard: output is used only when it was taken whole.
     // Why:  a cut answer would name some path packages and not others, and is not worth telling apart.
     let asked: Result<BTreeSet<String>, String> = match run.end {
@@ -308,7 +309,7 @@ pub(super) async fn what_the_clone_leaves_out(
         |text| return packages_in_lock(text.as_str()),
     );
     let stale: BTreeSet<PathBuf> =
-        stale_unit_folders_within_the_budget(source, &local_packages, &lock).await;
+        stale_unit_folders_within_the_budget(source, &local_packages, &lock);
     return WhatTheCloneLeavesOut {
         local_packages,
         packages_in_the_lock: lock.names,
@@ -319,5 +320,5 @@ pub(super) async fn what_the_clone_leaves_out(
 
 /// The controls of which folders and which packages these are.
 #[cfg(test)]
-#[path = "package_repair_prewarm_job_what_the_clone_leaves_out_tests.rs"]
+#[path = "what_the_clone_leaves_out_tests.rs"]
 mod tests;

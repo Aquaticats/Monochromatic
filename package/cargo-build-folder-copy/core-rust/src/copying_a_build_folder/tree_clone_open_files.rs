@@ -218,5 +218,5 @@ pub fn said_out_of_open_files(said: &str) -> bool {
 }
 
 #[cfg(test)]
-#[path = "package_repair_tree_clone_open_files_tests.rs"]
+#[path = "tree_clone_open_files_tests.rs"]
 mod tests;

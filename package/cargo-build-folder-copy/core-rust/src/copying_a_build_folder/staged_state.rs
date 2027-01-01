@@ -18,14 +18,14 @@
 /// Import the one exclusive,
 /// synced write the program hands the repair,
 /// which the marker is published with.
-use crate::repairing_installed_packages::package_repair_cargo_lock_keeping_the_bytes::ExclusiveWrite;
+use crate::copying_a_build_folder::cargo_lock_keeping_the_bytes::ExclusiveWrite;
 /// Import the three names and what a writing of the marker came to.
-use crate::repairing_installed_packages::package_repair_prewarm_job_names::{
+use crate::copying_a_build_folder::the_names_a_filling_works_in::{
     TheMarkersAnswer,
     TheNames,
 };
 /// Import the names the move works in and the proof a marker is this job's own.
-use crate::repairing_installed_packages::package_repair_prewarm_job_names::{
+use crate::copying_a_build_folder::the_names_a_filling_works_in::{
     marker_claims,
     marker_of,
     staging_of,

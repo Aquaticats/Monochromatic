@@ -841,5 +841,5 @@ pub const WORDS_CEILING: std::time::Duration = std::time::Duration::from_secs(20
 
 /// Shell quoting controls stay out of the release executable.
 #[cfg(test)]
-#[path = "quoting_bytes_for_a_shell_command_tests.rs"]
+#[path = "shell_quotes_tests.rs"]
 pub(crate) mod tests;

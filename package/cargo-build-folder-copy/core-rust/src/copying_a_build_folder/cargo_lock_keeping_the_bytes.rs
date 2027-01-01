@@ -37,7 +37,7 @@
 //! ```
 
 /// Import the names a copy of one lock is written under.
-use crate::repairing_installed_packages::package_repair_cargo_lock_names::{
+use crate::copying_a_build_folder::cargo_lock_names::{
     LOCK_FILE,
     a_free_staging_name,
 };

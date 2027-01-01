@@ -29,8 +29,8 @@ use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_s
     FileStamp,
     stamp_of,
 };
-use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_tree_clone_placing::CopyFileFailure;
-use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_tree_clone_open_files::{
+use monochromatic_cargo_build_folder_copy::copying_a_build_folder::tree_clone_placing::CopyFileFailure;
+use monochromatic_cargo_build_folder_copy::copying_a_build_folder::tree_clone_open_files::{
     FIRST_OPEN_FILE_PAUSE,
     LONGEST_OPEN_FILE_PAUSE,
     WAIT_FOR_OPEN_FILES,

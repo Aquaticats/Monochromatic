@@ -15,31 +15,25 @@
 //! ```ts
 //! function place(source: string, destination: string, entry: Entry): string | undefined;
 //! function placeSlice(entries: Entry[], positions: number[], source: string, destination: string): string[];
-//! async function placeSlicesAwaiting(placing: ThePlacing, slices: number[][], places: PlacesOfAClone): Promise<string[][]>;
+//! function placeSlices(placing: ThePlacing, slices: number[][]): string[][];
 //! ```
 
-/// Import the refusal a job of the blocking pool answers with.
-use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_job::BlockingJobError;
-/// Import the places a clone's steps take,
-/// the one-step runner,
-/// the entry it places,
+use crate::copying_a_build_folder::tree_clone_cmake_cache::{
+    CacheAnswer,
+    remove_a_cmake_cache_that_names_another_folder,
+};
+/// Import the entry a clone places
 /// and the two words a failed step is said in.
-use crate::repairing_installed_packages::package_repair_tree_clone_entries_and_places::{
+use crate::copying_a_build_folder::tree_clone_entries_and_places::{
     Entry,
     Kind,
-    PlacesOfAClone,
     SlicePlaced,
-    run_a_clone_step,
     say_where,
 };
 /// Import the removal of a CMake cache that names another folder and its answer.
-use crate::repairing_installed_packages::package_repair_tree_clone_open_files::{
+use crate::copying_a_build_folder::tree_clone_open_files::{
     hold_open_file_room,
     is_out_of_open_files,
-};
-use crate::repairing_installed_packages::package_repair_tree_clone_cmake_cache::{
-    CacheAnswer,
-    remove_a_cmake_cache_that_names_another_folder,
 };
 /// Import the file times and metadata a placed file keeps.
 use std::fs::{
@@ -344,65 +338,74 @@ pub(super) fn empty_answer() -> Option<Result<SlicePlaced, String>> {
 }
 
 /// What:
-///  Place each slice of leaf entries as one job of the blocking pool,
-/// awaited on this task,
+///  Place each slice of leaf entries on a thread of its own,
 ///  and give one answer per slice in slice order.
 /// Why:
 ///   The entries,
-/// the source and the destination are shared with the jobs,
+/// the source and the destination are shared with the threads,
 /// which own what they read,
-/// and the process's one bound on blocking jobs covers every slice.
-/// The slices are started as tasks and collected in slice order:
-/// the ordered runners take their consumer as a borrow that is not `Send`
-/// (`parallel_runner_on_the_runtime_awaiting.rs`),
-/// so neither runner can be awaited inside a task of another run,
-/// and this clone is one item of the Cargo repair's run.
+/// and a slice whose thread cannot start runs here in turn.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const answers = await Promise.all(slices.map((slice) => runBlockingJobWithinTheBudget(() => placeSlice(entries, slice, source, destination))));
+/// const answers = await Promise.all(slices.map((slice) => placeSlice(entries, slice, source, destination)));
 /// ```
-pub(super) async fn place_slices_awaiting(
+pub(super) fn place_slices(
     placing: ThePlacing,
     slices: Vec<Vec<usize>>,
-    places: PlacesOfAClone,
 ) -> Vec<Result<SlicePlaced, String>> {
     let count: usize = slices.len();
     let entries: Arc<[Entry]> = placing.entries;
-    let mut started: tokio::task::JoinSet<(usize, Result<SlicePlaced, String>)> =
-        tokio::task::JoinSet::new();
-    for (index, positions) in slices.into_iter().enumerate() {
-        let theirs: Arc<[Entry]> = Arc::clone(&entries);
-        let (source, destination): (PathBuf, PathBuf) =
-            (placing.source.clone(), placing.destination.clone());
-        let copy: CopyFileExclusively = placing.copy;
-        started.spawn(async move {
-            let placed = run_a_clone_step(
-                places,
-                (theirs, positions, source, destination, copy),
-                place_a_slice_of,
-            )
-            .await;
-            let answer: Result<SlicePlaced, String> = match placed {
-                Ok(outcome) => outcome,
-                // The entries of a slice that did not run are not in the destination, and the words say only that.
-                Err(BlockingJobError::Panicked) => {
-                    Err(String::from("a clone worker stopped unexpectedly"))
-                }
-                Err(refused) => Err(format!("a clone worker did not run ({refused})")),
-            };
-            return (index, answer);
-        });
-    }
+    let source: PathBuf = placing.source;
+    let destination: PathBuf = placing.destination;
+    let copy: CopyFileExclusively = placing.copy;
     let mut answers: Vec<Option<Result<SlicePlaced, String>>> =
         std::iter::repeat_with(empty_answer).take(count).collect();
-    while let Some(joined) = started.join_next().await {
-        match joined {
-            Ok((index, answer)) => answers[index] = Some(answer),
-            // A task that panicked outside the guarded job placed nothing and must be read as such below.
-            Err(_panicked) => {}
+    std::thread::scope(|scope| {
+        let mut started = Vec::new();
+        for (index, positions) in slices.iter().enumerate() {
+            let theirs: Arc<[Entry]> = Arc::clone(&entries);
+            let slice: Vec<usize> = positions.clone();
+            let from: PathBuf = source.clone();
+            let to: PathBuf = destination.clone();
+            let spawned = std::thread::Builder::new().spawn_scoped(scope, move || {
+                let placed = std::panic::catch_unwind(std::panic::AssertUnwindSafe(move || {
+                    return place_slice(
+                        theirs.as_ref(),
+                        slice.as_slice(),
+                        from.as_path(),
+                        to.as_path(),
+                        copy,
+                    );
+                }));
+                return match placed {
+                    Ok(outcome) => outcome,
+                    // A worker that panicked placed nothing the caller may trust, and the words say only that.
+                    Err(_panicked) => Err(String::from("a clone worker stopped unexpectedly")),
+                };
+            });
+            match spawned {
+                Ok(handle) => started.push((index, handle)),
+                // No thread could start, so this slice runs here in turn and owns the same shared entries.
+                Err(_no_thread) => {
+                    answers[index] = Some(place_slice(
+                        entries.as_ref(),
+                        positions.as_slice(),
+                        source.as_path(),
+                        destination.as_path(),
+                        copy,
+                    ));
+                }
+            }
         }
-    }
+        for (index, handle) in started {
+            match handle.join() {
+                Ok(answer) => answers[index] = Some(answer),
+                // A panicked thread is read as no answer below.
+                Err(_panicked) => {}
+            }
+        }
+    });
     let mut outcomes: Vec<Result<SlicePlaced, String>> = Vec::new();
     for (index, answer) in answers.into_iter().enumerate() {
         outcomes.push(match answer {
@@ -458,5 +461,5 @@ pub fn place_one_file_for_a_control(
 
 /// The copy controls stay out of the release executable.
 #[cfg(test)]
-#[path = "package_repair_tree_clone_placing_tests.rs"]
+#[path = "tree_clone_placing_tests.rs"]
 mod tests;

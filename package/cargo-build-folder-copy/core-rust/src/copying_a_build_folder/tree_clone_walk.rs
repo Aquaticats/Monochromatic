@@ -19,19 +19,19 @@
 //! function setTheModes(source: string, destination: string, entries: Entry[], directories: number[], rootMode: Permissions): void;
 //! ```
 
-/// Import which folders a filling's clone leaves out before it clones them.
-use crate::repairing_installed_packages::package_repair_prewarm_job_what_the_clone_leaves_out::WhatTheCloneLeavesOut;
 /// Import the two words a failed step is said in.
-use crate::repairing_installed_packages::package_repair_tree_clone_entries_and_places::say_where;
+use crate::copying_a_build_folder::tree_clone_entries_and_places::say_where;
 /// Import what a walk of the source finds at one path,
 /// the entry it records,
 /// and the order it records them in.
-use crate::repairing_installed_packages::package_repair_tree_clone_entries_and_places::{
+use crate::copying_a_build_folder::tree_clone_entries_and_places::{
     Entry,
     Kind,
     compare_by_relative_path,
 };
-use crate::repairing_installed_packages::package_repair_tree_clone_open_files::hold_open_file_room;
+use crate::copying_a_build_folder::tree_clone_open_files::hold_open_file_room;
+/// Import which folders a filling's clone leaves out before it clones them.
+use crate::copying_a_build_folder::what_the_clone_leaves_out::WhatTheCloneLeavesOut;
 /// Import the metadata a directory's mode is read from.
 use std::fs::Metadata;
 /// Import the permission bits a directory keeps.
@@ -165,15 +165,11 @@ pub(super) fn set_the_modes_of(
 }
 
 /// What:
-///  Everything a clone does before and after its slices,
-/// as the pool does it.
+///  Everything a clone does before and after its slices.
 /// Why:
 ///   The walk,
-/// the directory creation and the modes are storage waits,
-/// so they run as jobs of the blocking pool rather than on the task
-///  that awaits them (`doc/planning/git-policy-cli-full-tokio.md`,
-/// "Blocking files,
-/// fsync and the runtime's own shutdown").
+/// the directory creation and the modes are one order of steps,
+/// so they travel as one value between the walk and the slices.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

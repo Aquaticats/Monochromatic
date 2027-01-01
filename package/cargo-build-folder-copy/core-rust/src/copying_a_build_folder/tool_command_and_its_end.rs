@@ -24,8 +24,11 @@
 /// Import the owned,
 /// platform-native string a program argument and a variable are.
 use std::ffi::OsString;
-/// Import the owned filesystem path a run happens in.
-use std::path::PathBuf;
+/// Import the borrowed and owned filesystem paths a program and its directory are named by.
+use std::path::{
+    Path,
+    PathBuf,
+};
 /// Import the span of time a bound is written as.
 use std::time::Duration;
 /// What:
@@ -146,3 +149,21 @@ pub struct ToolRun {
     ///  a parser of `stdout` must not take it for a complete result.
     pub notes: Vec<String>,
 }
+
+/// What:
+///  The synchronous runner a filling hands every tool run to:
+///  the program path,
+///  the command,
+///  and the bounds go in,
+///  and the end and what the run left come back.
+/// Why:
+///  A library that names no process runner of the program takes one as a value,
+///  the way the exclusive write and the copy of one file arrive;
+///  the wrapper hands its async runner's synchronous face
+///  and a future caller without tokio hands its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type RunTool = (program: string, command: ToolCommand, limits: ToolLimits) => ToolRun;
+/// ```
+pub type RunTool = fn(&Path, &ToolCommand, ToolLimits) -> ToolRun;

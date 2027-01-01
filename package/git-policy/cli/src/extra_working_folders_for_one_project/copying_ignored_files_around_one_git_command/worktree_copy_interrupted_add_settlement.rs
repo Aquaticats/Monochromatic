@@ -297,9 +297,12 @@ pub(crate) fn finish_instructions(
     if !lock.exists() {
         return finish;
     }
-    let lock_shown: String = monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(lock.as_os_str().as_bytes());
+    let lock_shown: String =
+        monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::shell_quote(
+            lock.as_os_str().as_bytes(),
+        );
     let lock_operand: String =
-        monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options(lock.as_os_str().as_bytes());
+        monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::operand_after_the_end_of_options(lock.as_os_str().as_bytes());
     return format!(
         "Its Git directory holds the lock {lock_shown} that a Git killed inside the index install left, and every Git write to the worktree fails while it stands: once no Git command is running there, `rm {lock_operand}` removes it, and then {finish}"
     );
@@ -438,9 +441,9 @@ pub fn settle_text(
         Some(Recorded::Planned(destination)) => {
             // The path is printed inside commands the person runs, so it is quoted for the shell.
             let shown: String =
-                monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(destination.as_os_str().as_bytes());
+                monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::shell_quote(destination.as_os_str().as_bytes());
             let shown_operand: String =
-                monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options(
+                monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::operand_after_the_end_of_options(
                     destination.as_os_str().as_bytes(),
                 );
             // Nothing at the path, or nothing Git's pointer there: the add made nothing that is left to finish. A lookup that
@@ -537,11 +540,11 @@ pub fn settle_text(
             }
         }
         Some(Recorded::Registered(binding)) => {
-            let shown: String = monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(
+            let shown: String = monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::shell_quote(
                 binding.destination.as_os_str().as_bytes(),
             );
             let shown_operand: String =
-                monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options(
+                monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::operand_after_the_end_of_options(
                     binding.destination.as_os_str().as_bytes(),
                 );
             // A destination that is gone holds nothing to finish, and one whose Git checkout is whole is named for the copy
