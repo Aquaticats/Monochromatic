@@ -5341,8 +5341,8 @@ pants --no-pantsd run //package/ide/app:test -- 'not test(/every_row_of_real_sou
 With a filter the run does not stop at the first failure.
 Without one the task runs what it always ran.
 
-On the `rust-lint`,
-`rust-tests` and `tests` jobs of the push checks,
+On the `rust-lint` and `rust-tests` jobs of the push checks
+and the `tests` job of the release,
 which `bin/ci-job-runs-without-a-container.ts` lists,
 `fetch`,
 `runtime`,
@@ -5411,7 +5411,22 @@ The subject and an empty Slint window run by `slint-viewer` in the same composit
 and each turn is the processor time of every thread of the program until readiness,
 not elapsed time,
 so a wait put into the program cannot turn it red.
-The bound `MOST_TIMES` is `8.142`,
+The bound `MOST_TIMES` is `8.832`,
+one and a half times the highest of eight ratios measured on GitHub's runners,
+where the test runs,
+in six dry-run release workflows on 2027-01-01:
+six x64 runs gave 3.571 to 4.349,
+and two arm64 runs gave 5.551 to 5.888;
+the control against itself differed by at most 1.109.
+The x64 runs were:
+53085966431 (3.686),
+53085968746 (3.571),
+53085971262 (4.349),
+53085973628 (4.292),
+53085976030 (4.034) and 53085979300 (3.843);
+the arm64 runs were:
+53085966431 (5.551) and 53085968746 (5.888).
+The earlier bound was 8.142,
 one and a half times the highest of five ratios measured on 2026-12-25 on a rented Google Cloud machine,
 c3-standard-4 with 4 vCPUs and 16 GiB and an Intel Xeon Platinum 8481C CPU @ 2.70GHz:
 ratios 5.333 to 5.428,
@@ -5424,7 +5439,7 @@ The task depends on `runtime` and `notices`,
 and keeps Cargo's build dir at the package's `target` folder,
 so the build script finds `target/release/runtime` and `target/crate-licenses.json` there
 even where a machine or runner sets a shared Cargo build dir.
-On the `rust-tests` job of the push checks,
+On the `tests` job of the release,
 the `test` task builds the same release profile,
 features and `target/release` folder first,
 so this task links no dependency again and starts the program the tests built.
