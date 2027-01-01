@@ -117,6 +117,18 @@ private const val LONG_RESULT_NAME: String =
 private const val LONG_RESULT_FOLDER: String =
     "An invented folder name that keeps going across the pane and needs more than two lines to show all of it"
 
+/** Height of a result row at 100 percent text when its name and folder each take two lines: two title lines and two folder lines. */
+private const val LONG_ROW_HEIGHT_100_DP: Float = 88f
+
+/** Height of a one-line track row at 200 percent text: one grown title line over one grown folder line, no row padding. */
+private const val TRACK_ROW_HEIGHT_200_DP: Float = 79.5f
+
+/** Height of a two-line-each result row at 200 percent text: twice each grown line of the one-line track row. */
+private const val LONG_ROW_HEIGHT_200_DP: Float = 159f
+
+/** Tolerance in dp of a grown row height, for the text curve rounding of each line. */
+private const val GROWN_ROW_SLACK_DP: Float = 1.5f
+
 /** Fake input method session that opens the field's real Android InputConnection and holds it until focus leaves. */
 @OptIn(ExperimentalTestApi::class)
 private class SearchInputMethodSession(
@@ -520,6 +532,98 @@ class SearchPageInTheAppWiringTest {
         val row = awaitResultRow("Track 02")
         val height = row.getUnclippedBoundsInRoot().height.value
         assertTrue("row height $height grows past the 72 dp floor at 200 percent text", height > 72f)
+        assertEquals(
+            "the one-line track row keeps the old grown height at 200 percent text",
+            TRACK_ROW_HEIGHT_200_DP,
+            height,
+            GROWN_ROW_SLACK_DP,
+        )
+    }
+
+    /** A result whose name and folder each take two lines keeps the old row height at 100 and 200 percent text. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun aTwoLineResultRowKeepsItsOldHeightAtBothTextSizes() {
+        controller.searchHost = SearchHost()
+        /** One invented track whose display path holds the long title and parent folder. */
+        val longTrack = Track(
+            uri = "content://invented/alpha/0",
+            displayPath = "$LONG_RESULT_FOLDER/$LONG_RESULT_NAME.mp3",
+        )
+        /** A second folder keeps the library root from stripping the long parent folder from the path. */
+        val otherFolderTrack = Track(uri = "content://invented/beta/0", displayPath = "Other folder/Other song.mp3")
+        controller.openLibrary(listOf(longTrack, otherFolderTrack))
+        showHost()
+        openSearch()
+        typeQuery("song title")
+        val rowAt100 = awaitResultRow(LONG_RESULT_NAME)
+        assertEquals(
+            "the two-line row at 100 percent text",
+            LONG_ROW_HEIGHT_100_DP,
+            rowAt100.getUnclippedBoundsInRoot().height.value,
+            GROWN_ROW_SLACK_DP,
+        )
+    }
+
+    /** A result whose name and folder each take two lines keeps the old row height at 200 percent text. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun aTwoLineResultRowKeepsItsOldHeightAtTwoHundredPercentText() {
+        controller.searchHost = SearchHost()
+        /** One invented track whose display path holds the long title and parent folder. */
+        val longTrack = Track(
+            uri = "content://invented/alpha/0",
+            displayPath = "$LONG_RESULT_FOLDER/$LONG_RESULT_NAME.mp3",
+        )
+        /** A second folder keeps the library root from stripping the long parent folder from the path. */
+        val otherFolderTrack = Track(uri = "content://invented/beta/0", displayPath = "Other folder/Other song.mp3")
+        controller.openLibrary(listOf(longTrack, otherFolderTrack))
+        showHost(fontScale = 2f)
+        openSearch()
+        typeQuery("song title")
+        val row = awaitResultRow(LONG_RESULT_NAME)
+        assertEquals(
+            "the two-line row at 200 percent text",
+            LONG_ROW_HEIGHT_200_DP,
+            row.getUnclippedBoundsInRoot().height.value,
+            GROWN_ROW_SLACK_DP,
+        )
+    }
+
+    /** In right-to-left reading a highlighted title piece keeps its place in the name and the playing bar stands at the start edge. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun rightToLeftKeepsTheHighlightInItsPlaceAndTheBarAtTheStartEdge() {
+        controller.searchHost = SearchHost()
+        controller.openLibrary(alpha(count = 4))
+        showHost(direction = LayoutDirection.Rtl)
+        openSearch()
+        typeQuery("Tra")
+        awaitResultRow("Track 00")
+        /** Every title piece node of the first result row, in the order the page lays them out. */
+        val pieces = composeTestRule.onAllNodesWithTag("title-text", useUnmergedTree = true)
+            .fetchSemanticsNodes()
+        /** Left edge in dp of the highlighted piece, empty when the page draws none. */
+        val highlightedLeft = pieces.mapNotNull { node ->
+            val text = node.config.getOrNull(SemanticsProperties.Text)?.joinToString(separator = " ")
+            if (text == "Tra") node.boundsInRoot.left.value else null
+        }.minOrNull()
+        /** Left edge in dp of the plain piece after the highlight. */
+        val plainLeft = pieces.mapNotNull { node ->
+            val text = node.config.getOrNull(SemanticsProperties.Text)?.joinToString(separator = " ")
+            if (text == "ck 00") node.boundsInRoot.left.value else null
+        }.minOrNull()
+        assertTrue("the highlighted piece is drawn: $pieces", highlightedLeft != null && plainLeft != null)
+        assertTrue(
+            "the highlighted piece stands before the plain piece in right-to-left reading",
+            highlightedLeft!! < plainLeft!!,
+        )
+        /** The playing bar of the current track's row, empty while the page draws none. */
+        val bars = composeTestRule.onAllNodesWithTag("current-bar", useUnmergedTree = true).fetchSemanticsNodes()
+        assertTrue("the playing bar is drawn", bars.isNotEmpty())
+        /** Width of the window in dp, which the bar's right edge must sit inside. */
+        val rootWidth = composeTestRule.onRoot().fetchSemanticsNode().boundsInRoot.width.value
+        assertTrue(
+            "the playing bar stands at the start edge in right-to-left reading",
+            bars.any { node -> node.boundsInRoot.right.value > rootWidth - 16f },
+        )
     }
 
     /** In right-to-left reading Back moves to the end edge of the header. */
