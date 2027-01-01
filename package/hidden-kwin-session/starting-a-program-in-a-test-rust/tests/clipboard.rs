@@ -35,42 +35,6 @@ use monochromatic_hidden_kwin_session_starting_a_program_in_a_test::kwin_for_a_t
     HiddenKwin,
     STEP_LIMIT,
 };
-/// A flag that one thread sets and another reads.
-/// What:
-///     `AtomicBool` is a boolean shared between threads without a lock.
-/// Why:
-///     The test's writer thread stops when the main thread has read its text.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Closest: a `SharedArrayBuffer` holding one boolean.
-/// ```
-use std::sync::atomic::{
-    AtomicBool,
-    Ordering,
-};
-/// Shared ownership of one value.
-/// What:
-///     `Arc` counts the owners of a value on the heap and frees it when the last one drops.
-/// Why:
-///     The writer thread and the test share the stop flag.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // No 1:1 equivalent: a closure can capture a variable directly.
-/// ```
-use std::sync::Arc;
-/// A handle of a spawned thread.
-/// What:
-///     `JoinHandle` waits for the thread and answers its result.
-/// Why:
-///     The test makes sure the writer ended before it clears the selection of the next case.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Closest: a `Promise` returned by a worker start.
-/// ```
-use std::thread::JoinHandle;
 /// A file that owns one of its descriptors.
 /// What:
 ///     `File` wraps an open file descriptor;
@@ -117,6 +81,42 @@ use std::os::unix::net::UnixStream;
 /// // Built in: a `string`.
 /// ```
 use std::path::Path;
+/// Shared ownership of one value.
+/// What:
+///     `Arc` counts the owners of a value on the heap and frees it when the last one drops.
+/// Why:
+///     The writer thread and the test share the stop flag.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // No 1:1 equivalent: a closure can capture a variable directly.
+/// ```
+use std::sync::Arc;
+/// A flag that one thread sets and another reads.
+/// What:
+///     `AtomicBool` is a boolean shared between threads without a lock.
+/// Why:
+///     The test's writer thread stops when the main thread has read its text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Closest: a `SharedArrayBuffer` holding one boolean.
+/// ```
+use std::sync::atomic::{
+    AtomicBool,
+    Ordering,
+};
+/// A handle of a spawned thread.
+/// What:
+///     `JoinHandle` waits for the thread and answers its result.
+/// Why:
+///     The test makes sure the writer ended before it clears the selection of the next case.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Closest: a `Promise` returned by a worker start.
+/// ```
+use std::thread::JoinHandle;
 /// A span of time.
 /// What:
 ///     `Duration` holds a time with its unit in the type.
@@ -640,7 +640,9 @@ fn start_writer(
         // ```ts
         // await queue.roundtrip(state);
         // ```
-        queue.roundtrip(&mut state).expect("roundtrip after setting the selection");
+        queue
+            .roundtrip(&mut state)
+            .expect("roundtrip after setting the selection");
         // What:     `.load(Ordering::Relaxed)` reads the shared stop flag without a memory ordering stronger than needed.
         // Why:      The loop ends when the main thread has read the clipboard text.
         //
@@ -807,10 +809,6 @@ fn the_hidden_kwin_s_clipboard_is_read_through_ext_data_control() {
         // `.join()` waits for the writer thread; `.expect(text)` stops the test if it panicked.
         writer.join().expect("the clipboard writer ended cleanly");
         // `None` expects the cleared clipboard to answer nothing.
-        wait_for_clipboard(
-            &kwin,
-            None,
-            "the clipboard cleared after the writer ended",
-        );
+        wait_for_clipboard(&kwin, None, "the clipboard cleared after the writer ended");
     }
 }

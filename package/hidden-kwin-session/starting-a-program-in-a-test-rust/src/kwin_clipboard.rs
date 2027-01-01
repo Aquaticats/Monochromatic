@@ -8,61 +8,28 @@
 //! without a window or a keyboard focus,
 //! which is what a compositor with `FocusStealingPreventionLevel=4` denies to `wl_data_device` clients.
 
-/// Signal failure or completion on a channel.
+/// The hidden KWin session.
 /// What:
-///     `Sender` is the sending half of a channel.
+///     `HiddenKwin` owns the display socket of a session.
 /// Why:
-///     A worker thread sends its answer back to the waiting caller.
+///     `HiddenKwin::clipboard_text` reads the clipboard of that session.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Closest: `MessagePort`.
+/// import { HiddenKwin } from './kwin-for-a-test.ts';
 /// ```
-use std::sync::mpsc::Sender;
-/// The receiving half of a channel.
+use crate::kwin_for_a_test::HiddenKwin;
+/// How long one step of a session may take.
 /// What:
-///     `Receiver` receives what a `Sender` sent.
+///     `STEP_LIMIT` is that package's wait limit.
 /// Why:
-///     The caller waits for the worker's answer with a deadline.
+///     A clipboard that never answers must end the wait with a clear message.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Closest: `MessagePort`.
+/// import { STEP_LIMIT } from './kwin-for-a-test.ts';
 /// ```
-use std::sync::mpsc::Receiver;
-/// Create a channel.
-/// What:
-///     `channel` makes one connected sender and receiver pair.
-/// Why:
-///     The worker and the waiting caller share its two ends.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Closest: `MessageChannel`.
-/// ```
-use std::sync::mpsc::channel;
-/// Why a wait on a channel ended.
-/// What:
-///     `RecvTimeoutError` is either `Timeout` or `Disconnected`.
-/// Why:
-///     A timeout and a worker that ended without an answer need different messages.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type RecvTimeoutError = 'timeout' | 'disconnected';
-/// ```
-use std::sync::mpsc::RecvTimeoutError;
-/// A file descriptor borrow.
-/// What:
-///     `AsFd` gives a borrowed descriptor from a type that owns one.
-/// Why:
-///     The read end of the data pipe is passed to `ext_data_control_offer_v1.receive`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: a file descriptor number.
-/// ```
-use std::os::fd::AsFd;
+use crate::kwin_for_a_test::STEP_LIMIT;
 /// One end of a pipe for clipboard data.
 /// What:
 ///     `PipeReader` reads the bytes the source client writes and ends at end of file.
@@ -85,17 +52,6 @@ use std::io::PipeReader;
 /// // Built in: a writable file descriptor.
 /// ```
 use std::io::PipeWriter;
-/// Make a pipe.
-/// What:
-///     `pipe` makes a connected read end and write end.
-/// Why:
-///     A clipboard transfer uses a pipe between the source client and this reader.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: `child_process` pipes or `fs` descriptors.
-/// ```
-use std::io::pipe;
 /// Reading bytes from a pipe.
 /// What:
 ///     `Read` is the trait whose `read_to_end` reads until end of file.
@@ -107,6 +63,28 @@ use std::io::pipe;
 /// import { readFileSync } from 'node:fs';
 /// ```
 use std::io::Read;
+/// Make a pipe.
+/// What:
+///     `pipe` makes a connected read end and write end.
+/// Why:
+///     A clipboard transfer uses a pipe between the source client and this reader.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: `child_process` pipes or `fs` descriptors.
+/// ```
+use std::io::pipe;
+/// A file descriptor borrow.
+/// What:
+///     `AsFd` gives a borrowed descriptor from a type that owns one.
+/// Why:
+///     The read end of the data pipe is passed to `ext_data_control_offer_v1.receive`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: a file descriptor number.
+/// ```
+use std::os::fd::AsFd;
 /// A connection to a local socket.
 /// What:
 ///     `UnixStream` is one end of a Unix domain socket connection.
@@ -129,28 +107,50 @@ use std::os::unix::net::UnixStream;
 /// // Built in: a `string`.
 /// ```
 use std::path::Path;
-/// How long one step of a session may take.
+/// The receiving half of a channel.
 /// What:
-///     `STEP_LIMIT` is that package's wait limit.
+///     `Receiver` receives what a `Sender` sent.
 /// Why:
-///     A clipboard that never answers must end the wait with a clear message.
+///     The caller waits for the worker's answer with a deadline.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { STEP_LIMIT } from './kwin-for-a-test.ts';
+/// // Closest: `MessagePort`.
 /// ```
-use crate::kwin_for_a_test::STEP_LIMIT;
-/// The hidden KWin session.
+use std::sync::mpsc::Receiver;
+/// Why a wait on a channel ended.
 /// What:
-///     `HiddenKwin` owns the display socket of a session.
+///     `RecvTimeoutError` is either `Timeout` or `Disconnected`.
 /// Why:
-///     `HiddenKwin::clipboard_text` reads the clipboard of that session.
+///     A timeout and a worker that ended without an answer need different messages.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { HiddenKwin } from './kwin-for-a-test.ts';
+/// type RecvTimeoutError = 'timeout' | 'disconnected';
 /// ```
-use crate::kwin_for_a_test::HiddenKwin;
+use std::sync::mpsc::RecvTimeoutError;
+/// Signal failure or completion on a channel.
+/// What:
+///     `Sender` is the sending half of a channel.
+/// Why:
+///     A worker thread sends its answer back to the waiting caller.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Closest: `MessagePort`.
+/// ```
+use std::sync::mpsc::Sender;
+/// Create a channel.
+/// What:
+///     `channel` makes one connected sender and receiver pair.
+/// Why:
+///     The worker and the waiting caller share its two ends.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Closest: `MessageChannel`.
+/// ```
+use std::sync::mpsc::channel;
 /// A connection to a Wayland compositor.
 /// What:
 ///     `Connection` wraps a Wayland socket and its protocol backend.
@@ -483,8 +483,7 @@ impl Dispatch<ExtDataControlDeviceV1, ()> for ReaderState {
             // ```
             DeviceEvent::PrimarySelection {
                 ..
-            } => {
-            }
+            } => {}
             // What:     `DeviceEvent::Finished` says the device is no longer valid.
             // Why:      A fresh connection receives one after the compositor is done with it.
             //
@@ -492,11 +491,9 @@ impl Dispatch<ExtDataControlDeviceV1, ()> for ReaderState {
             // ```ts
             // case 'finished': break;
             // ```
-            DeviceEvent::Finished => {
-            }
+            DeviceEvent::Finished => {}
             // `_` matches any event added later.
-            _ => {
-            }
+            _ => {}
         }
     }
 
@@ -869,8 +866,8 @@ fn read_text_from_socket(socket: &Path) -> Result<Option<String>, String> {
     // ```ts
     // const [reader, writer] = makePipe();
     // ```
-    let (mut pipe_reader, pipe_writer): (PipeReader, PipeWriter) = pipe()
-        .map_err(|error| return format!("cannot make the clipboard pipe: {error}"))?;
+    let (mut pipe_reader, pipe_writer): (PipeReader, PipeWriter) =
+        pipe().map_err(|error| return format!("cannot make the clipboard pipe: {error}"))?;
     // What:     `offer.receive(mime_type, pipe_writer.as_fd())` asks the source client to write its text into the
     //           pipe's write end; `.as_fd()` borrows that descriptor.
     // Why:      This is the clipboard transfer itself.
