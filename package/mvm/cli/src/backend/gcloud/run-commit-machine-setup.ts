@@ -30,6 +30,7 @@ import {
   type GcloudBootImageChoice,
   type GcloudStoredImageListing,
   gcloudBootImageOf,
+  gcloudUbuntuDevToolsDigestOf,
   lookUpGcloudStoredImages,
 } from './dev-tools-image-choice.ts';
 import {
@@ -210,6 +211,10 @@ export async function resolveGcloudRunCommitSetup({
     }
   })();
   /**
+   Digest of this checkout's Ubuntu recipe, absent when no lock was found.
+   */
+  const storedDigest = gcloudUbuntuDevToolsDigestOf({ rl, },);
+  /**
    The host's public key, read before any machine is made.
    */
   const publicKey = await readGcloudPublicKey();
@@ -256,6 +261,10 @@ export async function resolveGcloudRunCommitSetup({
     zones,
   },);
   /**
+   Digest of this checkout's Ubuntu recipe, absent when no lock was found.
+   */
+  const digest = await storedDigest;
+  /**
    Which image a fresh candidate disk boots and whether a bake starts beside
    this create. It is chosen beside a kept template disk too: a kept disk serves
    its own zone alone, and a machine in another zone starts from a fresh disk.
@@ -266,6 +275,7 @@ export async function resolveGcloudRunCommitSetup({
       .architecture
       ?? 'X86_64',
     bootDiskGb: plan.bootDiskGb,
+    ...((digest === undefined) ? {} : { digest, }),
     listing: await storedListingPromise,
     nowMs,
     project,

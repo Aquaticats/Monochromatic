@@ -59,6 +59,8 @@ import {
 } from './ssh-through-session.ts';
 import type { AwsMarket, } from './sizes-candidates.ts';
 import { requireSessionPlugin, } from './session-manager-connection.ts';
+import { awsUbuntuDevToolsDigestOf, } from './stored-image-choice.ts';
+import { startAwsDevToolsImageBake, } from './start-stored-image-bake.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -231,13 +233,34 @@ export async function awsCreate({
    Market asked for: a pinned one, else the one the rental kind asks for.
    */
   const market = awsMarket ?? (rental === undefined ? undefined : (rental === 'spot' ? 'spot' as const : 'on-demand' as const));
+  /**
+   Region and whether the stored dev-tools image choice booted one, as the
+   region's launch template reported it.
+   */
+  const storedChoice: { region?: string; used?: boolean } = {};
+
+  /**
+   Records which image one region's launch template booted and tells a caller
+   that watches the choice.
+
+   @param choice - region prepared and whether it booted a stored image
+   */
+  function rememberStoredChoice(choice: {
+    readonly used: boolean;
+    readonly region: string;
+  },): void {
+    storedChoice.region = choice.region;
+    storedChoice.used = choice.used;
+    onStoredImageChoice?.(choice,);
+  }
   try {
     /**
-     The offers and the key, read at once.
+     The offers, the key and the recipe digest, read at once.
      */
     const [
       { offers, },
       publicKey,
+      storedDevToolsDigest,
     ] = await Promise.all([
       readAwsCreateOffers({
         ...((market === undefined) ? {} : { awsMarket: market, }),
@@ -252,6 +275,9 @@ export async function awsCreate({
         ...((vcpus === undefined) ? {} : { vcpus, }),
       },),
       readAwsPublicKey(),
+      (storedDevToolsImage === true)
+        ? awsUbuntuDevToolsDigestOf({ rl: l, },)
+        : Promise.resolve(undefined,),
     ],);
     /**
      The machine a fleet request made.
@@ -272,9 +298,10 @@ export async function awsCreate({
       publicKey,
       requestWord: randomBytes(REQUEST_WORD_BYTES,)
         .toString('hex',),
+      ...((storedDevToolsDigest === undefined) ? {} : { storedDevToolsDigest, }),
       ...((storedDevToolsImage === undefined) ? {} : { storedDevToolsImage, }),
       templates,
-      ...((onStoredImageChoice === undefined) ? {} : { onStoredImageChoice, }),
+      onStoredImageChoice: rememberStoredChoice,
     },);
     /**
      Region the machine stands in.
@@ -343,6 +370,13 @@ export async function awsCreate({
         rental: (offer.market === 'spot') ? 'spot' : 'on-demand',
         zone: (zone === '') ? region : zone,
       },),);
+      if ((storedDevToolsImage === true) && (storedChoice.used === false)
+        && (storedChoice.region !== undefined)) {
+        await startAwsDevToolsImageBake({
+          region: storedChoice.region,
+          rl: l,
+        },);
+      }
       return {
         machineKind: 'virtual-machine',
         osFamily: 'linux',

@@ -11,11 +11,13 @@
 
 import {
   mkdir,
+  readFile,
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
 import spawn from 'nano-spawn';
+import { findRootCached, PNPM_WORKSPACE, } from '@monochromatic-dev/fs-path-core/ts';
 import {
   fixtureGitEnvironment,
   standingGitProgram,
@@ -48,6 +50,11 @@ import { STAND_IN_RUNTIME, } from '../../fixture.stand-in-runtime.ts';
  Directory of the host's plain `git`.
  */
 const GIT_DIRECTORY = '/usr/bin';
+
+/**
+ Repository root holding the lock file the dev-tools recipe reads.
+ */
+const REPOSITORY_ROOT = await findRootCached({ marker: PNPM_WORKSPACE, },);
 
 /**
  Remote URL the post-checkout script fetches, rewritten to the fixture's bare
@@ -509,6 +516,10 @@ export async function awsRunCommitCase({
     ),
     guestGitScript(bare,),
     { mode: 0o755, },
+  );
+  await writeFile(
+    join(sandbox.home, 'chromapm.lock.json',),
+    await readFile(join(REPOSITORY_ROOT, 'chromapm.lock.json',), 'utf8',),
   );
   /**
    State directory of the stand-in `aws` command.

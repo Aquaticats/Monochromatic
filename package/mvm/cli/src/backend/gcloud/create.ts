@@ -47,6 +47,7 @@ import { GCLOUD_CACHYOS_ACCOUNT_LABEL, } from './cachyos-guest.ts';
 import { gcloudCachyosImageForCreate, } from './cachyos-image-for-create.ts';
 import {
   gcloudBootImageOf,
+  gcloudUbuntuDevToolsDigestOf,
   lookUpGcloudStoredImages,
 } from './dev-tools-image-choice.ts';
 import { CACHYOS_IMAGE_NAME, } from '../../cachyos-image-name.ts';
@@ -240,7 +241,7 @@ export async function gcloudCreate({
    each is a question of its own, and the machine types of every zone are the
    slowest.
    */
-  const [, publicKey, plan, iapNatGate, storedListing,] = await Promise.all([
+  const [, publicKey, plan, iapNatGate, storedListing, storedDigest,] = await Promise.all([
     (async function sweepFolders(): Promise<void> {
       try {
         await sweepGcloudFoldersOfGoneMachines({
@@ -297,6 +298,10 @@ export async function gcloudCreate({
         rl,
       },)
       : Promise.resolve(undefined,),
+    // Digest of this checkout's Ubuntu recipe, absent when no lock was found.
+    ((image === undefined) || (image === '')) || (image === 'ubuntu')
+      ? gcloudUbuntuDevToolsDigestOf({ rl, },)
+      : Promise.resolve(undefined,),
   ],);
   /**
    Full machine name Compute Engine knows the machine by.
@@ -322,6 +327,7 @@ export async function gcloudCreate({
       .architecture
       ?? 'X86_64',
     bootDiskGb: orderedPlan.bootDiskGb,
+    ...((storedDigest === undefined) ? {} : { digest: storedDigest, }),
     ...((image === undefined) ? {} : { image, }),
     ...((storedListing === undefined) ? {} : { listing: storedListing, }),
     nowMs,
