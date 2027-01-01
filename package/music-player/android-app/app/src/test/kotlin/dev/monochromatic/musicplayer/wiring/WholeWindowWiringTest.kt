@@ -24,6 +24,7 @@ import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -172,8 +173,8 @@ class WholeWindowWiringTest {
             "the folder name shows, found ${allWords()}",
             countNodesWithText("Alpha") >= 1 || countSpoken("Folder: Alpha") >= 1,
         )
-        assertTrue("the first song shows, found ${allWords()}", countNodesWithText(titleOf(0)) >= 1)
-        assertTrue("the fourth song shows, found ${allWords()}", countNodesWithText(titleOf(3)) >= 1)
+        assertTrue("the first song shows, found ${allWords()}", countSpoken(titleOf(0)) >= 1)
+        assertTrue("the fourth song shows, found ${allWords()}", countSpoken(titleOf(3)) >= 1)
     }
 
     /** A tap on a song row plays it and the panel names it. */
@@ -181,7 +182,7 @@ class WholeWindowWiringTest {
     fun aTapPlaysASongAndThePanelShowsIt() {
         controller.openLibrary(library())
         showWindow()
-        composeTestRule.onAllNodes(hasText(titleOf(3)), useUnmergedTree = true)[0].performClick()
+        composeTestRule.onAllNodes(hasText(titleOf(3)) or hasContentDescription(titleOf(3), substring = true))[0].performClick()
         composeTestRule.waitForIdle()
         assertEquals("the tapped song is current", 3, controller.uiState.currentIndex)
         assertTrue("the panel names the playing song, found ${allWords()}", countSpoken(titleOf(3)) >= 1)
@@ -200,7 +201,7 @@ class WholeWindowWiringTest {
         composeTestRule.onNodeWithContentDescription("Back", useUnmergedTree = true).performClick()
         composeTestRule.waitForIdle()
         assertTrue("the player is back, found ${allWords()}", countSpoken("Auto-play on select") == 0)
-        assertTrue("the songs are back", countNodesWithText(titleOf(0)) >= 1)
+        assertTrue("the songs are back", countSpoken(titleOf(0)) >= 1)
     }
 
     /** A turn of the device keeps the open page and Settings; a fold keeps the open folder. */
@@ -224,24 +225,24 @@ class WholeWindowWiringTest {
             }
         }
         composeTestRule.waitForIdle()
-        assertTrue("the second folder shows before the turn", countNodesWithText("Other 00") >= 1)
+        assertTrue("the second folder shows before the turn", countSpoken("Other 00") >= 1)
         restoreAfterTurn(restoration)
-        assertTrue("the second folder shows after the turn", countNodesWithText("Other 00") >= 1)
+        assertTrue("the second folder shows after the turn", countSpoken("Other 00") >= 1)
         // The fold unfolds the window into two panes, and the open folder keeps its place.
         composeTestRule.runOnIdle { widthDp = 851 }
         composeTestRule.waitForIdle()
-        assertTrue("the second folder shows unfolded", countNodesWithText("Other 00") >= 1)
+        assertTrue("the second folder shows unfolded", countSpoken("Other 00") >= 1)
         // Folding it back keeps the place too.
         composeTestRule.runOnIdle { widthDp = 411 }
         composeTestRule.waitForIdle()
-        assertTrue("the second folder shows folded again", countNodesWithText("Other 00") >= 1)
+        assertTrue("the second folder shows folded again", countSpoken("Other 00") >= 1)
         composeTestRule.onNodeWithContentDescription("Settings", useUnmergedTree = true).performClick()
         composeTestRule.waitForIdle()
         restoreAfterTurn(restoration)
         assertTrue("Settings stays open after the turn, found ${allWords()}", countSpoken("Auto-play on select") >= 1)
         composeTestRule.onNodeWithContentDescription("Back", useUnmergedTree = true).performClick()
         composeTestRule.waitForIdle()
-        assertTrue("the second folder stays after returning from Settings", countNodesWithText("Other 00") >= 1)
+        assertTrue("the second folder stays after returning from Settings", countSpoken("Other 00") >= 1)
     }
 
     /** Restores saved state the way a recreated activity does. */
