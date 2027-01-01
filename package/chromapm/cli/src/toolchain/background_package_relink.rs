@@ -24,6 +24,11 @@ use std::path::{
     PathBuf,
 };
 
+/// Imports the look at the copied folder's virtual store record.
+/// Why:
+/// A copy made file by file keeps right direct links into pnpm's store
+/// while its `.modules.yaml` still names the old place's relative virtual store.
+use super::the_virtual_store_a_copied_folder_names::the_copy_names_a_moved_virtual_store;
 /// Imports the pnpm home directory rule,
 /// whose store links are the valid links that leave the folder.
 use crate::toolchain::layout::pnpm_home_dir;
@@ -80,7 +85,7 @@ const MODULES: &str = "node_modules";
 /// ```ts
 /// const folded = (path: string): string => { const parts = []; for (const part of path.split('/')) { if (part === '..') parts.pop(); else if (part && part !== '.') parts.push(part); } return '/' + parts.join('/'); };
 /// ```
-fn folded_path(path: &Path) -> PathBuf {
+pub(super) fn folded_path(path: &Path) -> PathBuf {
     let mut parts: Vec<std::ffi::OsString> = Vec::new();
     let mut absolute: bool = false;
     for component in path.components() {
@@ -204,10 +209,15 @@ pub(super) fn the_folder_needs_relinking(
     home: &Path,
     env_map: &EnvMap,
 ) -> bool {
-    let needs: bool = THE_LIBRARY
-        .iter()
-        .any(|(sees_work, _relink)| return sees_work(folder, env_map));
-    return needs && a_link_leaves_the_folder(folder, home, env_map);
+    for (sees_work, _relink) in THE_LIBRARY {
+        if !sees_work(folder, env_map) {
+            continue;
+        }
+        let store: PathBuf = folded_path(pnpm_home_dir(env_map, home).as_path());
+        return a_link_leaves_the_folder(folder, home, env_map)
+            || the_copy_names_a_moved_virtual_store(folder, store.as_path());
+    }
+    return false;
 }
 
 /// What:

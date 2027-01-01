@@ -2745,8 +2745,11 @@ Without `--background` an install is unchanged and downloads missing tools itsel
 
 On Linux,
 when the folder has a `pnpm-lock.yaml` file and a `node_modules` directory,
-and a symbolic link directly under `node_modules` leads outside the folder unless it points into pnpm's store
+and either a symbolic link directly under `node_modules` leads outside the folder unless it points into pnpm's store
 (`$PNPM_HOME` or `$HOME/.local/share/pnpm`),
+or `node_modules/.modules.yaml` records a `virtualStoreDir` that,
+resolved from where the folder stands now,
+leads outside the folder and outside pnpm's store,
 the same background worker also relinks the copied folder's pnpm links.
 It runs the copied-folder repair library's pnpm relink:
 `pnpm install --offline --frozen-lockfile`,
@@ -2755,8 +2758,12 @@ The command prints:
 
 `chromapm install: relinking packages in the background; status: chromapm fetch status --folder <folder>`
 
-A folder whose links already lead into the folder itself or into pnpm's store is only read,
+A folder whose links already lead into the folder itself or into pnpm's store,
+and whose `.modules.yaml` names a virtual store inside the folder or under pnpm's store,
+is only read,
 and no relink is scheduled.
+A missing,
+unreadable or unparsable `.modules.yaml` relinks nothing by itself and never refuses the install.
 The relink runs after the downloads and the local sync in the same worker,
 records its state and failure cause in the same record,
 and a worker killed part way leaves the relink for the next `chromapm install` to finish.

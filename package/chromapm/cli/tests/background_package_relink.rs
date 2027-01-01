@@ -357,7 +357,10 @@ const RELINKED_VIRTUAL_STORE_DIR: &str = "../../../home/.local/share/pnpm/store/
 /// Writes the copy's `.modules.yaml` in the pretty JSON shape pnpm 12 writes
 /// (`write_modules_manifest` in `pnpm/crates/modules-yaml/src/lib.rs` at pnpm 12.31.0),
 /// with `virtualStoreDir` the value a source at the shallower place wrote.
-fn write_the_modules_file(fixture: &Fixture, virtual_store_dir: &str) {
+fn write_the_modules_file(
+    fixture: &Fixture,
+    virtual_store_dir: &str,
+) {
     let store_dir: PathBuf = fixture.home().join(".local/share/pnpm/store/v11");
     let text: String = format!(
         "{{\n  \"storeDir\": \"{}\",\n  \"virtualStoreDir\": \"{virtual_store_dir}\",\n  \"virtualStoreDirMaxLength\": 120\n}}\n",
@@ -372,7 +375,10 @@ fn write_the_modules_file(fixture: &Fixture, virtual_store_dir: &str) {
 /// The stand-in pnpm's body:
 /// run `relink` and then write `virtual_store_dir` into `.modules.yaml`,
 /// the way pnpm rewrites the file after a relink.
-fn pnpm_that_writes_the_virtual_store(relink: &str, virtual_store_dir: &str) -> String {
+fn pnpm_that_writes_the_virtual_store(
+    relink: &str,
+    virtual_store_dir: &str,
+) -> String {
     return format!(
         "{relink}\nprintf '{{\"virtualStoreDir\":\"%s\"}}\\n' '{virtual_store_dir}' > node_modules/.modules.yaml\n"
     );
@@ -381,8 +387,7 @@ fn pnpm_that_writes_the_virtual_store(relink: &str, virtual_store_dir: &str) -> 
 /// What:
 /// A copy whose direct links point at pnpm's store by absolute paths,
 /// as a file-by-file copy leaves them,
-/// is relinked when its `.modules.yaml` still names the old place's
-/// relative virtual store;
+/// is relinked when its `.modules.yaml` still names the old place's relative virtual store;
 /// the next install only reads it,
 /// and an unparsable file does not refuse one.
 /// Why:
@@ -400,9 +405,7 @@ fn pnpm_that_writes_the_virtual_store(relink: &str, virtual_store_dir: &str) -> 
 #[test]
 fn a_background_install_relinks_a_copy_whose_modules_file_names_an_old_virtual_store() {
     let fixture = Fixture::with_copy_at(Path::new("kept/copy"));
-    let store_dep: PathBuf = fixture
-        .home()
-        .join(".local/share/pnpm/store/v11/links/dep");
+    let store_dep: PathBuf = fixture.home().join(".local/share/pnpm/store/v11/links/dep");
     fs::create_dir_all(&store_dep).expect("make the store package");
     fs::write(store_dep.join("index.js"), b"module.exports = 1;\n")
         .expect("write the store package file");
@@ -426,10 +429,8 @@ fn a_background_install_relinks_a_copy_whose_modules_file_names_an_old_virtual_s
             .is_dir(),
         "the relinked relative virtual store must name the store links folder"
     );
-    let body: String = pnpm_that_writes_the_virtual_store(
-        relinking_pnpm(),
-        RELINKED_VIRTUAL_STORE_DIR,
-    );
+    let body: String =
+        pnpm_that_writes_the_virtual_store(relinking_pnpm(), RELINKED_VIRTUAL_STORE_DIR);
     fixture.write_pnpm(body.as_str());
     let first = fixture.run(&["install", "--frozen-lockfile", "--background"]);
     assert_eq!(
@@ -515,17 +516,18 @@ fn a_background_install_relinks_a_copy_whose_links_only_below_the_root_leave_it(
     let nested_modules: PathBuf = fixture.copy().join("package/one/node_modules");
     fs::create_dir_all(&nested_modules).expect("make the package's modules folder");
     let nested_link: PathBuf = nested_modules.join("dep");
-    symlink(fixture.source().join("node_modules/.pnpm/dep"), &nested_link)
-        .expect("make the nested link point into the source folder");
+    symlink(
+        fixture.source().join("node_modules/.pnpm/dep"),
+        &nested_link,
+    )
+    .expect("make the nested link point into the source folder");
     write_the_modules_file(&fixture, STALE_VIRTUAL_STORE_DIR);
     let relink: String = format!(
         "{}\nrm package/one/node_modules/dep\nln -s ../../../node_modules/.pnpm/dep package/one/node_modules/dep",
         relinking_pnpm()
     );
-    let body: String = pnpm_that_writes_the_virtual_store(
-        relink.as_str(),
-        RELINKED_VIRTUAL_STORE_DIR,
-    );
+    let body: String =
+        pnpm_that_writes_the_virtual_store(relink.as_str(), RELINKED_VIRTUAL_STORE_DIR);
     fixture.write_pnpm(body.as_str());
     let first = fixture.run(&["install", "--frozen-lockfile", "--background"]);
     assert_eq!(
