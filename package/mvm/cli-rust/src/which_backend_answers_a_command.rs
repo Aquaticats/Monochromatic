@@ -123,6 +123,18 @@ use crate::beam_remove_template_answer::answer as beam_remove_template_answer;
 /// import { beamDestroy } from './backend/beam/destroy-and-list.ts';
 /// ```
 use crate::beam_destroy_answer::answer as beam_destroy_answer;
+/// Import the plain Podman create answer.
+/// What:
+///     `answer` answers `mvm --backend podman create <name>` for the plain image and sizes.
+///     Its sibling is the Podman destroy answer below.
+/// Why:
+///     The dispatcher sends a Podman create that fits to this module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { podmanCreate } from './backend/podman/create.ts';
+/// ```
+use crate::podman_create_answer::answer as podman_create_answer;
 /// Import the podman destroy answer.
 /// What:
 ///     `answer` answers `mvm --backend podman destroy <name>` from Podman's delete,
@@ -475,6 +487,12 @@ pub(crate) fn answer_of_the_backend(
             utm_destroy_answer(matches, raw_words)
         } else if backend_word == "windows-sandbox" {
             windows_sandbox_destroy_answer(matches, raw_words)
+        } else {
+            return None;
+        }
+    } else if command == "create" {
+        if backend_word == "podman" {
+            podman_create_answer(matches, raw_words)
         } else {
             return None;
         }

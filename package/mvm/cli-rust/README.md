@@ -221,6 +221,35 @@ a Podman listing answer that is not JSON,
 on `list` or during a destroy's gone confirmation,
 prints `mvm: podman ps printed no JSON: <excerpt>` instead of Node's `JSON.parse` message.
 
+### `podman create`
+
+`--backend podman create <name>` is answered here for the plain image and `--vcpus`/`--memory` when no `chromapm.lock.json` stands above the lock root (or `--image ubuntu-plain`):
+the same `podman ps`,
+`podman create` with the shared disk-weight options,
+and `podman start` calls,
+no files left,
+the same note on standard error,
+and removal of the container when start fails or a signal stops the create.
+Images other than the plain one,
+a lock file's dev-tools choice,
+`--from`,
+`--server-type`,
+`--delete-after`,
+`--end-with-process`,
+`--location`,
+`--needs-vm`,
+`--network`,
+`--quota-wait-seconds`,
+`--rental`,
+`--screen`,
+`--disk-gib`,
+`--verbose`,
+`--host`,
+other logging,
+a malformed command variable or a sweep's records are handed over whole before Podman runs.
+The questions,
+lines and cleanup order are in [`doc/what-podman-create-asks-and-leaves.md`](doc/what-podman-create-asks-and-leaves.md).
+
 ### `podman destroy`
 
 `--backend podman destroy <name>` and its hidden `rm` alias are answered here for the plain case:
