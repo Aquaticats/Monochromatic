@@ -496,7 +496,8 @@ fn a_long_word_japanese_arabic_and_hebrew_names_take_two_lines_and_end_in_dots()
         let frame = rendered.frame();
         assert!(
             ends_in_dots(&frame, second_box),
-            "{query}: the second line ends in an ellipsis, box {second_box:?}"
+            "{query}: the second line ends in an ellipsis, box {second_box:?}: {}",
+            dots_report(&frame, second_box)
         );
         let spoken: String = format!("{full_name}, Track, Folder");
         let labels: Vec<String> =

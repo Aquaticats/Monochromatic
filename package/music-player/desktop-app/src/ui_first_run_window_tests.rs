@@ -221,18 +221,11 @@ fn a_two_line_headline_is_broken_evenly_with_the_drawn_font() {
         300.0,
         22.0,
         400,
-        "Inter Variable".into(),
     );
     assert_eq!(
         broken.as_str(),
         "The folder “Music”\nis not there right now."
     );
-    let whole = labels.invoke_even_headline(
-        "No folder is open".into(),
-        418.0,
-        22.0,
-        400,
-        "Inter Variable".into(),
-    );
+    let whole = labels.invoke_even_headline("No folder is open".into(), 418.0, 22.0, 400);
     assert_eq!(whole.as_str(), "No folder is open");
 }

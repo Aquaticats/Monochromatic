@@ -10,6 +10,7 @@
 // // Module identity comes from the file path.
 // ```
 package dev.monochromatic.musicplayer
+import dev.monochromatic.musicplayer.core.playSession
 
 import android.app.Application
 import android.content.Context
@@ -48,7 +49,7 @@ class LockedCacheLoadTest {
     private val openedBytes: ByteArray = "$savedUri\n$savedDisplay".toByteArray(Charsets.UTF_8)
 
     /** Plain session values whose selection still waits behind the sealed bytes. */
-    private val plainSession: Session = Session(positionSecs = 7.25)
+    private val plainSession: Session = playSession(positionSecs = 7.25)
 
     /** Starts every case from an empty session preference file and no ledger file. */
     @Before
@@ -148,7 +149,7 @@ class LockedCacheLoadTest {
         /** Number of cache open calls the case made. */
         var openCalls: Int = 0
         /** Read with no selection and no sealed bytes. */
-        val read = StoredSessionRead(session = Session(selected = null), sealedSelection = null)
+        val read = StoredSessionRead(session = playSession(selected = null), sealedSelection = null)
         /** Result of the library load's selection resolution. */
         val resolved = runBlocking {
             sessionForLoad(
@@ -175,7 +176,7 @@ class LockedCacheLoadTest {
             .putString(KEY_SELECTED_SEALED, KEPT_SEALED_TEXT)
             .putLong("position_bits", 7.25.toRawBits())
             .commit()
-        SessionStore.save(context, Session(selected = null, positionSecs = 0.0), keepLockedSelection = true)
+        SessionStore.save(context, playSession(selected = null, positionSecs = 0.0), keepLockedSelection = true)
         SessionStore.awaitPendingSaves()
         /** Preferences after the save that kept the locked selection. */
         val preferences = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -186,7 +187,7 @@ class LockedCacheLoadTest {
             Double.fromBits(preferences.getLong("position_bits", 0L)),
             0.0,
         )
-        SessionStore.save(context, Session(selected = null), keepLockedSelection = false)
+        SessionStore.save(context, playSession(selected = null), keepLockedSelection = false)
         SessionStore.awaitPendingSaves()
         assertNull("a resolved empty selection clears the stored sealed bytes", preferences.getString(KEY_SELECTED_SEALED, null))
     }
@@ -214,7 +215,7 @@ class LockedCacheLoadTest {
         controller.beginLoad()
         controller.finishLoad(
             listOf(Track("content://invented/beta/4", "Beta/Four.mp3")),
-            Session(selected = savedUri, positionSecs = 7.25),
+            playSession(selected = savedUri, positionSecs = 7.25),
         )
         restored = true
         runBlocking {
@@ -252,7 +253,7 @@ class LockedCacheLoadTest {
         try {
             SessionStore.save(
                 context,
-                Session(selected = savedUri, positionSecs = 42.0, placeWrittenAtNanos = 1234L),
+                playSession(selected = savedUri, positionSecs = 42.0, placeWrittenAtNanos = 1234L),
                 keepLockedSelection = true,
             )
             SessionStore.awaitPendingSaves()

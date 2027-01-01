@@ -26,6 +26,7 @@ export component FolderWriteNoticeSettingsLine inherits Rectangle {
         cross-axis-alignment: center;
 
         line-text := Text {
+            font-variations: Theme.variations(self.font-size, 0);
             horizontal-stretch: 1;
             text: root.line;
             color: Theme.on-surface;
@@ -48,6 +49,7 @@ export component FolderWriteNoticeSettingsLine inherits Rectangle {
             }
             // The Learn more button speaks its own name, so the drawn label adds no accessible text.
             line-learn-text := Text {
+                font-variations: Theme.variations(self.font-size, 0);
                 text: "Learn more";
                 accessible-role: none;
                 font-size: Theme.label-large;
