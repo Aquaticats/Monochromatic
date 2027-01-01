@@ -187,8 +187,8 @@ fn a_command_is_checked_with_a_socket_as_input_and_no_shell_around() {
             )
             .env("BASH_ENV", &hook)
             .stdin(std::process::Stdio::from(std::os::fd::OwnedFd::from(input)));
-        if let Some(level) = level {
-            command.env("SHLVL", level);
+        if let Some(shell_level) = level {
+            command.env("SHLVL", shell_level);
         }
         let output: Output = command.output().expect("start bash");
         assert_eq!(
