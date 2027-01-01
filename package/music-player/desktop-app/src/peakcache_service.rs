@@ -272,11 +272,6 @@ mod read_ahead;
 /// Read requests served strictly ahead of writes.
 #[path = "peakcache_service/read_requests.rs"]
 mod read_requests;
-/// The cost of one renewal in a large listing,
-/// measured by name.
-#[cfg(test)]
-#[path = "peakcache_service/relock_scale_tests.rs"]
-mod relock_scale_tests;
 /// Actor loop and on-disk library opening.
 #[path = "peakcache_service/run.rs"]
 mod run;

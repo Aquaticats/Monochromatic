@@ -1,13 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <full-backup-content>
-    <!-- Exclude device-bound keystore wrapper and legacy plain caches from Auto Backup (API < 31). -->
-    <exclude domain="file" path="peak-cache/secret.sealed" />
-    <exclude domain="file" path="music-folder-library/" />
-    <exclude domain="file" path="decisions.db" />
-    <exclude domain="file" path="decisions.db-wal" />
-    <exclude domain="file" path="decisions.db-shm" />
-    <exclude domain="file" path="track-durations.tsv" />
-    <exclude domain="file" path="track-durations.tsv.tmp" />
-    <exclude domain="file" path="track-durations-v2.tsv" />
-    <exclude domain="file" path="track-durations-v2.tsv.tmp" />
+    <!-- Auto Backup and device transfer on Android 11 and older copy only the settings file. The saved session,
+         the opened folder, the saved song and its place, the sealed key, the kept library copy, the ledger and
+         every cache stay on the old phone. Android backs up only the files its include rules name. -->
+    <include domain="sharedpref" path="settings.xml" />
 </full-backup-content>

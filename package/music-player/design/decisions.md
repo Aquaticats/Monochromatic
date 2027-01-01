@@ -603,6 +603,11 @@ Chosen over transport-right (unf-f).
 unf-h is the assembled version with D1 applied.
 
 ### D17. Folder picker = filter, never a list (candidate unf-f/unf-g)
+The picker is one scrolling list of all folders now,
+and a tap on a letter scrolls to its names;
+see D125.
+D206 replaced "scrolls on its own".
+
 One-column letter rail (27 × 48dp,
 scrolls on its own,
 user asked for one column).
@@ -955,6 +960,9 @@ Search,
 Settings and the template editor keep the bars described here.
 
 ### D23. The picker shows no folder counts
+The picker is one scrolling list now (D125);
+that it shows no counts stands.
+
 No library total ("1,043 folders") and no per-letter count.
 The picker is a filter
 (D17),
@@ -1092,6 +1100,10 @@ nothing truncated                        names take the width they need
 selected: primary + 500 + 2dp target-width indicator
           never text underline or filled pill
 ```
+D207 replaced "nothing truncated":
+a name takes two lines at most,
+then an ellipsis.
+
 This is the unf-f/g/h/i layout with the chip styling removed,
 the layout was never the problem.
 **Measured** extent at 418dp (not estimated,
@@ -1198,6 +1210,9 @@ which strengthens true peak;
 which creates a trailing true-peak column.
 
 ### D36. Current track uses a soft neutral container and bold title
+D219 adds the bar on the row's left edge on Android,
+and D218 says how the title turns bold.
+
 Do not prefix tracks with interface-generated numbers.
 Remove the play icon and its reserved leading slot from every row so titles retain the full list width.
 Mark the current row with `surfaceContainerLow` plus a bold title,
@@ -3284,7 +3299,8 @@ row geometry and icons stand for the list.
   whether the device has a crease is detected through the platform API (on Android the
   Jetpack WindowManager `FoldingFeature` of a vertical fold or hinge,
   from `WindowInfoTracker`;
-  the desktop has none),
+  the desktop knows of none,
+  see D210),
   and without one the split follows the platform default ratio,
   which the orchestrator reads as the stock Settings value
   `config_activity_embed_split_ratio` = 0.3636 for the list pane that the stock Settings APK ships.
@@ -3310,7 +3326,7 @@ row geometry and icons stand for the list.
   hit regions and the selection fill may span the center.
   Where a row's title would reach the band,
   it ends before the band (ellipsis) and the right pane's content starts after it.
-  Desktop windows have no crease,
+  The player knows of no crease on a desktop (D210),
   so there the split follows the default ratio and the clearance is the pane's ordinary 16 dp inset.
   The same holds for a tablet or any other large screen whose API reports no crease.
 - Back closes Settings in the wide form and in the single form alike,
@@ -3759,6 +3775,9 @@ This record cites no owner acceptance of the build.
 
 ### D123. On Android the analysis-failure message is a system notification, never an in-app message (2026-10-14)
 
+D219 ended one part of this:
+a song that cannot be played says so in its row on Android too.
+
 The human decided that only the report of files whose true-peak analysis failed (D113) leaves the app's own message
 overlay (D83) on Android;
 the desktop app makes the same move under D122 on its own branch.
@@ -3912,6 +3931,8 @@ neither the always visible draggable bar for the pointer nor the fading bar for 
   while the track list keeps its own bar in the wide layout.
 
 ### D126. The Search page is restyled on Android within the earlier decisions (2026-10-14)
+
+How the playing song is marked among the results now stands in D219.
 
 The human accepted option 1 of `doc/planning/android-search-page-refresh.md` ("Restyle within decisions") after the
 proposal compared the Search page with the stock Search screen of Android Settings,
@@ -5483,6 +5504,11 @@ with the words in the controls when there is no other room".
 - When the window leaves no room for the message above the controls,
   the headline and the sentence stand in the controls' title lines,
   which are empty without a track.
+  Note of 2026-12-31T16:31:00-05:00:
+  since D162 such a window shows the round button in place of the controls,
+  so there is always room for the message in the list.
+  That was checked at every height up to 1000 with three text sizes,
+  and the way into the title lines is gone from the code.
 
 No sound output:
 "No sound output" with a struck-out loudspeaker in the line under the track title,
@@ -6246,6 +6272,14 @@ How the rest is read (**Written by Claude**):
 - A song can be moved to the trash from there only where Undo can put it back:
   yes for ordinary files on several drives,
   no for songs the Flatpak or Android was only lent.
+  A lent song is a single file that lies directly below its own document in the Flatpak.
+  A folder chosen in the system's dialog lies there too,
+  but it stays an ordinary folder with "Move to trash" in its menu (**Written by Claude**,
+  2026-12-31).
+  Where the system does not say where that folder really is,
+  as on Ubuntu 24.04,
+  the player says so and leaves the song alone
+  ([7355](https://github.com/Aquaticats/Monochromatic/issues/7355)).
 - A player that already runs takes the songs,
   and no second one starts.
 - Songs from different drives have no folder in common that anybody means,
@@ -7467,3 +7501,677 @@ External tools may supply test references.
 Codex verified this with a separate Rust consumer and a process trace on Linux.
 The [measurement record](../../audio-decode/core-rust.bench/README.md) covers the control and its limits.
 No review of the record by the owner has been recorded.
+
+### D205. The desktop's text follows the system's text size (2026-12-31T12:12:01-05:00)
+
+The owner on 2026-12-31 at 10:33 and 10:34 (UTC-05:00),
+as the review page they handed over that day quotes it:
+"Yes to sp."
+"Yes to box follow text and read GNOME Large Text switch too."
+On how the player looks today,
+with the default font settings:
+"this looks just right to me.
+Make this the base or something."
+At 12:12 the owner chose "Count KDE's font size".
+
+- Today's sizes are 100%,
+  and at 100% no pixel changes.
+- A size grows as Android's `sp` does:
+  a large size grows less than a small one,
+  by Google's table.
+  A size times the system's factor is still that size (D161),
+  so this adds no new size (D150).
+- Boxes,
+  rows and buttons grow with their text;
+  gaps and padding stay.
+- GNOME's `text-scaling-factor` counts.
+  KDE has no such number:
+  the size of its General font divided by its default of 10 points takes its place,
+  so a font of 12 gives 120%.
+  Both can answer on KDE,
+  where GNOME's number was 1 on the owner's computer on 2026-12-31,
+  so the two are multiplied.
+- Windows and macOS stay at 100% for now.
+  Windows has a number to read (`TextScaleFactor`);
+  for macOS a maintainer of Slint found no public one.
+
+### D206. The strip of letters follows the folder names (2026-12-31T11:17:00-05:00)
+
+The owner,
+as the review page of 2026-12-31 quotes it:
+"This might overturn a decision I made a long time before,
+but make A-Z rail scroll (minimally) as different letters' dirs are in view
+such that when I'm viewing FGH the rail has at least FGH in view."
+
+The rail moves by the shortest way that shows every letter whose folders are in view,
+and stands still when they all show already.
+This replaces "scrolls on its own" in D17,
+in both apps.
+The rail still has no scrollbar (D22),
+and the circle stays on the letter of the open folder or the tapped one.
+
+### D207. Names in every list take two lines at most (2026-12-31T11:33:00-05:00)
+
+The owner's rule of 2026-12-18,
+"Allow max 2 lines everywhere.
+Prefer 2 lines when one line would lose info.",
+holds for the lists of both apps too:
+song titles,
+the line under them,
+subfolder headings,
+folder names,
+and the name and folder of a Search result.
+A name that fits keeps one line,
+and one that needs more than two ends in an ellipsis on the second.
+This replaces "a longer name ends in an ellipsis" in D115 and "nothing truncated" in D31.
+
+Three names stay at one line.
+The owner,
+as the review page of 2026-12-31 quotes it:
+"Leave them at one line".
+They are the folder in the Shuffle button (D1),
+the folder name at the top of a page (D139)
+and the name at the top of a song's menu.
+
+### D208. "Open folder" has 16 on both sides (2026-12-31T08:56:00-05:00)
+
+The owner saw that the icon and the words stand left of the middle on the desktop,
+and settled 16 px and 16 dp on both sides,
+in both apps,
+as the review page of 2026-12-31 records it.
+Google's guide recommends 16 dp for small buttons and calls 24 deprecated.
+A2 stands:
+this one measure of Material's Expressive update saves room.
+
+### D209. Undo chooses the song again, paused (2026-12-31T12:12:01-05:00)
+
+Asked what should happen when the playing song is moved to the trash,
+where the music stops,
+no song is chosen and Play starts the folder's first song,
+the owner answered "Leave it as it is".
+Asked what Undo should do,
+the owner chose "File back and song chosen,
+paused":
+the song is chosen again at its place,
+and the music waits for Play.
+When another song has been started meanwhile,
+Undo stops it;
+the option said so.
+
+Rejected:
+going on with the next song,
+and an Undo that plays on by itself or brings back only the file.
+
+### D210. A PC can have a fold, and the player is to support it once the system can say where (2026-12-31T12:12:01-05:00)
+
+The owner had pointed out that there are foldable PCs.
+Shown that no desktop system reliably tells an app where the fold is,
+the owner answered:
+"Correct the notes,
+and say we plan to build for foldable desktops as soon as the wm can tell us."
+
+So D110's "desktop windows have no crease" means:
+the player does not know of one.
+Settings keeps its split of 0.3636 on the desktop until then.
+The plan is to keep text out of the fold there as on Android (E2)
+as soon as a window manager or system tells the window where its fold is.
+On 2026-12-31 the review found Windows without a public call for it,
+only a registry value that Chromium reads as a stopgap and that no PC was shown to write;
+macOS and Wayland had nothing.
+
+### D211. The screens are to be written once, by a generator (2026-12-31T10:40:00-05:00)
+
+The owner,
+as the review page of 2026-12-31 quotes it:
+"I've also decided to do the generator just after fixing this.",
+where "this" is the text size (D205).
+The generator reads the desktop's `.slint` files and writes Compose screens for Android.
+
+What the owner set for it by 11:10 of the same day:
+
+- "The generator shouldn't become overfitted to Music Player."
+  It is a package of its own that knows no app.
+- "Existing markup may be changed."
+- "Default colors:
+  Use md3's default colors instead.
+  Eliminate Slint's defaults."
+- Android's screens are Compose,
+  not Slint itself.
+  The owner on 2026-12-31 at 12:20 (UTC-05:00):
+  "Slint itself can run on Android,
+  we are just not going to do that.
+  Compose instead.
+  Why?
+  Stable talkback support."
+- Its license is the GPL with an exception for what it writes and for the code its output calls,
+  while the player and its libraries stay as they are.
+  Claude proposed this in the review,
+  and the owner answered "Okay."
+
+### D212. Android's backup holds only the settings (2026-12-31T12:15:28-05:00)
+
+Shown that the phone's backup and a move to a new phone copy the settings and the saved session,
+with the opened folder in plain text,
+the owner chose "Only the settings".
+Templates,
+text sizes and the like come along to a new phone;
+the opened folder,
+the last song and its place do not.
+
+Rejected:
+the backup switched off.
+It loses the settings with every new phone,
+and [Android's page on backups](https://developer.android.com/identity/data/autobackup)
+says that on devices of some makers `android:allowBackup="false"` does not stop a transfer from one device to another.
+
+### D213. The end goal is complete unification, and the words of the generator's license exception (2026-12-31T12:32:31-05:00)
+
+Asked whether what holds the screens together on Android stays handwritten,
+the owner answered:
+"Generate the whole window too.
+The end goal is complete unification."
+So nothing about the player is to be written twice in the end:
+the screens and the window come from the desktop's `.slint` files through the generator (D211),
+and the logic under them from shared Rust crates.
+The way there is
+[the generator's plan](../../../doc/planning/compose-screens-from-slint-files.md),
+which the owner chose with this change.
+
+The owner also chose these words for the exception to the GPL,
+modeled on Bison's:
+
+> As an additional permission under section 7 of the GNU General Public License version 3,
+> you may convey a work that contains output of compose-from-slint,
+> including the support files it copies into that output,
+> changed or unchanged,
+> under terms of your choice,
+> so long as that work is not itself a program that generates screens from those support files.
+
+#### One superset that degrades gracefully (2026-12-31T12:33:38-05:00)
+
+The owner,
+on what unification means:
+"This doesn't mean go with desktop or android assumptions or build a subset;
+we build a superset and gracefully degrade."
+
+This is **written by Claude**,
+as the reading of it:
+
+- A shared screen,
+  and a shared piece of logic,
+  holds everything that either app can do today.
+  Nothing goes because the other app lacks it.
+- It asks what the device offers,
+  never which system it runs on:
+  a fold and where it is,
+  a finger,
+  a pointer that hovers,
+  a keyboard,
+  a keyboard on screen,
+  bars of the system that cover an edge,
+  a back gesture that follows the finger,
+  a trash that asks by itself.
+- What a device does not offer is left out quietly,
+  and the rest of the screen stays whole.
+  A device that offers it later gets it without a change to the screen,
+  so a PC that says where its fold is (D210) is served by the rule the phone has.
+- Where the two apps differ without such a reason,
+  that is a question of its own for each case,
+  and neither app's way wins by default.
+
+#### What is shared, and what a shared crate looks like (2026-12-31T16:31:00-05:00)
+
+**Written by Claude**,
+as what the work on the review settled:
+
+- `package/music-player/theme-roles` holds the colors of both themes,
+  `package/music-player/row-templates` the second line of a song with the editor's sentences and help,
+  and `package/music-player/folder-rail` the strip of letters beside the folders.
+- Such a crate knows neither Slint nor Android.
+  Android reaches it through `package/music-player/android-app/rust` with one call for many rows,
+  never one call for each song.
+- Before an app moves onto a crate,
+  the same cases go through its old code and the crate,
+  and each difference is settled on its own,
+  the richer answer first.
+
+### D214. Flexbox and layouts place things on every screen (2026-12-31T13:22:55-05:00)
+
+The owner asked "Are we not using flexbox correctly?".
+On that day the desktop's screen files held 759 typed positions and 212 typed heights,
+beside 61 layouts and no flexbox,
+so a larger text did not make its row taller.
+Shown that,
+the owner decided:
+"Yes so use flexbox preperly.
+And slint flexbox has gotten much better."
+
+- `FlexboxLayout` places what stands side by side and may have to wrap;
+  `HorizontalLayout` and `VerticalLayout` place what never wraps.
+  Texts,
+  icons and buttons get no typed position and no typed height.
+- A touch target is a least height of 48,
+  not a height.
+- The long lists are no exception.
+  An earlier wording here said that Rust has to know a row's height before it is drawn;
+  the owner asked "what?",
+  and it was wrong.
+  Slint's `ListView` measures each row as it draws it and estimates the rest from the average (1.19.1).
+  The song list gets its heights from Rust because it was built as a list of its own.
+- The Android screens are written from the same files (D211),
+  so the generator has to know `FlexboxLayout` too.
+
+Slint has the element since 1.18.0.
+A wrapping flexbox in a scroll area,
+which looped on 1.17,
+draws on 1.19.1.
+
+#### How the boxes and flexboxes come out on Android (2026-12-31T16:31:00-05:00)
+
+**Written by Claude**,
+from cases measured in both:
+
+- A flexbox of Slint becomes the `FlexBox` of Compose,
+  with Slint's defaults written out.
+- A row or a column becomes a layout of the generator's own support code.
+  The `Row` and `Column` of Compose share out free space in another way
+  and close the gap of a hidden cell,
+  so a screen would come out different from the desktop's.
+- Every row of a generated list carries the key of its item.
+  Without it each row in view lays out its text again when a song leaves at the top.
+
+### D215. Both apps have the page Text size, and its sizes are in sp (2026-12-31T13:58:20-05:00)
+
+Asked whether Android should get the page where the desktop sets the sizes of four kinds of text,
+on top of the system's own size,
+the owner answered:
+"1,
+and change the units to sp."
+The first option was "Both apps get it".
+
+- The four sizes are sp in both apps:
+  a size a person sets still grows and shrinks with the system's text size.
+  The page names the unit so;
+  `px` goes from its words.
+- This replaces the line of D145 that Android has no such setting.
+  That line was the implementer's reading and not an answer of the owner.
+- The page is not written a second time in Kotlin:
+  Android gets it with the Settings screens that are generated from the desktop's files (D211).
+  This half is **written by Claude**.
+
+Rejected:
+the page on the desktop only,
+and in neither app.
+
+### D216. A folder whose name begins with an accented Latin letter stands under the plain letter (2026-12-31T13:58:20-05:00)
+
+The desktop gave `Ö` and `É` letters of their own in the strip beside the folder names,
+Android put them under `O` and `E`.
+The owner chose "Under the plain letter" for both.
+Letters of other scripts are not touched by this.
+
+Rejected:
+a letter of its own,
+which is right for languages such as Swedish and makes the strip longer.
+
+### D217. How the other differences between the two apps are settled (2026-12-31T13:58:20-05:00)
+
+Three records list what the two apps do differently without a reason in the device
+([lists](../../../doc/audit/music-player-what-the-lists-of-the-two-apps-do-differently-2026-12-31.md),
+[controls and frame](../../../doc/audit/music-player-what-the-controls-and-the-frame-of-the-two-apps-do-differently-2026-12-31.md),
+[Settings](../../../doc/audit/music-player-what-the-settings-of-the-two-apps-do-differently-2026-12-31.md)).
+Where one app can do more,
+both get it (D213).
+What follows is **written by Claude**,
+open to a veto;
+each is built when its screen moves,
+and not twice.
+
+- What a screen reader is told is the richer of the two:
+  headings,
+  lists with their count,
+  a message when Search finds nothing,
+  a mistake in a template.
+- Every keyboard way of one app works in the other:
+  arrow keys in the results of Search (D106 asks for it),
+  the strip of letters,
+  double Shift,
+  `Ctrl+O` in a wide window.
+- The song menu opens at the pointer for a mouse,
+  and at the row for a finger or the keyboard.
+- Left and Right on the seek bar move by five seconds,
+  Page Up and Page Down by a tenth of the song.
+  On the volume they move by five percent,
+  Page Up and Page Down by ten.
+- A message stays as long as its text takes to read (the desktop's rule),
+  and longer when the system asks for longer (Android's).
+- The memory for track levels has a page of its own in both apps,
+  as the owner chose for Text size (D146).
+- `Reset to default` in the template editor stands in the header,
+  in room that is always kept free.
+- A song that takes long to open shows the small circle in its row.
+- File details of a file that cannot be read keep their rows and say "Unknown" (D188).
+- The label "Open folder" becomes "Open" and then the picture alone where the room ends,
+  so both words of D139 stay in use.
+
+### D218. Both apps draw with Roboto Flex, and bold in a title is its grade, set in Slint itself (2026-12-31T14:43:26-05:00)
+
+A name may take two lines (D207),
+and bold letters are wider,
+so a word could jump to the next line when a song starts.
+The plan reserved the height of the bold name;
+the owner saw that this does not keep the line break:
+"Otherwise,
+I don't see how you can allow 2 rows but no wrapping changes."
+
+The owner's words in this order:
+
+- "Bold text in song titles:
+  Use Inter's font settings to avoid growing."
+- "letter-spacing might not be the best way?"
+- "If Inter proves to be lacking,
+  switch everything to Roboto Flex,
+  which is already used in our system monitor."
+- On a font file made for this,
+  in which weight stands for grade:
+  "I have to say that's the wrong way to go about it.
+  What are people saying?"
+- "No need to artificially match Inter."
+- On adding the setting to Slint in a copy of our own:
+  "1,
+  but start from Slint main."
+- On offering it to Slint as a pull request after it runs here:
+  yes.
+
+Measured on 2026-12-31 with the font files we ship:
+no setting of Inter 4.001 gives bold the width of regular (at optical size 24 a title still comes out between 1.2% narrower and 2.2% wider).
+In Roboto Flex 3.200 the axis `GRAD` changes no glyph's width,
+up to its highest value of 150,
+where it reads as bold.
+
+- Text that turns bold and back (the playing song,
+  the chosen folder,
+  a chosen row in Settings) keeps weight 400 and sets `GRAD` 150.
+  Text that is always bold keeps a real weight.
+  This half is **written by Claude**.
+- Roboto Flex stays as it was drawn:
+  no letter heights changed to look like Inter.
+- Android sets the axis with what Compose has for it,
+  and brings the font along;
+  until now it drew with the phone's own font,
+  which nobody had decided.
+- The desktop gets a property `font-variations` in our copy of Slint,
+  which starts from Slint's main branch.
+  Slint's maintainer wants such settings
+  ([slint-ui/slint#11960](https://github.com/slint-ui/slint/pull/11960)).
+  When Slint has its own,
+  our copy goes.
+- D143's "Inter" for the template editor becomes Roboto Flex;
+  that it has no monospace face stays.
+
+Rejected:
+letter spacing,
+a changed font file,
+waiting for Slint.
+
+#### Our own accesskit_winit too (2026-12-31T16:51:00-05:00)
+
+Slint's main branch draws its windows with winit 0.31 since 2026-12-10,
+which is a beta,
+and AccessKit has no version for it.
+So Slint switched AccessKit off there (`enable_accesskit: { false }` in `internal/backends/winit/build.rs`),
+and a player built on it would be silent to a screen reader.
+Told that this was found,
+the owner decided:
+"We're forking accesskit_winit too."
+
+- The fork is `Aquaticat/accesskit`.
+  Its crate `accesskit_winit` learns winit 0.31,
+  and our copy of Slint switches AccessKit on again with it.
+- The port goes forward
+  ("Fix forward.
+  If you don't note that agents might just re-introduce EventLoopProxy<T> or the like."):
+  winit 0.31 has no generic user event,
+  so neither fork nor the player brings `EventLoopProxy<T>` back,
+  imitates it,
+  or keeps code for winit 0.30 alive beside the new one.
+  A request goes into a queue of our own and the loop is woken.
+- When AccessKit brings a version for winit 0.31 and Slint uses it,
+  our copy of it goes.
+- Both forks carry it since 2026-12-31T17:50:00-05:00.
+  In a hidden KWin a program built on it was read through the accessibility bus:
+  its label,
+  its button and its slider stand there,
+  a press through the bus changes the label and is reported,
+  and the focus follows.
+  For Windows and the Mac it compiles;
+  no screen reader was tried there
+  ([what was wrong and what changed](../../../doc/troubleshooting/slint-main-has-no-screen-reader-with-winit-0-31.md)).
+
+Rejected with it:
+the setting `font-variations` on the released Slint 1.19.1,
+and a player that is silent to a screen reader until Slint repairs it.
+
+### D219. What the review of 2026-12-31 settled in small things (2026-12-31T14:47:50-05:00)
+
+The owner handed over the review page with "Do this.
+You pick your order,
+raise anything you think is sus with me as you go."
+The page names what was wrong.
+How each point is solved is **written by Claude** and open to a veto.
+All of it is built and tested.
+
+Lists:
+
+- **The playing song** carries the same mark in both apps,
+  in the song list and in Search:
+  a 4 px bar in the main color on the left edge of its row,
+  the soft fill (D36) and a bold title.
+  In Search the bar stays inside the row's round corners.
+- **A song that cannot be played** says "Can't be played" in its second line on Android,
+  as on the desktop (D122),
+  and TalkBack reads it with the row.
+  It goes when the song opens,
+  when a new measurement succeeds or when another list comes.
+- **A click on a folder name that is in view** does not move the folder list,
+  and the keyboard goes on from the clicked folder.
+- **A subfolder heading** has 16 px above its name and 4 px below its second line.
+
+Search:
+
+- **A word begins** after every character that is no letter,
+  no digit and no mark:
+  `roll` finds `Rock&Roll`.
+  An apostrophe belongs to the word before it only when a letter,
+  a digit or a mark stands right before it.
+  So `till` finds `'Till I Collapse`,
+  and `t` does not find `Don't`.
+  Chinese,
+  Japanese and Korean names stay as D197 has them.
+- **The search icon** has the color of the gear beside it.
+
+Playback:
+
+- **The line under the title** counts the song in its own folder (D6),
+  also while another folder is on screen.
+- **The seek bar** follows Material 3's slider at its end:
+  the unfilled part and its dot are drawn only while there is more than half the bar's height left.
+- **Skipping quickly** measures at most three songs at once.
+  After three quick skips the playing song waits for one of them to finish.
+- **A call to an Android engine that was released** answers as if no song were playing.
+
+Messages and screen readers:
+
+- **A folder the system refuses to watch** gives a lasting system notification (D148):
+  "New songs may not appear right away".
+  It goes when watching works again or another folder is opened.
+  Until then the player looks through the folder again when its window comes to the front,
+  at most once a minute.
+- Each text is said once.
+  A text inside a row,
+  a button or a group has no name of its own when that row,
+  button or group already says it.
+- **Tips and selected text** use the player's own colors.
+
+What stands behind both apps:
+
+- The theme's colors and the way a row's second line is filled are each one Rust crate
+  (`theme-roles`,
+  `row-templates`).
+
+- A new window is never larger than the free area of its screen.
+  480 by 600 stays the size it asks for;
+  at a scale of 150% on a screen of 1280 by 800 that would be 900 pixels tall,
+  with the playback controls below the edge (issue 7354).
+
+### D220. Freya is tried beside Slint for the desktop window (2026-12-31T15:10:00-05:00)
+
+The owner asked "What'd you think of [https://github.com/freya-rs/freya](https://github.com/freya-rs/freya) ?",
+and on the first answer:
+"No,
+what?
+1.
+We've already decided to use compose for Android.
+2.
+Author is planning rtl.
+3.
+You have to give it the row heights?
+Are you sure?
+I read through it and it seems to support some sort of flexbox.
+4.
+One person:
+So am I.
+5.
+The generator:
+It's not like we ever feared of writing things again."
+
+So Android,
+a missing feature the author plans,
+the number of authors and the work of writing the window again do not count against it.
+
+Then,
+between trying it with the generator waiting,
+staying with Slint,
+and switching now:
+"Try it beside Slint and start the generator based on Slint anyway."
+
+- "IME support needs to be measured as well.
+  With newest fcitx with newest launch method.
+  If our nested wayland session can't do it,
+  make it."
+  And:
+  "You might also want fcitx pinyin."
+- The trial is thrown away.
+  It is judged by what a person has in the end:
+  start,
+  memory,
+  scrolling,
+  screen reader,
+  names in every script,
+  a computer without a graphics card,
+  Windows and the Mac.
+- The review of 2026-12-31 and the generator (D211) go on with Slint.
+
+Measured on 2026-12-31 with 0.6.0-alpha.6 from its main branch:
+rows size themselves by their content,
+also with a wrapped name.
+The list that builds only the rows in view needs a height per row for its scroll range,
+which a row can report itself.
+With heights of their own it adds them up from the first row,
+so a small scroll at the end of a million rows took 6.4 ms against 0.07 ms with one height for all.
+A title in Roboto Flex's grade 150 broke at the same words as the regular one.
+
+### D221. One alpha release comes when everything of this stretch is finished, the generated screens too (2026-12-31T19:03:18-05:00)
+
+The owner at 18:59:
+"Yes 1 alpha release,
+when you finish everything."
+Asked what "everything" is,
+with "Both players,
+without the generated screens" recommended,
+the owner chose
+"With the generated screens too".
+
+This ends D200 for the work that began on 2026-12-28.
+
+So these have to be finished,
+which is **written by Claude** from the question's text:
+
+- the mends of the review of 2026-12-31
+  and the song list that no longer measures every name,
+- the play queue that both apps share,
+- Roboto Flex and the bold titles by grade on the desktop (D218),
+- Android rows compiled at install,
+- the place that names a fold on each desktop system (D210),
+- the desktop player on Wayland alone
+  ([no X11](../../../doc/decision/no-x11.md)),
+- Android's screens written from the desktop's `.slint` files,
+  the whole window included
+  ([the plan](../../../doc/planning/compose-screens-from-slint-files.md)).
+
+Nothing of the Freya trial (D220) is in it.
+It is one release,
+and it goes on the owner's phone and computer as every alpha does (D187).
+1.0 still waits for the owner's word (D197).
+
+The Mac file is built on a Mac of Namespace (D186).
+Its machines stop when the plan is used up
+([when, and what switches over by itself](../../../doc/decision/ci-provider.md),
+"The machines stop when the plan is used up").
+Claude asked what to do then,
+and wrongly wrote in the question that the allowance was used up already.
+The owner answered:
+"You'll have gh controlling our mac m1 via this machine's mvm soon TM.
+Coordinate well.
+If by the time namespace is exhausted and "soon" is still "soon",
+use gh's mac in the meantime."
+So the Mac of Namespace builds it as long as the plan lasts,
+and a Mac of GitHub's stands in after that,
+until the owner's own M1 can be reached through `mvm`.
+
+### D222. Both apps play from one shared queue (2026-12-31T21:19:59-05:00)
+
+**Written by Claude**;
+the owner has not judged it.
+It follows the owner's goal for the two apps (D211):
+"The end goal is complete unification."
+
+What plays next is worked out in one place,
+the crate [`play-queue`](../play-queue/README.md):
+the play modes,
+which folder a mode covers,
+what was played before,
+and the song drawn ahead for the next start.
+The desktop uses it directly,
+Android through generated bindings.
+Kotlin's own queue is gone.
+
+What a listener can notice:
+
+- In "Shuffle" of a folder,
+  opening another folder drops the song that was drawn ahead.
+  Next then plays from the folder that is shown,
+  on Android as well,
+  where it played one more song of the folder before.
+- Both apps draw with the same generator,
+  so the same start gives the same order.
+  Nobody is promised a certain order,
+  and the session file does not keep one.
+
+How the two sides talk,
+so that a library of a million songs stays fast:
+
+- Kotlin names a page by its folder and not by its number,
+  so a rescan that moves the folder keeps the page.
+  Android can hand over names with half a character in them,
+  which Rust text cannot hold;
+  such a half becomes the replacement character before it crosses.
+- The order of all songs crosses packed,
+  four bytes a song,
+  and only when it changed.
+
+The session file keeps names:
+the mode,
+the page and the song.
+It is still written by each app itself;
+one shared session is the next step.

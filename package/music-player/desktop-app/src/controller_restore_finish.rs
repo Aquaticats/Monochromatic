@@ -146,6 +146,8 @@ impl Controller {
             crate::prepared_track_list::free_elsewhere((list, observed));
             return;
         }
+        // The restore walk has ended: ask the watcher whether the system refused it.
+        self.note_walk_ended();
         let Some(run) = self.restore_run.take() else {
             return;
         };

@@ -166,7 +166,7 @@ fn stop_child(child: &mut Child) {
 /// Why:
 /// the parent starts it as a real second copy and kills it to release the operating system lock.
 #[test]
-#[ignore]
+#[ignore = "the parent starts it as a second process and kills it to release the lock"]
 fn child_process_holds_writer_number() {
     let Ok(app_folder) = std::env::var("MUSIC_PLAYER_TEST_WRITER_APP_FOLDER") else {
         return;

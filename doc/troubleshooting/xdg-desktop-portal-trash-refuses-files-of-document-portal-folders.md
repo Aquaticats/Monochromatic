@@ -144,5 +144,134 @@ Not tried:
 whether the file manager of a desktop on that system trashes such a file for the person,
 which needs no portal.
 
+### What version 1.18.4 offers a sandboxed program
+
+Read in `flatpak/xdg-desktop-portal` tag `1.18.4`
+(commit `11c8a96b147aeae70e3f770313f93b367d53fedd`)
+and in Ubuntu's 24.04 patches of 1.18.4 from Launchpad.
+
+The document interface says the three calls that name a host path are not available in a sandbox,
+and its code refuses each one with "Not allowed in sandbox" when the caller is not on the host
+([`data/org.freedesktop.portal.Documents.xml#L234-L276`](https://github.com/flatpak/xdg-desktop-portal/blob/11c8a96b147aeae70e3f770313f93b367d53fedd/data/org.freedesktop.portal.Documents.xml#L234-L276),
+[`document-portal/document-portal.c#L1234-L1240`](https://github.com/flatpak/xdg-desktop-portal/blob/11c8a96b147aeae70e3f770313f93b367d53fedd/document-portal/document-portal.c#L1234-L1240),
+[`#L1345-L1351`](https://github.com/flatpak/xdg-desktop-portal/blob/11c8a96b147aeae70e3f770313f93b367d53fedd/document-portal/document-portal.c#L1345-L1351),
+[`#L1385-L1391`](https://github.com/flatpak/xdg-desktop-portal/blob/11c8a96b147aeae70e3f770313f93b367d53fedd/document-portal/document-portal.c#L1385-L1391)):
+
+```c
+// document-portal/document-portal.c
+if (!xdp_app_info_is_host (app_info))
+  {
+    g_dbus_method_invocation_return_error (invocation,
+                                           XDG_DESKTOP_PORTAL_ERROR, XDG_DESKTOP_PORTAL_ERROR_NOT_ALLOWED,
+                                           "Not allowed in sandbox");
+    return TRUE;
+  }
+```
+
+The file chooser response carries only `uris`.
+With directory chosen it registers the folder through `register_document`
+([`src/file-chooser.c#L111-L133`](https://github.com/flatpak/xdg-desktop-portal/blob/11c8a96b147aeae70e3f770313f93b367d53fedd/src/file-chooser.c#L111-L133))
+and answers the mount path,
+not the host path:
+
+```c
+// src/documents.c lines 200-201 of tag 1.18.4
+doc_path = g_build_filename (documents_mountpoint, doc_id, basename, NULL);
+return g_filename_to_uri (doc_path, NULL, NULL);
+```
+
+No code of 1.18.4 writes `user.document-portal.host-path`.
+The document FUSE only forwards `getxattr` and `listxattr` to the backing file
+([`document-portal/document-portal-fuse.c#L3033-L3113`](https://github.com/flatpak/xdg-desktop-portal/blob/11c8a96b147aeae70e3f770313f93b367d53fedd/document-portal/document-portal-fuse.c#L3033-L3113)),
+and a search of the tag's tree for `document-portal.host-path` finds nothing that sets it.
+The paths the portal returns still name the document portal:
+`xdp_app_info_remap_path` turns `/run/flatpak/doc/` into `$XDG_RUNTIME_DIR/doc/`
+([`src/xdp-utils.c#L527-L529`](https://github.com/flatpak/xdg-desktop-portal/blob/11c8a96b147aeae70e3f770313f93b367d53fedd/src/xdp-utils.c#L527-L529)),
+not the folder's host path.
+
+Ubuntu's [source package of 24.04's 1.18.4](https://launchpad.net/ubuntu/+source/xdg-desktop-portal)
+backports CVE-2026-40354's secure trash code
+(upstream commit `5852f32292d5979ae0782fc63cef7f9ad2cc8206`)
+and its follow-up that reopens the file by the path the portal knows
+(upstream commit `b5a23431ab148e44d7751428a0e07a10776b1c99`,
+`debian/patches/CVE-2026-40354-post1.patch` in the Ubuntu source package).
+That follow-up logs the path and compares the reopened file's inode and device
+with the descriptor the app passed:
+
+```c
+// src/trash.c of upstream commit b5a23431ab148e44d7751428a0e07a10776b1c99
+// https://github.com/flatpak/xdg-desktop-portal/blob/b5a23431ab148e44d7751428a0e07a10776b1c99/src/trash.c#L575-L615
+target_path = xdp_app_info_get_path_for_fd (app_info,
+                                            target_fd_in,
+                                            0, NULL,
+                                            NULL,
+                                            error);
+// ...
+g_debug ("Trying to trash file at '%s' on host", target_path);
+// ...
+if (!(stx.stx_mask & GLNX_STATX_INO) || !(stx_in.stx_mask & GLNX_STATX_INO) ||
+    stx.stx_ino != stx_in.stx_ino ||
+    stx.stx_dev_major != stx_in.stx_dev_major ||
+    stx.stx_dev_minor != stx_in.stx_dev_minor)
+  {
+    g_set_error_literal (error, G_IO_ERROR, G_IO_ERROR_INVALID_ARGUMENT,
+                         "Cannot determine path on the host");
+    return FALSE;
+  }
+```
+
+The descriptor is on the document portal's FUSE view,
+whose `st_ino` is replaced with the
+FUSE virtual inode ([`document-portal/document-portal-fuse.c#L1264-L1277`](https://github.com/flatpak/xdg-desktop-portal/blob/11c8a96b147aeae70e3f770313f93b367d53fedd/document-portal/document-portal-fuse.c#L1264-L1277)),
+and `target_path` names the same FUSE mount with another inode domain.
+So every open form the sandbox can pass (regular writable fd or `O_PATH`) reaches this comparison
+and fails there.
+A static Flatpak permission narrow enough for one arbitrary chosen folder does not exist:
+`xdg-music` with `~/Music` already covers the Music folder,
+while another arbitrary folder would need `home` or `host`,
+which open more of the home folder than the
+player needs.
+That is the owner's decision and no wider permission was added.
+
+### Seen on 2026-12-31 with the code of that day
+
+A new throwaway Ubuntu 24.04.5 machine through `mvm`
+(`flatpak` 1.14.6,
+`xdg-desktop-portal` 1.18.4 (Ubuntu 24.04's update),
+`xdg-desktop-portal-gtk` 1.15.1-1build2)
+built the Flatpak with `bin/build-flatpak-from-the-commit.ts` from commit `8bd9b5340e5`.
+A folder chosen through the real GTK file dialog opened below the document portal
+as `/run/user/0/doc/4b89a05/Chosen Tunes`.
+Pressing Delete on its song did nothing:
+the log showed `shortcut used key=Delete action="row-trash"` and no move and no message.
+The cause was `named_paths::has_lent_song`,
+which treated every path below `$XDG_RUNTIME_DIR/doc/`
+as a lent song,
+so the track menu hid Move to trash for a chosen folder as well.
+That means the 2026-12-24 sentence "could not be moved to the trash" no longer holds on today's code;
+it was hidden instead of refused.
+
+The fix of 2026-12-31 does two things.
+`has_lent_song` recognises only a song directly in its own document folder (`<doc-id>/<song>`),
+so a chosen folder remains an ordinary folder with Move to trash in its menu.
+Before asking the trash portal,
+`move_to_trash` sees a document portal path with no host path
+and answers `MoveFailure::ChosenFolder`.
+The player then shows two sentences,
+worded anew after the run:
+"01 Morning.wav could not be moved to the trash:
+this system does not tell the player where the folder you chose is.
+Move the song in the file manager,
+or keep your songs in the Music folder and open that."
+The rebuilt Flatpak of commit `6a74fe0a2e5` (with `05581d370a9`)
+left the song where it was,
+showed the first wording in a window picture,
+and logged `not moved to the trash: ChosenFolder`.
+The portal log showed `GETXATTR ... user.document-portal.host-path` -> error 61 (no attribute)
+and `OPEN ... RDWR`,
+and no `TrashFile` call,
+so the portal was not asked.
+
 For the person:
-move the file in the file manager.
+move the file in the file manager,
+or put it in `~/Music` and open that folder in the player.

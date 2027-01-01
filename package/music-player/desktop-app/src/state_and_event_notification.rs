@@ -106,7 +106,7 @@ mod worker;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type LastingState = 'noSoundOutput' | 'keyringWaiting' | 'measuringAgain' | 'folderNotThere';
+/// type LastingState = 'noSoundOutput' | 'keyringWaiting' | 'measuringAgain' | 'folderNotThere' | 'folderWatchRefused';
 /// ```
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum LastingState {
@@ -119,6 +119,8 @@ pub enum LastingState {
     MeasuringAgain,
     /// The open folder or its drive went away while the player ran.
     FolderNotThere,
+    /// The system refused to watch the open folder.
+    FolderWatchRefused,
 }
 
 /// What:

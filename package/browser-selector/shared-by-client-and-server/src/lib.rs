@@ -28,7 +28,8 @@
 //! - `connection_between_client_and_server_on_linux.rs`:
 //!   the socket and who is on it.
 //! - `desktop_session_on_linux.rs`:
-//!   which screen a program runs on.
+//!   which desktop session a program runs on,
+//!   and whether Wayland is offered.
 //! - `file_pages_asked_of_a_helper_on_linux.rs`:
 //!   what a waiting server asks a helper program to hold in memory.
 

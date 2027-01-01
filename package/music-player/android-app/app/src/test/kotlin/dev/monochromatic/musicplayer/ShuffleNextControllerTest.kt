@@ -26,7 +26,7 @@ import androidx.media3.session.MediaSession
 import androidx.test.core.app.ApplicationProvider
 
 /** `PlaybackMode` is the app's in order, repeat and shuffle choice. TS: `import { PlaybackMode } from './core';` */
-import dev.monochromatic.musicplayer.core.PlaybackMode
+import dev.monochromatic.musicplayer.queue.PlaybackMode
 
 /** `@After` marks cleanup run after each test. TS: `import { afterEach } from 'node:test';` */
 import org.junit.After

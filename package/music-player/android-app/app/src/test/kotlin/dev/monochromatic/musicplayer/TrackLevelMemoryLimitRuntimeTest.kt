@@ -183,8 +183,8 @@ class TrackLevelMemoryLimitRuntimeTest {
 
     /** Names of the preference file and key, constant fixture values. */
     private companion object {
-        /** Name of the preference file of the session. */
-        const val PREFS_NAME: String = "session"
+        /** Name of the preference file of the settings. */
+        const val PREFS_NAME: String = "settings"
 
         /** Key of the memory limit setting. */
         const val MEMORY_KEY: String = "track_level_memory_limit"

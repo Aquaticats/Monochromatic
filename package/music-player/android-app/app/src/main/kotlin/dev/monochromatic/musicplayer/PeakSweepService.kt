@@ -290,6 +290,7 @@ class PeakSweepService : Service() {
             }
             if (ledgerRead.ledgerOrNull() != null && ledger.failedCount == 0) {
                 AnalysisFailures.withdraw(applicationContext)
+                AnalysisFailures.forgetAllFailedUris()
             }
             if (prepared.complete) TruePeakGain.viewLookupsDone(library)
             if (chosenKey != null && chosenMark != null) {
@@ -400,6 +401,12 @@ class PeakSweepService : Service() {
                 complete = prepared.complete,
             )
         }
+        // A successful measurement clears the row mark, and every decode failure marks its row (D122, D113).
+        AnalysisFailures.keepOnlyFailedUris(listed)
+        AnalysisFailures.forgetFailedUris(marks.measured().namedBy { (uri, _) -> uri })
+        if (!accessTaken) {
+            AnalysisFailures.rememberFailedUris(marks.decodeFailures().namedBy { (uri, _) -> uri })
+        }
         /** Files that were read and could not be decoded, for the first time. */
         val undecodable: List<String> = undecodableOf(record.newFailures, marks, places)
         if (undecodable.isNotEmpty()) {
@@ -411,6 +418,7 @@ class PeakSweepService : Service() {
             )
         } else if (ledgerRead.ledgerOrNull() != null && record.ledger.failedCount == 0) {
             AnalysisFailures.withdraw(applicationContext)
+            AnalysisFailures.forgetAllFailedUris()
         }
         return true
     }

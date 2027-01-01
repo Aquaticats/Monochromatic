@@ -230,7 +230,9 @@ pub(super) fn l1_unscale(
 ///     `scale` is the 6-bit scalefactor index.
 /// Why:
 ///     The production reader uses the float `requantize` path instead,
-///     but this exact integer form is the oracle the tests compare every class against,
+///     and `fields_requantize_as_the_integer_forms_do` in `subband_sample_requantization_tests.rs`
+///     and `multiplier_tables_match_ffmpeg_float_build` in `requantization_tables_tests.rs`
+///     compare the integer form against production,
 ///     so it exists only in test builds.
 ///
 /// In TS you'd write (pseudocode):
@@ -725,11 +727,14 @@ fn per_level_scale(
 /// Why:
 ///     The AVX2 path needs four bytes to build a 4-lane 32-bit integer before widening to doubles;
 ///     a named function replaces a no-capture closure so the conversion can be passed as a path.
+///     It is compiled only on x86-64,
+///     like its AVX2 caller.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function levelByte(level: number): number { return level & 0xff; }
 /// ```
+#[cfg(target_arch = "x86_64")]
 fn level_byte(level: i8) -> u8 {
     // What: `level.to_le_bytes()` returns a one-element byte array; `[0]` reads that byte.
     // Why: The byte's bit pattern is what the AVX2 `_mm_cvtepi8_epi32` sign-extension expects.

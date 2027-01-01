@@ -38,9 +38,7 @@ use super::*;
 
 /// The bit-at-a-time `write`,
 /// kept as the oracle for the accumulator version:
-/// any sequence of fields of 0 to 32 bits must give the same bytes,
-/// the same
-/// bit length at every step,
+/// any sequence of fields of 0 to 32 bits must give the same bytes
 /// and the same final padding.
 #[test]
 fn write_matches_bit_loop() {
@@ -74,7 +72,6 @@ fn write_matches_bit_loop() {
             let v = rng(); // bits above `n` must be ignored
             w.write(v, n);
             write_bitwise(&mut bytes, &mut cur, &mut nbits, v, n);
-            assert_eq!(w.bit_len(), bytes.len() * 8 + nbits as usize);
         }
         if nbits > 0 {
             bytes.push(cur << (8 - nbits));

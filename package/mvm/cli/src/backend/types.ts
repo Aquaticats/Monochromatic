@@ -132,6 +132,10 @@ export type CreatedMachine = {
    */
   readonly provider?: BackendKind;
   /**
+   Whether the provider rented the machine as a spot machine, when known.
+   */
+  readonly spot?: boolean;
+  /**
    Whether the machine is a container or a virtual machine, when known.
    */
   readonly machineKind?: MachineKind;

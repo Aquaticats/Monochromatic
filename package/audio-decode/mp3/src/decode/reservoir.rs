@@ -117,12 +117,10 @@ const RESERVOIR_BYTES: usize = 512;
 ///     which joins the borrowed tail with the current frame's bytes,
 ///     `available`,
 ///     which reports how far back a frame may reach,
-///     `carry`,
-///     which appends the main data of a refused frame,
-///     and `reset`,
-///     which drops the buffer at a discontinuity.
+///     and `carry`,
+///     which appends the main data of a refused frame.
 /// Why:
-///     All four read or change the same `buf` field,
+///     All three read or change the same `buf` field,
 ///     so they live beside the one field definition that explains its layout.
 ///
 /// In TS you'd write (pseudocode):
@@ -227,26 +225,5 @@ impl Reservoir {
         // What: append this refused frame's main data after the kept tail.
         // Why: later frames may point into these bytes even though this frame itself produced no audio.
         self.buf.extend_from_slice(frame_main_data);
-    }
-
-    /// Drop carried-over state (seek / discontinuity).
-    ///
-    /// What:
-    ///     `fn reset(&mut self)` empties the rolling buffer.
-    /// Why:
-    ///     A seek or a stream change starts a new reservoir,
-    ///     so bytes from before the discontinuity must not satisfy a later back-pointer.
-    ///     No caller in this repository calls it;
-    ///     the shared player replaces the whole decoder with `Mp3Decode::new` on seek
-    ///     (`package/audio-decode/core-rust/src/mp3.rs`).
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// reset(): void { this.buf = new Uint8Array(); }
-    /// ```
-    pub fn reset(&mut self) {
-        // What: remove all stored bytes from the buffer.
-        // Why: nothing before a discontinuity may be borrowed after it.
-        self.buf.clear();
     }
 }

@@ -16,7 +16,7 @@ use crate::template_fixtures::{
     library,
     typed,
 };
-use crate::template_model::DEFAULT_TRACK_TEMPLATE;
+use row_templates::template_model::DEFAULT_TRACK_TEMPLATE;
 
 // What: `fn starts_on_track_rows_at_its_default(...)` checks the opening template and text.
 // Why: The editor opens on the track rows template at its default, with nothing to reset.

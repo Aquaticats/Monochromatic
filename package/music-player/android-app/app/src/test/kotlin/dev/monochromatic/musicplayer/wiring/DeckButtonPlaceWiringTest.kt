@@ -66,7 +66,7 @@ import dev.monochromatic.musicplayer.core.TrashRecord
 import dev.monochromatic.musicplayer.core.TrashRoute
 import dev.monochromatic.musicplayer.closesDeckButton
 import dev.monochromatic.musicplayer.core.DeckButtonValues
-import dev.monochromatic.musicplayer.core.PlaybackMode
+import dev.monochromatic.musicplayer.queue.PlaybackMode
 import dev.monochromatic.musicplayer.core.PlayerContentModel
 import dev.monochromatic.musicplayer.core.RailCell
 import dev.monochromatic.musicplayer.core.RailScript
@@ -166,7 +166,7 @@ class DeckButtonPlaceWiringTest {
         sections = listOf(
             RailSection(
                 script = RailScript.LATIN,
-                label = RailScript.LATIN.label,
+                label = "A",
                 cells = listOf(RailCell(key = "latin-a", label = "A", names = List(MANY) { folderName(it) })),
             ),
         ),

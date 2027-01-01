@@ -12,6 +12,8 @@
 // ```
 package dev.monochromatic.musicplayer.core
 
+import dev.monochromatic.musicplayer.queue.PlaybackMode
+
 // What:     `data class Session(...)` is Kotlin's immutable value-record syntax.
 //           It generates structural equality and a `copy` method from the declared
 //           read-only properties.

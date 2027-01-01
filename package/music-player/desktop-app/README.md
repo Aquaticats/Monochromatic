@@ -277,6 +277,12 @@ a single watched Source Root and broad codec coverage.
    -3 dB,
    while a dedicated worker asks the cache
    and measures the file only when the cache has nothing (`src/peak_swap.rs`).
+   At most three such measurements decode at a time.
+   So the playing song is measured beside two that a skip left,
+   and after three quick skips it waits for the first of them to end:
+   a worker whose song a skip left ends before opening the file when a newer song has started and no place was free,
+   and one already decoding finishes and keeps its level for the next play,
+   while the background sweep measures the songs a listener skipped at idle.
    A gain that lands after the start moves the playing level through `LateGainChange` by at most 1 dB per second;
    already-buffered samples drain at their own level.
    A seek discards the buffered audio and continues the level from the last frame heard,
@@ -518,8 +524,8 @@ and `music-player` takes any number of songs and folders there.
   The list keeps no walk,
   watcher,
   library file or place in the songs' folders.
-- A path below `$XDG_RUNTIME_DIR/doc/`,
-  which a Flatpak's document portal lends,
+- A song the document portal lent,
+  one directly below its own document's folder under `$XDG_RUNTIME_DIR/doc/`,
   makes the whole opening that same list named "Opened songs",
   even beside a folder or a song below `~/Music`,
   because the portal's own mount is not a folder anyone chose (Written by Claude).
@@ -528,6 +534,10 @@ and `music-player` takes any number of songs and folders there.
   File details and Copy filename only:
   no trash and no "Show in file manager",
   because nothing may be written beside it and its folder cannot be shown.
+  A folder chosen in the file dialog is a document directory,
+  not a lent song:
+  its own name and its songs lie deeper in the mount,
+  and they stay an ordinary folder with its own menu.
 - The header,
   the deck's folder line and the system media controls name the list "Opened songs".
 - A rescan and a change told by the drive ask each remembered song once whether it is there,
@@ -768,6 +778,13 @@ the player copies into that same trash itself
 ([why](../../../doc/troubleshooting/xdg-desktop-portal-trash-refuses-files-of-document-portal-folders.md)),
 also from another drive:
 such a track takes room on the home drive until the trash is emptied.
+On a system whose document portal does not tell a sandbox where a chosen folder lies
+(xdg-desktop-portal 1.18.4 of Ubuntu 24.04),
+neither way can move such a track to the trash:
+the player says so before it asks the trash portal,
+and tells the person to move the song in the file manager,
+or to put it in `~/Music` and open that folder in the player
+([why](../../../doc/troubleshooting/xdg-desktop-portal-trash-refuses-files-of-document-portal-folders.md)).
 
 A second start inside the Flatpak was tried on a rented Ubuntu 24.04 machine with `Xvfb` and `SLINT_BACKEND=software`
 ([the record](../../../doc/audit/music-player-desktop-second-start-inside-the-flatpak-2026-12-26.md)).
@@ -1573,8 +1590,9 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
   `src/ui_progress.rs` (the Windows counterpart to the Linux LauncherEntry signal);
    macOS has no dock progress API,
    so there the taskbar progress is genuinely a no-op.
-- `src/main.rs`:
-   builds the Slint window,
+- `src/main.rs` and `src/main_running_the_window.rs`:
+   `main.rs` is the entry point and the list of window modules,
+   and `main_running_the_window.rs` builds the Slint window,
    spawns the engine,
    and wires callbacks to commands and updates to properties.
    It installs the winit backend with the app-id hook before creating the window,
@@ -1590,13 +1608,18 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    the window markup is in `app_window.slint` (see the `ui/*.slint` files it imports).
    The folder picker lists the folders and the letter pages of loose files,
    with a rail that jumps by letter or writing system (D28).
+   The rail's sections,
+   cells,
+   accented-letter folding and letter-follow rule live in the shared
+   [`folder-rail`](../folder-rail/README.md) crate.
    Wide windows show the picker and the transport deck in the left pane and the selected folder's
   rows in the right pane,
    each its own scroll container;
    narrow windows show one pane at a time.
-   The switch is an explicit width breakpoint,
-   because the breakpointless wrapping `FlexboxLayout` root created a Slint `Flickable` layout-info loop on Slint 1.17;
-   see `../../../doc/troubleshooting/slint-flickable-flexbox-layout-loop.md`.
+   The switch is an explicit width breakpoint.
+   Texts,
+   icons and buttons are placed by flexboxes and layouts (D214),
+   so a larger text makes its row taller by itself.
    Each scroll region except the folder picker is driven by a prominent custom scrollbar in a right-hand gutter,
    since the default std-widgets scrollbar is a near-invisible hairline.
    The folder picker has no scrollbar on either input (D125):
@@ -1613,6 +1636,14 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    a track row has a cleaned title and a supporting line,
    and a subfolder header labels the tracks under it (D86),
    so deeper nesting stays visible.
+   A title,
+   the line under it and a subfolder heading take a second line when they do not fit the pane,
+   and one that needs more ends in an ellipsis on its second line (D207).
+   A name that fits stays on one line,
+   and its row keeps the height it had.
+   A row measures its height from the lines it draws,
+   so wrapped names grow the row instead of overlapping.
+   The full name is the tooltip while the name is cut and always the row's accessible label for a screen reader.
    The highlighted row is the currently selected track,
   playing or paused,
    and the transport deck names it (folder and title).
@@ -1872,6 +1903,9 @@ macOS 15 Sequoia;
 [D186](../design/decisions.md)),
 the `music-player-desktop` action runs the whole test suite before the release build,
 and a failure blocks the release.
+While the repository variable `PUSH_CHECKS_ON_GITHUB_MACHINES` is `true`,
+the release's Mac leg takes GitHub's arm64 `macos-15` instead,
+free for this public repository and waited for because a person watches the release.
 
 The `music-player-windows-tests` action in `.github/workflows/music-player-release.yml` builds,
 tests and starts the program
@@ -1889,6 +1923,7 @@ the git database and the target directory.
 
 `.github/workflows/music-player-tests-on-windows-and-mac.yml` runs only these Windows x64 (MSVC) tests and the macOS
 suite for a branch on Namespace machines,
+or on GitHub's `windows-2025` and arm64 `macos-15` while `PUSH_CHECKS_ON_GITHUB_MACHINES` is `true`,
 with no release build or package.
 It has a job for each system,
 callable by another workflow (`workflow_call`) or started by hand:
@@ -1900,13 +1935,15 @@ gh workflow run music-player-tests-on-windows-and-mac.yml --ref <branch>
 Both jobs call the same `music-player-desktop` action with `tests_only`,
 so the Windows tests still go through `music-player-windows-tests` and the macOS tests keep their one set of steps.
 A new run for the same branch cancels the older one.
-By hand,
+By hand while `PUSH_CHECKS_ON_GITHUB_MACHINES` is false,
 the Windows job uses `nscloud-windows-2022-amd64-8x16`:
 it took 7.87 job minutes where the machine with 16 processors took 7.23 for twice the units,
 in one measurement each
 (**Written by Claude**,
 workflow comment and `doc/planning/music-player-tests-on-windows-and-mac-for-a-branch.md`),
 and the macOS job uses the release's Namespace Mac.
+While the variable is `true`,
+both take GitHub's `windows-2025` and arm64 `macos-15`.
 Each cache key names the machine kind,
 as the release's Mac cache does,
 so an entry built on one kind of machine never reaches another.
@@ -1920,6 +1957,13 @@ No push starts these tests.
 Each night they run on `main` when something they read changed since their last green night,
 as the check `music-player-desktop-tests` of `.github/workflows/push-checks.yml`.
 At night the Windows job takes GitHub's `windows-2025` and the Mac job stays on Namespace.
+While `PUSH_CHECKS_ON_GITHUB_MACHINES` is `true`,
+the night's Mac job does not start,
+because a job waiting for GitHub's Mac is not ended by `timeout-minutes`,
+and the check records no pass for it,
+so the first night after the variable is cleared runs both systems.
+Started by hand while the variable is `true`,
+the Mac takes GitHub's arm64 `macos-15` and waits for it.
 What the check reads is listed in
 [the planning record](../../../doc/planning/music-player-tests-on-windows-and-mac-for-a-branch.md).
 
@@ -2082,7 +2126,9 @@ and the root is then the Fold capture baseline `#4E5E8B`.
 to name `internal-types`,
 which the package `BUILD` and the repo `.cargo/config.toml` already do.
 
-Every other colour is derived from the root in OKLCH by `src/theme_roles.rs` (math in `src/oklch.rs`):
+Every other colour is derived from the root in OKLCH by the shared [`theme-roles`](../theme-roles/README.md) crate
+(the crate's `src/lib.rs` holds the roles,
+its `src/oklch.rs` the color math):
 each role has a lightness target,
 a chroma share and a hue offset,
 converted to sRGB with chroma reduction at constant lightness and hue (a binary search,
@@ -2105,6 +2151,7 @@ except under a completely neutral root,
 where every accent is gray.
 Hover and pressed fills of the selected segment and the search match fill (D59) are OKLCH roles too;
 state layers over a surface stay alpha-only.
+
 The Rust side (`src/ui_theme.rs`) writes both schemes into `Theme.dark-roles` and `Theme.light-roles` at startup and
 again whenever the accent changes;
 the light or dark choice stays inside Slint.
@@ -2148,8 +2195,20 @@ the hover and pressed layers,
 the 40 px icon circle and the selected row's pill.
 The circle and symbol use fixed colors by category,
 shared with Android.
-`src/settings_layout.rs` holds the layout numbers as pure functions,
+`src/settings_layout.rs` holds the 100 percent layout numbers as pure functions,
 and the window tests compare the real layout with them.
+Rows,
+the header and the pages use layouts and line heights that grow with the system text size (D205),
+so a larger scale makes room instead of cutting or overlapping a line.
+
+The template parser,
+evaluator,
+typing help,
+plain mistake sentences,
+parsed-template cache and measure text live in the shared [`row-templates`](../row-templates/README.md) crate;
+the desktop app keeps its editor state,
+preview and window glue,
+and Android calls the same crate through JNI.
 
 The Preview rows and the Fields list are real tracks of the open library (D90,
 D95):
@@ -2158,11 +2217,12 @@ so every field has a value even when the library root holds loose files,
 and the first two tracks when fewer than two sit in a folder (D138).
 A field the example track has no value for reads "None for this track" (D137);
 "No value yet" read as a value still loading.
+A preview row's title and applied line follow the song list's two-line rule and grow their row when they wrap.
 
 The window decides the form with the same 600 px switch as the player.
 Below 600 px Settings is one full-width page with no maximum column width and no centering:
 a 16 px side margin,
-rows 72 px tall with a 40 px circular icon at x = 32 px from the window edge and the title at x = 84 px,
+rows at least 72 px tall (growing with their text) with a 40 px circular icon at x = 32 px from the window edge and the title at x = 84 px,
 2 px between rows and 16 px above the group heading,
 and the header with Back.
 A tap on a row opens that template's editor page,
@@ -2171,7 +2231,10 @@ From 600 px Settings is two panes.
 The list pane takes the default split ratio 0.3636 of the window width,
 rounded to a pixel,
 and the editor pane takes the rest,
-with only the ordinary 16 px insets (a desktop has no crease).
+with only the ordinary 16 px insets.
+A PC can have a screen that folds,
+but no desktop system tells the player where the fold is yet;
+the player is to keep its text out of the fold as soon as one does (D210).
 The left pane is the list above,
 and the right pane shows the selected row's editor in place,
 so selecting never navigates and nothing moves:
@@ -2294,13 +2357,13 @@ and its spoken description still names each text and its size.
 The page has one row for each of the four texts:
 
 - the pane titles,
-  the title of the left pane and of the right pane (default 20 px);
+  the title of the left pane and of the right pane (default 20 sp);
 - the group heading letter,
-  which heads a group of folder names in the picker (default 20 px);
+  which heads a group of folder names in the picker (default 20 sp);
 - the folder names,
-  in the picker (default 14 px);
+  in the picker (default 14 sp);
 - the track titles,
-  in the track list (default 14 px).
+  in the track list (default 14 sp).
 
 Each row is the shared `NumberStepper` component in `ui/number_stepper.slint`,
 which knows nothing about text sizes and takes its label,
@@ -2311,10 +2374,12 @@ limits,
 fixed cell width,
 step and button descriptions from its caller,
 so the memory setting (D144) can reuse it.
+Its buttons and number cell keep a 48 px minimum height and grow when a line of the number is taller than 48 px at a larger system text scale.
 It has a 48 by 48 px minus button,
-a 60 by 48 px number cell showing the value and its `px` unit centred together with even space on both sides,
+a 60 by 48 px number cell showing the value and its `sp` unit centred together with even space on both sides,
 and a 48 by 48 px plus button,
-in a fixed 156 px row width so no digits or value changes move anything and the four rows line up.
+in a fixed 156 px row width at 100 percent so no digits or value changes move anything and the four rows line up;
+at a larger system text scale the cell grows only when the scaled number and unit outgrow it.
 The caller gives the cell width for what it shows:
 six digits with `MB` needs a wider cell,
 and the number and unit centre in that width in the same way.
@@ -2329,7 +2394,7 @@ The Reset text sizes row sits under the four sizes and puts them all back to the
 at the defaults it is faded,
 says so in its line,
 and does nothing.
-At 10 px the minus button and at 32 px the plus button are outlined with a 1 px glyph in a faded color and do nothing,
+At 10 sp the minus button and at 32 sp the plus button are outlined with a 1 px glyph in a faded color and do nothing,
 so the range end shows by fill,
 weight and color together.
 
@@ -2341,15 +2406,15 @@ Only digits are accepted;
 letters and a pasted text containing anything but digits are refused,
 and an empty field keeps the old number.
 Enter or leaving the field applies the typed number,
-an out-of-range number becomes the nearest allowed size (10 to 32 px),
+an out-of-range number becomes the nearest allowed size (10 to 32 sp),
 and Escape restores the old number.
-The buttons step the applied value by 1 px,
+The buttons step the applied value by 1 sp,
 and clicking one while a draft is being typed applies the draft first and then steps it.
 Both buttons and typed numbers apply through the same path:
 the size changes at once in the page,
 in the list row beside it and in the live window,
 and is saved to the session file.
-Left and Right on a focused number step it by 1 px without starting to type.
+Left and Right on a focused number step it by 1 sp without starting to type.
 While the number field is being typed it sits in the text-field focus zone (7),
 so the player's bare-key shortcuts do not fire and Escape reaches the field first.
 
@@ -2362,7 +2427,7 @@ A screen reader hears "Smaller Track titles" and "Larger Track titles" on the bu
 and on the number,
 whose role is a spinbox,
 a name and value such as "Track titles,
-14 pixels" with the value "14 pixels" and the 10 to 32 limits.
+14 sp" with the value "14 sp" and the 10 to 32 limits.
 The stepper's step for assistive technology and each button's spoken description are properties its caller sets,
 so the memory setting can pass a step and wording such as "Larger,
 to 128 megabytes".
@@ -2383,25 +2448,38 @@ and the shutdown save keeps the sizes.
 `src/text_size.rs` holds the limits,
 the defaults,
 the step rule and the summary text.
-`ui/text_size.slint` holds the `TextSize` global that the five text sites read:
+`ui/text_size.slint` holds the base `TextSize` values that the four texts read through the system text scale table `Sp`
+(`ui/sp.slint`):
 `ui/bars.slint` for the two pane titles,
-`ui/folders.slint` for the heading letter,
-the folder names and their hidden width probe,
+`ui/folders.slint` for the heading letter and the folder names,
 and `ui/tracks.slint` for the track titles.
+The Rust side writes the table from one factor in `src/text_scale.rs` and `src/ui_text_scale.rs`,
+and measures the folder names at the same scaled size (`src/ui_picker.rs`).
 `src/ui_text_size.rs` writes the global from the session and applies button and reset changes,
 and `src/ui_text_size_page.rs` opens and closes the page and applies typed numbers.
 `ui/text_size_page.slint` holds the four rows and Reset,
 and `ui/number_stepper.slint` holds the reusable stepper.
-The folder name and its width probe read the same size,
+The drawn folder name and the Rust width measurement use the same scaled size,
 so selecting a name,
 which draws it heavier,
 never re-wraps the names.
 
 A larger size makes room instead of overlapping:
 a track title line grows from 24 px with the size (1.3 times the size from 19 px up),
-the row keeps its 72 px pitch with a second line and its 48 px pitch without one,
-and the group heading row grows from 38 px with the letter.
-A title wider than the pane still ends in an ellipsis.
+the row grows with its title line,
+its 12 px top padding and its 2 px gap and caption line,
+keeping 48 px as the least target without a second line and 72 px as the least with one,
+the group heading row grows from 38 px with the letter,
+and the folder name row grows from its 48 px touch target with the name line at `TextSize.line-height` (24 px at the default folder name size).
+A song title,
+its caption,
+a subfolder heading,
+a folder name and the names in Search take up to two lines at the pane's width,
+and their row grows by the line that was added (D207);
+what fits stays on one line and keeps its row.
+A name that needs more ends in an ellipsis on the second line,
+its tooltip shows the full name only while it is cut,
+and a screen reader always hears the full name.
 Android is not part of this setting:
 it follows the system font size.
 `ui_text_size_window_tests.rs` checks the page in both forms,
@@ -2438,7 +2516,7 @@ The page has one row,
 **Memory for track levels**,
 with the shared `NumberStepper` component:
 minus,
-a number with the `MB` unit in a fixed 96 px cell,
+a number with the `MB` unit in a 96 px cell at 100 percent that grows when the scaled text outgrows it,
 and plus.
 It limits the memory that keeps saved track levels,
 the peak cache's records and the table of gains.
@@ -2545,11 +2623,28 @@ D111 (Search while the scan runs) and D112 (the in-memory index).
 `ui/search.slint` draws the page (D126 restyled it to match the Android Search page;
 the specification is in `design/decisions.md`).
 The header is the canvas color,
-72 px high,
+72 px high at least and taller when the query line plus 24 px is taller,
 with a 1 px `outline-variant` divider under it.
-A result row is flat on the canvas and 72 px high.
+A result row is 72 px high at least and measures its own lines:
+24 px of padding and the title and parent lines at 1.5 times their scaled sizes (D205,
+D207).
+The name and the parent folder take two lines at most,
+broken in Rust with the window's measuring (`ui_search_layout/`),
+with the matched part never cut;
+a line that needs more ends in an ellipsis on the second,
+and the tooltip shows the full name only while a name is cut.
+The result list's rows measure themselves in Slint,
+and the scroll anchor uses each row's height (`ui_search_anchor.rs`).
+A result that is not the playing track is flat on the canvas.
+The playing track carries the song list's mark (D36,
+D115):
+its rounded shape takes the `current-row` fill,
+clips a 4 px bar in the `primary` role to its left edge,
+and its title is bold.
 Its rounded shape (radius 21.3 px) starts 8 px before the content and ends 8 px after the end inset,
-and bounds the hover and pressed layer,
+and bounds and clips the fill,
+the bar,
+the hover and pressed layer,
 the keyboard ring pair and the pointer target.
 The glyph sits in a 40 px `secondary-container` circle in the 48 px slot,
 so the circle,
@@ -2598,7 +2693,7 @@ path,
 folder before track,
 position).
 `search_index_rank.rs` computes collation keys only for candidates the integer tier and length keys cannot separate.
-The collation key is ICU4X's root-order primary key from `folder_rail::collation_key`,
+The collation key is ICU4X's root-order primary key from the Search core's `folder_rail::collation_key`,
 shared with the folder rail and folder index,
 with case and accents ignored.
 A query of two characters or more scans on four threads when its candidate work reaches 32,768 members,
@@ -2636,14 +2731,15 @@ and on generated libraries.
 
 `scan_stream.rs` walks the root like `expand_paths` and reports every 5,000 tracks (the first after 150 ms) as
 `Update::ScanBatch`,
-which `main.rs` hands to the stream thread.
+which `main_running_the_window.rs` hands to the stream thread.
 Search therefore answers from the first batch,
 and results arrive in place while the scan continues.
 `apply_answer` in `ui_search_apply.rs` keeps the query,
 the caret and the scroll position,
 edits one rows model in place,
 and anchors the list (`ui_search_anchor.rs`) so the first visible row keeps its place when a better match is
-inserted above it.
+inserted above it,
+using each row's own height.
 A tap resolves its row in the list last shown,
 not in a new search.
 A query that matches nothing says the library is still being scanned until the scan completes (D69).
@@ -2673,8 +2769,8 @@ The queue itself takes its names and page index from one pass each:
 ### The window projection
 
 `ScreenState` keeps the names as one shared list and a page index (`page_index.rs`) built once per queue generation.
-A projection reads only the selected page,
-looks up measures only for that page,
+A projection reads only the selected page and the playing track's own folder,
+looks up measures only for that page and for the playing track,
 and shares names instead of cloning them.
 The paths and the names of a new list are the ones the engine and `QueueNames` made,
 shared and not copied,
@@ -2710,8 +2806,7 @@ and debug builds repeat a 100,000-track base so the suite stays short.
 10,000,
 100,000 and 1,000,000 tracks.
 `ui_window_thread_cost_tests.rs` counts what the window's thread asks of the allocator for a new list and for Settings,
-which must not grow with the library,
-and holds an ignored measurement of the times.
+which must not grow with the library.
 `search_service_scale_tests.rs` times queries and a library replacement during a large feed.
 `scale_tests.rs` times the window stages at the same four sizes.
 The timing tests print the median with the minimum and maximum of five runs in release builds.
@@ -2742,7 +2837,8 @@ A difference of at most one frame is fine whatever the ratio says,
 and the control's two arms may differ by at most one frame before a run says nothing;
 the printed line says which bound decided.
 It is ignored in an ordinary run because consistent times need a machine that does nothing else;
-`music-player-release.yml` runs it in its `turns` job on GitHub's runners.
+`music-player-release.yml`'s `speed` job calls `.github/workflows/music-player-speed.yml`,
+whose `turns` job runs it on GitHub's runners.
 The test makes a few thousand short WAV songs in its own throwaway folder,
 starts every turn in a fresh `HOME` under one headless nested compositor with the software renderer,
 and reads only what both versions have:
@@ -2995,6 +3091,20 @@ and is told apart from the page by a 1 px `outline-variant` outline.
 Every control the keyboard lands on is the element a screen reader hears,
 with its role,
 its name and its state.
+Drawn text inside a row or control adds no accessible name of its own:
+a track row's title and second line,
+a Settings row's title and line,
+the Open folder label,
+the folder pane's names and letters,
+the menu labels,
+shortcuts and inline values,
+and the deck's clocks add none,
+so a screen reader walking the window piece by piece meets them once,
+in the element that says them.
+The titles of the two panes,
+the name and the number of songs of a subfolder,
+the line under the song's title and the lines of the license notices keep their own words,
+because nothing else says them there.
 In the track list and the folder names the keyboard sits on the list,
 and the list hands the focus to the drawn row that has the ring (D197).
 A row of the track list,
@@ -3095,7 +3205,8 @@ Holding modifiers for 300 ms shows a small badge (the key letter) on each contro
 holding more modifiers narrows the badges to the chords of exactly that set;
 releasing hides them.
 The badges take no pointer input and move no content;
-they are drawn from `Theme` roles.
+they are drawn from `Theme` roles,
+and a badge grows with its key line at a larger system text size.
 
 ### Known limits
 
@@ -3134,6 +3245,18 @@ Nothing appears on the desktop unless the command gets `--visible` (or `E2E_VISI
 Run it alone.
 The runner itself is the `package/music-player/desktop-e2e` package (see its `README.md`);
 the task only builds the release binary and calls that package's command from this directory.
+
+### Hidden-KWin window test
+
+`pants --no-pantsd export-codegen //package/music-player/desktop-app:test.wayland` builds the debug binary
+and runs the ignored `a_new_window_fits_the_screen` test in a hidden KWin session.
+The compositor's screen runs once at 100 % and once at 150 %,
+with `SLINT_SCALE_FACTOR` unset,
+and the test checks that the window's visible size fits the compositor's free area at 150 %
+and stays its preferred 480 by 600 on the roomy screen.
+The test needs `kwin_wayland`,
+`dbus-daemon` and `fc-cache`,
+and is left out of an ordinary `nextest` run.
 
 ## Environment overrides
 
@@ -3192,10 +3315,21 @@ Korean and traditional rows stayed pixel-identical to version 0.2.1-alpha.6,
 and the startup log named the added families;
 see [the audit record](../../../doc/audit/music-player-chinese-song-names-seen-on-windows-with-the-mend-2026-12-28.md)).
 Inter is licensed under the SIL Open Font License 1.1 (`LICENSES/OFL-1.1.txt`).
-Text sizes are the logical pixel sizes in `ui/theme.slint`,
+Text sizes are the logical pixel sizes at 100 percent in `ui/theme.slint`,
 and main text is 16px.
 The four sizes a person can change are in `ui/text_size.slint`.
+Every one of them is drawn through the system text scale table `Sp.of` in `ui/sp.slint`,
+which follows Android's non-linear font scale from one factor (`src/text_scale.rs`).
+At 100 percent the table is the identity,
+so no pixel changes.
 No other file types a font size in (D161).
+The header bars,
+the Open folder pill,
+the message cards,
+the key hint badges,
+the round button that stands for the deck and the rows of the playback controls grow with their text,
+so no line is cut and none overlaps another at 100,
+130 or 200 percent.
 The template editor's template field,
 help signature and field insert column take the window's own font,
 Inter Variable,
@@ -3229,13 +3363,15 @@ Rejected alternatives:
 
 A window is short when the transport deck,
 at its own measured height,
-would leave less than two track rows (144 px) in view under the 56 px top row or header.
+would leave less than two track rows (144 px at 100 percent) in view under the top row or header,
+which is 56 px at 100 percent and grows with its text at a larger system text size.
 The rule is the same in the narrow and the wide form,
 where the deck stands under the folders.
 A short window that grows comes back to the deck only with 8 px to spare,
 so resizing to and fro at the limit does not change its form each time.
 
-In a short window a round button of 56 px stands where the deck was,
+In a short window a round button of 56 px at 100 percent stands where the deck was,
+growing with the letters it shows at a larger system text size,
 16 px from the foot and the right edge of its list:
 the track list in the narrow form,
 the folder list in the wide one.
@@ -3268,7 +3404,8 @@ and that it opens the controls.
 
 The list under the button gets scroll room so its last row comes clear of it,
 and messages stand above the button.
-The open deck is at most as high as the window less the 56 px of the top row or header,
+The open deck is at most as high as the window less the top row or header,
+56 px at 100 percent and taller when its text is,
 which stay in view,
 so a press there closes it too;
 a deck taller than that scrolls inside,
@@ -3304,6 +3441,35 @@ Slint 1.19.1 would on its own drop every animation on Windows while "Animation e
 the small ones too.
 The player keeps Slint's preference at "no preference" ([`src/system_motion.rs`](src/system_motion.rs)),
 so lists also glide after a flick on Windows as they do on Linux and macOS.
+
+## System text size
+
+[`src/system_text_scale.rs`](src/system_text_scale.rs) answers the system's text size as one factor
+and tells the caller of its next change.
+On Linux [`src/system_text_scale_from_the_linux_portal.rs`](src/system_text_scale_from_the_linux_portal.rs)
+reads the desktop settings portal and always multiplies both settings:
+
+- GNOME's `org.gnome.desktop.interface` `text-scaling-factor`.
+- KDE's General font size (`org.kde.kdeglobals.General` `font`),
+  divided by its default of 10 pt.
+  The owner chose this on 2026-12-31:
+  "Count KDE's font size" and
+  "Font 10 = 100%,
+  12 = 120%,
+  15 = 150%.
+  The player grows like the other KDE apps."
+
+Both are read because KDE answers GNOME's key with 1,
+and the two factors multiply.
+A missing setting,
+no portal,
+or a KDE font size that is missing,
+zero or nonsense counts as 100%.
+Every factor stays inside the 0.25 to 5 font scale Android's SettingsProvider accepts,
+so a decimal,
+zero or huge KDE font size never reaches Google's table out of bounds.
+Windows and macOS stay at 100% for now.
+Each answer logs its `factor` and the setting it came from.
 
 ## How the heading fits
 
@@ -3354,10 +3520,6 @@ A headline that needs more than one line is broken so that its lines are about e
 with no line ending in a word of one or two letters;
 the player measures it with the font it draws (`../paired-text/src/even_line_break.rs`,
 `src/ui_first_run_headline.rs`).
-In a window narrower than 600 px that leaves less than the message's height between the header and the controls,
-the headline and the sentence stand in the controls' empty title lines instead,
-two lines each at most,
-without the button.
 A screen reader hears the whole message once when it appears.
 
 ### Without a sound output
@@ -3538,9 +3700,17 @@ Each attempt runs on a thread of its own,
 so one that hangs holds nothing;
 no second attempt starts while it hangs.
 
-`src/engine_real_sound_tests.rs` (ignored by default) plays through a real sound server
-for a script to restart meanwhile;
-run it only against a server of its own.
+`src/engine_real_sound_tests.rs` (ignored by default) plays through a private PipeWire server that it starts and
+stops itself while the track plays;
+it never uses the sound server of a person's session.
+The ignored tests of `src/output_pipewire_private_server_tests.rs` and of `src/output_pipewire_tests.rs`
+(`an_output_that_was_lost_opens_no_further_stream`) each start such a server too,
+in a folder under `TMPDIR` short enough for a socket's name.
+Run them with
+`pants --no-pantsd export-codegen //package/music-player/desktop-app:test:sound`
+on a machine with PipeWire's programs installed;
+the `music-player-desktop-sound` push check runs the same task once a night when something it reads changed since its
+last green night.
 
 ### When the folder goes away
 
@@ -3638,6 +3808,17 @@ or "everything" when it lost events (an overflow of the kernel queue,
 an error),
 after each registration,
 and when a folder is opened.
+A watch the system refused is logged by the watcher and reports nothing.
+Once a walk ends the player asks the watcher whether it was refused (`was_refused()`),
+and one lasting notification says so when it was;
+a later walk that finds the watch standing takes it back (`src/controller_watch_refused.rs`).
+When the window gets the focus while the watch is refused,
+the player registers the watch again and walks the folder again,
+at most once a minute,
+and not before ten times as long as the last walk took:
+a walk of 1,000,000 files costs 10.6 s warm and 55 s cold,
+as measured under "The window projection" here,
+and the system refuses a watch above all for folders of that size.
 Reads of a watched folder are not changes.
 A refresh costs what changed,
 not the size of the library:
@@ -3759,6 +3940,15 @@ playback stops,
 the elapsed time resets,
 a desktop notification "Track removed" names the file,
 and the view moves to the neighboring folder if the folder on screen is gone.
+When Undo puts back the song that was playing or chosen when it moved to the trash,
+the song is chosen again at the second where it stopped and waits paused:
+the line under the title,
+the seek bar and the marked row show it,
+and Play goes on from that second.
+When Undo brings the file back under another name,
+the row under the new name is chosen.
+Undo of any other song leaves the chosen song and the music as they are,
+and when the file cannot be put back nothing about the chosen song changes.
 The menu,
 the messages and Undo call the trash what the system calls it:
 "trash" on Linux,
@@ -3804,6 +3994,8 @@ so it does not break through Do Not Disturb.
   lasts until the rows on screen are measured.
 - "Folder not there":
   lasts until the folder is back or another one is opened.
+- "New songs may not appear right away":
+  lasts until a later walk finds the watch standing or another folder is opened.
 
 A single event is posted with the server's expiry and left for the person to clear:
 "Track removed" and "The last track couldn't be reopened".
@@ -3838,7 +4030,7 @@ Each cell shows its label and its value right below it,
 both aligned to the start.
 Cells stand in equal-width columns with a 16 px gap,
 filled left to right then downwards,
-with one to five columns chosen from the drawn width of `Encoder settings`.
+with one to five columns chosen from the drawn width of `Encoder settings` at the system text scale.
 Every group starts a new row,
 a value too wide for its cell takes a full-width row,
 long comments and lyrics span the full width,
@@ -3919,9 +4111,11 @@ and `src/ui_overlay_placement_tests.rs` measures both gaps and those boxes aroun
 #### A message is never cut off
 
 A message's card grows with its text.
-One or two lines take the same 48 px card,
+At 100 percent one or two lines take the same 48 px card,
 and every further line makes the card higher by one line,
 upwards from where it sits.
+At a larger system text size the message's least height is two and a half lines of its font,
+so the card and the Undo button grow with it instead of cutting a line.
 The text,
 the warning glyph and the controls stand at the middle of the card's height.
 In a short window the round button stands for the deck and a message stands above it.
@@ -4010,7 +4204,8 @@ chose:
 its glyph,
 its dismiss icon and the dismiss control's hover and pressed layer,
 and `Theme.inverse-primary` for the `Undo` label and the `Undo` control's hover and pressed layer.
-`ui/theme.slint` builds the three out of roles `src/theme_roles.rs` already derives
+`ui/theme.slint` builds the three out of roles the shared
+[`theme-roles`](../theme-roles/README.md) crate already derives
 (the scheme's on-surface,
 the scheme's canvas and the other scheme's primary,
 which is how the Android theme maps them),
@@ -4018,7 +4213,8 @@ so no colour is derived for the pill alone and the baseline literals stay the on
 `the_literals_in_theme_slint_equal_the_baseline_derivation` keeps equal.
 
 The error message keeps `Theme.error-container` and `Theme.on-error-container` (D83).
-Its text and its `Undo` label hold the AA floor `src/theme_roles_tests.rs` already holds every other text pair to,
+Its text and its `Undo` label hold the AA floor the shared crate's
+`src/theme_roles_tests.rs` already holds every other text pair to,
 at rest and under the hover and pressed layers,
 for every accent it sweeps.
 The pressed layer is why the `Undo` control's layer takes the label's colour:
@@ -4233,7 +4429,7 @@ never the session bus.
 
 `ui/folder_write_failure_notice.slint` holds only `FolderWriteNoticeSettingsLine`:
 the one Settings line with the same title and link and no warning sign,
-with its Learn more action at least 48 by 48.
+with its Learn more action at least 48 by 48 and growing with its label at a larger system text scale.
 The in-window notice card and its two placements are gone.
 `src/ui_folder_write_notice.rs` wires the Settings line's Learn more action to the opener
 the notification's action uses:

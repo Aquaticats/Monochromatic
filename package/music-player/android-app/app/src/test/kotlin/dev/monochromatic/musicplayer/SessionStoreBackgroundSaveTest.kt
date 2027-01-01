@@ -45,7 +45,7 @@ import dev.monochromatic.musicplayer.core.Session
 // ```ts
 // import { PlaybackMode } from "./core/PlaybackMode";
 // ```
-import dev.monochromatic.musicplayer.core.PlaybackMode
+import dev.monochromatic.musicplayer.queue.PlaybackMode
 
 // What:     `import java.util.concurrent.CountDownLatch` lets one thread signal that the sealing hook was entered.
 // Why:      the cases need to know the writer is inside the slow seal before they check the save returned.

@@ -8,22 +8,12 @@
 //! Why:
 //! the state and the rules that decide it are one role (in `ui_screen_view.rs`),
 //!  and turning that state into models is another,
-//!  so the projection lives here and the owner module re-exports `view`.
+//!  so the projection lives here,
+//!  the deck values it reads from the playing track's folder live in `ui_screen_view/projection_deck_values.rs`,
+//!  and the owner module re-exports `view`.
 
 /// Imports the page whose label the content builder is told.
 use music_player::page_index::PageGroup;
-/// What:
-///      `use music_player::page_index::PageIndex;`.
-///  The index that maps a queue position to its page.
-/// Why:
-///       The deck label and the title both ask which page holds a track.
-///       The siblings are a bare `Vec<PageEntry>` (no lookup) and `ScreenState`'s own cache of pages.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { PageIndex } from "music-player/page_index";
-/// ```
-use music_player::page_index::PageIndex;
 /// What:
 ///      `use music_player::pagination::PageEntry;`.
 ///  One queue entry as a page sees it:
@@ -37,46 +27,21 @@ use music_player::page_index::PageIndex;
 /// ```
 use music_player::pagination::PageEntry;
 /// What:
-///      `use music_player::player_content::{PlayerContentInput, build_player_content};`.
+///      `use music_player::player_content::{PlayerContentInput, build_player_content, page_folder_for, subtitle_for};`.
 ///  The deck and row builder the player,
-///  the search page and this projection share.
+///  the search page and this projection share,
+///  with the folder layout and the place line it builds.
 /// Why:
 ///       One builder keeps the deck's wording identical wherever it is drawn.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { buildPlayerContent } from "music-player/player_content";
+/// import { buildPlayerContent, subtitleFor } from "music-player/player_content";
 /// ```
 use music_player::player_content::{
     PlayerContentInput,
     build_player_content,
-};
-/// What:
-///      `use music_player::template_model::DEFAULT_PLAYING_TEMPLATE;`.
-///  The playing-track template used when the saved text says nothing.
-/// Why:
-///       The deck subtitle is evaluated from that template.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { DEFAULT_PLAYING_TEMPLATE } from "music-player/template_model";
-/// ```
-use music_player::template_model::DEFAULT_PLAYING_TEMPLATE;
-/// Import the fields one row's supporting line reads.
-use music_player::template_model::TrackFields;
-/// What:
-///      `use music_player::title_prefix::{display_title, shared_prefix_len};`.
-///  The title shortening that drops the prefix a folder's files share.
-/// Why:
-///       A deck title that repeats its folder reads as noise (LS3).
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { displayTitle, sharedPrefixLen } from "music-player/title_prefix";
-/// ```
-use music_player::title_prefix::{
-    display_title,
-    shared_prefix_len,
+    subtitle_for,
 };
 /// What:
 ///      `use music_player::track_entries::deck_folder_label;`.
@@ -103,16 +68,18 @@ use music_player::track_measure::lookup_for_positions;
 /// Import the supporting-line trait so the folder prefix wrapper can wrap the template's maker.
 use music_player::track_supporting_line::SupportingLine;
 /// What:
-///      `use search_core::track_entries::track_title_for;`.
-///  The shared title of one track's file name.
+///      `use row_templates::template_model::DEFAULT_PLAYING_TEMPLATE;`.
+///  The playing-track template used when the saved text says nothing.
 /// Why:
-///       The deck heading and the title shortening read the same title Search shows.
+///       The deck subtitle is evaluated from that template.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { trackTitleFor } from "search_core/track_entries";
+/// import { DEFAULT_PLAYING_TEMPLATE } from "music-player/template_model";
 /// ```
-use search_core::track_entries::track_title_for;
+use row_templates::template_model::DEFAULT_PLAYING_TEMPLATE;
+/// Import the fields one row's supporting line reads.
+use row_templates::template_model::TrackFields;
 
 /// What:
 ///      `use super::{ScreenState, ScreenView};`.
@@ -160,96 +127,28 @@ use crate::ui_templates::{
     playing_subtitle,
     playing_track,
 };
-/// What:
-/// `playing_page_label` gives the label of the page that holds queue index `index`,
-/// or empty when none does.
-/// Why:
-/// a root-level track has no folder of its own,
-/// so the deck falls back to the label of the page it is listed under.
-fn playing_page_label(
-    pages: &PageIndex,
-    index: Option<usize>,
-) -> String {
-    let position: Option<usize> = match index {
-        Some(position) => pages.page_of_index(position),
-        None => None,
-    };
-    let group = match position {
-        Some(page) => pages.page(page),
-        None => None,
-    };
-    return match group {
-        Some(page) => page.label.clone(),
-        None => String::new(),
-    };
-}
 
+/// The deck values the projection derives for the playing track,
+/// kept in a file of their own.
+#[path = "projection_deck_values.rs"]
+mod deck_values;
+/// Import the deck's title,
+/// page label and row-place lookups.
 /// What:
-/// `parent_of` is the directory part of a display name,
-/// or empty for a loose file.
+///     Each answers one value the deck or the window title shows for the playing track.
 /// Why:
-/// tracks of one directory share it,
-/// and only they can share a filename prefix.
-fn parent_of(name: &str) -> &str {
-    return match name.rsplit_once('/') {
-        Some((parent, _file)) => parent,
-        None => "",
-    };
-}
-
-/// What:
-/// `deck_title_of` is the title the deck and the window title show for the playing track:
-/// its file name without the extension and without the prefix its directory's files share (D86),
-/// or without the directory's own name.
-/// Why:
-/// the deck heading reads `folder / title`;
-/// with the whole file name it repeated the folder
-/// (`かめりあ(Camellia) / かめりあ(Camellia) - Aegis`,
-/// the polish review finding LS3).
-/// The directory is the playing track's own,
-/// which need not be the folder on screen,
-/// so its files are found through the page index.
+///     `view` hands them the screen state and the page index.
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const deckTitleOf = (s: ScreenState) => displayTitle(stem(s.trackName), sharedPrefixLen(siblingStems(s)), folderName(s));
+/// import { deckTitleOf, playingPageLabel, playingRowPositionInEntries, playingRowPositionInPage } from "./projection_deck_values";
 /// ```
-fn deck_title_of(
-    state: &ScreenState,
-    pages: &PageIndex,
-) -> String {
-    if state.track_name.is_empty() {
-        return String::new();
-    }
-    let stem: String = track_title_for(&state.track_name);
-    let page_position: Option<usize> = match state.current_index {
-        Some(index) => pages.page_of_index(index),
-        None => None,
-    };
-    let playing_page = match page_position {
-        Some(position) => pages.page(position),
-        None => None,
-    };
-    let Some(page) = playing_page else {
-        return stem;
-    };
-    let parent: &str = parent_of(&state.track_name);
-    let mut siblings: Vec<String> = Vec::new();
-    for index in page.indices() {
-        if let Some(name) = state.names.get(*index as usize)
-            && parent_of(name) == parent
-        {
-            siblings.push(track_title_for(name));
-        }
-    }
-    let borrowed: Vec<&str> = siblings.iter().map(String::as_str).collect();
-    let prefix: usize = shared_prefix_len(&borrowed);
-    let folder: &str = if parent.is_empty() {
-        ""
-    } else {
-        search_core::display_path::last_segment(parent)
-    };
-    return display_title(&stem, prefix, folder).to_string();
-}
+use deck_values::{
+    deck_title_of,
+    playing_page_label,
+    playing_row_position_in_entries,
+    playing_row_position_in_page,
+};
 
 /// A supporting-line maker that gives a repeated song's row its folder.
 /// What:
@@ -354,20 +253,17 @@ pub fn view(
         }
         None => Vec::new(),
     };
-    let mut playing_position: Option<usize> = None;
-    for (position, item) in page_items.iter().enumerate() {
-        if Some(item.index) == state.current_index {
-            playing_position = Some(position);
-            break;
-        }
-    }
-    let playing_count = page_items.len();
-    let mut playing_name: Option<String> = None;
-    if let Some(position) = playing_position
-        && let Some(item) = page_items.get(position)
-    {
-        playing_name = Some(item.name.clone());
-    }
+    let playing_page_position: Option<usize> = match state.current_index {
+        Some(index) => all_pages.page_of_index(index),
+        None => None,
+    };
+    let playing_count: usize = match playing_page_position {
+        Some(position) => match all_pages.page(position) {
+            Some(page) => page.indices().len(),
+            None => 0,
+        },
+        None => 0,
+    };
     let mut positions: Vec<usize> = Vec::with_capacity(page_items.len());
     for item in &page_items {
         positions.push(item.index);
@@ -406,6 +302,31 @@ pub fn view(
         Some(page) => page.identity.clone(),
         None => String::new(),
     };
+    let playing_position: Option<usize> = match (state.current_index, playing_page_position) {
+        (Some(index), Some(page_position)) => {
+            if page_position == selected {
+                playing_row_position_in_entries(&content.entries, index)
+            } else {
+                match all_pages.page(page_position) {
+                    Some(page) => playing_row_position_in_page(page, &state.names, index),
+                    None => None,
+                }
+            }
+        }
+        _ => None,
+    };
+    let playing_name: Option<String> = match state.current_index {
+        Some(index) => state.names.get(index).cloned(),
+        None => None,
+    };
+    let playing_measure = match state.current_index {
+        Some(index) => match state.paths.get(index) {
+            Some(path) => state.measures.get(path),
+            None => None,
+        },
+        None => None,
+    };
+    let place_line: String = subtitle_for(playing_position, playing_count);
     let deck_subtitle = match (playing_position, playing_name) {
         (Some(position), Some(name)) => {
             let template = state
@@ -414,18 +335,13 @@ pub fn view(
                 .unwrap_or(DEFAULT_PLAYING_TEMPLATE);
             match playing_subtitle(
                 template,
-                &playing_track(
-                    &name,
-                    position + 1,
-                    playing_count,
-                    input.measures.get(&name),
-                ),
+                &playing_track(&name, position + 1, playing_count, playing_measure.as_ref()),
             ) {
                 Some(subtitle) => subtitle,
-                None => content.deck.subtitle.clone(),
+                None => place_line,
             }
         }
-        _ => content.deck.subtitle.clone(),
+        _ => place_line,
     };
     let deck_title = deck_title_of(state, &all_pages);
     let deck_folder = deck_folder_label(

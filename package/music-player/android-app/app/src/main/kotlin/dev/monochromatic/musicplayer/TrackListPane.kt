@@ -45,6 +45,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ProvidableCompositionLocal
+// What:     `import androidx.compose.runtime.State` brings the read-only holder `derivedStateOf` returns.
+// Why:      The map of blocks keeps each block's lines as a State, so a row reads only its own block's value.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { State } from "compose/runtime";
+// ```
+import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
@@ -63,12 +71,12 @@ import androidx.compose.ui.platform.testTag
 import kotlin.math.roundToInt
 import dev.monochromatic.musicplayer.core.MenuAnchorRect
 
-// What:     Imports from `androidx.compose.ui` bring in the modifier, color, font weight, semantics, and dp units.
-// Why:      The current row is bold, uses the surface role as its background, and tells TalkBack its state.
+// What:     Imports from `androidx.compose.ui` bring in the modifier, color, semantics, and dp units.
+// Why:      The current row is graded bold, uses the surface role as its background, and tells TalkBack its state.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { Modifier, Color, FontWeight, Role, Dp } from "compose/ui";
+// import { Modifier, Color, Role, Dp } from "compose/ui";
 // ```
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
@@ -88,10 +96,32 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.semantics.semantics
 import kotlinx.coroutines.flow.first
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+
+// What:     `import androidx.compose.ui.draw.drawWithContent` brings the modifier that draws over an
+//           element's own content.
+// Why:      The playing row's bar is painted over the row's fill without taking layout space, so the title never moves.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { drawWithContent } from "compose/ui";
+// ```
+import androidx.compose.ui.draw.drawWithContent
+
+// What:     `import androidx.compose.ui.geometry.Offset` and `Size` bring the position and extent types of
+//           one drawn rectangle.
+// Why:      `drawRect` places the bar at the row's start and stretches it through the row's height.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { Offset, Size } from "compose/ui/geometry";
+// ```
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 
 // What:     Imports from `dev.monochromatic.musicplayer.core` bring in the entry types the pane draws.
 // Why:      The pane renders the pure entries built by the core layer and never builds them itself.
@@ -204,6 +234,17 @@ private val ROW_VERTICAL_PADDING: Dp = 12.dp
 /** Gap between a row's title and its supporting line. */
 private val TEXT_SPACING: Dp = 2.dp
 
+// What:     `private val PLAYING_ROW_BAR_TEXT_GAP: Dp = 8.dp` is the space between the bar and the row's text.
+// Why:      The bar stays out of the title's way at every pane width and text size, and beside the crease it also
+//           sits inside the clear strip D130 opens to marks that are not text.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const PLAYING_ROW_BAR_TEXT_GAP = 8;
+// ```
+/** Gap in dp between the playing row's accent bar and the start of its text. */
+private val PLAYING_ROW_BAR_TEXT_GAP: Dp = 8.dp
+
 // What:     `private val HEADER_TOP_PADDING: Dp = 16.dp` sets the space above each subfolder header.
 // Why:      The space sets a header apart from the tracks above it, which distinguishes it from a track row.
 //
@@ -213,6 +254,16 @@ private val TEXT_SPACING: Dp = 2.dp
 // ```
 /** Space above a subfolder header, which sets it apart from the track rows above it. */
 private val HEADER_TOP_PADDING: Dp = 16.dp
+
+// What:     `private val HEADER_BOTTOM_PADDING: Dp = 4.dp` sets the room below a subfolder header's count line.
+// Why:      The room keeps the playing row's fill from nearly touching the count text, matching the desktop header.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const HEADER_BOTTOM_PADDING = 4;
+// ```
+/** Space below a subfolder header's count line, which keeps the next row clear of the text. */
+private val HEADER_BOTTOM_PADDING: Dp = 4.dp
 
 // What:     `internal val LocalTrackRowMenuOpener` carries the menu opener from the player host to every track row.
 // Why:      The track list is drawn through the player content, which takes no menu parameter, so the host provides the
@@ -367,6 +418,16 @@ fun trackListPane(
     val listState = rememberLazyListState()
     /** Source of each row's supporting line, or null when the entries already carry theirs. */
     val rowLines: TrackRowLineSource? = LocalTrackRowLines.current
+    // What:     `lineBlocks` holds one derived batch of lines for each block of thirty-two neighboring positions.
+    // Why:      A row that enters the screen reads its block while it composes, so its line and final height are in
+    //           its first frame; one crate call fills the block, and blocks far from the view are let go.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const lineBlocks = useMemo(() => new RowLineBlocks(entries, rowLines), [rowLines, entries]);
+    // ```
+    /** Lines of the page's blocks of neighboring rows, made when each block's first row composes. */
+    val lineBlocks: RowLineBlocks = remember(rowLines, entries) { RowLineBlocks(entries, rowLines) }
     keepRowInPlace(listState = listState, entries = entries)
     /** Library index of the playing track, which the entries do not carry so that a track change keeps them. */
     val playingIndex: Int? = LocalPlayingIndex.current
@@ -415,6 +476,8 @@ fun trackListPane(
     val rowInsetPx: Int = with(LocalDensity.current) { ROW_VERTICAL_PADDING.roundToPx() }
     /** Inset in pixels of a subfolder header's text from the top of its box. */
     val headerInsetPx: Int = with(LocalDensity.current) { HEADER_TOP_PADDING.roundToPx() }
+    /** Inset in pixels of a subfolder header's text from the bottom of its box. */
+    val headerBottomInsetPx: Int = with(LocalDensity.current) { HEADER_BOTTOM_PADDING.roundToPx() }
     // What:     `val hop` is the empty strip this list opens at the hinge band (E3).
     // Why:      The row whose text the band would cut is placed just below the band with its box, fill, ring and tap
     //           target, and every row after it follows, so no text lands on a neighbour and the list stays continuous.
@@ -426,7 +489,15 @@ fun trackListPane(
     // const hop = useDerived(() => tabletopRowHopFor(textBlocks(listState.layoutInfo), bandInList(band, bounds)));
     // ```
     /** The strip this list opens, from the text of every entry it has laid out. */
-    val hop: TabletopRowHop by remember(listState, entries, tabletopBand, listBounds, rowInsetPx, headerInsetPx) {
+    val hop: TabletopRowHop by remember(
+        listState,
+        entries,
+        tabletopBand,
+        listBounds,
+        rowInsetPx,
+        headerInsetPx,
+        headerBottomInsetPx,
+    ) {
         derivedStateOf {
             if (tabletopBand == null) {
                 TabletopRowHop.ABSENT
@@ -437,6 +508,7 @@ fun trackListPane(
                         entries = entries,
                         rowInsetPx = rowInsetPx,
                         headerTopInsetPx = headerInsetPx,
+                        headerBottomInsetPx = headerBottomInsetPx,
                     ),
                     band = bandInList(tabletopBand, listBounds),
                 )
@@ -457,20 +529,23 @@ fun trackListPane(
             listState.scrollToItem(at)
         }
     }
-    LaunchedEffect(listState, entries, visibleIndicesSink) {
-        if (visibleIndicesSink != null) {
-            snapshotFlow {
-                /**
-                 * Visible list items of the track list this layout pass.
-                 * Only the laid-out items are read, so the cost follows the screen and not the page size.
-                 */
-                val visibleItems = listState.layoutInfo.visibleItemsInfo
-                visibleItems.mapNotNull { item ->
-                    rowIndexAt(entries, item.index)
-                }
-            }.collect { indices ->
-                visibleIndicesSink.value = indices
-            }
+    LaunchedEffect(listState, entries, visibleIndicesSink, lineBlocks) {
+        snapshotFlow {
+            /**
+             * Visible list items of the track list this layout pass.
+             * Only the laid-out items are read, so the cost follows the screen and not the page size.
+             */
+            val visibleItems = listState.layoutInfo.visibleItemsInfo
+            /** First visible position, which bounds the blocks kept computed. */
+            val firstPosition: Int = visibleItems.firstOrNull()?.index ?: 0
+            /** Last visible position, which bounds the blocks kept computed. */
+            val lastPosition: Int = visibleItems.lastOrNull()?.index ?: 0
+            /** Library indices of the visible track rows. */
+            val indices: List<Int> = visibleItems.mapNotNull { item -> rowIndexAt(entries, item.index) }
+            Triple(firstPosition, lastPosition, indices)
+        }.collect { (firstPosition, lastPosition, indices) ->
+            lineBlocks.keepNear(firstPosition, lastPosition)
+            visibleIndicesSink?.value = indices
         }
     }
     LaunchedEffect(listState, entries, firstVisibleSink, visibleCountSink) {
@@ -597,6 +672,11 @@ fun trackListPane(
                         row = rowWithLine(
                             row = rowWithPlayingFlag(row = entry.row, playingIndex = playingIndex),
                             lines = rowLines,
+                            line = if (rowLines == null) {
+                                null
+                            } else {
+                                lineBlocks.lineAt(position, entry.row.indexInLibrary)
+                            },
                         ),
                         onPlay = onPlay,
                         onOpenMenu = onOpenMenu,
@@ -678,10 +758,10 @@ internal fun trackListCommand(
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// const listTextBlocks = (info, entries, rowInset, headerInset) => info.visibleItemsInfo.map((item) => {
+// const listTextBlocks = (info, entries, rowInset, headerTop, headerBottom) => info.visibleItemsInfo.map((item) => {
 //   const header = entries[item.index].kind === "header";
-//   return { child: item.index, topPx: item.offset + (header ? headerInset : rowInset),
-//     bottomPx: item.offset + item.size - (header ? 0 : rowInset) };
+//   return { child: item.index, topPx: item.offset + (header ? headerTop : rowInset),
+//     bottomPx: item.offset + item.size - (header ? headerBottom : rowInset) };
 // });
 // ```
 /**
@@ -691,12 +771,14 @@ internal fun trackListCommand(
  * @param entries the entries the list draws, which say whether an item is a header.
  * @param rowInsetPx inset of a row's text from its box, above and below.
  * @param headerTopInsetPx inset of a header's text from the top of its box.
+ * @param headerBottomInsetPx inset of a header's text from the bottom of its box.
  */
 private fun listTextBlocks(
     layoutInfo: LazyListLayoutInfo,
     entries: List<TrackListEntry>,
     rowInsetPx: Int,
     headerTopInsetPx: Int,
+    headerBottomInsetPx: Int,
 ): List<TabletopTextBlock> = layoutInfo.visibleItemsInfo.mapNotNull { item ->
     // The list can have outlived the entries it was built for.
     if (item.index >= entries.size) {
@@ -706,8 +788,8 @@ private fun listTextBlocks(
     val header: Boolean = rowIndexAt(entries, item.index) == null
     /** Inset of this entry's text from the top of its box. */
     val topInsetPx: Int = if (header) headerTopInsetPx else rowInsetPx
-    /** Inset of this entry's text from the bottom of its box: a header has no padding under its count. */
-    val bottomInsetPx: Int = if (header) 0 else rowInsetPx
+    /** Inset of this entry's text from the bottom of its box, which a header keeps below its count. */
+    val bottomInsetPx: Int = if (header) headerBottomInsetPx else rowInsetPx
     TabletopTextBlock(
         child = item.index,
         topPx = item.offset + topInsetPx,
@@ -755,36 +837,121 @@ private fun menuAnchorOfRect(bounds: Rect): MenuAnchorRect = MenuAnchorRect(
     bottom = bounds.bottom.roundToInt(),
 )
 
-// What:     `@Composable private fun rowWithLine(row: TrackRowModel, lines: TrackRowLineSource?): TrackRowModel` gives
-//           the row the supporting line that its own measure produces.
-// Why:      The line is read through `derivedStateOf`, so a measure that arrives for another track does not recompose
-//           this row, and a measure that leaves this row's line unchanged does not either.
+// What:     `private class RowLineBlocks(...)` holds each block of neighboring rows' lines in a derived state.
+// Why:      A row that enters the screen reads its block during its own composition, so its line is there in its
+//           first frame; a block costs one crate call, stays across scroll steps, and leaves when far from view.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function rowWithLine(row: TrackRowModel, lines: TrackRowLineSource | null): TrackRowModel {
-//   const line = useDerived(() => lines?.lineOf(row.indexInLibrary));
+// class RowLineBlocks {
+//   private readonly blocks = new Map<number, DerivedState<Map<number, string | null>>>();
+//   constructor(private readonly entries: TrackListEntry[], private readonly source: TrackRowLineSource | null) {}
+//   lineAt(position: number, indexInLibrary: number): string | null { /* ... */ }
+// }
+// ```
+/** Lines of blocks of neighboring rows, computed when a block's first row composes and let go far from the view. */
+private class RowLineBlocks(
+    /** Entries of the shown page, whose positions are the blocks' neighbors. */
+    private val entries: List<TrackListEntry>,
+    /** Source of every row's line, or null when the entries already carry their own. */
+    private val source: TrackRowLineSource?,
+) {
+    /** Lines of each block whose first row has been composed, keyed by block number. */
+    private val blocks: MutableMap<Int, State<Map<Int, String?>>> = mutableMapOf()
+
+    /** Returns the supporting line of the row at [position] whose library index is [indexInLibrary]. */
+    fun lineAt(position: Int, indexInLibrary: Int): String? {
+        /** Number of the block that holds this row's position. */
+        val block: Int = position / ROW_LINE_BLOCK_ROWS
+        // What:     `blocks.getOrPut(block) { ... }` finds this block's state or makes it on first use.
+        // Why:      The first composed row of a block creates its derived batch, and every later row reuses it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const lines = blocks.get(block) ?? new DerivedState(() => blockLines(block)); blocks.set(block, lines);
+        // ```
+        /** Derived lines of that block, made now when this is its first composed row. */
+        val lines: State<Map<Int, String?>> = blocks.getOrPut(block) {
+            derivedStateOf { blockLines(block) }
+        }
+        return lines.value[indexInLibrary]
+    }
+
+    /** Computes the lines of every track row in block [block] from one batch call to the source. */
+    private fun blockLines(block: Int): Map<Int, String?> {
+        // What:     `val lines: TrackRowLineSource = source ?: return emptyMap()` leaves when no source is present.
+        // Why:      A list whose entries carry their own lines asks the crate for nothing.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const lines = source; if (lines === null) return new Map();
+        // ```
+        /** Source of the lines, or null when the entries carry their own. */
+        val lines: TrackRowLineSource = source ?: return emptyMap()
+        /** First position of the block. */
+        val start: Int = block * ROW_LINE_BLOCK_ROWS
+        /** Position after the block's last row, capped at the page's end. */
+        val end: Int = minOf(entries.size, start + ROW_LINE_BLOCK_ROWS)
+        /** Library indices of the track rows in this block, in list order. */
+        val indices: MutableList<Int> = mutableListOf()
+        for (position in start until end) {
+            /** Entry at this position of the page. */
+            val entry: TrackListEntry = entries[position]
+            if (entry is TrackListEntry.RowEntry) {
+                indices.add(entry.row.indexInLibrary)
+            }
+        }
+        return lines.linesOf(indices)
+    }
+
+    /** Lets every block farther than [ROW_LINE_KEPT_BLOCKS] blocks from [firstPosition]..[lastPosition] go. */
+    fun keepNear(firstPosition: Int, lastPosition: Int) {
+        /** First block number still kept. */
+        val firstKept: Int = firstPosition / ROW_LINE_BLOCK_ROWS - ROW_LINE_KEPT_BLOCKS
+        /** Last block number still kept. */
+        val lastKept: Int = lastPosition / ROW_LINE_BLOCK_ROWS + ROW_LINE_KEPT_BLOCKS
+        /** Block numbers to drop, collected before removing them from the map. */
+        val far: List<Int> = blocks.keys.filter { block -> block < firstKept || block > lastKept }
+        for (block in far) {
+            blocks.remove(block)
+        }
+    }
+}
+
+/** Rows of neighboring positions whose lines one batch call computes together. */
+private const val ROW_LINE_BLOCK_ROWS: Int = 32
+
+/** Blocks on each side of the view that stay computed, so scrolling back reads no line again. */
+private const val ROW_LINE_KEPT_BLOCKS: Int = 2
+
+// What:     `@Composable private fun rowWithLine(row, lines, line)` gives the row the batched line.
+// Why:      the line comes from the visible batch map, and a list without a source keeps its own entries' lines.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function rowWithLine(row: TrackRowModel, lines: TrackRowLineSource | null, line: string | null): TrackRowModel {
 //   return lines === null ? row : { ...row, supportingLine: line };
 // }
 // ```
-/** Returns the row with the line [lines] computes for it from its own measure, or the row itself without a source. */
+/** Returns the row with the batched line when a source is present, or the row itself without one. */
 @Composable
-private fun rowWithLine(row: TrackRowModel, lines: TrackRowLineSource?): TrackRowModel {
+private fun rowWithLine(
+    row: TrackRowModel,
+    lines: TrackRowLineSource?,
+    line: String?,
+): TrackRowModel {
     if (lines == null) {
         return row
-    }
-    /** Line of this row, recomputed when its measure changes and published only when the text differs. */
-    val line: String? by remember(lines, row.indexInLibrary) {
-        derivedStateOf { lines.lineOf(row.indexInLibrary, row.displayPath) }
     }
     return row.copy(supportingLine = line)
 }
 
 // What:     `@Composable private fun trackRow(...)` draws one playable track row.
-// Why:      The current row gets the D42 surface background and a bold title, and a tap selects a row (and starts it
-//           with Auto-play on select on, D129), or toggles play on the current one (D124). Its box spans the pane
-//           and its text sits in the heading column (D130). In tabletop posture the row's text hops clear of the hinge
-//           band while its box, fill, state layers and ring still reach the band (E3, D130).
+// Why:      The current row gets the D42 surface background, a bold title and a 4 dp accent bar (D115), and a tap
+//           selects a row (and starts it with Auto-play on select on, D129), or toggles play on the current one
+//           (D124). Its box spans the pane and its text sits in the heading column (D130). In tabletop posture the
+//           row's text hops clear of the hinge band while its box, fill, state layers and ring still reach the band
+//           (E3, D130).
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -810,8 +977,10 @@ private fun trackRow(
     } else {
         Color.Transparent
     }
-    /** Weight of the title, bold for the current row and the body default for the rest. */
-    val titleWeight: FontWeight? = if (row.isCurrent) FontWeight.Bold else null
+    /** Whether the title is emphasised by the font's grade, true for the current row (D218). */
+    val titleEmphasised: Boolean = row.isCurrent
+    /** Color of the playing row's accent bar, the theme's primary role (D115). */
+    val barColor: Color = MaterialTheme.colorScheme.primary
     /** Window-space bounds of this row from its last layout, or null before the row is first placed. */
     var rowBounds: MenuAnchorRect? by remember { mutableStateOf<MenuAnchorRect?>(null) }
     /**
@@ -833,7 +1002,73 @@ private fun trackRow(
     }
     /** Whether this row's track is being opened while another one goes on. */
     val opening: Boolean = LocalOpeningIndex.current == row.indexInLibrary
-    Box(modifier = Modifier.fillMaxWidth()) {
+    // What:     `barStartDp` is how far the playing row's bar starts from the pane's start edge: the text column less
+    //           the bar's own width and its gap to the text.
+    // Why:      Tying the bar to the text column keeps it out of the text's way at every width, text size
+    //           and beside the crease, while the text itself never moves.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const barStartDp = columns.textStartDp - PLAYING_ROW_BAR_WIDTH - PLAYING_ROW_BAR_TEXT_GAP;
+    // ```
+    /** Distance in dp from the pane's start edge to the start of the playing row's accent bar. */
+    val barStartDp: Dp = (columns.textStartDp - PLAYING_ROW_BAR_WIDTH.value - PLAYING_ROW_BAR_TEXT_GAP.value).dp
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            // What:     `drawWithContent` paints the playing row's bar over the row's drawn fill and content.
+            // Why:      Drawing the bar after the fill needs no layout space, so the title starts at the same column
+            //           whether or not this row plays.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const drawBarOverContent = Modifier.drawWithContent((scope) => {
+            //   scope.drawContent();
+            //   if (row.isCurrent) scope.drawRect(barColor, barStart, barSize);
+            // });
+            // ```
+            .drawWithContent {
+                // What:     Draw the row's own fill and text first, then paint the bar on top of them.
+                // Why:      The bar lies in the row's start inset, outside the text, so drawing it last reaches
+                //           no glyph.
+                drawContent()
+                // What:     Paint the 4 dp accent bar at the row's start inset through the full row height,
+                //           only for the playing row.
+                // Why:      The bar is the third mark of D115 that, unlike the bold title, does not depend on
+                //           the script or the font, and it spans the whole row so a taller 200% text row keeps
+                //           it full height.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // if (row.isCurrent) {
+                //   drawRect({ color: barColor, x: barStartPx, y: 0, width: barWidthPx, height: rowHeightPx });
+                // }
+                // ```
+                if (row.isCurrent) {
+                    /** Width of the bar in pixels. */
+                    val barWidthPx: Float = PLAYING_ROW_BAR_WIDTH.toPx()
+                    // What:     `layoutDirection` says whether the row starts at its left or its right edge.
+                    // Why:      Drawing counts from the left, while the text starts on the right in a right-to-left
+                    //           language, and the bar belongs beside the start of the text.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // const left = direction === "ltr" ? barStart : rowWidth - barStart - barWidth;
+                    // ```
+                    /** Left edge of the bar in pixels, on the side where the row's text starts. */
+                    val barLeftPx: Float = if (layoutDirection == LayoutDirection.Ltr) {
+                        barStartDp.toPx()
+                    } else {
+                        size.width - barStartDp.toPx() - barWidthPx
+                    }
+                    drawRect(
+                        color = barColor,
+                        topLeft = Offset(x = barLeftPx, y = 0f),
+                        size = Size(width = barWidthPx, height = size.height),
+                    )
+                }
+            },
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -888,14 +1123,17 @@ private fun trackRow(
                 Text(
                     text = row.title,
                     color = MaterialTheme.colorScheme.onSurface,
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = titleWeight,
+                    style = listNameStyle(emphasised = titleEmphasised),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 if (row.supportingLine != null) {
                     Text(
                         text = row.supportingLine,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.bodySmall,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -938,6 +1176,7 @@ private fun subfolderHeader(name: String, trackCount: Int) {
                 start = paneStartInset(ROW_HORIZONTAL_PADDING),
                 end = paneEndInset(ROW_HORIZONTAL_PADDING),
                 top = HEADER_TOP_PADDING,
+                bottom = HEADER_BOTTOM_PADDING,
             )
             .semantics { heading() },
     ) {
@@ -953,6 +1192,8 @@ private fun subfolderHeader(name: String, trackCount: Int) {
                 text = name,
                 color = MaterialTheme.colorScheme.primary,
                 style = MaterialTheme.typography.titleSmall,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = countText,

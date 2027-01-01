@@ -53,7 +53,7 @@ import dev.monochromatic.musicplayer.Track
 import dev.monochromatic.musicplayer.focusRingTheme
 import dev.monochromatic.musicplayer.core.SEARCH_FIELD_LABEL
 import dev.monochromatic.musicplayer.core.TemplateKind
-import dev.monochromatic.musicplayer.core.deriveRoles
+import dev.monochromatic.musicplayer.theme.deriveRoles
 import dev.monochromatic.musicplayer.playerColorScheme
 import dev.monochromatic.musicplayer.playerHost
 import dev.monochromatic.musicplayer.playerTheme
@@ -157,7 +157,7 @@ class AutoPlaySettingWiringTest {
     /** A fresh install, with nothing saved, shows the switch on (D133). */
     @Test(timeout = CASE_LIMIT_MS)
     fun aFreshInstallShowsTheSwitchOn() {
-        context.getSharedPreferences("session", Context.MODE_PRIVATE).edit().remove("auto_play_on_select").commit()
+        context.getSharedPreferences("settings", Context.MODE_PRIVATE).edit().remove("auto_play_on_select").commit()
         showHost()
         composeTestRule.openSettings()
         switchRow().assertIsOn()
