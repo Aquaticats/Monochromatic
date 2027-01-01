@@ -219,7 +219,11 @@ pub fn next_group(
 /// ```ts
 /// const names = readGroup(open(path), limit, cleanup).map(entry => entry.name);
 /// ```
-#[cfg(all(any(test, feature = "test-only-switches"), target_os = "linux", target_pointer_width = "64"))]
+#[cfg(all(
+    any(test, feature = "test-only-switches"),
+    target_os = "linux",
+    target_pointer_width = "64"
+))]
 pub fn next_names(
     path: &std::path::Path,
     limit: usize,

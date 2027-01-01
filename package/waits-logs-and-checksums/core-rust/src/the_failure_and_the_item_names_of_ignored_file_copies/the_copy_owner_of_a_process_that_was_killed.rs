@@ -31,7 +31,8 @@ use std::process::Command;
 /// ```ts
 /// const dead = await deadCopyOwner(); // { pid, birthIdentity, pidNamespace } of a killed child
 /// ```
-pub fn dead_copy_owner() -> crate::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::CopyOwner{
+pub fn dead_copy_owner()
+-> crate::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::CopyOwner {
     use std::process::Stdio;
     // Owned, so an assertion between the start and the kill does not leave the sleeper for a minute.
     let mut child: std::process::Child = spawn_owned(

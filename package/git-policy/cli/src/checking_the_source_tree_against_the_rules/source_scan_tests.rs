@@ -74,8 +74,8 @@ pub(crate) fn waits_crate_source_root() -> PathBuf {
 /// ```
 pub(crate) fn waits_crate_roots() -> Vec<CrateRoot> {
     let manifest_path: PathBuf = waits_crate_folder().join("Cargo.toml");
-    let manifest: String = std::fs::read_to_string(manifest_path.as_path())
-        .expect("the waits crate manifest");
+    let manifest: String =
+        std::fs::read_to_string(manifest_path.as_path()).expect("the waits crate manifest");
     return manifest_roots(manifest.as_str(), SOURCE_PREFIX)
         .expect("the waits crate manifest's targets under src");
 }

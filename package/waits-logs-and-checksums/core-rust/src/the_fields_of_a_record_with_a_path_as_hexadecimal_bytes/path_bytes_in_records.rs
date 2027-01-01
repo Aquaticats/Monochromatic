@@ -257,10 +257,15 @@ pub fn field_fragment(
     path: &[u8],
 ) -> String {
     return match std::str::from_utf8(path) {
-        Ok(text) => format!("\"{key}\":{}", crate::text_time_and_records_written_like_javascript::compact_json_records::quote(text)),
+        Ok(text) => format!(
+            "\"{key}\":{}",
+            crate::text_time_and_records_written_like_javascript::compact_json_records::quote(text)
+        ),
         Err(_not_text) => format!(
             "\"{key}{HEX_SUFFIX}\":{}",
-            crate::text_time_and_records_written_like_javascript::compact_json_records::quote(hex_of_bytes(path).as_str())
+            crate::text_time_and_records_written_like_javascript::compact_json_records::quote(
+                hex_of_bytes(path).as_str()
+            )
         ),
     };
 }
@@ -297,15 +302,19 @@ pub fn list_fragment(
     if !every_name_is_text {
         let mut hexes: Vec<String> = Vec::with_capacity(paths.len());
         for path in paths {
-            hexes.push(crate::text_time_and_records_written_like_javascript::compact_json_records::quote(
-                hex_of_bytes(path).as_str(),
-            ));
+            hexes.push(
+                crate::text_time_and_records_written_like_javascript::compact_json_records::quote(
+                    hex_of_bytes(path).as_str(),
+                ),
+            );
         }
         return format!("\"{key}{HEX_SUFFIX}\":[{}]", hexes.join(","));
     }
     let mut quoted: Vec<String> = Vec::with_capacity(all_text.len());
     for text in all_text {
-        quoted.push(crate::text_time_and_records_written_like_javascript::compact_json_records::quote(text));
+        quoted.push(
+            crate::text_time_and_records_written_like_javascript::compact_json_records::quote(text),
+        );
     }
     return format!("\"{key}\":[{}]", quoted.join(","));
 }

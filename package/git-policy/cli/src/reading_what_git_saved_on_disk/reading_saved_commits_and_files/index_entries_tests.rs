@@ -238,7 +238,10 @@ fn with_ieot_body(
     let (body, _size) = extension_body(written, b"IEOT").expect("the offset table is in the index");
     let mut changed: Vec<u8> = written[..written.len() - 20].to_vec();
     change(changed.as_mut_slice(), body);
-    let digest: [u8; 20] = monochromatic_waits_logs_and_checksums::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha1(changed.as_slice());
+    let digest: [u8; 20] =
+        monochromatic_waits_logs_and_checksums::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha1(
+            changed.as_slice(),
+        );
     changed.extend_from_slice(digest.as_slice());
     return changed;
 }

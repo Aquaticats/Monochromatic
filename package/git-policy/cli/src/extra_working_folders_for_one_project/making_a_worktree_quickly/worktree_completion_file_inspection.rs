@@ -17,14 +17,14 @@
 //! const same = identityUnchanged(path, state.identity);
 //! ```
 
-use std::io::Read;
-use std::path::Path;
 /// The identity of an unchanged original worktree file,
 /// and its reading from metadata.
 use monochromatic_waits_logs_and_checksums::the_identity_of_a_file_on_disk::file_identity::{
     WorktreeFileIdentity,
     identity_of,
 };
+use std::io::Read;
+use std::path::Path;
 
 /// What:
 ///  The exact post-commit state of one worktree copy.

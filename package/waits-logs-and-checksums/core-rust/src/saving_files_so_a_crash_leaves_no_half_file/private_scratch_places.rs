@@ -278,7 +278,7 @@ pub fn prepare_commit_scratch_holding(
     Option<
         crate::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::HeldTree,
     >,
-)>{
+)> {
     // What: A tree is made again when a sweep had already taken the one this attempt made.
     // Why:  A command descheduled between making its tree and claiming it, or a clock that stepped past the age a sweep
     //       removes at, lets a sweep take the claim first; that tree is being emptied, and a command that built in it would
@@ -415,7 +415,8 @@ fn make_a_commit_scratch(
         //  attempt's name could empty the tree this attempt makes next. The aside's name is one no attempt ever makes.
         let aside: PathBuf = directory.join(format!(
             "{name}.removing-{}",
-            crate::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid().unwrap_or_default()
+            crate::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid()
+                .unwrap_or_default()
         ));
         match std::fs::rename(tree.as_path(), aside.as_path()) {
             Ok(()) => {

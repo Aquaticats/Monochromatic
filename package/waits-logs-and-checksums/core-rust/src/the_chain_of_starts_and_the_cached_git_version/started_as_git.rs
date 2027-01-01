@@ -131,7 +131,9 @@ pub fn mark_real_git_start(
     let marker: OsString = marker_value(mode, std::process::id(), own_identity().as_str(), starts);
     // The record keeps what this start is, so a launcher that clears the environment of the wrapper it starts cannot
     //  hide it (`chain_starts_record.rs`).
-    crate::the_chain_of_starts_and_the_cached_git_version::chain_starts_record::remember_marker(marker.as_os_str());
+    crate::the_chain_of_starts_and_the_cached_git_version::chain_starts_record::remember_marker(
+        marker.as_os_str(),
+    );
     command.env(STARTED_AS_GIT_VARIABLE, marker);
 }
 
@@ -199,7 +201,8 @@ fn marker_of_borrowed_pair<'a>(found: (StartMarker, &'a [(OsString, OsString)]))
 /// function recordMarker(): StartMarker | undefined { const marker = parseMarker(record.marker); return continuesHere(marker) ? marker : undefined; }
 /// ```
 fn record_marker() -> Option<StartMarker> {
-    let record: &ChainRecord = crate::the_chain_of_starts_and_the_cached_git_version::chain_starts_record::this_chain()?;
+    let record: &ChainRecord =
+        crate::the_chain_of_starts_and_the_cached_git_version::chain_starts_record::this_chain()?;
     let marker: StartMarker = parse_marker(OsStr::new(record.marker()?))?;
     if !continues_this_start(&marker) {
         return None;
@@ -244,7 +247,8 @@ fn with_the_chosen_file(environment: &[(OsString, OsString)]) -> Vec<(OsString, 
     // `mut` allows the chosen file to be added after the caller's variables.
     let mut said_in: Vec<(OsString, OsString)> = environment.to_vec();
     let chosen: Option<&str> =
-        crate::the_chain_of_starts_and_the_cached_git_version::chain_starts_record::this_chain().and_then(chosen_file);
+        crate::the_chain_of_starts_and_the_cached_git_version::chain_starts_record::this_chain()
+            .and_then(chosen_file);
     if let Some(target) = chosen {
         said_in.push((
             OsString::from(FORWARD_TARGET_VARIABLE),

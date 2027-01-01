@@ -179,7 +179,9 @@ pub fn connected_window(environment: &[(OsString, OsString)]) -> Duration {
         Some(value) => positive_seconds(CONNECTED_WINDOW_VARIABLE, value.as_os_str()),
         None => None,
     };
-    return named.unwrap_or(crate::how_long_the_program_waits_for_git_steps::longest_waits::CONNECTED_PUSH_QUIET_WINDOW);
+    return named.unwrap_or(
+        crate::how_long_the_program_waits_for_git_steps::longest_waits::CONNECTED_PUSH_QUIET_WINDOW,
+    );
 }
 
 /// What:

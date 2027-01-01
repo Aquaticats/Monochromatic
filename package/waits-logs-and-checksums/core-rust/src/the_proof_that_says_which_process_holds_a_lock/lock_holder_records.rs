@@ -36,11 +36,19 @@ use crate::saving_files_so_a_crash_leaves_no_half_file::{
     entries_of_one_open_folder::open_folder,
     publishing_entries_in_one_open_folder::create_new_entry,
 };
-use rustix::fs::{OFlags, Mode, openat};
-use std::os::unix::fs::MetadataExt;
-use std::fs::File;
+use rustix::fs::{
+    Mode,
+    OFlags,
+    openat,
+};
 use std::ffi::OsString;
-use std::io::{Error, ErrorKind, Write};
+use std::fs::File;
+use std::io::{
+    Error,
+    ErrorKind,
+    Write,
+};
+use std::os::unix::fs::MetadataExt;
 
 /// Match the Unix creation mode of `std::fs::OpenOptions` before the caller's umask is applied.
 const RECORD_CREATION_MODE: u32 = 0o666;

@@ -27,11 +27,11 @@
 //! const text = identity && (await readCache(dir, identity)) ?? (await runGitVersion());
 //! ```
 
+/// The environment lookup shared by the wrapper.
+use crate::environment_variables_for_git_children::environment_variables_for_git_children::environment_value;
 /// Debug lines for cache problems,
 ///  which never fail a command.
 use crate::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
-/// The environment lookup shared by the wrapper.
-use crate::environment_variables_for_git_children::environment_variables_for_git_children::environment_value;
 /// OS strings and paths.
 use std::ffi::OsString;
 use std::path::{
@@ -387,16 +387,17 @@ pub fn store_cached_text(
         );
         return;
     }
-    let unique: String = match crate::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid() {
-        Ok(id) => id,
-        Err(error) => {
-            debug(
-                TAG,
-                format!("no random name for the cache file: {}", error.0).as_str(),
-            );
-            return;
-        }
-    };
+    let unique: String =
+        match crate::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid() {
+            Ok(id) => id,
+            Err(error) => {
+                debug(
+                    TAG,
+                    format!("no random name for the cache file: {}", error.0).as_str(),
+                );
+                return;
+            }
+        };
     let temporary: PathBuf = directory.join(format!(".tmp-{unique}"));
     let tag: String = file_tag(kind);
     let mut bytes: Vec<u8> = Vec::with_capacity(tag.len() + identity.text.len() + 1 + text.len());

@@ -179,8 +179,8 @@ impl std::io::Write for AStreamThatRefusesEveryByte {
 /// ```
 pub fn standard_error_whose_writer_refuses_every_line()
 -> StandardErrorOffTheCallingThread<StandardErrorHand> {
-    crate::lines_printed_for_the_person::diagnostic_lines_off_the_calling_thread::give_the_thread(Box::new(
-        AStreamThatRefusesEveryByte,
-    ));
+    crate::lines_printed_for_the_person::diagnostic_lines_off_the_calling_thread::give_the_thread(
+        Box::new(AStreamThatRefusesEveryByte),
+    );
     return StandardErrorOffTheCallingThread::new();
 }

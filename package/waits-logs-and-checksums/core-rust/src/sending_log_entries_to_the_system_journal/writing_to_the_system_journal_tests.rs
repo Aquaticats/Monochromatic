@@ -15,7 +15,6 @@
 //! expect(parseDatagram(datagram('info', 'a\nPRIORITY=0', []))).toEqual({ PRIORITY: '6', MESSAGE: 'a PRIORITY=0' });
 //! ```
 
-use crate::sending_log_entries_to_the_system_journal::where_journal_entries_are_sent::Target;
 use crate::sending_log_entries_to_the_system_journal::journald_native_the_bounds_of_one_entry::{
     FIELD_LIMIT,
     FIELD_NAME_LIMIT,
@@ -46,6 +45,7 @@ use crate::sending_log_entries_to_the_system_journal::journald_native_where_an_e
     raw_address,
     stream_matches,
 };
+use crate::sending_log_entries_to_the_system_journal::where_journal_entries_are_sent::Target;
 use std::collections::BTreeMap;
 use std::os::linux::net::SocketAddrExt;
 use std::os::unix::net::{

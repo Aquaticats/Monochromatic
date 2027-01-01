@@ -188,7 +188,9 @@ pub fn begin_on_route(
     // "nothing should ever wait forever or indefinitely").
     // The steps published below are what it
     //  names, so the recording is what starts and ends it.
-    NOTICE.set(Some(crate::recording_where_worktree_add_spent_its_time::add_standing_notice::begin_for(quiet)));
+    NOTICE.set(Some(
+        crate::recording_where_worktree_add_spent_its_time::add_standing_notice::begin_for(quiet),
+    ));
     if let Ok(mut work) = WORK.lock() {
         *work = Some(Vec::new());
     }
@@ -250,7 +252,10 @@ pub fn begin_step(name: &str) -> EnteredStep {
     drop(recording);
     // The step is published for the notice a long wait prints, so the add's own thread never holds a stream for it.
     if let Some((began, innermost)) = standing {
-        crate::recording_where_worktree_add_spent_its_time::add_standing_notice::a_step_began(innermost.as_deref(), began);
+        crate::recording_where_worktree_add_spent_its_time::add_standing_notice::a_step_began(
+            innermost.as_deref(),
+            began,
+        );
     }
     return entered;
 }
@@ -284,7 +289,10 @@ pub fn end_step(entered: EnteredStep) {
         Some((active.began, innermost_step(&active.recorder)));
     drop(recording);
     if let Some((began, innermost)) = standing {
-        crate::recording_where_worktree_add_spent_its_time::add_standing_notice::a_step_began(innermost.as_deref(), began);
+        crate::recording_where_worktree_add_spent_its_time::add_standing_notice::a_step_began(
+            innermost.as_deref(),
+            began,
+        );
     }
 }
 

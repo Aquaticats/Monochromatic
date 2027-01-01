@@ -33,13 +33,13 @@
 //! if (sameFile(process.env.JOURNAL_STREAM, stderr)) socket.send(`PRIORITY=6\nMESSAGE=${line}\n`); else console.error(line);
 //! ```
 
-use crate::sending_log_entries_to_the_system_journal::where_journal_entries_are_sent::Target;
 use crate::sending_log_entries_to_the_system_journal::journald_native_the_fields_of_one_entry::datagram;
 use crate::sending_log_entries_to_the_system_journal::journald_native_the_words_of_one_entry::Priority;
 use crate::sending_log_entries_to_the_system_journal::journald_native_where_an_entry_goes::{
     stderr_identity,
     stream_matches,
 };
+use crate::sending_log_entries_to_the_system_journal::where_journal_entries_are_sent::Target;
 use std::io::Write;
 use std::os::unix::net::{
     SocketAddr,

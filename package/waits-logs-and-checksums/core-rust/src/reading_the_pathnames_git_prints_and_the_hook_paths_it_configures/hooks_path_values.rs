@@ -19,17 +19,17 @@
 //! const value = withoutTheTerminator(await git(args)); const dir = pathAnswer(value);
 //! ```
 
-/// How the wrapper names its own data folder inside a Git directory,
-///  and whether an identifier is one of its transaction names.
-use crate::saving_files_so_a_crash_leaves_no_half_file::random_names::is_canonical_uuid;
 use crate::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::DATA_FOLDER;
-/// The absent hooks directory the wrapper's own overrides use.
-use crate::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::NO_HOOKS_DIRECTORY;
 /// The two names the wrapper's shadow hooks-off path spells.
 use crate::naming_a_hidden_git_folder_and_the_requests_that_run_git_inside_it::shadow_git::{
     SHADOW_NO_HOOKS_NAME,
     SHADOW_ROOT_NAME,
 };
+/// How the wrapper names its own data folder inside a Git directory,
+///  and whether an identifier is one of its transaction names.
+use crate::saving_files_so_a_crash_leaves_no_half_file::random_names::is_canonical_uuid;
+/// The absent hooks directory the wrapper's own overrides use.
+use crate::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::NO_HOOKS_DIRECTORY;
 /// `OsStr` is operating-system text;
 /// `Path` is a borrowed filesystem path,
 /// and `PathBuf` one owned and built from bytes here.

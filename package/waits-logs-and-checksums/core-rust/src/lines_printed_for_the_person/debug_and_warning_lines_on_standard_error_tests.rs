@@ -77,7 +77,8 @@ const MANY_LINES_REPORT_TAG: &str = "manyLinesSaid";
 ///  and a parent that reads fewer has read what the writing thread lost.
 ///  A larger count would have the queue drop lines,
 ///  and a shortfall would then say nothing about the end.
-const MANY_LINES: usize = crate::lines_printed_for_the_person::diagnostic_lines_off_the_calling_thread::QUEUED_LINES;
+const MANY_LINES: usize =
+    crate::lines_printed_for_the_person::diagnostic_lines_off_the_calling_thread::QUEUED_LINES;
 
 /// What:
 ///  The bytes of filler each of those lines carries beyond its own fields.

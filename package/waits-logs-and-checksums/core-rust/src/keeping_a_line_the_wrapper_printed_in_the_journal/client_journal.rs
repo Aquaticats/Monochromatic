@@ -19,11 +19,11 @@
 //! ```
 
 use crate::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
-use crate::sending_log_entries_to_the_system_journal::writing_to_the_system_journal::CLIENT_IDENTIFIER;
-use crate::sending_log_entries_to_the_system_journal::where_journal_entries_are_sent::Target;
 use crate::sending_log_entries_to_the_system_journal::journald_native_the_fields_of_one_entry::datagram_as;
 use crate::sending_log_entries_to_the_system_journal::journald_native_the_sink::TEST_SOCKET_VARIABLE;
 use crate::sending_log_entries_to_the_system_journal::journald_native_the_words_of_one_entry::Priority;
+use crate::sending_log_entries_to_the_system_journal::where_journal_entries_are_sent::Target;
+use crate::sending_log_entries_to_the_system_journal::writing_to_the_system_journal::CLIENT_IDENTIFIER;
 use std::os::unix::net::UnixDatagram;
 
 /// Tag used for diagnostics from this module.

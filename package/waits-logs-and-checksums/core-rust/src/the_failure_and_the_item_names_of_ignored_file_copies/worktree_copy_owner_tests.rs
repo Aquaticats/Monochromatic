@@ -213,14 +213,16 @@ fn an_owner_of_another_namespace_is_judged_from_one_reading_of_its_item() {
         birth_identity: String::from("linux:1"),
         pid_namespace: Some(String::from("pid:[1]")),
     };
-    crate::who_owns_a_transaction_folder::process_numbers_in_other_containers::STANDING_LOOKUPS.with(|count| {
-        count.set(0);
-    });
+    crate::who_owns_a_transaction_folder::process_numbers_in_other_containers::STANDING_LOOKUPS
+        .with(|count| {
+            count.set(0);
+        });
     let dead: bool = token_owner_is_dead(Some(foreign.token().as_str()), item.as_path())
         .expect("a young foreign item");
     assert!(!dead, "a young item of another namespace is alive");
     assert_eq!(
-        crate::who_owns_a_transaction_folder::process_numbers_in_other_containers::STANDING_LOOKUPS.with(std::cell::Cell::get),
+        crate::who_owns_a_transaction_folder::process_numbers_in_other_containers::STANDING_LOOKUPS
+            .with(std::cell::Cell::get),
         1,
         "the age was read once for the decision"
     );

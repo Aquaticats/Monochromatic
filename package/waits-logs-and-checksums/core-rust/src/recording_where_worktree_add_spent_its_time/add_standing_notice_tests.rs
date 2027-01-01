@@ -224,7 +224,10 @@ fn the_line_counts_the_seconds_and_says_the_step_in_words() {
 #[test]
 fn the_notice_takes_a_positive_setting_and_the_shipped_wait_otherwise() {
     assert_eq!(
-        crate::how_long_the_program_waits_for_git_steps::longest_waits::notice_after_from(Some("30"), ADD_STANDING_NOTICE_AFTER),
+        crate::how_long_the_program_waits_for_git_steps::longest_waits::notice_after_from(
+            Some("30"),
+            ADD_STANDING_NOTICE_AFTER
+        ),
         Duration::from_secs(30)
     );
     for meaningless in [
