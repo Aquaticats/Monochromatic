@@ -17,6 +17,7 @@ package dev.monochromatic.musicplayer.wiring
 // ```
 import androidx.activity.ComponentActivity
 import android.content.Context
+import android.os.Looper
 import android.content.res.Configuration
 
 // What:     `import android.provider.Settings` names the system motion scales.
@@ -489,6 +490,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -626,6 +628,7 @@ class GeneratedPermissionsPageHostAnswersWiringTest {
             val resolver = composeTestRule.activity.contentResolver
             Settings.Global.putFloat(resolver, name, value)
             resolver.notifyChange(Settings.Global.getUriFor(name), null)
+            shadowOf(Looper.getMainLooper()).idle()
         }
         composeTestRule.waitForIdle()
     }

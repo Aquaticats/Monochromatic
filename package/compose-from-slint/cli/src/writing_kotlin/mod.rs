@@ -310,6 +310,27 @@ fn fills_parent_cross_axis(
     property: &str,
 ) -> bool {
     // The property name each parent layout owns on its cross axis.
+    if property == "width" {
+        let info = {
+            let borrowed = element.borrow();
+            let id = borrowed.id.to_string();
+            let root_base = borrowed
+                .enclosing_component
+                .upgrade()
+                .map(|c| format!("{:?}", c.root_element.borrow().base_type));
+            let mut detail = String::new();
+            for (name, cell) in borrowed.real_bindings() {
+                if name.as_str() == "width" {
+                    let binding = cell.borrow();
+                    if binding.from_source {
+                        detail = format!("expr={:?}", binding.expression);
+                    }
+                }
+            }
+            format!("id={id} root_base={root_base:?} {detail}")
+        };
+        eprintln!("FILLDEBUG {info}");
+    }
     let borrowed = element.borrow();
     for (name, cell) in borrowed.real_bindings() {
         if name.as_str() != property {
