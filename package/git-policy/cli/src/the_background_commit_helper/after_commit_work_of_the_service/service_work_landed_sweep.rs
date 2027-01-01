@@ -314,7 +314,10 @@ pub(crate) fn handle_landed_sweep_with_control(
     service_fault::reach(LANDED_SWEEP_BEFORE_EXAMINE);
     let registered_before: RegisteredBefore =
         RegisteredBefore::from_admins(record.registered_before.clone());
-    let source_root: Option<&Path> = record.source_root.as_deref().filter(|root| root.is_dir());
+    let source_root: Option<&Path> = record
+        .source_root
+        .as_deref()
+        .filter(|root| return root.is_dir());
     let cwd: &Path = source_root.unwrap_or(common_dir);
     let place: LandedPlace<'_> = LandedPlace {
         context: &context,
