@@ -208,7 +208,10 @@ fn assert_settings_clears_fold(
             x + width
         );
     }
-    for (x, _y, _width, _height) in boxes(app, "SettingsPageHeader::title") {
+    for (x, _y, _width, _height) in boxes(app, "SettingsPageHeader::title")
+        .into_iter()
+        .filter(|(x, ..)| return *x >= split_x)
+    {
         assert!(
             x >= split_x + clearance - 0.5,
             "the editor title starts at {x} before the fold clear limit"

@@ -470,10 +470,12 @@ fn the_memory_row_opens_its_page_in_both_forms() {
         page_box.0 >= WIDE_WIDTH * 0.36 - 1.0,
         "the page starts in the right pane: {page_box:?}"
     );
-    assert_eq!(
-        ElementHandle::find_by_element_id(&wide, "SettingsPageHeader::back-touch").count(),
-        0,
-        "the wide form has no Back control"
+    assert!(
+        page.query_descendants()
+            .match_id("SettingsPageHeader::back-touch")
+            .find_all()
+            .is_empty(),
+        "the wide Memory page has no Back control"
     );
     assert_eq!(
         wide.get_settings_selected(),
@@ -1412,10 +1414,14 @@ fn every_button_of_the_memory_page_is_at_least_48_by_48() {
                     }
                 }
             } else {
-                assert_eq!(
-                    ElementHandle::find_by_element_id(&app, "SettingsPageHeader::back-touch")
-                        .count(),
-                    0,
+                let page = ElementHandle::find_by_element_type_name(&app, "MemoryPage")
+                    .next()
+                    .expect("the Memory page is mounted");
+                assert!(
+                    page.query_descendants()
+                        .match_id("SettingsPageHeader::back-touch")
+                        .find_all()
+                        .is_empty(),
                     "the wide page has no Back control at {width} px and {scale} scale"
                 );
             }

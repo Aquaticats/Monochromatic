@@ -969,7 +969,7 @@ export component AppWindow inherits Window {
         // Settings route: the Templates rows. Narrow, a tap opens that template's editor page. Wide, the page is the left pane
         // and a row selects the template that the right pane edits in place. Text size and Licenses keep the list mounted
         // in the wide form and mark their row selected.
-        if (root.route == 2 && !(!root.unfolded && Focus.zone == 7)) || ((root.route == 4 || root.route == 5 || root.route == 6 || root.route == 7) && root.unfolded) : SettingsPage {
+        if root.route == 2 || ((root.route == 4 || root.route == 5 || root.route == 6 || root.route == 7) && root.unfolded) : SettingsPage {
             // The wide list pane takes the split width, and the narrow list fills the window.
             min-width: root.settings-list-width;
             max-width: root.settings-list-width;
