@@ -17,6 +17,8 @@
 //! every shortcut and layout test is run through the window's own callbacks and properties,
 //! so the tests share one setup and one recording host instead of each file inventing its own.
 
+/// Imports the cell that remembers whether the testing platform was installed on this thread.
+use std::cell::Cell;
 /// Imports the thread-local storage that gives each test thread one cache folder.
 /// What:
 /// `thread_local!` declares a variable each thread has its own copy of (sibling:
@@ -29,8 +31,6 @@
 /// // each test runs in its own process under nextest; a module-level `let` is already per test
 /// ```
 use std::cell::RefCell as ThreadCacheCell;
-/// Imports the cell that remembers whether the testing platform was installed on this thread.
-use std::cell::Cell;
 /// Imports the shared ownership type that shares the recording host with the test.
 use std::rc::Rc;
 /// Imports the atomic counter that numbers each test thread's cache folder.
