@@ -10,6 +10,7 @@
 //! the real client over `hyper` (`the_real_client_over_hyper`),
 //! one request and its redirects (`one_request_and_its_redirects`),
 //! the bounded GET and the download (`the_bounded_get_and_the_download`),
+//! the client built at its first use (`the_network_client_built_at_its_first_use`),
 //! and the clients a run that must not reach the network gets
 //! (`a_client_that_never_reaches_the_network`).
 //! Why:
@@ -46,6 +47,8 @@ mod resolving_hosts_when_threads_are_scarce;
 /// the GET that collects a body,
 /// and the download that hashes the file it writes.
 mod the_bounded_get_and_the_download;
+/// The network client that is built when its first request needs it.
+mod the_network_client_built_at_its_first_use;
 /// The client that owns the runtime and answers `HttpGet`.
 mod the_real_client_over_hyper;
 
@@ -57,9 +60,17 @@ pub use self::a_client_that_never_reaches_the_network::UnavailableNetwork;
 /// The real client,
 /// or a client that fails every request with the reason it could not be built.
 pub use self::a_client_that_never_reaches_the_network::connect_or_explain;
+/// The controls that read and clear how many clients a test thread built.
+#[cfg(test)]
+pub(crate) use self::a_client_that_never_reaches_the_network::{
+    client_builds_in_this_test,
+    reset_client_builds_in_this_test,
+};
 /// The redirect rule the real client applies,
 /// exported so its tests can state it alone.
 pub use self::one_request_and_its_redirects::resolve_location;
+/// The network client that is built when its first request needs it.
+pub use self::the_network_client_built_at_its_first_use::NetworkClientBuiltAtFirstUse;
 /// The real client over `hyper`,
 /// which every command that needs the network builds.
 pub use self::the_real_client_over_hyper::HyperClient;

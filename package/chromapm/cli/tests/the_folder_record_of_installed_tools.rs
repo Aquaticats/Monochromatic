@@ -153,6 +153,44 @@ impl Fixture {
         return copy;
     }
 
+    /// Writes a plan and its signed lock that name no tool into `folder`.
+    fn write_empty_project(
+        &self,
+        folder: &Path,
+    ) {
+        let empty_lock = parse_lock(
+            ScopeKind::Repo,
+            "{\"schemaVersion\":1,\"tools\":{}}",
+            "empty lock",
+        )
+        .expect("the empty lock parses");
+        fs::write(
+            folder.join("chromapm.plan.jsonc"),
+            "{\"schemaVersion\":1,\"tools\":{}}",
+        )
+        .expect("write the empty plan");
+        fs::write(
+            folder.join("chromapm.lock.json"),
+            render_lock(&empty_lock.lock),
+        )
+        .expect("write the empty lock");
+    }
+
+    /// Writes the allowed copy an install before the record left for `physical`.
+    fn allow_before_the_record(
+        &self,
+        physical: &Path,
+    ) {
+        let mut allowed: PathBuf = self.state().join("monochromatic-dev").join("allowed-lists");
+        for component in physical.components() {
+            if let Component::Normal(name) = component {
+                allowed.push(name);
+            }
+        }
+        fs::create_dir_all(&allowed).expect("make the allowed list's folder");
+        fs::write(allowed.join("list"), "bin\n").expect("write the allowed list");
+    }
+
     /// The entry file the record keeps for `folder`.
     fn entry_file(
         &self,
@@ -321,17 +359,7 @@ fn a_folder_installed_before_the_record_is_seeded_from_its_allowed_list() {
     fs::create_dir_all(&old_work).expect("make the old folder");
     fixture.write_project(&old_work, "1.0.1");
     let physical: PathBuf = fs::canonicalize(&old_work).expect("resolve the old folder");
-    let mut allowed: PathBuf = fixture
-        .state()
-        .join("monochromatic-dev")
-        .join("allowed-lists");
-    for component in physical.components() {
-        if let Component::Normal(name) = component {
-            allowed.push(name);
-        }
-    }
-    fs::create_dir_all(&allowed).expect("make the allowed list's folder");
-    fs::write(allowed.join("list"), "bin\n").expect("write the allowed list");
+    fixture.allow_before_the_record(&physical);
     let entry: PathBuf = fixture.entry_file(&physical);
     let pruned = fixture.run_in(&fixture.checkout(), &["store", "prune"]);
     assert_eq!(
@@ -362,28 +390,74 @@ fn a_folder_installed_before_the_record_is_seeded_from_its_allowed_list() {
     );
 }
 
+/// An install writes its own entry first,
+/// so an entry in the record does not say the older folders are known.
+#[test]
+fn an_older_folder_is_taken_over_once_although_an_install_wrote_first() {
+    let fixture = Fixture::new();
+    fixture.write_project(&fixture.checkout(), "1.0.5");
+    for version in ["1.0.1", "1.0.2", "1.0.3", "1.0.4", "1.0.5"] {
+        fixture.write_finished_copy(version);
+    }
+    let old_work: PathBuf = fixture.directory.path().join("old-work");
+    let gone_work: PathBuf = fixture.directory.path().join("gone-work");
+    let new_work: PathBuf = fixture.directory.path().join("new-work");
+    for folder in [&old_work, &gone_work, &new_work] {
+        fs::create_dir_all(folder).expect("make one working folder");
+    }
+    fixture.write_project(&old_work, "1.0.1");
+    fixture.write_empty_project(&new_work);
+    let old_physical: PathBuf = fs::canonicalize(&old_work).expect("resolve the old folder");
+    let gone_physical: PathBuf = fs::canonicalize(&gone_work).expect("resolve the gone folder");
+    fixture.allow_before_the_record(&old_physical);
+    fixture.allow_before_the_record(&gone_physical);
+    fs::remove_dir_all(&gone_work).expect("remove the folder that is gone");
+    let old_entry: PathBuf = fixture.entry_file(&old_physical);
+    let run = |folder: &Path, arguments: &[&str]| {
+        let output: Output = fixture.run_in(folder, arguments);
+        assert_eq!(
+            output.status.code(),
+            Some(0),
+            "{arguments:?}: {}{}",
+            text(&output.stdout),
+            text(&output.stderr)
+        );
+    };
+    run(&new_work, &["install", "--frozen-lockfile"]);
+    assert!(
+        old_entry.exists(),
+        "the install that wrote the first entry took the older folder over"
+    );
+    assert!(
+        !fixture.entry_file(&gone_physical).exists(),
+        "a deleted folder gets no entry"
+    );
+    run(&fixture.checkout(), &["store", "prune"]);
+    let versions: PathBuf = fixture.toolchain_root().join(install_dir_name(TOOL_ID));
+    assert!(
+        versions.join("1.0.1").exists(),
+        "the version only the older folder names is kept"
+    );
+    assert!(
+        !versions.join("1.0.2").exists(),
+        "a version no folder names is still deleted"
+    );
+    let forgotten: &str = old_physical.to_str().expect("the fixture path is text");
+    run(&fixture.checkout(), &["forget", forgotten]);
+    run(&new_work, &["install", "--frozen-lockfile"]);
+    assert!(
+        !old_entry.exists(),
+        "the older folders are taken over once, so a forgotten one stays forgotten"
+    );
+}
+
 #[test]
 fn an_old_wrapper_installing_frozen_in_a_new_folder_records_it_and_removal_drops_it() {
     let fixture = Fixture::new();
     fixture.write_project(&fixture.checkout(), "1.0.5");
     let new_work: PathBuf = fixture.directory.path().join("new-work");
     fs::create_dir_all(&new_work).expect("make the new folder");
-    let empty_lock = parse_lock(
-        ScopeKind::Repo,
-        "{\"schemaVersion\":1,\"tools\":{}}",
-        "empty lock",
-    )
-    .expect("the empty lock parses");
-    fs::write(
-        new_work.join("chromapm.plan.jsonc"),
-        "{\"schemaVersion\":1,\"tools\":{}}",
-    )
-    .expect("write the empty plan");
-    fs::write(
-        new_work.join("chromapm.lock.json"),
-        render_lock(&empty_lock.lock),
-    )
-    .expect("write the empty lock");
+    fixture.write_empty_project(&new_work);
     let installed = fixture.run_in(&new_work, &["install", "--frozen-lockfile"]);
     assert_eq!(
         installed.status.code(),

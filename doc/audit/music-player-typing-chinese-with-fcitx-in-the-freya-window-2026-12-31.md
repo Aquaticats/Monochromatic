@@ -1,6 +1,6 @@
 # Typing Chinese with fcitx in the music player's Freya trial window
 
-**Unapproved and non-final.**
+Unapproved and non-final.
 Written by Claude on 2026-12-31.
 The owner has not judged this record.
 It answers the input-method part of
@@ -18,7 +18,7 @@ through
 
 ## What was measured, with what
 
-- **Written by Claude** on the worktree branch
+- Written by Claude on the worktree branch
   `docs/audit-the-freya-window-beside-slint-window-typing-chinese`,
   which started from
   `try/music-player-desktop-window-in-freya-its-controls-have-names-and-take-the-keyboard`
@@ -142,35 +142,52 @@ through
   its state log line,
   and the nested session's key queue.
 
-## The table: Fcitx 5 with Pinyin, light
+## The steps: Fcitx 5 with Pinyin, light
 
-`yes` means the step behaved as the Slint record's table says.
-Every cell is one real run of the shared script at that scale;
-the dark runs of the same method and scale gave the same cells and numbers,
+`yes` means the step behaved as the Slint record says.
+Every answer is one real run of the shared script at that scale;
+the dark runs of the same method and scale gave the same answers and numbers,
 and are in the `results-*-dark.json` files.
 
-| Step | Search s1 | Search s1.5 | Search s2 |
-| --- | --- | --- | --- |
-| Compose `nihao` | yes | yes | yes |
-| Grow `ni` then `hao` | yes | yes | yes |
-| Backspace | yes | yes | yes |
-| Space chooses | yes | yes | yes |
-| Digit 2 chooses | yes* | yes* | yes* |
-| Enter chooses | yes | yes | yes |
-| Escape, first press | hides candidates, stays | yes | yes |
-| Escape, second press | leaves Search and clears query | yes | yes |
-| Click elsewhere | loses composition and un-focuses | yes | yes |
-| Song change while composing | not run for Freya by the script | same | same |
-| Resize to 900 by 600 while composing | keeps preedit and candidate | yes | yes |
-| Own keys `m`, Left, Down while composing | quiet | quiet | quiet |
-| Search while composing | query empty, rows stay | same | same |
+- Compose `nihao`:
+  yes at every scale.
+- Grow `ni` then `hao`:
+  yes at every scale.
+- Backspace:
+  yes at every scale.
+- Space chooses:
+  yes at every scale.
+- Digit 2 chooses:
+  yes* at every scale.
+- Enter chooses:
+  yes at every scale.
+- Escape,
+  first press:
+  hides candidates,
+  stays at every scale.
+- Escape,
+  second press:
+  leaves Search and clears query at every scale.
+- Click elsewhere:
+  loses composition and un-focuses at every scale.
+- Song change while composing:
+  not run for Freya by the script at every scale.
+- Resize to 900 by 600 while composing:
+  keeps preedit and candidate at every scale.
+- Own keys `m`,
+  Left,
+  Down while composing:
+  quiet at every scale.
+- Search while composing:
+  query empty,
+  rows stay at every scale.
 
 `*` Shuangpin digit 2 timed out in Search at every scale in light and dark
 and in the launcher runs,
 exactly as on the Slint record;
 no run played,
 opened or closed anything on that key.
-The `song-change` cell is a gap of the script's untested Freya branch:
+That the song change was not run is a gap of the script's untested Freya branch:
 `freyaFields` sets `songChange: false`,
 so the run records `no song control is visible beside this field`;
 the trial does have a Next button in its deck.
@@ -309,7 +326,7 @@ and are stored in
 `results-freya-extras-fcitx-pinyin-scale-1.json` and
 `results-slint-extras-fcitx-pinyin-scale-1.json`.
 
-- **Into the middle of a text.**
+- Into the middle of a text.
   After committing `你好`,
   one Left arrow put the caret between its characters
   in both windows.
@@ -331,7 +348,7 @@ and are stored in
   while Slint's landed on its search-back button
   (`search-fcitx-pinyin-scale-1-middle-click-elsewhere.png`,
   `slint-search-fcitx-pinyin-scale-1-middle-click-elsewhere.png`).
-- **Choosing by mouse.**
+- Choosing by mouse.
   The script read the candidate rectangle and clicked its first item:
   at 393,65 in Freya and 644,62 in Slint.
   Both committed the first candidate `你好` with preedit emptied,
@@ -341,7 +358,7 @@ and are stored in
   `search-fcitx-pinyin-scale-1-mouse-chosen.png`;
   `slint-search-fcitx-pinyin-scale-1-mouse-compose.png` and
   `slint-search-fcitx-pinyin-scale-1-mouse-chosen.png`).
-- **The right and lower edges.**
+- The right and lower edges.
   Freya kept its composition through every resize and clamped the candidate
   to the right edge 600 and the bottom edge 70,
   as the numbers under "What the numbers say" record,
@@ -358,7 +375,7 @@ and are stored in
   `slint-search-fcitx-pinyin-scale-1-edge-lower.png`);
   so the lower-edge clamp could not be compared on Slint's Search field,
   while Freya reached it and clamped.
-- **The time from a key to its letter on the screen.**
+- The time from a key to its letter on the screen.
   Each timed run recorded BMP frames at 60 fps,
   sent one `n` key,
   and looked for the first frame whose field drew the letter `n`;
@@ -380,8 +397,8 @@ and are stored in
 
 ## What is wrong, and whose it is to mend
 
-1. **The candidate list is anchored to the whole Search field,
-   not the caret.**
+1. The candidate list is anchored to the whole Search field,
+   not the caret.
    Evidence:
    `caret=363,8,721,40` in every run and
    `candidate=363,48,...` below the field for every composition,
@@ -391,14 +408,14 @@ and are stored in
    `layout_node.visible_area()` to `update_ime`;
    the trial only configures Freya's `Input`
    (`SearchField` in `package/music-player/desktop-app-freya-trial/src/window.rs`).
-   **Freya,
-   not the trial.**
+   Freya,
+   not the trial.
    The trial cannot supply a text caret because Freya's `Input` exposes none.
    The effect on this field is that the candidate stands at the field's left
    edge and below it,
    never on the typed letters;
    at the lower clamp it overlaps the field's bottom by eleven pixels.
-2. **The reported caret rectangle is not refreshed on a window resize.**
+2. The reported caret rectangle is not refreshed on a window resize.
    Evidence:
    after resizing from 1100 by 700 to 900 by 600 and to 600 by 600,
    the `ime` answer still gave `caret=363,8,721,40`,
@@ -408,22 +425,22 @@ and are stored in
    only when an accessibility update runs
    (`crates/freya-winit/src/window.rs:267`);
    the trial made no resize request for IME.
-   **Freya,
-   not the trial.**
+   Freya,
+   not the trial.
    Candidate placement still worked in these runs because its x and y did
    not change,
    but a different layout or a real compositor using the
    rectangle's width would see the stale value.
-3. **The unfinished text is underlined,
-   not drawn as a selection.**
+3. The unfinished text is underlined,
+   not drawn as a selection.
    Evidence:
    the compose pictures,
    `TextDecoration::Underline` at
    `crates/freya-components/src/input.rs:953`.
-   **Not a fault of Freya here;**
+   Not a fault of Freya here;
    this is better than Slint 1.19.1's selection-coloured preedit on the
    Slint record.
-4. **The second Escape clears the query in Freya where Slint keeps it.**
+4. The second Escape clears the query in Freya where Slint keeps it.
    Evidence:
    `results-freya-extras-fcitx-pinyin-scale-1.json` has
    `secondEscapeState.search_query` empty and `route=Player`;
@@ -436,21 +453,21 @@ and are stored in
    This matches the trial README's keyboard rule;
    record it as a difference between the windows,
    not as a fault.
-5. **Slint's Search field loses focus and its candidate when resized to
+5. Slint's Search field loses focus and its candidate when resized to
    600 by 600 or 1100 by 70 while composing;
-   Freya keeps composing.**
+   Freya keeps composing.
    Evidence:
    `slint-search-fcitx-pinyin-scale-1-edge-right-600.png`,
    `slint-search-fcitx-pinyin-scale-1-edge-lower.png`,
    `results-slint-extras-fcitx-pinyin-scale-1.json`.
-   **Slint,
-   not the trial**;
+   Slint,
+   not the trial;
    its lower-edge clamp was not measurable here because of it.
-6. **Shuangpin digit 2 times out in Search in both windows.**
+6. Shuangpin digit 2 times out in Search in both windows.
    Same finding as the Slint record;
    the candidate and commit behavior is fcitx's Shuangpin list,
    and no window action happened on the key.
-7. **The Freya trial's `song-change` step was not run.**
+7. The Freya trial's `song-change` step was not run.
    The shared script's Freya field spec turns it off;
    this is a gap of the script,
    not a missing deck control.
