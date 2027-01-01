@@ -26,7 +26,6 @@ import dev.monochromatic.musicplayer.playerTheme
 import dev.monochromatic.musicplayer.queue.PlaybackMode
 import dev.monochromatic.musicplayer.transportDeck
 import java.io.File
-import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -70,11 +69,8 @@ class TransportDeckOldShotsTest {
         direction: LayoutDirection = LayoutDirection.Ltr,
         bounded: Boolean = false,
     ) {
-        /** Folder where the pictures go. */
-        val folder: String = System.getenv("MUSIC_PLAYER_DECK_SHOTS") ?: return
-        assumeTrue(System.getenv("MUSIC_PLAYER_DECK_SHOTS") != null)
         /** Output folder, made when absent. */
-        val into = File(folder).apply { mkdirs() }
+        val into = File("build/deck-shots").apply { mkdirs() }
         composeTestRule.setContent {
             /** Density of the test screen, with the requested text scale. */
             val density = LocalDensity.current
