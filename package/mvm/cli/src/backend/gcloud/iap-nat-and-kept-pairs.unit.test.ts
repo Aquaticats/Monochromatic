@@ -213,7 +213,7 @@ async function gitFixture({
 }
 
 /**
- Environment a Google Cloud CLI child needs.
+ Environment a Google Cloud CLI child needs, on the route that goes through Cloud NAT.
  */
 async function gcloudCliEnv({
   sandbox,
@@ -227,6 +227,7 @@ async function gcloudCliEnv({
     ...await gcloudHostKeyEnv({ sandbox, }),
     GIT_CONFIG_GLOBAL: '/dev/null',
     GIT_CONFIG_NOSYSTEM: '1',
+    MVM_GCLOUD_NETWORK: 'iap-nat',
     PATH: `${sandbox.bin}:${GIT_DIRECTORY}`,
   };
 }
