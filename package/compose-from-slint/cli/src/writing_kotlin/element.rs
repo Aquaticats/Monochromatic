@@ -313,7 +313,8 @@ impl ComponentCtx {
                 });
             }
             // A pre-snapshot copy of the element matches by its written source location.
-            let location = crate::checking_what_can_be_written::location_of_element(&element.borrow());
+            let location =
+                crate::checking_what_can_be_written::location_of_element(&element.borrow());
             for field in &self.scopes[scope].fields {
                 if crate::checking_what_can_be_written::location_of_element(&field.element.borrow())
                     == location

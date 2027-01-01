@@ -526,19 +526,46 @@ fn flickable_writes_content_bounds_offsets_and_callback() {
     // The window file keeps the written component name.
     assert_eq!(name, "FlickablePane.kt");
     // One Flickable state field under the written id.
-    assert!(text.contains("val flick = FlickableElementState()"), "text: {text}");
+    assert!(
+        text.contains("val flick = FlickableElementState()"),
+        "text: {text}"
+    );
     // The content size and offsets are bound under their written names.
-    assert!(text.contains("flick.contentWidth.bind { 260f }"), "text: {text}");
-    assert!(text.contains("flick.contentHeight.bind { 240f }"), "text: {text}");
-    assert!(text.contains("flick.contentX.bind { scrollX.value }"), "text: {text}");
-    assert!(text.contains("flick.contentY.bind { scrollY.value }"), "text: {text}");
+    assert!(
+        text.contains("flick.contentWidth.bind { 260f }"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("flick.contentHeight.bind { 240f }"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("flick.contentX.bind { scrollX.value }"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("flick.contentY.bind { scrollY.value }"),
+        "text: {text}"
+    );
     // The interaction flags and the flicked callback travel with the element.
-    assert!(text.contains("flick.interactive.bind { true }"), "text: {text}");
-    assert!(text.contains("flick.mouseDragPanEnabled.bind { false }"), "text: {text}");
+    assert!(
+        text.contains("flick.interactive.bind { true }"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("flick.mouseDragPanEnabled.bind { false }"),
+        "text: {text}"
+    );
     assert!(text.contains("flick.flicked.f = {"), "text: {text}");
     // The composable calls the scroll support and attaches the remembered runtime state.
-    assert!(text.contains("SlintFlickableElement(state.flick)"), "text: {text}");
-    assert!(text.contains("rememberSlintFlickableState()"), "text: {text}");
+    assert!(
+        text.contains("SlintFlickableElement(state.flick)"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("rememberSlintFlickableState()"),
+        "text: {text}"
+    );
     // Writing content-y in a callback reaches the live scroll property.
     assert!(text.contains("flick.contentY.set("), "text: {text}");
     // A changed content-y handler observes the live scroll property.
@@ -554,7 +581,10 @@ fn scroll_view_writes_policies_and_content() {
     // The window file keeps the written component name.
     assert_eq!(name, "ScrollViewPane.kt");
     // The ScrollView is one state field with its scroll view support class.
-    assert!(text.contains("val view = ScrollViewElementState()"), "text: {text}");
+    assert!(
+        text.contains("val view = ScrollViewElementState()"),
+        "text: {text}"
+    );
     // Policies, content size and offset and the mouse drag flag bind under their written names.
     assert!(
         text.contains("view.verticalScrollbarPolicy.bind { ScrollBarPolicy.AlwaysOn }"),
@@ -564,12 +594,27 @@ fn scroll_view_writes_policies_and_content() {
         text.contains("view.horizontalScrollbarPolicy.bind { ScrollBarPolicy.AsNeeded }"),
         "text: {text}"
     );
-    assert!(text.contains("view.contentWidth.bind { 300f }"), "text: {text}");
-    assert!(text.contains("view.contentHeight.bind { 300f }"), "text: {text}");
-    assert!(text.contains("view.contentY.bind { scrollY.value }"), "text: {text}");
-    assert!(text.contains("view.mouseDragPanEnabled.bind { false }"), "text: {text}");
+    assert!(
+        text.contains("view.contentWidth.bind { 300f }"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("view.contentHeight.bind { 300f }"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("view.contentY.bind { scrollY.value }"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("view.mouseDragPanEnabled.bind { false }"),
+        "text: {text}"
+    );
     // The composable calls the ScrollView support with its bars.
-    assert!(text.contains("SlintScrollViewElement(state.view)"), "text: {text}");
+    assert!(
+        text.contains("SlintScrollViewElement(state.view)"),
+        "text: {text}"
+    );
 }
 
 // What: a Flickable function Slint allows but this piece does not write is refused by name and line.
@@ -590,5 +635,8 @@ fn flickable_scroll_to_is_refused_by_name() {
     let refusal = result.expect_err("the fixture must be refused");
     // The refusal names the scroll-to function and its line.
     assert!(refusal.contains("scroll-to"), "refusal: {refusal}");
-    assert!(refusal.contains("flickable_scroll_to.slint:7"), "refusal: {refusal}");
+    assert!(
+        refusal.contains("flickable_scroll_to.slint:7"),
+        "refusal: {refusal}"
+    );
 }

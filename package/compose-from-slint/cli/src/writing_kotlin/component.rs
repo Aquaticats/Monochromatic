@@ -520,7 +520,10 @@ impl Writer {
         {
             // A refusal in a change handler names the element's line.
             self.current_location = location_of_element(&element.borrow());
-            let change_callbacks: Vec<(String, Vec<i_slint_compiler::expression_tree::Expression>)> = {
+            let change_callbacks: Vec<(
+                String,
+                Vec<i_slint_compiler::expression_tree::Expression>,
+            )> = {
                 let borrowed = element.borrow();
                 let mut collected = Vec::new();
                 for (property_name, expressions) in &borrowed.change_callbacks {

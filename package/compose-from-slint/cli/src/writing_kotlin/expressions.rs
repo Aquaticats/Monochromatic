@@ -436,7 +436,8 @@ impl Writer {
                     && is_flickable_call_target(&reference.element())
                 {
                     self.refuse(
-                        "function `scroll-to` of `Flickable` can't be written as Compose yet".to_string(),
+                        "function `scroll-to` of `Flickable` can't be written as Compose yet"
+                            .to_string(),
                     );
                 } else {
                     self.refuse("a user function call can't be written as Compose yet".to_string());
@@ -498,9 +499,7 @@ impl Writer {
 // ```ts
 // function isFlickableCallTarget(element: ElementRc): boolean { return element is builtin Flickable or component ScrollView; }
 // ```
-fn is_flickable_call_target(
-    element: &i_slint_compiler::object_tree::ElementRc,
-) -> bool {
+fn is_flickable_call_target(element: &i_slint_compiler::object_tree::ElementRc) -> bool {
     // Inspect the base type of the referenced element.
     match &element.borrow().base_type {
         // The Flickable builtin owns scroll-to.

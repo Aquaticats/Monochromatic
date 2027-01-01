@@ -345,12 +345,7 @@ fn check_element(
     // Features left out for now are refused by their own written name and line.
     if matches!(
         class_name.as_str(),
-        "FlexboxLayout"
-            | "GridLayout"
-            | "ListView"
-            | "Timer"
-            | "TextInput"
-            | "PopupWindow"
+        "FlexboxLayout" | "GridLayout" | "ListView" | "Timer" | "TextInput" | "PopupWindow"
     ) {
         refusals.push(format!(
             "{}: `{class_name}` can't be written as Compose yet",
