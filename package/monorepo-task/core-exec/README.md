@@ -1064,11 +1064,13 @@ usually the night before's.
 - Before an issue opens or a comment is added to an open one,
   the newest finished run with a record of the same check is asked whether the package is still red.
   A passing record there means no issue and no comment,
-  and the journal names the package,
-  the run that found it red and the run that passed it.
+  and the report names the package as red at one commit and green again at another,
+  the journal carrying the same line.
   No later record,
   or one that cannot be read,
-  counts as still red.
+  counts as still red;
+  when no later finished run recorded the check,
+  the issue says so and names the command that runs the check again.
 - An open issue with the update's own report marker is closed with a comment naming the newest passing run,
   asking only the check the marker names.
 - What waits is in `.cache/chromapm-daily-update-github-checks.json`,

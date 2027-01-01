@@ -42,7 +42,7 @@ One Compute Engine boot disk per worktree template carries the prepared root.
 Its name is `mvm-` followed by the worktree template name,
 and it carries labels `mvm=true` and `mvm-template=<template name>`.
 
-The first run creates the disk from `ubuntu-2404-lts-amd64` in `ubuntu-os-cloud`
+The first run creates the disk from `ubuntu-2604-lts-amd64` in `ubuntu-os-cloud`
 and attaches it as the instance's boot disk.
 A later run attaches the same disk with `auto-delete=no`,
 so deleting the ephemeral instance leaves the kept disk.

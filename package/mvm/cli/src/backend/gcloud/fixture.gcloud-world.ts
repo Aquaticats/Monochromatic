@@ -71,6 +71,7 @@ export type WorldDisk = {
   readonly zone: string;
   readonly status?: string;
   readonly type?: string;
+  readonly sizeGb?: number | string;
   readonly labels?: Readonly<Record<string, string>>;
   readonly creationTimestamp?: string;
   readonly lastDetachTimestamp?: string;

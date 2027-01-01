@@ -340,9 +340,9 @@ export const GCLOUD_BOOT_DISK_SIZE_GB: number = DEFAULT_LINUX_DISK_GIB;
 export const GCLOUD_RUN_COMMIT_DISK_SIZE_GB = 20;
 
 /**
- Default public image family booted when `--image` names none.
+ Default public image family booted when `--image` names none: Ubuntu 26.04 LTS.
  */
-export const GCLOUD_DEFAULT_IMAGE_FAMILY = 'ubuntu-2404-lts-amd64';
+export const GCLOUD_DEFAULT_IMAGE_FAMILY = 'ubuntu-2604-lts-amd64';
 
 /**
  Project publishing {@link GCLOUD_DEFAULT_IMAGE_FAMILY}.
