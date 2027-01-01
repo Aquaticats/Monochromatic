@@ -3,17 +3,17 @@
 //! Why:
 //!     A zone that was not read must never be listed as one without machines.
 
-/// Import the JSON literal macro.
+/// Import the JSON value type.
 /// What:
-///     `json!` writes one value as it arrives from Google.
+///     `Value` holds one scope as it arrives from Google.
 /// Why:
 ///     The scopes are written as Google sends them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Built in: an object literal.
+/// // Built in: JSON.parse(text).
 /// ```
-use serde_json::json;
+use serde_json::Value;
 
 /// Import the question under test.
 /// What:
@@ -27,6 +27,15 @@ use serde_json::json;
 /// ```
 use super::is_left_unread;
 
+/// Read one scope from its text.
+/// What:
+///     Parses the JSON text a test gives.
+/// Why:
+///     Each test shows the scope as Google sends it.
+fn scope(text: &str) -> Value {
+    return serde_json::from_str(text).expect("the test gives valid JSON");
+}
+
 /// A scope with machines and a scope Google calls empty are read.
 /// What:
 ///     Neither a list nor the warning `NO_RESULTS_ON_PAGE` leaves a scope unread.
@@ -34,12 +43,12 @@ use super::is_left_unread;
 ///     Otherwise every listing would ask each zone again.
 #[test]
 fn a_scope_with_machines_or_called_empty_is_read() {
-    assert!(!is_left_unread(
-        &json!({"instances": [{"name": "mvm-dev"}]})
-    ));
-    assert!(!is_left_unread(
-        &json!({"warning": {"code": "NO_RESULTS_ON_PAGE", "message": "There are no results"}})
-    ));
+    for text in [
+        r#"{"instances": [{"name": "mvm-dev"}]}"#,
+        r#"{"warning": {"code": "NO_RESULTS_ON_PAGE", "message": "There are no results"}}"#,
+    ] {
+        assert!(!is_left_unread(&scope(text)), "{text}");
+    }
 }
 
 /// A scope with any other warning is not read,
@@ -51,9 +60,11 @@ fn a_scope_with_machines_or_called_empty_is_read() {
 ///     The machines missing from it would go on standing unseen.
 #[test]
 fn a_scope_with_another_warning_is_left_unread() {
-    assert!(is_left_unread(&json!({"warning": {"code": "UNREACHABLE"}})));
-    assert!(is_left_unread(
-        &json!({"instances": [{"name": "mvm-dev"}], "warning": {"code": "PARTIAL_SUCCESS"}})
-    ));
-    assert!(is_left_unread(&json!({"warning": {"message": "no code"}})));
+    for text in [
+        r#"{"warning": {"code": "UNREACHABLE"}}"#,
+        r#"{"instances": [{"name": "mvm-dev"}], "warning": {"code": "PARTIAL_SUCCESS"}}"#,
+        r#"{"warning": {"message": "no code"}}"#,
+    ] {
+        assert!(is_left_unread(&scope(text)), "{text}");
+    }
 }
