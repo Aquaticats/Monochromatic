@@ -511,3 +511,8 @@ pub(crate) mod ui_text_fit;
 #[cfg(test)]
 #[path = "ui_text_fit_settings_window_tests.rs"]
 mod ui_text_fit_settings_window_tests;
+
+/// Window tests of the fallback font families the player remembers between starts.
+#[cfg(test)]
+#[path = "ui_remembered_fallback_families_window_tests.rs"]
+mod ui_remembered_fallback_families_window_tests;
