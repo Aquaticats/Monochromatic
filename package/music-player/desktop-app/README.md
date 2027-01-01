@@ -1590,8 +1590,9 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
   `src/ui_progress.rs` (the Windows counterpart to the Linux LauncherEntry signal);
    macOS has no dock progress API,
    so there the taskbar progress is genuinely a no-op.
-- `src/main.rs`:
-   builds the Slint window,
+- `src/main.rs` and `src/main_running_the_window.rs`:
+   `main.rs` is the entry point and the list of window modules,
+   and `main_running_the_window.rs` builds the Slint window,
    spawns the engine,
    and wires callbacks to commands and updates to properties.
    It installs the winit backend with the app-id hook before creating the window,
@@ -2730,7 +2731,7 @@ and on generated libraries.
 
 `scan_stream.rs` walks the root like `expand_paths` and reports every 5,000 tracks (the first after 150 ms) as
 `Update::ScanBatch`,
-which `main.rs` hands to the stream thread.
+which `main_running_the_window.rs` hands to the stream thread.
 Search therefore answers from the first batch,
 and results arrive in place while the scan continues.
 `apply_answer` in `ui_search_apply.rs` keeps the query,

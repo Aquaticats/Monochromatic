@@ -70,6 +70,13 @@ pub(super) struct InitialWindowHandle {
     window: Rc<RefCell<Option<slint::Weak<AppWindow>>>>,
 }
 
+/// What:
+/// The handle's one write:
+/// stores the weak window the startup code created,
+/// so the first-resume hook can fit it before Slint shows it.
+/// Why:
+/// the backend exists before the window,
+/// and this slot carries the window from the startup code into `app.run()`.
 impl InitialWindowHandle {
     /// What:
     /// Stores the weak window for the first-resume hook.
@@ -102,6 +109,33 @@ struct FitWindowToScreenOnResume {
     waiting_for_wayland_window_size: bool,
 }
 
+/// What:
+/// Turns the remembered weak window handle back into a strong `AppWindow` handle,
+/// or nothing when the window is already gone.
+/// Why:
+/// both event-loop hooks hold only the slot,
+/// and the window may have closed before a hook runs.
+fn upgraded_window(window: &slint::Weak<AppWindow>) -> Option<AppWindow> {
+    return window.upgrade();
+}
+
+/// What:
+/// Reads the native window's inner size in physical pixels.
+/// Why:
+/// Wayland's compositor clamped winit's first size,
+/// and that clamped size is what Slint must copy before its timers run.
+fn inner_size_of_winit_window(
+    winit_window: &i_slint_backend_winit::winit::window::Window
+) -> i_slint_backend_winit::winit::dpi::PhysicalSize<u32> {
+    return winit_window.inner_size();
+}
+
+/// What:
+/// Runs the window fit on the event loop's first resume,
+/// and copies Wayland's compositor-clamped physical size into Slint on the first pass after the window exists.
+/// Why:
+/// the size must be set before Slint creates its inactive windows,
+/// and the compositor's scale arrives only once the Wayland window exists.
 impl CustomApplicationHandler for FitWindowToScreenOnResume {
     /// What:
     /// On the first resume,
@@ -119,23 +153,20 @@ impl CustomApplicationHandler for FitWindowToScreenOnResume {
             return EventResult::Propagate;
         }
         self.fitted = true;
-        let Some(app) = self
-            .window
-            .borrow()
-            .as_ref()
-            .and_then(|window| return window.upgrade())
-        else {
+        let Some(app) = self.window.borrow().as_ref().and_then(upgraded_window) else {
             return EventResult::Propagate;
         };
         let preferred_width = app.get_opening_width();
         let preferred_height = app.get_opening_height();
         let primary_monitor = event_loop.primary_monitor();
-        let available_pixels = primary_monitor.as_ref().and_then(|monitor| {
-            return window_initial_size::available_content_pixels(monitor.scale_factor());
-        });
-        let slint_scale = primary_monitor.as_ref().map_or(1.0, |monitor| {
-            return window_initial_size::slint_scale_factor(monitor.scale_factor());
-        });
+        let available_pixels = match primary_monitor.as_ref() {
+            Some(monitor) => window_initial_size::available_content_pixels(monitor.scale_factor()),
+            None => None,
+        };
+        let slint_scale = match primary_monitor.as_ref() {
+            Some(monitor) => window_initial_size::slint_scale_factor(monitor.scale_factor()),
+            None => 1.0,
+        };
         let fitted = window_initial_size::fitted_size(
             preferred_width,
             preferred_height,
@@ -188,20 +219,14 @@ impl CustomApplicationHandler for FitWindowToScreenOnResume {
         _cause: i_slint_backend_winit::winit::event::StartCause,
     ) -> EventResult {
         if self.waiting_for_wayland_window_size
-            && let Some(app) = self
-                .window
-                .borrow()
-                .as_ref()
-                .and_then(|window| return window.upgrade())
+            && let Some(app) = self.window.borrow().as_ref().and_then(upgraded_window)
         {
             // What:
             // `with_winit_window` gives the native window when it exists;
             // its inner size is in physical pixels.
             // Why:
             // The compositor clamped winit's first size to its free area.
-            let inner_size = app
-                .window()
-                .with_winit_window(|winit_window| return winit_window.inner_size());
+            let inner_size = app.window().with_winit_window(inner_size_of_winit_window);
             if let Some(size) = inner_size
                 && size.width > 0
                 && size.height > 0
