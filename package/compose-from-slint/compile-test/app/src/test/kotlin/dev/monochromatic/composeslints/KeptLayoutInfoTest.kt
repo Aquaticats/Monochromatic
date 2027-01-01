@@ -7,11 +7,12 @@ import androidx.compose.ui.text.font.FontFamily
 // What: `createComposeRule` runs a composition in a Compose test activity.
 // Why: the text measurer comes out of a composition.
 import androidx.compose.ui.test.junit4.createComposeRule
-// What: `HorizontalLayoutState` and `SlintBoxCell` are a generated row and one place in it, and `ItemState`,
-// `TextInputState` and `TextState` are the support classes behind generated texts.
+// What: `HorizontalLayoutState` and `SlintBoxCell` are a generated row and one place in it, `Prop` is one property,
+// and `ItemState`, `TextInputState` and `TextState` are the support classes behind generated texts.
 // Why: the check asks them for their sizes the way a layout does.
 import dev.monochromatic.composeslints.screens.support.HorizontalLayoutState
 import dev.monochromatic.composeslints.screens.support.ItemState
+import dev.monochromatic.composeslints.screens.support.Prop
 import dev.monochromatic.composeslints.screens.support.SlintBoxCell
 import dev.monochromatic.composeslints.screens.support.TextInputState
 import dev.monochromatic.composeslints.screens.support.TextState
@@ -110,6 +111,137 @@ class KeptLayoutInfoTest {
         rule.runOnIdle { text.text.set("Auto-play on select, and on every other row too") }
         assertNotEquals("the longer words must need more room, or this shows nothing", before, widthOf(row(text)))
         assertEquals("width of the inner row after its text changed", widthOf(row(text)), widthOf(inner), 0.01f)
+    }
+
+    // What: a text shows a property that a child element changes through a link in both directions.
+    // Why: the two sides share the outer property's value, and a property only its own component may write is not
+    // observed, so the link must make it observed or the kept width stays.
+    @Test
+    fun aTextFollowsAPropertyThatALinkedChildChanges() {
+        val metrics = measurer()
+        val outer = Prop("Auto")
+        val inner = Prop("Auto", live = true)
+        rule.runOnIdle { inner.linkTwoWay(outer) }
+        val text = words().apply {
+            applyTextMetrics(metrics)
+            text.bind { outer.value }
+        }
+        val before = widthOf(text)
+        rule.runOnIdle { inner.value = "Auto-play on select" }
+        val fresh = words().apply { applyTextMetrics(metrics) }
+        assertNotEquals("the longer words must need more room, or this shows nothing", before, widthOf(fresh))
+        assertEquals("width after the linked child changed the words", widthOf(fresh), widthOf(text), 0.01f)
+    }
+
+    // What: a text shows a property that starts with an expression and is assigned later.
+    // Why: an assignment ends the expression, and whoever read only what the expression reads must notice that.
+    @Test
+    fun aTextFollowsAPropertyThatIsAssignedAfterItsExpressionWasRead() {
+        val metrics = measurer()
+        val shown = Prop("", live = true)
+        rule.runOnIdle { shown.bind { "Auto" } }
+        val text = words().apply {
+            applyTextMetrics(metrics)
+            text.bind { shown.value }
+        }
+        val before = widthOf(text)
+        rule.runOnIdle { shown.value = "Auto-play on select" }
+        val fresh = words().apply { applyTextMetrics(metrics) }
+        assertNotEquals("the longer words must need more room, or this shows nothing", before, widthOf(fresh))
+        assertEquals("width after the property was assigned", widthOf(fresh), widthOf(text), 0.01f)
+    }
+
+    // What: a text shows a plain property that starts with an expression and is assigned later.
+    // Why: without a state cell of its own, the reader subscribed only to what the expression read, not to the
+    // property whose expression the assignment removes.
+    @Test
+    fun aTextFollowsAPlainPropertyAssignedAfterItsExpressionWasRead() {
+        val metrics = measurer()
+        val shown = Prop("")
+        rule.runOnIdle { shown.bind { "Auto" } }
+        val text = words().apply {
+            applyTextMetrics(metrics)
+            text.bind { shown.value }
+        }
+        val before = widthOf(text)
+        rule.runOnIdle { shown.value = "Auto-play on select" }
+        val fresh = words().apply { applyTextMetrics(metrics) }
+        assertNotEquals("the longer words must need more room, or this shows nothing", before, widthOf(fresh))
+        assertEquals("width after the plain property was assigned", widthOf(fresh), widthOf(text), 0.01f)
+    }
+
+    // What: a text shows a property that gets its expression after it was read.
+    // Why: installing a binding changes the value the reader sees, and a read of a plain property subscribed to no
+    // cell that the new binding updates.
+    @Test
+    fun aTextFollowsABindingInstalledAfterItWasRead() {
+        val metrics = measurer()
+        val shown = Prop("Auto")
+        val text = words().apply {
+            applyTextMetrics(metrics)
+            text.bind { shown.value }
+        }
+        val before = widthOf(text)
+        rule.runOnIdle { shown.bind { "Auto-play on select" } }
+        val fresh = words().apply { applyTextMetrics(metrics) }
+        assertNotEquals("the longer words must need more room, or this shows nothing", before, widthOf(fresh))
+        assertEquals("width after the binding was installed", widthOf(fresh), widthOf(text), 0.01f)
+    }
+
+    // What: a text shows a property that is linked to another one after it was read.
+    // Why: linking moves what the reader sees to the other side's value, which the old plain read did not watch.
+    @Test
+    fun aTextFollowsALinkInstalledAfterItWasRead() {
+        val metrics = measurer()
+        val outer = Prop("Auto")
+        val inner = Prop("Auto-play on select")
+        val text = words().apply {
+            applyTextMetrics(metrics)
+            text.bind { outer.value }
+        }
+        val before = widthOf(text)
+        rule.runOnIdle { outer.linkTwoWay(inner) }
+        val fresh = words().apply { applyTextMetrics(metrics) }
+        assertNotEquals("the longer words must need more room, or this shows nothing", before, widthOf(fresh))
+        assertEquals("width after the link was made", widthOf(fresh), widthOf(text), 0.01f)
+    }
+
+    // What: a text shows a property that gets its own Compose state cell after it was read.
+    // Why: the support classes make the window-place properties live when a screen reads them, and a reader that
+    // missed that transition kept the old value.
+    @Test
+    fun aTextFollowsAPropertyMadeLiveAfterItWasRead() {
+        val metrics = measurer()
+        val shown = Prop("Auto")
+        val text = words().apply {
+            applyTextMetrics(metrics)
+            text.bind { shown.value }
+        }
+        val before = widthOf(text)
+        rule.runOnIdle {
+            shown.makeLive()
+            shown.value = "Auto-play on select"
+        }
+        val fresh = words().apply { applyTextMetrics(metrics) }
+        assertNotEquals("the longer words must need more room, or this shows nothing", before, widthOf(fresh))
+        assertEquals("width after the property became live", widthOf(fresh), widthOf(text), 0.01f)
+    }
+
+    // What: a text follows its font size after a built-in text state changes it.
+    // Why: a built-in element's properties are support fields with no cell of their own until something writes
+    // them, so the kept width must notice a size written after it was read.
+    @Test
+    fun aTextFollowsAFontSizeChangedAfterItWasRead() {
+        val metrics = measurer()
+        val text = words().apply { applyTextMetrics(metrics) }
+        val before = widthOf(text)
+        rule.runOnIdle { text.fontSize.set(30f) }
+        val fresh = words().apply {
+            applyTextMetrics(metrics)
+            fontSize.set(30f)
+        }
+        assertNotEquals("the larger words must need more room, or this shows nothing", before, widthOf(fresh))
+        assertEquals("width in the size that arrived late", widthOf(fresh), widthOf(text), 0.01f)
     }
 
     // What: a text asked before its font is resolved answers with the width in that font once it is.
