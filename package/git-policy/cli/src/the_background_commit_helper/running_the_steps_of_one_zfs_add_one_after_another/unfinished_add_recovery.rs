@@ -74,12 +74,11 @@ use super::unfinished_add_recovery_result::{
 };
 
 /// What:
-///  Meet every unfinished ZFS add of the repository before a wrapper command's own Git,
+///  Meet unfinished ZFS adds of the repository before a wrapper command's own Git,
 ///  and answer the lines the command prints:
-///  a command inside the worktree settles its add,
-///  a command elsewhere asks the commit service,
-///  and only a `git worktree` command elsewhere prints anything about it
-///  (`a_worktree_command`).
+///  a command inside a slot settles its add,
+///  a `git worktree` command elsewhere reads every record and asks the commit service,
+///  and an ordinary command elsewhere reads no other worktree's record and prints nothing.
 /// Why:
 ///  The command path calls this before its own Git starts,
 ///  and a command started inside a slot that holds a copied administration
@@ -137,6 +136,36 @@ pub(crate) fn recover_unfinished_adds_before_a_command(
     // Slots whose running add typed this command: the add holds their claim, so nothing here settles them.
     let mut own: Vec<PathBuf> = Vec::new();
     for directory in &common_dirs {
+        // What: the slots an ordinary command asks about: the one it stands in and the registration it selects.
+        // Why:  An ordinary command elsewhere needs no other worktree's record, so its reads cannot grow with the
+        //       repository's worktrees; a `git worktree` command keeps asking about all of them.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const named = aWorktreeCommand ? undefined : slotsOf(targeted, registrations, directory);
+        // ```
+        let named_slots: Option<Vec<String>> = if a_worktree_command {
+            None
+        } else {
+            let mut named: Vec<String> = Vec::new();
+            for (checkout, selected) in &targeted {
+                if Some(checkout.as_path()) == directory.parent()
+                    && let Some(name) = selected.file_name().and_then(|word| word.to_str())
+                    && !named.contains(&String::from(name))
+                {
+                    named.push(String::from(name));
+                }
+            }
+            for registration in &registrations {
+                if registration.parent() == Some(directory.join("worktrees").as_path())
+                    && let Some(name) = registration.file_name().and_then(|word| word.to_str())
+                    && !named.contains(&String::from(name))
+                {
+                    named.push(String::from(name));
+                }
+            }
+            Some(named)
+        };
         lines.extend(what_the_service_settled(
             directory.as_path(),
             a_worktree_command,
@@ -157,6 +186,7 @@ pub(crate) fn recover_unfinished_adds_before_a_command(
             &mut own,
             a_worktree_list,
             process_start,
+            named_slots.as_deref(),
         ) {
             Scan::Meets(records) => records,
             Scan::Refused(line) => return Err(line),
@@ -212,10 +242,10 @@ pub(crate) fn recover_unfinished_adds_before_a_command(
                 }
                 continue;
             }
-            // Only a command inside the worktree settles it itself. For every other command the add costs a record
-            //  read: the commit service makes the try.
+            // Only a command inside the worktree settles it itself. A `git worktree` command elsewhere asks the
+            //  service, which makes the try; an ordinary command elsewhere never met another worktree's add.
             if inside_slot.is_none() {
-                // Every command asks the service; only a `git worktree` command is told of the add.
+                // A `git worktree` command asks the service; only it is told of the add.
                 let said: Option<String> =
                     what_a_command_elsewhere_says(&meeting, real_git, overlay);
                 if a_worktree_command {

@@ -485,7 +485,7 @@ fn an_ask_read_before_the_add_ended_leaves_no_attempt_record() {
     let (root, common, _slot) =
         a_repository_beside_an_add_that_cannot_finish("unfinished-add-stale-ask");
     let home: PathBuf = home_folder(common.as_path());
-    let found = meetings_for(std::slice::from_ref(&common), &[], &mut Vec::new())
+    let found = meetings_for(std::slice::from_ref(&common), &[], &mut Vec::new(), None)
         .expect("the unfinished add is listed");
     let (meeting_common, meeting_slot, meeting_record) = &found[0];
     let meeting: Meeting<'_> = Meeting {
@@ -681,7 +681,7 @@ fn a_completed_add_between_scan_and_claim_is_left_alone() {
     );
     publish_under(common.as_path(), &old, slot_name);
     let scanned: Vec<(PathBuf, String, BindingRecord)> =
-        meetings_for(std::slice::from_ref(&common), &[], &mut Vec::new())
+        meetings_for(std::slice::from_ref(&common), &[], &mut Vec::new(), None)
             .expect("the scan reads the mounted record");
     assert_eq!(scanned.len(), 1, "the scan meets the unfinished add");
     let meeting: Meeting<'_> = Meeting {

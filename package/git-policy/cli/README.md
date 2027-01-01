@@ -1389,11 +1389,12 @@ run the real Git unchanged.
   the plan it takes out of effect,
   the claim it waits for,
   and the rule the service's helpers follow.
-  An unfinished add whose clone already stands costs the commands of other worktrees one record read:
-  they take no claim,
-  open no folder of it and wait for no settle.
+  A `git worktree` command in another worktree reads one record for every unfinished add:
+  it takes no claim,
+  opens no folder of it and waits for no settle.
   The first such command asks the commit service to settle it;
   the service makes one try after its upkeep.
+  An ordinary command elsewhere reads no other worktree's record and asks nothing.
   A try the service's look cannot make because a live command holds the slot,
   asked it to let go or another service holds the pass claim,
   leaves one pending upkeep record for that slot,
@@ -10220,7 +10221,7 @@ holding a few prepared repositories a commit renames into place instead of build
 An empty or absent folder is not a failure:
 that commit builds its own repository as it always did.
 A worktree Git no longer lists has no folder,
-because every command in the repository removes the pool of a worktree whose registration is gone.
+because the commit service removes the pool of a worktree whose registration is gone beside every landing.
 `git worktree prune` and a registration deleted by hand are what leave such a folder behind.
 The pool of a worktree Git still lists is never touched,
 and neither is one of a worktree Git is adding,

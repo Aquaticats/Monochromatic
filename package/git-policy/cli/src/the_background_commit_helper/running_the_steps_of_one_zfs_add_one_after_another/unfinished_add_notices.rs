@@ -1,5 +1,5 @@
 //! What:
-//!  What a command that is not about an unfinished ZFS add does about it:
+//!  What a `git worktree` command elsewhere does about an unfinished ZFS add:
 //!  it reads a record or two,
 //!  asks the commit service once,
 //!  says one line,
@@ -27,10 +27,7 @@
 /// ```ts
 /// import { type Meeting, meetingsFor } from './unfinished_add_recovery_slots';
 /// ```
-use super::unfinished_add_recovery_slots::{
-    Meeting,
-    the_slot_stood_in,
-};
+use super::unfinished_add_recovery_slots::Meeting;
 /// Import the request to the commit service.
 /// What:
 ///  `ask_the_commit_service` writes one queue record and wakes the service.
@@ -249,14 +246,13 @@ pub(super) fn still_stays(
 }
 
 /// What:
-///  What a command that is not about this worktree does with one unfinished add:
+///  What a `git worktree` command that is not about this worktree does with one unfinished add:
 ///  nothing where the service was asked or is trying,
 ///  one line where the add stays,
 ///  and otherwise asks the service and says so once.
 ///  It reads no file below the slot and takes no claim.
-///  The answer is what a `git worktree` command prints;
-///  the caller drops it for every other command,
-///  which asks the service and says nothing.
+///  An ordinary command elsewhere never calls it,
+///  because it reads no other worktree's record.
 /// Why:
 ///  The command is not about that worktree,
 ///  so the add costs it nothing.
@@ -387,6 +383,41 @@ pub(super) fn what_the_service_settled(
 ) -> Vec<String> {
     let home: PathBuf = home_folder(common_dir);
     let mut lines: Vec<String> = Vec::new();
+    // What: an ordinary command elsewhere reads no record of another worktree.
+    // Why:  A repository holds a record for every worktree, and the command needs none of them.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!aWorktreeCommand && stoodIn.length === 0) return [];
+    // ```
+    if !a_worktree_command && stood_in.is_empty() {
+        return lines;
+    }
+    if !a_worktree_command {
+        let mut seen: Vec<String> = Vec::new();
+        for (checkout, selected) in stood_in {
+            if Some(checkout.as_path()) != common_dir.parent() {
+                continue;
+            }
+            let Some(slot) = selected.file_name().and_then(|word| word.to_str()) else {
+                continue;
+            };
+            if seen.iter().any(|known| return known == slot) {
+                continue;
+            }
+            seen.push(String::from(slot));
+            let Some(attempt) = read_attempt(home.as_path(), slot, None) else {
+                continue;
+            };
+            if attempt.state != AttemptState::Done {
+                continue;
+            }
+            if std::fs::remove_file(home.join(attempt_name(slot)).as_path()).is_ok() {
+                lines.push(attempt.said);
+            }
+        }
+        return lines;
+    }
     // What: `let .. else` returns at once when there is no listing.
     // Why:  A repository without records has nothing to say.
     //
@@ -403,16 +434,6 @@ pub(super) fn what_the_service_settled(
         let Some(slot) = name.to_str().and_then(slot_of_an_attempt) else {
             continue;
         };
-        // What: `.is_none()` is true when the command stands in no such slot.
-        // Why:  The record stays for a command that hears of it.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (!aWorktreeCommand && theSlotStoodIn(stoodIn, commonDir, slot) === undefined) continue;
-        // ```
-        if !a_worktree_command && the_slot_stood_in(stood_in, common_dir, slot).is_none() {
-            continue;
-        }
         let Some(attempt) = read_attempt(home.as_path(), slot, None) else {
             continue;
         };
