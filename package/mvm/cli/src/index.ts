@@ -408,6 +408,12 @@ export * from './list.ts';
  @internal
  */
 export { printListing, } from './list-command.ts';
+/**
+ What `mvm destroy` does with its parsed arguments, exposed for built-artifact tests.
+
+ @internal
+ */
+export { runDestroy, } from './destroy-command.ts';
 export * from './listing-states.ts';
 export * from './machines-of-round.ts';
 export * from './meta.ts';

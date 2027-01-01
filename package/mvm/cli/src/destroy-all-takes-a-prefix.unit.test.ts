@@ -264,5 +264,77 @@ await describe({
         ],);
       },
     },),
+
+    it({
+      name: 'ends the other machines when one delete action fails, then names the machine that may still stand and what Hetzner said',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        const state = await prepareCloud({
+          deleteActions: { '70': ['error',], },
+          machines: {
+            servers: [
+              {
+                deleteActionId: 70,
+                id: 1,
+                name: 'mvm-yd-01',
+              },
+              {
+                id: 2,
+                name: 'mvm-yd-02',
+              },
+            ],
+          },
+          sandbox,
+        },);
+        const destroyed = await runCli({
+          args: [
+            'destroy',
+            '--all',
+            '--prefix',
+            'yd-',
+          ],
+          backendWords: HETZNER_BACKEND,
+          env: {
+            ...fakeVirshEnv(sandbox,),
+            ...hetznerEnv({ state, },),
+          },
+          sandbox,
+        },);
+        expect(destroyed.exitCode,).toBe(1,);
+        expect(deletesIn({ calls: await cloudCalls({ state, },), },),).toStrictEqual([
+          'DELETE /v1/servers/1',
+          'DELETE /v1/servers/2',
+        ],);
+        expect(destroyed.stderr,).toContain('mvm-yd-01',);
+        expect(destroyed.stderr,).toContain('the stand-in says the delete action failed',);
+      },
+    },),
+
+    it({
+      name: 'says what to write when --prefix stands without --all',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        const state = await writeServers({
+          sandbox,
+          servers: [],
+        },);
+        const refused = await runCli({
+          args: [
+            'destroy',
+            '--prefix',
+            'yd-',
+          ],
+          backendWords: HETZNER_BACKEND,
+          env: {
+            ...fakeVirshEnv(sandbox,),
+            ...hetznerEnv({ state, },),
+          },
+          sandbox,
+        },);
+        expect(refused.exitCode,).toBe(1,);
+        expect(refused.stderr,).toContain('mvm destroy --all --prefix',);
+        expect(refused.stderr,).toContain('mvm destroy --all --no-enforce-one-round',);
+      },
+    },),
   ],
 },);
