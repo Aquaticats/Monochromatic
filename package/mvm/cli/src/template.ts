@@ -13,7 +13,6 @@ import {
   noLockPlainTemplateNoteOf,
 } from './dev-tools-image.ts';
 import {
-  devToolsNoBakeForWorktreeLine,
   devToolsOtherRecipeLine,
   devToolsPlainFallbackLine,
   startDevToolsTemplateBake,
@@ -205,7 +204,7 @@ export async function ensureTemplate(spec: FixedImageSpec,): Promise<string> {
         templateReleases,
       },),);
       if (offMain) {
-        if (startBake)
+        if (startBake) {
           rl.info(devToolsOtherRecipeLine({
             offMain,
             root,
@@ -213,8 +212,7 @@ export async function ensureTemplate(spec: FixedImageSpec,): Promise<string> {
             system,
             templatePath: chosen.path,
           },),);
-        else
-          rl.info(devToolsNoBakeForWorktreeLine(),);
+        }
       }
       else if (startBake) {
         /**

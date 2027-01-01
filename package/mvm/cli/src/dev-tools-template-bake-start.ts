@@ -67,9 +67,10 @@ const PASSED_ENVIRONMENT_KEYS: readonly string[] = [
 const SUBJECT = 'the dev-tools template bake';
 
 /**
- Command that bakes a worktree's own recipe by hand.
+ What a create says when no image of this worktree's recipe stands and none is
+ being made, with the command that bakes one by hand.
  */
-const DEV_TOOLS_UPDATE_COMMAND = 'mvm --backend libvirt update --only-what-changed';
+const NO_BAKE_FOR_THIS_WORKTREE = 'no image is baked for this worktree\'s recipe; run `mvm --backend libvirt update --only-what-changed` by hand to bake one';
 
 //endregion Constants
 
@@ -122,27 +123,12 @@ export function devToolsPlainFallbackLine({
    */
   const head = `no dev-tools template stands for ${root}, so this create uses the plain template ${plainTemplatePath}`;
   if (offMain)
-    return `${head}; ${devToolsNoBakeForWorktreeLine()}`;
+    return `${head}; ${NO_BAKE_FOR_THIS_WORKTREE}`;
   if (failedBefore)
     return `${head}; an earlier bake of this recipe failed, so this create starts no new one`;
   return started
     ? `${head} and started a dev-tools template bake in the background unit ${unitName}.service`
     : `${head}; the dev-tools template bake could not start`;
-}
-
-/**
- One line a create logs when no image is baked for a worktree's recipe, and
- which command bakes one by hand.
-
- @returns one line with no newline
-
- @example
- ```ts
- devToolsNoBakeForWorktreeLine();
- ```
- */
-export function devToolsNoBakeForWorktreeLine(): string {
-  return `no image is baked for this worktree's recipe; run \`${DEV_TOOLS_UPDATE_COMMAND}\` by hand to bake one`;
 }
 
 /**
@@ -192,7 +178,7 @@ export function devToolsOtherRecipeLine({
    */
   const head = `the dev-tools template ${templatePath} was made from another recipe than ${root}/chromapm.lock.json`;
   if (offMain)
-    return `${head}; ${devToolsNoBakeForWorktreeLine()}`;
+    return `${head}; ${NO_BAKE_FOR_THIS_WORKTREE}`;
   if (failedBefore)
     return `${head}, and an earlier bake of this recipe failed, so this create starts no new one`;
   return started

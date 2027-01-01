@@ -92,7 +92,6 @@ const {
   clearDevToolsTemplateBakeFailure,
   datedTemplateFileName,
   devToolsImageChoiceOf,
-  devToolsNoBakeForWorktreeLine,
   devToolsOtherRecipeLine,
   devToolsPlainFallbackLine,
   devToolsReleaseDiffLineOf,
@@ -997,12 +996,6 @@ appendFileSync(${JSON.stringify(join(sandbox.home, 'cli-systemd-run.jsonl',),)},
           digest: '8'.repeat(32,),
           when: new Date('2100-01-01T00:00:00.000Z',),
         },);
-        /**
-         One line saying no image is baked and how to bake one by hand.
-         */
-        const line = devToolsNoBakeForWorktreeLine();
-        expect(line,).toContain('no image is baked for this worktree\'s recipe',);
-        expect(line,).toContain('mvm --backend libvirt update --only-what-changed',);
         await rm(join(home, 'systemd-run-calls.jsonl',), { force: true, },);
         /**
          Template path the create chose.
