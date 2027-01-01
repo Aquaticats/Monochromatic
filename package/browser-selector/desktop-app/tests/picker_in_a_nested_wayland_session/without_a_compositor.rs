@@ -520,8 +520,11 @@ fn a_client_with_no_server_program_beside_it_says_why_and_fails() {
     std::fs::create_dir_all(&runtime).expect("make a runtime folder");
     let alone = home.join("monochromatic-browser-selector");
     std::fs::copy(CLIENT_PROGRAM, &alone).expect("copy the client");
+    // The client asks for a Wayland desktop first and only looks at the name of one,
+    // so a name is enough to reach the start of the server.
     let answered = isolated(alone.to_str().expect("a UTF-8 path"), &home)
         .env("XDG_RUNTIME_DIR", &runtime)
+        .env("WAYLAND_DISPLAY", "wayland-0")
         .arg("https://example.test/alone")
         .output()
         .expect("run the client");

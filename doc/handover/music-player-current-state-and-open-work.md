@@ -25,7 +25,7 @@ by the owner's word
 ([D221](../../package/music-player/design/decisions.md) lists what that is).
 What is still missing for it:
 
-- **The changes that gather on `feat/music-player-what-comes-before-the-next-alpha`.**
+- The changes that gather on `feat/music-player-what-comes-before-the-next-alpha`.
   It holds Roboto Flex on the desktop with our copy of Slint (D218;
   `Aquaticat/slint`,
   branch `music-player`,
@@ -55,15 +55,15 @@ What is still missing for it:
       `build/music-player-desktop-app-its-slint-files-name-the-language-they-are-written-in`;
     - Android text that turns bold and back by its grade,
       `fix/music-player-android-app-text-that-turns-bold-and-back-keeps-its-width`.
-- **The shared session.**
+- The shared session.
   Both apps play from one queue since 2026-12-31T21:50 (D222).
   What a restart remembers becomes one crate as well,
   on `refactor/music-player-what-a-restart-remembers-is-one-crate`.
-- **The pull request to Slint** for `font-variations`:
+- The pull request to Slint for `font-variations`:
   the owner sees its text before anything is posted.
-- **A lying fold on the desktop** moves rows in the song list only;
+- A lying fold on the desktop moves rows in the song list only;
   on Android it does so on the other pages too.
-- **Android's screens written from the desktop's `.slint` files**
+- Android's screens written from the desktop's `.slint` files
   ([plan](../planning/compose-screens-from-slint-files.md)).
   Everything of the generator gathers on `feat/compose-from-slint-the-generator-and-all-its-layouts-together`.
   Counted at 2026-12-31T22:32,
@@ -505,7 +505,7 @@ and the song list while it scrolls
   which is more code than it saves,
   and nobody has reported it
   (found on 2026-12-27,
-  **Written by Claude**).
+  Written by Claude).
 - A read that the Flatpak's document portal never answered,
   once in the running player and not in 800 rounds without it:
   [the record](../troubleshooting/xdg-document-portal-a-read-that-is-never-answered.md).
