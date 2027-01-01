@@ -142,7 +142,7 @@ pub struct Prestaged {
     pub marker: String,
     /// The identity of the file the making wrote,
     /// which a later open must still name.
-    pub(crate) identity: WrittenMarker,
+    pub identity: WrittenMarker,
 }
 
 /// The marker being made or made for one lock path and one batch.
