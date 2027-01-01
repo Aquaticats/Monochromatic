@@ -6,7 +6,7 @@ publish = false
 
 [[bin]]
 name = "mp3-decoder-speed-compare"
-path = "src/main.rs"
+path = "main.rs"
 
 [dependencies]
 old-decoder = { path = "../old_decoder" }
