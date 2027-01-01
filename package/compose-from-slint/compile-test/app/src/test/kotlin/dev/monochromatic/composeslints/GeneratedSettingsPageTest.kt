@@ -1,5 +1,5 @@
 // What: draws the player's generated SettingsPage and checks the Templates heading and first template row.
-// Why: a listener sees the heading above two 72 px template rows, so neither may collapse to nothing.
+// Why: a listener sees the heading above two 72 dp template rows, so the list must not scroll past the heading.
 package dev.monochromatic.composeslints
 
 // What: `androidx.compose.foundation.background` paints the page canvas under the generated screen.
@@ -38,7 +38,6 @@ import androidx.compose.material3.MaterialTheme
 // import { LocalDensity } from '@compose/ui/platform';
 // ```
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -83,7 +82,6 @@ import dev.monochromatic.composeslints.player.support.SlintFontHost
 // import { assertEquals, true, Rule, Test, RunWith } from 'test';
 // ```
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -92,13 +90,13 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 // What: `GeneratedSettingsPageTest` checks the first heading and first template row of Settings stand open.
-// Why: the page loses both and shifts its sections up when their layout info collapses.
+// Why: a focused list taller than the viewport made Compose scroll the page down and hide both.
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "w1200dp-h1200dp-mdpi")
 class GeneratedSettingsPageTest {
     // What: `rule` hosts the generated page in an empty activity.
-    // Why: the rule draws it and exposes each tagged element's drawn bounds.
+    // Why: the rule draws it in two frames as the conformance bench does and exposes each tagged element's bounds.
     @get:Rule
     val rule = createComposeRule()
 
@@ -147,10 +145,10 @@ class GeneratedSettingsPageTest {
         )
     }
 
-    // What: `templatesHeadingAndFirstRowKeepTheirSlintSizes` draws SettingsPage and reads both drawn boxes.
-    // Why: a listener sees a 44 dp Templates heading and two 72 dp template rows 2 dp apart.
+    // What: `templatesHeadingAndFirstRowStandWhereSlintPlacesThem` draws SettingsPage and reads both boxes.
+    // Why: Slint draws a 44 dp heading above two 72 dp rows 2 dp apart at y 64, 108 and 182.
     @Test
-    fun templatesHeadingAndFirstRowKeepTheirSlintSizes() {
+    fun templatesHeadingAndFirstRowStandWhereSlintPlacesThem() {
         val state = SettingsPageState().apply {
             rows.set(
                 listOf(
@@ -188,10 +186,6 @@ class GeneratedSettingsPageTest {
                             },
                         ) {
                             Box(Modifier.requiredSize(411.dp, 891.dp).testTag("bench-root")) {
-                                SideEffect {
-                                    val firstRow = state.scope_SettingsPage_templateFoldRows.instances().firstOrNull()
-                                    println("SETTINGS_COMPOSE_FRAME assigned=${state.assignedWidth}/${state.assignedHeight} heading=${state.templatesHeading.infoV(state.assignedWidth)} headingWr=${state.rowClearOfLyingFold.infoV(state.assignedWidth)} body=${state.body.infoV(state.assignedWidth)} contentHeight=${state.bodyFlick.contentHeight.value} firstRow=${firstRow?.infoV(379f)} firstH=${firstRow?.rowBox?.height?.value} placed=${firstRow?.placedTop?.value} shift=${firstRow?.shift?.value}")
-                                }
                                 Box(Modifier.fillMaxSize().background(Theme.canvas.value), contentAlignment = AbsoluteAlignment.TopLeft) {
                                     SettingsPage(state)
                                 }
@@ -205,31 +199,19 @@ class GeneratedSettingsPageTest {
         }
         rule.runOnIdle { current.value = true }
         rule.waitForIdle()
-        println("SETTINGS_STATE assigned=${state.assignedWidth}/${state.assignedHeight} headingInfo=${state.templatesHeading.infoV(411f)} heading0=${state.templatesHeading.infoV(0f)} headingCells=${state.templatesHeading.cells().size} headingPad=${state.templatesHeading.paddingTop.value}/${state.templatesHeading.paddingBottom.value} text=${state.text.text.value} metrics=${state.text.metrics != null} fam=${state.text.resolvedFontFamily != null}")
-        println("SETTINGS_BODY body=${state.body.infoV(411f)} body0=${state.body.infoV(0f)} contentHeight=${state.bodyFlick.contentHeight.value} templatePad=${state.templatesPad.infoV(411f)} templatePad0=${state.templatesPad.infoV(0f)} rowHeight=${state.rowHeight.value} theme=${Theme.labelLarge.value}/${Theme.labelLargeLine.value}/${Theme.bodyLargeLine.value}/${Theme.bodyMediumLine.value}")
-        val rowStates = state.scope_SettingsPage_templateFoldRows.instances()
-        for ((rowIndex, rowState) in rowStates.withIndex()) {
-            val box = rowState.rowBox
-            println("SETTINGS_ROWSTATE $rowIndex info=${rowState.infoV(379f)} info0=${rowState.infoV(0f)} boxHeight=${box.height.value} least=${box.leastHeight.value} assigned=${box.assignedWidth} content=${box.rowContent.intrinsicInfoV(box.assignedWidth)} content0=${box.rowContent.intrinsicInfoV(0f)} title=${box.rowTitle.text.value} titleHeight=${box.rowTitle.infoV(295f)} shift=${rowState.shift.value} textTop=${rowState.textTop.value} textHeight=${rowState.textHeight.value} placedTop=${rowState.placedTop.value}")
-        }
-        rule.mainClock.advanceTimeByFrame()
-        rule.waitForIdle()
-        println("SETTINGS_AFTER_FRAME contentHeight=${state.bodyFlick.contentHeight.value} heading=${logicalBounds(rule.onNodeWithTag("templates-heading", useUnmergedTree = true).fetchSemanticsNode()).joinToString()}")
-        rule.runOnIdle { state.templatesHeading.paddingTop.set(17f) }
-        rule.waitForIdle()
-        println("SETTINGS_PAD17 heading=${logicalBounds(rule.onNodeWithTag("templates-heading", useUnmergedTree = true).fetchSemanticsNode()).joinToString()} rowsFirst=${logicalBounds(rule.onAllNodesWithTag("row-box", useUnmergedTree = true)[0].fetchSemanticsNode()).joinToString()}")
-        rule.runOnIdle { state.templatesHeading.paddingTop.set(16f) }
-        rule.waitForIdle()
-        println("SETTINGS_PAD16 heading=${logicalBounds(rule.onNodeWithTag("templates-heading", useUnmergedTree = true).fetchSemanticsNode()).joinToString()} rowsFirst=${logicalBounds(rule.onAllNodesWithTag("row-box", useUnmergedTree = true)[0].fetchSemanticsNode()).joinToString()}")
         val heading = logicalBounds(rule.onNodeWithTag("templates-heading", useUnmergedTree = true).fetchSemanticsNode())
-        println("SETTINGS_HEADING ${heading.joinToString()}")
         val rows = rule.onAllNodesWithTag("row-box", useUnmergedTree = true)
         val first = logicalBounds(rows[0].fetchSemanticsNode())
         val second = logicalBounds(rows[1].fetchSemanticsNode())
-        println("SETTINGS_ROWS first=${first.joinToString()} second=${second.joinToString()}")
-        assertTrue("Templates heading height was ${heading[3]}", heading[3] >= 43f)
-        assertTrue("first template row height was ${first[3]}", kotlin.math.abs(first[3] - 72f) <= 1.5f)
-        assertEquals("first row top", (heading[1] + heading[3]).toDouble(), first[1].toDouble(), 1.5)
-        assertEquals("second row top", (first[1] + first[3] + 2f).toDouble(), second[1].toDouble(), 1.5)
+        assertEquals("heading x", 0.0, heading[0].toDouble(), 1.5)
+        assertEquals("heading y", 64.0, heading[1].toDouble(), 1.5)
+        assertEquals("heading width", 411.0, heading[2].toDouble(), 1.5)
+        assertEquals("heading height", 44.0, heading[3].toDouble(), 1.5)
+        assertEquals("first row x", 16.0, first[0].toDouble(), 1.5)
+        assertEquals("first row y", 108.0, first[1].toDouble(), 1.5)
+        assertEquals("first row width", 379.0, first[2].toDouble(), 1.5)
+        assertEquals("first row height", 72.0, first[3].toDouble(), 1.5)
+        assertEquals("second row y", 182.0, second[1].toDouble(), 1.5)
+        assertEquals("second row height", 72.0, second[3].toDouble(), 1.5)
     }
 }
