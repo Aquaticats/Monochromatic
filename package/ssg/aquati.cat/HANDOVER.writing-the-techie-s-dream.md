@@ -2,7 +2,8 @@
 
 ## Writing handover at 2026-12-31T09:09:42-05:00
 
-**The author wrote the body of the local site draft. Codex has left it unchanged.**
+The author wrote the body of the local site draft.
+Codex has left it unchanged.
 OpenAI Codex wrote this handover,
 edited the title and description,
 added a tag,
@@ -24,7 +25,8 @@ The author also shared [separate AI drafts](#what-to-take-from-the-three-drafts)
 Codex withdraws the advice to use the ChatGPT draft’s opening and ending wholesale.
 Treat the drafts as examples of how a piece of writing works.
 The author will write the paragraphs.
-The review identifies ideas, evidence and effects worth studying.
+The review identifies ideas,
+evidence and effects worth studying.
 It leaves the wording to the author.
 
 Codex suggests starting each round of coaching with the author’s actual words.
@@ -36,7 +38,8 @@ Keep the public account of AI help accurate even when the author writes every pa
 
 - Codex expanded the author’s title to **The Techie’s Dream of a World That Compiles**.
 - Codex wrote the description,
-  “We can run two versions of a program side by side. How do we compare two possible futures for the same person?”
+  “We can run two versions of a program side by side.
+  How do we compare two possible futures for the same person?”
 - Codex kept `philosophy` and added `accessibility` from the [site’s tag list](src/i18n/tag-names.ts).
 
 Codex compared the body before and after editing,
@@ -52,7 +55,8 @@ The author set these limits.
 
 > Do not make my situation "the point" or accuse the reader in any fashion.
 
-> We should always give people the most benefit of doubt. Everyone is reasonable where they stand.
+> We should always give people the most benefit of doubt.
+> Everyone is reasonable where they stand.
 
 The author’s main reason for giving people the benefit of the doubt is practical.
 
@@ -62,8 +66,10 @@ The author rejected Codex’s suggested paragraph about mercy for the essay.
 Keep the principle in the coaching and the [research notes](#mercy-and-checks-and-balances).
 
 Start with what made a choice reasonable to the person facing it.
-Ask what they knew, what mattered to them and which alternatives they had.
-Where the record runs out, leave their private thoughts open.
+Ask what they knew,
+what mattered to them and which alternatives they had.
+Where the record runs out,
+leave their private thoughts open.
 Apply the same care to people whose choices the essay questions.
 
 Codex withdraws the suggested ending that put a judgment about migration in the reader’s mouth.
@@ -73,33 +79,45 @@ The argument should stand on its own without the author’s personal circumstanc
 
 ## What to take from the three drafts
 
-The author asked “What'd you think?” and requested findings in the handover.
+The author asked “What'd you think?”
+and requested findings in the handover.
 Codex read the December 31 copies of `the-techie-s-dream-*-version.mdx` and their annotations.
 The names here follow the filenames.
 The ChatGPT file credits Codex.
 The author has chosen no version or wording.
 Counts use `wc --words` on Pandoc’s plain text after removing frontmatter,
-comments, headings, reference definitions and credits.
+comments,
+headings,
+reference definitions and credits.
 Line numbers refer to the annotated files.
 
-**Codex ranks ChatGPT first, Claude second and Gemini third for this essay.**
+Codex ranks ChatGPT first,
+Claude second and Gemini third for this essay.
 
-- **ChatGPT, 2,055 words.** The reader sees the same action twice and learns two different things about it.
+- ChatGPT,
+  2,055 words.
+  The reader sees the same action twice and learns two different things about it.
   The author picked the recommended library (lines 33 to 42 and 225 to 253).
   The click alone cannot show how much say the author had.
   A passenger can get off at St. George before and after Museum gets elevators (lines 269 to 323 and 1237 to 1269).
   The trip can stay identical while the passenger gains a choice.
   This makes the author’s point about judging someone’s choices without putting a judgment in the reader’s mouth.
   The library arithmetic and the grant details each last long enough to lose sight of that connection.
-- **Claude, 1,767 words.** The clearest structure.
-  Start with a quick answer, the chance to try both alternatives and the ability to undo a choice.
-  Lose speed in the trial, then comparison and reversal in the donation decision.
+- Claude,
+  1,767 words.
+  The clearest structure.
+  Start with a quick answer,
+  the chance to try both alternatives and the ability to undo a choice.
+  Lose speed in the trial,
+  then comparison and reversal in the donation decision.
   Lines 125 to 132 show why people with a good hammer genuinely want to help.
   The ordinary morning after a net has done its job (389 to 399) makes a statistical result feel real.
   Give the later children the same consideration if that image stays.
   The ending lists lessons once the reader has already felt them.
   ChatGPT’s passenger gives the last word to the person living with the decision.
-- **Gemini, 2,843 words.** The most useful check on what gets lost in a cut.
+- Gemini,
+  2,843 words.
+  The most useful check on what gets lost in a cut.
   Lines 143 to 165 compare Amodei’s clocks.
   Lines 289 to 337 give both cases that Todd considers and the cost to each child.
   Claude gets to that choice with fewer competing examples.
@@ -127,7 +145,8 @@ Giving Todd room to make the case for waiting already does that work.
 ## Where to pick up the essay
 
 Read the latest draft before coaching.
-In the author’s opening, “or should work this way” changes what the sentence is doing.
+In the author’s opening,
+“or should work this way” changes what the sentence is doing.
 “Works” describes an expectation.
 “Should” lets a wish into the essay.
 The jump from that wish to “This is how” leaves the reader to supply the cause.
@@ -138,50 +157,64 @@ What did the author still have to decide?
 The author said “The essay must be focused.”
 Codex suggests one question to decide what stays.
 
-**When do we start counting a technical advance as a problem solved for the person who needs it?**
+When do we start counting a technical advance as a problem solved for the person who needs it?
 
 The author has yet to choose the cuts or length.
 Codex suggests about 1,600 words using ChatGPT’s return to the station.
 The shorter title **The Techie’s Dream** fits that structure.
 The longer title on the site still suits Claude’s return to the compiler.
-Use the author’s own words for any first-person motives, memories or promises.
-In particular, Claude’s claim that nobody gets hurt by a software mistake goes far beyond this library test.
+Use the author’s own words for any first-person motives,
+memories or promises.
+In particular,
+Claude’s claim that nobody gets hurt by a software mistake goes far beyond this library test.
 
-- **250 words on the library.** Open with [third place and the recommendation](#what-went-into-choosing-a-library).
+- 250 words on the library.
+  Open with [third place and the recommendation](#what-went-into-choosing-a-library).
   Keep the 284,005 words and the author’s “We have fast feedback loops.”
   Let the reader see the work that bought that speed.
   Explain in one sentence why changing priorities changes the ranking.
   Call it the easy case.
-- **150 on the old directions.** Show the choice at St. George.
+- 150 on the old directions.
+  Show the choice at St. George.
   What can a perfect count of passengers tell us about [the trip they wanted](#what-a-choice-can-tell-us)?
   Asking about a trip and [making that trip possible](#the-two-sets-of-directions) are different jobs.
-- **400 on the dream.** Keep the good hammer, the wish to help and the author’s definition of pre-solved.
+- 400 on the dream.
+  Keep the good hammer,
+  the wish to help and the author’s definition of pre-solved.
   Grant that scaling works and let ASI appear on both sides of the problem.
   Quote [Amodei’s qualification](#check-what-the-prediction-promises) first and compare the two clocks.
   ChatGPT omits the investor forecast and Claude leaves the starting date unclear.
   Keep [the one-month result](#what-the-medical-forecasts-would-take) to bring back fast feedback.
   End with the difference between starting research and asking someone else to wait.
-- **600 on the decision to wait.** [Give Todd his full argument](#what-happens-to-people-while-donors-wait).
-  Grant the arrival date, the two later lives and the full cost of losing the first.
+- 600 on the decision to wait.
+  [Give Todd his full argument](#what-happens-to-people-while-donors-wait).
+  Grant the arrival date,
+  the two later lives and the full cost of losing the first.
   Check for the imbalance illustrated by ChatGPT at lines 771 to 794.
   Telling one child’s story can hide the other two.
   Reporting the net gain can hide the first.
   Return to what a commitment now lets organizers do before 2028.
-- **200 on the new directions.** Name a documented funding decision.
+- 200 on the new directions.
+  Name a documented funding decision.
   Return to the same passenger taking the same trip by choice.
   What changed for the passenger that a count of trips would miss?
   Find an ending in that observation.
 
-The wheelchair, flying cars and agent counts compete with that argument for space.
-Codex would also leave Táíwò, Jev and the author’s medical circumstances in the notes for this version.
-The arguments about intelligence, evil, eugenics and nuclear restraint need a separate essay about power.
+The wheelchair,
+flying cars and agent counts compete with that argument for space.
+Codex would also leave Táíwò,
+Jev and the author’s medical circumstances in the notes for this version.
+The arguments about intelligence,
+evil,
+eugenics and nuclear restraint need a separate essay about power.
 Keep the research notes available if the author chooses a different example.
 
 ## What a choice can tell us
 
 The author describes a feature of working in software.
 
-> For tech, the alternative is often embarrassingly cheap or at least quantifiable.
+> For tech,
+> the alternative is often embarrassingly cheap or at least quantifiable.
 
 The author clarified what the scale of that work means.
 
@@ -207,20 +240,23 @@ Keep migration hypothetical and leave questions of legal entitlement outside thi
 
 ## Distinctions to preserve when cutting
 
-- **Civil rights.** The author sees civil rights as a continuing project and worries about a rosy reading of
+- Civil rights.
+  The author sees civil rights as a continuing project and worries about a rosy reading of
   [I Have a Dream][king].
   The author did not call King too optimistic.
   King described 1963 as a beginning and called for action immediately.
   Codex suggests keeping the distinction between a dream that calls for work and a prediction used to justify waiting.
   Leave the direct historical comparison out.
-- **China.** The author questions who benefits when access is restricted.
+- China.
+  The author questions who benefits when access is restricted.
   Codex checked [Anthropic’s regional policy][region] and its [explanation of restrictions involving China][policy].
   They exclude use in mainland China and cover certain organizations and their users abroad.
   These texts do not establish a blanket ban based on Chinese citizenship or ethnicity.
   [Amodei’s stated goal][moral] concerns how widely AI’s benefits reach people.
   Access to a particular service and access to its benefits are separate claims.
   Codex recommends saving the policy argument for a separate piece.
-- **Security.** [The author’s disclosure][security] supports a personal account of unequal access to tools.
+- Security.
+  [The author’s disclosure][security] supports a personal account of unequal access to tools.
   It gives no reason for the author’s ineligibility.
   Keep it independent of the country restrictions.
   The author describes declining software security as a forecast.
@@ -242,7 +278,8 @@ What evidence takes us from expecting another improvement to counting on a parti
 
 Keep two uses of “solved” distinct.
 We already know how to build elevators.
-The rider needs somebody to fund, build and maintain one here.
+The rider needs somebody to fund,
+build and maintain one here.
 In a pre-solved problem the method itself is still missing.
 What joins the cases is how confidently we can give advice while the person taking it still lacks an option.
 
@@ -255,13 +292,15 @@ The author proposes several reasons people speak with such confidence.
 These include overconfidence,
 promises to investors,
 effective altruism and underestimating the difficulty of work outside one’s field.
-The author captures the last thought as “I've spent so much effort in my field, surely nothing else can be worse”.
+The author captures the last thought as “I've spent so much effort in my field,
+surely nothing else can be worse”.
 Treat these as hypotheses about a habit of thought.
 The author has made no final choice of wording.
 
 ## Check what the prediction promises
 
-- **Scaling.** [Ai2’s Olmicro team][models] found that larger models in its series consistently scored higher on
+- Scaling.
+  [Ai2’s Olmicro team][models] found that larger models in its series consistently scored higher on
   `MATH-500` after reinforcement learning.
   Spending more computation on an answer is another form of scaling.
   [The s1 researchers][s1] reported that extending the same model’s reasoning raised its score on the
@@ -269,45 +308,56 @@ The author has made no final choice of wording.
   ChatGPT’s detail about [appending `Wait`][wait-token] when the model tries to stop is real.
   The same word means something different when the person waiting needs a net.
   Keep these results distinct when discussing claims about the limits of training larger models.
-- **Timing.** [A December 2026 analysis hosted by Anthropic][pace] explicitly separates progress in AI capabilities
+- Timing.
+  [A December 2026 analysis hosted by Anthropic][pace] explicitly separates progress in AI capabilities
   from the time it takes to demonstrate that a proposed treatment works and obtain approval.
   Codex suggests granting the predicted ASI arrival date for the sake of argument
   and asking when the first person actually benefits.
-- **Common ground.** The author asked to quote [Amodei’s own qualification][dust] first.
-  “Intelligence may be very powerful, but it isn’t magic fairy dust.”
+- Common ground.
+  The author asked to quote [Amodei’s own qualification][dust] first.
+  “Intelligence may be very powerful,
+  but it isn’t magic fairy dust.”
   He names physical limits on building hardware and running experiments.
   The author’s “ASI is not magic” expresses agreement.
   The question is how long those constraints take to overcome.
-- **When the clock starts.** In October 2024,
+- When the clock starts.
+  In October 2024,
   [Machines of Loving Grace][clock] starts the five to ten years when “powerful AI” arrives.
   Amodei allowed for arrival as early as 2026 or much later.
   He distinguishes [eliminating most cancer][essay] from improving treatment for conditions such as diabetes.
   In [the November 2026 investor presentation at 40:37][video],
-  he predicts that cancer, Alzheimer’s, heart disease and mental illness will be “relics of the past”
+  he predicts that cancer,
+  Alzheimer’s,
+  heart disease and mental illness will be “relics of the past”
   in “less than a decade”.
   The [transcript at 40:37][pitch] opens that remark with “if today we look at”.
   Does the decade now run from the presentation or from the arrival of powerful AI?
-  If it runs from the presentation, what grounds his confidence about the time left for both steps?
+  If it runs from the presentation,
+  what grounds his confidence about the time left for both steps?
   The dates can fit together.
   The investor remark leaves the assumed arrival date open.
   Codex could not verify a specific prediction about the common cold.
   Keep it as the author’s example.
-- **Access to treatment.** The author points out that patients can struggle to get treatments that already exist.
+- Access to treatment.
+  The author points out that patients can struggle to get treatments that already exist.
   [Amodei acknowledges this gap][equity] and expresses less confidence about overcoming inequality.
   In [Statistics Canada’s 2021 survey][rx],
   among adults who took or were prescribed medication in the preceding year,
   17% without prescription insurance and 7% with it reported cost prevented them from following a prescription.
   These figures describe one barrier to taking medication.
   They do not measure unmet treatment needs overall.
-- **AI.** [Amodei’s forecast][power] depends on continued gains from scaling.
+- AI.
+  [Amodei’s forecast][power] depends on continued gains from scaling.
   His term is “powerful AI”.
   “Pre-solved” and ASI are the author’s framing.
-- **Motives.** [Effective altruism’s introduction][altruism] asks readers to weigh evidence and revise beliefs.
+- Motives.
+  [Effective altruism’s introduction][altruism] asks readers to weigh evidence and revise beliefs.
   Codex suggests examining when a possible benefit starts to count as a guarantee.
   Amodei [describes his own reasons for urgency][urgency].
   The investor audience is documented.
   It cannot tell us which motives drove his prediction.
-- **Flying cars.** The author proposed “Nothing ever happens.”
+- Flying cars.
+  The author proposed “Nothing ever happens.”
   In 1923 [Hugo Gernsback proposed the Helicar][helicar] to solve New York traffic.
   In 1962 and 1963 [a Portland radio station used a Taylor Aerocar to report on traffic][aerocar].
   Codex suggests letting the two facts sit together.
@@ -323,27 +373,31 @@ The useful question is which outcomes can be predicted reliably from a shorter o
 The [FDA’s accelerated approval program][surrogate] illustrates the distinction.
 An early marker can support approval while studies to confirm clinical benefit remain necessary.
 
-- **Cancer.** The [National Cancer Institute][cancers] distinguishes more than 100 types.
+- Cancer.
+  The [National Cancer Institute][cancers] distinguishes more than 100 types.
   Even [cells in one tumor][tumor] can differ genetically.
   Amodei calls cancer “extremely varied and adaptive” and allows that some malignancies will persist.
   He considers [reductions of at least 95%][reduction] in both new cases and deaths possible.
   Codex suggests asking what supports that scale of reduction for each outcome across so many diseases.
   A treatment that keeps someone alive after diagnosis can lower mortality without preventing a single new case.
-- **Mental illness.** Amodei expects [rapid iteration in living humans][iteration].
+- Mental illness.
+  Amodei expects [rapid iteration in living humans][iteration].
   The author questions the limits of invasive research.
   Codex would leave out the hypothetical about millions of healthy volunteers undergoing surgery.
   [Noninvasive methods][stimulation] already exist.
   In a [2026 randomized trial by Kratter and colleagues][remission],
   48 people with treatment-resistant depression received active or sham magnetic stimulation.
   Claude’s counts work well here.
-  At one month, 12 of 24 in the active group and 5 of 24 in the sham group met the remission criteria.
+  At one month,
+  12 of 24 in the active group and 5 of 24 in the sham group met the remission criteria.
   How many stayed well for a year?
   The one-month result alone cannot answer that.
   Claude’s year of follow-up (lines 242 to 248) comes from [Senova and colleagues][response].
   That review measured sustained response among initial responders in other studies.
   It cannot tell us how many of Kratter’s participants stayed in remission.
   Codex would leave the second study out.
-- **Alzheimer’s disease.** [Age is the strongest known risk factor][aging].
+- Alzheimer’s disease.
+  [Age is the strongest known risk factor][aging].
   People can grow old without developing Alzheimer’s.
   Preventing that particular disease would still leave people subject to aging.
   Amodei [discusses prevention separately from reversing existing damage][prevent].
@@ -364,19 +418,22 @@ He did not propose donating it to an AI lab.
 The author supplied [Todd’s December 23 clarification][later].
 Codex checked the post and its replies.
 
-- **The case for waiting.** Todd imagines GiveWell with 100,000 more capable researchers.
+- The case for waiting.
+  Todd imagines GiveWell with 100,000 more capable researchers.
   If they find opportunities two to three times as cost-effective,
   he argues that waiting two years is probably worthwhile.
   He also envisages cheaper manufacturing and distribution.
   The proposed gain comes from a jump in what aid can achieve per dollar.
   He offers setting money aside in a donor-advised fund as a baseline and recommends a mix of efforts.
-- **The case for acting now.** Todd grants that if survivors of the transition can expect abundance,
+- The case for acting now.
+  Todd grants that if survivors of the transition can expect abundance,
   keeping as many people alive as possible until then is a coherent priority.
   The author draws out the implication for nets.
   Belief in that future can strengthen the case for funding them in time to protect people before it arrives.
   Todd also asks how fast nets can reach people and whether cash transfers work faster for immediate relief.
   Immediate relief and survival through the transition are different goals.
-- **His own priority.** Todd ends by arguing that slowing AI development would do the most for the developing world
+- His own priority.
+  Todd ends by arguing that slowing AI development would do the most for the developing world
   because people there also face the risk of being killed by AI.
   Keep that judgment distinct from the advice conditional on a donor’s beliefs.
 
@@ -396,10 +453,15 @@ The opportunity to protect that child expires sooner.
 The same consideration applies to each later child if spending now would leave them without help.
 
 Then return to the actual decision.
-If this donor waits, which campaigns will lack funding?
-If this donor gives now, which later opportunities will other donors leave unfunded?
-How likely is the gain once research, funding and delivery time all count?
-In [his thread][taiwo], Olúfẹ́mi O. Táíwò imagines AI recommending action against its owners.
+If this donor waits,
+which campaigns will lack funding?
+If this donor gives now,
+which later opportunities will other donors leave unfunded?
+How likely is the gain once research,
+funding and delivery time all count?
+In [his thread][taiwo],
+Olúfẹ́mi O.
+Táíwò imagines AI recommending action against its owners.
 He [asks what the people who control the technology would do with that advice][act].
 Gemini’s question at lines 363 to 365 captures the point about power.
 Applying it to malaria funding is the essayist’s step.
@@ -413,7 +475,9 @@ and [announced it in August][drc].
 Coefficient Giving and GiveWell’s Top Charities Fund are funding it.
 The plan covers up to 92 million nets in the Democratic Republic of the Congo from 2027 through 2029.
 GiveWell estimates that 46 million would otherwise go undistributed and projects roughly 67,000 deaths averted.
-The author’s division, checked by Codex, gives about **$4,100 per projected death averted**.
+The author’s division,
+checked by Codex,
+gives about **$4,100 per projected death averted**.
 That is an average for this grant.
 It cannot establish what the next $4,100 would buy.
 Committing money at the start of the [planning cycle][plan] helps organizers schedule campaigns.
@@ -422,8 +486,10 @@ Funding now and receiving protection now are separate events.
 ChatGPT’s strongest reply to Todd is at lines 998 to 1036 and 1079 to 1096.
 Who can make better use of the two years?
 The donor can spend them learning where to give.
-Organizers with a commitment can use them to plan, distribute nets and learn how long they last.
-The [grant record][grant] calls for surveys of whether nets reach households, get hung up and stay usable.
+Organizers with a commitment can use them to plan,
+distribute nets and learn how long they last.
+The [grant record][grant] calls for surveys of whether nets reach households,
+get hung up and stay usable.
 Researchers in 2028 can learn from nets handed out in 2027.
 That particular evidence depends on somebody doing the work.
 It leaves open whether this donor’s money is needed for it.
@@ -459,7 +525,8 @@ Codex found related arguments with different scopes.
 - [John Stuart Mill][mill] considers mistakes whose consequences fall on the person making them.
   In chapter IV of **On Liberty** he argues for helping that person avoid further harm.
 - [Steven Shorrock][local] calls the principle behind `RSN` **local rationality** in section five.
-  Reconstruct what someone saw at the time, including their goals and constraints.
+  Reconstruct what someone saw at the time,
+  including their goals and constraints.
 - Karl Popper connects [reducing suffering](https://iep.utm.edu/popp-pol/#SH2c) as a public priority
   with a question about [institutional checks](https://iep.utm.edu/popp-pol/#SH2a).
   How much damage can a ruler do before somebody can stop them?
@@ -471,7 +538,8 @@ Codex found related arguments with different scopes.
 
 The author gave permission to share this account on December 31, 2026.
 
-> Even now, I'm still having a "cold" that started in March.
+> Even now,
+> I'm still having a "cold" that started in March.
 > Many doctors have looked at it and we just can't conclude anything.
 > I have all the usual cold symptoms except fever and it has never gotten away completely.
 
@@ -481,7 +549,8 @@ The author added this point and gave permission to publish it.
 > and insurance cannot cover due to my status.
 
 The author wants the personal circumstances to stay incidental.
-If included, a brief example of access to diagnostic tests is enough.
+If included,
+a brief example of access to diagnostic tests is enough.
 Keep the quotation marks around “cold” and leave “status” unspecified.
 Whether those tests would explain the symptoms remains open.
 
@@ -540,7 +609,8 @@ None of the sample prose appears in the draft.
 The author agrees with the principle in [People must remain in control of the future][control]
 and wants a concrete test of what it means.
 
-> Working with AI should be a collaborative process, not with humans as simple stampers.
+> Working with AI should be a collaborative process,
+> not with humans as simple stampers.
 
 Codex suggests asking what the person could understand,
 challenge or change before the decision took effect.
@@ -560,7 +630,8 @@ In a [November 3, 2026 preprint](https://arxiv.org/abs/2611.04510),
 Ul Haq and colleagues found that Jev gave [highly consistent scores](https://arxiv.org/html/2611.04510#S4.SS1)
 across seven runs on 572 English résumés.
 They [varied the name](https://arxiv.org/html/2611.04510#A1.SS1) while keeping qualifications fixed.
-For Jev 1.13.0, [Table 2](https://arxiv.org/html/2611.04510#S4.T2) compares average scores
+For Jev 1.13.0,
+[Table 2](https://arxiv.org/html/2611.04510#S4.T2) compares average scores
 against résumés with names the researchers associated with white applicants.
 On a [100-point scale](https://arxiv.org/html/2611.04510#S3.SS4),
 résumés with names associated with Asian applicants scored 0.11 points lower,
@@ -604,7 +675,8 @@ They include [tests of which processes stayed alive][job-tests].
 Codex recalculated the scores for the ten finalists.
 The original weights put `win-custody` first and `windows` third.
 Only two weights came from the author’s requirements.
-With the other five weights at one, `win-custody` beat `windows` by 52 to 51.
+With the other five weights at one,
+`win-custody` beat `windows` by 52 to 51.
 Raising only licensing and dependency policy to three put `windows` ahead by 59 to 58.
 The original recommendation was suspended.
 The [author chose the option labeled “windows (Recommended)”][job-choice].
@@ -628,7 +700,9 @@ Codex matched 71 reports to recorded versions of the skill by checksum and one b
 `wc --words` counted 423,542 words in those 72 reports.
 Including their 85 supporting Markdown files under `doc/audit/tech-*`
 and six directly cited `evidence-on-*` files brings the total to 1,088,472.
-The count includes commands, tables, repeated material and unfinished evaluations.
+The count includes commands,
+tables,
+repeated material and unfinished evaluations.
 It measures the written record and says nothing about how many hours the author spent on it.
 
 ### The two sets of directions
@@ -649,23 +723,27 @@ They tell us nothing about an individual rider’s preference.
 
 ### Other examples
 
-- **PixelWerks One.** The author asked “Check PixelWerks One”.
+- PixelWerks One.
+  The author asked “Check PixelWerks One”.
   Codex checked the [advertised stair and curb features][stairs] and the [manufacturer’s reservation terms][price].
   PixelWerks estimates US$45,000 to US$50,000.
   The chair is under development.
   [New Atlas reports an early 2028 delivery estimate][delivery].
   PixelWerks leaves the delivery date open.
-- **Affordability.** The author said “Most wheelchair users can't afford this.”
+- Affordability.
+  The author said “Most wheelchair users can't afford this.”
   In the Disability Rights Education and Defense Fund’s 2023 survey of wheelchair and scooter users,
   [143 of 231 respondents who disclosed their annual income][income] put it at US$50,000 or less.
   At the high end of the estimate,
   the chair would cost at least a full year’s income for those respondents.
   The [sample was self-selected][sample].
   This comparison gives no estimate of what insurance would pay or what share of all users could afford the chair.
-- **Keep the prices separate.** Codex initially suggested [Jake Laser’s July 2026 project][laser].
+- Keep the prices separate.
+  Codex initially suggested [Jake Laser’s July 2026 project][laser].
   [Thomasnet][robot] reports $100,000 for the robot he adapted for his father.
   That figure belongs to a different project.
-- **Public access.** Codex proposed Toronto’s Museum Station as a comparison.
+- Public access.
+  Codex proposed Toronto’s Museum Station as a comparison.
   The TTC dates [the opening to 1963][station] and [the elevators entering service to December 10, 2026][lifts].
   In [April 2014][budget] the TTC Board recorded that a C$240 million reduction in the Easier Access budget
   left 17 stations including Museum without funding for elevators and other access improvements.
@@ -673,32 +751,38 @@ They tell us nothing about an individual rider’s preference.
   In [2025][contract] the TTC attributed a separate delay at Museum to an elevator subcontractor’s default.
   These records explain specific decisions and delays within the interval.
   Neither accounts for all 63 years.
-- **AI and power.** In [the December exchange, mirrored here][thread],
+- AI and power.
+  In [the December exchange, mirrored here][thread],
   Michael (`@mgrczyk`) wrote “The elite who are in control do not need to be human” in a personal reply.
   The other participant had raised the ability to take power back through collective action.
   Check the draft’s wording against the reply before quoting it.
-- **Checks and balances.** Codex checked [the 1983 Soviet false alarm][petrov].
+- Checks and balances.
+  Codex checked [the 1983 Soviet false alarm][petrov].
   Stanislav Petrov reported his assessment that the warning was false.
   Other people higher in the chain still had to evaluate it.
   He did not refuse a launch order.
   The account leaves open what would have happened had he agreed with the computer.
   This case concerns a mistaken warning.
   It cannot tell us what stops someone intent on harm.
-- **Political power.** [Russia’s 2020 constitutional amendments][terms] reset the count of Putin’s terms,
+- Political power.
+  [Russia’s 2020 constitutional amendments][terms] reset the count of Putin’s terms,
   allowing him to stand again in 2024.
   That is a concrete example of changing a constraint.
   The judgment about his intelligence and character belongs to the author.
-- **Access to equipment.** [A 2017 US study][wait] estimated that handgun waiting periods
+- Access to equipment.
+  [A 2017 US study][wait] estimated that handgun waiting periods
   reduced firearm homicides by about 17%.
   This is evidence that delaying access can matter.
   The study did not compare access with knowledge or establish what prevents harm in general.
-- **Delegating a dishonest task.** Codex checked [a 2025 experiment in Nature][delegation].
+- Delegating a dishonest task.
+  Codex checked [a 2025 experiment in Nature][delegation].
   When asked to cheat to the maximum on a die-roll task,
   human participants did so in 42% of cases and GPT-4 in 93%.
   The [researchers also tested safeguards][safeguards] that reduced compliance.
   The experiment measured how often participants carried out instructions in a game.
   It cannot rank barriers to harm in general.
-- **Intelligence and morality.** Codex could not verify the quotation connecting intelligence with goodness.
+- Intelligence and morality.
+  Codex could not verify the quotation connecting intelligence with goodness.
   Treat the claims about busy people and human survival as paraphrases unless the author supplies a source.
   If the author keeps the claim about [eugenics][genetics],
   explain the connection to heredity and reproduction.

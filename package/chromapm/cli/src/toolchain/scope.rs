@@ -448,6 +448,9 @@ pub struct Scope {
     pub state_dir: PathBuf,
     /// The user's home directory.
     pub home: PathBuf,
+    /// Where the allowed copies of checkouts are kept:
+    /// `<state home>/monochromatic-dev/allowed-lists`.
+    pub allowed_lists_root: PathBuf,
 }
 
 /// What:
@@ -501,9 +504,7 @@ pub fn tool_state_dir(
     env: &EnvMap,
     home: &Path,
 ) -> PathBuf {
-    return data_home(env, home)
-        .join("monochromatic-dev")
-        .join("chromapm");
+    return data_home(env, home).join("monochromatic-dev/chromapm");
 }
 
 /// `${XDG_CONFIG_HOME:-$HOME/.config}`.
@@ -532,12 +533,9 @@ pub fn repo_scope(
     env: &EnvMap,
 ) -> Result<Scope, ToolchainError> {
     let home: PathBuf = home_dir(env)?;
-    let toolchain_root: PathBuf = data_home(env, &home)
-        .join("monochromatic-dev")
-        .join("toolchain");
-    let other_toolchain_root: PathBuf = data_home(env, &home)
-        .join("monochromatic-dev")
-        .join("toolchain-global");
+    let toolchain_root: PathBuf = data_home(env, &home).join("monochromatic-dev/toolchain");
+    let other_toolchain_root: PathBuf =
+        data_home(env, &home).join("monochromatic-dev/toolchain-global");
     let state_dir: PathBuf = tool_state_dir(env, &home);
     // What: the machine-wide scope's lock, which the same account's managers install for as well as this checkout's.
     // Why: a pnpm package, a uv tool, a rustup toolchain and a `bin` program are one install for the account,
@@ -548,8 +546,7 @@ pub fn repo_scope(
     // otherScopeLock: join(configHome, 'monochromatic-dev', 'toolchain', LOCK_FILE_NAME)
     // ```
     let other_scope_lock: PathBuf = config_home(env, &home)
-        .join("monochromatic-dev")
-        .join("toolchain")
+        .join("monochromatic-dev/toolchain")
         .join(LOCK_FILE_NAME);
     return Ok(Scope {
         system_tools: BTreeMap::new(),
@@ -575,6 +572,7 @@ pub fn repo_scope(
         bin_config_file: toolchain_root.join("bin.config.json"),
         toolchain_root,
         other_toolchain_root,
+        allowed_lists_root: super::where_a_persons_allowances_stand::allowed_lists_root(env, &home),
         home,
     });
 }
@@ -592,15 +590,9 @@ pub fn repo_scope(
 /// ```
 pub fn global_scope(env: &EnvMap) -> Result<Scope, ToolchainError> {
     let home: PathBuf = home_dir(env)?;
-    let config_dir: PathBuf = config_home(env, &home)
-        .join("monochromatic-dev")
-        .join("toolchain");
-    let toolchain_root: PathBuf = data_home(env, &home)
-        .join("monochromatic-dev")
-        .join("toolchain-global");
-    let other_toolchain_root: PathBuf = data_home(env, &home)
-        .join("monochromatic-dev")
-        .join("toolchain");
+    let config_dir: PathBuf = config_home(env, &home).join("monochromatic-dev/toolchain");
+    let toolchain_root: PathBuf = data_home(env, &home).join("monochromatic-dev/toolchain-global");
+    let other_toolchain_root: PathBuf = data_home(env, &home).join("monochromatic-dev/toolchain");
     let state_dir: PathBuf = tool_state_dir(env, &home);
     return Ok(Scope {
         system_tools: BTreeMap::new(),
@@ -625,6 +617,7 @@ pub fn global_scope(env: &EnvMap) -> Result<Scope, ToolchainError> {
         bin_config_file: toolchain_root.join("bin.config.json"),
         toolchain_root,
         other_toolchain_root,
+        allowed_lists_root: super::where_a_persons_allowances_stand::allowed_lists_root(env, &home),
         home,
     });
 }

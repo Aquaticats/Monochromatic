@@ -966,7 +966,7 @@ fn a_failure_after_the_crate_deletions_names_what_was_removed() {
     let prefix = format!("{{\"tools\":{cargo_entry}");
     let lock = named_lock("0.2.0").replace("{\"tools\":{", &prefix);
     fs::write(rig.scope.root.join("chromapm.lock.json"), lock).expect("write");
-    rig.runner.answer(
+    rig.record_folder_listing(
         "git -C",
         &format!("worktree {}\nHEAD a\n\n", rig.scope.root.display()),
         0,
@@ -1008,7 +1008,7 @@ fn an_archive_prune_that_cannot_repoint_current_deletes_no_version() {
         named_lock("0.2.0"),
     )
     .expect("write");
-    rig.runner.answer(
+    rig.record_folder_listing(
         "git -C",
         &format!("worktree {}\nHEAD a\n\n", rig.scope.root.display()),
         0,
@@ -1062,7 +1062,7 @@ fn the_prune_command_removes_older_release_archives_a_lock_names_and_leaves_othe
         named_lock("0.2.0"),
     )
     .expect("write");
-    rig.runner.answer(
+    rig.record_folder_listing(
         "git -C",
         &format!("worktree {}\nHEAD a\n\n", rig.scope.root.display()),
         0,
@@ -1127,7 +1127,7 @@ fn the_prune_command_removes_older_release_archives_a_lock_names_and_leaves_othe
         "{\"tools\":{}}",
     )
     .expect("write");
-    unnamed.runner.answer(
+    unnamed.record_folder_listing(
         "git -C",
         &format!("worktree {}\nHEAD a\n\n", unnamed.scope.root.display()),
         0,
@@ -1242,7 +1242,7 @@ fn a_tool_of_another_repository_with_this_repositorys_style_of_prefix_keeps_its_
     // of this repository's own releases is not inherited.
     let named = named_lock("0.2.1").replace("Aquaticats/Monochromatic", "other-owner/other-repo");
     fs::write(rig.scope.root.join("chromapm.lock.json"), named).expect("write");
-    rig.runner.answer(
+    rig.record_folder_listing(
         "git -C",
         &format!("worktree {}\nHEAD a\n\n", rig.scope.root.display()),
         0,

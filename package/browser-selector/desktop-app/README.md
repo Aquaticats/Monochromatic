@@ -281,6 +281,7 @@ both programs use them through [the crate they share](../shared-by-client-and-se
 
 ## Install and set the defaults
 
+Released archives are built by [the Browser Selector release workflow](https://github.com/Aquaticats/Monochromatic/blob/main/.github/workflows/browser-selector-release.yml) and listed at [the Browser Selector releases](https://github.com/Aquaticats/Monochromatic/releases?q=browser-selector).
 Builds use the system GIO 2.66 or newer and SQLite development libraries,
 Rust,
 and `pkg-config`.

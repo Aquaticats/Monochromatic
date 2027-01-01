@@ -165,6 +165,9 @@ android {
     // The test documents provider is built by hand, not into the app; its sources join the unit tests so they can
     // be tested.
     sourceSets {
+        // What:     `getByName("main").res.srcDir(...)` adds the shared Roboto Flex resource folder to the app.
+        // Why:      Compose loads it as `R.font.roboto_flex`, so every text draws the bundled font (D218).
+        getByName("main").res.srcDir("../../../font/roboto-flex/android-res")
         getByName("test").java.srcDir("../tools/test-documents-provider/src")
     }
 
@@ -320,6 +323,24 @@ val kotlinInputs: Provider<FileTree> = pathCrateDirectories.map { directories ->
 }
 
 // What:
+// `kotlinBindgenInputs` is the generator's own source: its code, its manifest, its lock and the checkout's Cargo settings.
+// Why:
+// Nothing of the app belongs here. The generator reads the app's crates when it runs, not when it is built, so a changed
+// crate leaves the built generator valid.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const kotlinBindgenInputs = ['src/**', 'Cargo.toml', 'Cargo.lock'].map((p) => `uniffi-bindgen/${p}`).concat('.cargo/config.toml');
+// ```
+val kotlinBindgenDir: Directory = rootProject.layout.projectDirectory.dir("uniffi-bindgen")
+val kotlinBindgenInputs: FileTree = fileTree(repositoryRoot) {
+    // What: `invariantSeparatorsPath` gives the folder as slash-separated text below the checkout root.
+    // In TS: `path.relative(repositoryRoot, kotlinBindgenDir).replaceAll('\\', '/')`.
+    val folder = kotlinBindgenDir.asFile.relativeTo(repositoryRoot).invariantSeparatorsPath
+    include("$folder/src/**", "$folder/Cargo.toml", "$folder/Cargo.lock", ".cargo/config.toml")
+}
+
+// What:
 // `rustCompiler` holds the compiler banner plus the active toolchain name; `rustEnvironment` holds the environment
 // variables that change Cargo's output.
 // Why:
@@ -345,6 +366,76 @@ val rustEnvironment: Provider<Map<String, String>> = providers.provider {
 }
 
 /**
+ * Builds UniFFI's Kotlin JNI generator, a program of its own whose version its Cargo.lock names. It is apart from
+ * [GenerateUniffiKotlinTask] so that Gradle's build cache can hand it out: a changed crate of the app needs new Kotlin
+ * files, but not a new generator, and building it took each of the three Android jobs 1.5 to 2.3 minutes.
+ */
+@CacheableTask
+abstract class BuildKotlinBindgenTask @Inject constructor(
+    private val execOperations: ExecOperations,
+) : DefaultTask() {
+    /** The generator's own source, manifest and lock. */
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val sources: ConfigurableFileCollection
+
+    /** Actual compiler banner and active toolchain name. */
+    @get:Input
+    abstract val rustToolchain: Property<String>
+
+    /** Environment variables that change what Cargo and rustc produce. */
+    @get:Input
+    abstract val cargoEnvironment: MapProperty<String, String>
+
+    /** Directory of the generator's crate, where Cargo runs. */
+    @get:Internal
+    abstract val crateDirectory: DirectoryProperty
+
+    /** Cargo's own target folder, kept local and outside the declared output. */
+    @get:LocalState
+    abstract val cargoTargetDirectory: DirectoryProperty
+
+    /** The finished program, copied out of Cargo's target folder. */
+    @get:OutputFile
+    abstract val program: RegularFileProperty
+
+    /** Compiles the generator and copies it to [program]. */
+    @TaskAction
+    fun build() {
+        val targetDirectory = cargoTargetDirectory.get().asFile
+        val finished = program.get().asFile
+        finished.parentFile.mkdirs()
+        finished.delete()
+        // What: `execOperations.exec` builds the locked generator into Cargo's local target folder.
+        // Why: Without `--release`, because the program runs for half a second. With 4 processors on 2026-12-31 this build
+        //      took 37 s and the `--release` one 83 s, and both programs wrote the same Kotlin files. Nobody debugs it, so
+        //      it carries no debug information, which keeps the cache entry small.
+        // In TS: `execFileSync('cargo', ['build', '--locked', '--config', 'profile.dev.debug=false', '--config', 'profile.dev.strip="symbols"', '--target-dir', targetDirectory.absolutePath], { cwd: crateDirectory })`.
+        execOperations.exec {
+            workingDir = crateDirectory.get().asFile
+            commandLine(
+                "cargo",
+                "build",
+                "--locked",
+                "--config",
+                "profile.dev.debug=false",
+                "--config",
+                "profile.dev.strip=\"symbols\"",
+                "--target-dir",
+                targetDirectory.absolutePath,
+            )
+        }
+        // What: `builtProgram` is Cargo's own copy; `copyTo` writes the declared output, and `setExecutable` marks it as a
+        //       program, which `copyTo` does not carry over.
+        // In TS: `copyFileSync(path.join(targetDirectory, 'debug', finished.name), finished); chmodSync(finished, 0o755)`.
+        val builtProgram = targetDirectory.resolve("debug").resolve(finished.name)
+        if (!builtProgram.isFile) throw GradleException("cargo build produced no generator at $builtProgram")
+        builtProgram.copyTo(finished, overwrite = true)
+        if (!finished.setExecutable(true)) throw GradleException("could not mark $finished as a program")
+    }
+}
+
+/**
  * Runs UniFFI's Kotlin JNI generator from the Android Rust crate and writes the generated Kotlin
  * into [outputDir]. Its inputs are the Rust sources and manifests the generator parses; the
  * generated directory is registered as a Kotlin source directory for every variant.
@@ -357,6 +448,13 @@ abstract class GenerateUniffiKotlinTask @Inject constructor(
     @get:InputFiles
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val sources: ConfigurableFileCollection
+
+    /**
+     * The generator [BuildKotlinBindgenTask] built. Its source is among [sources], so its bytes, which can differ between two
+     * computers, stay out of the cache key.
+     */
+    @get:Internal
+    abstract val generator: RegularFileProperty
 
     /** Actual compiler banner and active toolchain name. */
     @get:Input
@@ -380,23 +478,12 @@ abstract class GenerateUniffiKotlinTask @Inject constructor(
         val output = outputDir.get().asFile
         output.deleteRecursively()
         output.mkdirs()
-        // What: `execOperations.exec` runs Cargo with a relative manifest path and the source and output arguments.
+        // What: `execOperations.exec` runs the built generator with the source and output arguments.
         // Why: The generator parses the locked crate graph and writes Kotlin into the declared output folder.
-        // In TS: `execFileSync('cargo', ['run', '--locked', '--release', '--manifest-path', '../uniffi-bindgen/Cargo.toml', '--', 'bindings', 'src:musicplayer-native', output.absolutePath], { cwd: rustDirectory })`.
+        // In TS: `execFileSync(generator, ['bindings', 'src:musicplayer-native', output.absolutePath], { cwd: rustDirectory })`.
         execOperations.exec {
             workingDir = rustDirectory.get().asFile
-            commandLine(
-                "cargo",
-                "run",
-                "--locked",
-                "--release",
-                "--manifest-path",
-                "../uniffi-bindgen/Cargo.toml",
-                "--",
-                "bindings",
-                "src:musicplayer-native",
-                output.absolutePath,
-            )
+            commandLine(generator.get().asFile.absolutePath, "bindings", "src:musicplayer-native", output.absolutePath)
         }
     }
 }
@@ -457,9 +544,23 @@ abstract class BuildHeadingHostTask @Inject constructor(
     }
 }
 
+val buildKotlinBindgen: TaskProvider<BuildKotlinBindgenTask> = tasks.register<BuildKotlinBindgenTask>("buildKotlinBindgen") {
+    crateDirectory.set(kotlinBindgenDir)
+    sources.from(kotlinBindgenInputs)
+    rustToolchain.set(rustCompiler)
+    cargoEnvironment.set(rustEnvironment)
+    cargoTargetDirectory.set(layout.buildDirectory.dir("kotlin-bindgen-cargo"))
+    // What: `mapLibraryName` is not for programs, so the ending of a Windows program is added here.
+    // In TS: `process.platform === 'win32' ? '.exe' : ''`.
+    val ending = if (System.getProperty("os.name").startsWith("Windows")) ".exe" else ""
+    program.set(layout.buildDirectory.file("kotlin-bindgen/musicplayer-kotlin-bindgen$ending"))
+}
+
 // Generates the shared Search, file-facts and theme-roles Kotlin bindings from their UniFFI surfaces. The
 // generated files are never rewritten; each package's settings come from its uniffi.toml.
 val generateUniffiKotlin: TaskProvider<GenerateUniffiKotlinTask> = tasks.register<GenerateUniffiKotlinTask>("generateUniffiKotlin") {
+    dependsOn(buildKotlinBindgen)
+    generator.set(buildKotlinBindgen.flatMap { it.program })
     rustDirectory.set(headingNativeDir)
     sources.from(kotlinInputs)
     rustToolchain.set(rustCompiler)

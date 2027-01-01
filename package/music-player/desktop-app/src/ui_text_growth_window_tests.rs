@@ -43,13 +43,8 @@ use slint::{
 use crate::AppWindow;
 /// Imports the track row type so the height test can read what the window shows.
 use crate::ui_screen_rows::ListRow;
-/// Imports the row geometry rules the window and the markup share.
-use crate::ui_screen_scroll::{
-    row_at_px,
-    row_height_px,
-    row_offset_px,
-    row_tops_px,
-};
+/// Imports the offset lookup the tests read rows with.
+use crate::ui_screen_scroll::row_at_px;
 /// Imports the window builder and timer helpers shared by window tests.
 use crate::ui_test_support::{
     advance,
@@ -448,7 +443,8 @@ fn rust_track_row_heights_match_the_drawn_rows_at_each_scale() {
         advance(64);
         let rows: Vec<ListRow> =
             crate::ui_screen::read_state(|state| return state.shown_rows.clone());
-        let tops: Vec<f32> = row_tops_px(&rows);
+        let tops: Vec<f32> = crate::ui_lists::published_tops();
+        let heights: Vec<f32> = crate::ui_lists::published_heights();
         let scroll: f32 = (-app.global::<crate::TrackLayout>().get_scroll_y()).max(0.0);
         let first: usize = row_at_px(&tops, scroll);
         let mut drawn: Vec<(f32, f32)> =
@@ -468,7 +464,7 @@ fn rust_track_row_heights_match_the_drawn_rows_at_each_scale() {
                 Some(row) => row,
                 None => break,
             };
-            let expected: f32 = row_height_px(row);
+            let expected: f32 = heights.get(first + slot).copied().unwrap_or(0.0);
             if (height - expected).abs() > 0.6 {
                 faults.push(format!(
                     "factor {factor}, row {} (kind {}, supporting {:?}): drawn {height:.2} px, Rust says {expected:.2} px",
@@ -505,7 +501,10 @@ fn the_top_track_row_stays_at_the_top_when_the_scale_changes() {
     });
     crate::ui_screen::project(&app);
     advance(64);
-    let offset: f32 = row_offset_px(&rows, wanted);
+    let offset: f32 = crate::ui_lists::published_tops()
+        .get(wanted)
+        .copied()
+        .unwrap_or(-1.0);
     assert!(
         (-app.global::<crate::TrackLayout>().get_scroll_y() - offset).abs() < 0.6,
         "the list starts at row {wanted} before the scale changes"
@@ -514,14 +513,14 @@ fn the_top_track_row_stays_at_the_top_when_the_scale_changes() {
     advance(64);
     crate::ui_screen::project(&app);
     advance(64);
-    let tops: Vec<f32> = row_tops_px(&rows);
+    let tops: Vec<f32> = crate::ui_lists::published_tops();
     let scroll: f32 = (-app.global::<crate::TrackLayout>().get_scroll_y()).max(0.0);
     assert_eq!(
         row_at_px(&tops, scroll),
         wanted,
         "the row at the top changed when the text scale grew; scroll {scroll}"
     );
-    let expected: f32 = row_offset_px(&rows, wanted);
+    let expected: f32 = tops.get(wanted).copied().unwrap_or(-1.0);
     assert!(
         (scroll - expected).abs() < 0.6,
         "the top row starts at {scroll}, not at its new top {expected}"

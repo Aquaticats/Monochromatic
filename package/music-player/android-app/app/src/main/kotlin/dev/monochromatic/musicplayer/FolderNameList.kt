@@ -58,13 +58,10 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.CollectionInfo
 import androidx.compose.ui.semantics.CollectionItemInfo
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.collectionInfo
 import androidx.compose.ui.semantics.collectionItemInfo
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -186,19 +183,6 @@ private val NAMES_END: Dp = 16.dp
 // ```
 /** Bottom padding under the last wrapped line of folder names of one section. */
 private val NAMES_BOTTOM: Dp = 16.dp
-
-// What:     `folderNameSizingStyle` is the style a name's target takes its width from: the selected weight.
-// Why:      The drawn text and the line breaking must measure with the same style,
-//           or a line would break elsewhere than drawn.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const folderNameSizingStyle = () => ({ ...theme.bodyLarge, fontWeight: 500 });
-// ```
-/** Returns the text style every name's target is as wide as. */
-@Composable
-internal fun folderNameSizingStyle(): TextStyle =
-    listNameStyle(weight = FontWeight.Medium)
 
 // What:     `class FolderNamesScroll` holds the list's scroll position and the rows it belongs to.
 // Why:      The rows change with the width, the text size and the library,
@@ -675,7 +659,7 @@ private fun folderNameLine(
 }
 
 // What:     `@Composable private fun folderNameTarget(...)` draws one plain-text folder name as a 48dp target.
-// Why:      The selected name is marked by primary color, a medium weight, and a bar on its bottom edge, not by a fill.
+// Why:      The chosen name is marked by primary color, the font's bold grade and a bar on its bottom edge.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -699,8 +683,8 @@ private fun folderNameTarget(
     val accentColor: Color = MaterialTheme.colorScheme.primary
     /** Text color of the name, primary when it is the current folder and on-surface otherwise. */
     val textColor: Color = if (selected) accentColor else MaterialTheme.colorScheme.onSurface
-    /** Text style of the name, with medium weight when it is the current folder. */
-    val textStyle = listNameStyle(weight = if (selected) FontWeight.Medium else null)
+    /** Text style of the name, graded bold when it is the current folder (D218). */
+    val textStyle = listNameStyle(emphasised = selected)
     Box(
         modifier = Modifier
             .defaultMinSize(minWidth = NAME_TARGET_MIN, minHeight = NAME_TARGET_MIN)
@@ -730,22 +714,14 @@ private fun folderNameTarget(
             },
         contentAlignment = Alignment.Center,
     ) {
-        // What:     A transparent copy of the name at the selected weight sets the target's width for every name.
-        // Why:      The selected name is drawn heavier and so wider; sizing each target by the heavier copy keeps
-        //           the flow's line breaks the same whichever folder is selected.
+        // What:     The name is drawn once in the style its target's width comes from.
+        // Why:      The selected grade changes no letter's width, so one text sizes the target the same whichever
+        //           folder is selected, and the flow's line breaks never move.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // <span style={{ fontWeight: 500, color: 'transparent' }} aria-hidden>{name}</span>
+        // <div style={textStyle}>{name}</div>
         // ```
-        Text(
-            text = name,
-            modifier = Modifier.padding(horizontal = NAME_TEXT_PADDING).clearAndSetSemantics {},
-            color = Color.Transparent,
-            style = folderNameSizingStyle(),
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
         Text(
             text = name,
             // The name keeps its padding; the cell it belongs to moves whole when the band would cut it (E3).

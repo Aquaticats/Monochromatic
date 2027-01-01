@@ -10,11 +10,6 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell.
- */
-const PROMPT = 'recorder@recording:~$ ';
-
-/**
  What the recorder types and waits for.
  */
 const scenario: Scenario = {
@@ -34,26 +29,23 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
     },
     {
       kind: 'type',
-      text: 'cat src/theme.css',
+      text: 'bat src/theme.css',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after reading src/theme.css',
     },
     {
       kind: 'type',
-      text: 'cat src/main.css',
+      text: 'bat src/main.css',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after reading src/main.css',
     },
     {
@@ -65,21 +57,19 @@ const scenario: Scenario = {
       text: 'Build complete',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the build',
     },
     {
       kind: 'type',
-      text: 'cat dist/bundle.css',
+      text: 'bat dist/bundle.css',
     },
     {
       kind: 'waitFor',
       text: 'background-color: var(--primary);',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the bundle',
     },
     {

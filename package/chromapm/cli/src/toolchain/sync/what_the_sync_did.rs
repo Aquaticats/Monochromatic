@@ -45,6 +45,8 @@ use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 pub struct SyncReport {
     /// Tool ids already at the locked version.
     pub unchanged: Vec<String>,
+    /// Tool ids reused from the account's default toolchain store instead of being installed into this scope's store.
+    pub reused_account: Vec<String>,
     /// Selected tools supplied by installed distribution packages.
     pub system_packages: Vec<String>,
     /// Tool ids installed by this run.

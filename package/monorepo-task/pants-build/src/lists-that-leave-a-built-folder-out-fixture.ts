@@ -1,8 +1,6 @@
 /**
- The other ways a task's `files` lists and its build steps can disagree: both lose what makes a cached answer honest. A list
- that leaves a built folder out keeps it only while the task rebuilds that folder in every run and its key holds whatever
- the rebuild reads. A task that neither lists nor rebuilds a built folder of its own package can be answered from the cache
- of another build. Test support of the suite beside it.
+ Finds every cached task whose `files` lists leave out a generated file the task does not make. Its key then holds nothing
+ of that file, so the answer can come from another version of it. Test support of the suite beside it.
 
  @module
  */
@@ -110,7 +108,10 @@ export function leftOutWithoutARebuild(checkout: Checkout,): readonly string[] {
       const task = checkout.targets
         .get(address,);
     // The cached answer of a step that does nothing is nothing, whatever its key holds.
-      if ((task === undefined) || doesNothing(task,)) return [];
+    // A task answered anew in every run needs no key, and a sandbox holds nothing its lists leave out.
+      if ((task === undefined) || (task.cacheScope !== 'success')
+        || (task.environment !== 'workspace')
+        || doesNothing(task,)) return [];
       return listsOf({
         task,
         targets: checkout.targets,
@@ -178,77 +179,3 @@ export function leftOutWithoutARebuild(checkout: Checkout,): readonly string[] {
 }
 
 //endregion A list that leaves a built folder out
-
-//region A built folder neither listed nor rebuilt
-
-/**
- Every task that runs in the checkout, is answered from a cache shared between checkouts and does work, yet neither lists
- nor rebuilds a folder of its own package's `dist` that some step builds.
-
- @param checkout - the checkout
-
- @returns one sentence for each
-
- @example
- ```ts
- neitherListedNorRebuilt(checkout,);
- ```
- */
-export function neitherListedNorRebuilt(checkout: Checkout,): readonly string[] {
-  /**
-   Built folders under each package's `dist`.
-   */
-  const built = Map.groupBy(
-    [...new Set([...checkout.written
-      .values(),].flat(),),].filter(function isBuilt(written,) {
-      // A whole `dist` is what a step is taken to write when nothing says less, so it names no folder a task must hold.
-        return written.includes('/dist/',) && (!written.endsWith('/dist/**',));
-      },),
-    function packageOf(written,) {
-      return written.split('/',)
-        .slice(
-        0,
-        'package/category/name'.split('/',)
-          .length,
-        )
-        .join('/',);
-    },
-  );
-  return [...checkout.run
-    .keys(),].flatMap(function findingsOf(address,) {
-    /**
-     The task read.
-     */
-      const task = checkout.targets
-        .get(address,);
-      if ((task === undefined) || (task.cacheScope !== 'success')
-        || (task.environment !== 'workspace')
-        || doesNothing(task,)) return [];
-    /**
-     The lists it names.
-     */
-      const lists = listsOf({
-        task,
-        targets: checkout.targets,
-      },);
-      return (built.get(task.folder,) ?? []).filter(function isNeither(written,) {
-        return (!lists.some(function holds(list,) {
-          return listHolds({
-            list,
-            written,
-          },);
-        },)) && (stepsWriting({
-          task,
-          written,
-          checkout,
-        },)
-          .length
-          === 0);
-      },)
-        .map(function finding(written,) {
-          return `${address} neither lists nor rebuilds ${written}`;
-        },);
-    },);
-}
-
-//endregion A built folder neither listed nor rebuilt

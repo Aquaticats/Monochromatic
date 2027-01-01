@@ -90,12 +90,14 @@ fn app_duration_leads_the_header() {
 fn rating_and_tempo_read_in_plain_words() {
     let mut facts = empty_facts();
     facts.format_name = "FLAC".to_string();
+    facts.tag_records.push(record(
+        "",
+        "800000",
+        Some(StandardTag::rating("Rating", 800_000)),
+    ));
     facts
         .tag_records
-        .push(record("", "800000", Some(StandardTag::Rating(800_000))));
-    facts
-        .tag_records
-        .push(record("", "120", Some(StandardTag::Bpm(120))));
+        .push(record("", "120", Some(StandardTag::number("Bpm", 120))));
     finalize_facts(&mut facts);
     let groups = ordered_groups(Some(&facts), &app());
     assert_eq!(
@@ -136,12 +138,12 @@ fn line_breaks_depend_on_standing_below() {
     facts.tag_records.push(record(
         "",
         "one\ntwo",
-        Some(StandardTag::Comment("one\ntwo".to_string().into())),
+        Some(StandardTag::text("Comment", "one\ntwo")),
     ));
     facts.tag_records.push(record(
         "",
         "three\nfour",
-        Some(StandardTag::TrackTitle("three\nfour".to_string().into())),
+        Some(StandardTag::text("TrackTitle", "three\nfour")),
     ));
     finalize_facts(&mut facts);
     let groups = ordered_groups(Some(&facts), &app());
@@ -210,12 +212,12 @@ fn id3v1_fills_only_empty_labels() {
     facts.tag_records.push(record(
         "TIT2",
         "Full Title",
-        Some(StandardTag::TrackTitle("Full Title".to_string().into())),
+        Some(StandardTag::text("TrackTitle", "Full Title")),
     ));
     let mut old = record(
         "TAG",
         "Old Cut Title",
-        Some(StandardTag::TrackTitle("Old Cut Title".to_string().into())),
+        Some(StandardTag::text("TrackTitle", "Old Cut Title")),
     );
     old.from_id3v1 = true;
     facts.tag_records.push(old);
@@ -336,8 +338,7 @@ fn lead_out_at_a_fractional_end_is_left_out() {
     );
 }
 
-/// Rows that receive preformatted numbers take ownership without an
-/// intermediate copy.
+/// Rows that receive preformatted numbers take ownership without an intermediate copy.
 /// Text from the caller still needs control removal.
 #[test]
 fn dialog_numbers_group_at_thousands_and_app_text_keeps_one_line() {

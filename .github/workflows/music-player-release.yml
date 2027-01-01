@@ -672,7 +672,8 @@ jobs:
 
     # The locked chromapm binary converges the toolchain to
     # chromapm.lock.json and installs the SDK components the app builds against (the `android-sdk` tool's
-    # `options.androidPackages` row: platform 37.2, build-tools 37.0.0, NDK 29.0.13846066, platform-tools).
+    # `options.androidPackages` row: platform 37.2, build-tools 37.0.0, platform-tools). The NDK is the highest one this
+    # machine carries, linked in by the export step below: doc/decision/the-android-ndk-is-the-highest-one-on-githubs-machines.md.
     # Not cached: the components download in about 25 seconds, and restoring a cache of them (1.0 GB compressed)
     # took 17 seconds (dry runs 2026-10-15), so it saved 8 seconds for a fifth of the repository's cache budget.
     - name: Install the repository tools
@@ -699,8 +700,9 @@ jobs:
     # and writes `.cache/chromapm.env.json` from the
     # lock's `env` blocks with each relative value made absolute. Locally the account's settings name the same SDK;
     # nothing in CI does, so without this step Gradle and cargo-ndk find the runner image's preinstalled SDK at its own
-    # ANDROID_HOME instead: another SDK, and an NDK that is not the locked one. The JDK and Rust steps of this job set
-    # JAVA_HOME and RUSTUP_TOOLCHAIN from the same lock, so only the two Android names are exported here.
+    # ANDROID_HOME instead: another SDK, and an older NDK as its default. The JDK and Rust steps of this job set
+    # JAVA_HOME and RUSTUP_TOOLCHAIN from the same lock, so only the two Android names are exported here. The step prints
+    # which NDK the release is linked with.
     - name: Export the Android SDK the toolchain installed
       run: node package/monorepo-task/core-exec/src/music-player-android-job.ts export-android-sdk
 

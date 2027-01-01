@@ -25,6 +25,11 @@ const TREE: ReadonlyMap<string, string> = new Map([
       "import { help, } from './help.ts';",
       "import { named, } from '@monochromatic-dev/b-lib/ts';",
       "import { gone, } from './generated.ts';",
+      "import type { Shape, } from './shape.ts';",
+      "export type { Other, } from './other-shape.ts';",
+      "import { type Loaded, } from './loaded-for-its-effect.ts';",
+      "import type { Both, } from './both.ts';",
+      "import { both, } from './both.ts';",
       "import { readFile, } from 'node:fs/promises';",
       "import { z, } from 'zod';",
     ].join('\n',),
@@ -32,6 +37,26 @@ const TREE: ReadonlyMap<string, string> = new Map([
   [
     'package/a/task/src/help.ts',
     'export const help = 1;',
+  ],
+  [
+    'package/a/task/src/shape.ts',
+    "import { more, } from './more-behind-a-type.ts';",
+  ],
+  [
+    'package/a/task/src/more-behind-a-type.ts',
+    'export const more = 1;',
+  ],
+  [
+    'package/a/task/src/other-shape.ts',
+    'export type Other = 1;',
+  ],
+  [
+    'package/a/task/src/loaded-for-its-effect.ts',
+    'export type Loaded = 1;',
+  ],
+  [
+    'package/a/task/src/both.ts',
+    'export type Both = 1; export const both = 1;',
   ],
   [
     'package/a/task/src/unused.ts',
@@ -96,10 +121,12 @@ await describe({
   name: importClosureOf.name,
   children: [
     it({
-      name: 'names the files that are imported and no others of the same packages',
+      name: 'names the files the program loads, and neither a file behind an import of types nor others of the same packages',
       fn: async () => {
         expect(await filesWith({ './ts': './src/index.ts', },),).toStrictEqual([
+          'package/a/task/src/both.ts',
           'package/a/task/src/help.ts',
+          'package/a/task/src/loaded-for-its-effect.ts',
           'package/a/task/src/program.ts',
           'package/b/lib/src/index.ts',
           'package/b/lib/src/named.ts',
@@ -110,7 +137,9 @@ await describe({
       name: 'counts every file of a package whose import no export leads to a file',
       fn: async () => {
         expect(await filesWith({ './other-name': './src/index.ts', },),).toStrictEqual([
+          'package/a/task/src/both.ts',
           'package/a/task/src/help.ts',
+          'package/a/task/src/loaded-for-its-effect.ts',
           'package/a/task/src/program.ts',
           'package/b/lib/src/index.ts',
           'package/b/lib/src/named.ts',

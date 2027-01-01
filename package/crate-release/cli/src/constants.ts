@@ -129,6 +129,7 @@ export const releaseWorkflowInputs = {
   to: 'to',
   note: 'note',
   dryRun: 'dry-run',
+  buildAndTestOnly: 'build-and-test-only',
   commit: 'commit',
 } as const;
 
@@ -553,6 +554,12 @@ export const planOutputFields = {
  Environment variable that says whether the run is a rehearsal, as the workflow's `dry-run` input gives it.
  */
 export const dryRunVariable = 'DRY_RUN';
+
+/**
+ Environment variable that says whether a rehearsal builds and tests only, as the workflow's `build-and-test-only` input
+ gives it.
+ */
+export const buildAndTestOnlyVariable = 'BUILD_AND_TEST_ONLY';
 
 /**
  Environment variable that names the release commit the release workflow pushed, empty for every other event.

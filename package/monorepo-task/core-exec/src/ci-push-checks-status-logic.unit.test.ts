@@ -909,7 +909,6 @@ await describe({
             // `QUICK_OUTPUTS`, because the quick job's checks report their outcomes through its own outputs.
             expect(allJobs(),).toStrictEqual([
               'browser-tests',
-              'build-monochromatic-lint',
               'cargo-shadow-suite',
               'closure-rust',
               'container-tests',

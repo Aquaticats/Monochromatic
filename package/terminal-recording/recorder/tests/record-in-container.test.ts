@@ -36,6 +36,7 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import {
+  DEFAULT_ROWS,
   RECORDING_IMAGE_REPOSITORY,
   recordingContainerName,
 } from '../dist/final/node/index.mjs';
@@ -251,6 +252,8 @@ await describe({
           args: [
             'record',
             join(fixturesDirectory, 'sample.scenario.ts',),
+            '--shell',
+            'bash',
             '--cli',
             cliPath,
             '--name',
@@ -270,6 +273,8 @@ await describe({
           args: [
             'record',
             join(fixturesDirectory, 'sample.scenario.ts',),
+            '--shell',
+            'bash',
             '--cli',
             cliPath,
             '--name',
@@ -287,7 +292,8 @@ await describe({
           version: 3,
           term: {
             cols: 100,
-            rows: 30,
+            // The recorder adds the second row of the one prompt the scenario waits for.
+            rows: DEFAULT_ROWS + 1,
             type: 'xterm-256color',
           },
           title: 'Record a terminal scenario',
@@ -303,7 +309,7 @@ await describe({
           `${RECORDING_IMAGE_REPOSITORY}:`,
         );
         expect(imageReference,).toContain('@sha256:',);
-        expect(castText,).toContain('recorder@recording:~$ ',);
+        expect(castText,).toContain('❯',);
         expect(castText,).toContain('Record a terminal scenario',);
         expect(castText,).not.toContain(homedir(),);
         expect(castText,).not.toContain(hostname(),);
@@ -431,10 +437,10 @@ await describe({
           readonly command?: string;
           readonly env?: Readonly<Record<string, string>>;
         };
-        expect(header.command?.startsWith('/usr/bin/fish ',),).toBe(true,);
+        expect(header.command,).toContain('recording-setup.bash /usr/bin/fish ',);
         expect(header.command,).toContain('recording-fish',);
         expect(header.env?.SHELL,).toBe('/usr/bin/fish',);
-        expect(castText,).toContain('recorder@recording:~$ ',);
+        expect(castText,).toContain('❯',);
         expect(castText,).toContain('loaded from fish config',);
         expect(castText,).toContain('inline fish sample file',);
         expect(castText,).toContain('[outside the terminal] edit inline.txt',);
@@ -472,11 +478,10 @@ await describe({
           readonly command?: string;
           readonly env?: Readonly<Record<string, string>>;
         };
-        expect(header.command?.startsWith('ZDOTDIR=/recording/input/recording-zsh /usr/bin/zsh ',),)
-          .toBe(true,);
+        expect(header.command,).toContain('ZDOTDIR=/recording/input/recording-zsh /usr/bin/zsh ',);
         expect(header.command,).toContain('--no-globalrcs',);
         expect(header.env?.SHELL,).toBe('/usr/bin/zsh',);
-        expect(castText,).toContain('recorder@recording:~$ ',);
+        expect(castText,).toContain('❯',);
         expect(castText,).toContain('loaded from zsh config',);
         expect(castText,).toContain('inline zsh sample file',);
         expect(castText,).toContain('[outside the terminal] edit inline.txt',);
@@ -515,12 +520,11 @@ await describe({
           readonly command?: string;
           readonly env?: Readonly<Record<string, string>>;
         };
-        expect(header.command?.startsWith('XDG_CONFIG_HOME=/recording/input/recording-pwsh /usr/local/bin/pwsh ',),)
-          .toBe(true,);
+        expect(header.command,).toContain('XDG_CONFIG_HOME=/recording/input/recording-pwsh /usr/local/bin/pwsh ',);
         expect(header.command,).toContain('-NoLogo',);
         expect(header.command,).toContain('-Interactive',);
         expect(header.env?.SHELL,).toBe('/usr/local/bin/pwsh',);
-        expect(castText,).toContain('recorder@recording:~$ ',);
+        expect(castText,).toContain('❯',);
         expect(castText,).toContain('loaded from pwsh config',);
         expect(castText,).toContain('runtime folder ready',);
         expect(castText,).toContain('inline pwsh sample file',);
@@ -665,7 +669,7 @@ await describe({
         );
         await writeFile(
           join(fixtureReadme, 'slow.scenario.ts',),
-          "export default {\n  name: 'slow',\n  title: 'Slow',\n  steps: [\n    { kind: 'waitFor', text: 'recorder@recording:~$ ' },\n    { kind: 'type', text: 'sleep 30', characterIntervalMs: 0, enterPauseMs: 0 },\n    { kind: 'waitFor', text: 'NEVER-PRINTED-TEXT' },\n    { kind: 'waitForExit' },\n  ],\n};\n",
+          "export default {\n  name: 'slow',\n  title: 'Slow',\n  shell: 'bash',\n  steps: [\n    { kind: 'waitForPrompt' },\n    { kind: 'type', text: 'sleep 30', characterIntervalMs: 0, enterPauseMs: 0 },\n    { kind: 'waitFor', text: 'NEVER-PRINTED-TEXT' },\n    { kind: 'waitForExit' },\n  ],\n};\n",
           'utf8',
         );
         await writeFile(
