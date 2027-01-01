@@ -18,10 +18,10 @@ adhoc_tool(
     log_output=True,
 )
 
-# task //package/compose-from-slint/cli:lint
+# task //package/compose-from-slint/cli:lint:clippy
 # Workspace: Cargo reads and writes its target folder and records it in the checkout
 adhoc_tool(
-    name="lint",
+    name="lint.clippy",
     runnable="//:cargo",
     args=["clippy", "--locked", "--all-targets", "--", "--deny", "warnings"],
     execution_dependencies=[":sources", "//:gitignore", "//package/compose-from-slint/compose-support:sources"],

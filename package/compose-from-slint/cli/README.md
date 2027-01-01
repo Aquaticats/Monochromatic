@@ -375,7 +375,7 @@ Add one Rust test for the written text and one drawn check in `compile-test`.
 ## Checks
 
 ```text
-pants --no-pantsd export-codegen //package/compose-from-slint/cli:lint
+pants --no-pantsd export-codegen //package/compose-from-slint/cli:lint.clippy
 pants --no-pantsd export-codegen //package/compose-from-slint/cli:test
 ```
 
