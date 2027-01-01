@@ -31,6 +31,7 @@ export {
 export { recordText, } from './provider-record-types.ts';
 export {
   commandInRunCommitMachineOf,
+  NO_RUN_COMMIT_COMMAND_CONTEXT,
   RUN_COMMIT_COMMAND_USER_KEY,
   RUN_COMMIT_ROOT_ACCOUNT,
   runCommitCommandContextOf,

@@ -18,6 +18,7 @@ import type { ExecResult, } from '../../exec.ts';
 import { shellLineFromWords, } from '../../exec-shell.ts';
 import {
   commandInRunCommitMachineOf,
+  NO_RUN_COMMIT_COMMAND_CONTEXT,
   runCommitCommandContextOf,
   runCommitCommandContextOfName,
   type RunCommitCommandContext,
@@ -124,6 +125,45 @@ async function runShellLine({
 //region Operations
 
 /**
+ Reads what a Beam machine's record or listing says about a run-commit command.
+
+ @param name - machine name without mvm's prefix
+
+ @returns account and checkout, or {@link NO_RUN_COMMIT_COMMAND_CONTEXT}
+ */
+async function runCommitContextOfBeamMachine(name: string,): Promise<RunCommitCommandContext | typeof NO_RUN_COMMIT_COMMAND_CONTEXT> {
+  /**
+   Account and checkout the record on this computer names.
+   */
+  const fromRecord = await runCommitCommandContextOfName({ name, },);
+  if (fromRecord !== NO_RUN_COMMIT_COMMAND_CONTEXT)
+    return fromRecord;
+  try {
+    /**
+     Machines the listing holds.
+     */
+    const machines = await listBeamMachines();
+    /**
+     Machine this name reaches.
+     */
+    const machine = machines.find(function named(candidate,) {
+      return candidate.fullName === `${VM_PREFIX}${name}`;
+    },);
+    if (machine?.metadata === undefined)
+      return NO_RUN_COMMIT_COMMAND_CONTEXT;
+    return runCommitCommandContextOf({ metadata: machine.metadata, },);
+  }
+  catch (error: unknown) {
+    tagged({
+      l,
+      tag: 'runCommitContextOfBeamMachine',
+    },)
+      .debug(`could not read Beam machine metadata: ${caughtValueText(error,)}`,);
+    return NO_RUN_COMMIT_COMMAND_CONTEXT;
+  }
+}
+
+/**
  Runs a command inside a Beam machine.
 
  @param name - VM name without the mvm- prefix
@@ -141,41 +181,6 @@ async function runShellLine({
  const result = await beamExec({ name: 'dev-01', words: ['uname -a'] });
  ```
  */
-/**
- Reads what a Beam machine's record or listing says about a run-commit command.
-
- @param name - machine name without mvm's prefix
-
- @returns account and checkout, or undefined
- */
-async function runCommitContextOfBeamMachine(name: string,): Promise<RunCommitCommandContext | undefined> {
-  const fromRecord = await runCommitCommandContextOfName({ name, },);
-  if (fromRecord !== undefined)
-    return fromRecord;
-  try {
-    /**
-     Machines the listing holds.
-     */
-    const machines = await listBeamMachines();
-    /**
-     Machine this name reaches.
-     */
-    const machine = machines.find(function named(candidate,) {
-      return candidate.fullName === `${VM_PREFIX}${name}`;
-    },);
-    if (machine?.metadata === undefined)
-      return undefined;
-    return runCommitCommandContextOf({ metadata: machine.metadata, },);
-  }
-  catch (error: unknown) {
-    tagged({
-      l,
-      tag: 'runCommitContextOfBeamMachine',
-    },).debug(`could not read Beam machine metadata: ${caughtValueText(error,)}`,);
-    return undefined;
-  }
-}
-
 export async function beamExec({
   deadlineMs,
   name,
@@ -204,7 +209,7 @@ export async function beamExec({
    */
   const command = commandInRunCommitMachineOf({
     command: rawCommand,
-    ...(context === undefined ? {} : { context, }),
+    context,
   },);
   return await runShellLine({
     command,

@@ -28,6 +28,13 @@ export const RUN_COMMIT_COMMAND_USER_KEY = 'mvm-command-user';
  */
 export const RUN_COMMIT_ROOT_ACCOUNT = 'root';
 
+/**
+ Returned when a machine carries no run-commit command account.
+ */
+export const NO_RUN_COMMIT_COMMAND_CONTEXT: unique symbol = Symbol(
+  'returned when a machine carries no run-commit command account',
+);
+
 //endregion Constants
 
 //region Shapes
@@ -72,7 +79,8 @@ export function runCommitCommandUserOf({
 
  @param record - provider record of this computer, when one stands
 
- @returns the account and checkout, or `undefined` for a machine `create` made
+ @returns the account and checkout, or {@link NO_RUN_COMMIT_COMMAND_CONTEXT}
+ for a machine `create` made
 
  @example
  ```ts
@@ -85,13 +93,13 @@ export function runCommitCommandContextOf({
 }: {
   readonly metadata?: Readonly<Record<string, string>>;
   readonly record?: { readonly commandUser?: string; };
-},): RunCommitCommandContext | undefined {
+},): RunCommitCommandContext | typeof NO_RUN_COMMIT_COMMAND_CONTEXT {
   /**
    Account the metadata or record names.
    */
   const user = record?.commandUser ?? metadata?.[RUN_COMMIT_COMMAND_USER_KEY];
   if ((user !== RUN_COMMIT_ROOT_ACCOUNT) && (user !== RUN_COMMIT_NORMAL_ACCOUNT))
-    return undefined;
+    return NO_RUN_COMMIT_COMMAND_CONTEXT;
   return {
     directory: RUN_COMMIT_REPOSITORY_DIR,
     user,
@@ -106,7 +114,8 @@ export function runCommitCommandContextOf({
 
  @param records - provider record store, defaulting to this account's folder
 
- @returns the account and checkout, or undefined for a machine with no such record
+ @returns the account and checkout, or {@link NO_RUN_COMMIT_COMMAND_CONTEXT}
+ for a machine with no such record
 
  @example
  ```ts
@@ -119,7 +128,7 @@ export async function runCommitCommandContextOfName({
 }: {
   readonly name: string;
   readonly records?: ProviderRecordStore;
-},): Promise<RunCommitCommandContext | undefined> {
+},): Promise<RunCommitCommandContext | typeof NO_RUN_COMMIT_COMMAND_CONTEXT> {
   /**
    Record of the machine, when one stands.
    */
@@ -157,7 +166,7 @@ function shellQuoted(word: string,): string {
 
  @param command - line the guest's shell reads
 
- @param context - account and checkout of a run-commit machine, or undefined
+ @param context - account and checkout of a run-commit machine, or {@link NO_RUN_COMMIT_COMMAND_CONTEXT}
 
  @returns the line to run
 
@@ -171,9 +180,9 @@ export function commandInRunCommitMachineOf({
   context,
 }: {
   readonly command: string;
-  readonly context?: RunCommitCommandContext;
+  readonly context?: RunCommitCommandContext | typeof NO_RUN_COMMIT_COMMAND_CONTEXT;
 },): string {
-  if (context === undefined)
+  if ((context === undefined) || (context === NO_RUN_COMMIT_COMMAND_CONTEXT))
     return command;
   /**
    Checkout named in the line.

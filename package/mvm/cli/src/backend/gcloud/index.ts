@@ -96,12 +96,7 @@ export const gcloudBackend: Backend = {
   },
   destroy: gcloudDestroy,
   destroyAll: gcloudDestroyAll,
-  exec: async function exec(args,) {
-    return await gcloudExec({
-      ...args,
-      inRunCommitMachine: true,
-    },);
-  },
+  exec: gcloudExec,
   leftovers: gcloudLeftovers,
   list: gcloudList,
   pullFile: async function pullFile(args,) {

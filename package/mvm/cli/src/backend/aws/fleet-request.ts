@@ -129,7 +129,10 @@ export function awsLaunchTemplateData({
    */
   const machineTags: readonly Tag[] = [
     ...marks,
-    ...((commandUser === undefined) ? [] : [{ Key: AWS_COMMAND_USER_TAG, Value: commandUser, },]),
+    ...((commandUser === undefined) ? [] : [{
+      Key: AWS_COMMAND_USER_TAG,
+      Value: commandUser,
+    },]),
     {
       Key: AWS_ENDS_AT_TAG,
       Value: endsAt,

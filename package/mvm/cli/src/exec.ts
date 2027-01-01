@@ -116,12 +116,15 @@ export async function exec(
     words,
   },);
   /**
-   Line the guest's shell reads, starting as a run-commit machine's command did.
+   Account and checkout of a run-commit machine, when this one is one.
    */
   const context = await runCommitCommandContextOfName({ name, },);
+  /**
+   Line the guest's shell reads, starting as a run-commit machine's command did.
+   */
   const command = commandInRunCommitMachineOf({
     command: rawCommand,
-    ...(context === undefined ? {} : { context, }),
+    context,
   },);
   rl.debug(`executing command in VM ${name} (${meta.osFamily}, ${meta.shell})`,);
   return await runGuestCommand({

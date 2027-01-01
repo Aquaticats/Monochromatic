@@ -14,6 +14,7 @@ import {
 
 import {
   commandInRunCommitMachineOf,
+  NO_RUN_COMMIT_COMMAND_CONTEXT,
   runCommitCommandContextOf,
   runCommitCommandUserOf,
   runCommitMachineLabels,
@@ -33,10 +34,13 @@ await describe({
       fn: async () => {
         expect(runCommitCommandContextOf({
           metadata: {},
-        },),).toBeUndefined();
+        },),).toBe(NO_RUN_COMMIT_COMMAND_CONTEXT,);
         expect(runCommitCommandContextOf({
           metadata: { mvm: 'true', },
-        },),).toBeUndefined();
+        },),).toBe(NO_RUN_COMMIT_COMMAND_CONTEXT,);
+        expect(runCommitCommandContextOf({
+          record: {},
+        },),).toBe(NO_RUN_COMMIT_COMMAND_CONTEXT,);
         expect(runCommitCommandContextOf({
           metadata: { 'mvm-command-user': 'root', },
         },),).toEqual({

@@ -47,7 +47,7 @@ import {
   runConnected,
 } from './session-manager-connection.ts';
 import { runConnectedStreaming, } from './session-manager-stream.ts';
-import { awsTargetOf, } from './ssh-through-session.ts';
+import { awsTargetOf, } from './aws-target.ts';
 
 /**
  Logger root for mvm after removing the package log shim.

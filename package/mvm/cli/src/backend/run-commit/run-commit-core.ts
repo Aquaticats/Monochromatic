@@ -206,15 +206,22 @@ export async function runCommitWithPorts({
         passovers.push(reason,);
       },
       rl,
-    },).map(function markCommandUser(attempt,): RunCommitAttempt {
-      return {
-        ...attempt,
-        create: {
-          ...attempt.create,
-          commandUser: attempt.create.commandUser ?? runCommitCommandUserOf({ asNormalUser: args.asNormalUser === true, }),
-        },
-      };
-    },);
+    },)
+      .map(function markCommandUser(attempt,): RunCommitAttempt {
+        /**
+         The offer's create request, whose user is kept when already set.
+         */
+        const { create, } = attempt;
+        return {
+          ...attempt,
+          create: {
+            ...create,
+            commandUser: create.commandUser ?? runCommitCommandUserOf({
+              asNormalUser: args.asNormalUser === true,
+            },),
+          },
+        };
+      },);
     /**
      Start of the host's machine-create measurement.
      */

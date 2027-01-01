@@ -118,13 +118,11 @@ function execResultOf({
  ```
  */
 export async function gcloudExec({
-  inRunCommitMachine = false,
   input,
   name,
   standardInput = 'end',
   words,
 }: {
-  readonly inRunCommitMachine?: boolean;
   readonly input?: string;
   readonly name: string;
   readonly standardInput?: 'end' | 'forward';
@@ -146,14 +144,19 @@ export async function gcloudExec({
     words,
   },);
   /**
+   Machine the listing answered.
+   */
+  const { machine, } = target;
+  /**
+   Account and checkout of a run-commit machine, when this one is one.
+   */
+  const context = runCommitCommandContextOf({ metadata: machine.labels, },);
+  /**
    Line the guest's shell reads, starting as a run-commit machine's command did.
    */
-  const context = inRunCommitMachine
-    ? runCommitCommandContextOf({ metadata: target.machine.labels, })
-    : undefined;
   const command = commandInRunCommitMachineOf({
     command: rawCommand,
-    ...(context === undefined ? {} : { context, }),
+    context,
   },);
   /**
    What the command answered over a connection this backend made itself, or the

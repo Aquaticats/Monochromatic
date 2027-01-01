@@ -117,12 +117,15 @@ export async function podmanExec({
     words,
   },);
   /**
-   Line the container's shell reads, starting as a run-commit machine's command did.
+   Account and checkout of a run-commit machine, when this one is one.
    */
   const context = await runCommitCommandContextOfName({ name, },);
+  /**
+   Line the container's shell reads, starting as a run-commit machine's command did.
+   */
   const line = commandInRunCommitMachineOf({
     command: rawLine,
-    ...(context === undefined ? {} : { context, }),
+    context,
   },);
   /**
    What `podman exec` answered.

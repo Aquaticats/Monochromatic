@@ -29,23 +29,15 @@ import {
   awsProfile,
 } from './config.ts';
 import { profileWords, } from './failure.ts';
-import {
-  NO_AWS_RECORD,
-  readAwsRecord,
-} from './kept-on-this-computer.ts';
-import {
-  awsMachinesIn,
-  searchAwsRegions,
-} from './machines-found.ts';
+import { awsTargetOf, } from './aws-target.ts';
+import { awsMachinesIn, } from './machines-found.ts';
 import {
   AWS_EXEC_TIMEOUT_MS,
   AWS_GUEST_ACCOUNT,
   awsReachDeadlineMs,
   awsRetryMs,
 } from './machine-settings.ts';
-import { validateAwsName, } from './machine-name.ts';
 import { maskAwsText, } from './masking.ts';
-import { readRegions, } from './reads.ts';
 import {
   connectionWords,
   NEVER_CONNECTED,
@@ -159,69 +151,6 @@ export async function reachAwsMachine({
 //region Commands and files
 
 /**
- The machine one name stands for: from this computer's record, else by asking
- every region.
-
- @param name - machine name
-
- @returns its id and region
-
- @throws Error when no machine, or more than one, holds the name
-
- @example
- ```ts
- const target = await awsTargetOf('dev-01');
- ```
- */
-export async function awsTargetOf(name: string,): Promise<{
-  readonly commandUser?: string;
-  readonly instanceId: string;
-  readonly region: string;
-}> {
-  validateAwsName(name,);
-  /**
-   What this computer keeps of the name.
-   */
-  const record = await readAwsRecord(name,);
-  if ((record !== NO_AWS_RECORD) && (record.instanceId !== undefined)) {
-    return {
-      ...(record.commandUser === undefined ? {} : { commandUser: record.commandUser, }),
-      instanceId: record.instanceId,
-      region: record.region,
-    };
-  }
-  /**
-   The machines of this name in every region.
-   */
-  const { found, } = await searchAwsRegions({
-    name,
-    regions: await readRegions(),
-  },);
-  /**
-   The one machine, and any other of the name.
-   */
-  const [
-    first,
-    second,
-  ] = found;
-  if (first === undefined) {
-    throw new Error(
-      `no mvm-managed AWS machine named ${name}: run mvm --backend aws create ${name} to make one, or mvm --backend aws list to see the machines that stand`,
-    );
-  }
-  if (second !== undefined) {
-    throw new Error(
-      `${String(found.length,)} AWS machines are named ${name}: end them with mvm --backend aws destroy ${name}`,
-    );
-  }
-  return {
-    ...(first.commandUser === undefined ? {} : { commandUser: first.commandUser, }),
-    instanceId: first.id,
-    region: first.region,
-  };
-}
-
-/**
  Throws when a connection never stood, saying whether the machine still does.
 
  @param answer - what `ssh` or `scp` answered
@@ -310,17 +239,19 @@ export async function awsExec({
     region,
   } = await awsTargetOf(name,);
   /**
+   Record fields of this machine, empty when it has no command user.
+   */
+  const record = (commandUser === undefined) ? {} : { commandUser, };
+  /**
    Account and checkout of a run-commit machine, when this one is one.
    */
-  const context = commandUser === undefined
-    ? undefined
-    : runCommitCommandContextOf({ record: { commandUser, }, },);
+  const context = runCommitCommandContextOf({ record, },);
   /**
    Line the guest's shell reads, starting as a run-commit machine's command did.
    */
   const command = commandInRunCommitMachineOf({
     command: rawCommand,
-    ...(context === undefined ? {} : { context, }),
+    context,
   },);
   /**
    What `ssh` answered.
