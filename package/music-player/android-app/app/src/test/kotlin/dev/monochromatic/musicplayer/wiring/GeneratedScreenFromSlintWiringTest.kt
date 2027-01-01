@@ -340,6 +340,16 @@ private const val QUARTER_MARK_TAG: String = "generated-quarter-mark"
 // ```
 private const val MIRRORED_QUARTER_MARK_TAG: String = "generated-quarter-mark-mirrored"
 
+// What:     `private const val MARK_TILE: Float = 60f` is the quarter box in logical pixels.
+// Why:      the mark fills four fifths of its quarter box (`mark-size` in `quarter_marks.slint`),
+//           so in a box of 60 it is as large as the 48 dp square of these tests.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const MARK_TILE = 60;
+// ```
+private const val MARK_TILE: Float = 60f
+
 // What:     `private fun Modifier.countingLayout(measures)` wraps a node and counts its measure passes.
 // Why:      the performance case proves one state change does not measure the icon twice.
 //
@@ -475,6 +485,8 @@ class GeneratedScreenFromSlintWiringTest {
     fun theGeneratedGlyphDrawsItsPathAndNoClickTarget() {
         // The generated state of QuarterMark.
         val state = QuarterMarkState()
+        // Its square is as large as the box it is drawn in.
+        state.tile.value = MARK_TILE
         // The folder mark is the one the round deck button shows.
         state.name.value = "folder"
         // An invented ink colour the pixel check can recognise.
@@ -511,6 +523,8 @@ class GeneratedScreenFromSlintWiringTest {
     fun theGeneratedGlyphDrawsTheSameAtDoubleTextAndRightToLeft() {
         // The generated state of the ordinary drawing.
         val ordinary = QuarterMarkState()
+        // Its square is as large as the box it is drawn in.
+        ordinary.tile.value = MARK_TILE
         // The folder mark is the one the round deck button shows.
         ordinary.name.value = "folder"
         // An invented ink colour the pixel check can recognise.
@@ -519,6 +533,8 @@ class GeneratedScreenFromSlintWiringTest {
         ordinary.ink.value = SolidColor(ink)
         // The generated state of the right-to-left drawing.
         val mirrored = QuarterMarkState()
+        // Its square is as large as the box it is drawn in.
+        mirrored.tile.value = MARK_TILE
         // The folder mark is the same written name.
         mirrored.name.value = "folder"
         // Give the mirrored icon the same ink colour.
@@ -592,6 +608,8 @@ class GeneratedScreenFromSlintWiringTest {
     fun changingInkKeepsTheNameReaderStillAndMeasuresOnceAtMost() {
         // The generated state whose ink changes.
         val state = QuarterMarkState()
+        // Its square is as large as the box it is drawn in.
+        state.tile.value = MARK_TILE
         // The folder mark is the one the round deck button shows.
         state.name.value = "folder"
         // Start with one ink colour.
