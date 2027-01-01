@@ -622,8 +622,16 @@ the small ones and those of the music player included.
 
 ### How a branch run rents its machine
 
-Two checks can go to a rented machine:
-the Rust tests and Clippy.
+Three checks can go to a rented machine:
+the Rust tests,
+Clippy and the closure rule.
+Over all 106 packages the closure rule took 15.8 minutes there on 2027-01-01,
+setup included,
+for 0.041 USD,
+with six families of packages at once on 32 processors.
+Twelve at once took 22.1 minutes,
+on a slower kind of machine of the same size,
+so that number says only that more at once is not needed.
 The check chooser decides it
 (`ci-push-checks-rents-the-rust-tests.ts`)
 for a run started by hand for a branch,
