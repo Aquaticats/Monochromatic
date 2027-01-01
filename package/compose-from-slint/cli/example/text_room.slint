@@ -17,87 +17,128 @@ export component TextRoom inherits Window {
         row1 := HorizontalLayout {
             spacing: 12px;
             cross-axis-alignment: start;
-            plainLatinOne := VerticalLayout {
+            plainLatinOne := Rectangle {
                 width: 110px;
-                spacing: 0px;
-                plainLatinOneTop := Rectangle { height: 4px; background: #FF0000; }
+                height: plainLatinOneColumn.preferred-height;
+                plainLatinOneColumn := VerticalLayout {
+                    x: 0px;
+                    y: 0px;
+                    width: 110px;
+                    spacing: 0px;
+                    plainLatinOneTop := Rectangle { height: 4px; background: #FF0000; }
                 plainLatinOneText := Text {
                     text: "Alder";
                     font-size: 16px;
                     color: #000000;
                     wrap: word-wrap;
                 }
-                plainLatinOneBottom := Rectangle { height: 4px; background: #0000FF; }
+                    plainLatinOneBottom := Rectangle { height: 4px; background: #0000FF; }
+                }
             }
-            plainLatinSeveral := VerticalLayout {
+            plainLatinSeveral := Rectangle {
                 width: 110px;
-                spacing: 0px;
-                plainLatinSeveralTop := Rectangle { height: 4px; background: #FF0000; }
+                height: plainLatinSeveralColumn.preferred-height;
+                plainLatinSeveralColumn := VerticalLayout {
+                    x: 0px;
+                    y: 0px;
+                    width: 110px;
+                    spacing: 0px;
+                    plainLatinSeveralTop := Rectangle { height: 4px; background: #FF0000; }
                 plainLatinSeveralText := Text {
                     text: "Alder Birch Cedar Dogwood Elm Fir";
                     font-size: 16px;
                     color: #000000;
                     wrap: word-wrap;
                 }
-                plainLatinSeveralBottom := Rectangle { height: 4px; background: #0000FF; }
+                    plainLatinSeveralBottom := Rectangle { height: 4px; background: #0000FF; }
+                }
             }
-            plainChineseOne := VerticalLayout {
+            plainChineseOne := Rectangle {
                 width: 110px;
-                spacing: 0px;
-                plainChineseOneTop := Rectangle { height: 4px; background: #FF0000; }
+                height: plainChineseOneColumn.preferred-height;
+                plainChineseOneColumn := VerticalLayout {
+                    x: 0px;
+                    y: 0px;
+                    width: 110px;
+                    spacing: 0px;
+                    plainChineseOneTop := Rectangle { height: 4px; background: #FF0000; }
                 plainChineseOneText := Text {
                     text: "松树";
                     font-size: 16px;
                     color: #000000;
                     wrap: word-wrap;
                 }
-                plainChineseOneBottom := Rectangle { height: 4px; background: #0000FF; }
+                    plainChineseOneBottom := Rectangle { height: 4px; background: #0000FF; }
+                }
             }
-            plainChineseSeveral := VerticalLayout {
+            plainChineseSeveral := Rectangle {
                 width: 110px;
-                spacing: 0px;
-                plainChineseSeveralTop := Rectangle { height: 4px; background: #FF0000; }
+                height: plainChineseSeveralColumn.preferred-height;
+                plainChineseSeveralColumn := VerticalLayout {
+                    x: 0px;
+                    y: 0px;
+                    width: 110px;
+                    spacing: 0px;
+                    plainChineseSeveralTop := Rectangle { height: 4px; background: #FF0000; }
                 plainChineseSeveralText := Text {
                     text: "松树桦树雪松柳树云杉冷杉";
                     font-size: 16px;
                     color: #000000;
                     wrap: word-wrap;
                 }
-                plainChineseSeveralBottom := Rectangle { height: 4px; background: #0000FF; }
+                    plainChineseSeveralBottom := Rectangle { height: 4px; background: #0000FF; }
+                }
             }
-            plainMixOne := VerticalLayout {
+            plainMixOne := Rectangle {
                 width: 110px;
-                spacing: 0px;
-                plainMixOneTop := Rectangle { height: 4px; background: #FF0000; }
+                height: plainMixOneColumn.preferred-height;
+                plainMixOneColumn := VerticalLayout {
+                    x: 0px;
+                    y: 0px;
+                    width: 110px;
+                    spacing: 0px;
+                    plainMixOneTop := Rectangle { height: 4px; background: #FF0000; }
                 plainMixOneText := Text {
                     text: "A 松";
                     font-size: 16px;
                     color: #000000;
                     wrap: word-wrap;
                 }
-                plainMixOneBottom := Rectangle { height: 4px; background: #0000FF; }
+                    plainMixOneBottom := Rectangle { height: 4px; background: #0000FF; }
+                }
             }
-            plainMixSeveral := VerticalLayout {
+            plainMixSeveral := Rectangle {
                 width: 110px;
-                spacing: 0px;
-                plainMixSeveralTop := Rectangle { height: 4px; background: #FF0000; }
+                height: plainMixSeveralColumn.preferred-height;
+                plainMixSeveralColumn := VerticalLayout {
+                    x: 0px;
+                    y: 0px;
+                    width: 110px;
+                    spacing: 0px;
+                    plainMixSeveralTop := Rectangle { height: 4px; background: #FF0000; }
                 plainMixSeveralText := Text {
                     text: "Alder 松树 Birch 桦树 Cedar 雪松";
                     font-size: 16px;
                     color: #000000;
                     wrap: word-wrap;
                 }
-                plainMixSeveralBottom := Rectangle { height: 4px; background: #0000FF; }
+                    plainMixSeveralBottom := Rectangle { height: 4px; background: #0000FF; }
+                }
             }
         }
 
         row2 := HorizontalLayout {
             spacing: 12px;
             cross-axis-alignment: start;
-            plainItalicLatin := VerticalLayout {
+            plainItalicLatin := Rectangle {
                 width: 110px;
-                spacing: 0px;
-                plainItalicLatinTop := Rectangle { height: 4px; background: #FF0000; }
+                height: plainItalicLatinColumn.preferred-height;
+                plainItalicLatinColumn := VerticalLayout {
+                    x: 0px;
+                    y: 0px;
+                    width: 110px;
+                    spacing: 0px;
+                    plainItalicLatinTop := Rectangle { height: 4px; background: #FF0000; }
                 plainItalicLatinText := Text {
                     text: "Alder Birch Cedar Dogwood Elm Fir";
                     font-size: 16px;
@@ -105,12 +146,18 @@ export component TextRoom inherits Window {
                     color: #000000;
                     wrap: word-wrap;
                 }
-                plainItalicLatinBottom := Rectangle { height: 4px; background: #0000FF; }
+                    plainItalicLatinBottom := Rectangle { height: 4px; background: #0000FF; }
+                }
             }
-            plainItalicChinese := VerticalLayout {
+            plainItalicChinese := Rectangle {
                 width: 110px;
-                spacing: 0px;
-                plainItalicChineseTop := Rectangle { height: 4px; background: #FF0000; }
+                height: plainItalicChineseColumn.preferred-height;
+                plainItalicChineseColumn := VerticalLayout {
+                    x: 0px;
+                    y: 0px;
+                    width: 110px;
+                    spacing: 0px;
+                    plainItalicChineseTop := Rectangle { height: 4px; background: #FF0000; }
                 plainItalicChineseText := Text {
                     text: "松树桦树雪松柳树云杉冷杉";
                     font-size: 16px;
@@ -118,12 +165,18 @@ export component TextRoom inherits Window {
                     color: #000000;
                     wrap: word-wrap;
                 }
-                plainItalicChineseBottom := Rectangle { height: 4px; background: #0000FF; }
+                    plainItalicChineseBottom := Rectangle { height: 4px; background: #0000FF; }
+                }
             }
-            plainItalicMix := VerticalLayout {
+            plainItalicMix := Rectangle {
                 width: 110px;
-                spacing: 0px;
-                plainItalicMixTop := Rectangle { height: 4px; background: #FF0000; }
+                height: plainItalicMixColumn.preferred-height;
+                plainItalicMixColumn := VerticalLayout {
+                    x: 0px;
+                    y: 0px;
+                    width: 110px;
+                    spacing: 0px;
+                    plainItalicMixTop := Rectangle { height: 4px; background: #FF0000; }
                 plainItalicMixText := Text {
                     text: "Alder 松树 Birch 桦树 Cedar 雪松";
                     font-size: 16px;
@@ -131,12 +184,18 @@ export component TextRoom inherits Window {
                     color: #000000;
                     wrap: word-wrap;
                 }
-                plainItalicMixBottom := Rectangle { height: 4px; background: #0000FF; }
+                    plainItalicMixBottom := Rectangle { height: 4px; background: #0000FF; }
+                }
             }
-            limitLatinOne := VerticalLayout {
+            limitLatinOne := Rectangle {
                 width: 110px;
-                spacing: 0px;
-                limitLatinOneTop := Rectangle { height: 4px; background: #FF0000; }
+                height: limitLatinOneColumn.preferred-height;
+                limitLatinOneColumn := VerticalLayout {
+                    x: 0px;
+                    y: 0px;
+                    width: 110px;
+                    spacing: 0px;
+                    limitLatinOneTop := Rectangle { height: 4px; background: #FF0000; }
                 limitLatinOneText := Text {
                     text: "Alder";
                     font-size: 16px;
@@ -145,12 +204,18 @@ export component TextRoom inherits Window {
                     max-lines: 2;
                     overflow: elide;
                 }
-                limitLatinOneBottom := Rectangle { height: 4px; background: #0000FF; }
+                    limitLatinOneBottom := Rectangle { height: 4px; background: #0000FF; }
+                }
             }
-            limitLatinSeveral := VerticalLayout {
+            limitLatinSeveral := Rectangle {
                 width: 110px;
-                spacing: 0px;
-                limitLatinSeveralTop := Rectangle { height: 4px; background: #FF0000; }
+                height: limitLatinSeveralColumn.preferred-height;
+                limitLatinSeveralColumn := VerticalLayout {
+                    x: 0px;
+                    y: 0px;
+                    width: 110px;
+                    spacing: 0px;
+                    limitLatinSeveralTop := Rectangle { height: 4px; background: #FF0000; }
                 limitLatinSeveralText := Text {
                     text: "Alder Birch Cedar Dogwood Elm Fir";
                     font-size: 16px;
@@ -159,12 +224,18 @@ export component TextRoom inherits Window {
                     max-lines: 2;
                     overflow: elide;
                 }
-                limitLatinSeveralBottom := Rectangle { height: 4px; background: #0000FF; }
+                    limitLatinSeveralBottom := Rectangle { height: 4px; background: #0000FF; }
+                }
             }
-            limitChineseOne := VerticalLayout {
+            limitChineseOne := Rectangle {
                 width: 110px;
-                spacing: 0px;
-                limitChineseOneTop := Rectangle { height: 4px; background: #FF0000; }
+                height: limitChineseOneColumn.preferred-height;
+                limitChineseOneColumn := VerticalLayout {
+                    x: 0px;
+                    y: 0px;
+                    width: 110px;
+                    spacing: 0px;
+                    limitChineseOneTop := Rectangle { height: 4px; background: #FF0000; }
                 limitChineseOneText := Text {
                     text: "松树";
                     font-size: 16px;
@@ -173,17 +244,23 @@ export component TextRoom inherits Window {
                     max-lines: 2;
                     overflow: elide;
                 }
-                limitChineseOneBottom := Rectangle { height: 4px; background: #0000FF; }
+                    limitChineseOneBottom := Rectangle { height: 4px; background: #0000FF; }
+                }
             }
         }
 
         row3 := HorizontalLayout {
             spacing: 12px;
             cross-axis-alignment: start;
-            limitChineseSeveral := VerticalLayout {
+            limitChineseSeveral := Rectangle {
                 width: 110px;
-                spacing: 0px;
-                limitChineseSeveralTop := Rectangle { height: 4px; background: #FF0000; }
+                height: limitChineseSeveralColumn.preferred-height;
+                limitChineseSeveralColumn := VerticalLayout {
+                    x: 0px;
+                    y: 0px;
+                    width: 110px;
+                    spacing: 0px;
+                    limitChineseSeveralTop := Rectangle { height: 4px; background: #FF0000; }
                 limitChineseSeveralText := Text {
                     text: "松树桦树雪松柳树云杉冷杉";
                     font-size: 16px;
@@ -192,12 +269,18 @@ export component TextRoom inherits Window {
                     max-lines: 2;
                     overflow: elide;
                 }
-                limitChineseSeveralBottom := Rectangle { height: 4px; background: #0000FF; }
+                    limitChineseSeveralBottom := Rectangle { height: 4px; background: #0000FF; }
+                }
             }
-            limitMixOne := VerticalLayout {
+            limitMixOne := Rectangle {
                 width: 110px;
-                spacing: 0px;
-                limitMixOneTop := Rectangle { height: 4px; background: #FF0000; }
+                height: limitMixOneColumn.preferred-height;
+                limitMixOneColumn := VerticalLayout {
+                    x: 0px;
+                    y: 0px;
+                    width: 110px;
+                    spacing: 0px;
+                    limitMixOneTop := Rectangle { height: 4px; background: #FF0000; }
                 limitMixOneText := Text {
                     text: "A 松";
                     font-size: 16px;
@@ -206,12 +289,18 @@ export component TextRoom inherits Window {
                     max-lines: 2;
                     overflow: elide;
                 }
-                limitMixOneBottom := Rectangle { height: 4px; background: #0000FF; }
+                    limitMixOneBottom := Rectangle { height: 4px; background: #0000FF; }
+                }
             }
-            limitMixSeveral := VerticalLayout {
+            limitMixSeveral := Rectangle {
                 width: 110px;
-                spacing: 0px;
-                limitMixSeveralTop := Rectangle { height: 4px; background: #FF0000; }
+                height: limitMixSeveralColumn.preferred-height;
+                limitMixSeveralColumn := VerticalLayout {
+                    x: 0px;
+                    y: 0px;
+                    width: 110px;
+                    spacing: 0px;
+                    limitMixSeveralTop := Rectangle { height: 4px; background: #FF0000; }
                 limitMixSeveralText := Text {
                     text: "Alder 松树 Birch 桦树 Cedar 雪松";
                     font-size: 16px;
@@ -220,12 +309,18 @@ export component TextRoom inherits Window {
                     max-lines: 2;
                     overflow: elide;
                 }
-                limitMixSeveralBottom := Rectangle { height: 4px; background: #0000FF; }
+                    limitMixSeveralBottom := Rectangle { height: 4px; background: #0000FF; }
+                }
             }
-            limitItalicLatin := VerticalLayout {
+            limitItalicLatin := Rectangle {
                 width: 110px;
-                spacing: 0px;
-                limitItalicLatinTop := Rectangle { height: 4px; background: #FF0000; }
+                height: limitItalicLatinColumn.preferred-height;
+                limitItalicLatinColumn := VerticalLayout {
+                    x: 0px;
+                    y: 0px;
+                    width: 110px;
+                    spacing: 0px;
+                    limitItalicLatinTop := Rectangle { height: 4px; background: #FF0000; }
                 limitItalicLatinText := Text {
                     text: "Alder Birch Cedar Dogwood Elm Fir";
                     font-size: 16px;
@@ -235,12 +330,18 @@ export component TextRoom inherits Window {
                     max-lines: 2;
                     overflow: elide;
                 }
-                limitItalicLatinBottom := Rectangle { height: 4px; background: #0000FF; }
+                    limitItalicLatinBottom := Rectangle { height: 4px; background: #0000FF; }
+                }
             }
-            limitItalicChinese := VerticalLayout {
+            limitItalicChinese := Rectangle {
                 width: 110px;
-                spacing: 0px;
-                limitItalicChineseTop := Rectangle { height: 4px; background: #FF0000; }
+                height: limitItalicChineseColumn.preferred-height;
+                limitItalicChineseColumn := VerticalLayout {
+                    x: 0px;
+                    y: 0px;
+                    width: 110px;
+                    spacing: 0px;
+                    limitItalicChineseTop := Rectangle { height: 4px; background: #FF0000; }
                 limitItalicChineseText := Text {
                     text: "松树桦树雪松柳树云杉冷杉";
                     font-size: 16px;
@@ -250,12 +351,18 @@ export component TextRoom inherits Window {
                     max-lines: 2;
                     overflow: elide;
                 }
-                limitItalicChineseBottom := Rectangle { height: 4px; background: #0000FF; }
+                    limitItalicChineseBottom := Rectangle { height: 4px; background: #0000FF; }
+                }
             }
-            limitItalicMix := VerticalLayout {
+            limitItalicMix := Rectangle {
                 width: 110px;
-                spacing: 0px;
-                limitItalicMixTop := Rectangle { height: 4px; background: #FF0000; }
+                height: limitItalicMixColumn.preferred-height;
+                limitItalicMixColumn := VerticalLayout {
+                    x: 0px;
+                    y: 0px;
+                    width: 110px;
+                    spacing: 0px;
+                    limitItalicMixTop := Rectangle { height: 4px; background: #FF0000; }
                 limitItalicMixText := Text {
                     text: "Alder 松树 Birch 桦树 Cedar 雪松";
                     font-size: 16px;
@@ -265,17 +372,23 @@ export component TextRoom inherits Window {
                     max-lines: 2;
                     overflow: elide;
                 }
-                limitItalicMixBottom := Rectangle { height: 4px; background: #0000FF; }
+                    limitItalicMixBottom := Rectangle { height: 4px; background: #0000FF; }
+                }
             }
         }
 
         row4 := HorizontalLayout {
             spacing: 12px;
             cross-axis-alignment: start;
-            limitWidth60 := VerticalLayout {
+            limitWidth60 := Rectangle {
                 width: 60px;
-                spacing: 0px;
-                limitWidth60Top := Rectangle { height: 4px; background: #FF0000; }
+                height: limitWidth60Column.preferred-height;
+                limitWidth60Column := VerticalLayout {
+                    x: 0px;
+                    y: 0px;
+                    width: 60px;
+                    spacing: 0px;
+                    limitWidth60Top := Rectangle { height: 4px; background: #FF0000; }
                 limitWidth60Text := Text {
                     text: "Alder Birch Cedar Dogwood Elm Fir";
                     font-size: 16px;
@@ -284,12 +397,18 @@ export component TextRoom inherits Window {
                     max-lines: 2;
                     overflow: elide;
                 }
-                limitWidth60Bottom := Rectangle { height: 4px; background: #0000FF; }
+                    limitWidth60Bottom := Rectangle { height: 4px; background: #0000FF; }
+                }
             }
-            limitWidth120 := VerticalLayout {
+            limitWidth120 := Rectangle {
                 width: 120px;
-                spacing: 0px;
-                limitWidth120Top := Rectangle { height: 4px; background: #FF0000; }
+                height: limitWidth120Column.preferred-height;
+                limitWidth120Column := VerticalLayout {
+                    x: 0px;
+                    y: 0px;
+                    width: 120px;
+                    spacing: 0px;
+                    limitWidth120Top := Rectangle { height: 4px; background: #FF0000; }
                 limitWidth120Text := Text {
                     text: "Alder Birch Cedar Dogwood Elm Fir";
                     font-size: 16px;
@@ -298,12 +417,18 @@ export component TextRoom inherits Window {
                     max-lines: 2;
                     overflow: elide;
                 }
-                limitWidth120Bottom := Rectangle { height: 4px; background: #0000FF; }
+                    limitWidth120Bottom := Rectangle { height: 4px; background: #0000FF; }
+                }
             }
-            limitWidth240 := VerticalLayout {
+            limitWidth240 := Rectangle {
                 width: 240px;
-                spacing: 0px;
-                limitWidth240Top := Rectangle { height: 4px; background: #FF0000; }
+                height: limitWidth240Column.preferred-height;
+                limitWidth240Column := VerticalLayout {
+                    x: 0px;
+                    y: 0px;
+                    width: 240px;
+                    spacing: 0px;
+                    limitWidth240Top := Rectangle { height: 4px; background: #FF0000; }
                 limitWidth240Text := Text {
                     text: "Alder Birch Cedar Dogwood Elm Fir";
                     font-size: 16px;
@@ -312,12 +437,18 @@ export component TextRoom inherits Window {
                     max-lines: 2;
                     overflow: elide;
                 }
-                limitWidth240Bottom := Rectangle { height: 4px; background: #0000FF; }
+                    limitWidth240Bottom := Rectangle { height: 4px; background: #0000FF; }
+                }
             }
-            limitWidth400 := VerticalLayout {
+            limitWidth400 := Rectangle {
                 width: 400px;
-                spacing: 0px;
-                limitWidth400Top := Rectangle { height: 4px; background: #FF0000; }
+                height: limitWidth400Column.preferred-height;
+                limitWidth400Column := VerticalLayout {
+                    x: 0px;
+                    y: 0px;
+                    width: 400px;
+                    spacing: 0px;
+                    limitWidth400Top := Rectangle { height: 4px; background: #FF0000; }
                 limitWidth400Text := Text {
                     text: "Alder Birch Cedar Dogwood Elm Fir";
                     font-size: 16px;
@@ -326,78 +457,115 @@ export component TextRoom inherits Window {
                     max-lines: 2;
                     overflow: elide;
                 }
-                limitWidth400Bottom := Rectangle { height: 4px; background: #0000FF; }
+                    limitWidth400Bottom := Rectangle { height: 4px; background: #0000FF; }
+                }
             }
-            styledLatinOne := VerticalLayout {
+            styledLatinOne := Rectangle {
                 width: 110px;
-                spacing: 0px;
-                styledLatinOneTop := Rectangle { height: 4px; background: #FF0000; }
+                height: styledLatinOneColumn.preferred-height;
+                styledLatinOneColumn := VerticalLayout {
+                    x: 0px;
+                    y: 0px;
+                    width: 110px;
+                    spacing: 0px;
+                    styledLatinOneTop := Rectangle { height: 4px; background: #FF0000; }
                 styledLatinOneText := StyledText {
                     text: @markdown("Alder");
                     default-color: #000000;
                     default-font-size: 16px;
                 }
-                styledLatinOneBottom := Rectangle { height: 4px; background: #0000FF; }
+                    styledLatinOneBottom := Rectangle { height: 4px; background: #0000FF; }
+                }
             }
-            styledLatinSeveral := VerticalLayout {
+            styledLatinSeveral := Rectangle {
                 width: 110px;
-                spacing: 0px;
-                styledLatinSeveralTop := Rectangle { height: 4px; background: #FF0000; }
+                height: styledLatinSeveralColumn.preferred-height;
+                styledLatinSeveralColumn := VerticalLayout {
+                    x: 0px;
+                    y: 0px;
+                    width: 110px;
+                    spacing: 0px;
+                    styledLatinSeveralTop := Rectangle { height: 4px; background: #FF0000; }
                 styledLatinSeveralText := StyledText {
                     text: @markdown("Alder Birch Cedar Dogwood Elm Fir");
                     default-color: #000000;
                     default-font-size: 16px;
                 }
-                styledLatinSeveralBottom := Rectangle { height: 4px; background: #0000FF; }
+                    styledLatinSeveralBottom := Rectangle { height: 4px; background: #0000FF; }
+                }
             }
         }
 
         row5 := HorizontalLayout {
             spacing: 12px;
             cross-axis-alignment: start;
-            styledChineseOne := VerticalLayout {
+            styledChineseOne := Rectangle {
                 width: 110px;
-                spacing: 0px;
-                styledChineseOneTop := Rectangle { height: 4px; background: #FF0000; }
+                height: styledChineseOneColumn.preferred-height;
+                styledChineseOneColumn := VerticalLayout {
+                    x: 0px;
+                    y: 0px;
+                    width: 110px;
+                    spacing: 0px;
+                    styledChineseOneTop := Rectangle { height: 4px; background: #FF0000; }
                 styledChineseOneText := StyledText {
                     text: @markdown("松树");
                     default-color: #000000;
                     default-font-size: 16px;
                 }
-                styledChineseOneBottom := Rectangle { height: 4px; background: #0000FF; }
+                    styledChineseOneBottom := Rectangle { height: 4px; background: #0000FF; }
+                }
             }
-            styledChineseSeveral := VerticalLayout {
+            styledChineseSeveral := Rectangle {
                 width: 110px;
-                spacing: 0px;
-                styledChineseSeveralTop := Rectangle { height: 4px; background: #FF0000; }
+                height: styledChineseSeveralColumn.preferred-height;
+                styledChineseSeveralColumn := VerticalLayout {
+                    x: 0px;
+                    y: 0px;
+                    width: 110px;
+                    spacing: 0px;
+                    styledChineseSeveralTop := Rectangle { height: 4px; background: #FF0000; }
                 styledChineseSeveralText := StyledText {
                     text: @markdown("松树桦树雪松柳树云杉冷杉");
                     default-color: #000000;
                     default-font-size: 16px;
                 }
-                styledChineseSeveralBottom := Rectangle { height: 4px; background: #0000FF; }
+                    styledChineseSeveralBottom := Rectangle { height: 4px; background: #0000FF; }
+                }
             }
-            styledMixOne := VerticalLayout {
+            styledMixOne := Rectangle {
                 width: 110px;
-                spacing: 0px;
-                styledMixOneTop := Rectangle { height: 4px; background: #FF0000; }
+                height: styledMixOneColumn.preferred-height;
+                styledMixOneColumn := VerticalLayout {
+                    x: 0px;
+                    y: 0px;
+                    width: 110px;
+                    spacing: 0px;
+                    styledMixOneTop := Rectangle { height: 4px; background: #FF0000; }
                 styledMixOneText := StyledText {
                     text: @markdown("A 松");
                     default-color: #000000;
                     default-font-size: 16px;
                 }
-                styledMixOneBottom := Rectangle { height: 4px; background: #0000FF; }
+                    styledMixOneBottom := Rectangle { height: 4px; background: #0000FF; }
+                }
             }
-            styledMixSeveral := VerticalLayout {
+            styledMixSeveral := Rectangle {
                 width: 110px;
-                spacing: 0px;
-                styledMixSeveralTop := Rectangle { height: 4px; background: #FF0000; }
+                height: styledMixSeveralColumn.preferred-height;
+                styledMixSeveralColumn := VerticalLayout {
+                    x: 0px;
+                    y: 0px;
+                    width: 110px;
+                    spacing: 0px;
+                    styledMixSeveralTop := Rectangle { height: 4px; background: #FF0000; }
                 styledMixSeveralText := StyledText {
                     text: @markdown("Alder 松树 Birch 桦树 Cedar 雪松");
                     default-color: #000000;
                     default-font-size: 16px;
                 }
-                styledMixSeveralBottom := Rectangle { height: 4px; background: #0000FF; }
+                    styledMixSeveralBottom := Rectangle { height: 4px; background: #0000FF; }
+                }
             }
         }
     }

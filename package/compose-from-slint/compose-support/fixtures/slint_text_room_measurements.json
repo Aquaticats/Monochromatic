@@ -18,6 +18,12 @@
             "width": 110,
             "height": 28
           },
+          "plainLatinOneColumn": {
+            "x": 8,
+            "y": 8,
+            "width": 110,
+            "height": 28
+          },
           "plainLatinOneTop": {
             "x": 8,
             "y": 8,
@@ -37,6 +43,12 @@
             "height": 4
           },
           "plainLatinSeveral": {
+            "x": 130,
+            "y": 8,
+            "width": 110,
+            "height": 86
+          },
+          "plainLatinSeveralColumn": {
             "x": 130,
             "y": 8,
             "width": 110,
@@ -66,6 +78,12 @@
             "width": 110,
             "height": 28
           },
+          "plainChineseOneColumn": {
+            "x": 252,
+            "y": 8,
+            "width": 110,
+            "height": 28
+          },
           "plainChineseOneTop": {
             "x": 252,
             "y": 8,
@@ -85,6 +103,12 @@
             "height": 4
           },
           "plainChineseSeveral": {
+            "x": 374,
+            "y": 8,
+            "width": 110,
+            "height": 47
+          },
+          "plainChineseSeveralColumn": {
             "x": 374,
             "y": 8,
             "width": 110,
@@ -114,6 +138,12 @@
             "width": 110,
             "height": 28
           },
+          "plainMixOneColumn": {
+            "x": 496,
+            "y": 8,
+            "width": 110,
+            "height": 28
+          },
           "plainMixOneTop": {
             "x": 496,
             "y": 8,
@@ -133,6 +163,12 @@
             "height": 4
           },
           "plainMixSeveral": {
+            "x": 618,
+            "y": 8,
+            "width": 110,
+            "height": 67
+          },
+          "plainMixSeveralColumn": {
             "x": 618,
             "y": 8,
             "width": 110,
@@ -168,6 +204,12 @@
             "width": 110,
             "height": 86
           },
+          "plainItalicLatinColumn": {
+            "x": 8,
+            "y": 106,
+            "width": 110,
+            "height": 86
+          },
           "plainItalicLatinTop": {
             "x": 8,
             "y": 106,
@@ -187,6 +229,12 @@
             "height": 4
           },
           "plainItalicChinese": {
+            "x": 130,
+            "y": 106,
+            "width": 110,
+            "height": 47
+          },
+          "plainItalicChineseColumn": {
             "x": 130,
             "y": 106,
             "width": 110,
@@ -216,6 +264,12 @@
             "width": 110,
             "height": 67
           },
+          "plainItalicMixColumn": {
+            "x": 252,
+            "y": 106,
+            "width": 110,
+            "height": 67
+          },
           "plainItalicMixTop": {
             "x": 252,
             "y": 106,
@@ -235,6 +289,12 @@
             "height": 4
           },
           "limitLatinOne": {
+            "x": 374,
+            "y": 106,
+            "width": 110,
+            "height": 28
+          },
+          "limitLatinOneColumn": {
             "x": 374,
             "y": 106,
             "width": 110,
@@ -264,6 +324,12 @@
             "width": 110,
             "height": 47
           },
+          "limitLatinSeveralColumn": {
+            "x": 496,
+            "y": 106,
+            "width": 110,
+            "height": 47
+          },
           "limitLatinSeveralTop": {
             "x": 496,
             "y": 106,
@@ -283,6 +349,12 @@
             "height": 4
           },
           "limitChineseOne": {
+            "x": 618,
+            "y": 106,
+            "width": 110,
+            "height": 28
+          },
+          "limitChineseOneColumn": {
             "x": 618,
             "y": 106,
             "width": 110,
@@ -318,6 +390,12 @@
             "width": 110,
             "height": 47
           },
+          "limitChineseSeveralColumn": {
+            "x": 8,
+            "y": 204,
+            "width": 110,
+            "height": 47
+          },
           "limitChineseSeveralTop": {
             "x": 8,
             "y": 204,
@@ -337,6 +415,12 @@
             "height": 4
           },
           "limitMixOne": {
+            "x": 130,
+            "y": 204,
+            "width": 110,
+            "height": 28
+          },
+          "limitMixOneColumn": {
             "x": 130,
             "y": 204,
             "width": 110,
@@ -366,6 +450,12 @@
             "width": 110,
             "height": 47
           },
+          "limitMixSeveralColumn": {
+            "x": 252,
+            "y": 204,
+            "width": 110,
+            "height": 47
+          },
           "limitMixSeveralTop": {
             "x": 252,
             "y": 204,
@@ -385,6 +475,12 @@
             "height": 4
           },
           "limitItalicLatin": {
+            "x": 374,
+            "y": 204,
+            "width": 110,
+            "height": 47
+          },
+          "limitItalicLatinColumn": {
             "x": 374,
             "y": 204,
             "width": 110,
@@ -414,6 +510,12 @@
             "width": 110,
             "height": 47
           },
+          "limitItalicChineseColumn": {
+            "x": 496,
+            "y": 204,
+            "width": 110,
+            "height": 47
+          },
           "limitItalicChineseTop": {
             "x": 496,
             "y": 204,
@@ -433,6 +535,12 @@
             "height": 4
           },
           "limitItalicMix": {
+            "x": 618,
+            "y": 204,
+            "width": 110,
+            "height": 47
+          },
+          "limitItalicMixColumn": {
             "x": 618,
             "y": 204,
             "width": 110,
@@ -468,6 +576,12 @@
             "width": 60,
             "height": 47
           },
+          "limitWidth60Column": {
+            "x": 8,
+            "y": 263,
+            "width": 60,
+            "height": 47
+          },
           "limitWidth60Top": {
             "x": 8,
             "y": 263,
@@ -487,6 +601,12 @@
             "height": 4
           },
           "limitWidth120": {
+            "x": 80,
+            "y": 263,
+            "width": 120,
+            "height": 47
+          },
+          "limitWidth120Column": {
             "x": 80,
             "y": 263,
             "width": 120,
@@ -516,6 +636,12 @@
             "width": 240,
             "height": 47
           },
+          "limitWidth240Column": {
+            "x": 212,
+            "y": 263,
+            "width": 240,
+            "height": 47
+          },
           "limitWidth240Top": {
             "x": 212,
             "y": 263,
@@ -535,6 +661,12 @@
             "height": 4
           },
           "limitWidth400": {
+            "x": 464,
+            "y": 263,
+            "width": 400,
+            "height": 28
+          },
+          "limitWidth400Column": {
             "x": 464,
             "y": 263,
             "width": 400,
@@ -564,6 +696,12 @@
             "width": 110,
             "height": 28
           },
+          "styledLatinOneColumn": {
+            "x": 876,
+            "y": 263,
+            "width": 110,
+            "height": 28
+          },
           "styledLatinOneTop": {
             "x": 876,
             "y": 263,
@@ -583,6 +721,12 @@
             "height": 4
           },
           "styledLatinSeveral": {
+            "x": 998,
+            "y": 263,
+            "width": 110,
+            "height": 86
+          },
+          "styledLatinSeveralColumn": {
             "x": 998,
             "y": 263,
             "width": 110,
@@ -618,6 +762,12 @@
             "width": 110,
             "height": 28
           },
+          "styledChineseOneColumn": {
+            "x": 8,
+            "y": 361,
+            "width": 110,
+            "height": 28
+          },
           "styledChineseOneTop": {
             "x": 8,
             "y": 361,
@@ -637,6 +787,12 @@
             "height": 4
           },
           "styledChineseSeveral": {
+            "x": 130,
+            "y": 361,
+            "width": 110,
+            "height": 47
+          },
+          "styledChineseSeveralColumn": {
             "x": 130,
             "y": 361,
             "width": 110,
@@ -666,6 +822,12 @@
             "width": 110,
             "height": 28
           },
+          "styledMixOneColumn": {
+            "x": 252,
+            "y": 361,
+            "width": 110,
+            "height": 28
+          },
           "styledMixOneTop": {
             "x": 252,
             "y": 361,
@@ -685,6 +847,12 @@
             "height": 4
           },
           "styledMixSeveral": {
+            "x": 374,
+            "y": 361,
+            "width": 110,
+            "height": 67
+          },
+          "styledMixSeveralColumn": {
             "x": 374,
             "y": 361,
             "width": 110,
@@ -724,6 +892,12 @@
             "width": 110,
             "height": 33
           },
+          "plainLatinOneColumn": {
+            "x": 8,
+            "y": 8,
+            "width": 110,
+            "height": 33
+          },
           "plainLatinOneTop": {
             "x": 8,
             "y": 8,
@@ -743,6 +917,12 @@
             "height": 4
           },
           "plainLatinSeveral": {
+            "x": 130,
+            "y": 8,
+            "width": 110,
+            "height": 106
+          },
+          "plainLatinSeveralColumn": {
             "x": 130,
             "y": 8,
             "width": 110,
@@ -772,6 +952,12 @@
             "width": 110,
             "height": 33
           },
+          "plainChineseOneColumn": {
+            "x": 252,
+            "y": 8,
+            "width": 110,
+            "height": 33
+          },
           "plainChineseOneTop": {
             "x": 252,
             "y": 8,
@@ -791,6 +977,12 @@
             "height": 4
           },
           "plainChineseSeveral": {
+            "x": 374,
+            "y": 8,
+            "width": 110,
+            "height": 82
+          },
+          "plainChineseSeveralColumn": {
             "x": 374,
             "y": 8,
             "width": 110,
@@ -820,6 +1012,12 @@
             "width": 110,
             "height": 33
           },
+          "plainMixOneColumn": {
+            "x": 496,
+            "y": 8,
+            "width": 110,
+            "height": 33
+          },
           "plainMixOneTop": {
             "x": 496,
             "y": 8,
@@ -839,6 +1037,12 @@
             "height": 4
           },
           "plainMixSeveral": {
+            "x": 618,
+            "y": 8,
+            "width": 110,
+            "height": 82
+          },
+          "plainMixSeveralColumn": {
             "x": 618,
             "y": 8,
             "width": 110,
@@ -874,6 +1078,12 @@
             "width": 110,
             "height": 106
           },
+          "plainItalicLatinColumn": {
+            "x": 8,
+            "y": 126,
+            "width": 110,
+            "height": 106
+          },
           "plainItalicLatinTop": {
             "x": 8,
             "y": 126,
@@ -893,6 +1103,12 @@
             "height": 4
           },
           "plainItalicChinese": {
+            "x": 130,
+            "y": 126,
+            "width": 110,
+            "height": 82
+          },
+          "plainItalicChineseColumn": {
             "x": 130,
             "y": 126,
             "width": 110,
@@ -922,6 +1138,12 @@
             "width": 110,
             "height": 82
           },
+          "plainItalicMixColumn": {
+            "x": 252,
+            "y": 126,
+            "width": 110,
+            "height": 82
+          },
           "plainItalicMixTop": {
             "x": 252,
             "y": 126,
@@ -941,6 +1163,12 @@
             "height": 4
           },
           "limitLatinOne": {
+            "x": 374,
+            "y": 126,
+            "width": 110,
+            "height": 33
+          },
+          "limitLatinOneColumn": {
             "x": 374,
             "y": 126,
             "width": 110,
@@ -970,6 +1198,12 @@
             "width": 110,
             "height": 57
           },
+          "limitLatinSeveralColumn": {
+            "x": 496,
+            "y": 126,
+            "width": 110,
+            "height": 57
+          },
           "limitLatinSeveralTop": {
             "x": 496,
             "y": 126,
@@ -989,6 +1223,12 @@
             "height": 4
           },
           "limitChineseOne": {
+            "x": 618,
+            "y": 126,
+            "width": 110,
+            "height": 33
+          },
+          "limitChineseOneColumn": {
             "x": 618,
             "y": 126,
             "width": 110,
@@ -1024,6 +1264,12 @@
             "width": 110,
             "height": 57
           },
+          "limitChineseSeveralColumn": {
+            "x": 8,
+            "y": 244,
+            "width": 110,
+            "height": 57
+          },
           "limitChineseSeveralTop": {
             "x": 8,
             "y": 244,
@@ -1043,6 +1289,12 @@
             "height": 4
           },
           "limitMixOne": {
+            "x": 130,
+            "y": 244,
+            "width": 110,
+            "height": 33
+          },
+          "limitMixOneColumn": {
             "x": 130,
             "y": 244,
             "width": 110,
@@ -1072,6 +1324,12 @@
             "width": 110,
             "height": 57
           },
+          "limitMixSeveralColumn": {
+            "x": 252,
+            "y": 244,
+            "width": 110,
+            "height": 57
+          },
           "limitMixSeveralTop": {
             "x": 252,
             "y": 244,
@@ -1091,6 +1349,12 @@
             "height": 4
           },
           "limitItalicLatin": {
+            "x": 374,
+            "y": 244,
+            "width": 110,
+            "height": 57
+          },
+          "limitItalicLatinColumn": {
             "x": 374,
             "y": 244,
             "width": 110,
@@ -1120,6 +1384,12 @@
             "width": 110,
             "height": 57
           },
+          "limitItalicChineseColumn": {
+            "x": 496,
+            "y": 244,
+            "width": 110,
+            "height": 57
+          },
           "limitItalicChineseTop": {
             "x": 496,
             "y": 244,
@@ -1139,6 +1409,12 @@
             "height": 4
           },
           "limitItalicMix": {
+            "x": 618,
+            "y": 244,
+            "width": 110,
+            "height": 57
+          },
+          "limitItalicMixColumn": {
             "x": 618,
             "y": 244,
             "width": 110,
@@ -1174,6 +1450,12 @@
             "width": 60,
             "height": 57
           },
+          "limitWidth60Column": {
+            "x": 8,
+            "y": 313,
+            "width": 60,
+            "height": 57
+          },
           "limitWidth60Top": {
             "x": 8,
             "y": 313,
@@ -1193,6 +1475,12 @@
             "height": 4
           },
           "limitWidth120": {
+            "x": 80,
+            "y": 313,
+            "width": 120,
+            "height": 57
+          },
+          "limitWidth120Column": {
             "x": 80,
             "y": 313,
             "width": 120,
@@ -1222,6 +1510,12 @@
             "width": 240,
             "height": 57
           },
+          "limitWidth240Column": {
+            "x": 212,
+            "y": 313,
+            "width": 240,
+            "height": 57
+          },
           "limitWidth240Top": {
             "x": 212,
             "y": 313,
@@ -1241,6 +1535,12 @@
             "height": 4
           },
           "limitWidth400": {
+            "x": 464,
+            "y": 313,
+            "width": 400,
+            "height": 33
+          },
+          "limitWidth400Column": {
             "x": 464,
             "y": 313,
             "width": 400,
@@ -1270,6 +1570,12 @@
             "width": 110,
             "height": 33
           },
+          "styledLatinOneColumn": {
+            "x": 876,
+            "y": 313,
+            "width": 110,
+            "height": 33
+          },
           "styledLatinOneTop": {
             "x": 876,
             "y": 313,
@@ -1289,6 +1595,12 @@
             "height": 4
           },
           "styledLatinSeveral": {
+            "x": 998,
+            "y": 313,
+            "width": 110,
+            "height": 106
+          },
+          "styledLatinSeveralColumn": {
             "x": 998,
             "y": 313,
             "width": 110,
@@ -1324,6 +1636,12 @@
             "width": 110,
             "height": 33
           },
+          "styledChineseOneColumn": {
+            "x": 8,
+            "y": 431,
+            "width": 110,
+            "height": 33
+          },
           "styledChineseOneTop": {
             "x": 8,
             "y": 431,
@@ -1343,6 +1661,12 @@
             "height": 4
           },
           "styledChineseSeveral": {
+            "x": 130,
+            "y": 431,
+            "width": 110,
+            "height": 82
+          },
+          "styledChineseSeveralColumn": {
             "x": 130,
             "y": 431,
             "width": 110,
@@ -1372,6 +1696,12 @@
             "width": 110,
             "height": 33
           },
+          "styledMixOneColumn": {
+            "x": 252,
+            "y": 431,
+            "width": 110,
+            "height": 33
+          },
           "styledMixOneTop": {
             "x": 252,
             "y": 431,
@@ -1391,6 +1721,12 @@
             "height": 4
           },
           "styledMixSeveral": {
+            "x": 374,
+            "y": 431,
+            "width": 110,
+            "height": 82
+          },
+          "styledMixSeveralColumn": {
             "x": 374,
             "y": 431,
             "width": 110,
@@ -1430,6 +1766,12 @@
             "width": 110,
             "height": 42
           },
+          "plainLatinOneColumn": {
+            "x": 8,
+            "y": 8,
+            "width": 110,
+            "height": 42
+          },
           "plainLatinOneTop": {
             "x": 8,
             "y": 8,
@@ -1449,6 +1791,12 @@
             "height": 4
           },
           "plainLatinSeveral": {
+            "x": 130,
+            "y": 8,
+            "width": 110,
+            "height": 212
+          },
+          "plainLatinSeveralColumn": {
             "x": 130,
             "y": 8,
             "width": 110,
@@ -1478,6 +1826,12 @@
             "width": 110,
             "height": 42
           },
+          "plainChineseOneColumn": {
+            "x": 252,
+            "y": 8,
+            "width": 110,
+            "height": 42
+          },
           "plainChineseOneTop": {
             "x": 252,
             "y": 8,
@@ -1497,6 +1851,12 @@
             "height": 4
           },
           "plainChineseSeveral": {
+            "x": 374,
+            "y": 8,
+            "width": 110,
+            "height": 144
+          },
+          "plainChineseSeveralColumn": {
             "x": 374,
             "y": 8,
             "width": 110,
@@ -1526,6 +1886,12 @@
             "width": 110,
             "height": 42
           },
+          "plainMixOneColumn": {
+            "x": 496,
+            "y": 8,
+            "width": 110,
+            "height": 42
+          },
           "plainMixOneTop": {
             "x": 496,
             "y": 8,
@@ -1545,6 +1911,12 @@
             "height": 4
           },
           "plainMixSeveral": {
+            "x": 618,
+            "y": 8,
+            "width": 110,
+            "height": 178
+          },
+          "plainMixSeveralColumn": {
             "x": 618,
             "y": 8,
             "width": 110,
@@ -1580,6 +1952,12 @@
             "width": 110,
             "height": 212
           },
+          "plainItalicLatinColumn": {
+            "x": 8,
+            "y": 232,
+            "width": 110,
+            "height": 212
+          },
           "plainItalicLatinTop": {
             "x": 8,
             "y": 232,
@@ -1599,6 +1977,12 @@
             "height": 4
           },
           "plainItalicChinese": {
+            "x": 130,
+            "y": 232,
+            "width": 110,
+            "height": 144
+          },
+          "plainItalicChineseColumn": {
             "x": 130,
             "y": 232,
             "width": 110,
@@ -1628,6 +2012,12 @@
             "width": 110,
             "height": 178
           },
+          "plainItalicMixColumn": {
+            "x": 252,
+            "y": 232,
+            "width": 110,
+            "height": 178
+          },
           "plainItalicMixTop": {
             "x": 252,
             "y": 232,
@@ -1647,6 +2037,12 @@
             "height": 4
           },
           "limitLatinOne": {
+            "x": 374,
+            "y": 232,
+            "width": 110,
+            "height": 42
+          },
+          "limitLatinOneColumn": {
             "x": 374,
             "y": 232,
             "width": 110,
@@ -1676,6 +2072,12 @@
             "width": 110,
             "height": 76
           },
+          "limitLatinSeveralColumn": {
+            "x": 496,
+            "y": 232,
+            "width": 110,
+            "height": 76
+          },
           "limitLatinSeveralTop": {
             "x": 496,
             "y": 232,
@@ -1695,6 +2097,12 @@
             "height": 4
           },
           "limitChineseOne": {
+            "x": 618,
+            "y": 232,
+            "width": 110,
+            "height": 42
+          },
+          "limitChineseOneColumn": {
             "x": 618,
             "y": 232,
             "width": 110,
@@ -1730,6 +2138,12 @@
             "width": 110,
             "height": 76
           },
+          "limitChineseSeveralColumn": {
+            "x": 8,
+            "y": 456,
+            "width": 110,
+            "height": 76
+          },
           "limitChineseSeveralTop": {
             "x": 8,
             "y": 456,
@@ -1749,6 +2163,12 @@
             "height": 4
           },
           "limitMixOne": {
+            "x": 130,
+            "y": 456,
+            "width": 110,
+            "height": 42
+          },
+          "limitMixOneColumn": {
             "x": 130,
             "y": 456,
             "width": 110,
@@ -1778,6 +2198,12 @@
             "width": 110,
             "height": 76
           },
+          "limitMixSeveralColumn": {
+            "x": 252,
+            "y": 456,
+            "width": 110,
+            "height": 76
+          },
           "limitMixSeveralTop": {
             "x": 252,
             "y": 456,
@@ -1797,6 +2223,12 @@
             "height": 4
           },
           "limitItalicLatin": {
+            "x": 374,
+            "y": 456,
+            "width": 110,
+            "height": 76
+          },
+          "limitItalicLatinColumn": {
             "x": 374,
             "y": 456,
             "width": 110,
@@ -1826,6 +2258,12 @@
             "width": 110,
             "height": 76
           },
+          "limitItalicChineseColumn": {
+            "x": 496,
+            "y": 456,
+            "width": 110,
+            "height": 76
+          },
           "limitItalicChineseTop": {
             "x": 496,
             "y": 456,
@@ -1845,6 +2283,12 @@
             "height": 4
           },
           "limitItalicMix": {
+            "x": 618,
+            "y": 456,
+            "width": 110,
+            "height": 76
+          },
+          "limitItalicMixColumn": {
             "x": 618,
             "y": 456,
             "width": 110,
@@ -1880,6 +2324,12 @@
             "width": 60,
             "height": 76
           },
+          "limitWidth60Column": {
+            "x": 8,
+            "y": 544,
+            "width": 60,
+            "height": 76
+          },
           "limitWidth60Top": {
             "x": 8,
             "y": 544,
@@ -1899,6 +2349,12 @@
             "height": 4
           },
           "limitWidth120": {
+            "x": 80,
+            "y": 544,
+            "width": 120,
+            "height": 76
+          },
+          "limitWidth120Column": {
             "x": 80,
             "y": 544,
             "width": 120,
@@ -1928,6 +2384,12 @@
             "width": 240,
             "height": 76
           },
+          "limitWidth240Column": {
+            "x": 212,
+            "y": 544,
+            "width": 240,
+            "height": 76
+          },
           "limitWidth240Top": {
             "x": 212,
             "y": 544,
@@ -1947,6 +2409,12 @@
             "height": 4
           },
           "limitWidth400": {
+            "x": 464,
+            "y": 544,
+            "width": 400,
+            "height": 76
+          },
+          "limitWidth400Column": {
             "x": 464,
             "y": 544,
             "width": 400,
@@ -1976,6 +2444,12 @@
             "width": 110,
             "height": 42
           },
+          "styledLatinOneColumn": {
+            "x": 876,
+            "y": 544,
+            "width": 110,
+            "height": 42
+          },
           "styledLatinOneTop": {
             "x": 876,
             "y": 544,
@@ -1995,6 +2469,12 @@
             "height": 4
           },
           "styledLatinSeveral": {
+            "x": 998,
+            "y": 544,
+            "width": 110,
+            "height": 212
+          },
+          "styledLatinSeveralColumn": {
             "x": 998,
             "y": 544,
             "width": 110,
@@ -2030,6 +2510,12 @@
             "width": 110,
             "height": 42
           },
+          "styledChineseOneColumn": {
+            "x": 8,
+            "y": 768,
+            "width": 110,
+            "height": 42
+          },
           "styledChineseOneTop": {
             "x": 8,
             "y": 768,
@@ -2049,6 +2535,12 @@
             "height": 4
           },
           "styledChineseSeveral": {
+            "x": 130,
+            "y": 768,
+            "width": 110,
+            "height": 144
+          },
+          "styledChineseSeveralColumn": {
             "x": 130,
             "y": 768,
             "width": 110,
@@ -2078,6 +2570,12 @@
             "width": 110,
             "height": 42
           },
+          "styledMixOneColumn": {
+            "x": 252,
+            "y": 768,
+            "width": 110,
+            "height": 42
+          },
           "styledMixOneTop": {
             "x": 252,
             "y": 768,
@@ -2097,6 +2595,12 @@
             "height": 4
           },
           "styledMixSeveral": {
+            "x": 374,
+            "y": 768,
+            "width": 110,
+            "height": 178
+          },
+          "styledMixSeveralColumn": {
             "x": 374,
             "y": 768,
             "width": 110,
