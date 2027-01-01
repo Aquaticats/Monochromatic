@@ -15,19 +15,26 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.monochromatic.musicplayer.core.HostKeyZone
+import dev.monochromatic.musicplayer.core.KeyActivateRow
 import dev.monochromatic.musicplayer.core.RailCell
 import dev.monochromatic.musicplayer.core.RailSection
 import dev.monochromatic.musicplayer.core.TabletopBand
+import dev.monochromatic.musicplayer.core.ringAfter
+import dev.monochromatic.musicplayer.core.startFocus
+import dev.monochromatic.musicplayer.generated.Focus
 import dev.monochromatic.musicplayer.generated.FolderNamesApp
 import dev.monochromatic.musicplayer.generated.FolderNamesState
 import dev.monochromatic.musicplayer.generated.FolderPickerPane
@@ -43,6 +50,9 @@ import kotlinx.coroutines.launch
 
 /** Height of one rail cell in dp, which the shared rail layout uses for its rows. */
 private val RAIL_CELL_SIZE: Dp = 48.dp
+
+/** Number of rail cells that Page up and Page down move the rail's keyboard ring by. */
+private const val RAIL_PAGE_CELLS: Int = 8
 
 // What:     `internal fun cellsInOrder(sections: List<RailSection>): List<RailCell>` flattens every section's cells.
 // Why:      The names list shows one item per cell, and its item indexes follow this flat order.
@@ -352,6 +362,8 @@ fun folderPickerPane(
     }
     /** Density of the window, for lengths and pixels. */
     val density = LocalDensity.current
+    /** Whether the last input was a keyboard, which shows the shared focus rings. */
+    val keyboardInput: Boolean = LocalInputModeManager.current.inputMode == InputMode.Keyboard
     /** Pixels per dp. */
     val densityValue: Float = density.density
     /** Hinge band of tabletop posture in window pixels, or null. */
@@ -368,6 +380,19 @@ fun folderPickerPane(
     var lastLetterInView: Int by remember { mutableIntStateOf(-1) }
     /** Height of the names viewport in dp. */
     var viewportHeightDp: Float by remember { mutableFloatStateOf(0f) }
+    /** Focus state of the letter rail as one keyboard stop. */
+    val railZone: ListZoneState = rememberListZone(HostKeyZone.FOLDERS)
+    /** Key of the rail cell the keyboard ring is on, or null before it starts. */
+    var railRingKey: String? by remember { mutableStateOf<String?>(null) }
+    /** Launched effect placed below starts the rail ring on the current cell when focus arrives. */
+    LaunchedEffect(railZone.focused) {
+        if (railZone.focused && cells.none { cell -> cell.key == railRingKey }) {
+            railRingKey = startFocus(
+                selectable = cells.map { true },
+                preferred = cells.indexOfFirst { cell -> cell.key == currentCellKey }.takeIf { at -> at >= 0 },
+            )?.let { at -> cells[at].key }
+        }
+    }
     /** Height of one rail cell in pixels. */
     val cellHeightPx: Int = with(density) { RAIL_CELL_SIZE.roundToPx() }
     /** Drawn rail cell places in pixels. */
@@ -468,6 +493,11 @@ fun folderPickerPane(
         if (state.endClearance.value != endClearance) state.endClearance.value = endClearance
         if (state.bandTop.value != bandTop) state.bandTop.value = bandTop
         if (state.bandBottom.value != bandBottom) state.bandBottom.value = bandBottom
+        /** Key of the rail cell holding the ring. */
+        val ringCell: String = railRingKey.orEmpty()
+        if (state.railRingCell.value != ringCell) state.railRingCell.value = ringCell
+        if (state.railFocused.value != railZone.focused) state.railFocused.value = railZone.focused
+        if (Focus.ringVisible.value != keyboardInput) Focus.ringVisible.value = keyboardInput
         state.selectFolder.f = { name -> onSelectFolder(name) }
         if (TextSize.paneTitle.value != appTextSizes.paneTitleSp.toFloat()) {
             TextSize.paneTitle.value = appTextSizes.paneTitleSp.toFloat()
@@ -485,7 +515,29 @@ fun folderPickerPane(
     LaunchedEffect(state, firstLetterInView, lastLetterInView, viewportHeightDp, cells) {
         state.followRail()
     }
-    Box(modifier = modifier.fillMaxSize().testTag(FOLDER_PICKER_TAG)) {
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .testTag(FOLDER_PICKER_TAG)
+            .listZone(zone = HostKeyZone.FOLDERS, state = railZone) { command ->
+                if (command == KeyActivateRow) {
+                    railRingKey?.let { key -> state.chooseCell(key) }
+                    return@listZone railRingKey != null
+                }
+                /** Cell the ring moves to, or null when the command does not move it. */
+                val moved: Int? = ringAfter(
+                    command = command,
+                    selectable = cells.map { true },
+                    labels = cells.map { cell -> cell.label },
+                    current = cells.indexOfFirst { cell -> cell.key == railRingKey }.takeIf { at -> at >= 0 },
+                    page = RAIL_PAGE_CELLS,
+                )
+                if (moved != null) {
+                    railRingKey = cells[moved].key
+                }
+                moved != null
+            },
+    ) {
         generatedScreenHost(reducedMotionProperty = state.reducedMotion) {
             FolderPickerPane(state, Modifier.fillMaxSize())
         }
