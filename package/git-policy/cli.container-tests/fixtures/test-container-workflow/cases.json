@@ -228,19 +228,6 @@
               "--offline",
               "--locked",
               "--manifest-path",
-              "<CONTEXT>/package/catalog-specifier/core-rust/Cargo.toml"
-            ]
-          },
-          {
-            "role": "cargo",
-            "args": [
-              "metadata",
-              "--no-deps",
-              "--format-version",
-              "1",
-              "--offline",
-              "--locked",
-              "--manifest-path",
               "<CONTEXT>/package/dependent-version-bump-check/core-rust/Cargo.toml"
             ]
           },
@@ -707,19 +694,6 @@
               "--locked",
               "--manifest-path",
               "<CONTEXT>/package/jsonc-edit/core-rust/Cargo.toml"
-            ]
-          },
-          {
-            "role": "cargo",
-            "args": [
-              "metadata",
-              "--no-deps",
-              "--format-version",
-              "1",
-              "--offline",
-              "--locked",
-              "--manifest-path",
-              "<CONTEXT>/package/catalog-specifier/core-rust/Cargo.toml"
             ]
           },
           {
@@ -1495,19 +1469,6 @@
               "--offline",
               "--locked",
               "--manifest-path",
-              "<CONTEXT>/package/catalog-specifier/core-rust/Cargo.toml"
-            ]
-          },
-          {
-            "role": "cargo",
-            "args": [
-              "metadata",
-              "--no-deps",
-              "--format-version",
-              "1",
-              "--offline",
-              "--locked",
-              "--manifest-path",
               "<CONTEXT>/package/dependent-version-bump-check/core-rust/Cargo.toml"
             ]
           },
@@ -1914,19 +1875,6 @@
               "--locked",
               "--manifest-path",
               "<CONTEXT>/package/jsonc-edit/core-rust/Cargo.toml"
-            ]
-          },
-          {
-            "role": "cargo",
-            "args": [
-              "metadata",
-              "--no-deps",
-              "--format-version",
-              "1",
-              "--offline",
-              "--locked",
-              "--manifest-path",
-              "<CONTEXT>/package/catalog-specifier/core-rust/Cargo.toml"
             ]
           },
           {
@@ -2433,19 +2381,6 @@
               "--locked",
               "--manifest-path",
               "<CONTEXT>/package/jsonc-edit/core-rust/Cargo.toml"
-            ]
-          },
-          {
-            "role": "cargo",
-            "args": [
-              "metadata",
-              "--no-deps",
-              "--format-version",
-              "1",
-              "--offline",
-              "--locked",
-              "--manifest-path",
-              "<CONTEXT>/package/catalog-specifier/core-rust/Cargo.toml"
             ]
           },
           {
