@@ -5,6 +5,7 @@
  */
 
 export {
+  ALLOWED_BEYOND,
   billingPeriodOf,
   decisionOf,
   INCLUDED,
