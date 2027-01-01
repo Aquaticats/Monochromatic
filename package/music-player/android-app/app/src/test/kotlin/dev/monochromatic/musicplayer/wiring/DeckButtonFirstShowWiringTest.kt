@@ -24,7 +24,7 @@ import androidx.compose.ui.unit.dp
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { playerContent, PlayerContentActions, TransportDeckActions, TransportDeckModel, ... } from 'dev.monochromatic.musicplayer';
+// import { playerContent, PlayerContentActions, TransportDeckActions, TransportDeckModel } from 'dev.monochromatic.musicplayer';
 // ```
 import dev.monochromatic.musicplayer.DeckButtonState
 import dev.monochromatic.musicplayer.PlayerContentActions
@@ -109,7 +109,7 @@ class DeckButtonFirstShowWiringTest {
     /** True when the test sandbox class loader has already loaded [className]. */
     private fun isLoaded(className: String): Boolean {
         /** The sandbox class loader that loaded this test and the app classes. */
-        val loader: ClassLoader = DeckButtonFirstShowWiringTest::class.java.classLoader
+        val loader: ClassLoader = requireNotNull(DeckButtonFirstShowWiringTest::class.java.classLoader)
         /** The protected class loader lookup, opened to unnamed modules by the test task's JVM flags. */
         val findLoaded = ClassLoader::class.java.getDeclaredMethod("findLoadedClass", String::class.java)
         findLoaded.isAccessible = true

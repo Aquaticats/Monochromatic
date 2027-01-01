@@ -1,4 +1,4 @@
-//! The rules of the round button: the limit of a short window, the arc, the circle, and what is said.
+//! The rules of the round button: the limit of a short window, the arc, the circle, and the shared spoken sentence.
 package dev.monochromatic.musicplayer.core
 
 // What:     JUnit's annotation and assertions.
@@ -14,7 +14,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 // What:     `import dev.monochromatic.musicplayer.generated.DeckAsAButtonState` is the generated screen's state.
-// Why:      The shared `.slint` file now makes the spoken sentence, so the test reads it there instead of an old helper.
+// Why:      The shared `.slint` file makes the spoken sentence, so the test reads it there and not an old helper.
 //
 // In TS you'd write (pseudocode):
 // ```ts

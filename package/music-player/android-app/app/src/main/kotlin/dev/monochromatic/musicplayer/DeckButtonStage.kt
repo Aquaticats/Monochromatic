@@ -473,7 +473,8 @@ internal fun deckStage(
         /** Whether a restored tall window's card is closing on its first pass. */
         val closingFirstPass: Boolean = state.restoredShort != null && !state.short && !state.open && !cardArrived
         /** Whether the deck must be measured to learn its height or to stand docked in a tall window. */
-        val needDeckMeasure: Boolean = !state.short || !cardWasShowing || state.dockedPx == 0 || measuredDeckWidth != deckWidth
+        val needDeckMeasure: Boolean = !state.short || !cardWasShowing || state.dockedPx == 0 ||
+            measuredDeckWidth != deckWidth
         /** The measured deck, hidden while the generated card holds its own copy. */
         val deckPlaced = if (needDeckMeasure) {
             subcompose(StageSlot.DECK, deck).first().measure(

@@ -193,8 +193,8 @@ class DeckButtonPlaceWiringTest {
             MaterialTheme {
                 outline = MaterialTheme.colorScheme.outline.toArgb()
                 CompositionLocalProvider(LocalLayoutDirection provides direction) {
-                    // The app draws every page on a Surface, which hands icons their colour. The window's content stands
-                    // at the bottom, so a shorter window leaves the deck at the same pixels of the screen.
+                    // The app draws every page on a Surface, which hands icons their colour. The window's content
+                    // stands at the bottom, so a shorter window leaves the deck at the same pixels of the screen.
                     Surface {
                         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.BottomStart) {
                             Box(

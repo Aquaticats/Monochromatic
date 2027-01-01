@@ -1,5 +1,5 @@
 //! The rules of the round button that stands for the deck in a short window (D162): when a window is short, where the
-//! button and its deck are during the motion, and what the button says. Plain numbers and strings, no Android types.
+//! button and its deck are during the motion, and which status mark it shows. Plain numbers and enums, no Android types.
 package dev.monochromatic.musicplayer.core
 
 // What:     `import kotlin.math.cos` and its two siblings bring in the cosine, sine and length of a diagonal.
@@ -132,7 +132,7 @@ fun revealRadius(buttonRadius: Float, deckWidth: Float, deckHeight: Float, grown
 
 /**
  * What:     `enum class DeckStatus` is a closed set of named values, like a TS string-literal union.
- * Why:      The lower left quarter shows one status, and the screen reader says it in words.
+ * Why:      The lower left quarter shows one status, and the host maps it to the shared status mark.
  *
  * In TS you'd write (pseudocode):
  * ```ts

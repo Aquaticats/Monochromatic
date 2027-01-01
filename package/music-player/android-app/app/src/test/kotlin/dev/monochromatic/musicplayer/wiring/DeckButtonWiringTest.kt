@@ -322,7 +322,11 @@ class DeckButtonWiringTest {
     fun aPressOnTheListClosesTheDeckAndPlaysWhatItHits() {
         show()
         openDeck()
-        assertTrue("row 0 stands clear of the deck", bounds(TRANSPORT_DECK_TAG).top > rule.onNodeWithText(titleOf(0)).fetchSemanticsNode().boundsInRoot.center.y)
+        assertTrue(
+            "row 0 stands clear of the deck",
+            bounds(TRANSPORT_DECK_TAG).top > rule.onNodeWithText(titleOf(0)).fetchSemanticsNode()
+                .boundsInRoot.center.y,
+        )
         rule.onNodeWithText(titleOf(0)).performClick()
         assertEquals(listOf(libraryIndexOf(0)), played)
         assertClosed()

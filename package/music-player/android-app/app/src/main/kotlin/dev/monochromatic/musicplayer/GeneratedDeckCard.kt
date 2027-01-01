@@ -1,6 +1,6 @@
 //! The host around the generated `DeckAsAButton` screen: it fills the generated properties from the app's face,
-//! insets, fold and reading direction, draws the app's hand-written deck in the generated children slot, and carries
-//! the Android-only back gesture pull into the generated screen.
+//! insets, fold and reading direction, draws the app's hand-written deck in the generated children slot, carries the
+//! Android-only back gesture pull into the generated screen, and answers its first-character label from the app's face.
 package dev.monochromatic.musicplayer
 
 // What:     `android.icu.text.BreakIterator` finds the borders between characters as a reader sees them (Unicode
@@ -145,7 +145,8 @@ import dev.monochromatic.musicplayer.generated.DeckAsAButton
 // ```
 import dev.monochromatic.musicplayer.generated.DeckLabels
 
-// What:     `import dev.monochromatic.musicplayer.generated.DeckAsAButtonState` holds the generated screen's properties.
+// What:     `import dev.monochromatic.musicplayer.generated.DeckAsAButtonState` holds the generated screen's
+//           properties.
 // Why:      The host sets the face, deck place, insets, motion and callbacks on that record.
 //
 // In TS you'd write (pseudocode):
@@ -183,8 +184,8 @@ import dev.monochromatic.musicplayer.generated.support.LayoutInfo
 // ```
 import dev.monochromatic.musicplayer.generated.support.SlintBoxCell
 
-// What:     `import dev.monochromatic.musicplayer.generated.support.SlintMotionRuntime` is the generated clock and motion
-//           switch shared by a screen.
+// What:     `import dev.monochromatic.musicplayer.generated.support.SlintMotionRuntime` is the generated clock and
+//           motion switch shared by a screen.
 // Why:      A card that starts at the docked deck sets its open animation value before its first frame, and turning
 //           motion off for that one setup makes the generated animation tracks jump there instead of travelling.
 //
