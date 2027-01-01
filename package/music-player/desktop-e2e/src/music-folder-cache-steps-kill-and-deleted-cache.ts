@@ -48,7 +48,9 @@ import { pollUntilDeadline, } from './poll.ts';
 
 /**
  Longest to wait for the facts file to hold the first measured level before SIGKILL, in milliseconds. The player writes
- levels while it measures, at least thirty seconds after its opening write; this bound guards only against a hang.
+ waiting levels while it measures once more than its count threshold wait, or thirty seconds after its opening write;
+ the kill library holds that threshold plus a margin of tracks still to measure, so the first written level always lands
+ while the sweep is unfinished; this bound guards only against a hang.
  */
 const KILL_LEVEL_WAIT_BOUND_MS = 120_000;
 
