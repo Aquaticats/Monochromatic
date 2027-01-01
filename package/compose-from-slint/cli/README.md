@@ -394,7 +394,14 @@ check functions,
 handlers,
 init callbacks and global callbacks,
 and draw the `if` and `for` examples and the real layouts.
-Run it after building the generator:
+Run its Pants task,
+which builds the generator first:
+
+```sh
+pants --no-pantsd export-codegen //package/compose-from-slint/compile-test:test
+```
+
+To run it after building the generator by hand:
 
 ```sh
 cd package/compose-from-slint/cli && cargo build --locked
@@ -409,7 +416,8 @@ On a rented 8-vCPU Beam machine on 2027-01-01 the check,
 including generating every example and all twenty player
 screens and compiling them,
 took 172 seconds.
-`pants --no-pantsd export-codegen //package/music-player/android-app:test.unit.app` runs it after the app suite,
+`pants --no-pantsd export-codegen //package/compose-from-slint/compile-test:test` runs it with the module's other tests,
+and the `compose-from-slint-kotlin-tests` push check runs that task,
 so a `.slint` file that no longer compiles on Android turns a push check red.
 
 ## Status

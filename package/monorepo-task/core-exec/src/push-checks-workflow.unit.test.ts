@@ -104,6 +104,7 @@ const NOT_THE_STEPS_OWN_COMMAND: ReadonlySet<string> = new Set([
   'forbidden-strings',
   'catalog-specifiers',
   'linter-kotlin',
+  'compose-from-slint-kotlin-tests',
   'oxlint-packages',
   'closure-rust',
   'package-tests',
@@ -2393,7 +2394,7 @@ await describe({
               expect({ id, said, },).toStrictEqual({
                 id,
                 said: id === 'music-player-android-app'
-                  ? [`CHECKS_ELSEWHERE: \${{ matrix.linter != true && 'linter-kotlin' || '' }}`,]
+                  ? [`CHECKS_ELSEWHERE: "\${{ matrix.linter != true && 'linter-kotlin' || '' }} \${{ matrix.composeFromSlint != true && 'compose-from-slint-kotlin-tests' || '' }}"`,]
                   : [],
               },);
             }

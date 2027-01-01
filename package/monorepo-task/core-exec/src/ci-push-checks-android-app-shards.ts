@@ -18,6 +18,7 @@ import {
   type AndroidAppTask,
 } from './ci-push-checks-android-app-tasks.ts';
 import {
+  ANDROID_APP_COMPOSE_FROM_SLINT_MILLISECONDS,
   ANDROID_APP_LINTER_KOTLIN_MILLISECONDS,
   ANDROID_APP_MILLISECONDS,
   ANDROID_APP_TASK_DEPENDENCIES,
@@ -50,6 +51,12 @@ export const ANDROID_APP_SETUP_MILLISECONDS: number = 140_000;
  The task whose Gradle build output the Kotlin linter's test shares, so the linter runs on the leg that runs this task.
  */
 export const ANDROID_APP_LINTER_KOTLIN_SHARD_TASK: string = '//package/music-player/android-app:lint:detekt';
+
+/**
+ The task whose leg also runs the compose-from-slint Kotlin suites, whose leg already installs the Rust toolchain, the JDK
+ and the Android SDK and restores the Gradle caches.
+ */
+export const ANDROID_APP_COMPOSE_FROM_SLINT_SHARD_TASK: string = '//package/music-player/android-app:test:unit:app';
 
 /**
  The cache family of the leg whose build fills the Gradle build cache with the two Rust codegen entries. A leg that keeps no
@@ -94,6 +101,11 @@ const ANDROID_APP_CHECK_ID = 'music-player-android-app';
  The id of the Kotlin linter's check, which the Android app's job runs on one matrix leg.
  */
 const LINTER_KOTLIN_CHECK_ID = 'linter-kotlin';
+
+/**
+ The id of the compose-from-slint Kotlin tests check, which the Android app's job runs on one matrix leg.
+ */
+const COMPOSE_FROM_SLINT_CHECK_ID = 'compose-from-slint-kotlin-tests';
 
 //endregion The measured shard sizing
 
@@ -156,9 +168,11 @@ export function androidAppMillisecondsOf({
 export function androidAppShardCountOf({
   runs,
   linterKotlinRuns,
+  composeFromSlintRuns = false,
 }: {
   readonly runs: boolean;
   readonly linterKotlinRuns: boolean;
+  readonly composeFromSlintRuns?: boolean;
 },): number {
   /**
    The time every app task takes, plus each task's Pants dependencies.
@@ -178,8 +192,12 @@ export function androidAppShardCountOf({
    The Kotlin linter's test time, when that check runs.
    */
   const linterMilliseconds = linterKotlinRuns ? ANDROID_APP_LINTER_KOTLIN_MILLISECONDS : 0;
+  /**
+   The compose-from-slint suites' time, when that check runs.
+   */
+  const composeMilliseconds = composeFromSlintRuns ? ANDROID_APP_COMPOSE_FROM_SLINT_MILLISECONDS : 0;
   return shardCountOfWork({
-    estimatedMilliseconds: taskMilliseconds + linterMilliseconds,
+    estimatedMilliseconds: taskMilliseconds + linterMilliseconds + composeMilliseconds,
     targetMilliseconds: ANDROID_APP_SHARD_TARGET_MILLISECONDS,
     setupMilliseconds: ANDROID_APP_SETUP_MILLISECONDS,
     packageCount: ANDROID_APP_TASKS.length,
@@ -256,9 +274,11 @@ export function androidAppShardTasksOf({
 export function androidAppShardMatrixOf({
   runs,
   linterKotlinRuns,
+  composeFromSlintRuns = false,
 }: {
   readonly runs: boolean;
   readonly linterKotlinRuns: boolean;
+  readonly composeFromSlintRuns?: boolean;
 },): string {
   /**
    How many legs the run's measured work needs.
@@ -266,6 +286,7 @@ export function androidAppShardMatrixOf({
   const shards = androidAppShardCountOf({
     runs,
     linterKotlinRuns,
+    composeFromSlintRuns,
   },);
   return JSON.stringify(Array.from(
     { length: shards, },
@@ -292,7 +313,16 @@ export function androidAppShardMatrixOf({
           return task.task === ANDROID_APP_LINTER_KOTLIN_SHARD_TASK;
         },);
       /**
-       The tools this leg installs for its app tasks and the linter.
+       Whether the compose-from-slint Kotlin suites run on this leg, beside the app suite whose leg has the toolchain and
+       the warm Gradle they need.
+       */
+      const composeFromSlint = composeFromSlintRuns
+        && ((!runs)
+          || tasks.some(function isUnitApp(task: AndroidAppTask,): boolean {
+            return task.task === ANDROID_APP_COMPOSE_FROM_SLINT_SHARD_TASK;
+          },));
+      /**
+       The tools this leg installs for its app tasks, the linter and the compose-from-slint suites.
        */
       const tools = androidAppToolsOfTasks({
         tasks: runs
@@ -301,6 +331,7 @@ export function androidAppShardMatrixOf({
           },)
           : [],
         linterKotlin,
+        composeFromSlint,
       },);
       /**
        The kept Gradle results of this leg, when it runs a task that has some.
@@ -316,6 +347,7 @@ export function androidAppShardMatrixOf({
         shard: shard.index,
         shards: shard.total,
         linter: linterKotlin,
+        composeFromSlint,
         tools: tools.join(' ',),
         savesGradleBuildCache: kept !== undefined,
         gradleFamily: kept === undefined ? ANDROID_APP_SHARED_GRADLE_FAMILY : kept.family,
@@ -359,6 +391,12 @@ export function withAndroidAppShardMatrix({
     return (decision.id === LINTER_KOTLIN_CHECK_ID) && decision.run;
   },);
   /**
+   Whether the compose-from-slint Kotlin tests check runs in the same job.
+   */
+  const composeFromSlintRuns = decisions.some(function isComposeFromSlint(decision: CheckDecision,): boolean {
+    return (decision.id === COMPOSE_FROM_SLINT_CHECK_ID) && decision.run;
+  },);
+  /**
    The decisions with the app check's matrix replaced.
    */
   const next = [...decisions,];
@@ -367,6 +405,7 @@ export function withAndroidAppShardMatrix({
     matrix: androidAppShardMatrixOf({
       runs: androidApp.run,
       linterKotlinRuns,
+      composeFromSlintRuns,
     },),
   };
   return next;

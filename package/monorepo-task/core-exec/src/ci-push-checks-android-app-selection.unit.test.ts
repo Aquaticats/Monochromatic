@@ -275,6 +275,7 @@ await describe({
                 return check.id;
               },),).toStrictEqual([
                 'closure-rust',
+                'compose-from-slint-kotlin-tests',
                 'linter-kotlin',
                 'music-player-android-app',
                 'music-player-android-device-tests',
@@ -356,6 +357,34 @@ await describe({
               'package/compose-from-slint/compile-test/app/src/test/kotlin/dev/monochromatic/composeslints/GeneratedPlayerScreensCompileTest.kt',
               'package/music-player/desktop-app/ui/app_window.slint',
             ]) expect({ path, starts: startsComposeFromSlint(path,), },).toStrictEqual({ path, starts: true, },);
+          },
+        },),
+        it({
+          name: 'starts on every module its step imports, however far down',
+          fn: async () => {
+            const pending = ['ci-push-checks-check-tasks.ts',];
+            const read = new Set<string>();
+            const siblings = new Set(readdirSync(`${REPOSITORY_ROOT}${PROGRAM_FOLDER}`,),);
+            while (pending.length > 0) {
+              const name = pending.pop() ?? '';
+              if (read.has(name,)) continue;
+              read.add(name,);
+              for (const part of readFileSync(
+                `${REPOSITORY_ROOT}${PROGRAM_FOLDER}${name}`,
+                'utf8',
+              ).split("from './",)
+                .slice(1,)) {
+                const imported = part.slice(
+                  0,
+                  part.indexOf("'",),
+                );
+                if (siblings.has(imported,)) pending.push(imported,);
+              }
+            }
+            expect(read.size,).toBeGreaterThan(1,);
+            expect([...read,].filter(function isMissed(name: string,): boolean {
+              return !startsComposeFromSlint(`${PROGRAM_FOLDER}${name}`,);
+            },),).toStrictEqual([],);
           },
         },),
         it({

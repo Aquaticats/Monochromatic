@@ -72,6 +72,8 @@ const TEST_TASKS_RUN_AMONG_OTHER_STEPS: readonly string[] = [
   '//package/linter/kotlin:verify:publication',
   '//package/config/pnpr:check:config',
   '//package/music-player/android-app:test:instrumented:device',
+  '//package/compose-from-slint/compose-support:test',
+  '//package/compose-from-slint/compile-test:test',
 ];
 
 /**

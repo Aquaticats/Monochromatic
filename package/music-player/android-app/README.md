@@ -182,8 +182,11 @@ and the Cargo environment variables that change the result.
 Test tasks are never cached,
 so their JUnit reports always come from the run.
 For the app's own host tests run `pants --no-pantsd export-codegen //package/music-player/android-app:test.unit.app`,
-which runs the whole `:app:testDebugUnitTest` and then the compile-test player-screen check.
+which runs the whole `:app:testDebugUnitTest`.
 The Pants `test.unit` task covers the TypeScript runner alone.
+The compile-test module's suite is `//package/compose-from-slint/compile-test:test`,
+run by the
+`compose-from-slint-kotlin-tests` push check.
 
 ## Permissions
 
@@ -3184,7 +3187,8 @@ To put a screen onto the list:
 The compile-test module `package/compose-from-slint/compile-test` writes all twenty player screens
 from the repository's `.slint` files into one Kotlin package and compiles them together.
 Its `GeneratedPlayerScreensCompileTest` checks the twenty were written and compiled,
-and `//package/music-player/android-app:test.unit.app` runs it after the app suite in a push run.
+and `//package/compose-from-slint/compile-test:test` runs it with the module's other Kotlin tests in the
+`compose-from-slint-kotlin-tests` push check.
 
 `:app:buildComposeFromSlint` builds the generator from
 `package/compose-from-slint/cli` and the support code in `package/compose-from-slint/compose-support`.
