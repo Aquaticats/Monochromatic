@@ -165,6 +165,7 @@ export component FolderNameTarget inherits Rectangle {
         alignment: center;
         name-label := Text {
             font-variations: Theme.variations(self.font-size, root.selected ? 150 : 0);
+            line-height-factor: Theme.body-large-line-factor;
             // Two lines at most, then an ellipsis on the second (D207).
             horizontal-stretch: 1;
             max-lines: 2;
@@ -193,6 +194,7 @@ export component FolderNameTarget inherits Rectangle {
     // the two lines of the drawn name leave any of the name out for the tooltip.
     name-measure := Text {
         font-variations: Theme.variations(self.font-size, root.selected ? 150 : 0);
+        line-height-factor: Theme.body-large-line-factor;
         visible: false;
         // The hidden copy starts where the drawn name's text starts.
         x: 4px;
@@ -250,6 +252,7 @@ export component FolderNameHeading inherits VerticalLayout {
     alignment: start;
     heading-label := HeadingText {
         font-variations: Theme.variations(self.font-size, 0);
+        line-height-factor: Theme.title-large-line-factor;
         text: root.label;
         font-size: Sp.of(TextSize.group-heading / 1px);
         color: Theme.primary;
@@ -970,6 +973,7 @@ export component FolderPickerPane inherits Rectangle {
                     alignment: start;
                     heading-label := HeadingText {
                         font-variations: Theme.variations(self.font-size, 0);
+                        line-height-factor: Theme.title-large-line-factor;
                         text: entry.heading;
                         font-size: Sp.of(TextSize.group-heading / 1px);
                         color: Theme.primary;
@@ -984,6 +988,7 @@ export component FolderPickerPane inherits Rectangle {
                     alignment: center;
                     name-label := Text {
                         font-variations: Theme.variations(self.font-size, name-row.selected ? 150 : 0);
+                        line-height-factor: Theme.body-large-line-factor;
                         // Two lines at most, then an ellipsis on the second (D207).
                         horizontal-stretch: 1;
                         max-lines: 2;
@@ -1003,6 +1008,7 @@ export component FolderPickerPane inherits Rectangle {
                 // the two lines of the drawn name leave any of the name out for the tooltip.
                 name-measure := Text {
                     font-variations: Theme.variations(self.font-size, name-row.selected ? 150 : 0);
+                    line-height-factor: Theme.body-large-line-factor;
                     visible: false;
                     // The hidden copy starts where the drawn name's text starts.
                     x: root.name-text-inset;
