@@ -43,6 +43,11 @@ import type {
  */
 const LOG_FILE_MODE = 0o600;
 
+/**
+ The archive build folder held no test list.
+ */
+const NO_TEST_LIST: unique symbol = Symbol('the archive build folder held no test list');
+
 //endregion Constants
 
 //region Writing the plans
@@ -110,6 +115,38 @@ async function writeSavedPlan({
 }
 
 /**
+ Read the archive list text, or the absence marker when the build folder holds no list.
+
+ @param path - path of the list JSON in the build folder
+
+ @returns the list text, or {@link NO_TEST_LIST} when the file is absent
+
+ @throws Error when the file could not be read for another reason
+
+ @example
+ ```ts
+ await readListOrNothing('/work/add-tests-list.json');
+ ```
+ */
+async function readListOrNothing(path: string,): Promise<string | typeof NO_TEST_LIST> {
+  try {
+    return await readFile(
+      path,
+      'utf8',
+    );
+  }
+  catch (error: unknown) {
+    if (!Error.isError(error,))
+      throw error;
+    if (!('code' in error))
+      throw error;
+    if (error.code !== 'ENOENT')
+      throw error;
+    return NO_TEST_LIST;
+  }
+}
+
+/**
  Write the present and library saved plans from the combined rented archive list.
 
  @param options - the run's options, naming the build folders, narrowing word and repeat count
@@ -125,25 +162,22 @@ export async function saveRentedSuiteSplitPlans(options: Options,): Promise<void
   if (options.addTestsBuildDir === undefined)
     throw new Error('saving the rented suite plans needs --add-tests-build-dir <directory>',);
   /**
-   The combined archive list the rented machine pulled back.
+   The combined archive list the rented machine pulled back, or the absence marker.
    */
-  let listJson: string;
-  try {
-    listJson = await readFile(
-      join(
-        options.addTestsBuildDir,
-        PULLED_LIST_JSON,
-      ),
-      'utf8',
-    );
+  const list = await readListOrNothing(
+    join(
+      options.addTestsBuildDir,
+      PULLED_LIST_JSON,
+    ),
+  );
+  if (list === NO_TEST_LIST) {
+    console.log(`zfs add suite: no ${PULLED_LIST_JSON} in '${options.addTestsBuildDir}', so the archive build pulled no test list and no split plan is written`,);
+    return;
   }
-  catch (error: unknown) {
-    if (Error.isError(error,) && ('code' in error) && (error.code === 'ENOENT')) {
-      console.log(`zfs add suite: no ${PULLED_LIST_JSON} in '${options.addTestsBuildDir}', so the archive build pulled no test list and no split plan is written`,);
-      return;
-    }
-    throw error;
-  }
+  /**
+   The combined archive list text.
+   */
+  const listJson = list;
   /**
    The narrowing word the plan and the shares used.
    */

@@ -161,6 +161,9 @@ export async function moduleCacheHolds({
   readonly release: string;
   readonly openZfsRelease?: string;
 },): Promise<boolean> {
+  /**
+   Whether every built userspace and module file can be read from the cache folder.
+   */
   const filesHold = await canReadCachedPath(join(
     cacheDirectory,
     'opt',
@@ -185,6 +188,9 @@ export async function moduleCacheHolds({
   if (!filesHold)
     return false;
   try {
+    /**
+     The OpenZFS release the cache folder's marker names.
+     */
     const marker = (await readFile(
       join(
         cacheDirectory,

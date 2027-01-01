@@ -64,6 +64,12 @@ const SUITE_WORKFLOW = '../../../../.github/workflows/git-wrapper-zfs-worktree-t
  */
 const RENTED_RUNNER = '../../../../package/monorepo-task/core-exec/src/ci-zfs-suite-on-rented-machines.ts';
 
+/**
+ How many fallback jobs read `needs.rented.outputs.no-machine`: select, module, build, library-build, shares and
+ library-share.
+ */
+const FALLBACK_JOBS_READING_NO_MACHINE = 6;
+
 //endregion Constants
 
 //region Claims
@@ -83,6 +89,23 @@ async function textOf(relativePath: string,): Promise<string> {
     ),
     'utf8',
   );
+}
+
+/**
+ Whether a call refuses by throwing.
+
+ @param call - the call expected to refuse
+
+ @returns whether it threw
+ */
+function didRefuse(call: () => unknown,): boolean {
+  try {
+    call();
+    return false;
+  }
+  catch (error) {
+    return ((typeof error) === 'object');
+  }
 }
 
 /**
@@ -129,22 +152,6 @@ export async function holdTheRentedWorkflowClaims({
     .filter(function isGuestCreate(call: string,): boolean {
       return call.split(' ',)[2] === 'create';
     },);
-  /**
-   Whether a call refuses by throwing.
-
-   @param call - the call expected to refuse
-
-   @returns whether it threw
-   */
-  function didRefuse(call: () => unknown,): boolean {
-    try {
-      call();
-      return false;
-    }
-    catch (error) {
-      return ((typeof error) === 'object');
-    }
-  }
   hold({
     claim: '--rental accepts only spot and on-demand and --quota-wait-seconds only a non-negative whole number',
     holds: (parseRentalKind('spot',) === 'spot')
@@ -196,9 +203,10 @@ export async function holdTheRentedWorkflowClaims({
   hold({
     claim: 'an archive run-commit that ends 120 because no machine could be rented ends the suite with 120 and starts no guest',
     holds: (noMachineRun.status === '120')
-      && (!noMachineRun.calls.some(function isGuestCreate(call: string,): boolean {
-        return call.split(' ',)[2] === 'create';
-      },)),
+      && (!noMachineRun.calls
+        .some(function isGuestCreate(call: string,): boolean {
+          return call.split(' ',)[2] === 'create';
+        },)),
   },);
   /**
    The folder holding the combined rented list and the two split plan folders.
@@ -281,7 +289,9 @@ export async function holdTheRentedWorkflowClaims({
       && (!presentPlan.names
         .includes(LIBRARY_TEST,))
       && (presentPlan.suiteRepeats === 2)
-      && (libraryPlan.names.length === 1)
+      && (libraryPlan.names
+        .length
+        === 1)
       && (libraryPlan.names[0] === LIBRARY_TEST)
       && (libraryPlan.suiteRepeats === 2),
   },);
@@ -303,11 +313,17 @@ export async function holdTheRentedWorkflowClaims({
   const signInScript = await textOf(
     '../../../../package/monorepo-task/core-exec/src/ci-google-sign-in.ts',
   );
+  /**
+   How many fallback jobs the workflow text names for reading the no-machine answer.
+   */
+  const fallbackJobsNamed = suiteWorkflow.split('needs.rented.outputs.no-machine == \'true\' || inputs.archive-run != \'\'')
+    .length
+    - 1;
   hold({
     claim: 'the suite workflow calls one rented-machines workflow job and runs the GitHub parts only when no machine can be rented or an archive run is reused',
     holds: suiteWorkflow.includes('uses: ./.github/workflows/git-wrapper-zfs-worktree-tests-on-rented-machines.yml',)
-      && (suiteWorkflow.split('needs.rented.outputs.no-machine == \'true\' || inputs.archive-run != \'\'').length - 1 >= 6)
-      && suiteWorkflow.includes('rental: ${{ inputs.rental || \'\' }}',)
+      && (fallbackJobsNamed >= FALLBACK_JOBS_READING_NO_MACHINE)
+      && suiteWorkflow.includes(`rental: \${{ inputs.rental || '' }}`,)
       && suiteWorkflow.includes('pattern: suite-share-*',)
       && suiteWorkflow.includes('name: check every share and test',),
   },);

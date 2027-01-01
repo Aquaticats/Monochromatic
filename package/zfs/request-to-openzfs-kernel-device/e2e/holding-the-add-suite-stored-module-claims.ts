@@ -40,6 +40,28 @@ import {
 } from './the-claims-a-check-holds.ts';
 
 /**
+ Whether the archive build script starts the OpenZFS module build in the background and pulls its tar and info.
+
+ @returns whether the script has every background-job, tar and info line
+
+ @example
+ ```ts
+ archiveScriptShape();
+ ```
+ */
+function archiveScriptShape(): boolean {
+  /**
+   The archive machine's script text.
+   */
+  const script = rentedAddTestsBuildScript();
+  return script.includes('archive_module_job=$!',)
+    && script.includes(`tar --create --file /root/${STORED_MODULE_ARCHIVE_FILE_NAME}`,)
+    && script.includes('cargo nextest archive --locked --features test-only-switches --lib --test native_binary --archive-file /root/add-tests.tar.zst',)
+    && script.includes('wait "$archive_module_job"',)
+    && script.includes(`/root/${STORED_MODULE_INFO_NAME}`,);
+}
+
+/**
  Hold the claims that the rented add suite gives every guest a matching stored module and lets others compile their own.
 
  @param folder - the check's own home folder, under which the stand-in worlds work
@@ -56,17 +78,7 @@ export async function holdTheAddSuiteStoredModuleClaims({
 },): Promise<void> {
   hold({
     claim: 'the rented archive script builds one OpenZFS module in the background beside the add tests archive and pulls it with its info file',
-    holds: (function archiveScriptShape(): boolean {
-      /**
-       The archive machine's script text.
-       */
-      const script = rentedAddTestsBuildScript();
-      return script.includes('archive_module_job=$!',)
-        && script.includes(`tar --create --file /root/${STORED_MODULE_ARCHIVE_FILE_NAME}`,)
-        && script.includes('cargo nextest archive --locked --features test-only-switches --lib --test native_binary --archive-file /root/add-tests.tar.zst',)
-        && script.includes('wait "$archive_module_job"',)
-        && script.includes(`/root/${STORED_MODULE_INFO_NAME}`,);
-    })(),
+    holds: archiveScriptShape(),
   },);
   /**
    The suite run whose archive machine built the module for the kernel its guests boot.
@@ -89,7 +101,9 @@ export async function holdTheAddSuiteStoredModuleClaims({
   hold({
     claim: 'a guest given the stored module gets it pushed, tries it, loads it by the recipe load step and checks /sys/module/zfs/version against the pinned release',
     holds: (matchedRun.status === '0')
-      && (matchedPushes.length === matchedRun.shares.length)
+      && (matchedPushes.length
+        === matchedRun.shares
+          .length)
       && matchedPushes.every(function pushesIntoGuest(call: string,): boolean {
         return call.includes(' push ',)
           && call.includes('zfs-add-module.tar',);
@@ -137,7 +151,9 @@ export async function holdTheAddSuiteStoredModuleClaims({
   hold({
     claim: 'a guest that boots another kernel gets no stored module, compiles its own and logs the kernel it was built for and the kernel it boots',
     holds: (otherKernelRun.status === '0')
-      && (modulePushCalls(otherKernelRun.calls,).length === 0)
+      && (modulePushCalls(otherKernelRun.calls,)
+        .length
+        === 0)
       && noGuestScriptHolds({
         answer: otherKernelRun,
         text: 'stored_module_used',
@@ -166,7 +182,9 @@ export async function holdTheAddSuiteStoredModuleClaims({
   hold({
     claim: 'a failed one build never turns the suite red, pushes no stored module, and every guest compiles its own naming the failed build',
     holds: (failedBuildRun.status === '0')
-      && (modulePushCalls(failedBuildRun.calls,).length === 0)
+      && (modulePushCalls(failedBuildRun.calls,)
+        .length
+        === 0)
       && noGuestScriptHolds({
         answer: failedBuildRun,
         text: 'stored_module_used',
@@ -216,7 +234,9 @@ export async function holdTheAddSuiteStoredModuleClaims({
   hold({
     claim: 'a module folder the caller names in ZFS_MODULE_CACHE_DIR is used when it holds the right kernel and OpenZFS release',
     holds: (cacheRightRun.status === '0')
-      && (cacheRightPushes.length === cacheRightRun.shares.length)
+      && (cacheRightPushes.length
+        === cacheRightRun.shares
+          .length)
       && cacheRightPushes.every(function pushesCachedTar(call: string,): boolean {
         return call.includes(join(
           rightCache,
@@ -264,7 +284,9 @@ export async function holdTheAddSuiteStoredModuleClaims({
   hold({
     claim: 'a stored module built for another OpenZFS release is refused and the guest compiles its own naming both releases',
     holds: (cacheWrongRun.status === '0')
-      && (modulePushCalls(cacheWrongRun.calls,).length === 0)
+      && (modulePushCalls(cacheWrongRun.calls,)
+        .length
+        === 0)
       && noGuestScriptHolds({
         answer: cacheWrongRun,
         text: 'stored_module_used',
@@ -320,7 +342,9 @@ export async function holdTheAddSuiteStoredModuleClaims({
       && stagedInfo.includes(`openzfs_release=${PINNED_OPENZFS_RELEASE}`,)
       && stagedInfo.includes(`kernel_release=${STAND_IN_KERNEL}`,)
       && stagedInfo.includes('ok=yes',)
-      && (stagedPushes.length === stagedRun.shares.length)
+      && (stagedPushes.length
+        === stagedRun.shares
+          .length)
       && stagedPushes.every(function pushesStagedTar(call: string,): boolean {
         return call.includes(join(
           stagedCache,

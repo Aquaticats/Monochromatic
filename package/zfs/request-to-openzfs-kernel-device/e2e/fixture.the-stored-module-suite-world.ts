@@ -12,16 +12,18 @@ import {
   join,
 } from 'node:path';
 
-import {
-  type SuiteWorldAnswer,
+import type {
+  SuiteWorldAnswer,
 } from './fixture.the-rented-add-suite-world.ts';
 import {
   OPENZFS_RELEASE,
+// oxlint-disable-next-line test-import/require-eventual-artifact -- why: this fixture runs the recipe's own source with node as the recipe does, not an artifact test; the recipe module is shared source
 } from './the-guest-and-openzfs-paths.ts';
 import {
   ZFS_MODULE_ARCHIVE_FILE_NAME,
   ZFS_MODULE_INFO_FILE_NAME,
   moduleInfoText,
+// oxlint-disable-next-line test-import/require-eventual-artifact -- why: this fixture runs the recipe's own source with node as the recipe does, not an artifact test; the recipe module is shared source
 } from './storing-the-openzfs-module-of-a-rented-guest.ts';
 
 //region Constants
@@ -176,6 +178,9 @@ export function everyGuestScriptHolds({
   readonly answer: SuiteWorldAnswer;
   readonly text: string;
 },): boolean {
+  /**
+   The guest exec calls that prepare a module.
+   */
   const scripts = guestExecCalls(answer.calls,);
   return (scripts.length > 0)
     && scripts.every(function holdsText(call: string,): boolean {

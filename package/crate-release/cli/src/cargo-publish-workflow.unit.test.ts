@@ -570,9 +570,9 @@ await describe({
             : [['contents', 'read']]);
           if (check.id === 'git-wrapper-zfs-worktree-tests') {
             expect(text).toContain('rental: on-demand');
-            expect(text).toContain('GOOGLE_PROJECT: ${{ secrets.GOOGLE_PROJECT }}');
-            expect(text).toContain('GOOGLE_SIGN_IN_PROVIDER: ${{ secrets.GOOGLE_SIGN_IN_PROVIDER }}');
-            expect(text).toContain('GOOGLE_SIGN_IN_ACCOUNT: ${{ secrets.GOOGLE_SIGN_IN_ACCOUNT }}');
+            expect(text).toContain(`GOOGLE_PROJECT: \${{ secrets.GOOGLE_PROJECT }}`);
+            expect(text).toContain(`GOOGLE_SIGN_IN_PROVIDER: \${{ secrets.GOOGLE_SIGN_IN_PROVIDER }}`);
+            expect(text).toContain(`GOOGLE_SIGN_IN_ACCOUNT: \${{ secrets.GOOGLE_SIGN_IN_ACCOUNT }}`);
           }
         }
       },

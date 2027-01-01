@@ -45,6 +45,26 @@ import { machineStoreUnder, } from './fixture.the-home-a-check-writes-under.ts';
 const NAME_COLUMN_WIDTH = 24;
 
 /**
+ Whether a machine name holds only the characters Google Compute Engine takes.
+
+ @param name - machine name to check
+
+ @returns whether every character is a lowercase letter, a digit or a hyphen
+
+ @example
+ ```ts
+ nameHasOnlyGoogleCharacters('zfs-suite-1'); // true
+ ```
+ */
+function nameHasOnlyGoogleCharacters(name: string,): boolean {
+  for (const character of name) {
+    if (!'abcdefghijklmnopqrstuvwxyz0123456789-'.includes(character,))
+      return false;
+  }
+  return true;
+}
+
+/**
  The name of the folder inside a machine's folder that a libvirt guest's virtiofs share is mounted from
  (`SHARED_DIR_NAME` in `package/mvm/cli/src/config.ts`).
  */
@@ -1258,7 +1278,7 @@ if (verb === 'list') {
 if (verb === 'create') {
   // The name rule of the real one for Google Cloud (`package/mvm/cli/src/backend/gcloud`), met by the first real run of the
   // rented suite on 2027-01-01: a share named after a Rust module asked for a machine with underscores.
-  if (/[^a-z0-9-]/.test(name ?? '',)) {
+  if (!nameHasOnlyGoogleCharacters(name ?? '',)) {
     console.error(`mvm: invalid VM name "${name ?? ''}": only lowercase letters, digits and hyphens are allowed for Google Compute Engine machine names`,);
     process.exit(1,);
   }
