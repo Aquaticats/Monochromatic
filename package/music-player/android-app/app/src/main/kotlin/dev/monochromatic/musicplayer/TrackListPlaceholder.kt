@@ -793,6 +793,13 @@ private const val BODY_BLOCK: Int = 1
 /** Place of the buttons, which follow the sentence. */
 private const val BUTTON_BLOCK: Int = 2
 
+/**
+ * Temporary switch that draws the hand-written pane for the comparison pictures and the opening timing.
+ *
+ * It is removed with the hand-written drawing once the pictures and the timing are taken.
+ */
+internal var firstRunHandWrittenForPictures: Boolean = false
+
 /** Draws the spinner and the loading line. */
 @Composable
 private fun loadingNotice() {
@@ -817,6 +824,14 @@ internal fun trackListPlaceholder(
     reachesScreenEdge: Boolean,
     modifier: Modifier = Modifier,
 ) {
+    if (firstRunHandWrittenForPictures) {
+        trackListPlaceholderHandWritten(
+            placeholder = placeholder,
+            reachesScreenEdge = reachesScreenEdge,
+            modifier = modifier,
+        )
+        return
+    }
     /** Message to draw, or null. */
     val message: TrackListMessage? = placeholder.message
     /** True while nothing but the running load can be said. */
