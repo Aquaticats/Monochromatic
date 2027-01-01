@@ -1,16 +1,17 @@
 //! What:
 //!  Controls for the catalog-specifier check over real candidates:
-//!  every kind of finding the shared rule reports reaches the engine,
-//!  files that are not manifests are left alone,
-//!  and the three unsupported manifest names are reported by name.
+//!  it asks chromapm in the two calls chromapm documents,
+//!  with the exchange files of chromapm's own samples,
+//!  and hands back the findings with their words and exact path bytes.
 //! Why:
-//!  The rule itself is tested in `monochromatic-catalog-specifier`;
-//!  these controls prove this policy hands it the right files and the candidate bytes,
-//!  and that unreadable candidates fail the policy instead of passing it.
+//!  chromapm owns the rule and its wording;
+//!  these controls prove the policy gives it the snapshot's paths and bytes,
+//!  starts it once for changed files it wants nothing of,
+//!  and never repeats a rule itself.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! // expect(await check(['disallowed/package.json'])).toEqual([{ code: 'disallowed-specifier', path: 'disallowed/package.json' }]);
+//! // expect(await check(oneManifestSample)).toEqual([{ code: 'disallowed-specifier', path: 'package.json' }]);
 //! ```
 #![cfg(unix)]
 
@@ -51,8 +52,7 @@ use std::path::{
     PathBuf,
 };
 
-/// Symlinks,
-/// non-UTF-8 names and the shared helpers live in the sibling control file.
+/// The hint controls and the stage controls live in sibling files.
 #[path = "policy_catalog_specifiers_path_tests.rs"]
 mod path_cases;
 
@@ -62,13 +62,115 @@ mod path_cases;
 #[path = "policy_catalog_specifiers_stage_tests.rs"]
 mod stage_cases;
 
-/// The stand-in `chromapm` that answers the policy over the framed snapshot bytes.
+/// The stand-in `chromapm` that compares its input with the sample exchange and prints the sample's answer.
 const STAND_IN: &str = include_str!("catalog_specifier_stand_in.py");
 
-/// Write the stand-in `chromapm` into the fixture's own folder and answer the environment naming it.
-pub(super) fn stand_in_environment(root: &Path) -> Vec<(OsString, OsString)> {
-    let bin: PathBuf = root.join("chromapm-bin");
-    std::fs::create_dir_all(bin.as_path()).expect("stand-in folder");
+/// The bytes of one file of chromapm's sample exchange.
+pub(super) fn sample_file(
+    scenario: &str,
+    name: &str,
+) -> Vec<u8> {
+    let path: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../chromapm/cli/tests/what_other_programs_read")
+        .join(scenario)
+        .join(name);
+    return std::fs::read(path.as_path()).expect("sample exchange file");
+}
+
+/// Read one length-prefixed byte string from a frame stream.
+fn read_blob(
+    bytes: &[u8],
+    cursor: &mut usize,
+) -> Vec<u8> {
+    let mut length_bytes: [u8; 8] = [0; 8];
+    length_bytes.copy_from_slice(&bytes[*cursor..*cursor + 8]);
+    *cursor += 8;
+    let length: usize = usize::try_from(u64::from_be_bytes(length_bytes))
+        .expect("a frame length fits this machine");
+    let value: Vec<u8> = bytes[*cursor..*cursor + length].to_vec();
+    *cursor += length;
+    return value;
+}
+
+/// The frames of one sample exchange,
+/// each with its exact path bytes and its content when present.
+fn sample_frames(scenario: &str) -> Vec<(Vec<u8>, Option<Vec<u8>>)> {
+    let bytes: Vec<u8> = sample_file(scenario, "frames");
+    let mut frames: Vec<(Vec<u8>, Option<Vec<u8>>)> = Vec::new();
+    let mut cursor: usize = 0;
+    while cursor < bytes.len() {
+        let path: Vec<u8> = read_blob(bytes.as_slice(), &mut cursor);
+        let presence: u8 = bytes[cursor];
+        cursor += 1;
+        let content: Option<Vec<u8>> = match presence {
+            0 => None,
+            1 => Some(read_blob(bytes.as_slice(), &mut cursor)),
+            other => panic!("a frame's presence byte is {other}"),
+        };
+        frames.push((path, content));
+    }
+    return frames;
+}
+
+/// The content one sample frame gives a path.
+pub(super) fn sample_content(
+    scenario: &str,
+    path: &[u8],
+) -> Vec<u8> {
+    for (frame_path, content) in sample_frames(scenario) {
+        if frame_path == path {
+            return content.expect("the wanted sample frame holds content");
+        }
+    }
+    panic!(
+        "the sample {scenario} holds no frame for {}",
+        String::from_utf8_lossy(path)
+    );
+}
+
+/// The first finding line of one sample exchange as JSON.
+fn sample_finding(scenario: &str) -> serde_json::Value {
+    let text: String =
+        String::from_utf8(sample_file(scenario, "findings")).expect("sample findings are text");
+    let line: &str = text.lines().next().expect("the sample has a finding");
+    return serde_json::from_str(line).expect("the sample finding is JSON");
+}
+
+/// The number of times the fixture's stand-in `chromapm` started.
+pub(super) fn chromapm_starts(root: &Path) -> usize {
+    return std::fs::read_to_string(root.join("chromapm-bin/chromapm.started"))
+        .map(|text| return text.lines().count())
+        .unwrap_or(0);
+}
+
+/// Write the stand-in `chromapm` and one sample exchange into `bin`,
+/// and answer the environment naming it.
+fn install_stand_in(
+    bin: &Path,
+    scenario: &str,
+) -> Vec<(OsString, OsString)> {
+    std::fs::create_dir_all(bin).expect("stand-in folder");
+    let sample: PathBuf = bin.join("sample");
+    let _ = std::fs::remove_dir_all(sample.as_path());
+    std::fs::create_dir_all(sample.as_path()).expect("sample folder");
+    for name in ["changed-paths", "wanted-paths", "frames", "findings"] {
+        let source: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../chromapm/cli/tests/what_other_programs_read")
+            .join(scenario)
+            .join(name);
+        std::fs::copy(source.as_path(), sample.join(name)).expect("sample file copy");
+    }
+    let all_tracked: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../chromapm/cli/tests/what_other_programs_read")
+        .join(scenario)
+        .join("all-tracked");
+    if all_tracked.exists() {
+        std::fs::copy(all_tracked.as_path(), sample.join("all-tracked"))
+            .expect("all-tracked sample copy");
+    }
+    if scenario == "unfinished-commit" {
+        std::fs::write(sample.join("unfinished"), b"").expect("unfinished marker");
+    }
     let program: PathBuf = bin.join("chromapm");
     std::fs::write(program.as_path(), STAND_IN.as_bytes()).expect("stand-in chromapm");
     use std::os::unix::fs::PermissionsExt as _;
@@ -76,6 +178,14 @@ pub(super) fn stand_in_environment(root: &Path) -> Vec<(OsString, OsString)> {
         .expect("stand-in mode");
     let path: OsString = OsString::from(format!("{}:/usr/bin:/bin", bin.display()));
     return vec![(OsString::from("PATH"), path)];
+}
+
+/// Write the stand-in `chromapm` into the fixture's own folder and answer the environment naming it.
+pub(super) fn stand_in_environment(
+    root: &Path,
+    scenario: &str,
+) -> Vec<(OsString, OsString)> {
+    return install_stand_in(root.join("chromapm-bin").as_path(), scenario);
 }
 
 /// A scripted provider whose location is `repo` and whose content is prepared there.
@@ -89,41 +199,49 @@ pub(super) fn facts_over(repo: &Path) -> ScriptedFacts {
     return facts;
 }
 
-/// The check's outcome for `git add` with these paths in `repo`.
-pub(super) fn add_outcome(
+/// The check's outcome for one lifecycle over `repo` and one sample exchange.
+fn outcome_in(
     repo: &Path,
-    values: &[OsString],
+    lifecycle: LifecycleContent,
+    scenario: &str,
 ) -> PolicyOutcome {
     let mut facts: ScriptedFacts = facts_over(repo);
     let environment: Vec<(OsString, OsString)> =
-        stand_in_environment(repo.parent().expect("fixture root"));
+        stand_in_environment(repo.parent().expect("fixture root"), scenario);
     let start: StartDirectory = StartDirectory::at(repo);
     return check_catalog_specifiers(
         &mut ContentState::new(),
-        &LifecycleContent::Requested(CandidateRequest::Add(values.to_vec())),
+        &lifecycle,
         &mut facts,
         environment.as_slice(),
         &start,
     );
 }
 
+/// The check's outcome for `git add` with these paths in `repo`.
+pub(super) fn add_outcome(
+    repo: &Path,
+    values: &[OsString],
+    scenario: &str,
+) -> PolicyOutcome {
+    return outcome_in(
+        repo,
+        LifecycleContent::Requested(CandidateRequest::Add(values.to_vec())),
+        scenario,
+    );
+}
+
 /// The check's outcome for these paths of `repo` as one whole,
-/// as a direct check and a commit judge them:
-/// with the workspace file of the same snapshot.
+/// as a direct check and a commit judge them.
 fn direct_outcome(
     repo: &Path,
     values: &[OsString],
+    scenario: &str,
 ) -> PolicyOutcome {
-    let mut facts: ScriptedFacts = facts_over(repo);
-    let environment: Vec<(OsString, OsString)> =
-        stand_in_environment(repo.parent().expect("fixture root"));
-    let start: StartDirectory = StartDirectory::at(repo);
-    return check_catalog_specifiers(
-        &mut ContentState::new(),
-        &LifecycleContent::Requested(CandidateRequest::Direct(values.to_vec())),
-        &mut facts,
-        environment.as_slice(),
-        &start,
+    return outcome_in(
+        repo,
+        LifecycleContent::Requested(CandidateRequest::Direct(values.to_vec())),
+        scenario,
     );
 }
 
@@ -170,353 +288,75 @@ pub(super) fn write(
     std::fs::write(file, bytes).expect("file");
 }
 
+/// Commit the sample's unchanged workspace file as the repository's base.
+pub(super) fn commit_sample_workspace(repo: &Path) {
+    write(
+        repo,
+        "pnpm-workspace.yaml",
+        sample_content("one-manifest-with-a-literal-version", b"pnpm-workspace.yaml").as_slice(),
+    );
+    git(repo, &["add", "--", "pnpm-workspace.yaml"]);
+    git(repo, &["commit", "--quiet", "--message=base"]);
+}
+
 /// The path as the event form of a UTF-8 name.
 fn event(path: &str) -> EventPath {
     return EventPath::from_git_bytes(path.as_bytes());
 }
 
-/// Every kind of finding the rule reports reaches the engine with its kebab-case code,
-/// the file and the rule's own sentence,
-/// and a clean manifest reports nothing.
+/// The one-manifest exchange reaches the engine with the sample's code,
+/// path and message,
+/// after the two calls chromapm documents.
 #[test]
-fn every_kind_of_finding_reaches_the_engine() {
-    let root: PathBuf = fixture("catalog-kinds");
+fn the_one_manifest_sample_exchange_reaches_the_engine_with_its_words() {
+    let root: PathBuf = fixture("catalog-sample-one-manifest");
     let repo: PathBuf = repository(root.as_path(), "repo");
-    write(
-        repo.as_path(),
-        "disallowed/package.json",
-        br#"{"dependencies": {"zod": "^4.6.7"}}"#,
-    );
-    write(
-        repo.as_path(),
-        "duplicate/package.json",
-        br#"{"devDependencies": {"a": "catalog:", "a": "catalog:"}}"#,
-    );
-    write(repo.as_path(), "invalid/package.json", b"[]");
-    write(
-        repo.as_path(),
-        "malformed/package.json",
-        br#"{"dependencies": []}"#,
-    );
-    write(
-        repo.as_path(),
-        "nonstring/package.json",
-        br#"{"optionalDependencies": {"a": 1}}"#,
-    );
-    write(
-        repo.as_path(),
-        "ok/package.json",
-        br#"{"dependencies": {"a": "catalog:", "b": "catalog:team", "c": "workspace:*"}, "peerDependencies": {"a": "*"}}"#,
-    );
-    write(
-        repo.as_path(),
-        "pnpm-workspace.yaml",
-        b"packages:\n  - 'package/*/*'\ncatalog:\n  'zod': '>=4.6.7'\n",
-    );
-    git(repo.as_path(), &["add", "--", "pnpm-workspace.yaml"]);
-    git(
-        repo.as_path(),
-        &["commit", "--quiet", "--message=workspace"],
-    );
-    write(
-        repo.as_path(),
-        "package/noentry/cli/package.json",
-        br#"{"dependencies": {"missing": "catalog:"}}"#,
-    );
-    write(repo.as_path(), "unsupported/package.json5", b"{}");
-    let found: Vec<PolicyFinding> = findings_of(direct_outcome(
-        repo.as_path(),
-        &os(&[
-            "disallowed",
-            "duplicate",
-            "invalid",
-            "malformed",
-            "nonstring",
-            "ok",
-            "package/noentry/cli",
-            "unsupported",
-        ]),
-    ));
-    assert_eq!(
-        code_and_path(found.as_slice()),
-        vec![
-            ("disallowed-specifier", event("disallowed/package.json")),
-            ("duplicate-key", event("duplicate/package.json")),
-            ("invalid-manifest", event("invalid/package.json")),
-            ("malformed-section", event("malformed/package.json")),
-            ("non-string-specifier", event("nonstring/package.json")),
-            (
-                "missing-catalog-entry",
-                event("package/noentry/cli/package.json")
-            ),
-            (
-                "unsupported-manifest-format",
-                event("unsupported/package.json5")
-            ),
-        ]
-    );
-    for finding in &found {
-        assert!(!finding.fix_available, "{}", finding.code);
-        assert_eq!(finding.location, None);
-        let shown: String = String::from(finding.path.as_ref().expect("path").text());
-        assert!(
-            finding.message.starts_with(shown.as_str()),
-            "{}",
-            finding.message
-        );
-    }
-    // The sentence is the rule's: the section, the dependency, the offending value and the remedy.
-    assert!(
-        found[0]
-            .message
-            .contains("dependencies `zod` is \"^4.6.7\""),
-        "{}",
-        found[0].message
-    );
-    assert!(
-        found[0].message.contains("workspace:*"),
-        "{}",
-        found[0].message
-    );
-    remove(root.as_path());
-}
-
-/// Files that are not manifests are never read,
-/// whatever they hold,
-/// and a directory named like a manifest is not one.
-#[test]
-fn files_that_are_not_manifests_are_ignored() {
-    let root: PathBuf = fixture("catalog-ignored");
-    let repo: PathBuf = repository(root.as_path(), "repo");
-    let literal: &[u8] = br#"{"dependencies": {"zod": "^4.6.7"}}"#;
-    for path in [
-        "package-lock.json",
-        "my-package.yaml",
-        "package.json.bak",
-        "docs/package.jsonc",
-        "docs/mypackage.json",
-        "package.yaml/readme.txt",
-        "package.json5/readme.txt",
-        "pnpm-workspace.yaml",
-    ] {
-        write(repo.as_path(), path, literal);
-    }
-    let found: Vec<PolicyFinding> = findings_of(add_outcome(
-        repo.as_path(),
-        &os(&[
-            "package-lock.json",
-            "my-package.yaml",
-            "package.json.bak",
-            "docs",
-            "package.yaml",
-            "package.json5",
-            "pnpm-workspace.yaml",
-        ]),
-    ));
-    assert_eq!(found, Vec::<PolicyFinding>::new());
-    remove(root.as_path());
-}
-
-/// `package.json5`,
-/// `package.yaml` and `package.yml` are reported wherever they sit,
-/// whatever bytes they hold,
-///  at the root and in a nested directory.
-#[test]
-fn the_three_unsupported_manifest_names_are_reported() {
-    let root: PathBuf = fixture("catalog-unsupported");
-    let repo: PathBuf = repository(root.as_path(), "repo");
-    for path in [
-        "package.json5",
-        "package.yaml",
-        "package.yml",
-        "deep/er/package.json5",
-        "deep/er/package.yaml",
-        "deep/er/package.yml",
-    ] {
-        write(repo.as_path(), path, b"\xff\xfe not text, never read");
-    }
-    let found: Vec<PolicyFinding> = findings_of(add_outcome(
-        repo.as_path(),
-        &os(&["package.json5", "package.yaml", "package.yml", "deep"]),
-    ));
-    let mut expected: Vec<(&'static str, EventPath)> = Vec::new();
-    for path in [
-        "deep/er/package.json5",
-        "deep/er/package.yaml",
-        "deep/er/package.yml",
-        "package.json5",
-        "package.yaml",
-        "package.yml",
-    ] {
-        expected.push(("unsupported-manifest-format", event(path)));
-    }
-    assert_eq!(code_and_path(found.as_slice()), expected);
-    remove(root.as_path());
-}
-
-/// A manifest removed in the index cannot add a literal version,
-/// so a deletion is not checked.
-///  A manifest that is changed again is.
-#[test]
-fn a_deleted_manifest_is_not_checked() {
-    let root: PathBuf = fixture("catalog-deleted");
-    let repo: PathBuf = repository(root.as_path(), "repo");
+    commit_sample_workspace(repo.as_path());
     write(
         repo.as_path(),
         "package.json",
-        br#"{"dependencies": {"zod": "^4.6.7"}}"#,
+        sample_content("one-manifest-with-a-literal-version", b"package.json").as_slice(),
     );
-    write(repo.as_path(), "package.yaml", b"name: x\n");
-    git(repo.as_path(), &["add", "package.json", "package.yaml"]);
-    git(
-        repo.as_path(),
-        &["commit", "--quiet", "--message=manifests"],
-    );
-    std::fs::remove_file(repo.join("package.json")).expect("remove manifest");
-    std::fs::remove_file(repo.join("package.yaml")).expect("remove yaml");
-    let found: Vec<PolicyFinding> = findings_of(add_outcome(
-        repo.as_path(),
-        &os(&["package.json", "package.yaml"]),
-    ));
-    assert_eq!(found, Vec::<PolicyFinding>::new());
-    // Changed again, both are checked.
-    write(
-        repo.as_path(),
-        "package.json",
-        br#"{"dependencies": {"zod": "^5"}}"#,
-    );
-    write(repo.as_path(), "package.yaml", b"name: y\n");
-    let again: Vec<PolicyFinding> = findings_of(add_outcome(
-        repo.as_path(),
-        &os(&["package.json", "package.yaml"]),
-    ));
-    assert_eq!(
-        code_and_path(again.as_slice()),
-        vec![
-            ("disallowed-specifier", event("package.json")),
-            ("unsupported-manifest-format", event("package.yaml")),
-        ]
-    );
-    remove(root.as_path());
-}
-
-/// A manifest is judged with the workspace file of its snapshot,
-/// not with the working folder's copy when the two differ.
-#[test]
-fn a_manifest_uses_the_snapshot_workspace_not_the_worktree_one() {
-    let root: PathBuf = fixture("catalog-snapshot");
-    let repo: PathBuf = repository(root.as_path(), "repo");
-    write(
-        repo.as_path(),
-        "pnpm-workspace.yaml",
-        b"packages:\n  - 'package/*/*'\ncatalog:\n  'fast-xml-parser': '>=5.7.0'\n",
-    );
-    write(
-        repo.as_path(),
-        "package/example/cli/package.json",
-        br#"{"dependencies": {"fast-xml-parser": "catalog:"}}"#,
-    );
-    git(
-        repo.as_path(),
-        &[
-            "add",
-            "--",
-            "pnpm-workspace.yaml",
-            "package/example/cli/package.json",
-        ],
-    );
-    git(repo.as_path(), &["commit", "--quiet", "--message=initial"]);
-    // The index loses the entry while the worktree copy keeps it.
-    write(
-        repo.as_path(),
-        "pnpm-workspace.yaml",
-        b"packages:\n  - 'package/*/*'\ncatalog:\n",
-    );
-    git(repo.as_path(), &["add", "--", "pnpm-workspace.yaml"]);
-    write(
-        repo.as_path(),
-        "pnpm-workspace.yaml",
-        b"packages:\n  - 'package/*/*'\ncatalog:\n  'fast-xml-parser': '>=5.7.0'\n",
-    );
-    write(
-        repo.as_path(),
-        "package/example/cli/package.json",
-        br#"{"dependencies": {"fast-xml-parser": "catalog:"}, "type": "module"}"#,
-    );
+    write(repo.as_path(), "README.md", b"changed\n");
     let found: Vec<PolicyFinding> = findings_of(direct_outcome(
         repo.as_path(),
-        &os(&["package/example/cli/package.json"]),
+        &os(&["package.json", "README.md"]),
+        "one-manifest-with-a-literal-version",
     ));
     assert_eq!(
         code_and_path(found.as_slice()),
-        vec![(
-            "missing-catalog-entry",
-            event("package/example/cli/package.json")
-        )]
+        vec![("disallowed-specifier", event("package.json"))]
     );
-    assert!(
-        found[0].message.contains("fast-xml-parser"),
-        "{}",
-        found[0].message
+    let expected: serde_json::Value = sample_finding("one-manifest-with-a-literal-version");
+    assert_eq!(
+        found[0].message,
+        expected["message"].as_str().expect("message")
     );
-    assert!(
-        found[0].message.contains("catalog 'default'"),
-        "{}",
-        found[0].message
-    );
-    // The reverse direction: the snapshot has the entry while the worktree copy lacks it.
-    git(repo.as_path(), &["add", "--", "pnpm-workspace.yaml"]);
-    write(
-        repo.as_path(),
-        "pnpm-workspace.yaml",
-        b"packages:\n  - 'package/*/*'\ncatalog:\n",
-    );
-    write(
-        repo.as_path(),
-        "package/example/cli/package.json",
-        br#"{"dependencies": {"fast-xml-parser": "catalog:"}, "sideEffects": false}"#,
-    );
-    let passed: Vec<PolicyFinding> = findings_of(direct_outcome(
-        repo.as_path(),
-        &os(&["package/example/cli/package.json"]),
-    ));
-    assert_eq!(passed, Vec::<PolicyFinding>::new());
+    assert_eq!(chromapm_starts(root.as_path()), 2);
     remove(root.as_path());
 }
 
-/// Removing a catalog entry still in use is refused even when only the workspace file changes.
+/// The workspace-changed exchange takes the all-tracked call and reports the manifest's missing entry.
 #[test]
-fn removing_an_entry_still_in_use_is_refused() {
-    let root: PathBuf = fixture("catalog-removed");
+fn the_workspace_changed_exchange_takes_the_all_tracked_call() {
+    let root: PathBuf = fixture("catalog-sample-workspace");
     let repo: PathBuf = repository(root.as_path(), "repo");
-    write(
-        repo.as_path(),
-        "pnpm-workspace.yaml",
-        b"packages:\n  - 'package/*/*'\ncatalog:\n  'fast-xml-parser': '>=5.7.0'\n",
-    );
+    write(repo.as_path(), "README.md", b"README\n");
     write(
         repo.as_path(),
         "package/example/cli/package.json",
-        br#"{"dependencies": {"fast-xml-parser": "catalog:"}}"#,
+        sample_content("workspace-file-changed", b"package/example/cli/package.json").as_slice(),
     );
-    git(
-        repo.as_path(),
-        &[
-            "add",
-            "--",
-            "pnpm-workspace.yaml",
-            "package/example/cli/package.json",
-        ],
-    );
-    git(repo.as_path(), &["commit", "--quiet", "--message=initial"]);
+    commit_sample_workspace(repo.as_path());
     write(
         repo.as_path(),
         "pnpm-workspace.yaml",
-        b"packages:\n  - 'package/*/*'\ncatalog:\n",
+        sample_content("workspace-file-changed", b"pnpm-workspace.yaml").as_slice(),
     );
     let found: Vec<PolicyFinding> = findings_of(direct_outcome(
         repo.as_path(),
         &os(&["pnpm-workspace.yaml"]),
+        "workspace-file-changed",
     ));
     assert_eq!(
         code_and_path(found.as_slice()),
@@ -525,247 +365,128 @@ fn removing_an_entry_still_in_use_is_refused() {
             event("package/example/cli/package.json")
         )]
     );
-    assert!(
-        found[0]
-            .message
-            .contains("package/example/cli/package.json"),
-        "{}",
-        found[0].message
+    let expected: serde_json::Value = sample_finding("workspace-file-changed");
+    assert_eq!(
+        found[0].message,
+        expected["message"].as_str().expect("message")
     );
+    assert_eq!(chromapm_starts(root.as_path()), 3);
     remove(root.as_path());
 }
 
-/// A reference outside the workspace package patterns is not judged for membership,
-/// while a member's missing entry is refused and names an override that is not an entry.
+/// A `git add` passes `--unfinished`,
+/// which wants only the changed manifest and judges spelling only.
 #[test]
-fn an_outside_manifest_is_not_judged_and_an_override_is_not_an_entry() {
-    let root: PathBuf = fixture("catalog-outside-override");
+fn the_unfinished_exchange_passes_unfinished_and_wants_only_the_changed_manifest() {
+    let root: PathBuf = fixture("catalog-sample-unfinished");
     let repo: PathBuf = repository(root.as_path(), "repo");
     write(
         repo.as_path(),
-        "pnpm-workspace.yaml",
-        b"packages:\n  - 'package/*/*'\ncatalog:\noverrides:\n  'fast-xml-parser': '>=5.7.0'\n",
+        "package/example/cli/package.json",
+        sample_content("unfinished-commit", b"package/example/cli/package.json").as_slice(),
     );
     write(
         repo.as_path(),
-        "package-paused/webapp-search/exa-search/package.json",
-        br#"{"dependencies": {"tsdown": "catalog:"}}"#,
+        "pnpm-workspace.yaml",
+        b"packages:\n  - 'package/*/*'\ncatalog:\n",
+    );
+    let found: Vec<PolicyFinding> = findings_of(add_outcome(
+        repo.as_path(),
+        &os(&["package/example/cli/package.json", "pnpm-workspace.yaml"]),
+        "unfinished-commit",
+    ));
+    assert_eq!(found, Vec::<PolicyFinding>::new());
+    assert_eq!(chromapm_starts(root.as_path()), 2);
+    remove(root.as_path());
+}
+
+/// A push uses the same unfinished call,
+/// so each published commit is judged by its own spelling only.
+#[test]
+fn a_push_uses_the_unfinished_exchange() {
+    let root: PathBuf = fixture("catalog-sample-push");
+    let repo: PathBuf = repository(root.as_path(), "repo");
+    write(
+        repo.as_path(),
+        "package/example/cli/package.json",
+        sample_content("unfinished-commit", b"package/example/cli/package.json").as_slice(),
+    );
+    write(
+        repo.as_path(),
+        "pnpm-workspace.yaml",
+        b"packages:\n  - 'package/*/*'\ncatalog:\n",
     );
     git(
         repo.as_path(),
         &[
             "add",
             "--",
+            "package/example/cli/package.json",
             "pnpm-workspace.yaml",
-            "package-paused/webapp-search/exa-search/package.json",
         ],
     );
-    git(repo.as_path(), &["commit", "--quiet", "--message=initial"]);
-    write(
+    git(repo.as_path(), &["commit", "--quiet", "--message=pushed"]);
+    let text: String = git_text(repo.as_path(), &["rev-parse", "HEAD"]);
+    let commit: ObjectId = parse_object_id(text.trim().as_bytes()).expect("commit object name");
+    let outcome: PolicyOutcome = outcome_in(
         repo.as_path(),
-        "package-paused/webapp-search/exa-search/package.json",
-        br#"{"dependencies": {"tsdown": "catalog:"}, "type": "module"}"#,
+        LifecycleContent::Requested(CandidateRequest::Pushed(PushedScope {
+            commits: vec![commit],
+            trees: Vec::new(),
+        })),
+        "unfinished-commit",
     );
-    let paused: Vec<PolicyFinding> = findings_of(direct_outcome(
-        repo.as_path(),
-        &os(&["package-paused/webapp-search/exa-search/package.json"]),
-    ));
-    assert_eq!(paused, Vec::<PolicyFinding>::new());
+    assert_eq!(findings_of(outcome), Vec::<PolicyFinding>::new());
+    assert_eq!(chromapm_starts(root.as_path()), 2);
+    remove(root.as_path());
+}
+
+/// An unsupported manifest name is judged by name alone,
+/// with the sample's answer.
+#[test]
+fn the_package_yaml_exchange_reports_unsupported_by_name() {
+    let root: PathBuf = fixture("catalog-sample-package-yaml");
+    let repo: PathBuf = repository(root.as_path(), "repo");
     write(
         repo.as_path(),
-        "package/example/cli/package.json",
-        br#"{"dependencies": {"fast-xml-parser": "catalog:"}}"#,
+        "deep/package.yaml",
+        sample_content("a-package-yaml", b"deep/package.yaml").as_slice(),
     );
     let found: Vec<PolicyFinding> = findings_of(direct_outcome(
         repo.as_path(),
-        &os(&["package/example/cli/package.json"]),
+        &os(&["deep/package.yaml"]),
+        "a-package-yaml",
     ));
     assert_eq!(
         code_and_path(found.as_slice()),
         vec![(
-            "missing-catalog-entry",
-            event("package/example/cli/package.json")
+            "unsupported-manifest-format",
+            event("deep/package.yaml")
         )]
     );
-    assert!(
-        found[0].message.contains("overrides"),
-        "{}",
-        found[0].message
-    );
-    assert!(
-        found[0].message.contains("not a catalog entry"),
-        "{}",
-        found[0].message
-    );
-    remove(root.as_path());
-}
-
-/// The direct `check --all` path that CI's push checks run refuses a missing catalog entry too.
-#[test]
-fn a_direct_check_refuses_a_missing_catalog_entry() {
-    let root: PathBuf = fixture("catalog-direct-missing");
-    let repo: PathBuf = repository(root.as_path(), "repo");
-    write(
-        repo.as_path(),
-        "pnpm-workspace.yaml",
-        b"packages:\n  - 'package/*/*'\ncatalog:\n",
-    );
-    write(
-        repo.as_path(),
-        "package/example/cli/package.json",
-        br#"{"dependencies": {"fast-xml-parser": "catalog:"}}"#,
-    );
-    let mut facts: ScriptedFacts = facts_over(repo.as_path());
-    let environment: Vec<(OsString, OsString)> =
-        stand_in_environment(root.as_path());
-    let start: StartDirectory = StartDirectory::at(repo.as_path());
-    let outcome: PolicyOutcome = check_catalog_specifiers(
-        &mut ContentState::new(),
-        &LifecycleContent::Requested(CandidateRequest::Direct(os(&[":/"])),
-        &mut facts,
-        environment.as_slice(),
-        &start,
-    );
-    let found: Vec<PolicyFinding> = findings_of(outcome);
+    let expected: serde_json::Value = sample_finding("a-package-yaml");
     assert_eq!(
-        code_and_path(found.as_slice()),
-        vec![(
-            "missing-catalog-entry",
-            event("package/example/cli/package.json")
-        )]
+        found[0].message,
+        expected["message"].as_str().expect("message")
     );
+    assert_eq!(chromapm_starts(root.as_path()), 2);
     remove(root.as_path());
 }
 
-/// A push judges spelling only:
-/// an older commit's manifest that used a catalog entry passes
-/// even when a newer push removes both that manifest and the entry,
-/// because each commit was judged with its own list when it was made.
+/// Changed files chromapm wants nothing of cost one start and no second call.
 #[test]
-fn a_push_judges_spelling_only_with_the_two_commits() {
-    let root: PathBuf = fixture("catalog-push-two-commits");
+fn nothing_wanted_costs_one_start_and_no_second_call() {
+    let root: PathBuf = fixture("catalog-sample-nothing-wanted");
     let repo: PathBuf = repository(root.as_path(), "repo");
-    write(
+    write(repo.as_path(), "README.md", b"README\n");
+    write(repo.as_path(), "package-lock.json", b"{}\n");
+    let found: Vec<PolicyFinding> = findings_of(direct_outcome(
         repo.as_path(),
-        "pnpm-workspace.yaml",
-        b"packages:\n  - 'package/*/*'\ncatalog:\n  'fast-xml-parser': '>=5.7.0'\n",
-    );
-    git(repo.as_path(), &["add", "--", "pnpm-workspace.yaml"]);
-    git(repo.as_path(), &["commit", "--quiet", "--message=base"]);
-    write(
-        repo.as_path(),
-        "package/example/cli/package.json",
-        br#"{"dependencies": {"fast-xml-parser": "catalog:"}}"#,
-    );
-    git(
-        repo.as_path(),
-        &["add", "--", "package/example/cli/package.json"],
-    );
-    git(repo.as_path(), &["commit", "--quiet", "--message=older"]);
-    let older_text: String = git_text(repo.as_path(), &["rev-parse", "HEAD"]);
-    let older: ObjectId = parse_object_id(older_text.trim().as_bytes()).expect("older commit");
-    std::fs::remove_file(repo.join("package/example/cli/package.json")).expect("remove manifest");
-    write(
-        repo.as_path(),
-        "pnpm-workspace.yaml",
-        b"packages:\n  - 'package/*/*'\ncatalog:\n",
-    );
-    git(repo.as_path(), &["add", "--all"]);
-    git(repo.as_path(), &["commit", "--quiet", "--message=newer"]);
-    let newer_text: String = git_text(repo.as_path(), &["rev-parse", "HEAD"]);
-    let newer: ObjectId = parse_object_id(newer_text.trim().as_bytes()).expect("newer commit");
-    let mut facts: ScriptedFacts = facts_over(repo.as_path());
-    let environment: Vec<(OsString, OsString)> =
-        stand_in_environment(root.as_path());
-    let start: StartDirectory = StartDirectory::at(repo.as_path());
-    let outcome: PolicyOutcome = check_catalog_specifiers(
-        &mut ContentState::new(),
-        &LifecycleContent::Requested(CandidateRequest::Pushed(PushedScope {
-            commits: vec![older, newer],
-            trees: Vec::new(),
-        })),
-        &mut facts,
-        environment.as_slice(),
-        &start,
-    );
-    let found: Vec<PolicyFinding> = findings_of(outcome);
+        &os(&["README.md", "package-lock.json"]),
+        "nothing-wanted",
+    ));
     assert_eq!(found, Vec::<PolicyFinding>::new());
-    remove(root.as_path());
-}
-
-/// A `git add` of a new manifest passes while the list still lacks its entry,
-/// because the list can be staged next or named by the commit;
-/// the same files judged as one whole are refused,
-/// and a wrong spelling is refused at the `git add` too.
-#[test]
-fn a_git_add_judges_the_spelling_and_leaves_the_entry_to_the_commit() {
-    let root: PathBuf = fixture("catalog-add-order");
-    let repo: PathBuf = repository(root.as_path(), "repo");
-    write(
-        repo.as_path(),
-        "pnpm-workspace.yaml",
-        b"packages:\n  - 'package/*/*'\ncatalog:\n",
-    );
-    git(repo.as_path(), &["add", "--", "pnpm-workspace.yaml"]);
-    git(repo.as_path(), &["commit", "--quiet", "--message=initial"]);
-    write(
-        repo.as_path(),
-        "package/example/cli/package.json",
-        br#"{"dependencies": {"fast-xml-parser": "catalog:"}}"#,
-    );
-    let manifest: Vec<OsString> = os(&["package/example/cli/package.json"]);
-    let at_add: Vec<PolicyFinding> = findings_of(add_outcome(repo.as_path(), &manifest));
-    assert_eq!(at_add, Vec::<PolicyFinding>::new());
-    let as_a_whole: Vec<PolicyFinding> = findings_of(direct_outcome(repo.as_path(), &manifest));
-    assert_eq!(
-        code_and_path(as_a_whole.as_slice()),
-        vec![(
-            "missing-catalog-entry",
-            event("package/example/cli/package.json")
-        )]
-    );
-    write(
-        repo.as_path(),
-        "package/example/cli/package.json",
-        br#"{"dependencies": {"fast-xml-parser": "^5.7.0"}}"#,
-    );
-    let wrong_spelling: Vec<PolicyFinding> = findings_of(add_outcome(repo.as_path(), &manifest));
-    assert_eq!(
-        code_and_path(wrong_spelling.as_slice()),
-        vec![(
-            "disallowed-specifier",
-            event("package/example/cli/package.json")
-        )]
-    );
-    remove(root.as_path());
-}
-
-/// A workspace file that is present but not valid leaves the rule unchecked and the commit going.
-#[test]
-fn an_unreadable_workspace_file_leaves_the_rule_unchecked() {
-    let root: PathBuf = fixture("catalog-bad-workspace");
-    let repo: PathBuf = repository(root.as_path(), "repo");
-    write(repo.as_path(), "pnpm-workspace.yaml", b"catalog: []\n");
-    write(
-        repo.as_path(),
-        "package/example/cli/package.json",
-        br#"{"dependencies": {"fast-xml-parser": "catalog:"}}"#,
-    );
-    let outcome: PolicyOutcome = direct_outcome(
-        repo.as_path(),
-        &os(&["pnpm-workspace.yaml", "package/example/cli/package.json"]),
-    );
-    match outcome {
-        PolicyOutcome::Skipped {
-            message,
-            path,
-        } => {
-            assert_eq!(path, None);
-            assert!(message.contains("not checked"), "{message}");
-            assert!(message.contains("pnpm-workspace.yaml"), "{message}");
-        }
-        other => panic!("the policy must skip the check, not {other:?}"),
-    }
+    assert_eq!(chromapm_starts(root.as_path()), 1);
     remove(root.as_path());
 }
 

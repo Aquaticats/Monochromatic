@@ -15,8 +15,10 @@
 #![cfg(unix)]
 
 use super::{
+    commit_sample_workspace,
     facts_over,
     os,
+    sample_content,
     stand_in_environment,
     write,
 };
@@ -58,23 +60,31 @@ use std::path::{
     PathBuf,
 };
 
-/// A repository with one manifest that holds a literal version,
-/// and the shipped checks over `git add package.json`.
+/// A repository whose one manifest holds a literal version,
+/// and the shipped checks over the one-manifest sample exchange.
 fn checks_over(repo: &Path) -> ShippedChecks<ScriptedFacts> {
+    commit_sample_workspace(repo);
     write(
         repo,
         "package.json",
-        br#"{"dependencies": {"zod": "^4.6.7"}}"#,
+        sample_content("one-manifest-with-a-literal-version", b"package.json").as_slice(),
     );
+    write(repo, "README.md", b"changed\n");
     let facts: ScriptedFacts = facts_over(repo);
     let mut checks: ShippedChecks<ScriptedFacts> = shipped_checks(
         facts,
         os(&["add", "package.json"]),
-        LifecycleContent::Requested(CandidateRequest::Add(os(&["package.json"]))),
+        LifecycleContent::Requested(CandidateRequest::Direct(os(&[
+            "package.json",
+            "README.md",
+        ]))),
         Vec::<ToolCacheDirectory>::new(),
         &crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory::at(repo),
     );
-    checks.environment = stand_in_environment(repo.parent().expect("fixture root"));
+    checks.environment = stand_in_environment(
+        repo.parent().expect("fixture root"),
+        "one-manifest-with-a-literal-version",
+    );
     return checks;
 }
 
