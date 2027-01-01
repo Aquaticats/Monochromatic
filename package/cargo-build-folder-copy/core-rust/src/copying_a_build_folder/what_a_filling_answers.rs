@@ -14,15 +14,15 @@
 //! type FillFailure = { reason: string; sourceMissing: boolean };
 //! ```
 
-/// Import the command a person runs instead of the clean that stopped.
-use crate::repairing_installed_packages::package_repair_cargo_clean_arguments::manual_command;
 /// Import the lock file's name,
 /// which tells a refused lock from every other reason.
-use crate::repairing_installed_packages::package_repair_cargo_lock_names::LOCK_FILE;
+use crate::copying_a_build_folder::cargo_lock_names::LOCK_FILE;
+/// Import the command a person runs instead of the clean that stopped.
+use crate::copying_a_build_folder::clean_arguments::manual_command;
 /// Import how a tool ended.
-use crate::repairing_installed_packages::package_repair_command_answers::ToolEnd;
-/// Import the workspace a filling works for.
-use crate::repairing_installed_packages::package_repair_prewarm_entry::PrewarmEntry;
+use crate::copying_a_build_folder::tool_command_and_its_end::ToolEnd;
+/// Import the native paths a workspace and a remedy name.
+use std::path::Path;
 
 /// What:
 ///  Why a tool ended as it did,
@@ -44,8 +44,8 @@ pub(super) fn end_reason(end: &ToolEnd) -> String {
             String::from("it showed no sign of work for its quiet window and was stopped")
         }
         ToolEnd::CeilingReached(ceiling) => {
-            crate::repairing_installed_packages::package_repair_report::ceiling_reason(
-                crate::repairing_installed_packages::package_repair_report::Tool::Cargo,
+            crate::copying_a_build_folder::a_tools_ceiling_reason::ceiling_reason(
+                crate::copying_a_build_folder::a_tools_ceiling_reason::Tool::Cargo,
                 *ceiling,
             )
         }
@@ -63,7 +63,8 @@ pub(super) fn end_reason(end: &ToolEnd) -> String {
 /// A person is told where their bytes went either way,
 /// so a stopped filling never leaves them guessing whether the worktree was written.
 pub fn what_to_do_next(
-    entry: &PrewarmEntry,
+    root: &Path,
+    members: &[String],
     reason: &str,
 ) -> String {
     if !reason.contains(LOCK_FILE) {
@@ -74,8 +75,8 @@ pub fn what_to_do_next(
     return format!(
         "Update the lock in {} (for example `cargo update --offline --workspace` there) and the next add fills the copy, or clean the worktree's \
          own crates with `{}`, which may update the lock as your own clean would",
-        entry.root.display(),
-        manual_command(entry.root.as_path(), entry.members.as_slice()),
+        root.display(),
+        manual_command(root, members),
     );
 }
 
@@ -98,6 +99,16 @@ pub struct FillFailure {
     pub source_missing: bool,
 }
 
+/// What:
+///  `impl FillFailure` holds the one constructor this crate words a failure with.
+/// Why:
+///  Only a failed clone of an absent source build directory is a missing source,
+///  so a failure worded from a reason alone is never one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const other = (reason: string): FillFailure => ({ reason, sourceMissing: false });
+/// ```
 impl FillFailure {
     /// A failure that is not a missing source.
     pub(super) fn other(reason: String) -> FillFailure {
@@ -108,7 +119,26 @@ impl FillFailure {
     }
 }
 
+/// What:
+///  `impl From<String> for FillFailure` turns a reason into a failure.
+/// Why:
+///  The steps of a filling return a reason as text,
+///  and `?` then turns it into the failure the door answers with.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const failure: FillFailure = new FillFailure(reason);
+/// ```
 impl From<String> for FillFailure {
+    /// What:
+    ///  Turn the reason text into a failure that is not a missing source.
+    /// Why:
+    ///  `?` on a step that failed with a reason words that failure through this conversion.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// from(reason: string): FillFailure { return other(reason); }
+    /// ```
     fn from(reason: String) -> FillFailure {
         return FillFailure::other(reason);
     }

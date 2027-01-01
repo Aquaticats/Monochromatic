@@ -34,6 +34,7 @@ use std::path::Path;
 /// The packages this project has covered,
 /// named by the folder under `package/` their crate stands in.
 pub const COVERED_PACKAGES: &[&str] = &[
+    "cargo-build-folder-copy",
     "dependent-version-bump-check",
     "disposable-test-folders",
     "fix-packages-after-copying-a-folder",

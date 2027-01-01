@@ -19,7 +19,7 @@
 //! process.stderr.write(render(destination, findings, quiet));
 //! ```
 
-use crate::repairing_installed_packages::package_repair_command_answers::{
+use monochromatic_cargo_build_folder_copy::copying_a_build_folder::tool_command_and_its_end::{
     ToolEnd,
     ToolRun,
 };
@@ -28,24 +28,10 @@ use std::path::Path;
 /// in whole nanoseconds and seconds.
 use std::time::Duration;
 
-/// What:
-///  The tool a finding is about.
-/// Why:
-///   The report names tools that ran and tools the service will try.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type Tool = 'pnpm' | 'cargo' | 'toolchain';
-/// ```
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum Tool {
-    /// pnpm relinked `node_modules`.
-    Pnpm,
-    /// Cargo build state was cloned and the worktree's own crates were cleaned.
-    Cargo,
-    /// The worktree's toolchain program rebuilt the worktree's toolchain links and launchers.
-    Toolchain,
-}
+pub use monochromatic_cargo_build_folder_copy::copying_a_build_folder::a_tools_ceiling_reason::{
+    Tool,
+    ceiling_reason,
+};
 
 /// What:
 ///  How one repair ended.
@@ -176,39 +162,6 @@ pub fn finding_from(
         outcome,
         note: None,
     };
-}
-
-/// What:
-///  The reason of a tool that was stopped at the ceiling:
-/// the tool,
-/// what it was doing,
-/// how long it ran,
-/// and that its whole process group was stopped.
-/// Why:
-///   The owner,
-/// 2026-11-04,
-/// "Silence plus a ceiling (Recommended)":
-/// the tool is "ended with an error naming the tool".
-/// The command that finishes the repair is the finding's `run_instead`,
-/// which the line prints after this reason.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function ceilingReason(tool: Tool, ceilingMs: number): string;
-/// ```
-pub fn ceiling_reason(
-    tool: Tool,
-    ceiling: Duration,
-) -> String {
-    let doing: &str = match tool {
-        Tool::Pnpm => "pnpm, relinking node_modules",
-        Tool::Cargo => "cargo, cloning and cleaning build state",
-        Tool::Toolchain => "chromapm install, rebuilding the links and launchers",
-    };
-    return format!(
-        "{doing}, ran for {} seconds, the longest the wrapper lets one repair tool run, and was stopped with its whole process group; if the repository is very large, run it by hand",
-        ceiling.as_secs()
-    );
 }
 
 /// What:

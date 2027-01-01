@@ -154,7 +154,7 @@ pub(super) fn remove_a_cmake_cache_that_names_another_folder(path: &Path) -> Cac
         Ok(read_bytes) => read_bytes,
         Err(error) => {
             tracing::warn!(
-                tag = crate::repairing_installed_packages::package_repair_prewarm_job_names::TAG,
+                tag = crate::copying_a_build_folder::the_names_a_filling_works_in::TAG,
                 message = format!(
                     "{} could not be read, so a CMake cache stays in the copy ({error})",
                     path.display()
@@ -179,7 +179,7 @@ pub(super) fn remove_a_cmake_cache_that_names_another_folder(path: &Path) -> Cac
         Ok(()) => CacheAnswer::Removed,
         Err(error) => {
             tracing::warn!(
-                tag = crate::repairing_installed_packages::package_repair_prewarm_job_names::TAG,
+                tag = crate::copying_a_build_folder::the_names_a_filling_works_in::TAG,
                 message = format!(
                     "{} could not be removed, so a CMake cache stays in the copy ({error})",
                     path.display()
@@ -193,5 +193,5 @@ pub(super) fn remove_a_cmake_cache_that_names_another_folder(path: &Path) -> Cac
 
 /// The controls of this file stay out of the release library.
 #[cfg(test)]
-#[path = "package_repair_tree_clone_cmake_cache_tests.rs"]
+#[path = "tree_clone_cmake_cache_tests.rs"]
 mod tests;

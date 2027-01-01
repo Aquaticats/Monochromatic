@@ -52,7 +52,7 @@ pub(crate) fn unfilled_notice(
     let shown: String = quote(worktree.to_string_lossy().as_ref());
     let source: String = quote(copy.source.to_string_lossy().as_ref());
     let commands_destination: String =
-        monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options(
+        monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::operand_after_the_end_of_options(
             worktree.as_os_str().as_bytes(),
         );
     let head: String = format!(

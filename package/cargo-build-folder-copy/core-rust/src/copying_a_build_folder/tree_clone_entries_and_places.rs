@@ -16,70 +16,15 @@
 //! type Kind = 'directory' | 'file' | 'link';
 //! type Entry = { relative: string; kind: Kind };
 //! type Cloned = { made: number; leftOut: string[] };
-//! type PlacesOfAClone = 'everyJob' | 'slowWork';
-//! const PARALLEL_MIN_ENTRIES = PARALLEL_BREAK_EVEN_ENTRIES;
+//! const PARALLEL_MIN_ENTRIES = 16;
 //! const sayWhere = (attempt, path, what) => value; // throws `${path} ${what} (${error})`
-//! const runACloneStep = (places, state, work) => runBlockingJobWithinTheBudget(state, work);
 //! ```
 
-/// Import the refusal a job of the blocking pool answers with.
-use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_job::BlockingJobError;
-/// Import the two runners that hold the places a clone's steps take.
-use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::{
-    run_a_job_or_in_turn,
-    run_a_slow_job_or_in_turn,
-};
 /// Import the borrowed and owned filesystem paths an entry is named by.
 use std::path::{
     Path,
     PathBuf,
 };
-/// Which of the process's places a tree clone's steps take.
-/// Why:
-///  The clone is the heaviest step of a new worktree's prewarm,
-/// which is work nobody waits for,
-/// and the same function clones a build directory for a command a person waits for.
-/// The two may not be covered by the same bound:
-/// work nobody waits for leaves one place of the process's bound free of itself
-/// (`SLOW_WORK_RESERVE` in `blocking_jobs_within_the_budget.rs`),
-/// and work a person waits for takes its place beside everything else.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type PlacesOfAClone = 'everyJob' | 'slowWork';
-/// ```
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) enum PlacesOfAClone {
-    /// The process's general places,
-    /// which every other job of the process shares.
-    EveryJob,
-    /// The places slow work may take,
-    /// which leave one place of the process's bound free of it.
-    SlowWork,
-}
-
-/// What:
-///  Run one step of a clone as a job of the blocking pool,
-///  with the places `places` names held for as long as it runs.
-/// Why:
-///   The walk,
-/// each slice of files and the modes are the same shape of job,
-/// and only the places they take differ.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const answer = await runACloneStep(places, state, work);
-/// ```
-pub(super) async fn run_a_clone_step<S: Clone + Send + 'static, T: Send + 'static>(
-    places: PlacesOfAClone,
-    state: S,
-    work: fn(S) -> T,
-) -> Result<T, BlockingJobError> {
-    return match places {
-        PlacesOfAClone::EveryJob => run_a_job_or_in_turn(state, work).await,
-        PlacesOfAClone::SlowWork => run_a_slow_job_or_in_turn(state, work).await,
-    };
-}
 
 /// What a walk of the source finds at one path.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -128,8 +73,7 @@ pub(super) struct Entry {
 /// ```ts
 /// const PARALLEL_MIN_ENTRIES = PARALLEL_BREAK_EVEN_ENTRIES;
 /// ```
-pub const PARALLEL_MIN_ENTRIES: usize =
-    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::how_many_jobs_may_run_together::PARALLEL_BREAK_EVEN_ENTRIES;
+pub const PARALLEL_MIN_ENTRIES: usize = 16;
 
 /// What a clone made and what it left out.
 #[derive(Debug, Eq, PartialEq)]

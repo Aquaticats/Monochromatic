@@ -27,19 +27,15 @@
 //! ```
 
 /// Import the lock's package names and name-version pairs.
-use crate::repairing_installed_packages::package_repair_prewarm_job_lock_packages::LockPackages;
-/// Import the log tag the filling's lines carry.
-use crate::repairing_installed_packages::package_repair_prewarm_job_names::TAG;
+use crate::copying_a_build_folder::packages_in_the_lock::LockPackages;
+/// Import the count of open files that every clone and scan of this process shares.
+use crate::copying_a_build_folder::tree_clone_open_files::hold_open_file_room;
 /// Import the fingerprint reader and the comparison that makes an older result unusable.
-use crate::repairing_installed_packages::package_repair_prewarm_job_unit_fingerprint::{
+use crate::copying_a_build_folder::unit_fingerprint::{
     UnitFingerprint,
     read_unit_fingerprint,
     unusable_beside_newest,
 };
-/// Import the count of open files that every clone and scan of this process shares.
-use crate::repairing_installed_packages::package_repair_tree_clone_open_files::hold_open_file_room;
-/// Import the runner that puts long file work off the runtime.
-use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::run_a_job_or_in_turn;
 /// Import the map each unit's candidate folders are remembered in.
 use std::collections::BTreeMap;
 /// Import the sorted set of paths the filter answers with.
@@ -329,58 +325,35 @@ pub fn stale_unit_folders(
     return stale;
 }
 
-/// The state one stale-unit scan owns when it runs as a job of the blocking pool.
-type StaleUnitScan = (PathBuf, BTreeSet<String>, LockPackages);
-
 /// The most descriptors one scan holds at once:
 /// the listing of the packages,
 /// the listing of one package's units,
 /// and the listing or the file read inside one unit.
 const DESCRIPTORS_OF_A_SCAN: usize = 3;
 
-/// The job of the blocking pool that scans one source build directory's unit folders.
-fn scan_stale_units_in_a_job(state: StaleUnitScan) -> BTreeSet<PathBuf> {
-    let (source, local_packages, lock) = state;
-    // What: the scan takes its share of the process's open files first, and waits while others hold them all.
-    // Why:  several worktrees are filled at once, and a service out of open files loses other work.
-    // In TS: `await using _room = await holdOpenFileRoom(3)`
-    let _room = hold_open_file_room(DESCRIPTORS_OF_A_SCAN);
-    return stale_unit_folders(source.as_path(), &local_packages, &lock);
-}
-
 /// What:
-///  `stale_unit_folders` awaited off the runtime as a job of the process's blocking pool.
+///  `stale_unit_folders` with its share of the process open files held.
 /// Why:
 ///  It opens Cargo's fingerprint files for every unit folder,
-///  and that long file work must not run on the task that polls the repair's waits.
+///  so it takes its share of the process's open files first and waits while others hold them all.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const stale = await staleUnitFoldersWithinTheBudget(source, localPackages, lock);
+/// const stale = withOpenFileRoom(3, () => staleUnitFolders(source, localPackages, lock));
 /// ```
-pub async fn stale_unit_folders_within_the_budget(
+pub fn stale_unit_folders_within_the_budget(
     source: &Path,
     local_packages: &BTreeSet<String>,
     lock: &LockPackages,
 ) -> BTreeSet<PathBuf> {
-    let state: StaleUnitScan = (source.to_path_buf(), local_packages.clone(), lock.clone());
-    return match run_a_job_or_in_turn(state, scan_stale_units_in_a_job).await {
-        Ok(found) => found,
-        Err(refused) => {
-            tracing::debug!(
-                tag = TAG,
-                message = format!(
-                    "{}: the unit folders could not be scanned off the runtime ({refused}), so more is copied",
-                    source.display()
-                )
-                .as_str(),
-            );
-            BTreeSet::new()
-        }
-    };
+    // What: the scan takes its share of the process's open files first, and waits while others hold them all.
+    // Why:  several worktrees are filled at once, and a service out of open files loses other work.
+    // In TS: `await using _room = await holdOpenFileRoom(3)`
+    let _room = hold_open_file_room(DESCRIPTORS_OF_A_SCAN);
+    return stale_unit_folders(source, local_packages, lock);
 }
 
 /// The controls of which unit folders are kept.
 #[cfg(test)]
-#[path = "package_repair_prewarm_job_newest_unit_folders_tests.rs"]
+#[path = "newest_unit_folders_tests.rs"]
 mod tests;

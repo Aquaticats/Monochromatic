@@ -6,77 +6,81 @@
 //!  with the lock the clean must not write,
 //!  and the words a failure is reported in.
 //! Why:
-//!  `package_repair_prewarm_job.rs` would otherwise pass the file-size limit,
-//!  and the filling is the one role that starts a tool,
-//!  so it is separable from the names it works in,
-//!  and from the record the service reads,
-//!  and it lives in a file of its own.
+//!  The filling is the one role that starts a tool,
+//!  so it is separable from the names it works in
+//!  and from the record the service reads.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const filled = await fillOne(fill, entry);
+//! const filled = fillOne(fill, entry);
 //! ```
 
-/// Import the arguments of the clean.
-use crate::repairing_installed_packages::package_repair_cargo_clean_arguments::locked_clean_arguments;
-use crate::repairing_installed_packages::package_repair_cargo_lock::read_lock;
+/// Import the reading of `Cargo.lock` before the clean.
+use crate::copying_a_build_folder::cargo_lock::read_lock;
 /// Import the restore of only the clean's own bytes over the checked-out lock.
-use crate::repairing_installed_packages::package_repair_cargo_lock::restore_only_the_cleans_own;
+use crate::copying_a_build_folder::cargo_lock::restore_only_the_cleans_own;
 /// Import the type of the one exclusive,
 /// synced write the program handed the repair,
 /// and the type of its encoder of a path into a directory's name.
-use crate::repairing_installed_packages::package_repair_cargo_lock_keeping_the_bytes::ExclusiveWrite;
+use crate::copying_a_build_folder::cargo_lock_keeping_the_bytes::ExclusiveWrite;
 /// Import the lock file's name,
 /// the read of it,
 /// and the directory its copies stand in.
-use crate::repairing_installed_packages::package_repair_cargo_lock_names::{
+use crate::copying_a_build_folder::cargo_lock_names::{
     EncodedNameOfAPath,
     LOCK_FILE,
     copies_directory,
 };
-use crate::repairing_installed_packages::package_repair_command::run_tool_awaiting;
-/// Import the command and the bounds of one tool.
-use crate::repairing_installed_packages::package_repair_command_answers::{
-    ToolCommand,
-    ToolLimits,
-};
-/// Import the end of a run and the awaited run of one tool.
-use crate::repairing_installed_packages::package_repair_command_answers::{
-    ToolEnd,
-    ToolRun,
-};
-/// Import the entry one workspace's filling is asked for,
-/// which the library the split gives the repair owns.
-use crate::repairing_installed_packages::package_repair_prewarm_entry::PrewarmEntry;
+/// Import the arguments of the clean.
+use crate::copying_a_build_folder::clean_arguments::locked_clean_arguments;
+/// Import the names of the worktree's own staged state,
+/// when the add moved it.
+use crate::copying_a_build_folder::staged_state::staged_names;
 /// Import the two variables a clean is given,
 /// which the names one filling works in are read beside.
-use crate::repairing_installed_packages::package_repair_prewarm_job_names::{
+use crate::copying_a_build_folder::the_names_a_filling_works_in::{
     BUILD_DIRECTORY_VARIABLE,
     TARGET_DIRECTORY_VARIABLE,
     no_rename_without_replacing,
     rename_only_where_the_name_is_free,
 };
 /// Import the log tag and the names one filling works in.
-use crate::repairing_installed_packages::package_repair_prewarm_job_names::{
+use crate::copying_a_build_folder::the_names_a_filling_works_in::{
     TAG,
     TheNames,
 };
 /// Import how one workspace's names are taken and given back.
-use crate::repairing_installed_packages::package_repair_prewarm_job_names::{
+use crate::copying_a_build_folder::the_names_a_filling_works_in::{
     give_back,
     give_back_what_a_killed_filling_left,
     make_the_destinations_own_directory,
     names_for,
     remove_if_any,
 };
-/// Import the names of the worktree's own staged state,
-/// when the add moved it.
-use crate::repairing_installed_packages::package_repair_prewarm_job_staged_state::staged_names;
-/// Import what a filling answers and the words about a clean that stopped,
-/// and lend the answers on under this file's name,
+/// Import the command,
+/// the bounds of one tool,
+/// how it ended,
+/// what it left,
+/// and the runner.
+use crate::copying_a_build_folder::tool_command_and_its_end::{
+    RunTool,
+    ToolCommand,
+    ToolEnd,
+    ToolLimits,
+    ToolRun,
+};
+/// Import the tree clone that leaves out what the new worktree cannot use.
+use crate::copying_a_build_folder::tree_clone::clone_tree_with_filter;
+/// Import the clone of a directory tree with its modes,
+/// times and links.
+use crate::copying_a_build_folder::tree_clone_entries_and_places::Cloned;
+/// Import the type of the one exclusive copy of a single file the clone places.
+use crate::copying_a_build_folder::tree_clone_placing::CopyFileExclusively;
+/// Import the words about a clean that stopped.
+use crate::copying_a_build_folder::what_a_filling_answers::end_reason;
+/// Lend a filling's answers and the guidance past a stopped clean on under this file's name,
 /// where the service and the add read them.
-use crate::repairing_installed_packages::package_repair_prewarm_job_what_a_filling_answers::end_reason;
-pub use crate::repairing_installed_packages::package_repair_prewarm_job_what_a_filling_answers::{
+pub use crate::copying_a_build_folder::what_a_filling_answers::{
     FillFailure,
     Filled,
     FillingStats,
@@ -84,15 +88,10 @@ pub use crate::repairing_installed_packages::package_repair_prewarm_job_what_a_f
 };
 /// Import the question of which folders the clone leaves out,
 /// and its answer.
-use crate::repairing_installed_packages::package_repair_prewarm_job_what_the_clone_leaves_out::{
+use crate::copying_a_build_folder::what_the_clone_leaves_out::{
     WhatTheCloneLeavesOut,
     what_the_clone_leaves_out,
 };
-use crate::repairing_installed_packages::package_repair_tree_clone::clone_tree_awaiting;
-/// Import the clone of a directory tree with its modes,
-/// times and links.
-use crate::repairing_installed_packages::package_repair_tree_clone_entries_and_places::Cloned;
-use crate::repairing_installed_packages::package_repair_tree_clone_placing::CopyFileExclusively;
 /// Import the owned argument a command is started with.
 use std::ffi::OsString;
 /// Import native paths.
@@ -100,6 +99,37 @@ use std::path::{
     Path,
     PathBuf,
 };
+
+/// What:
+///  One workspace whose build folder a filling copies,
+///  cleans and publishes.
+/// Why:
+///  The facts are what a package manifest and its workspace answer,
+///  so a caller that already read them passes them without Cargo running again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type FillingRequest = { root: string; from?: string; to: string; members: string[]; stagedIn?: string };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct FillingRequest {
+    /// The workspace root in the new worktree,
+    /// where the clean runs.
+    pub root: PathBuf,
+    /// The source workspace's build directory,
+    /// which holds the dependency builds worth keeping;
+    /// nothing for an entry the add staged itself.
+    pub from: Option<PathBuf>,
+    /// The new worktree's build directory,
+    /// which does not exist yet.
+    pub to: PathBuf,
+    /// The package names the clean removes from the copy.
+    pub members: Vec<String>,
+    /// Where the add moved the worktree's own copied build state before it answered,
+    /// or nothing when the filling clones one from `from` instead.
+    pub staged_in: Option<PathBuf>,
+}
+
 /// What:
 ///  What every workspace of one record needs before it copies anything.
 /// Why:
@@ -108,8 +138,9 @@ use std::path::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Fill = { cargo: string; limits: ToolLimits; keptIn?: string; write: ExclusiveWrite; encode: EncodedNameOfAPath; copy: CopyFileExclusively };
+/// type Fill = { cargo: string; limits: ToolLimits; keptIn?: string; write: ExclusiveWrite; encode: EncodedNameOfAPath; copy: CopyFileExclusively; runTool: RunTool };
 /// ```
+#[derive(Clone)]
 pub struct Fill {
     /// The Cargo that cleans the staging copy.
     pub cargo: PathBuf,
@@ -130,15 +161,17 @@ pub struct Fill {
     /// the program's own exclusive copy,
     /// which creates the destination exclusively and shares the disk's data where the file system allows a clone.
     /// The clone of a source build directory runs it once for every file it places
-    /// (`package_repair_tree_clone_placing.rs`).
+    /// (`tree_clone_placing.rs`).
     pub copy: CopyFileExclusively,
+    /// The runner every Cargo run of this filling goes through.
+    pub run_tool: RunTool,
 }
 
 /// What the clean is told about the worktree's lock,
 /// so the report of a clean it stopped names the flag to look up.
 /// Why:
 ///   The switch itself is one place,
-/// in `package_repair_cargo::locked_clean_arguments`,
+/// in `clean_arguments::locked_clean_arguments`,
 /// and the words a person reads are another,
 /// so the report spells the same flag these words name.
 const LOCK_FLAG: &str = "--locked";
@@ -156,11 +189,11 @@ const LOCK_FLAG: &str = "--locked";
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// await cleanTheCopy({ fill, entry, names }): ToolRun
+/// cleanTheCopy({ fill, entry, names }): ToolRun
 /// ```
-async fn clean_the_copy(
+fn clean_the_copy(
     fill: &Fill,
-    entry: &PrewarmEntry,
+    entry: &FillingRequest,
     names: &TheNames,
 ) -> ToolRun {
     let command: ToolCommand = ToolCommand {
@@ -177,7 +210,7 @@ async fn clean_the_copy(
             ),
         ],
     };
-    return run_tool_awaiting(fill.cargo.as_path(), &command, fill.limits).await;
+    return (fill.run_tool)(fill.cargo.as_path(), &command, fill.limits);
 }
 
 /// What:
@@ -190,15 +223,15 @@ async fn clean_the_copy(
 /// so the resolution is asked for as a step of its own.
 /// The bytes it writes are Cargo's own,
 /// which is what lets the caller tell Cargo's rewrite from a person's newer write
-/// (`package_repair_cargo_lock.rs`).
+/// (`cargo_lock.rs`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// await runTool(cargo, { arguments: ['metadata', '--offline', '--format-version', '1'], directory: entry.root });
+/// runTool(cargo, { arguments: ['metadata', '--offline', '--format-version', '1'], directory: entry.root });
 /// ```
-async fn resolve_the_lock(
+fn resolve_the_lock(
     fill: &Fill,
-    entry: &PrewarmEntry,
+    entry: &FillingRequest,
 ) -> ToolRun {
     let arguments: Vec<OsString> = ["metadata", "--offline", "--format-version", "1"]
         .iter()
@@ -209,7 +242,7 @@ async fn resolve_the_lock(
         directory: entry.root.clone(),
         set: Vec::new(),
     };
-    return run_tool_awaiting(fill.cargo.as_path(), &command, fill.limits).await;
+    return (fill.run_tool)(fill.cargo.as_path(), &command, fill.limits);
 }
 
 /// What:
@@ -259,13 +292,13 @@ pub fn publish(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function fillOne({ fill, entry }): Promise<Filled>;
+/// function fillOne({ fill, entry }): Filled; // throws reason
 /// ```
-pub async fn fill_one(
+pub fn fill_one(
     fill: &Fill,
-    entry: &PrewarmEntry,
+    entry: &FillingRequest,
 ) -> Result<Filled, String> {
-    return match fill_one_with_stats(fill, entry).await {
+    return match fill_one_with_stats(fill, entry) {
         Ok((filled, _stats)) => Ok(filled),
         Err(reason) => Err(reason),
     };
@@ -275,11 +308,11 @@ pub async fn fill_one(
 ///  `fill_one` with the count of entries and bytes cloned into the staging copy.
 /// Why:
 ///   The filling's record names the work its clone made.
-pub async fn fill_one_with_stats(
+pub fn fill_one_with_stats(
     fill: &Fill,
-    entry: &PrewarmEntry,
+    entry: &FillingRequest,
 ) -> Result<(Filled, FillingStats), String> {
-    return match fill_one_with_stats_classified(fill, entry).await {
+    return match fill_one_with_stats_classified(fill, entry) {
         Ok(value) => Ok(value),
         Err(failure) => Err(failure.reason),
     };
@@ -290,18 +323,18 @@ pub async fn fill_one_with_stats(
 /// Why:
 ///  The service retries only an absent source,
 ///  and reads that kind here where the clone failed.
-pub async fn fill_one_with_stats_classified(
+pub fn fill_one_with_stats_classified(
     fill: &Fill,
-    entry: &PrewarmEntry,
+    entry: &FillingRequest,
 ) -> Result<(Filled, FillingStats), FillFailure> {
     // A destination that exists is a build that got there first: the worktree keeps everything it made. A filling of this
     //  workspace that was killed after it published left its marker and an empty staging copy beside that directory, and
     //  this job's marker is the proof those names are its own, so the next filling gives them back.
     if entry.to.exists() {
-        give_back_what_a_killed_filling_left(entry);
+        give_back_what_a_killed_filling_left(entry.to.as_path(), entry.staged_in.as_deref());
         return Ok((Filled::Kept, FillingStats::default()));
     }
-    make_the_destinations_own_directory(entry)?;
+    make_the_destinations_own_directory(entry.to.as_path())?;
     let names: TheNames = match entry.staged_in.as_ref() {
         // The add moved the worktree's own copied state aside before it answered, so there is nothing to clone: the state to
         //  clean is already there.
@@ -311,8 +344,7 @@ pub async fn fill_one_with_stats_classified(
         },
         None => names_for(entry.to.as_path(), fill.write)?,
     };
-    let filled: Result<(Filled, FillingStats), FillFailure> =
-        fill_the_staging(fill, entry, &names).await;
+    let filled: Result<(Filled, FillingStats), FillFailure> = fill_the_staging(fill, entry, &names);
     give_back(&names);
     return filled;
 }
@@ -340,7 +372,7 @@ fn copies_of_the_kept_lock(
 /// What:
 ///  The three steps of one workspace's filling:
 /// clone the source's build directory into the staging copy,
-/// less what the new worktree cannot use (`package_repair_prewarm_job_what_the_clone_leaves_out.rs`),
+/// less what the new worktree cannot use (`what_the_clone_leaves_out.rs`),
 /// clean the worktree's own crates out of the copy,
 /// and publish it under the worktree's name.
 /// Why:
@@ -350,11 +382,11 @@ fn copies_of_the_kept_lock(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function fillTheStaging({ fill, entry, names }): Promise<Filled>;
+/// function fillTheStaging({ fill, entry, names }): Filled;
 /// ```
-async fn fill_the_staging(
+fn fill_the_staging(
     fill: &Fill,
-    entry: &PrewarmEntry,
+    entry: &FillingRequest,
     names: &TheNames,
 ) -> Result<(Filled, FillingStats), FillFailure> {
     let mut stats: FillingStats = FillingStats::default();
@@ -370,17 +402,16 @@ async fn fill_the_staging(
             entry.root.as_path(),
             entry.members.as_slice(),
             fill.limits,
+            fill.run_tool,
             from.as_path(),
-        )
-        .await;
-        let made: Result<Cloned, String> = clone_tree_awaiting(
+        );
+        let made: Result<Cloned, String> = clone_tree_with_filter(
             from.as_path(),
             names.staging.as_path(),
             1,
             fill.copy,
             Some(not_cloned),
-        )
-        .await;
+        );
         let cloned: Cloned = match made {
             Ok(cloned) => cloned,
             Err(reason) => {
@@ -410,14 +441,14 @@ async fn fill_the_staging(
     //  own, and that rewrites a `Cargo.lock` that no longer matches its manifest or creates one that is missing. This job
     //  runs after the add returned, when the person may be working in the worktree, so the clean itself must never write
     //  that lock (`--locked`): a lock it refuses is resolved by Cargo first, and the checked-out lock goes back only when
-    //  the file still holds exactly the bytes that resolution wrote (`package_repair_cargo_lock.rs`).
+    //  the file still holds exactly the bytes that resolution wrote (`cargo_lock.rs`).
     let lock_before: Option<Vec<u8>> = read_lock(entry.root.as_path());
-    let mut run: ToolRun = clean_the_copy(fill, entry, names).await;
+    let mut run: ToolRun = clean_the_copy(fill, entry, names);
     if !matches!(run.end, ToolEnd::Succeeded) {
-        let resolved: ToolRun = resolve_the_lock(fill, entry).await;
+        let resolved: ToolRun = resolve_the_lock(fill, entry);
         if matches!(resolved.end, ToolEnd::Succeeded) {
             let the_cleans_own: Option<Vec<u8>> = read_lock(entry.root.as_path());
-            run = clean_the_copy(fill, entry, names).await;
+            run = clean_the_copy(fill, entry, names);
             if let Some(written) = the_cleans_own.as_deref() {
                 // The copies directory is this entry's own lock named by the program's encoder, so the library builds no such name.
                 let lock: PathBuf = entry.root.join(LOCK_FILE);
@@ -451,7 +482,11 @@ async fn fill_the_staging(
                 .as_deref()
                 .unwrap_or(names.staging.as_path())
                 .display(),
-            what_to_do_next(entry, reason.as_str()),
+            what_to_do_next(
+                entry.root.as_path(),
+                entry.members.as_slice(),
+                reason.as_str(),
+            ),
         )));
     }
     return match publish(names.staging.as_path(), entry.to.as_path()) {
