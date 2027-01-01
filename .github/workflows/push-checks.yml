@@ -66,7 +66,7 @@ on:
         default: github
       rented-machines:
         description: >-
-          Whether the Rust tests and Clippy of this run go to a machine rented at Google: as-set, the default, follows the
+          Whether the Rust tests, Clippy and closure rule check of this run go to a machine rented at Google: as-set, the default, follows the
           repository variable RENT_MACHINES_FOR_BRANCH_RUNS, yes rents for this run alone, and no stays on the other
           machines, for example to compare times. Ignored for every event other than a hand-started run.
         required: false
@@ -340,6 +340,7 @@ jobs:
       check-guard-inspections-fail: ${{ steps.plan.outputs.check-guard-inspections-fail }}
       check-guard-inspections-reason: ${{ steps.plan.outputs.check-guard-inspections-reason }}
       check-closure-rust-runs: ${{ steps.plan.outputs.check-closure-rust-runs }}
+      check-closure-rust-rented: ${{ steps.plan.outputs.check-closure-rust-rented }}
       check-closure-rust-since: ${{ steps.plan.outputs.check-closure-rust-since }}
       check-closure-rust-packages: ${{ steps.plan.outputs.check-closure-rust-packages }}
       check-closure-rust-matrix: ${{ steps.plan.outputs.check-closure-rust-matrix }}
@@ -545,8 +546,8 @@ jobs:
           CI_PUSH_CHECKS_PACKAGES: ${{ inputs.packages }}
           CI_PUSH_CHECKS_CASES: ${{ inputs.cases }}
           CI_PUSH_CHECKS_MACHINES: ${{ inputs.machines }}
-# While RENT_MACHINES_FOR_BRANCH_RUNS is "true", a run started by hand for a branch rents the machine for its Rust tests and
-# Clippy, and so does every push to main once PUSH_CHECKS_ON_GITHUB_MACHINES says that Namespace is used up
+# While RENT_MACHINES_FOR_BRANCH_RUNS is "true", a run started by hand for a branch rents the machine for its Rust tests,
+# Clippy and closure rule check, and so does every push to main once PUSH_CHECKS_ON_GITHUB_MACHINES says that Namespace is used up
 # (doc/decision/ci-provider.md).
           CI_PUSH_CHECKS_RENTED: ${{ (github.event_name == 'workflow_dispatch' && inputs.rented-machines == 'yes') || (inputs.rented-machines != 'no' && vars.RENT_MACHINES_FOR_BRANCH_RUNS == 'true' && ((github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main') || (vars.PUSH_CHECKS_ON_GITHUB_MACHINES == 'true' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')))) }}
         run: node package/monorepo-task/core-exec/src/choose-which-checks-a-push-needs.ts
@@ -1414,13 +1415,32 @@ jobs:
           CHECKS_RUN: ${{ needs.choose-checks.outputs.checks-run }}
           STEPS: ${{ toJSON(steps) }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
+  closure-rust-rented-run:
+    name: Closure rule check
+    needs: choose-checks
+# The closure rule check on a machine rented at Google, when the check chooser says so; the job closure-rust reads the
+# result. Only the called workflow's own job can sign in there.
+    if: ${{ !cancelled() && needs.choose-checks.outputs.check-closure-rust-rented == 'true' }}
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/rust-checks-on-rented-machines.yml
+    with:
+      check: closure-rust
+      packages: ${{ needs.choose-checks.outputs.check-closure-rust-packages }}
+    secrets:
+      GOOGLE_PROJECT: ${{ secrets.GOOGLE_PROJECT }}
+      GOOGLE_SIGN_IN_PROVIDER: ${{ secrets.GOOGLE_SIGN_IN_PROVIDER }}
+      GOOGLE_SIGN_IN_ACCOUNT: ${{ secrets.GOOGLE_SIGN_IN_ACCOUNT }}
   closure-rust:
     concurrency:
       group: ${{ ((needs.choose-checks.outputs.bounded == 'true' && matrix.namespace != true) && format('push-checks-nightly-{0}-slot-{1}', github.run_id, matrix.slot)) || format('push-checks-{0}-{1}-{2}', github.run_id, 'closure-rust', matrix.shard) }}
       cancel-in-progress: false
       queue: max
     name: closure rule check (${{ matrix.shard }}/${{ matrix.shards }})
-    needs: choose-checks
+    needs:
+      - choose-checks
+      - closure-rust-rented-run
 # The closure rule compiles each selected Rust package, so it runs in its own job with the Rust toolchain, the Dylint
 # tools and the system libraries the packages need. The quick job's lint step stays quick and skips the rule.
     if: ${{ !cancelled() && needs.choose-checks.outputs.check-closure-rust-runs == 'true' }}
@@ -1438,8 +1458,12 @@ jobs:
         include: ${{ fromJSON(needs.choose-checks.outputs.check-closure-rust-matrix) }}
     outputs:
       closure-rust-outcome: ${{ steps.closure-rust.outcome }}
+    env:
+# This job does the check itself, unless a machine was rented for it. Where no provider had one, it does it after all.
+      RUNS_HERE: ${{ matrix.rented != true || needs.closure-rust-rented-run.outputs.no-machine == 'true' }}
     steps:
       - name: Take the stored copy of the repository
+        if: ${{ env.RUNS_HERE == 'true' }}
         uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
         with:
           path: .git
@@ -1456,18 +1480,21 @@ jobs:
           caches: 'true'
           containers: 'false'
       - name: Resolve the Ubuntu libraries the selected Rust packages need
+        if: ${{ env.RUNS_HERE == 'true' }}
         id: closure-libraries
         env:
           PACKAGES: ${{ needs.choose-checks.outputs.check-closure-rust-packages }}
           SHARD: ${{ matrix.shard }}/${{ matrix.shards }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-closure-libraries.ts
       - name: Install the system libraries the selected Rust packages need
+        if: ${{ env.RUNS_HERE == 'true' }}
 # The names come through an environment variable the previous step wrote, never through a shell expression. The step
 # bounds the whole APT download and switches the runner's mirror list when the bound is reached.
         env:
           LIBRARIES: ${{ steps.closure-libraries.outputs.libraries }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-system-libraries-install.ts
       - name: Install the pinned Rust toolchain and the component the closure rule reads
+        if: ${{ env.RUNS_HERE == 'true' }}
 # The rule's driver and library are built by rustc with `rustc-dev`, which the lock's rust row installs; the rustup
 # proxies this action puts first on PATH are the cargo the driver build needs
 # (doc/troubleshooting/dylint-driver-build-needs-a-rustup-proxy-cargo.md).
@@ -1475,24 +1502,26 @@ jobs:
         with:
           components: rustc-dev
       - name: Install the repository tools the closure check runs
+        if: ${{ env.RUNS_HERE == 'true' }}
         uses: ./.github/actions/repo-tools-setup
         with:
           tools: cargo-dylint dylint-link monochromatic-lint zig
       - name: Prepare the packages that need more than Ubuntu packages
+        if: ${{ env.RUNS_HERE == 'true' }}
         env:
           PACKAGES: ${{ needs.choose-checks.outputs.check-closure-rust-packages }}
           SHARD: ${{ matrix.shard }}/${{ matrix.shards }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-closure-prepare.ts
       - name: Name the versions the closure rule's tools are built from
         id: closure-tools-key
-        if: ${{ !cancelled() && needs.choose-checks.outputs.check-closure-rust-runs == 'true' && matrix.namespace != true }}
+        if: ${{ !cancelled() && needs.choose-checks.outputs.check-closure-rust-runs == 'true' && matrix.namespace != true && env.RUNS_HERE == 'true' }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-closure-tools-key.ts
 # The driver and the rule's library, which every job built again for about 75 seconds. The key holds the Rust toolchain, the
 # Dylint tools and the rule's source, so a change of one of them never matches older tools. A Namespace machine keeps its
 # own build folder and needs no copy. A restore that cannot reach the cache leaves the build to the job, as a miss does.
       - name: Restore the closure rule's tools
         id: closure-tools-restore
-        if: ${{ !cancelled() && needs.choose-checks.outputs.check-closure-rust-runs == 'true' && matrix.namespace != true }}
+        if: ${{ !cancelled() && needs.choose-checks.outputs.check-closure-rust-runs == 'true' && matrix.namespace != true && env.RUNS_HERE == 'true' }}
         continue-on-error: true
         uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
         with:
@@ -1502,14 +1531,14 @@ jobs:
           key: closure-rule-tools-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.closure-tools-key.outputs.tool-rows }}-${{ hashFiles('.cargo/config.toml', 'package/linter/monochromatic-lint-closure/.cargo/config.toml', 'package/linter/monochromatic-lint-closure/Cargo.toml', 'package/linter/monochromatic-lint-closure/Cargo.lock', 'package/linter/monochromatic-lint-closure/rust-toolchain.toml', 'package/linter/monochromatic-lint-closure/src/**') }}
       - name: Build the closure rule's tools when none are stored
         id: closure-tools-build
-        if: ${{ !cancelled() && needs.choose-checks.outputs.check-closure-rust-runs == 'true' && matrix.namespace != true && steps.closure-tools-restore.outputs.cache-hit != 'true' }}
+        if: ${{ !cancelled() && needs.choose-checks.outputs.check-closure-rust-runs == 'true' && matrix.namespace != true && env.RUNS_HERE == 'true' && steps.closure-tools-restore.outputs.cache-hit != 'true' }}
 # The check builds what is still missing and says why it cannot, so this step's red is not the job's.
         continue-on-error: true
         run: node package/monorepo-task/core-exec/src/ci-push-checks-closure-tools-build.ts
 # Only a run of main saves, as doc/decision/ci-caching.md decides. It saves before a package is checked, because the folder
 # then holds the tools alone: after the check it also holds what the packages compiled, eight times as much.
       - name: Save the closure rule's tools
-        if: ${{ !cancelled() && needs.choose-checks.outputs.check-closure-rust-runs == 'true' && matrix.namespace != true && github.ref == 'refs/heads/main' && steps.closure-tools-build.outcome == 'success' && steps.closure-tools-restore.outputs.cache-hit != 'true' }}
+        if: ${{ !cancelled() && needs.choose-checks.outputs.check-closure-rust-runs == 'true' && matrix.namespace != true && env.RUNS_HERE == 'true' && github.ref == 'refs/heads/main' && steps.closure-tools-build.outcome == 'success' && steps.closure-tools-restore.outputs.cache-hit != 'true' }}
         continue-on-error: true
         uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae
         with:
@@ -1525,6 +1554,9 @@ jobs:
           PACKAGES: ${{ needs.choose-checks.outputs.check-closure-rust-packages }}
           SHARD: ${{ matrix.shard }}/${{ matrix.shards }}
           START_LIMIT_MINUTES: '65'
+          RENTED: ${{ env.RUNS_HERE != 'true' }}
+          RENTED_RESULT: ${{ needs.closure-rust-rented-run.result }}
+          RENTED_RECORD_STATE: ${{ needs.closure-rust-rented-run.outputs.record-state }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-closure-changed.ts
 # The record step runs whenever the lint step wrote its state, including when a package is red, so the packages that
 # passed are recorded at this head while the red ones stay selected for the next push. Each shard writes its own part,
@@ -3220,6 +3252,7 @@ jobs:
       - browser-tests
       - rust-lint
       - rust-tests
+      - closure-rust-rented-run
       - rust-lint-rented-run
       - rust-tests-rented-run
       - container-tests
