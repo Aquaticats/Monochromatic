@@ -129,6 +129,8 @@ fn a_clone_two_commits_apart(root: &Path) -> ACloneTwoCommitsApart {
     );
     tracked(repo.as_path(), "plain.txt", b"old\n");
     tracked(repo.as_path(), "notes.txt", b"one\ntwo\n");
+    tracked(repo.as_path(), "package/pack/x.txt", b"old\n");
+    tracked(repo.as_path(), "package/pack-old/y.txt", b"old\n");
     commit_all(repo.as_path(), "first");
     let source_head: String = text_of(
         git(repo.as_path(), &["rev-parse", "HEAD"])
@@ -174,8 +176,17 @@ fn a_clone_two_commits_apart(root: &Path) -> ACloneTwoCommitsApart {
     std::fs::create_dir_all(slot.join(".git")).expect("the copied administration directory");
     std::fs::write(slot.join(".git").join("index"), index_bytes.as_slice())
         .expect("the copied index");
-    for name in [".gitattributes", "plain.txt", "notes.txt"] {
-        std::fs::copy(repo.join(name), slot.join(name)).expect("a copied source file");
+    for name in [
+        ".gitattributes",
+        "plain.txt",
+        "notes.txt",
+        "package/pack/x.txt",
+        "package/pack-old/y.txt",
+    ] {
+        let target: PathBuf = slot.join(name);
+        std::fs::create_dir_all(target.parent().expect("the file's folder"))
+            .expect("the copied file's folder");
+        std::fs::copy(repo.join(name), target).expect("a copied source file");
     }
     let nonce: RequestNonce =
         RequestNonce::parse("0123456789abcdef0123456789abcdef").expect("the nonce");
@@ -1218,21 +1229,6 @@ fn clone_questions_with_a_prefixed_sibling_are_reused() {
         std::fs::read(repo.join(".git/info/exclude")).expect("the exclude file");
     exclude.extend_from_slice(b".cache/\n");
     std::fs::write(repo.join(".git/info/exclude"), exclude.as_slice()).expect("the cache rule");
-    let template = f.capture.entries[0].clone();
-    for path in ["package/pack-old/y.txt", "package/pack/x.txt"] {
-        let mut entry = template.clone();
-        entry.path = path.as_bytes().to_vec();
-        f.capture.entries.push(entry);
-    }
-    f.capture
-        .entries
-        .sort_by(|left, right| return left.path.cmp(&right.path));
-    for path in ["package/pack-old/y.txt", "package/pack/x.txt"] {
-        let full: PathBuf = f.slot.join(path);
-        std::fs::create_dir_all(full.parent().expect("the file's folder"))
-            .expect("the tracked folder");
-        std::fs::write(full.as_path(), b"old\n").expect("the tracked file");
-    }
     std::fs::create_dir_all(f.slot.join("package/.cache")).expect("the ignored cache");
     std::fs::write(f.slot.join("package/.cache/state"), b"cache\n").expect("the cache file");
     let log: PathBuf = root.join("git-calls.log");
