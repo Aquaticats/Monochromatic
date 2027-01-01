@@ -121,7 +121,7 @@ export component SongRow inherits Rectangle {
         // so both apps give a row the same role and one spoken name.
         accessible-role: list-item;
         accessible-label: root.supporting == "" ? root.title : root.title + ", " + root.supporting;
-        accessible-description: root.playing ? "Current track" : "";
+        accessible-description: root.playing && !root.state-as-value ? "Current track" : "";
         accessible-value: root.state-as-value
             ? (root.opening ? "Opening" : root.playing ? "Current track" : "")
             : "";
