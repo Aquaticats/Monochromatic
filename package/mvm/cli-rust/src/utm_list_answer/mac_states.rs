@@ -28,11 +28,8 @@ use std::collections::HashSet;
 /// notes and state answers.
 use crate::notes_on_a_host::{
     HostNote,
-    HostOs,
     NoteState,
     StateAnswer,
-    note_file_path,
-    remove_host_file,
 };
 /// Import the host caller.
 use crate::ssh_to_a_host::HostSsh;
@@ -40,19 +37,16 @@ use crate::ssh_to_a_host::HostSsh;
 /// Import the starter ending and state checks.
 use super::mac_end::end_mac_machine;
 /// Import the folder and process checks.
-use super::mac_process::{
+use crate::utm_on_a_mac::{
+    UtmListRow,
+    UtmSettings,
     folder_stands,
     is_mac_starter_note,
     read_mac_starter_process,
     recorded_process_alive,
-};
-/// Import the UTM list and its row type.
-use super::utm_list::{
-    UtmListRow,
+    remove_note_file,
     utm_list,
 };
-/// Import the UTM settings reader.
-use super::utm_settings::UtmSettings;
 
 /// Map one UTM status word to mvm's state word.
 /// What:
@@ -126,7 +120,7 @@ pub(super) fn ask_utm_and_mac_machine_states(
                 });
                 continue;
             }
-            let starter: Option<super::mac_process::MakerProcess> =
+            let starter: Option<crate::utm_on_a_mac::MakerProcess> =
                 read_mac_starter_process(host, alias, note.folder.as_str())?;
             let Some(record) = starter else {
                 answers.push(StateAnswer {
@@ -162,26 +156,6 @@ pub(super) fn ask_utm_and_mac_machine_states(
     return Ok(answers);
 }
 
-/// Remove one note file from the Mac.
-/// What:
-///     `pub(super) fn remove_note_file` deletes `<root>/notes/<attempt>.json`.
-///     Its sibling is today's `removeHostNote`.
-/// Why:
-///     A note whose machine clean-up proved gone is removed from the notes folder.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// async function removeHostNote({ alias, attempt, os }) { await removeHostFile({ alias, os, path: hostNotePath({ attempt, os }) }); }
-/// ```
-pub(super) fn remove_note_file(
-    host: &mut HostSsh,
-    alias: &str,
-    attempt: &str,
-) -> Result<(), String> {
-    let path: String = note_file_path(HostOs::Macos, attempt);
-    return remove_host_file(host, alias, HostOs::Macos, path.as_str());
-}
-
 /// Clear ready starter notes whose folder is gone or whose starter process no longer runs.
 /// What:
 ///     `pub(super) fn clear_gone_mac_notes` ends each such machine and removes its note only when clean-up proves it gone.
@@ -209,7 +183,7 @@ pub(super) fn clear_gone_mac_notes(
         let there: bool = folder_stands(host, alias, note.folder.as_str())?;
         let mut starter_alive: bool = false;
         if there {
-            let starter: Option<super::mac_process::MakerProcess> =
+            let starter: Option<crate::utm_on_a_mac::MakerProcess> =
                 read_mac_starter_process(host, alias, note.folder.as_str())?;
             if let Some(record) = starter {
                 starter_alive =

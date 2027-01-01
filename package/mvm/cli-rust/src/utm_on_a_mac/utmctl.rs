@@ -9,19 +9,6 @@
 //! // package/mvm/cli/src/backend/utm/utmctl.ts
 //! ```
 
-/// Import JavaScript's own whitespace trim.
-/// What:
-///     `trim_javascript` removes the whitespace `String.prototype.trim` removes from both ends.
-///     Its sibling `str::trim` differs at U+FEFF and U+0085.
-/// Why:
-///     Today's failure sentence trims `utmctl`'s streams the way JavaScript does.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const text = value.trim();
-/// ```
-use monochromatic_javascript_text::trim_javascript;
-
 /// Import the shared Mac shell quoting helper.
 /// What:
 ///     `posix_quote` quotes one word for the Mac's shell.
@@ -52,12 +39,14 @@ use crate::ssh_to_a_host::{
     run_on_host,
 };
 
+/// Import the shared failure text builder.
+use super::failure_detail;
 /// Import the UTM settings that name the `utmctl` program.
 use super::utm_settings::UtmSettings;
 
 /// Run one bounded `utmctl` call over the kept SSH connection.
 /// What:
-///     `pub(super) fn run_utmctl` quotes the command words and arguments into one `sh -c` line,
+///     `pub(crate) fn run_utmctl` quotes the command words and arguments into one `sh -c` line,
 ///     runs it within the call's bound and turns a host timeout into today's UTM sentence.
 ///     Its sibling is today's `runUtmctl`.
 /// Why:
@@ -68,7 +57,7 @@ use super::utm_settings::UtmSettings;
 /// ```ts
 /// async function runUtmctl({ alias, args, deadlineMs }) { ... }
 /// ```
-pub(super) fn run_utmctl(
+pub(crate) fn run_utmctl(
     host: &mut HostSsh,
     alias: &str,
     settings: &UtmSettings,
@@ -111,7 +100,7 @@ pub(super) fn run_utmctl(
 
 /// Run one `utmctl` call and refuse a nonzero answer.
 /// What:
-///     `pub(super) fn utmctl_or_throw` runs the call and answers standard output or today's failure sentence.
+///     `pub(crate) fn utmctl_or_throw` runs the call and answers standard output or today's failure sentence.
 ///     Its sibling is today's `utmctlOrThrow`.
 /// Why:
 ///     Listing UTM's rows refuses a failed `utmctl list` in today's words.
@@ -120,7 +109,7 @@ pub(super) fn run_utmctl(
 /// ```ts
 /// async function utmctlOrThrow({ alias, args }) { const answer = await runUtmctl({ alias, args }); if (answer.status !== 0) throw new UtmCommandFailedError(...); return answer.stdout; }
 /// ```
-pub(super) fn utmctl_or_throw(
+pub(crate) fn utmctl_or_throw(
     host: &mut HostSsh,
     alias: &str,
     settings: &UtmSettings,
@@ -128,15 +117,7 @@ pub(super) fn utmctl_or_throw(
 ) -> Result<String, String> {
     let answer: HostCommandAnswer = run_utmctl(host, alias, settings, args)?;
     if answer.status != 0 {
-        let stderr_trimmed: String = trim_javascript(answer.stderr.as_str()).to_owned();
-        let stdout_trimmed: String = trim_javascript(answer.stdout.as_str()).to_owned();
-        let said: String = if !stderr_trimmed.is_empty() {
-            stderr_trimmed
-        } else if !stdout_trimmed.is_empty() {
-            stdout_trimmed
-        } else {
-            String::from("no output")
-        };
+        let said: String = failure_detail(&answer);
         return Err(format!(
             "utmctl {} failed with status {}: {said}",
             args.join(" "),

@@ -507,6 +507,32 @@ mod hyper_v_list_answer;
 mod utm_list_answer;
 
 /// What:
+///     Holds the Mac calls,
+///     settings and clean-up steps the UTM listing and destroy share.
+/// Why:
+///     Both commands end machines and read UTM's list through the same host calls.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as utmEnd from './backend/utm/utm-end.ts';
+/// ```
+#[cfg(unix)]
+mod utm_on_a_mac;
+
+/// What:
+///     Answers `mvm --backend utm destroy <name>` from the Mac's notes and today's machine-ending calls.
+/// Why:
+///     One named Linux UTM machine ends without starting Node,
+///     and every other case is handed over.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { destroy } from './backend/utm/utm-destroy-operations.ts';
+/// ```
+#[cfg(unix)]
+mod utm_destroy_answer;
+
+/// What:
 ///     Answers a host backend's `list` and its `ls` alias from the hosts file and the printed rows.
 /// Why:
 ///     Hyper-V and Windows Sandbox share the same listing flow.

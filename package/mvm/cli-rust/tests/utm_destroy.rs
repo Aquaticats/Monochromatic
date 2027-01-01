@@ -392,8 +392,7 @@ fn write_key_folder(
 ) {
     let folder: PathBuf = sandbox.utm_data.join("keys").join(uuid);
     fs::create_dir_all(folder.as_path()).expect("the key folder must be creatable");
-    fs::write(folder.join("id_ed25519"), "made-up-key")
-        .expect("the key file must be writable");
+    fs::write(folder.join("id_ed25519"), "made-up-key").expect("the key file must be writable");
 }
 
 /// Build the command that runs one of the two programs over one sandbox.
@@ -788,11 +787,9 @@ fn ends_the_named_machine_and_leaves_the_base() {
         write_key_folder(sandbox, "uuid-base");
         let base_folder: PathBuf = sandbox.host_root.join("base");
         fs::create_dir_all(base_folder.as_path()).expect("the base folder must be creatable");
-        fs::write(base_folder.join("base.txt"), "base")
-            .expect("the base marker must be writable");
+        fs::write(base_folder.join("base.txt"), "base").expect("the base marker must be writable");
     };
-    let (snapshot, _sandbox) =
-        check_both("one named machine", &["destroy", "yd-01"], &setup, &[]);
+    let (snapshot, _sandbox) = check_both("one named machine", &["destroy", "yd-01"], &setup, &[]);
     assert_eq!(snapshot.status, Some(0));
     assert_eq!(snapshot.stdout, "");
     assert_eq!(snapshot.stderr, "");
@@ -829,7 +826,10 @@ fn ends_the_named_machine_and_leaves_the_base() {
         "the base must stay in UTM's list: {state_text}"
     );
     assert!(
-        !snapshot.utm_data.iter().any(|(path, _, _)| return path.starts_with("keys/uuid-1")),
+        !snapshot
+            .utm_data
+            .iter()
+            .any(|(path, _, _)| return path.starts_with("keys/uuid-1")),
         "the machine's key folder must be gone"
     );
     assert!(
@@ -904,10 +904,7 @@ fn ends_a_machine_utm_no_longer_lists() {
     let (snapshot, _sandbox) = check_both("gone machine", &["destroy", "yd-01"], &setup, &[]);
     assert_eq!(snapshot.status, Some(0));
     assert!(
-        snapshot
-            .utm_calls
-            .iter()
-            .all(|call| return call == "list"),
+        snapshot.utm_calls.iter().all(|call| return call == "list"),
         "a machine UTM does not list needs no stop or delete: {:?}",
         snapshot.utm_calls
     );
@@ -920,7 +917,10 @@ fn ends_a_machine_utm_no_longer_lists() {
         "the folder must be gone"
     );
     assert!(
-        !snapshot.utm_data.iter().any(|(path, _, _)| return path.starts_with("keys/uuid-1")),
+        !snapshot
+            .utm_data
+            .iter()
+            .any(|(path, _, _)| return path.starts_with("keys/uuid-1")),
         "the key folder must be gone"
     );
 }
@@ -933,7 +933,12 @@ fn ends_a_making_note_without_identifier() {
     };
     let (snapshot, _sandbox) = check_both("making note", &["destroy", "yd-01"], &setup, &[]);
     assert_eq!(snapshot.status, Some(0));
-    assert_eq!(snapshot.utm_calls, ["list"], "utmctl calls={:?}", snapshot.utm_calls);
+    assert_eq!(
+        snapshot.utm_calls,
+        ["list"],
+        "utmctl calls={:?}",
+        snapshot.utm_calls
+    );
     assert!(
         !snapshot_has_path(&snapshot.host_root, "notes/attempt-1.json"),
         "the note must be gone"
@@ -955,8 +960,12 @@ fn reports_a_machine_utm_does_not_stop() {
         fs::write(sandbox.state.join("fail-stop"), "1")
             .expect("the fail-stop marker must be writable");
     };
-    let (snapshot, _sandbox) =
-        check_both("machine UTM does not stop", &["destroy", "yd-01"], &setup, &[]);
+    let (snapshot, _sandbox) = check_both(
+        "machine UTM does not stop",
+        &["destroy", "yd-01"],
+        &setup,
+        &[],
+    );
     assert_eq!(snapshot.status, Some(1));
     assert_eq!(
         snapshot.stderr,
@@ -1020,13 +1029,15 @@ fn refuses_a_folder_outside_the_host_root() {
             .expect("the outside folder must be creatable");
         write_key_folder(sandbox, "uuid-1");
     };
-    let (snapshot, _sandbox) =
-        check_both("folder outside the root", &["destroy", "yd-01"], &setup, &[]);
+    let (snapshot, _sandbox) = check_both(
+        "folder outside the root",
+        &["destroy", "yd-01"],
+        &setup,
+        &[],
+    );
     assert_eq!(snapshot.status, Some(1));
     assert!(
-        snapshot
-            .stderr
-            .contains("does not lie below mvm's folder"),
+        snapshot.stderr.contains("does not lie below mvm's folder"),
         "stderr={:?}",
         snapshot.stderr
     );
@@ -1091,7 +1102,10 @@ fn hands_over_destroy_all_before_asking_the_host() {
         },
         &[],
     );
-    assert!(calls_of(&sandbox).is_empty(), "no host call may go out before the hand-over");
+    assert!(
+        calls_of(&sandbox).is_empty(),
+        "no host call may go out before the hand-over"
+    );
     assert!(utm_calls_of(&sandbox).is_empty());
 }
 
@@ -1106,7 +1120,10 @@ fn hands_over_a_verbose_destroy_before_asking_the_host() {
         },
         &[],
     );
-    assert!(calls_of(&sandbox).is_empty(), "no host call may go out before the hand-over");
+    assert!(
+        calls_of(&sandbox).is_empty(),
+        "no host call may go out before the hand-over"
+    );
 }
 
 /// An identifier reading is handed over before any host is asked.
@@ -1120,7 +1137,10 @@ fn hands_over_an_identifier_reading_before_asking_the_host() {
         },
         &[],
     );
-    assert!(calls_of(&sandbox).is_empty(), "no host call may go out before the hand-over");
+    assert!(
+        calls_of(&sandbox).is_empty(),
+        "no host call may go out before the hand-over"
+    );
 }
 
 /// A run-name reading is handed over before any host is asked.
@@ -1134,7 +1154,10 @@ fn hands_over_a_run_name_reading_before_asking_the_host() {
         },
         &[],
     );
-    assert!(calls_of(&sandbox).is_empty(), "no host call may go out before the hand-over");
+    assert!(
+        calls_of(&sandbox).is_empty(),
+        "no host call may go out before the hand-over"
+    );
 }
 
 /// Several hosts offering the backend are handed over before any host is asked,
@@ -1156,7 +1179,10 @@ fn hands_over_several_hosts_before_asking_a_host() {
         },
         &[],
     );
-    assert!(calls_of(&sandbox).is_empty(), "no host call may go out before the hand-over");
+    assert!(
+        calls_of(&sandbox).is_empty(),
+        "no host call may go out before the hand-over"
+    );
     assert!(utm_calls_of(&sandbox).is_empty());
 }
 
@@ -1171,7 +1197,10 @@ fn hands_over_a_malformed_ssh_command_before_asking_the_host() {
         },
         &[("MVM_HOST_SSH_COMMAND", "not json")],
     );
-    assert!(calls_of(&sandbox).is_empty(), "no host call may go out before the hand-over");
+    assert!(
+        calls_of(&sandbox).is_empty(),
+        "no host call may go out before the hand-over"
+    );
 }
 
 /// A malformed `utmctl` command variable is handed over before any host is asked.
@@ -1185,7 +1214,10 @@ fn hands_over_a_malformed_utmctl_command_before_asking_the_host() {
         },
         &[("MVM_UTMCTL_COMMAND", "not json")],
     );
-    assert!(calls_of(&sandbox).is_empty(), "no host call may go out before the hand-over");
+    assert!(
+        calls_of(&sandbox).is_empty(),
+        "no host call may go out before the hand-over"
+    );
 }
 
 /// A starter machine's note is handed over after the notes read,
@@ -1197,10 +1229,7 @@ fn hands_over_a_starter_note_without_changing_the_machine() {
         "starter note",
         &["destroy", "yd-st"],
         &|sandbox: &Sandbox| {
-            let folder: String = format!(
-                "{}/macos-yd-st-attempt-1",
-                sandbox.host_root.display()
-            );
+            let folder: String = format!("{}/macos-yd-st-attempt-1", sandbox.host_root.display());
             write_note_at(
                 sandbox,
                 "attempt-1",
