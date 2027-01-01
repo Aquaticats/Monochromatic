@@ -7974,7 +7974,11 @@ each is built when its screen moves,
 and not twice.
 
 - What a screen reader is told is the richer of the two:
-  headings,
+  headings
+  (a title in the shared files is a `HeadingText`,
+  which the generator writes as a heading for TalkBack;
+  Slint has no role for it,
+  so the desktop's screen readers hear a text),
   lists with their count,
   a message when Search finds nothing,
   a mistake in a template.
