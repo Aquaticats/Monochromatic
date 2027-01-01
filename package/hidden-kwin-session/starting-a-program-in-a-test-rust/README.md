@@ -68,6 +68,11 @@ and `HiddenKwin::click` moves the pointer to an absolute logical position and cl
 KWin 6.8.4's fake input backend accepts `authenticate` from any unsandboxed client on the session display
 with no permission dialog,
 and the keys pass KWin's input method keyboard grab.
+An older KWin,
+such as the 6.6.7 of Ubuntu 26.04,
+offers the service only to permitted programs,
+so the session starts KWin with `KWIN_WAYLAND_NO_PERMISSION_CHECKS=1`
+([why](../../../doc/troubleshooting/kwin-before-6-8-hides-fake-input-from-a-test-program.md)).
 
 `ime_probe::build` compiles a small Qt 6 program that speaks `text-input-v3`.
 It writes its preedit and committed text and `QInputMethod::cursorRectangle()` to a file;

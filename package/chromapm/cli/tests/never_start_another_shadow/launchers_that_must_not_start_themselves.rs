@@ -37,6 +37,8 @@ fn make_launcher_with_lock(
         lock_file: lock.to_path_buf(),
         real: real.to_path_buf(),
         scope: chromapm::toolchain::scope::ScopeKind::Repo,
+        source: None,
+        placed: None,
     };
     fs::write(
         chromapm::toolchain::launcher::record_path(path),

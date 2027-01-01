@@ -162,6 +162,8 @@ impl Tree {
             lock_file: tree.lock_file(),
             real: crate_dir.join("current").join("bin").join("tool"),
             scope: ScopeKind::Repo,
+            source: None,
+            placed: None,
         };
         fs::write(record_path(&tree.launcher()), render_record(&record)).expect("write the record");
         return tree;
@@ -1064,6 +1066,8 @@ fn archive_tree(
         lock_file,
         real: tool_dir.join("current").join("release-folder").join("tool"),
         scope: ScopeKind::Repo,
+        source: None,
+        placed: None,
     };
     fs::write(record_path(&launcher), render_record(&record)).expect("write the record");
     return (directory, launcher, record.real);
@@ -1175,6 +1179,8 @@ impl MovedArchive {
             lock_file: moved.lock_file.clone(),
             real: moved.program_of(recorded),
             scope,
+            source: None,
+            placed: None,
         };
         fs::write(record_path(&moved.launcher), render_record(&record)).expect("write the record");
         moved.install(now);
