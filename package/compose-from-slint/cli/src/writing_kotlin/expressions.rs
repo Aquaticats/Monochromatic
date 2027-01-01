@@ -451,11 +451,11 @@ impl Writer {
                 // Markdown text is parsed into a Compose AnnotatedString once its subset is checked.
                 if name == "ParseMarkdown" {
                     // The markdown format is the first argument and must be a literal string.
-                    let format_text = match arguments.first() {
+                    let written_format = match arguments.first() {
                         Some(Expression::StringLiteral(text)) => Some(text.to_string()),
                         _ => None,
                     };
-                    let Some(format_text) = format_text else {
+                    let Some(format_text) = written_format else {
                         self.refuse(
                             "builtin function `ParseMarkdown` without a literal markdown string can't be written as Compose yet"
                                 .to_string(),
