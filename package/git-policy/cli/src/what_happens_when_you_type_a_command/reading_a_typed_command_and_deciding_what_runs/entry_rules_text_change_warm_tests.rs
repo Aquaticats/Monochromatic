@@ -67,7 +67,7 @@ fn a_rules_file_behind_a_link_is_marked_and_a_link_to_a_named_pipe_is_refused_at
     );
     std::fs::remove_file(link.as_path()).expect("the link goes");
     let pipe: PathBuf = root.join("linked-rules.txt");
-    crate::converting_the_main_checkout::subvolume_sync_attrs_fifo::make_fifo(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::make_fifo(
         pipe.as_path(),
         0o600,
     )
@@ -117,7 +117,7 @@ fn a_rules_file_behind_a_link_is_marked_and_a_link_to_a_named_pipe_is_refused_at
 fn a_rules_file_that_is_a_named_pipe_is_refused_at_once_and_the_line_names_it() {
     let root: PathBuf = fixture("rules-text-pipe");
     let pipe: PathBuf = root.join("rules.fifo");
-    crate::converting_the_main_checkout::subvolume_sync_attrs_fifo::make_fifo(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::make_fifo(
         pipe.as_path(),
         0o600,
     )

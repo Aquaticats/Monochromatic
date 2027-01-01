@@ -527,7 +527,7 @@ fn the_temporary_file_is_private_and_only_the_writers_own_names_are_leftovers() 
 fn a_named_pipe_where_the_journal_belongs_is_refused_at_once() {
     let parent: PathBuf = fixture("journal-fifo");
     let path: PathBuf = parent.join(".cli-git-migrate-checkout.journal.json");
-    crate::converting_the_main_checkout::subvolume_sync_attrs_fifo::make_fifo(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::make_fifo(
         path.as_path(),
         0o600,
     )

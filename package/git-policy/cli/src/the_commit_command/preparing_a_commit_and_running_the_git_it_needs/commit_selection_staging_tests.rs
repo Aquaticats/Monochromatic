@@ -151,7 +151,7 @@ fn a_pathspec_file_this_reader_cannot_take_names_nothing() {
 fn a_pathspec_file_that_is_a_named_pipe_names_nothing_at_once() {
     let directory: PathBuf = fixture_directory("selection-elements-named-pipe");
     let pipe: PathBuf = directory.join("pathspec.fifo");
-    crate::converting_the_main_checkout::subvolume_sync_attrs_fifo::make_fifo(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::make_fifo(
         pipe.as_path(),
         0o600,
     )
@@ -178,7 +178,7 @@ fn a_pathspec_file_that_is_a_named_pipe_names_nothing_at_once() {
 fn a_pathspec_file_that_is_a_named_pipe_is_unreadable_at_once() {
     let directory: PathBuf = fixture_directory("selection-items-named-pipe");
     let pipe: PathBuf = directory.join("pathspec.fifo");
-    crate::converting_the_main_checkout::subvolume_sync_attrs_fifo::make_fifo(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::make_fifo(
         pipe.as_path(),
         0o600,
     )
