@@ -444,8 +444,10 @@ fun SlintPopupWindow(
     // The popup's content.
     content: @Composable () -> Unit,
 ) {
-    // The parent window's focus manager, used to clear the old focus on open.
+    // The parent window's focus manager, used when no focus host owns a hidden sink.
     val focusManager = LocalFocusManager.current
+    // The nearest focus host, whose hidden sink holds Compose focus while the popup is open.
+    val focusHost = LocalSlintFocusHost.current
     // The nearest root focus group's requester, used to remember and restore the previously focused child.
     val rootFocus = LocalSlintRootFocus.current
     // The focus requester of the popup root, attached while the popup is open.
@@ -459,7 +461,12 @@ fun SlintPopupWindow(
             if (returnFocus == null) {
                 rootFocus?.saveFocusedChild()
             }
-            focusManager.clearFocus(force = true)
+            val host = focusHost
+            if (host != null) {
+                host.clearComposeFocus()
+            } else {
+                focusManager.clearFocus(force = true)
+            }
         } else if (wasOpen) {
             wasOpen = false
             val requester = returnFocus

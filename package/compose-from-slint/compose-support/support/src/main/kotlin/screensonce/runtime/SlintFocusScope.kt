@@ -153,6 +153,8 @@ class SlintFocusScopeState {
     internal var parent: SlintFocusScopeState? = null
     // The scope's declaration-order number in the host.
     internal var order: Int = 0
+    // The scope's declaration-order path in the file when the generator supplies one, or null.
+    internal var orderPath: List<Int>? = null
     // The window's Compose focus manager, remembered by the scope composable.
     internal var focusManager: FocusManager? = null
     // The reason stored before a Compose focus request finishes.
@@ -220,9 +222,9 @@ class SlintFocusScopeState {
                 current.composeFocusChanged(false)
             }
             // The next tab-eligible scope after this one, or null when there is none.
-            val next = currentHost.nextTabScopeAfter(order)
+            val next = currentHost.nextTabScopeAfter(this)
             if (next == null) {
-                current?.focusManager?.clearFocus()
+                currentHost.clearComposeFocus()
                 return
             }
             currentHost.setFocusReason(SlintFocusReason.TabNavigation)
@@ -256,7 +258,7 @@ class SlintFocusScopeState {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // clearFocus(reason) { if (!hasFocus) return; host?.currentReason = reason; focusManager?.clearFocus(); }
+    // clearFocus(reason) { if (!hasFocus) return; host?.currentReason = reason; host?.clearComposeFocus(); }
     // ```
     fun clearFocus(reason: SlintFocusReason) {
         if (!hasFocus) {
@@ -264,7 +266,12 @@ class SlintFocusScopeState {
         }
         host?.setFocusReason(reason)
         pendingReason = reason
-        focusManager?.clearFocus()
+        val currentHost = host
+        if (currentHost != null) {
+            currentHost.clearComposeFocus()
+        } else {
+            focusManager?.clearFocus(force = true)
+        }
     }
 
     // What: `composeFocusChanged(focused)` updates hasFocus and fires Slint's three focus callbacks.
@@ -283,7 +290,12 @@ class SlintFocusScopeState {
                 return
             }
             if (!enabled) {
-                focusManager?.clearFocus()
+                val currentHost = host
+                if (currentHost != null) {
+                    currentHost.clearComposeFocus()
+                } else {
+                    focusManager?.clearFocus(force = true)
+                }
                 return
             }
             hasFocus = true
@@ -319,6 +331,8 @@ fun SlintFocusScope(
     state: SlintFocusScopeState,
     // Semantics, tags and other modifiers applied to the scope wrapper.
     modifier: Modifier = Modifier,
+    // The scope's declaration-order path when the generator supplies one, or null for composition order.
+    orderPath: List<Int>? = null,
     // The scope's authored children.
     content: @Composable () -> Unit = { },
 ) {
@@ -331,10 +345,11 @@ fun SlintFocusScope(
     // The shared host state for this scope tree.
     val hostState = inheritedHost ?: remember { SlintFocusHostState() }
     // The declaration-order number for this scope.
-    val order = remember(state, hostState) { hostState.allocateOrder() }
+    val order = remember(state, hostState, orderPath) { hostState.allocateOrder() }
     state.host = hostState
     state.parent = parentScope
     state.order = order
+    state.orderPath = orderPath
     state.focusManager = LocalFocusManager.current
     // Register this scope while it is composed.
     DisposableEffect(state, hostState) {
@@ -369,6 +384,9 @@ fun SlintFocusScope(
         LocalSlintFocusParent provides state,
     ) {
         Box(modifier = wrapper) {
+            if (ownsHost) {
+                SlintFocusSink(hostState)
+            }
             Box(
                 modifier = Modifier
                     .fillMaxSize()

@@ -58,6 +58,10 @@ fn builtin_struct_name(name: &str) -> Option<&'static str> {
         "KeyEvent" => return Some("KeyEvent"),
         // The modifier flags carried inside a key event.
         "KeyboardModifiers" => return Some("KeyboardModifiers"),
+        // The pointer event a TouchArea pointer-event callback receives.
+        "PointerEvent" => return Some("SlintPointerEvent"),
+        // The wheel event a TouchArea scroll-event callback receives.
+        "PointerScrollEvent" => return Some("SlintPointerScrollEvent"),
         // Every other struct becomes a generated data class.
         _ => return None,
     }
@@ -170,10 +174,16 @@ impl Writer {
             "FlexboxLayoutWrap" => Some("FlexWrap"),
             "BuiltInMouseCursor" => Some("MouseCursor"),
             "PopupClosePolicy" => Some("SlintPopupClosePolicy"),
+            "FillRule" => Some("FillRule"),
+            "LineCap" => Some("LineCap"),
+            "LineJoin" => Some("LineJoin"),
             "ScrollBehavior" => Some("SlintScrollBehavior"),
             "ScrollBarPolicy" => Some("ScrollBarPolicy"),
             "InputType" => Some("InputType"),
             "EventResult" => Some("EventResult"),
+            "FocusReason" => Some("SlintFocusReason"),
+            "PointerEventKind" => Some("SlintPointerEventKind"),
+            "PointerEventButton" => Some("SlintPointerEventButton"),
             _ => None,
         };
         if let Some(name) = support_name {
@@ -293,6 +303,25 @@ impl Writer {
             Type::ElementReference => return "ItemState()".to_string(),
             // A struct starts with all fields at their defaults.
             Type::Struct(structure) => {
+                // A builtin support struct uses its own constructor defaults.
+                let written_name = structure.name.slint_name();
+                if let Some(support_name) = written_name
+                    .as_deref()
+                    .and_then(|name| return builtin_struct_name(name))
+                {
+                    return match support_name {
+                        // A pointer event needs its kind, button and two coordinates.
+                        "SlintPointerEvent" => {
+                            "SlintPointerEvent(SlintPointerEventKind.Cancel, SlintPointerEventButton.Other, 0f, 0f)".to_string()
+                        }
+                        // A wheel event needs its two pixel deltas.
+                        "SlintPointerScrollEvent" => {
+                            "SlintPointerScrollEvent(0f, 0f)".to_string()
+                        }
+                        // Key events and modifiers carry defaults for every field.
+                        other => format!("{other}()"),
+                    };
+                }
                 // Kotlin data class name.
                 let class_name = self.structure(structure);
                 return format!("{class_name}()");

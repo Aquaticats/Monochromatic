@@ -414,7 +414,8 @@ All public names live in package `screensonce.runtime`.
 
 Long press is not a `TouchArea` callback in Slint:
 `tracks.slint` starts a `Timer` from `pointer-event` and sets its own `suppress` flag.
-This package does not implement `Timer` (it belongs to the timers and animation part);
+The generated `Timer` comes from the timers piece,
+which runs on `SlintTimerRuntime.kt` here;
 `SlintTouchInputNumericTest` models that wait with a coroutine and checks that a hold opens the menu
 and its release plays no row,
 while a right press opens the menu at once.
@@ -448,9 +449,14 @@ while a right press opens the menu at once.
   `focusGained`,
   `focusLost`,
   `focus()` and `clearFocus()`.
-- `SlintFocusScope(state, modifier, content)` makes one focus target.
+- `SlintFocusScope(state, modifier, orderPath, content)` makes one focus target.
   A press claims focus when `focusOnClick` is true and no child consumed the press;
   disabled scopes refuse every focus reason.
+  The optional `orderPath` is the scope's declaration-order path in the file;
+  when the generator supplies it the host compares paths,
+  so Tab order holds across component calls,
+  `if` branches and repeated rows,
+  and a null path keeps the composition-order number.
 - `SlintFocusHost(state, modifier, content)` shares one `SlintFocusHostState` across sibling scopes;
   a screen whose outermost element is a `FocusScope` creates that host itself,
   so the player's root key scope needs no extra wrapper.
@@ -464,7 +470,10 @@ while a right press opens the menu at once.
   Arrow keys never move focus through Compose's own search.
 - `focus()` follows a `forwardFocus` chain;
   a scope with `focusOnTabNavigation: false` stays reachable programmatically;
-  `clearFocus()` clears focus only when that scope holds it.
+  `clearFocus()` clears focus only when that scope holds it,
+  moving Compose focus to the host's hidden zero-size sink so the Android view keeps focus
+  and Compose does not restore the first stop;
+  the sink is hidden from accessibility services.
 - A focus request a scope refuses (a disabled scope,
   or Tab on a scope that refuses Tab) takes focus from the
   focused scope with the requested reason and then walks to the next tab-eligible scope with `TabNavigation`,
@@ -513,8 +522,12 @@ The player does not use `double-clicked` or `KeyBinding` (and `@keys`);
 both are left unimplemented and refused.
 `pressedX` is provided as the twin of the `pressedY` the scrollbar reads;
 `clearFocus()` and `focusChangedEvent` are provided although the player calls neither.
-The generator in `package/compose-from-slint/cli` is not changed by this package's part:
-it does not yet emit these support calls and keeps refusing focus scopes and the touch properties it does not know.
+The generator in `package/compose-from-slint/cli` writes these support calls through
+`SlintTouchAndFocusElements.kt` and `SlintFocusOrder.kt`,
+which wrap the real states for generated `Prop` fields and pass the declaration-order path down component calls.
+`double-clicked` and `KeyBinding` stay refused,
+and so does reading `modifiers` of a `PointerEvent`,
+which this touch event class does not carry.
 
 ### Touch, key and focus tests
 
@@ -770,6 +783,136 @@ The tests ran with
 `../../music-player/android-app/gradlew :support:testDebugUnitTest --tests "screensonce.runtime.SlintTextInput*" --no-daemon --console=plain`
 and all passed after the red commit recorded the missing field.
 
+## Path drawings and drop shadows
+
+`SlintPath` draws one Slint `Path` from its SVG `commands` string or its child command list,
+using Slint's viewbox `contain` fit,
+its fit margin of the stroke width,
+and stroke width in logical pixels rather than path units.
+It fills with the nonzero or even-odd rule and strokes with butt,
+round or square caps and miter,
+round or bevel joins.
+Slint's winit femtovg renderer,
+the desktop player's default,
+infers each contour's winding from the orientation of its segment end points and the fitted viewbox translation,
+marks a negative sum a hole and reverses a contour whose flattened signed area disagrees with that choice.
+`SlintPath` makes the same choice for every contour,
+so contours that run against each other fill as they do in the desktop player,
+while even-odd parity is unchanged;
+[the contour orientation report](../../../doc/troubleshooting/slint-femtovg-path-contour-orientation.md)
+records the split from Slint's software renderer.
+The geometry and its bounds are remembered once per change of commands,
+elements or viewbox,
+so scaling,
+redrawing and changing the fill reuse one built path.
+`FillRule`,
+`LineCap`,
+`LineJoin`,
+`PathMoveTo`,
+`PathLineTo`,
+`PathArcTo`,
+`PathCubicTo` and `PathClose` are the public helper types.
+`Modifier.slintDropShadow(blur, offsetX, offsetY, color, cornerRadius)` draws a rounded,
+offset and Gaussian-blurred shadow behind a rectangle,
+with Slint's blur radius becoming sigma = blur / 2.
+The generated-state wrappers live in the generator's `support/Paths.kt` and `support/DropShadowModifier.kt`.
+
+`fixtures/path_commands.slint`,
+`fixtures/path_stroke.slint`,
+`fixtures/path_children.slint` and
+`fixtures/drop_shadow_round.slint` are the small picture cases;
+`path_commands.slint` keeps its two overlapping opposite-wound contours.
+`fixtures/player_path_pictures.slint` draws every Path of
+`package/music-player/desktop-app/ui` on main in one grid with the sizes,
+viewboxes,
+fills,
+strokes and child commands those files give them,
+and `fixtures/player_shadow_pictures.slint` draws the closed button and open card states of the one
+drop-shadow rectangle in `deck_as_a_button.slint`.
+`fixtures/slint_path_shadow_pictures/` holds the pictures `slint-viewer 1.19.1` drew from them at 1x,
+1.5x and 2x inside `monochromatic-nested-wayland-session --headless --gpu software`,
+with `SLINT_BACKEND=winit-femtovg` and the session's screenshot at each nested output scale.
+`SlintPathAndShadowNumericTest` draws the four small cases with Compose under Robolectric at the three densities,
+in right to left and at 200 percent text,
+and compares the painted bounding box,
+weighted centre,
+painted ink,
+a 5 by 5 blurred colour picture,
+and the count of edge pixels differing by more than 72 channel values.
+`SlintPlayerPathPicturesNumericTest` draws every player Path and the two deck shadow states at the three densities,
+and compares each cell with the same measures.
+
+The limits come from two Slint pictures of the same fixtures a tenth of a logical pixel apart:
+the painted box edge moved at most 1 px,
+the weighted centre at most 2.61 px on the thin mode outline at 1.5x,
+0.39 percent of cell pixels moved by more than 72 channel values,
+and the blurred colour by at most 15 values.
+The player test allows 1.5 logical px times scale on the box edge,
+2.7 px on the centre,
+1 percent raw-mismatched pixels and 32 blurred channel values,
+about twice the measured tenth-pixel shifts.
+The old synthetic `path_commands` case keeps its wider 96 blurred,
+2 percent raw and 8 percent ink bounds
+because its high-contrast 48 px fills show that femtovg fringe.
+Compose snaps a tenth-pixel shift to the same pixels,
+so its own shifted pictures are identical.
+The painted ink is printed for the player cells but is not a bound there:
+on 16 px marks Skia's and femtovg's antialias coverage differs by up to 13.5 percent of the total weight
+while the blurred picture differs by at most 15 values.
+
+On the rented 4-vCPU Beam machine on 2027-01-01 the green run measured:
+`path_commands` at 1x,
+1.5x and 2x with its overlapping contours:
+at 1x differed on 75 of 6144 pixels (1.22 percent),
+with a 0.38 px centre shift,
+a 4.96 percent ink difference and a blurred colour difference of 79 channel values;
+at 1.5x differed on 86 of 13824 pixels (0.62 percent) with a 2.09 percent ink difference and 43 blurred values;
+at 2x differed on 108 of 24576 pixels (0.44 percent) with a 1.48 percent ink difference and 42 blurred values.
+The difference consists of femtovg's one-pixel outer antialias fringe on the high-contrast 48 px fills:
+every
+differing pixel is Slint ink where Compose has none,
+and the shape has no hole left.
+
+`path_stroke` and `path_children` had zero or at most 21 edge pixels over 72,
+centre shifts at most 1.19 px and ink differences under 0.9 percent;
+`drop_shadow_round` at 1x,
+1.5x and 2x had a painted box edge shift of at most 1 px,
+centre shifts of 0.02 px and ink differences under 0.4 percent,
+a blurred colour difference of at most 8 channel values,
+and zero pixels over 72.
+The player pictures had a largest blurred colour difference of 15 channel values at 1x
+on `quarter_graphic_eq`,
+a largest raw mismatch ratio of 0.59 percent with six pixels over 72 at 1x,
+a largest centre shift of 0.43 px and a box edge shift of at most 1.5 logical px at 2x
+in the soft open-card shadow tail;
+`settings_volume_off` moved from a 9.3 percent ink difference and 86 blurred values
+to a 2.2 percent ink difference and 9 blurred values at 1x.
+`SlintPathPerformanceTest` counts path compositions and geometry builds while frames pass,
+the fill changes,
+the sibling changes,
+the path scales and its commands change.
+On 2027-01-01 it measured one build on the first draw,
+one build after two frames and a sibling colour change (with no path recomposition),
+one build after the fill colour and box width changed,
+and a second build only when the commands changed;
+the path composed once initially,
+once after the sibling change,
+and four times in all after the fill,
+width and commands changed.
+
+Unapproved and non-final (rule `SGO`).
+Written by Pi on 2027-01-01.
+Checked on the rented 4-vCPU Beam machine on 2027-01-01:
+`SlintPlayerPathPicturesNumericTest`,
+`SlintPathAndShadowNumericTest` and `SlintPathPerformanceTest` passed on the merged generator branch,
+and the twenty-screen `--list-what-is-missing` run refused no Path,
+path command or drop shadow.
+Open:
+the drop shadow draws the filled rounded shape only,
+not a border-only or translucent-background shadow,
+and the contour winding follows the desktop's winit femtovg renderer
+while Slint's software renderer keeps the authored winding.
+
 ## Flickable and ScrollView
 
 `FlickableProperties.kt`,
@@ -833,8 +976,7 @@ on the rented 4-vCPU Beam machine on 2027-01-01.
 The listing run of the merged generator over the player's twenty screens
 on the fix branch player tree refuses no `Flickable` or `ScrollView` place.
 The `Flickable.scroll-to` function is refused by name and line.
-`scroll-event` on `TouchArea` and `animate content-y` stay refused by the
-touch-events and animations pieces.
+`scroll-event` on `TouchArea` and `animate content-y` are written by the touch-events and animations pieces.
 
 Some behavior differs from Slint on purpose:
 ScrollView bars use Material 3 colors and overlay the viewport,

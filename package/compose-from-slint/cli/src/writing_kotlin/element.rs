@@ -242,6 +242,16 @@ impl ComponentCtx {
         let base_class = match &component.root_element.borrow().base_type {
             // A component inheriting another component extends that component's state class.
             ElementType::Component(parent) => names::state_class(&parent.id),
+            // A component whose root is a Path extends the Path state class.
+            ElementType::Builtin(builtin) if builtin.name == "Path" => "PathState".to_string(),
+            // A component inheriting FocusScope extends the real focus scope wrapper state.
+            ElementType::Builtin(builtin) if builtin.name == "FocusScope" => {
+                "SlintFocusScopeElementState".to_string()
+            }
+            // A component inheriting TouchArea extends the real touch wrapper state.
+            ElementType::Builtin(builtin) if builtin.name == "TouchArea" => {
+                "SlintTouchAreaElementState".to_string()
+            }
             // Any other component inherits the root state properties.
             _ => "SlintRootState".to_string(),
         };
@@ -462,6 +472,10 @@ fn collect_child_or_scope(
     used: &mut BTreeSet<String>,
     depth: usize,
 ) {
+    // Path command children are geometry data of their parent Path, not item fields or scopes.
+    if is_path_command_element(element) {
+        return;
+    }
     // A Tooltip is never drawn in its owner's tree; its child lives in a content scope shown only while hovering.
     if is_tooltip(element) {
         add_content_scope(
@@ -965,13 +979,17 @@ pub(super) fn item_state_class(builtin_name: &str) -> Option<&'static str> {
         "StyledText" => return Some("StyledTextState"),
         // Pictures.
         "Image" | "ImageItem" => return Some("ImageState"),
-        // Touch areas.
-        "TouchArea" => return Some("TouchAreaState"),
+        // Touch areas use the real touch support wrapper state.
+        "TouchArea" => return Some("SlintTouchAreaElementState"),
+        // Focus scopes use the real focus support wrapper state.
+        "FocusScope" => return Some("SlintFocusScopeElementState"),
         // Empty placeholders.
         "Empty" => return Some("EmptyState"),
         // Box layouts are written by the layout support package.
         "HorizontalLayout" => return Some("HorizontalLayoutState"),
         "VerticalLayout" => return Some("VerticalLayoutState"),
+        // Paths and their component roots share one support state class.
+        "Path" => return Some("PathState"),
         // Timers hold interval, running and triggered and run through a frame-clock effect.
         "Timer" => return Some("TimerState"),
         // A ListView element holds its live list properties over the runtime list state.
@@ -989,6 +1007,26 @@ pub(super) fn item_state_class(builtin_name: &str) -> Option<&'static str> {
         // Any other builtin was refused by the checker.
         _ => return None,
     }
+}
+
+// What: `is_path_command_element(element)` says whether an element is a Path's geometry child command.
+// Why: MoveTo, LineTo, ArcTo, CubicTo, QuadraticTo and Close carry path geometry, not drawn item fields.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function isPathCommandElement(element: ElementRc): boolean { return element is MoveTo | LineTo | ArcTo | CubicTo | QuadraticTo | Close; }
+// ```
+pub(super) fn is_path_command_element(element: &ElementRc) -> bool {
+    // Read the element's builtin class name, if it is a builtin.
+    let borrowed = element.borrow();
+    let ElementType::Builtin(builtin) = &borrowed.base_type else {
+        return false;
+    };
+    // Match the six shape commands of Slint's Path element.
+    return matches!(
+        builtin.name.as_str(),
+        "MoveTo" | "LineTo" | "ArcTo" | "CubicTo" | "QuadraticTo" | "Close"
+    );
 }
 
 // What: `callback_signature(ctx, element, name)` returns the declared callback signature when a binding targets one.

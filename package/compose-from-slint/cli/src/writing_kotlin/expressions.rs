@@ -555,6 +555,24 @@ impl Writer {
             if name == "AnimationTick" {
                 return "SlintMotionRuntime.animationTickMs()".to_string();
             }
+            // Focus and clear-focus on a focus scope or a component with forward-focus call the element state's
+            // own focus methods; a text input took the field method above.
+            if matches!(name.as_str(), "SetFocusItem" | "ClearFocusItem") {
+                let Some(target_expression) = arguments.first() else {
+                    self.refuse(format!(
+                        "builtin function `{name}` without an element can't be written as Compose yet"
+                    ));
+                    return "Unit".to_string();
+                };
+                // The element's generated state object carries focus() and clearFocus().
+                let target = self.ex(target_expression, ctx);
+                let method = if name == "SetFocusItem" {
+                    "focus"
+                } else {
+                    "clearFocus"
+                };
+                return format!("{target}.{method}()");
+            }
         }
         // Render every argument as a Kotlin expression.
         let mut rendered: Vec<String> = Vec::new();

@@ -69,7 +69,7 @@ use std::cell::RefCell;
 // ```
 /// Builtin element names the writer knows,
 /// separated by spaces.
-pub const ALLOWED_ELEMENTS: &str = "Window WindowItem Rectangle BasicBorderRectangle BorderRectangle Text SimpleText ComplexText Image ImageItem TouchArea Empty HorizontalLayout VerticalLayout FlexboxLayout Flickable StyledText TextInput Timer PopupWindow Tooltip";
+pub const ALLOWED_ELEMENTS: &str = "Window WindowItem Rectangle BasicBorderRectangle BorderRectangle Text SimpleText ComplexText Image ImageItem TouchArea FocusScope Empty HorizontalLayout VerticalLayout FlexboxLayout Flickable StyledText Path MoveTo LineTo ArcTo CubicTo Close TextInput Timer PopupWindow Tooltip";
 
 // What: `SUPPORTED_FUNCTIONS` names builtin functions the writer turns into Kotlin calls.
 // Why: any other builtin function is refused at its call line instead of reaching the writer unknown.
@@ -80,7 +80,7 @@ pub const ALLOWED_ELEMENTS: &str = "Window WindowItem Rectangle BasicBorderRecta
 // ```
 /// Builtin function names the writer has Kotlin text for,
 /// separated by spaces.
-pub const SUPPORTED_FUNCTIONS: &str = "ColorWithAlpha ColorBrighter ColorDarker ColorTransparentize ReducedMotion GetWindowScaleFactor GetWindowDefaultFontSize DefaultWindowTitle Abs Ceil Floor Round Mod Sqrt Sin Cos Pow ColorMix StringCharacterCount StringIsEmpty StringReplaceAll StringToFloat StringIsFloat StringToStyledText ArrayLength ColorRgbaStruct ParseMarkdown SetSelectionOffsets TextInputSelectAll TextInputClearSelection TextInputCopy TextInputCut TextInputPaste HasSelection AnimationTick StartTimer StopTimer RestartTimer ShowPopupWindow ClosePopupWindow";
+pub const SUPPORTED_FUNCTIONS: &str = "ColorWithAlpha ColorBrighter ColorDarker ColorTransparentize ReducedMotion GetWindowScaleFactor GetWindowDefaultFontSize DefaultWindowTitle Abs Ceil Floor Round Mod Sqrt Sin Cos Pow ColorMix StringCharacterCount StringIsEmpty StringReplaceAll StringToFloat StringIsFloat StringToStyledText ArrayLength ColorRgbaStruct ParseMarkdown SetSelectionOffsets TextInputSelectAll TextInputClearSelection TextInputCopy TextInputCut TextInputPaste HasSelection AnimationTick StartTimer StopTimer RestartTimer SetFocusItem ClearFocusItem ShowPopupWindow ClosePopupWindow";
 
 // What: `COMMON_PROPERTIES` lists the properties every element shares: place, size, visibility, opacity and
 // what a screen reader hears.
@@ -99,7 +99,45 @@ const COMMON_PROPERTIES: &str = "x y width height visible opacity accessible-rol
 // ```ts
 // const RECTANGLE_PROPERTIES = COMMON + ' background border-color border-width border-radius ...';
 // ```
-const RECTANGLE_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-action-expand accessible-checkable accessible-checked accessible-enabled accessible-expanded accessible-expandable accessible-item-index accessible-item-count accessible-item-selected accessible-item-selectable accessible-delegate-focus accessible-live-region accessible-read-only accessible-placeholder-text accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step layout-order background border-color border-width border-radius border-top-left-radius border-top-right-radius border-bottom-left-radius border-bottom-right-radius clip";
+const RECTANGLE_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-action-expand accessible-checkable accessible-checked accessible-enabled accessible-expanded accessible-expandable accessible-item-index accessible-item-count accessible-item-selected accessible-item-selectable accessible-delegate-focus accessible-live-region accessible-read-only accessible-placeholder-text accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step layout-order background border-color border-width border-radius border-top-left-radius border-top-right-radius border-bottom-left-radius border-bottom-right-radius clip drop-shadow-blur drop-shadow-offset-x drop-shadow-offset-y drop-shadow-color";
+
+// What: `PATH_PROPERTIES` adds the path geometry, paint and viewbox properties to the common ones.
+// Why: Path draws commands, fill rule, stroke ends and joins and scales a viewbox into its box.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const PATH_PROPERTIES = COMMON + ' commands fill fill-rule stroke stroke-width stroke-line-cap stroke-line-join viewbox-x viewbox-y viewbox-width viewbox-height';
+// ```
+const PATH_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-action-expand accessible-checkable accessible-checked accessible-enabled accessible-expanded accessible-expandable accessible-item-index accessible-item-count accessible-item-selected accessible-item-selectable accessible-delegate-focus accessible-live-region accessible-read-only accessible-placeholder-text accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step commands fill fill-rule stroke stroke-width stroke-line-cap stroke-line-join viewbox-x viewbox-y viewbox-width viewbox-height";
+
+// What: `MOVE_TO_PROPERTIES` and `LINE_TO_PROPERTIES` list the target point of a path line command.
+// Why: MoveTo and LineTo carry x and y in path coordinates.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const MOVE_TO_PROPERTIES = 'x y';
+// const LINE_TO_PROPERTIES = 'x y';
+// ```
+const MOVE_TO_PROPERTIES: &str = "x y";
+const LINE_TO_PROPERTIES: &str = "x y";
+
+// What: `ARC_TO_PROPERTIES` lists the endpoint, radii, flags and rotation of an ArcTo command.
+// Why: ArcTo follows SVG's arc arguments in Slint property names.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const ARC_TO_PROPERTIES = 'x y radius-x radius-y sweep large-arc x-rotation';
+// ```
+const ARC_TO_PROPERTIES: &str = "x y radius-x radius-y sweep large-arc x-rotation";
+
+// What: `CUBIC_TO_PROPERTIES` lists the endpoint and two control points of a CubicTo command.
+// Why: CubicTo draws one cubic Bézier with its two authored control points.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const CUBIC_TO_PROPERTIES = 'x y control-1-x control-1-y control-2-x control-2-y';
+// ```
+const CUBIC_TO_PROPERTIES: &str = "x y control-1-x control-1-y control-2-x control-2-y";
 
 // What: `TEXT_PROPERTIES` adds the characters, font, colour, alignment and wrap to the common ones.
 // Why: those are what Compose's text draws and what a screen reader reads.
@@ -135,7 +173,16 @@ const IMAGE_PROPERTIES: &str = "x y width height visible opacity accessible-role
 // ```ts
 // const TOUCH_PROPERTIES = COMMON + ' enabled pressed mouse-cursor has-hover';
 // ```
-const TOUCH_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-action-expand accessible-checkable accessible-checked accessible-enabled accessible-expanded accessible-expandable accessible-item-index accessible-item-count accessible-item-selected accessible-item-selectable accessible-delegate-focus accessible-live-region accessible-read-only accessible-placeholder-text accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step layout-order enabled pressed mouse-cursor has-hover";
+const TOUCH_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-action-expand accessible-checkable accessible-checked accessible-enabled accessible-expanded accessible-expandable accessible-item-index accessible-item-count accessible-item-selected accessible-item-selectable accessible-delegate-focus accessible-live-region accessible-read-only accessible-placeholder-text accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step layout-order enabled pressed mouse-cursor has-hover mouse-x mouse-y pressed-x pressed-y";
+
+// What: `FOCUS_SCOPE_PROPERTIES` lists the properties of Slint's FocusScope the generator writes.
+// Why: the player's focus scopes set enabled, click and tab focus, read has-focus and bind forward-focus.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const FOCUS_SCOPE_PROPERTIES = COMMON + ' enabled focus-on-click focus-on-tab-navigation has-focus';
+// ```
+const FOCUS_SCOPE_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-action-expand accessible-checkable accessible-checked accessible-enabled accessible-expanded accessible-expandable accessible-item-index accessible-item-count accessible-item-selected accessible-item-selectable accessible-delegate-focus accessible-live-region accessible-read-only accessible-placeholder-text accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step layout-order enabled focus-on-click focus-on-tab-navigation has-focus";
 
 // What: `LAYOUT_PROPERTIES` lists what a box layout may set.
 // Why: layout children and their alignment and padding are written by SlintHorizontalLayout and SlintVerticalLayout.
@@ -393,8 +440,10 @@ fn builtin_properties(class_name: &str) -> Option<&'static str> {
         "StyledText" => return Some(STYLED_TEXT_PROPERTIES),
         // Pictures carry source and fit.
         "Image" | "ImageItem" => return Some(IMAGE_PROPERTIES),
-        // Touch areas carry enabled, pressed, cursor and hover.
+        // Touch areas carry enabled, pressed, cursor, hover, pointer coordinates and window place.
         "TouchArea" => return Some(TOUCH_PROPERTIES),
+        // Focus scopes carry enabled, click and tab focus, has-focus and forward-focus.
+        "FocusScope" => return Some(FOCUS_SCOPE_PROPERTIES),
         // Box layouts carry padding, spacing and alignment.
         "HorizontalLayout" | "VerticalLayout" => return Some(LAYOUT_PROPERTIES),
         // Flexbox layouts carry direction, wrap, gaps, padding and alignments.
@@ -403,6 +452,17 @@ fn builtin_properties(class_name: &str) -> Option<&'static str> {
         "PopupWindow" => return Some(POPUP_PROPERTIES),
         // Tooltips carry no writable property in this subset; their Tip child is their content.
         "Tooltip" => return Some(TOOLTIP_PROPERTIES),
+        // A Path carries commands, paint, line ends and viewbox settings.
+        "Path" => return Some(PATH_PROPERTIES),
+        // Path line commands carry their target point.
+        "MoveTo" => return Some(MOVE_TO_PROPERTIES),
+        "LineTo" => return Some(LINE_TO_PROPERTIES),
+        // A Path arc carries its endpoint, radii, flags and rotation.
+        "ArcTo" => return Some(ARC_TO_PROPERTIES),
+        // A Path cubic carries its endpoint and two control points.
+        "CubicTo" => return Some(CUBIC_TO_PROPERTIES),
+        // Close carries no properties.
+        "Close" => return Some(""),
         // Text inputs carry the editable text, font, alignment, selection and focus properties.
         "TextInput" => return Some(TEXT_INPUT_PROPERTIES),
         // Empty placeholders carry only the common item properties.
@@ -563,6 +623,7 @@ fn check_element(
                     || has_name(LAYOUT_CONSTRAINT_PROPERTIES, name_text)
                     || is_callback_name(&class_name, name_text)
                     || name_text == "init"
+                    || name_text == "forward-focus"
                     || element.property_declarations.contains_key(name_text)
             }
         };
@@ -647,10 +708,24 @@ fn is_callback_name(
     class_name: &str,
     name: &str,
 ) -> bool {
-    // A touch area has click, press and release callbacks.
+    // A touch area has click, move, pointer and wheel callbacks.
     if class_name == "TouchArea" {
-        // Check the three builtin callback names.
-        return matches!(name, "clicked" | "pressed" | "released");
+        // The double-clicked callback stays left out and is refused by its own name.
+        return matches!(name, "clicked" | "moved" | "pointer-event" | "scroll-event");
+    }
+    // A focus scope has capture and normal key callbacks and the three focus callbacks.
+    if class_name == "FocusScope" {
+        // Check every callback the focus support delivers.
+        return matches!(
+            name,
+            "capture-key-pressed"
+                | "capture-key-released"
+                | "key-pressed"
+                | "key-released"
+                | "focus-changed-event"
+                | "focus-gained"
+                | "focus-lost"
+        );
     }
     // A Flickable fires flicked when a user action moves its content.
     if class_name == "Flickable" {

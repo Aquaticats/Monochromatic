@@ -191,6 +191,20 @@ open class ItemState : SlintLayoutInfoSource {
     var assignedWidth: Float by mutableStateOf(0f)
     // Height Compose actually assigned to this element, in logical pixels.
     var assignedHeight: Float by mutableStateOf(0f)
+    // What: `val absoluteX` is this element's left edge in the window in logical pixels.
+    // Why: Slint's `absolute-position.x` places a menu at a touch area's pointer in the window.
+    val absoluteX = Prop(0f)
+    // What: `val absoluteY` is this element's top edge in the window in logical pixels.
+    // Why: Slint's `absolute-position.y` joins a touch area's `mouse-y` into a window position.
+    val absoluteY = Prop(0f)
+    // What: `open fun focus()` is overridden by a focusable element or a component with forward-focus.
+    // Why: generated `.focus()` calls name any element's state object, and only an accepting scope takes the keyboard.
+    open fun focus() {
+    }
+    // What: `open fun clearFocus()` is overridden by a focusable element or a component with forward-focus.
+    // Why: generated `.clear-focus()` calls clear the keyboard only when the named scope holds it.
+    open fun clearFocus() {
+    }
     // What: `var stateInfo: SlintStateMachine?` holds this element's state machine when the source wrote `states [ ]`.
     // Why: the selected state and the previous one choose property overrides and transition animations.
     // A null field costs one reference and is only allocated for elements that declare states.
@@ -356,6 +370,14 @@ open class RectangleState : ItemState() {
     val borderBottomRightRadius = Prop(0f)
     // Whether children are clipped to the rounded outline.
     val clip = Prop(false)
+    // Blur radius of the drop shadow in logical pixels; zero draws no blur.
+    val dropShadowBlur = Prop(0f)
+    // Horizontal offset of the drop shadow in logical pixels.
+    val dropShadowOffsetX = Prop(0f)
+    // Vertical offset of the drop shadow in logical pixels.
+    val dropShadowOffsetY = Prop(0f)
+    // Colour and alpha of the drop shadow.
+    val dropShadowColor = Prop(Color.Transparent)
 }
 
 // What: `class TextState : ItemState()` is a text element with its characters and font.
@@ -414,6 +436,7 @@ open class TextState : ItemState() {
             fontWeight = fontWeight.value,
             letterSpacing = letterSpacing.value,
             wrap = wrap.value != TextWrap.NoWrap,
+            fontItalic = fontItalic.value,
         )
     }
 
@@ -438,32 +461,10 @@ open class TextState : ItemState() {
             fontWeight = fontWeight.value,
             letterSpacing = letterSpacing.value,
             wrap = wrap.value != TextWrap.NoWrap,
+            fontItalic = fontItalic.value,
+            maxLines = maxLines.value,
         )
     }
-}
-
-// What: `class TouchAreaState : ItemState()` is a touch area: it draws nothing and answers presses.
-// Why: touch areas report clicks, presses and hover through callbacks and state.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// class TouchAreaState extends ItemState { enabled = new Prop(true); pressed = new Prop(false); clicked = new Cb(); }
-// ```
-open class TouchAreaState : ItemState() {
-    // Whether the area accepts touches.
-    val enabled = Prop(true)
-    // Whether the area is currently held down.
-    val pressed = Prop(false)
-    // Whether a pointer is hovering over the area.
-    val hasHover = Prop(false)
-    // The pointer cursor shown over the area.
-    val mouseCursor = Prop(MouseCursor.Default)
-    // Fires on a tap.
-    val clicked = Cb<() -> Unit>()
-    // Fires when a press starts.
-    val pressedCallback = Cb<() -> Unit>()
-    // Fires when a press ends.
-    val releasedCallback = Cb<() -> Unit>()
 }
 
 // What: `class ImageState : ItemState()` is a picture element.

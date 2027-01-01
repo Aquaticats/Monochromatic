@@ -1,10 +1,10 @@
 # What each player screen still needs from the Compose generator
 
-**Written by Claude** on 2027-01-01T00:00:00-05:00.
+**Written by Pi** on 2026-12-31T23:55:30-05:00.
 Unapproved and non-final:
-the numbers come from one run of the generator on the player's files as they stand on
-`fix/music-player-what-the-review-of-2026-12-31-found`
-and from commit `5a0c2072571` of this branch.
+the numbers come from one run of the generator on the player files as they stand in commit `b179d7a47f7`
+of the touch and focus branch
+and from the previous run on `fix/music-player-what-the-review-of-2026-12-31-found` at commit `5a0c2072571`.
 No screen was compiled or run on a phone for these counts;
 what is counted is what the generator refuses.
 
@@ -19,210 +19,127 @@ and which missing piece holds back how many screens?
 
 ## How the numbers were made
 
-The generator now has `--list-what-is-missing`
+The generator has `--list-what-is-missing`
 (commit `667076b3f31`,
 tests in `package/compose-from-slint/cli/tests/writing_a_window.rs`).
 It writes nothing and prints every refusal with its file,
 line and kind,
 once for each place,
 including the gaps the checker finds and the ones only the writer finds.
-The review's sentence that the generator stops at its first refusal was checked in the code:
-the checker already collected all its checker-level refusals,
-but the writer's refusals were hidden whenever the checker refused anything,
-and shared and inherited components were walked more than once;
-that is what this option fixes,
-not a first-refusal stop that was already there.
 
-The run:
+This re-count ran on the current branch:
+the generator was built with `cargo build --locked`,
+then each of the twenty components of
+`package/music-player/desktop-app/ui/app_window.slint`
+ran with `--list-what-is-missing`.
+Every run ended with status 0 and the listing held 227 refusal lines over 107 distinct places,
+with 20 screens.
+The previous run on the fix branch had 1,862 refusal lines over 687 distinct places and 27 pieces;
+the shared branch has since landed the layout,
+handler,
+function,
+text and list pieces,
+and this branch landed the focus and touch pieces.
 
-```sh
-# once from the repository root, after building the generator
-pants --no-pantsd export-codegen //package/compose-from-slint/cli:build
-
-git archive fix/music-player-what-the-review-of-2026-12-31-found \
-  package/music-player/desktop-app/ui package/music-player/desktop-app/asset \
-  | tar -x -C "$SCRATCH/player-tree"
-
-cd "$SCRATCH/player-tree"
-while IFS= read -r screen; do
-  echo "###SCREEN $screen"
-  "$SCRATCH/compose-from-slint-final" \
-    --slint-file package/music-player/desktop-app/ui/app_window.slint \
-    --component "$screen" \
-    --kotlin-package test.screens \
-    --output-folder "$SCRATCH/no-output" \
-    --list-what-is-missing
-done < "$SCRATCH/screens.txt"
-```
-
-`screens.txt` names the twenty components:
-`TrackListPane`,
-`FolderPickerPane`,
-`SearchPage`,
-`SettingsPage`,
-`TextSizePage`,
-`MemoryPage`,
-`LicensesPage`,
-`PermissionsPage`,
-`TemplateEditor`,
-`FileDetailsDialog`,
-`TransportDeck`,
-`CoverTopRow`,
-`HeaderActions`,
-`UnfoldedFoldersHeader`,
-`UnfoldedTrackHeader`,
-`DeckAsAButton`,
-`FirstRunPane`,
-`FeedbackOverlay`,
-`TrackMenu` and `AppWindow`.
-
-Each run ended with status 0 and created no output folder.
-The run produced 1,862 refusal lines over the twenty components,
-at 687 distinct places by kind or name.
-This count was made with the generator's default Fluent style;
-refusals inside Slint's own Fluent style files (`/fluent/*.slint`) are left out,
-as the Material 3 style parts replace those.
-`FlexboxLayout` (5 places on 5 screens) and `ListView` (3 places on 4 screens) also appear in the CSV,
-marked `not-counted`:
-flexbox is finished on
-`feat/compose-from-slint-compose-support-the-flexbox-gives-the-same-sizes-as-slint`,
-`ListView` is being written,
-and box layouts are no longer refused at all.
-The sixteen rows for those two elements are therefore not in the totals.
-The "first component on the real layouts" is the in-progress OpenPill,
-not a missing piece.
+The focus and touch refusals are gone:
+the previous list had 50 `focus` places
+(31 file-and-line sites,
+115 screen rows)
+and 11 `touch-events` places
+(36 screen rows).
+The new list has no line naming `FocusScope`,
+`SetFocusItem`,
+`ClearFocusItem`,
+`TouchArea`,
+`pointer-event`,
+`scroll-event`,
+`moved`,
+`key-pressed`,
+`key-released`,
+`capture-key-pressed`,
+`capture-key-released`,
+`focus-gained`,
+`focus-lost` or any focus property.
+Slint's `double-clicked`,
+`KeyBinding` and reading `PointerEvent.modifiers` stay refused by the generator when a file uses them;
+the player's twenty screens do not use them.
 
 ## Which screens are held back, and by how much
 
 The screens with the fewest missing pieces first,
-counted from the CSV:
+counted from the CSV,
+which lists the missing pieces each screen reaches:
 
-- `UnfoldedTrackHeader`:
-  4 pieces
-- `PermissionsPage`:
-  9
-- `CoverTopRow`:
-  9
-- `HeaderActions`:
-  9
-- `UnfoldedFoldersHeader`:
-  9
 - `FileDetailsDialog`:
-  10
+  1 piece
+- `UnfoldedTrackHeader`:
+  1
 - `FirstRunPane`:
-  10
-- `FeedbackOverlay`:
-  11
-- `TrackMenu`:
-  12
-- `LicensesPage`:
-  13
-- `MemoryPage`:
-  13
-- `TextSizePage`:
-  13
-- `DeckAsAButton`:
-  14
-- `FolderPickerPane`:
-  15
-- `SettingsPage`:
-  15
-- `TemplateEditor`:
-  16
+  2
 - `TrackListPane`:
-  16
+  2
+- `TrackMenu`:
+  2
+- `CoverTopRow`:
+  3
+- `FeedbackOverlay`:
+  3
+- `FolderPickerPane`:
+  3
+- `HeaderActions`:
+  3
+- `LicensesPage`:
+  3
+- `MemoryPage`:
+  3
+- `PermissionsPage`:
+  3
 - `SearchPage`:
-  17
+  3
+- `SettingsPage`:
+  3
+- `TemplateEditor`:
+  3
+- `TextSizePage`:
+  3
+- `UnfoldedFoldersHeader`:
+  3
 - `TransportDeck`:
-  17
+  4
+- `DeckAsAButton`:
+  5
 - `AppWindow`:
-  27
+  8
 
 `AppWindow` counts most because it reaches every screen and pane at once.
-
-No single piece alone holds back any screen:
-every one of the 27 pieces shares its place with at least one other piece on every screen
-that has it.
-The pieces are layered:
-`theme.slint` adds `color-channels` and `system-accent` to all twenty screens;
-`focus.slint` adds `focus`,
-`handlers` and `user-functions` to nineteen;
-`state_layer.slint` adds `animations` to nineteen;
-`tip.slint` adds `layout-constraints` to sixteen;
-`scrollbar.slint` adds `animations`,
-`timers` and `touch-events` to eleven.
-A screen is therefore never freed by one generator change;
-it is freed when its own file and the shared files it imports are done.
+Every screen reaches `system-accent` through `theme.slint`;
+`tooltips` reaches 16 screens,
+`path` 15,
+`font` 4,
+`drop-shadow` 2,
+`animations` 2,
+`popups` 1 and `window-icon` 1.
 
 ## The pieces
 
-Places are distinct file-and-line sites in the player's `.slint` files;
+Places are distinct file,
+line,
+kind and name sites in the player's `.slint` files;
 screens are how many of the twenty components reach the piece.
 The numbers in parentheses are in that order.
 
-- `user-functions` (139 places,
-  20 screens):
-  generator.
-  Slint `function` declarations,
-  their calls and local variables inside handler and function bodies.
-  Depends on `handlers` for statement writing.
-- `layout-constraints` (122,
-  18):
-  generator,
-  with the box and flexbox support already finished on its branch.
-  `min-width`,
-  `max-width`,
-  `min-height`,
-  `max-height`,
-  `preferred-width`,
-  `preferred-height`,
-  `horizontal-stretch`,
-  `vertical-stretch` and `cross-axis-self-alignment` on `Text`,
-  `Rectangle`,
-  `VerticalLayout` and `HorizontalLayout`.
-  The generator must pass the authored constraints into `Cell` and the element's `infoH`/`infoV`.
-  D214 keeps these constraints in the `.slint` files;
-  this is not a file rewrite.
-- `handlers` (48,
-  19):
-  generator.
-  Handler bodies written as statements,
-  including `let`,
-  loops,
-  early returns and blocks used as values.
-  Depends on local variables in `user-functions`.
-- `path` (47,
-  15):
+- `path` (47 places,
+  15 screens):
   generator and Kotlin support.
   The `Path` element and its `MoveTo`,
   `LineTo`,
   `ArcTo` and `Close` child commands,
   drawn from the authored `commands` string or child grammar.
-  Depends only on the drawing layer.
-- `accessibility` (35,
-  10):
-  generator and Kotlin support.
-  `accessible-item-index`,
-  `accessible-item-count`,
-  `accessible-item-selectable`,
-  `accessible-item-selected`,
-  `accessible-delegate-focus` and `accessible-live-region`,
-  mapped to Compose list and live-region semantics.
-  Depends on `flickable` and `focus` for item indices and delegated focus.
-- `focus` (31,
-  19):
-  generator and Kotlin support.
-  `FocusScope`,
-  `SetFocusItem` and `ClearFocusItem`,
-  focus calls on elements,
-  and `FocusStop`/`PlayerStop` as focusable controls with their ring.
-  Depends on element references and `children-slots`.
-- `tooltips` (26,
+- `tooltips` (25,
   16):
   generator and Kotlin support.
   The `Tooltip` element with its `Tip` child,
   mapped to Compose hover or long-press tooltip near the pointer.
-  Depends on touch and pointer input.
 - `font` (24,
   4):
   generator and a `.slint` change.
@@ -232,112 +149,20 @@ The numbers in parentheses are in that order.
   the `.slint` change drops the named families where the platform font is wanted,
   or names them through a capability answer;
   the generator accepts the property and hands the family to the app.
-  Depends on the app's font choice only.
-- `animations` (23,
-  19):
-  generator and Kotlin support.
-  `animate` blocks on properties such as `background`,
-  `width`,
-  `x` and `opacity`,
-  mapped to Compose animation specs and honouring less motion.
-  Depends on animation state in the support layer.
-- `array-length` (20,
-  8):
-  generator.
-  The `ArrayLength` builtin,
-  which becomes `.length` on a Kotlin list.
-  Independent and small.
-- `children-slots` (20,
-  5):
-  generator.
-  A component's `@children` slot,
-  as in `FocusStop`,
-  `DeckAsAButton` and `OpenPill`,
-  becoming a content parameter of the generated composable.
-  Depends on component emission and is shared by every `FocusStop` user.
-- `touch-events` (11,
-  12):
-  generator and Kotlin support.
-  `TouchArea` `pointer-event`,
-  `moved` and `scroll-event` callbacks,
-  mapped to Compose pointer input.
-  Depends on pointer input support.
-- `flickable` (11,
-  11):
-  generator and Kotlin support.
-  The `Flickable` element with `content-y`,
-  `content-height`,
-  `scroll-event`,
-  and its two-way `content-y` binding,
-  mapped to a Compose scroll container with the same range and offset.
-  Depends on layout measurement and `two-way-bindings`.
-- `timers` (11,
-  11):
-  generator and Kotlin support.
-  The `Timer` element and `RestartTimer`,
-  mapped to a Compose effect that starts and stops with `running`.
-  Depends on state changes from `handlers`.
-- `two-way-bindings` (9,
-  2):
-  generator.
-  `<=>` bindings between a property and an element property,
-  such as `scroll-y <=> results.content-y`,
-  written as two bindings on `Prop`.
-  Depends on `Prop` support.
-- `init-callbacks` (7,
-  7):
-  generator.
-  `init =>` callbacks on elements,
-  run at state creation or in a one-frame effect.
-  Depends on `handlers` and often on `focus`.
-- `global-callbacks` (7,
-  4):
-  generator.
-  Calling callbacks declared in globals such as `DeckLabels` from components.
-  Depends on global emission and `user-functions`.
-- `max-lines` (7,
-  4):
-  generator.
-  The `Text` `max-lines` property,
-  written as Compose `maxLines`.
-  Independent of the other pieces.
 - `popups` (5,
   1):
   generator and Kotlin support.
   `PopupWindow`,
   `ShowPopupWindow` and `ClosePopupWindow`,
   mapped to a Compose popup.
-  Depends on `focus` and element references.
-- `text-input` (4,
-  5):
-  generator and Kotlin support.
-  `TextInput`,
-  `SetSelectionOffsets` and `TextInputSelectAll`,
-  mapped to a Compose text field and its selection.
-  Depends on `focus` and text drawing.
+  Depends on `focus` and element references,
+  both now written.
 - `drop-shadow` (3,
   2):
   generator and Kotlin support.
   `Rectangle` `drop-shadow-blur`,
   `drop-shadow-offset-y` and `drop-shadow-color`,
   mapped to Compose shadow drawing.
-  Depends on the drawing layer.
-- `styled-text` (2,
-  2):
-  generator and Kotlin support.
-  The `StyledText` element and `ParseMarkdown`,
-  mapped to a Compose `AnnotatedString`.
-  Depends on text drawing.
-- `color-channels` (1,
-  20):
-  generator.
-  `ColorRgbaStruct`,
-  the `.red`,
-  `.green`,
-  `.blue` and `.alpha` reads on a color,
-  becoming one small support helper.
-  Independent and small;
-  it reaches all twenty screens through `theme.slint`.
 - `system-accent` (1,
   20):
   generator and app capability.
@@ -345,21 +170,13 @@ The numbers in parentheses are in that order.
   which asks the system accent,
   mapped to the shared capability answer;
   a device without an accent reports the baseline.
-  Depends on the capability surface of the shared app connection.
-- `element-references` (1,
+- `animations` (1,
   2):
-  generator.
-  An element reference used as a value,
-  as in `seek-to` on `deck.slint:451`.
-  Depends on expression writing and the element state class.
-- `platform-os` (1,
-  2):
-  `.slint` change and generator.
-  `Platform.os` in `deck.slint` and `app_window.slint`
-  asks which system runs instead of what the device offers.
-  Under D213 the shared file should ask a capability property
-  (for example whether the system has notifications),
-  and the generator then only writes the property read.
+  generator and Kotlin support.
+  Animated property blocks such as `background`,
+  `width`,
+  `x` and `opacity`,
+  mapped to Compose animation specs and honouring less motion.
 - `window-icon` (1,
   1):
   generator and host,
@@ -371,107 +188,53 @@ The numbers in parentheses are in that order.
 
 ## What kind each piece is, and how many there are
 
-Of the 27 pieces:
+Of the 8 pieces:
 
-- 10 are generator-only:
-  `user-functions`,
-  `handlers`,
-  `array-length`,
-  `children-slots`,
-  `two-way-bindings`,
-  `init-callbacks`,
-  `global-callbacks`,
-  `max-lines`,
-  `color-channels` and `element-references`.
-- 13 are generator work with Kotlin support code:
-  `layout-constraints`,
+- 5 are generator work with Kotlin support code:
   `path`,
-  `accessibility`,
-  `focus`,
   `tooltips`,
-  `animations`,
-  `touch-events`,
-  `flickable`,
-  `timers`,
   `popups`,
-  `text-input`,
-  `drop-shadow` and `styled-text`.
+  `drop-shadow` and `animations`.
 - 2 need a shared capability or host answer:
   `system-accent` and `window-icon`.
-- 2 are better first as a `.slint` change:
-  `font` and `platform-os`.
+- 1 is better first as a `.slint` change:
+  `font`.
 
 The measured runs so far give a sense of the time:
 reading the early document and one composable took 80 minutes,
 box layouts 66,
 flexbox 44,
-and `if` and `for` 48.
-Those are four pieces of about 60 minutes on average,
-and the pieces differ widely in size:
-`color-channels` and `array-length` are near one-liners,
-while `user-functions`,
-`handlers`,
-`focus` and `children-slots` are the broad ones.
+`if` and `for` 48,
+focus and touch keys 120.
 No date is given;
 the count of pieces and their kind is enough to work a date out
 when a few more are done.
 
 ## Which screen comes first
 
-The plan's order starts with the song list (`TrackListPane`).
-The numbers speak for another first whole page:
-`PermissionsPage`.
-`UnfoldedTrackHeader` is smaller still (4 pieces:
-the shared `layout-constraints`,
-`user-functions`,
-`color-channels` and `system-accent`),
-and `CoverTopRow`,
-`HeaderActions` and `UnfoldedFoldersHeader` need 9 pieces like `PermissionsPage`.
-`TrackListPane` needs 16,
-`FolderPickerPane` 15 and `SearchPage` 17,
-because they add the shared `flickable`,
-`timers`,
-`touch-events`,
-`accessibility`,
-`children-slots` and `max-lines` work to the same core.
-
-The order the numbers give:
-
-1. The pieces every screen shares:
-   `color-channels`,
-   `system-accent`,
-   `layout-constraints`,
-   `user-functions`,
-   `handlers`,
-   `focus` and `animations`,
-   small to broad.
-2. `path` and `tooltips`,
-   which reach 15 and 16 of the 20 screens;
-   after them `PermissionsPage` is the first whole page and the header controls are complete.
-3. The rest,
-   each with the first screen that needs it:
-   `FeedbackOverlay` and `FileDetailsDialog` come before `TrackListPane` on this count,
-   and `AppWindow` (27 pieces) last.
-
-The song list still proves the common core on a real list,
-but it is not the cheapest first whole screen.
-Doing the common core first lets `PermissionsPage` land as soon as `Path` and `Tooltips` are in.
+`system-accent` reaches all twenty screens through `theme.slint`,
+so it is the first shared piece to land;
+with it `FileDetailsDialog` and `UnfoldedTrackHeader` become whole.
+`tooltips` reaches 16 screens and `path` 15,
+so those follow before the pages that also need `font`,
+`drop-shadow`,
+`animations`,
+`popups` or `window-icon`.
+`TrackListPane` needs only `system-accent` and `tooltips`,
+while `PermissionsPage` needs `system-accent`,
+`tooltips` and `path`.
+`AppWindow` remains last with 8 pieces.
 
 ## What was checked and by whom
 
-Written and checked by Claude on 2027-01-01.
+Written and checked by Pi on 2026-12-31T23:55:30-05:00.
 Checked:
-the listing run on the twenty components with the final binary of commit `5a0c2072571`
+the re-count listing run on the twenty components with the binary built from commit `b179d7a47f7`
 (status 0 for every component,
-no output folder created,
-1,862 refusal lines,
-687 distinct places);
-the 13 tests of `package/compose-from-slint/cli` pass,
-including the new `--list-what-is-missing` test.
-On Beam (machine prefix `compose-missing`):
-`cargo fmt --check`,
-`cargo clippy --locked --all-targets -- --deny warnings`
-and `cargo nextest run --locked --release` all passed.
+227 refusal lines,
+107 distinct places,
+20 screens,
+and no focus or touch-events refusal line).
 Not checked:
 compiling or running any generated player screen,
-and the generator's own `ListView` branch and real-layout branch merged together.
+and the full test suite after this documentation edit.

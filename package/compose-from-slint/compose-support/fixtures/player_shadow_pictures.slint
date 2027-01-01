@@ -1,0 +1,34 @@
+// The two live states of the deck's shadow rectangle in package/music-player/desktop-app/ui/deck_as_a_button.slint on main:
+// the closed round button (grow 0) and the open deck card (grow 1) at the 370 by 427 window of DeckAsAButtonWindow.
+// The open card's 370 by 300 size and corner radius follow the rectangle's reach formula for a 370 by 300 card.
+export component PlayerShadowPictures inherits Window {
+    width: 480px;
+    height: 496px;
+    background: #C8C8C8;
+
+    // closed_button (cell 0,0 96x96)
+    Rectangle {
+        x: 20px;
+        y: 16px;
+        width: 56px;
+        height: 56px;
+        border-radius: 28px;
+        background: #DDE2F9;
+        drop-shadow-blur: 8px;
+        drop-shadow-offset-y: 3px;
+        drop-shadow-color: #00000066;
+    }
+
+    // open_card (cell 0,96 480x400)
+    Rectangle {
+        x: 48px;
+        y: 128px;
+        width: 370px;
+        height: 300px;
+        border-radius: 2.44px;
+        background: #F4F3FA;
+        drop-shadow-blur: 24px;
+        drop-shadow-offset-y: 6px;
+        drop-shadow-color: #00000066;
+    }
+}

@@ -1,0 +1,114 @@
+// Shows a list of invented songs whose ringed row moves with the arrow keys and opens with Enter, with a focus scope
+// inside an if and inside every row place. The shapes come from the player's tracks.slint and focus.slint.
+
+export struct LadderRow {
+    label: string,
+}
+
+export component FocusList inherits Window {
+    width: 240px;
+    height: 180px;
+    background: white;
+
+    in-out property <[LadderRow]> rows: [
+        { label: "Amber Ferry" },
+        { label: "Birch Lantern" },
+        { label: "Cedar Wharf" },
+    ];
+    @testable in-out property <int> ring: 0;
+    @testable in-out property <bool> opened: false;
+    @testable in-out property <int> accepted: 0;
+    @testable in-out property <int> focus-changes: 0;
+    @testable in-out property <string> log: "";
+    callback opened-row(string);
+
+    list-stop := FocusScope {
+        x: 0px;
+        y: 0px;
+        width: 240px;
+        height: 180px;
+        focus-on-click: false;
+        focus-on-tab-navigation: true;
+        accessible-role: list;
+        accessible-label: "Ladder rows";
+        accessible-item-count: root.rows.length;
+        focus-gained(reason) => {
+            root.log = root.log + "G;";
+        }
+        focus-lost(reason) => {
+            root.log = root.log + "L;";
+        }
+        changed has-focus => {
+            root.focus-changes += 1;
+        }
+        key-pressed(event) => {
+            if (event.text == Key.DownArrow) {
+                root.ring = min(root.rows.length - 1, root.ring + 1);
+                root.accepted += 1;
+                return accept;
+            }
+            if (event.text == Key.UpArrow) {
+                root.ring = max(0, root.ring - 1);
+                root.accepted += 1;
+                return accept;
+            }
+            if (event.text == Key.Return) {
+                root.opened = true;
+                root.accepted += 1;
+                root.log = root.log + "open:" + root.rows[root.ring].label + ";";
+                root.opened-row(root.rows[root.ring].label);
+                return accept;
+            }
+            return reject;
+        }
+    }
+
+    VerticalLayout {
+        x: 0px;
+        y: 0px;
+        width: 240px;
+        height: 180px;
+        for row[place] in root.rows : Rectangle {
+            height: 48px;
+            width: parent.width;
+            background: place == root.ring && list-stop.has-focus ? #BBD4FF : #EEEEEE;
+            accessible-role: list-item;
+            accessible-label: row.label;
+            accessible-item-index: place;
+            accessible-item-count: root.rows.length;
+            if place == root.ring : row-scope := FocusScope {
+                x: 0px;
+                y: 0px;
+                width: parent.width;
+                height: parent.height;
+                focus-on-tab-navigation: false;
+                accessible-role: groupbox;
+                accessible-label: "Ring " + row.label;
+                focus-gained(reason) => {
+                    root.log = root.log + "row:" + place;
+                }
+            }
+            row-label := Text {
+                x: 16px;
+                y: 12px;
+                text: row.label;
+                font-size: 16px;
+            }
+        }
+        if root.opened : Rectangle {
+            width: 240px;
+            height: 36px;
+            background: #DDF2DD;
+            opened-text := Text {
+                x: 16px;
+                y: 8px;
+                text: root.rows[root.ring].label;
+                font-size: 14px;
+            }
+        }
+    }
+
+    init => {
+        list-stop.focus();
+    }
+}

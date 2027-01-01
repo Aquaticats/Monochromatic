@@ -194,6 +194,15 @@ impl Writer {
         };
         // The state init and composable both know where this definition's own slot sits.
         self.current_slot = own_slot.clone();
+        // Whether this selected screen contains a focus scope and needs one shared focus host.
+        let selected_root = self
+            .root_component
+            .is_some_and(|ptr| return ptr == Rc::as_ptr(component) as usize);
+        let needs_focus_host = selected_root
+            && component_reaches_focus_scope(
+                &component.root_element,
+                &mut std::collections::BTreeSet::new(),
+            );
         // Open the state class, marked stable for Compose.
         writeln!(
             out,
@@ -242,12 +251,22 @@ impl Writer {
             "@Composable\nfun {compose_name}(state: {state_class}, modifier: Modifier = Modifier{content_parameter}) {{"
         )
         .expect("writing into a String cannot fail");
-        // Text and text input states measure with the same font and density the composable draws with.
+        // The component's declaration-order path, provided by its parent component call or empty at the screen root.
+        writeln!(out, "    val focusOrder = LocalSlintFocusOrder.current")
+            .expect("writing into a String cannot fail");
+        // A screen with focus scopes shares one host so sibling scopes and components walk Tab in one order.
+        if needs_focus_host {
+            writeln!(out, "    SlintFocusHost {{").expect("writing into a String cannot fail");
+        }
+        // Text, styled text and text input states measure with the same font and density the composable draws with.
         let text_fields: Vec<String> = ctx.scopes[0]
             .fields
             .iter()
             .filter(|field| {
-                return matches!(field.state_class.as_str(), "TextState" | "TextInputState");
+                return matches!(
+                    field.state_class.as_str(),
+                    "TextState" | "StyledTextState" | "TextInputState"
+                );
             })
             .map(|field| {
                 if field.is_root {
@@ -278,11 +297,54 @@ impl Writer {
                         .expect("writing into a String cannot fail");
                 }
             }
+            // A component whose root inherits Path draws through the support Path view.
+            ElementType::Builtin(builtin) if builtin.name == "Path" => {
+                writeln!(out, "    Path(state, modifier)")
+                    .expect("writing into a String cannot fail");
+            }
+            // A component inheriting FocusScope draws through the real focus support.
+            ElementType::Builtin(builtin) if builtin.name == "FocusScope" => {
+                self.in_composable = true;
+                let attachments = self.scope_attachments(&ctx, 0);
+                let children = self.render_children(&component.root_element, &ctx, "focusOrder");
+                self.in_composable = false;
+                let body = if attachments.is_empty() {
+                    children
+                } else {
+                    format!("{attachments}\n{children}")
+                };
+                writeln!(out, "    FlushSlintChanges()")
+                    .expect("writing into a String cannot fail");
+                writeln!(
+                    out,
+                    "    SlintFocusScopeElement(state = state, orderPath = focusOrder, modifier = modifier) {{\n{body}\n    }}"
+                )
+                .expect("writing into a String cannot fail");
+            }
+            // A component inheriting TouchArea draws through the real touch support.
+            ElementType::Builtin(builtin) if builtin.name == "TouchArea" => {
+                self.in_composable = true;
+                let attachments = self.scope_attachments(&ctx, 0);
+                let children = self.render_children(&component.root_element, &ctx, "focusOrder");
+                self.in_composable = false;
+                let body = if attachments.is_empty() {
+                    children
+                } else {
+                    format!("{attachments}\n{children}")
+                };
+                writeln!(out, "    FlushSlintChanges()")
+                    .expect("writing into a String cannot fail");
+                writeln!(
+                    out,
+                    "    SlintTouchAreaElement(state = state, modifier = modifier) {{\n{body}\n    }}"
+                )
+                .expect("writing into a String cannot fail");
+            }
             // A drawn root draws its background and every written child inside SlintComponent.
             _ => {
                 self.in_composable = true;
                 let attachments = self.scope_attachments(&ctx, 0);
-                let children = self.render_children(&component.root_element, &ctx);
+                let children = self.render_children(&component.root_element, &ctx, "focusOrder");
                 self.in_composable = false;
                 let body = if attachments.is_empty() {
                     children
@@ -295,6 +357,10 @@ impl Writer {
                 )
                 .expect("writing into a String cannot fail");
             }
+        }
+        // Close the shared focus host around the screen when one was opened.
+        if needs_focus_host {
+            writeln!(out, "    }}").expect("writing into a String cannot fail");
         }
         // Close the composable.
         out.push_str("}\n\n");
@@ -387,14 +453,19 @@ impl Writer {
         // Write the view composable that draws the content children.
         writeln!(
             out,
-            "@Composable\nprivate fun {view_name}(state: {state_class}) {{"
+            "@Composable\nprivate fun {view_name}(state: {state_class}, focusOrder: List<Int>) {{"
         )
         .expect("writing into a String cannot fail");
         // Text states in the content also measure with the font and density they draw with.
         let text_fields: Vec<String> = ctx.scopes[scope_index]
             .fields
             .iter()
-            .filter(|field| return field.state_class == "TextState")
+            .filter(|field| {
+                return matches!(
+                    field.state_class.as_str(),
+                    "TextState" | "StyledTextState" | "TextInputState"
+                );
+            })
             .map(|field| return format!("state.{}", field.field))
             .collect();
         if !text_fields.is_empty() {
@@ -408,7 +479,7 @@ impl Writer {
         // Read every property with a changed callback so its change is seen during composition.
         self.emit_changed_observes(ctx, scope_index, out, "    ");
         self.in_composable = true;
-        let children_view = self.render_content_children(&owner, scope_index, ctx);
+        let children_view = self.render_content_children(&owner, scope_index, ctx, "focusOrder");
         self.in_composable = false;
         writeln!(out, "    SlintPopupContent {{\n{children_view}\n    }}")
             .expect("writing into a String cannot fail");
@@ -645,15 +716,18 @@ impl Writer {
         // Write the view composable that draws the scope's root element and its children.
         writeln!(
             out,
-            "@Composable\nprivate fun {view_name}(state: {state_class}) {{"
+            "@Composable\nprivate fun {view_name}(state: {state_class}, focusOrder: List<Int>) {{"
         )
         .expect("writing into a String cannot fail");
-        // Text and text input states in a nested scope also measure with the font and density they draw with.
+        // Text, styled text and text input states in a nested scope also measure with the font and density they draw with.
         let text_fields: Vec<String> = ctx.scopes[scope_index]
             .fields
             .iter()
             .filter(|field| {
-                return matches!(field.state_class.as_str(), "TextState" | "TextInputState");
+                return matches!(
+                    field.state_class.as_str(),
+                    "TextState" | "StyledTextState" | "TextInputState"
+                );
             })
             .map(|field| {
                 if field.is_root {
@@ -677,7 +751,7 @@ impl Writer {
         // A nested scope's root is not a definition slot, so no `content()` belongs in its view.
         self.current_slot = None;
         let root_field = ctx.scopes[scope_index].fields[0].clone();
-        let root_view = self.render_view_call(&root_field, ctx);
+        let root_view = self.render_view_call(&root_field, ctx, "focusOrder");
         self.in_composable = false;
         if attachments.is_empty() {
             writeln!(out, "    {root_view}").expect("writing into a String cannot fail");
@@ -978,6 +1052,20 @@ impl Writer {
                 ctx,
             );
         }
+        // A Path with child command elements binds them into its elements list.
+        let is_path = matches!(
+            &element.borrow().base_type,
+            ElementType::Builtin(builtin) if builtin.name == "Path"
+        );
+        if is_path {
+            // The target prefix is empty for a root Path and `field.` for a child Path.
+            let elements_target = if field.is_root {
+                String::new()
+            } else {
+                format!("{}.elements", field.field)
+            };
+            self.emit_path_elements_binding(&element, &elements_target, ctx, out, indent);
+        }
         // A written element id becomes a test tag on the drawn element.
         let written_id = element.borrow().id.to_string();
         let base_type = element.borrow().base_type.clone();
@@ -1115,6 +1203,173 @@ impl Writer {
             }
         }
     }
+}
+
+impl Writer {
+    // What: `emit_path_elements_binding(element, target, ctx, out, indent)` writes a Path's child commands as a list.
+    // Why: MoveTo, LineTo, ArcTo, CubicTo and Close are geometry children of Path and bind into its elements Prop.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // emitPathElementsBinding(element, target, ctx, out, indent): void {
+    //   const commands = element.children.filter(isPathCommand).map(child => `Path${childType}(${args})`);
+    //   if (commands.length) out += `${indent}${target}.elements.bind { listOf(${commands.join(', ')}) }\n`;
+    // }
+    // ```
+    fn emit_path_elements_binding(
+        &mut self,
+        element: &i_slint_compiler::object_tree::ElementRc,
+        target: &str,
+        ctx: &ComponentCtx,
+        out: &mut String,
+        indent: &str,
+    ) {
+        // Walk each child command element in declaration order.
+        let children = element.borrow().children.clone();
+        // One rendered Kotlin constructor per supported child command.
+        let mut rendered_commands: Vec<String> = Vec::new();
+        for child in children {
+            // Read the child's builtin name and bound properties before releasing its borrow.
+            let builtin_name = {
+                let borrowed = child.borrow();
+                match &borrowed.base_type {
+                    ElementType::Builtin(builtin) => builtin.name.to_string(),
+                    _ => continue,
+                }
+            };
+            // Map each supported command element to its support constructor and property order.
+            let (constructor, property_order): (&str, &[&str]) = match builtin_name.as_str() {
+                "MoveTo" => ("PathMoveTo", &["x", "y"]),
+                "LineTo" => ("PathLineTo", &["x", "y"]),
+                "ArcTo" => (
+                    "PathArcTo",
+                    &[
+                        "x",
+                        "y",
+                        "radius-x",
+                        "radius-y",
+                        "sweep",
+                        "large-arc",
+                        "x-rotation",
+                    ],
+                ),
+                "CubicTo" => (
+                    "PathCubicTo",
+                    &[
+                        "x",
+                        "y",
+                        "control-1-x",
+                        "control-1-y",
+                        "control-2-x",
+                        "control-2-y",
+                    ],
+                ),
+                "Close" => ("PathClose", &[]),
+                // QuadraticTo was refused by the checker; leave it out of the listing writer's output.
+                _ => continue,
+            };
+            // Collect the child's source-bound properties by name.
+            let child_bindings: Vec<(
+                String,
+                i_slint_compiler::expression_tree::BindingExpression,
+            )> = {
+                let borrowed = child.borrow();
+                let mut collected = Vec::new();
+                for (name, cell) in borrowed.real_bindings() {
+                    let binding = cell.borrow().clone();
+                    if binding.from_source {
+                        collected.push((name.to_string(), binding));
+                    }
+                }
+                collected
+            };
+            // Render each property in constructor order, drawing it from the child's binding when written.
+            let mut arguments: Vec<String> = Vec::new();
+            for property_name in property_order {
+                let mut found_binding: Option<
+                    &i_slint_compiler::expression_tree::BindingExpression,
+                > = None;
+                for (name, binding) in &child_bindings {
+                    if name.as_str() == *property_name {
+                        found_binding = Some(binding);
+                        break;
+                    }
+                }
+                let Some(binding) = found_binding else {
+                    continue;
+                };
+                // Refusal locations name the child binding's own line.
+                self.current_location = location_of_binding(binding, &child.borrow());
+                let value = self.ex(&binding.expression, ctx);
+                arguments.push(format!("{} = {value}", names::camel(property_name)));
+            }
+            if arguments.is_empty() {
+                rendered_commands.push(format!("{constructor}()"));
+            } else {
+                rendered_commands.push(format!("{constructor}({})", arguments.join(", ")));
+            }
+        }
+        // Emit one elements binding only when the Path has child command elements.
+        if rendered_commands.is_empty() {
+            return;
+        }
+        writeln!(
+            out,
+            "{indent}{target}.bind {{ listOf({}) }}",
+            rendered_commands.join(", ")
+        )
+        .expect("writing into a String cannot fail");
+    }
+}
+
+// What: `binding_field_name(name)` names the Kotlin handler field of a written callback binding.
+// Why: a callback such as `clicked` or `open-requested` lives under its camelCase field name.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function bindingFieldName(name: string): string { return ({ 'pressed': 'pressedCallback', 'released': 'releasedCallback' })[name] ?? camel(name); }
+// ```
+// What: `component_reaches_focus_scope(element, visited)` says whether an element or a component inside it has a
+// FocusScope in its tree.
+// Why: only a screen with a focus scope needs a shared host, so other screens keep their simple root layout.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function componentReachesFocusScope(element: ElementRc, visited: Set<number>): boolean { ... }
+// ```
+fn component_reaches_focus_scope(
+    element: &i_slint_compiler::object_tree::ElementRc,
+    visited: &mut std::collections::BTreeSet<usize>,
+) -> bool {
+    // A builtin FocusScope or a component inheriting one is the scope this host must share.
+    if element
+        .borrow()
+        .builtin_type()
+        .is_some_and(|builtin| return builtin.name == "FocusScope")
+    {
+        return true;
+    }
+    // Read the base type and children before recursing so no borrow spans the walk.
+    let (base_type, children) = {
+        let borrowed = element.borrow();
+        (borrowed.base_type.clone(), borrowed.children.clone())
+    };
+    // A component used as an element may hold a FocusScope inside its own definition.
+    if let ElementType::Component(component) = &base_type {
+        let address = Rc::as_ptr(component) as usize;
+        if visited.insert(address)
+            && component_reaches_focus_scope(&component.root_element, visited)
+        {
+            return true;
+        }
+    }
+    // A plain container may hold a FocusScope below it.
+    for child in children {
+        if component_reaches_focus_scope(&child, visited) {
+            return true;
+        }
+    }
+    return false;
 }
 
 // What: `binding_field_name(name)` names the Kotlin handler field of a written callback binding.

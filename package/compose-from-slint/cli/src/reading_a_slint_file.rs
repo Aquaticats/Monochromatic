@@ -183,15 +183,16 @@ pub fn read(options: &GeneratorOptions) -> Result<ReadSlint, String> {
     // configuration.debugInfo = true;
     // ```
     configuration.debug_info = true;
-    // What: `experimental_features` enables `internal-types`, which the player's files need.
-    // Why: shared screens use `SlintInternal` names and the compiler refuses them otherwise.
+    // What: `experimental_features` enables `internal-types` and `testable`.
+    // Why: shared screens use `SlintInternal` names, and an example's `@testable` properties are measured by
+    // `slint-viewer`; neither attribute changes the Compose the screen becomes.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // configuration.experimentalFeatures = parseList('internal-types');
+    // configuration.experimentalFeatures = parseList('internal-types,testable');
     // ```
     configuration.experimental_features =
-        slint_compiler::ExperimentalFeatures::parse_list("internal-types").0;
+        slint_compiler::ExperimentalFeatures::parse_list("internal-types,testable").0;
     // What: `read_to_string` reads the whole `.slint` file into memory; `?` returns the operating system's error.
     // Why: `load_root_file_with_raw_type_loader` takes the text beside its path.
     //

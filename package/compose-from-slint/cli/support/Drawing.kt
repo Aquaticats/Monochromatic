@@ -18,21 +18,12 @@ import androidx.compose.foundation.background
 // ```
 import androidx.compose.foundation.border
 
-// What: `import androidx.compose.foundation.gestures.detectTapGestures` recognizes taps and presses.
-// Why: a touch area answers taps and presses through Compose's pointer input.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { detectTapGestures } from '@compose/foundation';
-// ```
-import androidx.compose.foundation.gestures.detectTapGestures
-
 // What: `import androidx.compose.foundation.layout.*` brings Box and the size and offset modifiers.
 // Why: every element is placed in a Box at Slint's logical pixel bounds.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { Box, fillMaxSize, height, offset, size, width } from '@compose/foundation/layout';
+// import { Box, absoluteOffset, fillMaxSize, height, size, width } from '@compose/foundation/layout';
 // ```
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.absoluteOffset
@@ -180,14 +171,22 @@ import androidx.compose.ui.graphics.graphicsLayer
 // ```
 import androidx.compose.ui.geometry.CornerRadius
 
-// What: `import androidx.compose.ui.input.pointer.pointerInput` attaches a pointer-input handler.
-// Why: a touch area listens for taps on its box.
+// What: `import androidx.compose.ui.layout.onGloballyPositioned` reports a node's place in the window.
+// Why: Slint's `absolute-position` reads the root's place for a menu that opens at a control.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { pointerInput } from '@compose/ui';
+// import { onGloballyPositioned } from '@compose/ui/layout';
 // ```
-import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
+// What: `import androidx.compose.ui.layout.positionInRoot` reads the node's offset inside the activity window.
+// Why: Slint's `absolute-position` is measured from the window's top left corner.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { positionInRoot } from '@compose/ui/layout';
+// ```
+import androidx.compose.ui.layout.positionInRoot
 
 // What: `import androidx.compose.ui.layout.onSizeChanged` reports the size Compose assigned to a box.
 // Why: generated bindings read the size's root was given as assignedWidth and assignedHeight.
@@ -381,10 +380,12 @@ fun SlintComponent(
             Modifier.fillMaxSize()
         },
     )
-    // A rectangle root draws its fill, border and rounded outline.
+    // A rectangle root draws its drop shadow, fill, border and rounded outline.
     if (state is RectangleState) {
         // Shape from the common radius.
         val shape = RoundedCornerShape(state.borderRadius.value.dp)
+        // The drop shadow draws behind the fill and border.
+        base = base.slintDropShadow(state)
         // Background fill read in the draw phase so an animated fill recomposes nothing.
         base = base.drawBehind {
             val brush = state.background.value
@@ -410,6 +411,12 @@ fun SlintComponent(
     base = base.onSizeChanged { measured ->
         state.assignedWidth = measured.width / density.density
         state.assignedHeight = measured.height / density.density
+    }
+    // Record the root's place in the window so a written `absolute-position` reads it.
+    base = base.onGloballyPositioned { coordinates ->
+        val place = coordinates.positionInRoot()
+        state.absoluteX.set(place.x / density.density)
+        state.absoluteY.set(place.y / density.density)
     }
     // Attach the element's written id as a test tag outside the semantics clear.
     base = base.slintTestTag(state)
@@ -451,8 +458,8 @@ fun Rectangle(
     }
     // Shape from the common radius.
     val shape = RoundedCornerShape(state.borderRadius.value.dp)
-    // Compose the rectangle's modifiers, reading fill and opacity in draw-phase lambdas.
-    var base = Modifier.fillMaxSize().drawBehind {
+    // Compose the rectangle's modifiers, with the drop shadow behind the draw-phase fill.
+    var base = Modifier.fillMaxSize().slintDropShadow(state).drawBehind {
         val brush = state.background.value
         val radius = state.borderRadius.value * density
         if (brush is SolidColor) {
@@ -504,10 +511,14 @@ fun Text(state: TextState) {
     val color = (state.color.value as? SolidColor)?.value ?: MaterialTheme.colorScheme.onSurface
     // Wrapping follows Slint's wrap mode, whose default is no-wrap.
     val wraps = state.wrap.value != TextWrap.NoWrap
-    // What: `style` is the inherited text style with this text's size, weight, slant, tracking, linear advances
-    // and the font's own line height.
-    // Why: measurement uses the same style, so widths match Slint to the pixel and wrap decisions hold.
-    val style = LocalTextStyle.current.copy(
+    // What: `style` is the measured text style when the composable installed metrics, else the inherited one.
+    // Why: measurement and drawing must use one style, so the layout's height matches the drawn lines.
+    val style = state.metrics?.textStyle(
+        fontSize = state.fontSize.value,
+        fontWeight = state.fontWeight.value,
+        letterSpacing = state.letterSpacing.value,
+        fontItalic = state.fontItalic.value,
+    ) ?: LocalTextStyle.current.copy(
         fontSize = state.fontSize.value.sp,
         fontWeight = FontWeight(state.fontWeight.value),
         fontStyle = if (state.fontItalic.value) FontStyle.Italic else FontStyle.Normal,
@@ -553,53 +564,6 @@ fun Text(state: TextState) {
     )
 }
 
-// What: `@Composable fun TouchArea(state)` answers taps and presses.
-// Why: a touch area draws nothing; taps call its callback and presses update `pressed`.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// @Composable function TouchArea(state: TouchAreaState) { Box(Modifier.pointerInput { detectTapGestures(...) }) }
-// ```
-@Composable
-fun TouchArea(state: TouchAreaState) {
-    // A hidden touch area answers nothing.
-    if (!state.visible.value) {
-        return
-    }
-    // Authored semantics when the source gave this touch area a role, name, state or action.
-    val semantics = if (state.hasAccessibleSemantics()) {
-        Modifier.slintSemantics(state, fallbackAction = { state.clicked.f?.invoke() })
-    } else {
-        Modifier
-    }
-    // Fill the parent, listen for taps and apply semantics.
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .pointerInput(state.enabled.value) {
-                detectTapGestures(
-                    onPress = {
-                        if (state.enabled.value) {
-                            state.pressed.set(true)
-                            state.pressedCallback.f?.invoke()
-                            tryAwaitRelease()
-                            state.pressed.set(false)
-                            state.releasedCallback.f?.invoke()
-                        }
-                    },
-                    onTap = {
-                        if (state.enabled.value) {
-                            state.clicked.f?.invoke()
-                        }
-                    },
-                )
-            }
-            .then(semantics)
-            .slintAssignedSize(state)
-            .slintTestTag(state),
-    )
-}
-
 // What: `@Composable fun Image(state)` draws a picture from the host's loader, or an empty box.
 // Why: a picture's source and fit come from the `.slint` file.
 //
@@ -636,12 +600,12 @@ fun Empty(
 }
 
 // What: `@Composable fun SlintPlace(x, y, width, height, widthPercent, heightPercent, content)` places one element.
-// Why: Slint's x, y, width and height are logical pixels relative to the parent, and 100% fills that parent.
+// Why: Slint's x, y, width and height are physical logical pixels relative to the parent, even in right to left, and 100% fills that parent.
 //
 // In TS you'd write (pseudocode):
 // ```ts
 // @Composable function SlintPlace(x, y, width, height, widthPercent = NaN, heightPercent = NaN, content) {
-//   Box(Modifier.offset(x.dp, y.dp).then(sizeOrFill(width, height, widthPercent, heightPercent))) { content() }
+//   Box(Modifier.absoluteOffset(x.dp, y.dp).then(percentAndSize(width, height, widthPercent, heightPercent))) { content() }
 // }
 // ```
 @Composable

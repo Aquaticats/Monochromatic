@@ -42,7 +42,12 @@ The supported subset of this piece:
   placeholders and `<u>` underline),
   `Image`,
   `TouchArea`,
+  `FocusScope`,
   `Empty`,
+  `Path` with `commands` text or `MoveTo`,
+  `LineTo`,
+  `ArcTo`,
+  `CubicTo` and `Close` children,
   `Flickable`,
   std-widget `ScrollView`,
   `TextInput`,
@@ -91,7 +96,12 @@ The supported subset of this piece:
   visibility,
   opacity,
   fills,
-  borders and corner radii,
+  borders,
+  corner radii and drop shadows,
+  path viewbox,
+  fill rule,
+  stroke width,
+  line caps and joins,
   text content,
   font,
   colour,
@@ -100,7 +110,31 @@ The supported subset of this piece:
   overflow and `max-lines`,
   letter spacing,
   picture source and fit,
-  touch `enabled` and `pressed`,
+  touch `enabled`,
+  `pressed`,
+  `has-hover`,
+  `mouse-cursor`,
+  `mouse-x`,
+  `mouse-y`,
+  `pressed-x`,
+  `pressed-y`,
+  `clicked`,
+  `moved`,
+  `pointer-event` and `scroll-event`,
+  `absolute-position`,
+  focus `enabled`,
+  `focus-on-click`,
+  `focus-on-tab-navigation`,
+  `has-focus`,
+  `forward-focus`,
+  `key-pressed`,
+  `key-released`,
+  `capture-key-pressed`,
+  `capture-key-released`,
+  `focus-gained`,
+  `focus-lost`,
+  `focus-changed-event`,
+  `.focus()` and `.clear-focus()`,
   Flickable `content-x`,
   `content-y`,
   `content-width`,
@@ -216,9 +250,11 @@ never skipped:
   spring easings,
   angle interpolation and states that change another element's property
 - menus,
-  focus scopes,
+  `double-clicked` and `KeyBinding` (`@keys`),
+  `PointerEvent.modifiers`,
   custom fonts,
-  paths,
+  `QuadraticTo` path children and unwritten `Path` properties,
+  drop-shadow spread,
   embedded pictures,
   markdown features other than plain text,
   placeholders and `<u>`,
@@ -451,6 +487,44 @@ The examples `functions.slint`,
 `global_callback.slint` and `element_reference.slint` show each shape.
 `element_reference.slint` writes the timer and its restart function as well.
 
+## Path and drop shadow
+
+A `Path` is written from its `commands` SVG string or from `MoveTo`,
+`LineTo`,
+`ArcTo`,
+`CubicTo` and `Close` children,
+with `viewbox-x`,
+`viewbox-y`,
+`viewbox-width`,
+`viewbox-height`,
+`fill`,
+`fill-rule`,
+`stroke`,
+`stroke-width`,
+`stroke-line-cap` and `stroke-line-join`.
+A component that inherits `Path` extends the support `PathState` and draws through the support `Path` view.
+A `Rectangle` writes `drop-shadow-blur`,
+`drop-shadow-offset-x`,
+`drop-shadow-offset-y` and `drop-shadow-color`,
+including with rounded corners.
+`example/path.slint` and `example/drop_shadow.slint` show both pieces,
+and `tests/writing_a_window.rs` checks their bindings and their refusals.
+`QuadraticTo`,
+unwritten `Path` properties such as `fit`,
+`clip` and `stroke-miter-limit`,
+and unwritten `Rectangle` shadow properties such as `drop-shadow-spread` are refused by name and line.
+
+Unapproved and non-final (rule `SGO`).
+Written by Pi on 2027-01-01.
+Checked on the rented 4-vCPU Beam machine on 2027-01-01:
+`cargo fmt --check`,
+Clippy with warnings denied,
+all 50 `cli` tests and the merged generator's compile test passed.
+Open:
+`Path.point-at` and `Path.angle-at` remain refused as unsupported builtin functions,
+and the support draws overlapping contours with the desktop's winit femtovg winding orientation
+(see [the contour orientation report](../../../doc/troubleshooting/slint-femtovg-path-contour-orientation.md)).
+
 ## Flickable and ScrollView
 
 A `Flickable` writes a `FlickableElementState` field and calls `SlintFlickableElement` with its children.
@@ -635,11 +709,15 @@ converted to and from Compose's UTF-16 indices by the support field.
 
 `focus()` and `clear-focus()` on a `TextInput` use the text field's own focus requester and focus manager,
 and `has-focus` follows the field's `onFocusChanged` answer.
-Focus on any other element,
-focus scopes and the window's Tab order stay refused with `keyboard focus`;
-when the keyboard focus piece lands,
-it meets this wrapper at `TextInputState.hasFocus` and its `focus()` and `clearFocus()` methods,
-which are the places to route focus requests and focus changes through.
+Focus scopes,
+the focus host and the window's Tab order are written by the focus piece;
+the two still meet at `TextInputState.hasFocus`,
+its `focus()` and `clearFocus()` methods,
+and the host's scope registry:
+a text field is not yet a scope in that registry,
+so a forwarded focus target that is a field and a Tab walk across a field need that bridge.
+The popup piece's return-focus path meets the same host when a menu closes,
+and the text field and popup writers own those two joins.
 
 What the text field support leaves out stays refused with its file and line:
 `page-height`,
@@ -693,6 +771,116 @@ PERF generated text-input selected screenCompositions=0 windowMeasures=0 allocat
 Those numbers rest on the Robolectric run in this package's compile test;
 `slint-viewer` numbers for the text field itself are in
 [`package/compose-from-slint/compose-support/README.md`](../compose-support/README.md).
+
+## Focus scopes, key handlers and touch events
+
+A written `TouchArea` becomes one `SlintTouchAreaElementState` field drawn through `SlintTouchAreaElement`,
+which drives the real `SlintTouchArea` in the copied `SlintTouchInput.kt` instead of the old drawing stand-in.
+It carries `enabled`,
+`pressed`,
+`has-hover`,
+`mouse-cursor`,
+`mouse-x`,
+`mouse-y`,
+`pressed-x`,
+`pressed-y`,
+`clicked`,
+`moved`,
+`pointer-event` and `scroll-event`,
+and `absolute-position` reads the touch area's window place from its support state.
+A generated `FocusScope`,
+and a component whose root inherits one,
+becomes a `SlintFocusScopeElementState`
+drawn through `SlintFocusScopeElement` over the real `SlintFocusScope`.
+It carries `enabled`,
+`focus-on-click`,
+`focus-on-tab-navigation` and `has-focus`,
+the six key and focus callbacks,
+`key-pressed`,
+`key-released`,
+`capture-key-pressed`,
+`capture-key-released`,
+`focus-gained`,
+`focus-lost`,
+`focus-changed-event`,
+and the calls `.focus()` and `.clear-focus()` from init,
+handlers and functions.
+Slint's compiler lowers `forward-focus` before the generator sees the file;
+the generated focus call on a component root becomes an `override fun focus()` or `override fun clearFocus()`
+that forwards to that component's inner target.
+`SlintTouchAndFocusElements.kt` and `SlintFocusOrder.kt` are copied with `SlintTouchInput.kt`,
+`SlintFocusScope.kt`,
+`SlintFocusHost.kt`,
+`SlintKeyEvents.kt` and `SlintDoubleShift.kt` from
+`package/compose-from-slint/compose-support`.
+
+A screen that reaches a focus scope gets one `SlintFocusHost` wrapper,
+and each component,
+`if` branch and repeated row carries its declaration-order path,
+so Tab and Shift+Tab walk the order in the file across component calls,
+branches and rows.
+Key callbacks receive Slint's `KeyEvent` text,
+modifiers and `repeat`,
+answer `accept` or `reject`,
+and the `Key.*` names arrive as their Slint characters.
+`@testable` is enabled for the compiler so an example's measured properties can be read back by `slint-viewer`;
+it changes nothing the generator writes.
+`double-clicked`,
+`KeyBinding` and reading `PointerEvent.modifiers` are refused by name and line,
+as Slint allows more than this piece writes.
+The text field and popup writers meet this piece at `TextInputState.hasFocus`,
+its `focus()` and `clearFocus()`,
+the focus host's scope registry and the popup return-focus path;
+those joins belong to their own runs.
+
+### Focus and touch examples
+
+`example/focus_row.slint` is a row of focusable stops with invented names:
+Tab and Shift+Tab walk them,
+clear-focus,
+programmatic focus from a handler and a function,
+a component with `forward-focus`,
+and Return activation.
+`example/focus_list.slint` is a list of invented songs whose ringed row moves with the arrow keys,
+opens with Enter,
+and carries a focus scope inside an `if` and inside a row place.
+`example/root_key_scope.slint` is a root scope that hears Ctrl+F in its capture handler,
+Escape in its normal handler,
+clears focus and refocuses,
+and has a focus scope inside an `if`.
+`example/touch_events.slint` is a touch probe and a list row with pointer events,
+movement,
+hover,
+press coordinates,
+window place and wheel events;
+the row rejects the wheel so the list scrolls.
+`example/touch_long_press.slint` is a row whose `Timer` opens a menu on a long press,
+while a right press opens it at once and a release plays no row.
+`compose-support/fixtures/slint_focus_touch_examples_measurements.json` holds the bounds and
+`@testable` property snapshots `slint-viewer 1.19.1` drew for those examples in the nested headless session.
+`tests/writing_a_window.rs` checks the written Kotlin for every example and the refusal fixtures;
+`compile-test`'s `GeneratedFocusAndTouchTest` replays the interactions under Robolectric with real clicks,
+keys,
+mouse,
+touch,
+the Compose clock and TalkBack semantics,
+and `GeneratedFocusAndTouchPerformanceTest` counts one focus move,
+one activation and one touch press and release.
+The test passes at 200 percent text and from right to left too.
+In the Robolectric run of this workstation on 2026-12-31,
+all focus and touch cases passed and the performance case reported:
+
+```text
+PERF generated focus-move screenCompositions=0 chosenReads=0 windowMeasures=0
+PERF generated focus-activate screenCompositions=0 chosenReads=1 windowMeasures=0
+PERF generated touch-press screenCompositions=0 clicksReads=0 windowMeasures=0
+PERF generated touch-release screenCompositions=0 clicksReads=1 windowMeasures=0
+```
+
+Unapproved and non-final (rule `SGO`).
+Written by Pi on 2027-01-01;
+the Robolectric numbers below rest on that run in `compile-test`,
+and the bounds and snapshots rest on the `slint-viewer` capture named above.
 
 ## Popups and tooltips
 

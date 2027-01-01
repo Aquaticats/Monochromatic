@@ -101,6 +101,19 @@ impl Writer {
         if let Some(object_name) = self.global_object_for(&element) {
             return format!("{object_name}.{}.value", names::property_field(&name));
         }
+        // Slint's `absolute-position` is a struct of the element's window position.
+        if name == "absolute-position" {
+            let Some((prefix, _is_root)) = self.resolved_element_prefix(&element, ctx) else {
+                self.refuse(
+                    "property `absolute-position` on an element outside this component can't be written as Compose yet"
+                        .to_string(),
+                );
+                return "LogicalPosition(0f, 0f)".to_string();
+            };
+            return format!(
+                "LogicalPosition(x = {prefix}absoluteX.value, y = {prefix}absoluteY.value)"
+            );
+        }
         // A component element property reads from its state field, possibly through enclosing scopes.
         let Some((prefix, is_root)) = self.resolved_element_prefix(&element, ctx) else {
             self.refuse(format!(
