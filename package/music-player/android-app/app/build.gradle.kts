@@ -656,7 +656,16 @@ val composeFromSlintInputs: FileTree = fileTree(repositoryRoot) {
 // ```ts
 // const composeFromSlintScreens = ['QuarterMark'];
 // ```
-val composeFromSlintScreens: List<String> = listOf("QuarterMark", "PermissionsPage", "LicensesPage", "TextSizePage", "FileDetailsDialog", "FolderPickerPane")
+val composeFromSlintScreens: List<String> = listOf(
+    "QuarterMark",
+    "PermissionsPage",
+    "LicensesPage",
+    "TextSizePage",
+    "FileDetailsDialog",
+    "FolderPickerPane",
+    "FolderNameLine",
+    "FolderNameHeading",
+)
 
 // What:
 // `composeFromSlintAppDrawn` names the components whose bodies the app draws itself with its own Compose parts.

@@ -44,7 +44,7 @@ import kotlinx.coroutines.launch
 /** Height of one rail cell in dp, which the shared rail layout uses for its rows. */
 private val RAIL_CELL_SIZE: Dp = 48.dp
 
-internal fun cellsInOrder(sections: List<RailSection>): List<RailCell>` flattens every section's cells.
+// What:     `internal fun cellsInOrder(sections: List<RailSection>): List<RailCell>` flattens every section's cells.
 // Why:      The names list shows one item per cell, and its item indexes follow this flat order.
 //
 // In TS you'd write (pseudocode):

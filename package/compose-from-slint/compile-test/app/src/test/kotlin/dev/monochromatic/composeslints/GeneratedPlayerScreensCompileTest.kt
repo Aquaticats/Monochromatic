@@ -73,6 +73,8 @@ private val PLAYER_SCREENS: List<String> = listOf(
     "TransportDeck",
     "UnfoldedFoldersHeader",
     "UnfoldedTrackHeader",
+    "FolderNameLine",
+    "FolderNameHeading",
 )
 
 // What: `GeneratedPlayerScreensCompileTest` runs the compile check on the host JVM at API 36.
