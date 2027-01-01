@@ -92,42 +92,22 @@ use crate::beam_list_reading::{
     machines_from_list_answer,
 };
 
-/// Import the record-folder readers.
+/// Import the shared provider-record read a listing needs.
 /// What:
-///     `provider_records_dir` finds the folder,
-///     `sweep_line_waits_for` spots a pending sweep line,
-///     `records_in` reads every plain record,
-///     `owner_is_alive` checks a recorded owner,
-///     and `ProviderRecord` carries the fields those reads need.
-///     Its sibling is the TypeScript provider-record store.
+///     `worktrees_for_listing` checks the record folder,
+/// waiting sweep line,
+/// records,
+/// computer mark and ended owners,
+///     and answers the worktree words by machine name.
+///     Its sibling is the Podman listing that calls the same function with its provider word.
 /// Why:
-///     A listing needs worktrees from every record and hands over when an owner ended or a read is uncertain.
+///     Both listings answer beside plain records and hand over under the same conditions.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { createProviderRecordStore } from './backend/provider-records.ts';
 /// ```
-use crate::reading_provider_records::{
-    ProviderRecord,
-    computer_mark,
-    owner_is_alive,
-    provider_records_dir,
-    records_in,
-    sweep_line_waits_for,
-};
-
-/// Import the map from machine name to worktree words.
-/// What:
-///     `HashMap` looks up worktree words by machine name in constant expected time.
-///     Its sibling `BTreeMap` keeps keys sorted instead of hashed.
-/// Why:
-///     Each printed row asks whether a record names its machine's worktree.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const worktrees = new Map<string, string>();
-/// ```
-use std::collections::HashMap;
+use crate::reading_provider_records_for_a_listing::worktrees_for_listing;
 
 /// Provider word this listing's sweep belongs to,
 /// the backend kind word `beam` in `package/mvm/cli/src/background-sweeps-for-a-command.ts:117`.
@@ -137,39 +117,6 @@ use std::collections::HashMap;
 /// const BEAM_PROVIDER = 'beam';
 /// ```
 const BEAM_PROVIDER: &str = "beam";
-
-/// Collect the worktree words each record names,
-/// by machine name.
-/// What:
-///     `fn worktrees_by_machine_name` answers one worktree text per machine name,
-///     or nothing when two records name the same machine with different worktrees.
-///     Its sibling is the `Map` today's `printListing` fills from the record list.
-/// Why:
-///     A listing row prints the worktree its record names,
-///     and two different answers for one name would depend on folder order.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function worktreesByMachineName(records) { const map = new Map(); for (const r of records) if (r.worktree !== undefined) { if (map.has(r.name) && map.get(r.name) !== r.worktree) return undefined; map.set(r.name, r.worktree); } return map; }
-/// ```
-fn worktrees_by_machine_name(records: &[ProviderRecord]) -> Option<HashMap<String, String>> {
-    // What: the worktree words seen so far, keyed by unprefixed machine name.
-    // Why:  every printed row looks its worktree up by the name it prints.
-    let mut worktrees: HashMap<String, String> = HashMap::new();
-    for record in records {
-        let Some(worktree) = record.worktree.as_ref() else {
-            continue;
-        };
-        if let Some(previous) = worktrees.get(record.name.as_str()) {
-            if previous != worktree {
-                return None;
-            }
-            continue;
-        }
-        worktrees.insert(record.name.clone(), worktree.clone());
-    }
-    return Some(worktrees);
-}
 
 /// Build today's refusal answer for a message.
 /// What:
@@ -218,42 +165,9 @@ pub(crate) fn answer(
     if names_verbose(raw_words) || names_host(raw_words) {
         return SizesAnswer::HandOver;
     }
-    // What: the provider-record folder today's program reads.
-    // Why:  a folder this program cannot locate is handed over for today's program to resolve.
-    let Some(records_dir) = provider_records_dir() else {
-        return SizesAnswer::HandOver;
-    };
-    // What: whether a pending sweep line waits for this provider.
-    // Why:  today's program prints and claims it, so this program must hand over before printing anything.
-    if sweep_line_waits_for(records_dir.as_path(), BEAM_PROVIDER) != Some(false) {
-        return SizesAnswer::HandOver;
-    }
-    // What: every plain record in the folder, or nothing when the read is uncertain.
-    // Why:  worktrees come from this list and an uncertain folder or record is handed over.
-    let Some(records) = records_in(records_dir.as_path()) else {
-        return SizesAnswer::HandOver;
-    };
-    // What: the mark of this computer.
-    // Why:  a run-owned record of another computer is skipped by today's sweep.
-    let Some(mark) = computer_mark() else {
-        return SizesAnswer::HandOver;
-    };
-    for record in records.iter() {
-        if record.provider != BEAM_PROVIDER || !record.run_owned {
-            continue;
-        }
-        if record.computer.as_deref().unwrap_or("") != mark.as_str() {
-            continue;
-        }
-        // What: whether this record's owner still lives.
-        // Why:  an ended owner or an uncertain answer starts a sweep worker in today's program.
-        if owner_is_alive(record) != Some(true) {
-            return SizesAnswer::HandOver;
-        }
-    }
-    // What: the worktree words each machine name carries, or nothing on duplicate conflict.
-    // Why:  every listing row prints the worktree its record names.
-    let Some(worktrees) = worktrees_by_machine_name(records.as_slice()) else {
+    // What: the worktree words by machine name, or a hand-over when the records need today's program.
+    // Why:  both listings share these record checks and differ only in the provider word.
+    let Some(worktrees) = worktrees_for_listing(BEAM_PROVIDER) else {
         return SizesAnswer::HandOver;
     };
     // What: Beam's answer, or a hand-over when its command variable is malformed or it could not start.
