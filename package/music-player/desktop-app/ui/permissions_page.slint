@@ -73,7 +73,8 @@ export component PermissionsPage inherits Rectangle {
                     band-top: Fold.band-top(root.width, root.height);
                     band-bottom: Fold.band-bottom(root.width, root.height);
                     // The row's words start below its top padding, inside the scrolled body.
-                    text-top: header.height + notice-content.padding-top + body-flick.content-y;
+                    origin-top: header.height + body-flick.content-y;
+                    text-inset: notice-content.padding-top;
                     text-height: words.preferred-height;
 
                     notifications := Rectangle {
