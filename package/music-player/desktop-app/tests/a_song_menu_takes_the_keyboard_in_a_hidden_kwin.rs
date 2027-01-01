@@ -425,6 +425,9 @@ fn assert_selection_set(
 /// Why:
 ///     The test checks what a listener pasting on that display would receive,
 ///     without touching the owner's clipboard.
+///     When `wl-paste` never answers,
+///     the message shows what it and KWin said to each other,
+///     because which way it reads the clipboard depends on what that KWin offers.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -433,11 +436,14 @@ fn assert_selection_set(
 fn clipboard_text(kwin: &HiddenKwin) -> Option<String> {
     let output_path = kwin.test_folder().join("clipboard-read.txt");
     let output = File::create(&output_path).expect("make the clipboard read's output file");
+    let said_path = kwin.test_folder().join("clipboard-read-messages.txt");
+    let said = File::create(&said_path).expect("make the clipboard read's message file");
     let mut reader = kwin
         .command("wl-paste")
         .args(["--no-newline"])
+        .env("WAYLAND_DEBUG", "1")
         .stdout(Stdio::from(output))
-        .stderr(Stdio::null())
+        .stderr(Stdio::from(said))
         .spawn()
         .expect("start wl-paste in the hidden KWin session");
     let began = Instant::now();
@@ -451,7 +457,10 @@ fn clipboard_text(kwin: &HiddenKwin) -> Option<String> {
         if began.elapsed() >= STEP_LIMIT {
             let _ = reader.kill();
             let _ = reader.wait();
-            panic!("wl-paste did not answer within {STEP_LIMIT:?}");
+            panic!(
+                "wl-paste did not answer within {STEP_LIMIT:?}; it and KWin said:\n{}",
+                fs::read_to_string(&said_path).unwrap_or_default()
+            );
         }
         std::thread::sleep(POLL_INTERVAL);
     }
