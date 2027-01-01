@@ -950,7 +950,9 @@ Link the subject directly.
 Use reference-style links for repeated URLs and relative links for internal docs.
 
 MD5:
-Use headings or lists in place of HTML tables.
+Use headings or lists in place of tables,
+HTML or pipe,
+in documents and in replies.
 
 MD6:
 Headings are ATX (`#`),
