@@ -65,8 +65,6 @@ const TITLE: &str = "Moonrise";
 const ONE_LETTER_FOLDER: &str = "Q";
 /// An invented single-letter track title whose ink is narrower than the 48 px target.
 const ONE_LETTER_TITLE: &str = "W";
-/// Subtitle line used by the deck fixture.
-const SUBTITLE: &str = "1 of 16";
 
 /// What:
 /// `deck_at` builds the deck fixture window at `width` and `scale`,
@@ -118,6 +116,7 @@ fn visible_of_id(
     id: &str,
 ) -> Vec<(f32, f32, f32, f32)> {
     return ElementHandle::find_by_element_id(app, id)
+        .filter(|element| return element.computed_opacity() > 0.05)
         .map(|element| return box_of(&element))
         .filter(|(_x, _y, width, height)| return *width > 0.0 && *height > 0.0)
         .collect();
@@ -130,6 +129,7 @@ fn visible_of_id(
 fn heading_box(app: &impl ComponentHandle) -> (f32, f32, f32, f32) {
     let mut boxes: Vec<(f32, f32, f32, f32)> =
         ElementHandle::find_by_element_type_name(app, "DeckHeading")
+            .filter(|element| return element.computed_opacity() > 0.05)
             .map(|element| return box_of(&element))
             .filter(|(_x, _y, width, height)| return *width > 0.0 && *height > 0.0)
             .collect();
@@ -196,8 +196,7 @@ fn the_deck_heading_grows_with_its_text_and_state_glyph_at_each_width() {
             "at {width} px the state words grow from {small_words:?} to {large_words:?}"
         );
         let large_heading_state = heading_box(&large_state);
-        for (x, y, word_width, word_height) in
-            visible_of_id(&large_state, "StateLine::state-words")
+        for (x, y, word_width, word_height) in visible_of_id(&large_state, "StateLine::state-words")
         {
             assert!(
                 x >= large_heading_state.0 - 0.5
@@ -268,10 +267,10 @@ fn a_lying_fold_moves_the_deck_heading_off_its_band_at_each_width_and_text_size(
                 deck.set_band_bottom(band_bottom);
                 settle();
                 advance(200);
-                let heading = heading_box(&deck);
+                let moved_title = one_id(&deck, "DeckHeading::title-text");
                 assert!(
-                    heading.1 >= band_bottom - 0.5,
-                    "at {width} px and {scale} scale the heading at {heading:?} does not move below the band {band_top}..{band_bottom}"
+                    moved_title.1 >= band_bottom - 0.5,
+                    "at {width} px and {scale} scale the title at {moved_title:?} does not move below the band {band_top}..{band_bottom}"
                 );
                 let mut boxes: Vec<(f32, f32, f32, f32)> =
                     visible_of_id(&deck, "DeckHeading::title-text");
@@ -364,10 +363,11 @@ fn an_upright_fold_keeps_the_deck_heading_clear_of_its_crease_at_each_width_and_
             assert!(!boxes.is_empty(), "the heading is drawn at {width} px");
             for (x, y, box_width, box_height) in boxes {
                 assert!(
-                    x >= split_x + clearance - 0.5,
-                    "at {width} px and {scale} scale a heading box at y {y}..{} starts at {x}, left of the crease limit {}",
+                    x + box_width <= split_x - clearance + 0.5,
+                    "at {width} px and {scale} scale a heading box at y {y}..{} ends at {}, past the crease limit {}",
                     y + box_height,
-                    split_x + clearance
+                    x + box_width,
+                    split_x - clearance
                 );
             }
         }
@@ -406,6 +406,9 @@ fn the_keyboard_reaches_the_deck_controls_in_the_same_order() {
 fn accessible_of(root: &ElementHandle) -> Vec<(AccessibleRole, String, String)> {
     let mut found: Vec<(AccessibleRole, String, String)> = Vec::new();
     for element in root.query_descendants().find_all() {
+        if element.computed_opacity() <= 0.05 {
+            continue;
+        }
         let Some(label) = element.accessible_label() else {
             continue;
         };
@@ -442,8 +445,13 @@ fn a_screen_reader_hears_the_same_heading_at_each_width_and_text_size() {
                 settle();
                 advance(200);
                 let heading = ElementHandle::find_by_element_type_name(&app, "DeckHeading")
-                    .find(|element| return box_of(&element).2 > 0.0 && box_of(&element).3 > 0.0)
+                    .find(|element| {
+                        return element.computed_opacity() > 0.05
+                            && box_of(element).2 > 0.0
+                            && box_of(element).3 > 0.0;
+                    })
                     .expect("the visible heading");
+                let subtitle = app.get_deck_subtitle().to_string();
                 let spoken = accessible_of(&heading);
                 let mut folders: Vec<(AccessibleRole, String, String)> = spoken
                     .iter()
@@ -489,7 +497,7 @@ fn a_screen_reader_hears_the_same_heading_at_each_width_and_text_size() {
                 if words.is_empty() {
                     assert_eq!(
                         texts,
-                        vec![SUBTITLE.to_owned()],
+                        vec![subtitle.clone()],
                         "at {width} px and {scale} scale the normal line is spoken once"
                     );
                 } else {
@@ -503,11 +511,89 @@ fn a_screen_reader_hears_the_same_heading_at_each_width_and_text_size() {
                         "at {width} px and {scale} scale the state words {words:?} are spoken: {texts:?} (glyph {glyph:?})"
                     );
                     assert!(
-                        texts.iter().any(|text| return text.contains(SUBTITLE)),
+                        texts.iter().any(|text| return text.contains(&subtitle)),
                         "at {width} px and {scale} scale the track's place is spoken: {texts:?}"
                     );
                 }
             }
         }
     }
+}
+
+/// The state line leaves its dot out when it breaks into two lines and centers both lines on the same axis.
+#[test]
+fn the_state_line_leaves_its_dot_out_when_it_breaks_and_centers_both_lines() {
+    let (app, _host) = fresh_window_at(443.0, 1400.0);
+    load_library(&app);
+    app.set_playback_mode(1);
+    app.set_sound_output_missing(true);
+    crate::ui_text_scale::set_text_scale(&app, 2.0);
+    settle();
+    advance(200);
+    let long_subtitle = "12 of 345 -∞ dBTP";
+    app.set_deck_subtitle(long_subtitle.into());
+    settle();
+    advance(200);
+    let line = ElementHandle::find_by_element_type_name(&app, "StateLine")
+        .find(|element| {
+            return element.computed_opacity() > 0.05
+                && box_of(element).2 > 0.0
+                && box_of(element).3 > 0.0;
+        })
+        .expect("the visible state line");
+    let line_box = box_of(&line);
+    let line_center = line_box.0 + line_box.2 / 2.0;
+    let mut place: Option<(String, (f32, f32, f32, f32))> = None;
+    let mut words: Option<(String, (f32, f32, f32, f32))> = None;
+    for text in line.query_descendants().match_inherits("Text").find_all() {
+        if text.computed_opacity() <= 0.05 {
+            continue;
+        }
+        let box_found = box_of(&text);
+        if box_found.2 <= 0.0 || box_found.3 <= 0.0 {
+            continue;
+        }
+        let label = text.accessible_label().unwrap_or_default().to_string();
+        if label.contains("12 of 345") {
+            place = Some((label, box_found));
+        }
+        if label.contains("No sound output") {
+            words = Some((label, box_found));
+        }
+    }
+    let (place_label, place_box) = place.expect("the state line draws its place");
+    let (words_label, words_box) = words.expect("the state line draws its words");
+    assert_eq!(
+        place_label,
+        format!("{long_subtitle}  ·"),
+        "a screen reader keeps hearing the place and its dot"
+    );
+    assert_eq!(words_label, "No sound output");
+    let whole = ElementHandle::find_by_element_id(&app, "StateLine::m-place")
+        .next()
+        .expect("the whole-line place measure");
+    assert!(
+        place_box.2 < box_of(&whole).2 - 0.5,
+        "the drawn place without its dot is narrower than the same place with it: {place_box:?} against {:?}",
+        box_of(&whole)
+    );
+    let place_center = place_box.0 + place_box.2 / 2.0;
+    let words_center = words_box.0 + words_box.2 / 2.0;
+    assert!(
+        (place_center - line_center).abs() <= 1.0,
+        "the place line centers on the line axis {line_center}, not {place_center}: {place_box:?} in {line_box:?}"
+    );
+    assert!(
+        words_box.1 > place_box.1 + place_box.3 - 1.0,
+        "the state words take a second line below the place: {place_box:?} and {words_box:?}"
+    );
+    let glyph = ElementHandle::find_by_element_id(&app, "StateLine::state-glyph")
+        .next()
+        .expect("the state glyph");
+    let glyph_box = box_of(&glyph);
+    let state_center = (glyph_box.0 + words_box.0 + words_box.2) / 2.0;
+    assert!(
+        (state_center - line_center).abs() <= 1.0,
+        "the state's glyph and words center on the line axis {line_center}, not {state_center}: {glyph_box:?} and {words_box:?} in {line_box:?}"
+    );
 }

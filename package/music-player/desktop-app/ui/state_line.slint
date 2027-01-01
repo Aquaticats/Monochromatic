@@ -20,8 +20,9 @@ export component StateLine inherits Rectangle {
     property <length> gap: 6px;
     // Edge of the state glyph: the line height of the state text, 16 px at the 100 percent text size and growing with it.
     property <length> glyph-size: root.size * 4 / 3;
-    // The line's least height from its own text, the same rule the title's line under it keeps.
-    property <length> least-height: root.size * 1.33;
+    // The line's least height from its own text, the body-small line of the Theme: 16 px at 100 percent and a
+    // whole pixel, as the line under the title always was (Theme.body-small-line).
+    property <length> least-height: root.size * 4 / 3;
     // Width of the place with the dot and the state beside it, as one line would draw them.
     property <length> whole-line-width: m-place.preferred-width + root.gap + root.glyph-size + root.gap + m-words.preferred-width;
     // True when the whole line is wider than the line's room, so the flexbox breaks it into two lines.
@@ -66,10 +67,13 @@ export component StateLine inherits Rectangle {
 
         // The track's place, which gives way before the state's words: it keeps its preferred width when the row holds
         // both, shrinks and elides when it sits alone on a line wider than it, and keeps clear of the box edges.
-        if root.place != "" : Text {
+        if root.place != "" : place-text := Text {
             font-variations: Theme.variations(self.font-size, 0);
             // The dot joins the place to the state only while both parts share one line.
             text: root.broken ? root.place : root.place + "  ·";
+            // A screen reader keeps hearing the same place and dot at every width and text size, however the line
+            // wraps.
+            accessible-label: root.place + "  ·";
             color: Theme.on-surface-variant;
             font-size: root.size;
             vertical-alignment: center;

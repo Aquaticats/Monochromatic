@@ -294,8 +294,9 @@ export component DeckHeading inherits Rectangle {
                     font-variations: Theme.variations(self.font-size, 0);
                     // The line spans the heading's width and elides at the end when it is too long.
                     horizontal-stretch: 1;
-                    // The 100 percent line keeps today's least height while a larger text size grows it.
-                    min-height: root.font-sub * 1.33;
+                    // The 100 percent line keeps today's whole-pixel line height (Theme.body-small-line, 16 px at 100
+                    // percent) while a larger text size grows it.
+                    min-height: root.font-sub * 4 / 3;
                     text: root.subtitle;
                     accessible-role: text;
                     font-size: root.font-sub;
