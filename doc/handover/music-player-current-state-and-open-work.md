@@ -1,6 +1,6 @@
 # Music player: current state and open work
 
-State of 2026-12-31T22:02:32-05:00.
+State of 2026-12-31T22:34:28-05:00.
 Whoever works on the player next keeps this current,
 and an item that lands is deleted here.
 The decisions are in [`decisions.md`](../../package/music-player/design/decisions.md),
@@ -25,72 +25,82 @@ by the owner's word
 ([D221](../../package/music-player/design/decisions.md) lists what that is).
 What is still missing for it:
 
+- **The changes that gather on `feat/music-player-what-comes-before-the-next-alpha`.**
+  It holds Roboto Flex on the desktop with our copy of Slint (D218;
+  `Aquaticat/slint`,
+  branch `music-player`,
+  and `Aquaticat/accesskit`),
+  the place on each desktop system that names a fold (D210;
+  all three answer that no fold is known),
+  Android rows compiled at install,
+  Android letters without added spacing,
+  the Settings example from the two real songs,
+  the space below a long name,
+  and letters of the folder list that a screen reader can choose.
+  Its whole desktop suite was green at `86fb7b5e59d`,
+  its whole Android suite at `037ff79cb95`.
+  Windows,
+  the Mac and the push checks run once,
+  when what follows is in:
+    - the player on Wayland alone ([no X11](../decision/no-x11.md)),
+      `feat/music-player-desktop-app-wayland-only-on-the-reviewed-player`,
+      which shows "Copy file name" in a built Flatpak;
+    - "Search music" that goes away while Chinese is typed,
+      `fix/music-player-desktop-app-search-music-goes-away-as-soon-as-something-is-typed-with-an-input-method`;
+    - Search that keeps the keyboard when the layout changes,
+      `fix/music-player-desktop-app-search-keeps-the-keyboard-when-the-window-changes-its-layout`;
+    - a song change that does not measure the list again,
+      `perf/music-player-desktop-app-a-song-change-touches-two-rows-and-not-the-whole-list`;
+    - the Slint files name their language version,
+      `build/music-player-desktop-app-its-slint-files-name-the-language-they-are-written-in`;
+    - Android text that turns bold and back by its grade,
+      `fix/music-player-android-app-text-that-turns-bold-and-back-keeps-its-width`.
 - **The shared session.**
   Both apps play from one queue since 2026-12-31T21:50 (D222).
   What a restart remembers becomes one crate as well,
   on `refactor/music-player-what-a-restart-remembers-is-one-crate`.
-- **Roboto Flex on the desktop** (D218),
-  on `feat/music-player-desktop-app-roboto-flex-everywhere-and-graded-bold-titles`.
-  It stands on our copy of Slint,
-  on which every desktop test passes
-  (`build/music-player-desktop-app-on-our-copy-of-slint-with-every-test-green`;
-  the forks are `Aquaticat/slint`,
-  branch `music-player`,
-  and `Aquaticat/accesskit`).
-  The owner sees the text of the pull request to Slint before anything is posted.
-- **The player on Wayland alone** ([no X11](../decision/no-x11.md)).
-  Everything else of ours with a window is done and on `main`.
-  The player copies file names through its window's own clipboard;
-  `feat/music-player-desktop-app-wayland-only-on-the-reviewed-player` shows it in a built Flatpak.
-- **The place that names a fold** on Windows,
-  macOS and Wayland (D210),
-  on `feat/music-player-desktop-app-the-fold-places-stand-on-the-reviewed-player`.
-  All three answer that no fold is known.
-  A lying fold moves rows in the song list only;
+- **The pull request to Slint** for `font-variations`:
+  the owner sees its text before anything is posted.
+- **A lying fold on the desktop** moves rows in the song list only;
   on Android it does so on the other pages too.
-- **Android rows compiled at install**,
-  on `perf/music-player-android-app-its-own-song-rows-are-compiled-when-it-is-installed`.
-  Its check has to ask for `trackRow`,
-  `folderNameLine` and `searchResultRow` before it lands.
-- **Text equally wide in both apps**,
-  letter spacing 0,
-  on `fix/compose-from-slint-cli-conformance-the-same-text-is-equally-wide-in-slint-and-compose`.
 - **Android's screens written from the desktop's `.slint` files**
   ([plan](../planning/compose-screens-from-slint-files.md)).
-  Everything of the generator gathers on `feat/compose-from-slint-the-generator-and-all-its-layouts-together`:
-  the real layouts,
-  `if` and `for`,
-  functions and handlers,
-  scrolling,
-  line limits and styled text,
-  what a screen reader hears,
-  and the Compose parts of popups,
-  menus and text fields.
-  Counted at 2026-12-31T21:37,
-  438 places of the player's screens were still refused,
-  of 695 in the afternoon.
-  Going:
-  lists,
-  touch and keys,
-  animation,
-  paths and shadows,
-  sizes and stretch,
-  components that take contents,
-  and writing popups,
-  tooltips and text fields.
-  Nobody writes focus and touch yet;
-  it waits for `feat/compose-from-slint-compose-support-touch-keys-and-focus-with-every-test-green`.
+  Everything of the generator gathers on `feat/compose-from-slint-the-generator-and-all-its-layouts-together`.
+  Counted at 2026-12-31T22:32,
+  214 places of the player's screens were still refused,
+  of 695 in the afternoon;
+  9 of them on the permissions page,
+  the first screen to move.
+  On branches of their own,
+  each with a run:
+  paths and shadows (`feat/compose-from-slint-every-path-of-the-player-looks-in-compose-as-in-slint`),
+  touch and focus (`feat/compose-from-slint-cli-writes-touch-keys-and-keyboard-focus`),
+  popups and tooltips (`feat/compose-from-slint-cli-writes-popups-menus-and-tooltips`),
+  text fields (`feat/compose-from-slint-cli-writes-text-fields`),
+  animations and timers (`feat/compose-from-slint-animations-and-timers-with-every-test-green`),
+  text measured as it is drawn (`fix/compose-from-slint-a-layout-gives-a-text-the-room-it-is-drawn-in`),
+  and the files read with our copy of Slint (`feat/compose-from-slint-cli-reads-the-players-files-with-our-copy-of-slint-and-writes-font-variations`),
+  without which the files on the branch for the alpha are refused.
   Then the player's `.slint` files stop naming places by hand (D214),
   and the screens move one by one,
-  the permissions page first and the whole window last.
+  the whole window last.
   The owner said "yes" on 2026-12-31 to the generated list going on their phone
   once the generator has written it and its tests are green.
+  The repository linter still finds errors in `package/compose-from-slint/cli`
+  (rustdoc,
+  files that are too long).
 
 Freya beside Slint (D220) is not part of the alpha.
 The trial plays real songs on `try/music-player-desktop-window-in-freya-its-controls-have-names-and-take-the-keyboard`,
 which never lands.
-Four runs compare it with the Slint window;
-one page of theirs goes to the owner,
+Three of the four comparisons are written,
+each on its own `docs/audit-the-freya-window-beside-the-slint-window-` branch:
+typing Chinese,
+the screen reader and scripts,
+and start,
+memory and scrolling.
+Windows and the Mac are being measured.
+One page of all four goes to the owner,
 who decides.
 
 ## The Rust decoder
