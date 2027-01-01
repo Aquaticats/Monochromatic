@@ -29,6 +29,7 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import dev.monochromatic.musicplayer.LocalTabletopBand
 import dev.monochromatic.musicplayer.TemplateEditorActions
@@ -142,6 +143,11 @@ class TabletopTextCoverageWiringTest {
     /** Bounds in the root of the node carrying [tag]. */
     private fun taggedBounds(tag: String): Rect = composeTestRule
         .onNodeWithTag(tag, useUnmergedTree = true)
+        .fetchSemanticsNode().boundsInRoot
+
+    /** Bounds in the root of the [index]th node carrying [tag]. */
+    private fun taggedBoundsAt(tag: String, index: Int): Rect = composeTestRule
+        .onAllNodesWithTag(tag, useUnmergedTree = true)[index]
         .fetchSemanticsNode().boundsInRoot
 
     /** Whether a text box would be cut by [band], in the root's pixels. */
@@ -390,6 +396,8 @@ class TabletopTextCoverageWiringTest {
         }
         /** The field row whose divider this case follows. */
         val field = state.fields.first()
+        /** Position of that field row among the editor's field entries. */
+        val fieldIndex: Int = state.fields.indexOf(field)
         /** The value text the row shows under its label. */
         val valueText: String = field.value.ifEmpty { TEMPLATE_FIELD_NO_VALUE_TEXT }
         /** The band over the row's label, widened to the floor. */
@@ -405,7 +413,7 @@ class TabletopTextCoverageWiringTest {
         /** Lowest edge of the row's texts after the hop. */
         val textsBottom: Float = maxOf(label.bottom, value.bottom, insert.bottom)
         /** Bounds of the field row whose bottom edge carries its divider. */
-        val rowBox: Rect = taggedBounds(tag = "field-row")
+        val rowBox: Rect = taggedBoundsAt(tag = "field-row", index = fieldIndex)
         assertTrue(
             "the row of ${field.label} ends at ${rowBox.bottom}, below its texts ending at $textsBottom",
             rowBox.bottom >= textsBottom - 1f,
@@ -435,6 +443,8 @@ class TabletopTextCoverageWiringTest {
         }
         /** The preview row whose divider this case follows. */
         val row = state.previewRows.first()
+        /** Position of that preview row among the editor's preview rows. */
+        val rowIndex: Int = state.previewRows.indexOf(row)
         /** Bounds of the preview row's title, which is the topmost node with that text. */
         val titleBounds: Rect = composeTestRule
             .onAllNodes(hasText(row.title), useUnmergedTree = true)
@@ -456,7 +466,7 @@ class TabletopTextCoverageWiringTest {
         /** Lowest edge of the row's texts after the hop. */
         val textsBottom: Float = maxOf(title.bottom, supporting.bottom)
         /** Bounds of the preview row whose bottom edge carries its divider. */
-        val rowBox: Rect = taggedBounds(tag = "preview-fold")
+        val rowBox: Rect = taggedBoundsAt(tag = "preview-fold", index = rowIndex)
         assertTrue(
             "the row of ${row.title} ends at ${rowBox.bottom}, below its texts ending at $textsBottom",
             rowBox.bottom >= textsBottom - 1f,

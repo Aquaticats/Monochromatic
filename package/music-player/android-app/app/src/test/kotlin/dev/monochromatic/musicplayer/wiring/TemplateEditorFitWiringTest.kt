@@ -27,6 +27,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
@@ -271,8 +272,10 @@ class TemplateEditorFitWiringTest {
                 val label: DpRect = boundsOf(
                     hasText(field.label).and(hasAnyAncestor(hasTestTag("field-row"))),
                 )
-                /** Bounds of the insert call at the row's end. */
-                val insert: DpRect = boundsOf(hasText(field.insert))
+                /** Bounds of the insert call the row draws at its end. */
+                val insert: DpRect = composeTestRule
+                    .onAllNodesWithTag("insert-text", useUnmergedTree = true)[index]
+                    .getUnclippedBoundsInRoot()
                 assertInsidePane(row, width, "the row of ${field.label}", context)
                 assertInsidePane(label, width, "the label ${field.label}", context)
                 assertInsidePane(insert, width, "the insert call ${field.insert}", context)

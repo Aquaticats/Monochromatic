@@ -160,7 +160,7 @@ export component TemplateEditor inherits Rectangle {
     // Height of the text drawn under the template field: the mistake lines when present, else the help, else nothing.
     property <length> supporting-text-height: root.mistake-lines.length > 0
         ? mistake-column.preferred-height
-        : (root.has-help ? Theme.body-small-line + help-description.preferred-height : 0px);
+        : (root.has-help ? help-block.preferred-height : 0px);
     // Height of the area under the template field: never under 64 px (four lines), so typing does not move the Fields
     // list up and down under the user's hands; only longer content grows it.
     property <length> supporting-height: max(64px, root.supporting-text-height);
@@ -640,8 +640,6 @@ export component TemplateEditor inherits Rectangle {
                             }
                             help-description := Text {
                                 font-variations: Theme.variations(self.font-size, 0);
-                                // The sentence fills the block so its preferred height wraps at the page width.
-                                width: parent.width;
                                 text: root.help-description;
                                 wrap: word-wrap;
                                 font-size: Theme.body-small;
