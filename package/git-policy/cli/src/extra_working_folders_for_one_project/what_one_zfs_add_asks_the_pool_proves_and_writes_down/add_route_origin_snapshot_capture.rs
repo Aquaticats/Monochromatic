@@ -34,16 +34,17 @@ use super::add_route_steps_capture_before_the_snapshot::object_format_of;
 ///  so the capture describes the very bytes the clone was made from,
 ///  and a commit or an edit in the live checkout no longer refuses the copy.
 ///  A resumed add whose snapshot stands and whose capture is missing rebuilds it here.
+///  The answer says whether this call read the capture from the snapshot now.
 pub(crate) fn step_capture_from_the_snapshot(
     steps: &Steps<'_>,
     record: &BindingRecord,
-) -> Result<(), StepRefusal> {
+) -> Result<bool, StepRefusal> {
     if read_capture(steps.home_path, steps.route.slot.as_str())
         .map_err(StepRefusal::refused)?
         .is_some()
     {
         steps.stops.hold("capture").map_err(StepRefusal::refused)?;
-        return Ok(());
+        return Ok(false);
     }
     let root: PathBuf = origin_snapshot_mount_path(record.nonce.as_str());
     if !root.is_dir() {
@@ -120,7 +121,7 @@ pub(crate) fn step_capture_from_the_snapshot(
         )));
     }
     steps.stops.hold("capture").map_err(StepRefusal::refused)?;
-    return Ok(());
+    return Ok(true);
 }
 
 /// What:

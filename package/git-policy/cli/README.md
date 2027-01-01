@@ -1180,6 +1180,9 @@ run the real Git unchanged.
   before the snapshot,
   the capture carrying a SHA-256 of every path its index stat data cannot vouch
   for and every path written in the index's own millisecond tick,
+  the origin snapshot's mount is asked to go as soon as the capture is read from it,
+  on a thread of its own beside the fill,
+  and the finish waits for its answer,
   the clone is reset to the commit you asked for through the same restore the snapshot rung uses,
   with the index the fill owns under a private name,
   the copied Git administration is exchanged with the saved pointer in one `renameat2(RENAME_EXCHANGE)`,

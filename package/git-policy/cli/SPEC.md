@@ -7033,7 +7033,15 @@ and every step reads the state a kill at the step before it leaves:
   A new-order add asks the root half's help before taking its snapshot or making a clone,
   adopts a standing snapshot left by a kill after the snapshot was taken,
   since the capture is read from that snapshot itself,
-  and refuses at phase `mounted` when its captured proof is gone instead of falling back and destroying an exchanged clone;
+  and once that capture is read it asks the root half to take the origin snapshot mount away
+  on a thread of its own beside the mount and fill;
+  the finish waits for that answer,
+  and an add whose capture already stood,
+  was taken before the snapshot,
+  or came from a refused mount starts no such thread and keeps the unmount at its finish;
+  a capture read again therefore never finds the snapshot unmounted under it,
+  and the fill leaves the snapshot out of the inherited places it compares once the unmount is asked to go;
+  the add refuses at phase `mounted` when its captured proof is gone instead of falling back and destroying an exchanged clone;
   a capture refused from the immutable snapshot sends the add back to today's order,
   which reads the mended live checkout.
   On the way back the add awaits its unmount before destroying the snapshot,
@@ -7298,7 +7306,7 @@ and every step reads the state a kill at the step before it leaves:
   and the add prints one line at the move naming the path and where its bytes are;
   the restore then writes the commit's version there.
   Every untracked path the clean's listing names
-  is compared with the entry at the same path in the origin snapshot where that is mounted,
+  is compared with the entry at the same path in the origin snapshot when that mount still serves the fill,
   and in the checkout it was taken of,
   whose files are the same objects until somebody changes them,
   also when the main checkout wrote it after the add listed that checkout's untracked files and before the snapshot:
@@ -7416,10 +7424,12 @@ and every step reads the state a kill at the step before it leaves:
 - The add records any cleanup,
   requests package repair and then wakes the service for cleanup.
   The service can finish that work after the command returns.
-- The origin snapshot mount is asked to go beside the package repair,
-  after its request is formed from the record and its proofs and before the repair starts;
-  the add waits for both the unmount's answer and the repair before it answers,
-  and an unmount that stays prints its one line.
+- The origin snapshot mount is asked to go as soon as the capture is read,
+  on a thread of its own beside the fill;
+  the finish waits for that answer after its repair,
+  and an add that did not start the unmount at its capture forms the request from the record and its proofs before the repair starts
+  and waits for both the unmount's answer and the repair,
+  so an unmount that stays prints its one line.
 
 A record at `phase=filled` means the slot is a whole worktree,
 so a second `git worktree add` at it refuses and prints the slot's state,
@@ -30901,9 +30911,12 @@ When the add has a cleanup job,
 The first covers recording the job and trying to hold it.
 The second covers the wake or the diagnostic.
 The package repair between those intervals keeps its own timings.
-The unmount of the origin snapshot runs on a thread of its own beside that repair,
-so its time stands under `work` as `originSnapshotUnmount` and is part of `zfsFinish`;
-an attempt that ends without a filled worktree unmounts on the add's own thread,
+The unmount of the origin snapshot starts on a thread of its own as soon as a capture read from the snapshot completes,
+so its time stands under `work` as `originSnapshotUnmount` while the mount and fill run;
+the finish waits for that answer.
+An add whose capture already stood or came from the live checkout starts no such thread at the capture:
+its finish asks the unmount beside the package repair,
+and an attempt that ends without a filled worktree joins a started thread or unmounts on the add's own thread
 in the step `zfsOriginSnapshotUnmount`.
 
 The time in `zfsFill` excludes its nested steps.

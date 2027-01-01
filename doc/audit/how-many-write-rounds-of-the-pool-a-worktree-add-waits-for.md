@@ -43,7 +43,8 @@ and three property requests:
 
 - one request with the clone's slot property and the origin snapshot mount request on the clone,
 - the clone's mount intent,
-- and the origin snapshot unmount request at the finish.
+- and the origin snapshot unmount request,
+  sent as soon as the capture is read beside the fill.
 
 OpenZFS applies every user property of one `zfs_set_prop_nvlist` list in one `dsl_props_set`
 (`module/zfs/zfs_ioctl.c:2840` to `:2963`,
@@ -66,10 +67,12 @@ which targets the open group plus `TXG_DEFER_SIZE`
 so that request alone waited for the open group and the next two groups to finish,
 three rounds that made the count eight with three property requests,
 and nine with four property requests before the slot joined the origin snapshot mount request.
-With both changes the smallest count of finished write rounds an ordinary add waits for is five:
+With both changes and change 4 the smallest count of finished write rounds an ordinary add waits for is still five:
 one for the snapshot,
 one for the clone,
-and one for each of the three property requests.
+and one for each of the three property requests;
+change 4 moves the unmount request earlier,
+not out of the count.
 
 The reads before and during the add,
 the `fsync` calls on records and the index,
@@ -495,15 +498,17 @@ so the difference is only how many steps earlier the mount can appear.
 
 ### The finish and what the commit service does afterwards
 
-`finish_the_add` (`add_route_run_end.rs:126`) forms the origin snapshot unmount request
-and asks the root half for it beside the package repair (`add_route_run_end.rs:146` to `:156`).
+Once a capture is read from the origin snapshot,
+`add_proof_attempts.rs` prepares the origin snapshot unmount request and starts it on a scoped thread
+before the mount step and the fill;
+the finish joins that thread after its repair.
 That request is another `ZFS_IOC_SET_PROP` through
-`request_the_origin_snapshot_mount` (`add_route_origin_snapshot_mount.rs:285`),
-so it waits for one transaction group.
-It needs the capture read to be finished,
-and by then it needs nothing from the proof,
-the leave-outs or the repair;
-it can run beside the fill or beside the mount request once the capture is read.
+`request_the_origin_snapshot_mount` (`add_route_origin_snapshot_mount.rs`),
+so it waits for one transaction group,
+and it needs nothing from the proof,
+the leave-outs or the repair once the capture is read.
+An add that did not start that thread at its capture still forms the request in `finish_the_add`
+and asks it beside the package repair.
 The root half unmounts the read-only origin snapshot with `umount2`
 (`origin_snapshot_mount_calls.rs:180`);
 the read-only mount skips the kernel's `txg_wait_synced` in `zfsvfs_teardown`
@@ -749,10 +754,10 @@ The requests that do not need the previous answer are:
 - the mount intent needs only the clone's return,
   so it can join that same group of independent property writes;
 - the origin snapshot unmount request needs the capture read to be done,
-  and after that it can run beside the proof,
-  leave-outs,
-  restore or conversions,
-  or beside the mount intent if that is held until the capture is read.
+  and after that it runs beside the mount,
+  fill,
+  repair and conversions,
+  as change 4 puts it on a thread of its own.
 
 ### Which requests does root's half do?
 
@@ -990,28 +995,34 @@ Then add a root-half request mode for the add's snapshot-and-clone pair.
 Rounds saved:
 up to 3.
 
-### 4. Let the origin unmount request run while the fill writes
+### 4. Let the origin unmount request run while the fill writes (done)
 
-The origin snapshot mount is not needed after the capture is read.
-The unmount request is now sent in the finish
-(`add_route_run_end.rs:134` to `:156`),
-so its property write waits beside the repair.
-Sending it right after the capture lets its group commit while the proof,
-leave-outs and restore write files,
-so the finish does not stop for it.
-That saves its waiting round from the add's serial path,
-one round.
-It is safe because the capture is complete before the unmount is requested,
-the request carries the same nonce and clone GUID,
-and the proof does not read the snapshot.
-It runs beside the fill and the mount intent,
-and shares one group with the mount intent if both are sent together.
-
-First change in an hour:
-in `step_capture_from_the_snapshot` or immediately after it,
-call `prepare_origin_snapshot_unmount` and `request_the_origin_snapshot_mount` with the unmount request,
-and move the receipt wait to `finish_the_add`.
-The counting test shows the unmount property in its own interval before the finish.
+This change landed on branch `perf/git-policy-cli-the-origin-snapshot-is-unmounted-while-the-fill-writes`.
+After `step_capture_from_the_snapshot` answers that it read the capture from the snapshot,
+`add_proof_attempts.rs` calls `prepare_origin_snapshot_unmount` and starts
+`ask_the_unmount_on_its_own_thread` on a scoped thread before the mount step and the fill.
+The request is the same `ZFS_IOC_SET_PROP` through
+`request_the_origin_snapshot_mount` (`add_route_origin_snapshot_mount.rs`),
+so its transaction group can finish while the mount,
+proof,
+leave-outs and restore write files;
+the finish waits only for that thread's answer after its repair,
+and an error,
+retry or fallback joins it before its own answer.
+The request carries the same nonce and clone GUID,
+and the capture is complete before the thread starts.
+An add whose capture already stood,
+took it before the snapshot,
+or got a refused origin mount starts no such thread there and keeps its unmount at the finish,
+so a capture read again never finds the snapshot unmounted under it.
+The capture read remains the reader of the mounted snapshot's contents that needs the mount;
+the fill leaves the snapshot out of `inherited_from` once the unmount is asked to go,
+so its restore does not hold the mount busy.
+The counting test shows the three property requests,
+the unmount request among them,
+start before the restore writes its first file,
+from the order of the lines of one trace and never from a time;
+the count of five waiting requests stays.
 Rounds saved: 1.
 
 ### 5. Send the clone's properties in the clone request

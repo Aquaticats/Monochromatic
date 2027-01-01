@@ -81,6 +81,7 @@ pub const STOP_STEPS: &[&str] = &[
     "origin-snapshot-mount-request",
     "origin-snapshot-mounted",
     "capture-half-written",
+    "origin-snapshot-unmount-request",
     "clone",
     "clone-inventory",
     "way-back-clone-destroyed",

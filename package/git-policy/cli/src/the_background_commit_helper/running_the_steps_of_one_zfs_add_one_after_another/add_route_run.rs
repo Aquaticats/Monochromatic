@@ -54,16 +54,12 @@ use super::add_route_run_chosen_route::{
     RunTheChosenRoute,
     require_the_managed_lock,
 };
-use super::add_route_run_end::finish_the_add;
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_route_run_record::{
     fresh_the_record,
     resume_the_record,
     the_claims_generation,
 };
-use super::add_proof_attempts::{
-    AttemptEnd,
-    run_proof_attempts,
-};
+use super::add_proof_attempts::run_attempts_and_finish;
 use super::add_proof_fallback::{
     FallbackEnd,
     finish_with_gits_own_checkout,
@@ -328,31 +324,10 @@ fn run_the_route(
     if resumed_trash.is_none() {
         continue_the_phase(&steps, &mut record)?;
     }
-    let (trash, unmount_pending): (Option<PendingTrash>, bool) = match resumed_trash {
-        Some(trash) => (trash, false),
-        None => match run_proof_attempts(&steps, &mut record)? {
-            AttemptEnd::Filled {
-                trash,
-                unmount_pending,
-            } => (
-                trash.map(|boxed_trash| return *boxed_trash),
-                unmount_pending,
-            ),
-            AttemptEnd::FellBack(lines) => {
-                ask_for_the_set_aside_clones(&steps, &record);
-                return served_lines_after_the_claim(
-                    &mut claim,
-                    &steps,
-                    lines,
-                    route.slot.as_str(),
-                );
-            }
-        },
-    };
-    end_step_with(
-        begin_step("zfsFinish"),
-        finish_the_add(&steps, trash, unmount_pending, &mut record),
-    )?;
+    if let Some(lines) = run_attempts_and_finish(&steps, &mut record, resumed_trash)? {
+        ask_for_the_set_aside_clones(&steps, &record);
+        return served_lines_after_the_claim(&mut claim, &steps, lines, route.slot.as_str());
+    }
     // The worktree stands, so the service may look through what this add set aside without reading the disk beside it.
     ask_for_the_set_aside_clones(&steps, &record);
     // What: authorize only a new, finished add before releasing its claim.

@@ -26,6 +26,8 @@
 
 use super::add_route_steps_facts_and_refusal::StepRefusal;
 use super::add_route_steps_facts_and_refusal::Steps;
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_route_plan::Stops;
+use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::where_worktree_add_spent_its_time::end_work;
 
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_mount::the_mount_wait;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid;
@@ -272,6 +274,32 @@ pub(crate) fn prepare_origin_snapshot_unmount(
 }
 
 /// What:
+///  What the unmount thread of one add reads beside the fill.
+/// Why:
+///  The capture read moves the prepared request and the thread borrows the opened device and stops,
+///  so the scoped thread owns everything it asks with.
+pub(crate) struct UnmountOnItsOwnThread<'a> {
+    /// The opened ZFS device the request is written through.
+    pub(crate) device: &'a OpenedDevice,
+    /// The request with its proofs.
+    pub(crate) prepared: PreparedOriginSnapshotUnmount,
+    /// The stop switch that ends a control at the unmount request.
+    pub(crate) stops: &'a Stops,
+}
+
+/// What:
+///  Ask for the prepared unmount and read its answer on the thread beside the fill.
+/// Why:
+///  The add's timing record keeps the steps of the calling thread alone,
+///  so this time is noted as work of another thread under its own name.
+pub(crate) fn ask_the_unmount_on_its_own_thread(state: UnmountOnItsOwnThread<'_>) -> UnmountAskEnd {
+    let began: std::time::Instant = std::time::Instant::now();
+    let end: UnmountAskEnd = ask_the_prepared_unmount(state.device, &state.prepared, state.stops);
+    end_work("originSnapshotUnmount", began);
+    return end;
+}
+
+/// What:
 ///  Ask the root half to take the prepared origin snapshot mount away and read its answer.
 /// Why:
 ///  A failed or unanswered unmount never refuses the add that already has its worktree;
@@ -279,6 +307,7 @@ pub(crate) fn prepare_origin_snapshot_unmount(
 pub(crate) fn ask_the_prepared_unmount(
     device: &OpenedDevice,
     prepared: &PreparedOriginSnapshotUnmount,
+    stops: &Stops,
 ) -> UnmountAskEnd {
     let previous: Option<String> = standing_receipt_text(prepared.clone_guid);
     if let Err(error) =
@@ -289,6 +318,7 @@ pub(crate) fn ask_the_prepared_unmount(
             prepared.origin_snapshot
         ));
     }
+    stops.after("origin-snapshot-unmount-request");
     let answer: ReceiptLook = wait_for_the_receipt(
         the_pool_of_a_clone_dataset(prepared.clone_dataset.as_str()),
         prepared.clone_guid,
@@ -335,7 +365,11 @@ pub(crate) fn unmount_the_origin_snapshot(
 ) -> Result<UnmountAskEnd, StepRefusal> {
     let prepared: PreparedOriginSnapshotUnmount =
         prepare_origin_snapshot_unmount(steps.route.source_root.as_path(), record)?;
-    return Ok(ask_the_prepared_unmount(steps.device, &prepared));
+    return Ok(ask_the_prepared_unmount(
+        steps.device,
+        &prepared,
+        steps.stops,
+    ));
 }
 
 /// Ask for the origin snapshot mount or say why today's order goes on.

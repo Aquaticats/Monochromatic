@@ -11,14 +11,18 @@
 //!  and prove again before it finishes with Git's own checkout.
 //!  Only the proof's own refusal retries;
 //!  every other step refusal keeps its records and its answer.
-//!  A filled attempt leaves the origin snapshot unmount for the finish to run beside the repair;
+//!  A capture read from the origin snapshot starts that snapshot's unmount on a thread of its own
+//!  before the mount and fill,
+//!  and a filled attempt leaves that thread for the finish to wait for;
 //!  an error,
-//!  retry or fallback still settles that unmount before its own answer.
+//!  retry or fallback joins it before its own answer.
+//!  An add whose capture already stood or was read from the live checkout starts no such thread
+//!  and keeps the unmount it asks at the finish.
 //!  The person sees each retry and the fallback as they start through lines on standard error.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const end = runProofAttempts(steps, record); // filled or fell back
+//! const end = runAttemptsAndFinish(steps, record, resumedTrash); // filled and finished, or fell back
 //! ```
 
 use super::add_proof_retry::{
@@ -44,7 +48,14 @@ use super::add_route_steps::{
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_route_steps_clone::step_clone;
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_route_origin_snapshot_mount::{
     UnmountAskEnd,
+    UnmountOnItsOwnThread,
+    ask_the_unmount_on_its_own_thread,
+    prepare_origin_snapshot_unmount,
     unmount_the_origin_snapshot,
+};
+use super::add_route_run_end::{
+    finish_the_add,
+    push_the_unmount_answer,
 };
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_route_origin_snapshot_receipts::origin_snapshot_mount_path;
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_route_steps_facts_and_refusal::{
@@ -63,6 +74,10 @@ use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase;
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::begin_step;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::side_by_side_threads::ScopeBody;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::side_by_side_threads::in_thread_scope;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::starting_a_job_on_a_helper_thread::Started;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::starting_a_job_on_a_helper_thread::start_or_run_with;
 use std::io::Write as _;
 
 /// What:
@@ -121,9 +136,11 @@ fn another_attempt_earns_the_refusal(refusal: &StepRefusal) -> bool {
 /// Any step refusal that is not the frozen proof's,
 /// or a step of the settle or fallback that cannot finish,
 /// each with its own advice.
-pub(crate) fn run_proof_attempts(
-    steps: &Steps<'_>,
+pub(crate) fn run_proof_attempts<'scope, 'env>(
+    steps: &Steps<'scope>,
     record: &mut BindingRecord,
+    scope: &'scope std::thread::Scope<'scope, 'env>,
+    unmount_started: &mut Option<Started<'scope, UnmountAskEnd>>,
 ) -> Result<AttemptEnd, StepRefusal> {
     let mut attempt: u32 = 1;
     loop {
@@ -167,10 +184,10 @@ pub(crate) fn run_proof_attempts(
                 .map_err(StepRefusal::refused)?
                 .is_some();
             if !capture_now {
-                end_step_with(
+                let read_from_the_snapshot: bool = end_step_with(
                     begin_step("zfsCaptureFromSnapshot"),
                     match step_capture_from_the_snapshot(steps, record) {
-                        Ok(()) => Ok(()),
+                        Ok(read) => Ok(read),
                         Err(refusal) => {
                             // What: a capture refused from the immutable snapshot goes today's way and reads the live checkout.
                             // Why:  rerunning the same snapshot can only refuse again; the live checkout is where a mended file is.
@@ -180,10 +197,36 @@ pub(crate) fn run_proof_attempts(
                                 "the capture could not be read from the origin snapshot",
                                 refusal.message.as_str(),
                                 true,
-                            )
+                            )?;
+                            Ok(false)
                         }
                     },
                 )?;
+                // What: the capture is read, so the snapshot is asked to go on a thread of its own beside the mount and fill.
+                // Why:  its request waits for a transaction group, and the fill no longer reads the snapshot once its mount is asked to go.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // if (readFromSnapshot && mountPath(nonce).isDirectory()) startUnmountOnItsOwnThread(scope, prepared);
+                // ```
+                if read_from_the_snapshot
+                    && origin_snapshot_mount_path(record.nonce.as_str()).is_dir()
+                {
+                    let prepared: crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_route_origin_snapshot_mount::PreparedOriginSnapshotUnmount =
+                        prepare_origin_snapshot_unmount(
+                            steps.route.source_root.as_path(),
+                            record,
+                        )?;
+                    *unmount_started = Some(start_or_run_with(
+                        scope,
+                        UnmountOnItsOwnThread {
+                            device: steps.device,
+                            prepared,
+                            stops: steps.stops,
+                        },
+                        ask_the_unmount_on_its_own_thread,
+                    ));
+                }
             }
         }
         end_step_with(begin_step("zfsMount"), step_mount(steps, record))?;
@@ -200,19 +243,20 @@ pub(crate) fn run_proof_attempts(
         let filled = match record.phase {
             Phase::Mounted => Some(end_step_with(
                 begin_step("zfsFill"),
-                step_fill(steps, record),
+                step_fill(steps, record, unmount_started.is_some()),
             )),
             _filled => None,
         };
-        // What: a filled attempt leaves the origin snapshot unmount for the finish to run beside the repair,
-        //  while every other end settles the unmount here before its own retry, fallback or refusal.
+        // What: a filled attempt leaves the unmount it already started for the finish to wait for,
+        //  while every other end joins that thread or asks the unmount here before its own retry, fallback or refusal.
         // Why:  the person waits for the unmount receipt and the package repair at once, and both settle before the answer;
         //  a failed or unanswered unmount is named in one line and never refuses the add.
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // if (filled.ok) return ok({ trash, unmountPending: true });
-        // if (mountPath(nonce).isDirectory()) await unmountTheOriginSnapshot(steps, record);
+        // if (unmountStarted) pushTheUnmountAnswer(await unmountStarted);
+        // else if (mountPath(nonce).isDirectory()) await unmountTheOriginSnapshot(steps, record);
         // ```
         let refusal: StepRefusal = match filled {
             Some(Ok(trash)) => {
@@ -229,7 +273,11 @@ pub(crate) fn run_proof_attempts(
                 });
             }
         };
-        if origin_snapshot_mount_path(record.nonce.as_str()).is_dir() {
+        if let Some(started) = unmount_started.take() {
+            let answered: std::thread::Result<UnmountAskEnd> =
+                end_step_with(begin_step("zfsOriginSnapshotUnmount"), started.join());
+            push_the_unmount_answer(steps, answered);
+        } else if origin_snapshot_mount_path(record.nonce.as_str()).is_dir() {
             match end_step_with(
                 begin_step("zfsOriginSnapshotUnmount"),
                 unmount_the_origin_snapshot(steps, record),
@@ -301,6 +349,76 @@ pub(crate) fn run_proof_attempts(
             }
         }
     }
+}
+
+/// What:
+///  One add's attempts,
+///  their scope and the finish that waits inside it.
+/// Why:
+///  The scoped thread the capture read starts borrows the opened device for as long as the finish waits,
+///  so the attempts and the finish run inside one scope.
+struct AttemptsAndFinish<'steps, 'route> {
+    /// The add's facts.
+    steps: &'steps Steps<'route>,
+    /// The binding record the attempts write.
+    record: &'steps mut BindingRecord,
+    /// The trash a resumed settle left,
+    ///  when one did.
+    resumed_trash: Option<Option<PendingTrash>>,
+}
+
+impl<'steps, 'route> ScopeBody<'steps> for AttemptsAndFinish<'steps, 'route> {
+    type Output = Result<Option<Vec<String>>, StepRefusal>;
+
+    /// Run the attempts and the finish,
+    /// joining the unmount thread inside their scope.
+    fn run<'scope>(
+        self,
+        scope: &'scope std::thread::Scope<'scope, 'steps>,
+    ) -> Self::Output {
+        let mut unmount_started: Option<Started<'scope, UnmountAskEnd>> = None;
+        let (trash, unmount_pending): (Option<PendingTrash>, bool) = match self.resumed_trash {
+            Some(trash) => (trash, false),
+            None => match run_proof_attempts(self.steps, self.record, scope, &mut unmount_started)?
+            {
+                AttemptEnd::Filled {
+                    trash,
+                    unmount_pending,
+                } => match trash {
+                    Some(boxed_trash) => (Some(*boxed_trash), unmount_pending),
+                    None => (None, unmount_pending),
+                },
+                AttemptEnd::FellBack(lines) => return Ok(Some(lines)),
+            },
+        };
+        end_step_with(
+            begin_step("zfsFinish"),
+            finish_the_add(
+                self.steps,
+                trash,
+                unmount_pending,
+                self.record,
+                &mut unmount_started,
+            ),
+        )?;
+        return Ok(None);
+    }
+}
+
+/// What:
+///  Run one add's attempts and finish inside one scope that joins the unmount thread.
+/// Why:
+///  The route hands the scope the trash a resumed settle left and answers a fallback's lines unchanged.
+pub(crate) fn run_attempts_and_finish<'steps, 'route>(
+    steps: &'steps Steps<'route>,
+    record: &'steps mut BindingRecord,
+    resumed_trash: Option<Option<PendingTrash>>,
+) -> Result<Option<Vec<String>>, StepRefusal> {
+    return in_thread_scope(AttemptsAndFinish {
+        steps,
+        record,
+        resumed_trash,
+    });
 }
 
 /// Controls stay out of the release executable.

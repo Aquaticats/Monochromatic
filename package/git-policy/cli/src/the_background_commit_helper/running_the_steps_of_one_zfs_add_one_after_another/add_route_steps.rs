@@ -141,6 +141,7 @@ pub fn step_mount(
 pub fn step_fill(
     steps: &Steps<'_>,
     record: &mut BindingRecord,
+    the_origin_mount_is_asked_to_go: bool,
 ) -> Result<
     Option<crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::the_names_and_the_manifest_of_the_trash::PendingTrash>,
     StepRefusal,
@@ -168,7 +169,7 @@ pub fn step_fill(
         crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_route_origin_snapshot_receipts::origin_snapshot_mount_path(record.nonce.as_str());
     // An add whose root half is older or does not answer goes on with no snapshot mounted, so the checkout is asked too.
     let mut inherited_from: Vec<&std::path::Path> = Vec::new();
-    if snapshot_mount.is_dir() {
+    if !the_origin_mount_is_asked_to_go && snapshot_mount.is_dir() {
         inherited_from.push(snapshot_mount.as_path());
     }
     inherited_from.push(steps.route.source_root.as_path());

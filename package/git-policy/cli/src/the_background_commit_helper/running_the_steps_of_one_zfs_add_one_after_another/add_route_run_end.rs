@@ -12,9 +12,12 @@
 //!  (`doc/planning/cli-git-zfs-add-binding-record-design.md`,
 //!  A12).
 //!  The origin snapshot's mount is needed by neither,
-//!  so its unmount is asked on a thread of its own while the repair runs here,
-//!  where the add's timing record reads the repair's steps.
-//!  The unmount's request is formed first,
+//!  so an ordinary add starts its unmount as soon as the capture is read,
+//!  and this end only waits for its answer;
+//!  the repair stays on the calling thread,
+//!  where the add's timing record reads its steps,
+//!  and an add that did not start that thread still asks its unmount beside the repair here.
+//!  A fallback unmount's request is formed first,
 //!  so a missing proof still ends the add before the repair writes,
 //!  and the add answers when both have settled.
 //!  `add_route_run.rs` would go over the file-size limit carrying the end beside the runner,
@@ -22,14 +25,15 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! finishTheAdd(steps, trash, unmountPending, record); // repair beside the unmount, hand over, mark filled
+//! finishTheAdd(steps, trash, unmountPending, record, unmountStarted); // wait for the started unmount, repair, hand over, mark filled
 //! ```
 
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId;
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_route_origin_snapshot_mount::{
     PreparedOriginSnapshotUnmount,
     UnmountAskEnd,
-    ask_the_prepared_unmount,
+    UnmountOnItsOwnThread,
+    ask_the_unmount_on_its_own_thread,
     prepare_origin_snapshot_unmount,
 };
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_route_origin_snapshot_receipts::origin_snapshot_mount_path;
@@ -38,7 +42,6 @@ use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool
     Steps,
     write_the_record,
 };
-use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_zfs::OpenedDevice;
 use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::the_names_and_the_manifest_of_the_trash::PendingTrash;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_encoding::FolderIdentity;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
@@ -48,8 +51,8 @@ use crate::making_and_mounting_a_worktree_clone::the_state_of_one_zfs_clone_slot
     after_the_mount,
     the_object_the_path_shows,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::where_worktree_add_spent_its_time::end_work;
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::side_by_side_threads::run_beside_caller;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::starting_a_job_on_a_helper_thread::Started;
 use std::io::Write as _;
 use std::path::Path;
 
@@ -75,28 +78,25 @@ impl crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_
 }
 
 /// What:
-///  What the thread beside the repair needs to ask for the unmount.
+///  Record the answer of one unmount request,
+///  line and all,
+///  or pass a panic of its thread on.
 /// Why:
-///  `Steps` holds a `RefCell` and stays on the calling thread,
-///  so the thread borrows the opened device and the request formed before it started.
-struct UnmountBesideTheRepair<'a> {
-    /// The opened ZFS device the request is written through.
-    device: &'a OpenedDevice,
-    /// The request with its proofs.
-    prepared: &'a PreparedOriginSnapshotUnmount,
-}
-
-/// What:
-///  Ask for the prepared unmount and wait for its answer,
-///  on the thread beside the repair.
-/// Why:
-///  The add's record keeps the steps of its own thread alone,
-///  so this time is noted as work of another thread under its own name.
-fn ask_the_unmount_beside_the_repair(state: UnmountBesideTheRepair<'_>) -> UnmountAskEnd {
-    let began: std::time::Instant = std::time::Instant::now();
-    let end: UnmountAskEnd = ask_the_prepared_unmount(state.device, state.prepared);
-    end_work("originSnapshotUnmount", began);
-    return end;
+///  The finish and an attempt's error path print the same line and resume the same panic.
+pub(super) fn push_the_unmount_answer(
+    steps: &Steps<'_>,
+    answered: std::thread::Result<UnmountAskEnd>,
+) {
+    match answered {
+        Ok(UnmountAskEnd::Gone) => {}
+        Ok(UnmountAskEnd::Left(mut line)) => {
+            if !line.ends_with('\n') {
+                line.push('\n');
+            }
+            steps.out.borrow_mut().push(line);
+        }
+        Err(payload) => std::panic::resume_unwind(payload),
+    }
 }
 
 /// What the calling thread repairs and hands over.
@@ -122,16 +122,21 @@ fn repair_on_the_calling_thread(state: RepairOnTheCallingThread<'_, '_>) -> Resu
 }
 
 /// Repair the new worktree and hand its trash over,
-/// beside the unmount of the origin snapshot when the attempt left one;
+/// waiting for the unmount the capture read started beside the fill,
+/// or asking a fallback unmount beside the repair when none ran;
 /// neither the repair nor the hand-over fails the add.
-pub(super) fn finish_the_add(
+pub(super) fn finish_the_add<'scope>(
     steps: &Steps<'_>,
     trash: Option<PendingTrash>,
     unmount_pending: bool,
     record: &mut BindingRecord,
+    unmount_started: &mut Option<Started<'scope, UnmountAskEnd>>,
 ) -> Result<(), StepRefusal> {
     let mut prepared: Option<PreparedOriginSnapshotUnmount> = None;
-    if unmount_pending && origin_snapshot_mount_path(record.nonce.as_str()).is_dir() {
+    if unmount_started.is_none()
+        && unmount_pending
+        && origin_snapshot_mount_path(record.nonce.as_str()).is_dir()
+    {
         let formed: PreparedOriginSnapshotUnmount =
             prepare_origin_snapshot_unmount(steps.route.source_root.as_path(), record)?;
         prepared = Some(formed);
@@ -140,31 +145,30 @@ pub(super) fn finish_the_add(
         steps,
         trash: trash.as_ref(),
     };
-    let repaired: Result<(), String> = match prepared.as_ref() {
-        None => repair_on_the_calling_thread(repair),
-        Some(request) => {
-            let (unmounted, repaired_here) = run_beside_caller(
-                (
-                    UnmountBesideTheRepair {
-                        device: steps.device,
-                        prepared: request,
-                    },
-                    ask_the_unmount_beside_the_repair,
-                ),
-                (repair, repair_on_the_calling_thread),
-            );
-            match unmounted {
-                Ok(UnmountAskEnd::Gone) => {}
-                Ok(UnmountAskEnd::Left(mut line)) => {
-                    if !line.ends_with('\n') {
-                        line.push('\n');
-                    }
-                    steps.out.borrow_mut().push(line);
-                }
-                Err(payload) => std::panic::resume_unwind(payload),
-            }
+    let repaired: Result<(), String> = match unmount_started.take() {
+        Some(started) => {
+            let repaired_here: Result<(), String> = repair_on_the_calling_thread(repair);
+            push_the_unmount_answer(steps, started.join());
             repaired_here
         }
+        None => match prepared {
+            None => repair_on_the_calling_thread(repair),
+            Some(request) => {
+                let (unmounted, repaired_here) = run_beside_caller(
+                    (
+                        UnmountOnItsOwnThread {
+                            device: steps.device,
+                            prepared: request,
+                            stops: steps.stops,
+                        },
+                        ask_the_unmount_on_its_own_thread,
+                    ),
+                    (repair, repair_on_the_calling_thread),
+                );
+                push_the_unmount_answer(steps, unmounted);
+                repaired_here
+            }
+        },
     };
     if let Err(reason) = repaired {
         let _written: std::io::Result<()> =
