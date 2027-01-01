@@ -129,6 +129,7 @@ import dev.monochromatic.musicplayer.core.railFor
 import dev.monochromatic.musicplayer.folderPickerPane
 import dev.monochromatic.musicplayer.playerHost
 import dev.monochromatic.musicplayer.playerTheme
+import dev.monochromatic.musicplayer.unfoldedFoldersHeader
 
 // What: JUnit and Robolectric draw the screens on the host JVM.
 // Why: the checks read real drawn text sizes under Android's text curve.
@@ -299,7 +300,6 @@ class ChosenTextSizesFollowSystemScaleWiringTest {
     @Test
     fun paneTitleKeepsItsChosenSizeTimesTheSystemScale() {
         clearStoredSizes()
-        controller.openLibrary(alpha(count = 8))
         // System text scale the standing title follows.
         val scale = mutableStateOf(CHOSEN_TEXT_SCALES.first())
         // Density at the current scale, replaced while the title stands.
@@ -307,12 +307,14 @@ class ChosenTextSizesFollowSystemScaleWiringTest {
         composeTestRule.setContent {
             CompositionLocalProvider(LocalDensity provides density.value) {
                 playerTheme {
-                    playerHost(controller = controller, feedback = FeedbackHostState(), onChooseFolder = { })
+                    Surface(modifier = Modifier.fillMaxSize()) {
+                        unfoldedFoldersHeader(title = libraryDisplayName(null), onOpen = { })
+                    }
                 }
             }
         }
         composeTestRule.waitForIdle()
-        // The heading at the top of the window carrying the pane title.
+        // The heading of the unfolded folder pane carrying the pane title.
         val titleMatcher = SemanticsMatcher("pane title") { node ->
             node.config.getOrNull(SemanticsProperties.Text)?.any { it.text == libraryDisplayName(null) } == true &&
                 node.config.contains(SemanticsProperties.Heading)
