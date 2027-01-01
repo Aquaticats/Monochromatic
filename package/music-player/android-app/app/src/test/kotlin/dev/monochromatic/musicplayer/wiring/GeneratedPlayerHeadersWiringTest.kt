@@ -25,6 +25,7 @@ import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
@@ -34,6 +35,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -58,6 +60,8 @@ import dev.monochromatic.musicplayer.NotificationQuestion
 import dev.monochromatic.musicplayer.PlayerController
 import dev.monochromatic.musicplayer.ReportingAudioEngine
 import dev.monochromatic.musicplayer.SessionStore
+import dev.monochromatic.musicplayer.TRACK_LIST_TAG
+import dev.monochromatic.musicplayer.TRANSPORT_DECK_TAG
 import dev.monochromatic.musicplayer.Track
 import dev.monochromatic.musicplayer.coverTopRow
 import dev.monochromatic.musicplayer.core.TabletopBand
@@ -117,6 +121,9 @@ private const val SEARCH_SPOKEN: String = "Search music"
 
 /** Spoken name of the Settings action. */
 private const val SETTINGS_SPOKEN: String = "Settings"
+
+/** Longest Tab walk of the order case, one full round of the cover's focusable stops. */
+private const val MAXIMUM_TAB_STOPS: Int = 60
 
 /** Renders the player through the real host and the generated headers directly over the real composition. */
 @RunWith(RobolectricTestRunner::class)
@@ -268,7 +275,9 @@ class GeneratedPlayerHeadersWiringTest {
         }
         composeTestRule.waitForIdle()
         /** View Compose draws into, which receives the invented window insets. */
-        val view: View = (composeTestRule.onRoot(useUnmergedTree = true).fetchSemanticsNode().root as ViewRootForTest).view
+        val view: View = (
+            composeTestRule.onRoot(useUnmergedTree = true).fetchSemanticsNode().root as ViewRootForTest
+        ).view
         composeTestRule.runOnUiThread {
             ViewCompat.dispatchApplyWindowInsets(
                 view,
@@ -407,6 +416,82 @@ class GeneratedPlayerHeadersWiringTest {
         )
     }
 
+    /** Tab walks the cover's header controls first, then its track list, then the transport deck. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun theTabKeyWalksTheHeaderThenTheListThenTheDeck() {
+        showPlayerHost()
+        composeTestRule.runOnUiThread { inputModes.requestInputMode(InputMode.Keyboard) }
+        composeTestRule.waitForIdle()
+        /** Whether the node or an ancestor carries [tag]. */
+        fun hasAncestorTag(node: SemanticsNode, tag: String): Boolean {
+            var current: SemanticsNode? = node
+            while (current != null) {
+                if (current.config.getOrNull(SemanticsProperties.TestTag) == tag) return true
+                current = current.parent
+            }
+            return false
+        }
+        /** Spoken words of the focused node: its content descriptions and texts. */
+        fun wordsOf(node: SemanticsNode): String =
+            (node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() +
+                node.config.getOrNull(SemanticsProperties.Text).orEmpty().map { text -> text.text })
+                .joinToString(" | ")
+        /** Stop of the Tab walk: spoken words, region number (header 0, list 1, deck 2) and semantics id. */
+        data class Stop(val words: String, val region: Int, val id: Int)
+        /** Stops found so far, in Tab order. */
+        val stops = mutableListOf<Stop>()
+        /** Semantics id of the first focused stop, which ends one full round. */
+        var firstId: Int? = null
+        for (press in 0 until MAXIMUM_TAB_STOPS) {
+            composeTestRule.onRoot().performKeyInput { pressKey(Key.Tab) }
+            composeTestRule.waitForIdle()
+            /** Nodes that hold keyboard focus after this Tab press. */
+            val focused = composeTestRule.onAllNodes(isFocused()).fetchSemanticsNodes()
+            if (focused.isEmpty()) continue
+            /** The one focused node. */
+            val node = focused.single()
+            if (firstId == null) firstId = node.id
+            if (node.id == firstId && stops.isNotEmpty()) break
+            /** Region number of the focused stop: deck 2, track list 1, header controls 0. */
+            val region = when {
+                hasAncestorTag(node, TRANSPORT_DECK_TAG) -> 2
+                hasAncestorTag(node, TRACK_LIST_TAG) -> 1
+                else -> 0
+            }
+            stops.add(Stop(words = wordsOf(node), region = region, id = node.id))
+        }
+        assertTrue("the Tab walk found stops: ${stops.map { stop -> stop.words }}", stops.isNotEmpty())
+        for (index in 1 until stops.size) {
+            assertTrue(
+                "stop ${stops[index - 1].words} in region ${stops[index - 1].region} comes before " +
+                    "${stops[index].words} in region ${stops[index].region}",
+                stops[index].region >= stops[index - 1].region,
+            )
+        }
+        val headerWords = stops.filter { stop -> stop.region == 0 }.map { stop -> stop.words }
+        /** Spoken names of the four cover header controls, which all stand before the list. */
+        val headerNames: List<String> = listOf(
+            folderTriggerContentDescription(FOLDER_NAME),
+            OPEN_ACTION_SPOKEN,
+            SEARCH_SPOKEN,
+            SETTINGS_SPOKEN,
+        )
+        for (name in headerNames) {
+            assertTrue(
+                "the header control $name is a stop: $headerWords",
+                headerWords.any { words -> words.contains(name) },
+            )
+        }
+        assertTrue(
+            "the track list is a stop: ${stops.map { stop -> stop.words }}",
+            stops.any { stop -> stop.region == 1 },
+        )
+        assertTrue(
+            "the deck is a stop: ${stops.map { stop -> stop.words }}",
+            stops.any { stop -> stop.region == 2 },
+        )
+    }
+
     /** With animator animations switched off the trigger still toggles the picker at once. */
     @Test(timeout = CASE_LIMIT_MS)
     fun theHeaderStillOpensThePickerWithReducedMotion() {
@@ -456,7 +541,8 @@ class GeneratedPlayerHeadersWiringTest {
             .onNode(hasText(FOLDER_NAME), useUnmergedTree = true)
             .getUnclippedBoundsInRoot().height.value
         assertTrue(
-            "the pane title height $largerHeight dp at $MAXIMUM_SP sp is not larger than $defaultHeight dp at its default",
+            "the pane title height $largerHeight dp at $MAXIMUM_SP sp is not larger than $defaultHeight dp " +
+                "at its default",
             largerHeight > defaultHeight,
         )
     }
