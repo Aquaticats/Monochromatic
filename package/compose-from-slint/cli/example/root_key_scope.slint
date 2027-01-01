@@ -6,13 +6,13 @@ export component RootKeyScope inherits Window {
     height: 120px;
     background: white;
 
-    in-out property <string> log: "";
-    in-out property <string> owner: "";
-    in-out property <int> saves: 0;
-    in-out property <int> releases: 0;
-    in-out property <int> repeats: 0;
-    in-out property <int> escapes: 0;
-    in-out property <bool> child-open: false;
+    @testable in-out property <string> log: "";
+    @testable in-out property <string> owner: "";
+    @testable in-out property <int> saves: 0;
+    @testable in-out property <int> releases: 0;
+    @testable in-out property <int> repeats: 0;
+    @testable in-out property <int> escapes: 0;
+    @testable in-out property <bool> child-open: false;
     callback save(string);
 
     root-scope := FocusScope {

@@ -32,9 +32,15 @@ component Panel inherits Rectangle {
     background: inner.has-focus ? #BBD4FF : #E6E6E6;
     forward-focus: inner;
     callback picked();
+    callback gained(FocusReason);
+    callback lost(FocusReason);
+    callback focus-changed();
     inner := Stop {
         label: "Panel";
         activated => { root.picked(); }
+        gained(reason) => { root.gained(reason); }
+        lost(reason) => { root.lost(reason); }
+        focus-changed => { root.focus-changed(); }
     }
 }
 
@@ -43,12 +49,12 @@ export component FocusRow inherits Window {
     height: 148px;
     background: white;
 
-    in-out property <string> log: "";
-    in-out property <string> owner: "";
-    in-out property <string> last-reason: "";
-    in-out property <int> accepted: 0;
-    in-out property <int> changes: 0;
-    in-out property <int> chosen-count: 0;
+    @testable in-out property <string> log: "";
+    @testable in-out property <string> owner: "";
+    @testable in-out property <string> last-reason: "";
+    @testable in-out property <int> accepted: 0;
+    @testable in-out property <int> changes: 0;
+    @testable in-out property <int> chosen-count: 0;
     callback chosen(string);
 
     pure function reason-name(reason: FocusReason) -> string {
@@ -157,6 +163,16 @@ export component FocusRow inherits Window {
             root.chosen-count += 1;
             root.chosen("Panel");
         }
+        gained(reason) => {
+            root.owner = "panel";
+            root.last-reason = reason-name(reason);
+            root.log = root.log + "G(panel:" + reason-name(reason) + ");";
+        }
+        lost(reason) => {
+            root.log = root.log + "L(panel:" + reason-name(reason) + ");";
+            if (root.owner == "panel") { root.owner = ""; }
+        }
+        focus-changed => { root.changes += 1; }
     }
 
     clear-hit := TouchArea {

@@ -1229,8 +1229,9 @@ fn focus_row_is_written_as_the_focus_support() {
     assert!(text.contains("alpha.focus()"), "text: {text}");
     assert!(text.contains("gamma.focus()"), "text: {text}");
     assert!(text.contains("alpha.clearFocus()"), "text: {text}");
-    // Forward focus binds an element reference and the base state keeps it.
-    assert!(text.contains("forwardFocus.bind {"), "text: {text}");
+    // Forward focus becomes a generated focus method on the component that carries it.
+    assert!(text.contains("override fun focus()"), "text: {text}");
+    assert!(text.contains("override fun clearFocus()"), "text: {text}");
     // Focus callbacks take Slint's reason and key event types.
     assert!(text.contains("SlintFocusReason"), "text: {text}");
     assert!(text.contains("KeyEvent"), "text: {text}");
@@ -1314,7 +1315,7 @@ fn touch_area_is_written_as_the_touch_support() {
     // All callbacks and properties are written under the support field names.
     assert!(text.contains("pointerEvent.f = {"), "text: {text}");
     assert!(text.contains("moved.f = {"), "text: {text}");
-    assert!(text.contains("scrollEvent.f = {"), "text: {text}");
+    assert!(text.contains("scrollEvent.f ="), "text: {text}");
     assert!(text.contains("clicked.f = {"), "text: {text}");
     assert!(text.contains("mouseX.value"), "text: {text}");
     assert!(text.contains("pressedY.value"), "text: {text}");

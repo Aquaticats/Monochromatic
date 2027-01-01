@@ -97,7 +97,13 @@ impl Writer {
         let bindings: Vec<(String, Expression)> = element
             .borrow()
             .real_bindings()
-            .filter(|(_name, cell)| return cell.borrow().from_source)
+            .filter(|(name, cell)| {
+                let binding = cell.borrow();
+                // Slint's forward-focus pass writes a generated focus or clear-focus body on a component root without
+                // marking it from source; that body becomes the state class's own override method.
+                return binding.from_source
+                    || matches!(name.as_str(), "focus" | "clear-focus");
+            })
             .map(|(name, cell)| return (name.to_string(), cell.borrow().expression.clone()))
             .collect();
         for (name, declaration) in declarations {
@@ -154,10 +160,16 @@ impl Writer {
                 self.render_body(&body_expression, ctx, &signature.return_type, None, true);
             self.current_parameters = old_parameters;
             self.in_composable = old_in_composable;
+            // A generated focus or clear-focus body overrides the item state's own method.
+            let override_keyword = if matches!(method_name.as_str(), "focus" | "clearFocus") {
+                "override "
+            } else {
+                ""
+            };
             // One Kotlin method holds the whole body.
             writeln!(
                 out,
-                "{indent}fun {method_name}({}): {return_type_text} {{ {body_text} }}",
+                "{indent}{override_keyword}fun {method_name}({}): {return_type_text} {{ {body_text} }}",
                 parameters.join(", ")
             )
             .expect("writing into a String cannot fail");

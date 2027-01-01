@@ -15,11 +15,11 @@ export component FocusList inherits Window {
         { label: "Birch Lantern" },
         { label: "Cedar Wharf" },
     ];
-    in-out property <int> ring: 0;
-    in-out property <bool> opened: false;
-    in-out property <int> accepted: 0;
-    in-out property <int> focus-changes: 0;
-    in-out property <string> log: "";
+    @testable in-out property <int> ring: 0;
+    @testable in-out property <bool> opened: false;
+    @testable in-out property <int> accepted: 0;
+    @testable in-out property <int> focus-changes: 0;
+    @testable in-out property <string> log: "";
     callback opened-row(string);
 
     list-stop := FocusScope {

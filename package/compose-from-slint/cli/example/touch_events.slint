@@ -21,28 +21,28 @@ export component TouchEvents inherits Window {
         { label: "Elder" },
         { label: "Fennel" },
     ];
-    in-out property <string> log: "";
-    in-out property <int> clicks: 0;
-    in-out property <int> moves: 0;
-    in-out property <int> downs: 0;
-    in-out property <int> ups: 0;
-    in-out property <int> right-downs: 0;
-    in-out property <int> row-scrolls: 0;
-    in-out property <length> wheel-dy: 0px;
-    in-out property <bool> accept-wheel: false;
-    in-out property <int> probe-clicks: 0;
-    in-out property <int> probe-moved: 0;
-    in-out property <int> probe-scrolls: 0;
-    in-out property <length> probe-x: -1px;
-    in-out property <length> probe-y: -1px;
-    in-out property <length> probe-press-x: -1px;
-    in-out property <length> probe-press-y: -1px;
-    in-out property <length> probe-abs-y: 0px;
-    in-out property <bool> probe-hover: false;
-    in-out property <bool> probe-pressed: false;
-    in-out property <bool> hover-seen: false;
-    in-out property <bool> pressed-seen: false;
-    in-out property <int> scroll-accepted: 0;
+    @testable in-out property <string> log: "";
+    @testable in-out property <int> clicks: 0;
+    @testable in-out property <int> moves: 0;
+    @testable in-out property <int> downs: 0;
+    @testable in-out property <int> ups: 0;
+    @testable in-out property <int> right-downs: 0;
+    @testable in-out property <int> row-scrolls: 0;
+    @testable in-out property <length> wheel-dy: 0px;
+    @testable in-out property <bool> accept-wheel: false;
+    @testable in-out property <int> probe-clicks: 0;
+    @testable in-out property <int> probe-moved: 0;
+    @testable in-out property <int> probe-scrolls: 0;
+    @testable in-out property <length> probe-x: -1px;
+    @testable in-out property <length> probe-y: -1px;
+    @testable in-out property <length> probe-press-x: -1px;
+    @testable in-out property <length> probe-press-y: -1px;
+    @testable in-out property <length> probe-abs-y: 0px;
+    @testable in-out property <bool> probe-hover: false;
+    @testable in-out property <bool> probe-pressed: false;
+    @testable in-out property <bool> hover-seen: false;
+    @testable in-out property <bool> pressed-seen: false;
+    @testable in-out property <int> scroll-accepted: 0;
 
     rows-view := ListView {
         x: 0px;
