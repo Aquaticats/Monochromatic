@@ -116,6 +116,9 @@ await describe({
           expect(lines.includes('PASS right text-130-dark-ltr',),).toBe(true,);
           expect(lines.includes('PASS right text-200-light-ltr',),).toBe(true,);
           expect(lines.includes('PASS status text-130-dark-rtl',),).toBe(true,);
+          expect(result.stdout,).toMatch(/^PASS open_pill text-100-light-ltr$/m,);
+          expect(result.stdout,).toMatch(/^PASS open_pill text-130-dark-rtl$/m,);
+          expect(result.stdout,).toMatch(/^PASS open_pill_icon text-200-light-rtl$/m,);
           /**
            The failure line the listener reads: file, element, both places, both sizes, and the variant.
            */

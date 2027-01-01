@@ -37,6 +37,8 @@ use super::element::{
 // ```
 use super::{
     Writer,
+    element_ptr,
+    literals::kotlin_string,
     names,
 };
 
@@ -188,6 +190,22 @@ impl Writer {
             "@Composable\nfun {compose_name}(state: {state_class}, modifier: Modifier = Modifier) {{"
         )
         .expect("writing into a String cannot fail");
+        // Text states measure with the same font and density the composable draws with.
+        let text_fields: Vec<String> = ctx
+            .fields
+            .iter()
+            .skip(1)
+            .filter(|field| field.state_class == "TextState")
+            .map(|field| field.field.clone())
+            .collect();
+        if !text_fields.is_empty() {
+            writeln!(out, "    val metrics = rememberSlintTextMetrics()")
+                .expect("writing into a String cannot fail");
+            for field in text_fields {
+                writeln!(out, "    state.{field}.metrics = metrics")
+                    .expect("writing into a String cannot fail");
+            }
+        }
         match &base_type {
             // A component inheriting another component delegates to that component's composable.
             ElementType::Component(parent) => {
@@ -457,6 +475,66 @@ impl Writer {
                 writeln!(out, "{indent}{target}.bind {{ {value} }}")
                     .expect("writing into a String cannot fail");
             }
+        }
+        // A written element id becomes a test tag on the drawn element.
+        let written_id = element.borrow().id.to_string();
+        let base_type = element.borrow().base_type.clone();
+        if field.is_root {
+            // Only the selected window's root is named root in Slint's debug tree.
+            let is_global = matches!(base_type, ElementType::Global);
+            let is_window = matches!(
+                &base_type,
+                ElementType::Builtin(builtin)
+                    if builtin.name == "Window" || builtin.name == "WindowItem"
+            );
+            let owner_ptr = element
+                .borrow()
+                .enclosing_component
+                .upgrade()
+                .map(|component| return Rc::as_ptr(&component) as usize);
+            let is_selected_root = owner_ptr == self.root_component;
+            if is_selected_root && !is_global && !is_window {
+                writeln!(out, "{indent}slintTestId.init(\"root\")")
+                    .expect("writing into a String cannot fail");
+            }
+        } else if !written_id.is_empty() {
+            writeln!(
+                out,
+                "{indent}{}.slintTestId.init({})",
+                field.field,
+                kotlin_string(&written_id)
+            )
+            .expect("writing into a String cannot fail");
+        }
+        // A layout state holds the cells its pure info functions and its composable solve.
+        let is_layout = matches!(
+            &base_type,
+            ElementType::Builtin(builtin)
+                if matches!(
+                    builtin.name.as_str(),
+                    "HorizontalLayout" | "VerticalLayout" | "FlexboxLayout"
+                )
+        );
+        if is_layout && !field.is_root {
+            let children = element.borrow().children.clone();
+            let mut cell_infos: Vec<String> = Vec::new();
+            for child in children {
+                let child_ptr = element_ptr(&child);
+                let Some(child_index) = ctx.scopes[scope_index].by_ptr.get(&child_ptr) else {
+                    continue;
+                };
+                let child_field = &ctx.scopes[scope_index].fields[*child_index];
+                if !child_field.field.is_empty() {
+                    cell_infos.push(format!("SlintBoxCell(source = {})", child_field.field));
+                }
+            }
+            writeln!(
+                out,
+                "{indent}{}.cells = {{ listOf({}) }}",
+                field.field,
+                cell_infos.join(", ")
+            )
+            .expect("writing into a String cannot fail");
         }
     }
 }

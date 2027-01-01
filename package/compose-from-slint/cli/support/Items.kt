@@ -54,28 +54,6 @@ import androidx.compose.ui.graphics.Color
 // ```
 import androidx.compose.ui.graphics.SolidColor
 
-// What: `data class Info` is Slint's layout info: six fields a layout solver reads.
-// Why: text, items and components answer the same record so layouts never measure Compose children.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// type Info = { min: number; preferred: number; max: number; minPercent: number; maxPercent: number; stretch: number };
-// ```
-data class Info(
-    // Smallest allowed size on this axis.
-    val min: Float = 0f,
-    // Size the element would take without constraint.
-    val preferred: Float = 0f,
-    // Largest allowed size; unlimited by default.
-    val max: Float = Float.POSITIVE_INFINITY,
-    // Lower percentage bound against a finite basis.
-    val minPercent: Float = 0f,
-    // Upper percentage bound against a finite basis.
-    val maxPercent: Float = 100f,
-    // Share of spare room this element can take.
-    val stretch: Float = 0f,
-)
-
 // What: `class Img(val name: String)` names a picture the host can load.
 // Why: a Slint `image` property holds a picture reference; `Img.NONE` is the absent picture.
 //
@@ -107,7 +85,7 @@ class Img(
 //   infoH() { ... } infoV(width) { ... }
 // }
 // ```
-open class ItemState {
+open class ItemState : SlintLayoutInfoSource {
     // Left edge relative to the parent, in logical pixels.
     val x = Prop(0f)
     // Top edge relative to the parent, in logical pixels.
@@ -116,6 +94,12 @@ open class ItemState {
     val width = Prop(0f)
     // Height in logical pixels.
     val height = Prop(0f)
+    // What: `val layoutOrder` is the written `layout-order` of this element in a box layout.
+    // Why: a box layout sorts cells by it while screen-reader order stays declaration order.
+    val layoutOrder = Prop(0)
+    // What: `val slintTestId` is the written element id used as a test tag.
+    // Why: the conformance bench and UI tests find the drawn element by its written `.slint` name.
+    val slintTestId = Prop("")
     // Whether the element is drawn, answers touches and is read aloud.
     val visible = Prop(true)
     // Opacity from 0 to 1.
@@ -143,28 +127,34 @@ open class ItemState {
     // Height Compose actually assigned to this element, in logical pixels.
     var assignedHeight: Float by mutableStateOf(0f)
 
-    // What: `open fun infoH(ownHeight: Float = Float.NaN): Info` reports horizontal constraints.
+    // What: `override fun infoH(ownHeight: Float = Float.NaN): LayoutInfo` reports horizontal constraints.
     // Why: a parent layout solves widths by asking this pure function, never by measuring Compose.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // infoH(ownHeight = NaN): Info { return { min: this.width.value, preferred: this.width.value, ... }; }
+    // infoH(ownHeight = NaN): LayoutInfo { return { min: this.width.value, preferred: this.width.value, ... }; }
     // ```
-    open fun infoH(ownHeight: Float = Float.NaN): Info {
-        // A plain item prefers its explicit width.
-        return Info(min = width.value, preferred = width.value)
+    override fun infoH(ownHeight: Float): LayoutInfo {
+        // A written fixed width sets all three absolute bounds.
+        val fixed = width.value
+        if (fixed > 0f) return LayoutInfo(min = fixed, preferred = fixed, max = fixed)
+        // A plain item without a fixed size prefers zero.
+        return LayoutInfo()
     }
 
-    // What: `open fun infoV(assignedWidth: Float): Info` reports vertical constraints at an assigned width.
+    // What: `override fun infoV(assignedWidth: Float): LayoutInfo` reports vertical constraints at a width.
     // Why: a parent layout solves heights after widths, through this pure function.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // infoV(assignedWidth: number): Info { return { min: this.height.value, preferred: this.height.value }; }
+    // infoV(assignedWidth: number): LayoutInfo { return { min: this.height.value, preferred: this.height.value }; }
     // ```
-    open fun infoV(assignedWidth: Float): Info {
-        // A plain item prefers its explicit height.
-        return Info(min = height.value, preferred = height.value)
+    override fun infoV(assignedWidth: Float): LayoutInfo {
+        // A written fixed height sets all three absolute bounds.
+        val fixed = height.value
+        if (fixed > 0f) return LayoutInfo(min = fixed, preferred = fixed, max = fixed)
+        // A plain item without a fixed size prefers zero.
+        return LayoutInfo()
     }
 }
 
@@ -223,6 +213,9 @@ open class RectangleState : ItemState() {
 // class TextState extends ItemState { text = new Prop(''); fontSize = new Prop(14); ... }
 // ```
 open class TextState : ItemState() {
+    // What: `var metrics: SlintTextMetrics?` is the measurer the drawn text uses, installed by the composable.
+    // Why: text layout info must measure the same font and density Compose draws with.
+    var metrics: SlintTextMetrics? = null
     // The characters drawn.
     val text = Prop("")
     // Text colour as a brush, or null for Material 3's default on-surface colour.
@@ -246,32 +239,51 @@ open class TextState : ItemState() {
     // Line height multiplier.
     val lineHeightFactor = Prop(1f)
 
-    // What: `override fun infoH(ownHeight)` estimates the text's horizontal preferred width from its characters.
+    // What: `override fun infoH(ownHeight)` measures the text's horizontal preferred width with Compose's measurer.
     // Why: a parent layout solves the label's width without asking Compose to measure the Text.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // infoH(ownHeight = NaN): Info { const w = this.text.value.length * this.fontSize.value * 0.6; return { min: w, preferred: w }; }
+    // infoH(ownHeight = NaN): LayoutInfo { return textInfoH(metrics, text, fontSize, fontWeight, letterSpacing, wrap); }
     // ```
-    override fun infoH(ownHeight: Float): Info {
-        // One rough advance per character at the text's font size.
-        val preferred = text.value.length * fontSize.value * 0.6f
-        // Both minimum and preferred are the single-line text width.
-        return Info(min = preferred, preferred = preferred)
+    override fun infoH(ownHeight: Float): LayoutInfo {
+        // Fall back to an approximate width when no composable has installed metrics yet.
+        val installed = metrics ?: return LayoutInfo(
+            min = text.value.length * fontSize.value * 0.6f,
+            preferred = text.value.length * fontSize.value * 0.6f,
+        )
+        return textInfoH(
+            metrics = installed,
+            text = text.value,
+            fontSize = fontSize.value,
+            fontWeight = fontWeight.value,
+            letterSpacing = letterSpacing.value,
+            wrap = wrap.value != TextWrap.NoWrap,
+        )
     }
 
-    // What: `override fun infoV(assignedWidth)` reports the text's line height.
-    // Why: a layout asks the height at the width it assigned.
+    // What: `override fun infoV(assignedWidth)` measures the text's height at the width its parent assigned.
+    // Why: wrapped text's height changes with width, so a layout asks before measuring the cell once.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // infoV(assignedWidth: number): Info { const h = this.fontSize.value * this.lineHeightFactor.value; return { min: h, preferred: h }; }
+    // infoV(assignedWidth: number): LayoutInfo { return textInfoV(metrics, text, fontSize, assignedWidth, fontWeight, letterSpacing, wrap); }
     // ```
-    override fun infoV(assignedWidth: Float): Info {
-        // One line high, scaled by the line-height factor.
-        val line = fontSize.value * lineHeightFactor.value
-        // The text reports that height as both minimum and preferred.
-        return Info(min = line, preferred = line)
+    override fun infoV(assignedWidth: Float): LayoutInfo {
+        // Fall back to one line when no composable has installed metrics yet.
+        val installed = metrics ?: return LayoutInfo(
+            min = fontSize.value * lineHeightFactor.value,
+            preferred = fontSize.value * lineHeightFactor.value,
+        )
+        return textInfoV(
+            metrics = installed,
+            text = text.value,
+            fontSize = fontSize.value,
+            assignedWidth = assignedWidth,
+            fontWeight = fontWeight.value,
+            letterSpacing = letterSpacing.value,
+            wrap = wrap.value != TextWrap.NoWrap,
+        )
     }
 }
 

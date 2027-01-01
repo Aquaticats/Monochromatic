@@ -110,50 +110,54 @@ impl Writer {
         let children = parent.borrow().children.clone();
         // Render each child and join with newlines.
         let mut lines: Vec<String> = Vec::new();
+        // The parent's Kotlin field, used to center an implicit-size child in the parent.
+        let parent_field = ctx.lookup(parent).cloned();
         for child in children {
-            let text = self.render_child(&child, ctx, false);
+            let child_ptr = element_ptr(&child);
+            let nested = ctx.scopes[self.current_scope]
+                .nested
+                .iter()
+                .copied()
+                .find(|scope_index| {
+                    return element_ptr(&ctx.scopes[*scope_index].owner_element) == child_ptr;
+                });
+            let mut text = if let Some(scope_index) = nested {
+                self.render_nested_scope(scope_index, ctx, false)
+            } else {
+                let Some(field) = ctx.lookup(&child).cloned() else {
+                    continue;
+                };
+                let mut rendered = self.render_item(&field, ctx, false);
+                // Slint centers a Text or Image with implicit size and no written place in its parent.
+                if !rendered.is_empty()
+                    && is_implicit_size_element(&child)
+                    && !has_place_bindings(&child)
+                    && let Some(parent_field) = parent_field.as_ref()
+                {
+                    let parent_width = if parent_field.is_root {
+                        "state.assignedWidth".to_string()
+                    } else {
+                        format!("state.{}.width.value", parent_field.field)
+                    };
+                    let parent_height = if parent_field.is_root {
+                        "state.assignedHeight".to_string()
+                    } else {
+                        format!("state.{}.height.value", parent_field.field)
+                    };
+                    let child_width = format!("state.{}.infoH().preferred", field.field);
+                    let child_height =
+                        format!("state.{}.infoV({child_width}).preferred", field.field);
+                    rendered = format!(
+                        "SlintPlace(\n    (({parent_width} - {child_width}) / 2f),\n    (({parent_height} - {child_height}) / 2f),\n    {child_width},\n    {child_height}\n) {{\n{rendered}\n}}"
+                    );
+                }
+                rendered
+            };
             if !text.is_empty() {
                 lines.push(text);
             }
         }
         return lines.join("\n");
-    }
-
-    // What: `render_child(child, ctx, in_layout)` renders one direct child of the current scope.
-    // Why: a repeated or conditional child draws through its scope while any other child draws as its field.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // renderChild(child: ElementRc, ctx: ComponentCtx, inLayout: boolean): string
-    // ```
-    fn render_child(
-        &mut self,
-        child: &ElementRc,
-        ctx: &ComponentCtx,
-        in_layout: bool,
-    ) -> String {
-        // Look for a nested scope whose owner is this child.
-        let child_ptr = element_ptr(child);
-        let nested = ctx.scopes[self.current_scope]
-            .nested
-            .iter()
-            .copied()
-            .find(|scope_index| {
-                return element_ptr(&ctx.scopes[*scope_index].owner_element) == child_ptr;
-            });
-        if let Some(scope_index) = nested {
-            return self.render_nested_scope(scope_index, ctx, in_layout);
-        }
-        // Any other child is one of this scope's fields.
-        let field = ctx.scopes[self.current_scope]
-            .by_ptr
-            .get(&child_ptr)
-            .and_then(|index| return ctx.scopes[self.current_scope].fields.get(*index))
-            .cloned();
-        let Some(found_field) = field else {
-            return String::new();
-        };
-        return self.render_item(&found_field, ctx, in_layout);
     }
 
     // What: `render_nested_scope(scope_index, ctx, in_layout)` writes the `if` or `for` that owns one scope.
@@ -192,7 +196,9 @@ impl Writer {
         let view_in_parent = || -> String {
             let call = format!("{view_name}({state_var})");
             if in_layout {
-                return format!("Cell(visible = {state_var}.visible.value) {{\n{call}\n}}");
+                return format!(
+                    "Cell(source = {state_var}, visible = {state_var}.visible.value, layoutOrder = {state_var}.layoutOrder.value) {{\n{call}\n}}"
+                );
             }
             if has_place_bindings(&owner) {
                 return format!(
@@ -277,7 +283,7 @@ impl Writer {
         // A layout places itself; other placed elements get SlintPlace around them.
         let self_placing = matches!(
             base_type,
-            ElementType::Builtin(ref builtin) if builtin.name == "HorizontalLayout" || builtin.name == "VerticalLayout"
+            ElementType::Builtin(ref builtin) if matches!(builtin.name.as_str(), "HorizontalLayout" | "VerticalLayout" | "FlexboxLayout")
         );
         if !self_placing && has_place_bindings(&field.element) {
             return self.wrap_in_place(&field.field, &call);
@@ -340,6 +346,11 @@ impl Writer {
                     "VerticalLayout" => {
                         let cells = self.render_layout_children(&field.element, ctx);
                         return format!("SlintVerticalLayout({receiver}) {{\n{cells}\n}}");
+                    }
+                    // A flexbox layout places its children in cells.
+                    "FlexboxLayout" => {
+                        let cells = self.render_layout_children(&field.element, ctx);
+                        return format!("SlintFlexboxLayout({receiver}) {{\n{cells}\n}}");
                     }
                     // Any other builtin was refused by the checker; a listing run needs no second noise line here.
                     _ => return String::new(),
@@ -419,15 +430,11 @@ impl Writer {
             };
             // The child's view call inside the cell.
             let inner = self.render_item(&found_field, ctx, true);
-            // A written visible binding passes the bound value to the cell.
-            let cell = if visible_binding(&child).is_some() {
-                format!(
-                    "Cell(visible = state.{}.visible.value) {{\n{inner}\n}}",
-                    found_field.field
-                )
-            } else {
-                format!("Cell {{\n{inner}\n}}")
-            };
+            // The cell carries its state's layout info, written visibility and layout order.
+            let cell = format!(
+                "Cell(source = state.{}, visible = state.{}.visible.value, layoutOrder = state.{}.layoutOrder.value) {{\n{inner}\n}}",
+                found_field.field, found_field.field, found_field.field
+            );
             cells.push(cell);
         }
         return cells.join("\n");
@@ -480,22 +487,22 @@ fn has_place_bindings(element: &ElementRc) -> bool {
     return false;
 }
 
-// What: `visible_binding(element)` returns the source-written `visible` expression when there is one.
-// Why: a layout cell receives the child's visibility condition.
+// What: `is_implicit_size_element(element)` says whether an element sizes itself from its content.
+// Why: Slint centers an unplaced text or picture with implicit size in its parent.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function visibleBinding(element: ElementRc): Expression | undefined
+// function isImplicitSizeElement(element: ElementRc): boolean { return ['Text', 'SimpleText', 'ComplexText', 'Image', 'ImageItem'].includes(element.baseType); }
 // ```
-fn visible_binding(element: &ElementRc) -> Option<Expression> {
-    // Find the visible binding and clone its expression.
+fn is_implicit_size_element(element: &ElementRc) -> bool {
+    // Inspect the element's base kind for an implicit-size builtin.
     let borrowed = element.borrow();
-    let cell = borrowed
-        .real_bindings()
-        .find(|(name, _cell)| return name.as_str() == "visible")?;
-    let binding = cell.1.borrow();
-    if !binding.from_source {
-        return None;
-    }
-    return Some(binding.expression.clone());
+    return matches!(
+        &borrowed.base_type,
+        ElementType::Builtin(builtin)
+            if matches!(
+                builtin.name.as_str(),
+                "Text" | "SimpleText" | "ComplexText" | "Image" | "ImageItem"
+            )
+    );
 }

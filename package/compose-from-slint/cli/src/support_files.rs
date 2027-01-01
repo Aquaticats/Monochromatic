@@ -49,6 +49,75 @@ pub const SUPPORT_FILES: &[(&str, &str)] = &[
     ("Functions.kt", include_str!("../support/Functions.kt")),
     // The enum classes the support item properties use.
     ("Enums.kt", include_str!("../support/Enums.kt")),
+    // The generated-state wrappers around the real box layout support.
+    (
+        "LayoutStates.kt",
+        include_str!("../support/LayoutStates.kt"),
+    ),
+    // What: the layout support package's own sources are copied into the output with the support files.
+    // Why: generated screens call the real box layouts and their pure info functions instead of a stand-in.
+    (
+        "LayoutInfo.kt",
+        include_str!(
+            "../../compose-support/support/src/main/kotlin/screensonce/runtime/LayoutInfo.kt"
+        ),
+    ),
+    // The pure box solver used by the layout measure policy and the info functions.
+    (
+        "SlintBoxSolver.kt",
+        include_str!(
+            "../../compose-support/support/src/main/kotlin/screensonce/runtime/SlintBoxSolver.kt"
+        ),
+    ),
+    // The SlintHorizontalLayout and SlintVerticalLayout composables and Cell scope.
+    (
+        "SlintBoxLayout.kt",
+        include_str!(
+            "../../compose-support/support/src/main/kotlin/screensonce/runtime/SlintBoxLayout.kt"
+        ),
+    ),
+    // The pure rectangle layout-info functions.
+    (
+        "SlintRectangleInfo.kt",
+        include_str!(
+            "../../compose-support/support/src/main/kotlin/screensonce/runtime/SlintRectangleInfo.kt"
+        ),
+    ),
+    // The Compose text measurement used by text layout info.
+    (
+        "SlintTextInfo.kt",
+        include_str!(
+            "../../compose-support/support/src/main/kotlin/screensonce/runtime/SlintTextInfo.kt"
+        ),
+    ),
+    // The flexbox enums and types its solver and layout use.
+    (
+        "SlintFlexboxTypes.kt",
+        include_str!(
+            "../../compose-support/support/src/main/kotlin/screensonce/runtime/SlintFlexboxTypes.kt"
+        ),
+    ),
+    // The pure flexbox layout-info functions.
+    (
+        "SlintFlexboxInfo.kt",
+        include_str!(
+            "../../compose-support/support/src/main/kotlin/screensonce/runtime/SlintFlexboxInfo.kt"
+        ),
+    ),
+    // The pure flexbox solver used by the layout measure policy.
+    (
+        "SlintFlexboxSolver.kt",
+        include_str!(
+            "../../compose-support/support/src/main/kotlin/screensonce/runtime/SlintFlexboxSolver.kt"
+        ),
+    ),
+    // The SlintFlexboxLayout composable.
+    (
+        "SlintFlexboxLayout.kt",
+        include_str!(
+            "../../compose-support/support/src/main/kotlin/screensonce/runtime/SlintFlexboxLayout.kt"
+        ),
+    ),
 ];
 
 // What: `pub fn files(kotlin_package: &str) -> Vec<(String, String)>` returns each support file as
@@ -99,23 +168,24 @@ pub fn files(kotlin_package: &str) -> Vec<(String, String)> {
     return out;
 }
 
-// What: `fn render(source: &str, kotlin_package: &str) -> String` puts the licence notice and the
-// caller's `package` line at the top of one support file.
+// What: `fn render(source: &str, kotlin_package: &str) -> String` puts the licence notice above one support file
+// and rewrites its placeholder package line to the caller's package.
 // Why: a support file's package must match the generated window's package, and its notice must travel
 // with it (D213).
 //
 // In TS you'd write (pseudocode):
 // ```ts
 // function render(source: string, kotlinPackage: string): string {
-//   return GENERATED_FILE_LICENSE_TEXT + `package ${kotlinPackage}.support\n\n` + bodyWithoutPackageLine(source);
+//   return GENERATED_FILE_LICENSE_TEXT + '\n' + source.replace('package screensonce.runtime', `package ${kotlinPackage}.support`);
 // }
 // ```
 fn render(
     source: &str,
     kotlin_package: &str,
 ) -> String {
-    // What: `let mut body = String::new()` collects the output text: licence, package line, then source.
-    // Why: the support files in `support/` carry a placeholder package line that is replaced here.
+    // What: `let mut body = String::new()` collects the output text: licence, then source with its package rewritten.
+    // Why: the support files carry a placeholder package line that is replaced here, whether it follows a file comment
+    // or begins the file.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -124,7 +194,7 @@ fn render(
     let mut body = String::new();
     // The licence notice comes first, as a comment block.
     body.push_str(GENERATED_FILE_LICENSE_TEXT);
-    // What: `body.push('\n')` separates the notice from the package line.
+    // What: `body.push('\n')` separates the notice from the file text.
     // Why: Kotlin reads the notice as comments, and an empty line keeps the header readable.
     //
     // In TS you'd write (pseudocode):
@@ -132,33 +202,24 @@ fn render(
     // body += '\n';
     // ```
     body.push('\n');
-    // What: `format!("package {kotlin_package}.support")` names the support package.
-    // Why: generated windows `import <package>.support.*`, so both packages always agree.
+    // What: `source.replacen("package screensonce.runtime", packageLine, 1)` replaces the placeholder once.
+    // Why: the package line may follow a top-of-file comment in copied support files, so only the declaration text
+    // itself is replaced.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // body += `package ${kotlinPackage}.support\n\n`;
+    // const rewritten = source.replace('package screensonce.runtime', `package ${kotlinPackage}.support`);
     // ```
-    body.push_str(&format!("package {kotlin_package}.support\n\n"));
-    // What: `source.strip_prefix("package screensonce.runtime\n\n")` removes the embedded placeholder.
-    // Why: the source files in `support/` say where they belong; the caller's package replaces that line.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const rest = source.replace(/^package .*\n\n/, '');
-    // ```
-    // `unwrap_or` falls back to the whole source when the placeholder is absent.
-    let rest = source
-        .strip_prefix("package screensonce.runtime\n\n")
-        .unwrap_or(source);
-    // What: `body.push_str(rest)` appends the file's Kotlin text after the header.
+    let package_line = format!("package {kotlin_package}.support");
+    let rewritten = source.replacen("package screensonce.runtime", &package_line, 1);
+    // What: `body.push_str(&rewritten)` appends the file's Kotlin text after the notice.
     // Why: the output is the complete file the caller writes.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // body += rest;
+    // body += rewritten;
     // ```
-    body.push_str(rest);
+    body.push_str(&rewritten);
     // What: `body` is the function's tail expression, the rendered file text.
     // Why: the caller puts it into the output pair.
     //

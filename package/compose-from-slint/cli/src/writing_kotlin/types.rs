@@ -139,6 +139,9 @@ impl Writer {
             "TextOverflow" => Some("TextOverflow"),
             "ImageFit" => Some("ImageFit"),
             "CrossAxisAlignment" => Some("CrossAxisAlignment"),
+            "LayoutAlignment" => Some("BoxAlignment"),
+            "FlexboxLayoutDirection" => Some("FlexDirection"),
+            "FlexboxLayoutWrap" => Some("FlexWrap"),
             "BuiltInMouseCursor" => Some("MouseCursor"),
             _ => None,
         };

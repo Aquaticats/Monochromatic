@@ -108,6 +108,13 @@ async function main(options: Options,): Promise<number> {
       height: example.caseFile
         .height,
       kotlinFile: example.kotlinPath,
+      ...(example.caseFile.generated === true ? {
+        generated: {
+          slintFile: example.generatorSlintPath,
+          component: example.caseFile.generateComponent ?? example.caseFile.component,
+          packageName: example.caseFile.entry.slice(0, example.caseFile.entry.lastIndexOf('.',),),
+        },
+      } : {}),
       ...(example.caseFile
         .state
         === undefined ? {} : { state: example.caseFile
@@ -122,6 +129,7 @@ async function main(options: Options,): Promise<number> {
     workDir: options.output,
     offline: options.offline,
     fontPath: options.font,
+    generator: options.generator,
   },);
   /**
    All comparison records, for the JSON report.

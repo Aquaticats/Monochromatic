@@ -177,7 +177,7 @@ class ComposeBenchTest {
                             LocalLayoutDirection provides direction,
                         ) {
                             Box(Modifier.requiredSize(benchCase.width.dp, benchCase.height.dp).testTag("bench-root")) {
-                                drawExample(benchCase.entry, benchCase.dark, benchCase.rtl)
+                                drawExample(benchCase.entry, benchCase.dark, benchCase.rtl, benchCase.textScale)
                             }
                         }
                     } else {
