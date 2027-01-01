@@ -48,17 +48,25 @@ use super::super::repository_link_cause::{
 };
 /// Imports `Scope` from `super::super::scope`.
 use super::super::scope::Scope;
-/// Imports the one atomic write the launcher and the lock share.
-use super::super::util::write_atomically;
+/// Imports what this module uses from the file's own identity read.
+use super::a_file_identity::identity_of;
 /// Imports what this module uses from the parent.
 use super::{
     FileIdentity,
     LaunchRecord,
-    RECORD_SUFFIX,
-    identity_of,
     parse_record,
     record_path,
-    render_record,
+};
+/// Imports the records a placement reads,
+/// compares and updates.
+#[path = "the_records_of_launcher_files.rs"]
+mod the_records_of_launcher_files;
+/// Imports the sibling lookup and record checks this module calls.
+use self::the_records_of_launcher_files::{
+    a_sibling_launcher,
+    record_matches,
+    refresh_records_of_changed_files,
+    write_record_if_changed,
 };
 
 /// Imports the rule a path inside a printed sentence obeys,
@@ -104,166 +112,6 @@ fn temporary_beside(target: &Path) -> PathBuf {
     temporary_name.push(target.file_name().unwrap_or_default());
     temporary_name.push(format!(".{}.bin", std::process::id()));
     return target.with_file_name(temporary_name);
-}
-
-/// What:
-/// A launcher in `launcher_dir` other than `target`
-/// whose record says it was made from `source`
-/// and whose file still matches the placed identity in that record.
-/// Why:
-/// A second launcher of the same folder can be a hard link to the first instead of another copy of the program.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function aSiblingLauncher(source: FileIdentity, launcherDir: string, target: string): string | undefined
-/// ```
-fn a_sibling_launcher(
-    source: &FileIdentity,
-    launcher_dir: &Path,
-    target: &Path,
-) -> Option<PathBuf> {
-    let entries = fs::read_dir(launcher_dir).ok()?;
-    for entry in entries.flatten() {
-        let path: PathBuf = entry.path();
-        if path == target {
-            continue;
-        }
-        let name: String = entry.file_name().to_string_lossy().into_owned();
-        if name.starts_with('.') || name.ends_with(RECORD_SUFFIX) {
-            continue;
-        }
-        if !fs::metadata(&path).is_ok_and(|metadata| return metadata.is_file()) {
-            continue;
-        }
-        let Ok(text) = fs::read_to_string(record_path(&path)) else {
-            continue;
-        };
-        let Some(record) = parse_record(&text) else {
-            continue;
-        };
-        if record.source != Some(*source) || record.placed != identity_of(&path) {
-            continue;
-        }
-        return Some(path);
-    }
-    return None;
-}
-
-/// What:
-/// Updates the records beside other launchers whose files changed only because a link to their inode was added or removed.
-/// Why:
-/// Hard linking or unlinking a name changes that file's change time for every name of it,
-/// so the rest of the launchers sharing the file keep records that still agree with it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function refreshRecordsOfChangedFiles(launcherDir, currentRecord, newPlaced, oldPlaced, sourceAfter): void  // throws
-/// ```
-fn refresh_records_of_changed_files(
-    launcher_dir: &Path,
-    current_record: &Path,
-    new_placed: FileIdentity,
-    old_placed: Option<FileIdentity>,
-    source_after: Option<FileIdentity>,
-) -> Result<(), ToolchainError> {
-    let Ok(entries) = fs::read_dir(launcher_dir) else {
-        return Ok(());
-    };
-    for entry in entries.flatten() {
-        let path: PathBuf = entry.path();
-        if path == current_record {
-            continue;
-        }
-        let name: String = entry.file_name().to_string_lossy().into_owned();
-        if name.starts_with('.') || !name.ends_with(RECORD_SUFFIX) {
-            continue;
-        }
-        let Ok(text) = fs::read_to_string(&path) else {
-            continue;
-        };
-        let Some(mut record) = parse_record(&text) else {
-            continue;
-        };
-        let mut changed: bool = false;
-        if let Some(source_after) = source_after
-            && let Some(source) = record.source
-            && source.device == source_after.device
-            && source.inode == source_after.inode
-            && source != source_after
-        {
-            record.source = Some(source_after);
-            changed = true;
-        }
-        if let Some(placed) = record.placed
-            && placed.device == new_placed.device
-            && placed.inode == new_placed.inode
-            && placed != new_placed
-        {
-            record.placed = Some(new_placed);
-            changed = true;
-        }
-        if let Some(old) = old_placed
-            && (old.device != new_placed.device || old.inode != new_placed.inode)
-            && let Some(placed) = record.placed
-            && placed.device == old.device
-            && placed.inode == old.inode
-        {
-            let stem: &str = &name[..name.len() - RECORD_SUFFIX.len()];
-            let launcher: PathBuf = path.with_file_name(stem);
-            if let Some(now) = identity_of(&launcher)
-                && record.placed != Some(now)
-            {
-                record.placed = Some(now);
-                changed = true;
-            }
-        }
-        if changed {
-            let record_text: String = render_record(&record);
-            if fs::read(&path).ok().as_deref() != Some(record_text.as_bytes()) {
-                write_atomically(&path, record_text.as_bytes())?;
-            }
-        }
-    }
-    return Ok(());
-}
-
-/// What:
-/// Writes the record at `record_at` when it does not already hold `record`'s text.
-/// Why:
-/// An install that changes nothing leaves the record file and its inode alone.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function write_record_if_changed(recordAt: string, record: LaunchRecord): void  // throws
-/// ```
-fn write_record_if_changed(
-    record_at: &Path,
-    record: &LaunchRecord,
-) -> Result<(), ToolchainError> {
-    let record_text: String = render_record(record);
-    if fs::read(record_at).ok().as_deref() != Some(record_text.as_bytes()) {
-        write_atomically(record_at, record_text.as_bytes())?;
-    }
-    return Ok(());
-}
-
-/// Whether `record` already describes exactly this launcher and the source and file identities agree.
-fn record_matches(
-    record: &LaunchRecord,
-    scope: &Scope,
-    tool_id: &str,
-    real: &Path,
-    source: Option<FileIdentity>,
-    placed: Option<FileIdentity>,
-) -> bool {
-    return record.tool_id == tool_id
-        && record.lock_file == scope.lock_file
-        && record.real == real
-        && record.scope == scope.kind
-        && source.is_some()
-        && record.source == source
-        && placed.is_some()
-        && record.placed == placed;
 }
 
 /// What:
@@ -321,7 +169,8 @@ fn ensure_launcher_from(
     let placed_before: Option<FileIdentity> = identity_of(&launcher);
     let existing_record: Option<LaunchRecord> = fs::read_to_string(&record_at)
         .ok()
-        .and_then(|text| return parse_record(&text));
+        .as_deref()
+        .and_then(parse_record);
     if let Some(record) = &existing_record
         && record_matches(record, scope, tool_id, real, source_before, placed_before)
     {
@@ -433,6 +282,7 @@ fn placement_counts() -> (usize, usize) {
     );
 }
 
+/// The controls of launcher placement over two file systems.
 #[cfg(test)]
 #[path = "making_the_launcher_tests.rs"]
 mod tests;

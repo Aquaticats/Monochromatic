@@ -72,7 +72,6 @@ mod a_file_identity;
 mod making_the_launcher;
 /// Re-exports the identity a launch record stores beside the program it was made from and the file it became.
 pub use self::a_file_identity::FileIdentity;
-pub(super) use self::a_file_identity::identity_of;
 /// Running a launcher:
 /// the program check,
 /// the warning,
