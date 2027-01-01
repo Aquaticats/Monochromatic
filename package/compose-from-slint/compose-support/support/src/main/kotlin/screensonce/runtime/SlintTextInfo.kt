@@ -160,6 +160,7 @@ class SlintTextMetrics(
         val logicalHeight = measured.size.height.toFloat() / (density.density * density.fontScale)
         // A font that could not be measured keeps the natural height Slint uses for a missing face.
         val ratio = if (logicalHeight > 0f) logicalHeight / NATURAL_LINE_HEIGHT_PROBE_SIZE else 1f
+        println("SLINT_TEXT_PROBE height=${measured.size.height} density=${density.density} fontScale=${density.fontScale} ratio=$ratio")
         // Cache the ratio for the next text of this font.
         naturalLineHeightRatios[key] = ratio
         return ratio

@@ -150,14 +150,13 @@ class GeneratedPermissionsPageGeometryTest {
             composeTestRule.onNodeWithTag(GENERATED_PAGE_TAG, useUnmergedTree = false).fetchSemanticsNode(),
             density,
         )
-        // Print the generated title's drawn line height and font size for the measurement record.
+        // Print the generated theme's title line factor for the measurement record.
         println(
             String.format(
                 java.util.Locale.ROOT,
-                "GEOMETRY_STATE scale=%.2f bodyMediumFont=%.2f bodyMediumFactor=%.4f titleFactor=%.4f",
+                "GEOMETRY_STATE scale=%.2f bodyMediumFactor=%.4f titleFactor=%.4f",
                 textScale,
-                state.musicExplanationText.fontSize.value,
-                state.musicExplanationText.lineHeightFactor.value,
+                dev.monochromatic.musicplayer.generated.Theme.bodyMediumLineFactor.value,
                 dev.monochromatic.musicplayer.generated.Theme.titleLargeLineFactor.value,
             ),
         )
