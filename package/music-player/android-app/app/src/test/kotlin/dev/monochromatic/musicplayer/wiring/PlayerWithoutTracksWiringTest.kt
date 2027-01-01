@@ -3,6 +3,7 @@
 package dev.monochromatic.musicplayer.wiring
 
 import android.content.Context
+import android.graphics.Rect as AndroidRect
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -49,8 +50,11 @@ import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
 import androidx.compose.ui.unit.toSize
 import androidx.test.core.app.ApplicationProvider
+import androidx.window.layout.FoldingFeature
+import androidx.window.layout.WindowInfoTracker
+import androidx.window.layout.WindowInfoTrackerDecorator
+import androidx.window.layout.WindowLayoutInfo
 import dev.monochromatic.musicplayer.FeedbackHostState
-import dev.monochromatic.musicplayer.LocalTabletopBand
 import dev.monochromatic.musicplayer.NotificationQuestion
 import dev.monochromatic.musicplayer.PlayerController
 import dev.monochromatic.musicplayer.RAIL_BOUNDARY_TAG
@@ -61,20 +65,23 @@ import dev.monochromatic.musicplayer.TRACK_LIST_TAG
 import dev.monochromatic.musicplayer.TRANSPORT_DECK_TAG
 import dev.monochromatic.musicplayer.Track
 import dev.monochromatic.musicplayer.TrackListMessage
-import dev.monochromatic.musicplayer.TrackListPlaceholder
 import dev.monochromatic.musicplayer.core.libraryDisplayName
 import dev.monochromatic.musicplayer.folderTriggerContentDescription
 import dev.monochromatic.musicplayer.core.ALLOW_ACCESS_LABEL
+import dev.monochromatic.musicplayer.core.CREASE_FLOOR_WIDTH_PX
 import dev.monochromatic.musicplayer.core.FirstRunState
 import dev.monochromatic.musicplayer.core.OPEN_FOLDER_LABEL
-import dev.monochromatic.musicplayer.core.TabletopBand
 import dev.monochromatic.musicplayer.core.TemplateKind
 import dev.monochromatic.musicplayer.core.tieShortWords
 import dev.monochromatic.musicplayer.playerHost
 import dev.monochromatic.musicplayer.playerTheme
 import dev.monochromatic.musicplayer.spokenMessage
-import dev.monochromatic.musicplayer.trackListPlaceholder
 import dev.monochromatic.musicplayer.trackListMessage
+import kotlin.math.ceil
+import kotlin.math.floor
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
@@ -366,7 +373,7 @@ class PlayerWithoutTracksWiringTest {
             presses.clear()
             val labels: List<String> = listOfNotNull(shown.copy.primaryAction, shown.copy.secondaryAction)
             for (label in labels) {
-                val button = composeTestRule.onNodeWithText(label)
+                val button = composeTestRule.onNodeWithContentDescription(label)
                 button.assertIsDisplayed()
                 val bounds: DpRect = button.getUnclippedBoundsInRoot()
                 assert(bounds.height >= MIN_HIT && bounds.width >= MIN_HIT) { "$state $label is $bounds" }
@@ -402,7 +409,7 @@ class PlayerWithoutTracksWiringTest {
                 }
             }
             assert(reached) { "Tab never reached $label" }
-            composeTestRule.onNodeWithText(label).assertIsFocused()
+            composeTestRule.onNodeWithContentDescription(label).assertIsFocused()
         }
     }
 
@@ -448,7 +455,7 @@ class PlayerWithoutTracksWiringTest {
         composeTestRule.waitForIdle()
         val area: DpRect = tagBounds(TRACK_LIST_PLACEHOLDER_TAG)
         for (label in listOf(ALLOW_ACCESS_LABEL, OPEN_FOLDER_LABEL)) {
-            val bounds: DpRect = composeTestRule.onNodeWithText(label).getUnclippedBoundsInRoot()
+            val bounds: DpRect = composeTestRule.onNodeWithContentDescription(label).getUnclippedBoundsInRoot()
             assert(bounds.top >= area.top && bounds.bottom <= area.bottom) { "$label at $bounds leaves $area" }
             assert(bounds.height >= MIN_HIT) { "$label is $bounds" }
         }
@@ -470,7 +477,7 @@ class PlayerWithoutTracksWiringTest {
             controller.openLibrary(emptyList())
             message = shown
         }
-        val words: DpRect = composeTestRule.onNodeWithContentDescription(spokenMessage(shown.copy))
+        val headline: DpRect = composeTestRule.onNodeWithTag("headline", useUnmergedTree = true)
             .getUnclippedBoundsInRoot()
         composeTestRule.runOnIdle {
             message = null
@@ -478,9 +485,9 @@ class PlayerWithoutTracksWiringTest {
         }
         val title: DpRect = composeTestRule.onNodeWithText("Track 1", useUnmergedTree = true)
             .getUnclippedBoundsInRoot()
-        assertEquals("left edge", title.left.value, words.left.value, 0.5f)
-        // Line heights of the title style (28 sp) and the body style (24 sp) at font scale 1.
-        assertEquals("first line's middle", title.top.value + 12f, words.top.value + 14f, 0.5f)
+        assertEquals("left edge", title.left.value, headline.left.value, 0.5f)
+        // Line heights of the title style (28 sp) and the track-title style (24 sp) at font scale 1.
+        assertEquals("first line's middle", title.top.value + 12f, headline.top.value + 14f, 0.5f)
     }
 
     /** In an area too short for pinned buttons the whole message scrolls, so both buttons can still be brought up. */
@@ -494,50 +501,85 @@ class PlayerWithoutTracksWiringTest {
             message = messageOf(FirstRunState.DECLINED)
         }
         for (label in listOf(ALLOW_ACCESS_LABEL, OPEN_FOLDER_LABEL)) {
-            composeTestRule.onNodeWithText(label).performScrollTo()
-            composeTestRule.onNodeWithText(label).assertIsDisplayed()
+            composeTestRule.onNodeWithContentDescription(label).performScrollTo()
+            composeTestRule.onNodeWithContentDescription(label).assertIsDisplayed()
             // The short window's round button (D162) floats at the bottom and covers no button brought up.
-            val brought: DpRect = composeTestRule.onNodeWithText(label).getUnclippedBoundsInRoot()
+            val brought: DpRect = composeTestRule.onNodeWithContentDescription(label).getUnclippedBoundsInRoot()
             val round: DpRect = tagBounds(DECK_BUTTON_TAG)
             assert(brought.bottom <= round.top) { "$label at $brought is under the round button at $round" }
         }
+    }
+
+    /** Restores the platform fold tracker after each case. */
+    @After
+    fun restoreFoldTracker() {
+        WindowInfoTracker.reset()
+    }
+
+    /** Makes the window report [reports] from the platform layout tracker. */
+    private fun reportFolds(reports: MutableStateFlow<WindowLayoutInfo>) {
+        WindowInfoTracker.overrideDecorator(object : WindowInfoTrackerDecorator {
+            override fun decorate(tracker: WindowInfoTracker): WindowInfoTracker = object : WindowInfoTracker {
+                override fun windowLayoutInfo(context: Context): Flow<WindowLayoutInfo> = reports
+                override fun windowLayoutInfo(activity: android.app.Activity): Flow<WindowLayoutInfo> = reports
+            }
+        })
     }
 
     /** In tabletop posture no text of the message or its buttons stays on the hinge (E3). */
     @Test(timeout = CASE_LIMIT_MS)
     @Config(qualifiers = "w400dp-h800dp-mdpi")
     fun theMessageHopsTheHinge() {
-        var band: TabletopBand? by mutableStateOf(null)
+        /** Window layout reports this test sends to the host. */
+        val reports = MutableStateFlow(WindowLayoutInfo(emptyList()))
+        reportFolds(reports)
+        show()
         val shown: TrackListMessage = messageOf(FirstRunState.DECLINED)
-        composeTestRule.setContent {
-            playerTheme {
-                CompositionLocalProvider(LocalTabletopBand provides band) {
-                    trackListPlaceholder(
-                        placeholder = TrackListPlaceholder(message = shown, loading = false),
-                        reachesScreenEdge = false,
-                    )
-                }
-            }
-        }
-        val texts: List<String> = listOf(
-            tieShortWords(shown.copy.title),
-            tieShortWords(shown.copy.body),
-            ALLOW_ACCESS_LABEL,
-            OPEN_FOLDER_LABEL,
-        )
-        fun boxes(): List<Rect> = texts.map { text ->
-            composeTestRule.onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        composeTestRule.runOnIdle {
+            controller.openLibrary(emptyList())
+            message = shown
         }
         composeTestRule.waitForIdle()
-        /** A hinge strip of the crease floor's height across the middle of the sentence. */
-        val cut = TabletopBand(
-            topPx = boxes()[1].center.y.toInt(),
-            bottomPx = boxes()[1].center.y.toInt() + 40,
+        fun boxes(): List<Rect> = listOf(
+            composeTestRule.onNodeWithTag("headline", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot,
+            composeTestRule.onNodeWithTag("body-line", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot,
+            composeTestRule.onNodeWithContentDescription(ALLOW_ACCESS_LABEL).fetchSemanticsNode().boundsInRoot,
+            composeTestRule.onNodeWithContentDescription(OPEN_FOLDER_LABEL).fetchSemanticsNode().boundsInRoot,
         )
-        fun onBand(): List<Rect> = boxes().filter { box -> box.top < cut.bottomPx && box.bottom > cut.topPx }
-        assert(onBand().isNotEmpty()) { "control: the strip cuts no text" }
-        composeTestRule.runOnIdle { band = cut }
+        /** Middle of the sentence in root pixels, where the reported fold crosses it. */
+        val middlePx = boxes()[1].center.y
+        /** Top edge in root pixels of the horizontal fold across the middle of the sentence. */
+        val foldTopPx = (middlePx - 12f).toInt()
+        /** Bottom edge in root pixels of that fold. */
+        val foldBottomPx = (middlePx + 12f).toInt()
+        /** The horizontal fold the platform reports across the middle of the sentence. */
+        val fold = object : FoldingFeature {
+            override val bounds: AndroidRect = AndroidRect(0, foldTopPx, 2000, foldBottomPx)
+            override val isSeparating: Boolean = true
+            override val occlusionType: FoldingFeature.OcclusionType = FoldingFeature.OcclusionType.FULL
+            override val orientation: FoldingFeature.Orientation = FoldingFeature.Orientation.HORIZONTAL
+            override val state: FoldingFeature.State = FoldingFeature.State.HALF_OPENED
+        }
+        reports.value = WindowLayoutInfo(listOf(fold))
         composeTestRule.waitForIdle()
-        assert(onBand().isEmpty()) { "text stays on the hinge: ${onBand()}" }
+        /** Pixels per logical pixel of this window. */
+        val density = composeTestRule.density.density
+        /** Middle of the reported fold in logical pixels. */
+        val centreDp = (foldTopPx + foldBottomPx) / 2f / density
+        /** The physical crease floor in logical pixels. */
+        val floorDp = CREASE_FLOOR_WIDTH_PX / density
+        /** Half of the taller of the physical floor and the reported fold band in logical pixels. */
+        val halfDp = maxOf(floorDp, (foldBottomPx - foldTopPx) / density) / 2f
+        /** Top of the widened band in logical pixels, rounded as the Fold global rounds it. */
+        val topDp = floor(centreDp - halfDp)
+        /** Bottom of the widened band in logical pixels. */
+        val bottomDp = ceil(centreDp + halfDp)
+        for (box in boxes()) {
+            val top = box.top / density
+            val bottom = box.bottom / density
+            assert(
+                top <= topDp + 0.5f || bottom >= bottomDp - 0.5f,
+            ) { "a message box at $top..$bottom lies on the fold band $topDp..$bottomDp" }
+        }
     }
 }

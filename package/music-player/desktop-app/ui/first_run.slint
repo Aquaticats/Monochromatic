@@ -32,6 +32,8 @@ export component EvenHeadline inherits Text {
 export component FirstRunAnnouncement inherits HeadingText {
     in property <string> title;
     in property <string> body;
+    // Centred alignment makes the empty text fill the pane's width so its accessibility node has a real box.
+    horizontal-alignment: center;
     accessible-role: text;
     // Empty while no message is decided, so the loading notice is the only thing spoken then.
     accessible-label: root.title == "" && root.body == "" ? "" : root.title + "\n" + root.body;
