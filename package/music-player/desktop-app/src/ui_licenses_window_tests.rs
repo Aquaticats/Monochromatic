@@ -197,6 +197,14 @@ fn open_licenses_by_keyboard(app: &AppWindow) {
     tap(app, "Enter");
 }
 
+/// The invented notice text with a section title,
+/// wrapped prose,
+/// a subsection title and two library lines.
+const BLOCK_NOTICES: &str = "========================================\nInvented section title\n========================================\n\nThis invented paragraph is long enough to count as a wrapped line of prose.\nIts second line is also long enough to count in the page's reader.\nend.\n\nInvented subsection title\n----------------------------------------\n\ninvented.example:first:1.0\ninvented.example:second:2.0\n";
+
+/// The joined prose paragraph the invented notice text holds.
+const BLOCK_PROSE: &str = "This invented paragraph is long enough to count as a wrapped line of prose. Its second line is also long enough to count in the page's reader. end.";
+
 /// What:
 /// `y_of_first_notice_line` gives the window y of the first line the list has built.
 fn y_of_first_notice_line(app: &AppWindow) -> f32 {
@@ -406,6 +414,50 @@ fn the_page_gives_the_list_the_notice_lines_and_releases_them_on_close() {
         app.get_licenses_lines().row_count(),
         0,
         "the text is released when the page closes"
+    );
+}
+
+/// The page shows section and subsection titles as heading texts,
+/// prose as one paragraph,
+/// and library lines as one block.
+/// Why:
+/// a listener sees the four kinds of notice block as the hand-written Android page showed them.
+#[test]
+fn the_page_shows_notice_blocks_as_titles_prose_and_preformatted_lines() {
+    let app = open_settings_at(443.0);
+    open_licenses_by_keyboard(&app);
+    app.set_licenses_lines(ModelRc::new(NoticeLines::new(BLOCK_NOTICES)));
+    settle();
+    advance(200);
+    let headings: Vec<String> = ElementHandle::find_by_element_type_name(&app, "HeadingText")
+        .into_iter()
+        .filter_map(|element| return element.accessible_label())
+        .map(|label| return label.to_string())
+        .collect();
+    assert!(
+        headings.iter().any(|label| return label == "Invented section title"),
+        "the section title is a heading text: {headings:?}"
+    );
+    assert!(
+        headings.iter().any(|label| return label == "Invented subsection title"),
+        "the subsection title is a heading text: {headings:?}"
+    );
+    let prose = page_text_labelled(&app, BLOCK_PROSE);
+    assert!(
+        ElementHandle::find_by_element_type_name(&app, "HeadingText").all(|element| {
+            return element.accessible_label().as_deref() != Some(BLOCK_PROSE);
+        }),
+        "the prose paragraph is not a heading: {}",
+        prose.accessible_label().unwrap_or_default()
+    );
+    let lines = page_text_labelled(
+        &app,
+        "invented.example:first:1.0\ninvented.example:second:2.0",
+    );
+    assert_eq!(
+        lines.accessible_label().as_deref(),
+        Some("invented.example:first:1.0\ninvented.example:second:2.0"),
+        "the two library lines keep their break in one preformatted block"
     );
 }
 

@@ -319,8 +319,16 @@ class LicensesWiringTest {
         composeTestRule.onNodeWithContentDescription(LICENSES_BACK_DESCRIPTION).assertExists()
         composeTestRule.onNodeWithText(LICENSES_TITLE).assertExists()
         composeTestRule.onNodeWithText("Notices").assertExists()
-        composeTestRule.onNodeWithText("Android libraries (2 artifacts)").assertExists()
-        composeTestRule.onNodeWithText("Under Apache-2.0: 2 artifacts").assertExists()
+        composeTestRule.onNodeWithText("Invented Player 0.0.0 for Android: license notices")
+            .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+        composeTestRule.onNodeWithText("Android libraries (2 artifacts)")
+            .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+        composeTestRule.onNodeWithText("Under Apache-2.0: 2 artifacts")
+            .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+        composeTestRule.onNodeWithText(
+            "This invented file lists the licenses of an invented player and of nothing else that anyone has made. " +
+                "Its lines are wrapped the way the real file wraps prose, so the page joins them into one paragraph.",
+        ).assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Heading))
         composeTestRule.onNodeWithText(KNOWN_LIBRARY, substring = true).assertExists()
         composeTestRule.onNodeWithText(INVENTED_LIBRARY, substring = true).assertExists()
         assertTrue("the Settings groups are gone", !hasNodeWithText("Templates"))
