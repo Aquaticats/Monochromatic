@@ -47,6 +47,14 @@ use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 /// which carries `pre_exec`.
 #[cfg(unix)]
 use std::os::unix::process::CommandExt;
+/// Imports `CommandExt` on Windows,
+/// which carries `creation_flags`.
+#[cfg(windows)]
+use std::os::windows::process::CommandExt;
+
+/// Windows's process creation flag that starts the worker without the caller's console.
+#[cfg(windows)]
+const DETACHED_PROCESS: u32 = 0x0000_0008;
 
 /// What:
 /// Puts the child in a new session between fork and exec.
@@ -136,6 +144,18 @@ pub fn start_the_fetch_worker(
         unsafe {
             command.pre_exec(lead_a_new_session);
         }
+    }
+    #[cfg(windows)]
+    {
+        // What: `DETACHED_PROCESS` starts the worker with no console.
+        // Why: Windows has no `setsid`, and a console Ctrl-C reaches every process attached to the console,
+        //  so a launcher that Ctrl-C ends while waiting would end the worker too without this flag.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // spawn(program, args, { detached: true, stdio: ['ignore', log, log] });
+        // ```
+        command.creation_flags(DETACHED_PROCESS);
     }
     // What: spawn starts the process and returns its child handle; dropping that handle does not wait for or kill it.
     // Why: the command must return at once and the worker outlive it, so nothing waits for the worker here.
