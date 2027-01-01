@@ -361,16 +361,18 @@ await describe({
       name: oxlintTaskNamesOf.name,
       children: [
         it({
-          name: 'finds every lint task whose own body runs the Oxlint wrapper, and none that only checks TypeScript',
+          name: 'finds every lint task whose own body runs Oxlint itself, and none that only checks TypeScript',
           fn: async () => {
             const targets = targetsIn(buildFileOf([
               {
                 name: 'lint.oxlint',
-                args: ['--input-type=module-typescript', '-e', "runWorkspaceNode('package/monorepo-task/core-exec', 'oxlint-wrapper', [])",],
+                runnable: 'oxlint',
+                args: [],
               },
               {
                 name: 'lint.scope',
-                args: ['--input-type=module-typescript', '-e', "runWorkspaceNode('package/monorepo-task/core-exec', 'oxlint-wrapper', ['src/a.ts'])",],
+                runnable: 'oxlint',
+                args: ['src/a.ts',],
               },
               {
                 name: 'lint.types',
@@ -524,7 +526,8 @@ run_shell_command(
               },
               {
                 name: 'lint.oxlint',
-                args: ['--input-type=module-typescript', '-e', "runWorkspaceNode('package/monorepo-task/core-exec', 'oxlint-wrapper', [])",],
+                runnable: 'oxlint',
+                args: [],
               },
               {
                 name: 'lint.repository',
@@ -915,17 +918,18 @@ run_shell_command(
           },
         }),
         it({
-          name: 'counts a package\'s Oxlint wrapper lint task covered by its whole-package Oxlint task',
+          name: 'counts a package\'s other Oxlint lint task covered by its whole-package Oxlint task',
           fn: async () => {
-            const wrapperScript = "runWorkspaceNode('p', 'oxlint-wrapper', [])";
             const targets = targetsIn(buildFileOf([
               {
                 name: 'lint.oxlint',
-                args: ['--input-type=module-typescript', '-e', wrapperScript,],
+                runnable: 'oxlint',
+                args: [],
               },
               {
                 name: 'lint.scope',
-                args: ['--input-type=module-typescript', '-e', wrapperScript,],
+                runnable: 'oxlint',
+                args: ['src/a.ts',],
               },
             ],),);
             expect(lintTasksOxlintWrapperCovers({

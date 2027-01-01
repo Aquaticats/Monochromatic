@@ -28,9 +28,14 @@ const NODE_RUNNABLE = '//:node';
 const COMPILER_RUNNABLE = '//:tsrs';
 
 /**
- The name the Oxlint wrapper is run by, which tells an Oxlint task by what its target runs.
+ The runnable an Oxlint task starts the linter with.
  */
-const OXLINT_WRAPPER = 'oxlint-wrapper';
+const OXLINT_RUNNABLE = '//:oxlint';
+
+/**
+ The program name an Oxlint task starts directly in a shell line.
+ */
+const OXLINT_PROGRAM = 'oxlint';
 
 /**
  The name the repository linter's wrapper is run by, which another job runs.
@@ -250,7 +255,20 @@ function bodyRunsNode(body: BuildTarget,): boolean {
 }
 
 /**
- Whether one body of a target runs the Oxlint wrapper, read from its script rather than its name.
+ Whether a word names the oxlint program, as `oxlint` or a path ending in it.
+
+ @param word - one word of a target
+
+ @returns whether the word names oxlint
+ */
+function wordRunsOxlint(word: string,): boolean {
+  /** Last path segment of the word. */
+  const base = word.slice(Math.max(0, word.lastIndexOf('/',),) + 1,);
+  return base === OXLINT_PROGRAM;
+}
+
+/**
+ Whether one body of a target runs Oxlint, read from its runnable and words rather than its name.
 
  @param body - the target that does the work
 
@@ -262,10 +280,9 @@ function bodyRunsNode(body: BuildTarget,): boolean {
  ```
  */
 function bodyRunsOxlint(body: BuildTarget,): boolean {
+  if (body.runnable === OXLINT_RUNNABLE) return true;
   return wordsOf({ body, },)
-    .some(function namesWrapper(word: string,): boolean {
-      return word.includes(OXLINT_WRAPPER,);
-    },);
+    .some(wordRunsOxlint,);
 }
 
 /**

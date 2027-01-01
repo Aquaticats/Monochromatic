@@ -1,5 +1,6 @@
 /**
- Iterate `oxlint --fix` until the codebase reaches a fixpoint.
+ Runs `oxlint --fix` until the codebase reaches a fixpoint and forwards the last plain lint's
+ diagnostics and status.
  
  oxlint applies at most one fix per overlapping byte region per pass and does
  not re-lint within a single invocation, so two rules whose fixes touch
@@ -26,14 +27,25 @@
  accepts running `--fix` twice. Both runners are injected so the loop is
  unit-testable without spawning oxlint.
  
+ The program is this loop and nothing else: oxlint itself fails on a crashed
+ type-aware helper, the readonly plugin reports a file whose semantic evidence
+ it lost, and the shared configuration holds the ignore patterns and backend
+ choice. It needs no module of this package.
+ 
  @module
  */
 
 import {
-  extractRuleName,
-  NO_RULE,
-  stripAnsi,
-} from './oxlint-augment.ts';
+  spawn,
+} from 'node:child_process';
+import {
+  once,
+} from 'node:events';
+import type {
+  Readable,
+} from 'node:stream';
+
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
 //region Types and constants
 
@@ -52,10 +64,10 @@ export const MAX_AUTOFIX_PASSES = 8;
 /**
  Normalized result of one `oxlint` invocation.
  
- Collapses nano-spawn's success path and its thrown `SubprocessError` shape
- into one object so the loop reads both uniformly. `exitCode` is absent on
- signal termination; `executionError` is set only when oxlint could not be
- spawned at all (e.g. binary missing), never for ordinary diagnostics exits.
+ Collapses spawn's exit status, signal and failure into one object so the loop
+ reads them uniformly. `exitCode` is absent on signal termination; `executionError`
+ is set only when oxlint could not be spawned at all (e.g. binary missing), never
+ for ordinary diagnostics exits.
  
  @internal
  */
@@ -108,7 +120,7 @@ export type FixLoopStopReason =
  */
 export type FixLoopOutcome = {
   /**
-   Final oracle (no-fix lint) result, forwarded to the wrapper's output stage
+   Final oracle (no-fix lint) result, forwarded to the program's output stage
    so the user sees the true remaining diagnostics after all fixes; on an
    execution failure this is instead the failed run.
    */
@@ -148,8 +160,7 @@ const TIMING_PREFIX = 'Finished in ';
  blank-line-separated diagnostic blocks (oxlint never puts a blank line inside
  a block; a shown blank source line keeps its ` N | ` prefix), and the blocks
  are sorted. The result changes only when the set of diagnostics changes, which
- is exactly the fixpoint signal. ANSI is stripped defensively via {@link stripAnsi}
- even though piped oxlint emits none.
+ is exactly the fixpoint signal.
  
  @param stdout - raw captured stdout from one `oxlint` run
  
@@ -167,7 +178,7 @@ export function normalizeForConvergence(stdout: string,): string {
   return stdout
     .split('\n',)
     .filter(function keepNonTimingLine(line,): boolean {
-      return !stripAnsi(line,)
+      return !line
         .trimStart()
         .startsWith(TIMING_PREFIX,);
     },)
@@ -205,14 +216,35 @@ function isExecutionFailure(result: OxlintRunResult,): boolean {
 }
 
 /**
+ Whether one line opens an oxlint graphical diagnostic block.
+ 
+ The default reporter opens a block with two spaces and `x ` or `! ` before the
+ plugin and rule name, as `  x eslint(no-debugger):`. Summary, context, source,
+ and blank lines never carry that shape.
+ 
+ @param line - one line of oxlint output
+ 
+ @returns whether it is a diagnostic header
+ */
+function isDiagnosticHeaderLine(line: string,): boolean {
+  /** Line without leading spaces. */
+  const trimmed = line.trimStart();
+  /** First character of the line, `x` for an error or `!` for a warning. */
+  const marker = trimmed.charAt(0,);
+  return ((marker === 'x') || (marker === '!'))
+    && (trimmed.charAt(1,) === ' ')
+    && trimmed.includes('):',);
+}
+
+/**
  Whether an oracle lint reported any diagnostic at all.
  
  A file with zero diagnostics is a guaranteed fixpoint: `--fix` has nothing to
  change. This drives the early `clean` stop and is sound across severities,
  unlike oxlint's exit code, which is zero whenever no errors remain even if a
- fixable warning is still pending. Reuses {@link extractRuleName} so the same
- `x rule(...)` or `! rule(...)` parsing used by output augmentation decides what
- counts as a diagnostic block opener; summary, context, and blank lines do not.
+ fixable warning is still pending. A diagnostic block opener is an `x` or `!`
+ line carrying a rule name in parentheses; summary, context, and blank lines do
+ not.
  
  @param stdout - raw oracle stdout
  
@@ -221,9 +253,7 @@ function isExecutionFailure(result: OxlintRunResult,): boolean {
 function hasDiagnostics(stdout: string,): boolean {
   return stdout
     .split('\n',)
-    .some(function isDiagnosticHeader(line,): boolean {
-      return extractRuleName(line,) !== NO_RULE;
-    },);
+    .some(isDiagnosticHeaderLine,);
 }
 
 //endregion Convergence
@@ -261,8 +291,8 @@ export type FixUntilStableOptions = {
  pass's oracle (a fixpoint with unfixable diagnostics remaining), or it matches
  a non-adjacent earlier pass (two fixes oscillating a file back and forth, which
  would never settle), or an execution failure occurs, or the cap is hit.
- The returned final oracle result flows through the wrapper's augmentation and
- exit-preserving output stage; the `--fix` passes exist only to apply fixes.
+ The returned final oracle result flows through the program's exit-preserving
+ output stage; the `--fix` passes exist only to apply fixes.
  
  The oracle is required because `oxlint --fix` reveals file changes through
  neither its exit code nor its stdout: a pass can exit zero with unchanged
@@ -394,3 +424,189 @@ export async function fixUntilStable(
 }
 
 //endregion Loop
+
+//region Running oxlint
+
+/**
+ Flag that asks oxlint to apply its fixes for this pass.
+ */
+const FIX_FLAG = '--fix';
+
+/**
+ Output format the convergence oracle reads, so diagnostic blocks have stable boundaries.
+ */
+const DEFAULT_FORMAT_FLAG = '--format=default';
+
+/**
+ Whether a caller argument already chooses an output format.
+
+ @param argument - one command-line argument
+
+ @returns whether it sets a format
+ */
+function isFormatArgument(argument: string,): boolean {
+  return (argument === '--format')
+    || (argument === '-f')
+    || argument.startsWith('--format=',)
+    || argument.startsWith('-f=',);
+}
+
+/**
+ Collects one child output stream as text.
+
+ @param stream - child stream to drain
+
+ @returns everything the stream wrote
+ */
+async function collectedText(stream: Readable,): Promise<string> {
+  /**
+   Pieces in arrival order.
+   */
+  const pieces: string[] = [];
+  stream.setEncoding('utf8',);
+  stream.on(
+    'data',
+    function collect(piece: string,): void {
+      pieces.push(piece,);
+    },
+  );
+  await once(
+    stream,
+    'end',
+  );
+  return pieces.join('',);
+}
+
+/**
+ Runs `oxlint` once with the given arguments and normalizes its outcome.
+
+ @param args - arguments for oxlint
+
+ @returns captured streams, status or signal, or the reason it never started
+ */
+async function runOxlint(args: readonly string[],): Promise<OxlintRunResult> {
+  try {
+    /**
+     Child oxlint process with captured output.
+     */
+    const child = spawn(
+      'oxlint',
+      [...args,],
+      { stdio: ['ignore', 'pipe', 'pipe',], },
+    );
+    /**
+     Promise resolved when the child closes.
+     */
+    const closed = once(
+      child,
+      'close',
+    );
+    /**
+     Standard output and standard error drained together.
+     */
+    const [stdout, stderr,] = await Promise.all([
+      collectedText(child.stdout,),
+      collectedText(child.stderr,),
+    ],);
+    /**
+     Exit facts the child reported.
+     */
+    const ended: readonly unknown[] = await closed;
+    /**
+     Exit status, absent when a signal ended the child.
+     */
+    const [code, signal,] = ended;
+    return {
+      stdout,
+      stderr,
+      ...((typeof code === 'number')
+        ? { exitCode: code, }
+        : {}),
+      ...((typeof signal === 'string')
+        ? { signalName: signal, }
+        : {}),
+    };
+  }
+  catch (error) {
+    return {
+      stdout: '',
+      stderr: '',
+      executionError: caughtValueText(error,),
+    };
+  }
+}
+
+//endregion Running oxlint
+
+//region Main
+
+/**
+ Runs the fix loop over the forwarded oxlint arguments and forwards the last oracle result.
+
+ @throws Error when oxlint could not start or a signal ended it
+ */
+async function main(): Promise<void> {
+  /**
+   Arguments the caller forwarded to this program.
+   */
+  const requested = process.argv
+    .slice(2,);
+  /**
+   Whether the caller chose an output format of its own.
+   */
+  const hasExplicitFormat = requested
+    .some(isFormatArgument,);
+  /**
+   Forwarded arguments without a fix flag, which the program supplies itself.
+   */
+  const commonArguments = requested
+    .filter(function isNotFixFlag(argument,): boolean {
+      return argument !== FIX_FLAG;
+    },);
+  /**
+   Arguments both passes share, with the graphical reporter unless the caller chose one.
+   */
+  const sharedArguments = hasExplicitFormat
+    ? commonArguments
+    : [DEFAULT_FORMAT_FLAG, ...commonArguments,];
+  /**
+   Outcome of the converging fix loop.
+   */
+  const outcome = await fixUntilStable({
+    runFix: function runFixPass() {
+      return runOxlint([FIX_FLAG, ...sharedArguments,],);
+    },
+    runLint: function runOraclePass() {
+      return runOxlint(sharedArguments,);
+    },
+    maxPasses: MAX_AUTOFIX_PASSES,
+  },);
+  if (outcome.stopReason === 'cycle')
+    process.stderr.write(`[oxlint-fix-until-stable] autofix oscillates between two states after ${outcome.passes} passes; two rules' fixes conflict, so this cannot converge. Fix the rule conflict or disable one rule's autofix.\n`,);
+  if (outcome.stopReason === 'cap')
+    process.stderr.write(`[oxlint-fix-until-stable] reached ${MAX_AUTOFIX_PASSES} autofix passes without converging; remaining diagnostics may be incomplete\n`,);
+  /**
+   Final oracle result the program forwards.
+   */
+  const result = outcome.result;
+  if (result.executionError !== undefined)
+    throw new Error(`oxlint could not be started: ${result.executionError}`,);
+  if ((result.signalName !== undefined) && (result.signalName !== ''))
+    throw new Error(`oxlint was killed by signal ${result.signalName}`,);
+  if (result.stdout.length > 0) {
+    process.stdout.write(result.stdout,);
+    if (!result.stdout.endsWith('\n',))
+      process.stdout.write('\n',);
+  }
+  if (result.stderr.length > 0) {
+    process.stderr.write(result.stderr,);
+    if (!result.stderr.endsWith('\n',))
+      process.stderr.write('\n',);
+  }
+  if ((result.exitCode !== undefined) && (result.exitCode !== 0))
+    process.exitCode = result.exitCode;
+}
+
+if (import.meta.main) await main();
+
+//endregion Main
