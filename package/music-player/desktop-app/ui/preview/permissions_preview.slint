@@ -1,0 +1,140 @@
+// Preview windows for the Permissions page as Windows and macOS show it: its one row for Notifications, permitted.
+// Each window fixes the scheme through Theme.scheme-override so light and dark render separately, and the 200 percent
+// windows set Sp.to to the scaled table so every text grows with the system text size. 443 px is the folded cover
+// width and 850 px the unfolded inner width, where the page is embedded in Settings' right pane.
+// Render each window from this package's folder with `cargo run --example preview -- --project-root . --component <name>`;
+// `slint-project.json` names the edition and the bundled font.
+import { Theme } from "../theme.slint";
+import { Sp } from "../sp.slint";
+import { PermissionsPage } from "../permissions_page.slint";
+
+// The Permissions page with the notification row that macOS and Windows show, allowed, embedded when wide.
+component PermissionsWithNotification inherits PermissionsPage {
+    notifications-row: true;
+    notifications-status: "Allowed";
+    embedded: root.width >= 480px;
+}
+
+// Cover width Permissions page in light, 443 px wide.
+export component PermissionsLight100 inherits Window {
+    // The bundled family every text without one of its own draws in.
+    default-font-family: "Roboto Flex";
+    width: 443px;
+    height: 900px;
+    init => { Theme.scheme-override = 1; }
+
+    PermissionsWithNotification {
+        width: parent.width;
+        height: parent.height;
+    }
+}
+
+// Cover width Permissions page in dark.
+export component PermissionsDark100 inherits Window {
+    // The bundled family every text without one of its own draws in.
+    default-font-family: "Roboto Flex";
+    width: 443px;
+    height: 900px;
+    init => { Theme.scheme-override = 2; }
+
+    PermissionsWithNotification {
+        width: parent.width;
+        height: parent.height;
+    }
+}
+
+// Cover width Permissions page at 200 percent text in light.
+export component PermissionsLight200 inherits Window {
+    // The bundled family every text without one of its own draws in.
+    default-font-family: "Roboto Flex";
+    width: 443px;
+    height: 900px;
+    init => {
+        Theme.scheme-override = 1;
+        Sp.to = [16, 20, 24, 26, 30, 34, 36, 38, 100];
+    }
+
+    PermissionsWithNotification {
+        width: parent.width;
+        height: parent.height;
+    }
+}
+
+// Cover width Permissions page at 200 percent text in dark.
+export component PermissionsDark200 inherits Window {
+    // The bundled family every text without one of its own draws in.
+    default-font-family: "Roboto Flex";
+    width: 443px;
+    height: 900px;
+    init => {
+        Theme.scheme-override = 2;
+        Sp.to = [16, 20, 24, 26, 30, 34, 36, 38, 100];
+    }
+
+    PermissionsWithNotification {
+        width: parent.width;
+        height: parent.height;
+    }
+}
+
+// Inner width Permissions page in light, 850 px wide.
+export component PermissionsUnfoldedLight100 inherits Window {
+    // The bundled family every text without one of its own draws in.
+    default-font-family: "Roboto Flex";
+    width: 850px;
+    height: 900px;
+    init => { Theme.scheme-override = 1; }
+
+    PermissionsWithNotification {
+        width: parent.width;
+        height: parent.height;
+    }
+}
+
+// Inner width Permissions page in dark.
+export component PermissionsUnfoldedDark100 inherits Window {
+    // The bundled family every text without one of its own draws in.
+    default-font-family: "Roboto Flex";
+    width: 850px;
+    height: 900px;
+    init => { Theme.scheme-override = 2; }
+
+    PermissionsWithNotification {
+        width: parent.width;
+        height: parent.height;
+    }
+}
+
+// Inner width Permissions page at 200 percent text in light.
+export component PermissionsUnfoldedLight200 inherits Window {
+    // The bundled family every text without one of its own draws in.
+    default-font-family: "Roboto Flex";
+    width: 850px;
+    height: 900px;
+    init => {
+        Theme.scheme-override = 1;
+        Sp.to = [16, 20, 24, 26, 30, 34, 36, 38, 100];
+    }
+
+    PermissionsWithNotification {
+        width: parent.width;
+        height: parent.height;
+    }
+}
+
+// Inner width Permissions page at 200 percent text in dark.
+export component PermissionsUnfoldedDark200 inherits Window {
+    // The bundled family every text without one of its own draws in.
+    default-font-family: "Roboto Flex";
+    width: 850px;
+    height: 900px;
+    init => {
+        Theme.scheme-override = 2;
+        Sp.to = [16, 20, 24, 26, 30, 34, 36, 38, 100];
+    }
+
+    PermissionsWithNotification {
+        width: parent.width;
+        height: parent.height;
+    }
+}

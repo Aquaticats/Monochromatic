@@ -1,0 +1,165 @@
+// One labelled Settings list row, such as a template row, the Text size, Memory, Permissions or Licenses row: a 40 px
+// icon circle (a glyph path or letters such as Aa), the title and the line under it, the selection pill and hover or
+// pressed layer, and the focus ring. The row is at least the stock 72 px row and grows with its lines. At a text size
+// larger than the ordinary 100 percent the title and line wrap onto the lines they need; at the ordinary size a line
+// too long for the narrow list pane still ends in dots as today. The caller supplies the row's TouchArea in its
+// default children, so each row keeps its own accessible name, action and keyboard wiring. Its text place and height
+// are outputs, so the page can hop the row clear of a lying fold once it places its rows in one chain (E3).
+import { Theme } from "theme.slint";
+import { Sp } from "sp.slint";
+import { FocusRing } from "focus.slint";
+import { RowShape } from "row_shape.slint";
+
+// A labelled row of the Settings list: icon, title, line, selection pill, hover and pressed layer and focus ring.
+export component SettingsListRow inherits Rectangle {
+    // Name of the setting, such as Memory for track levels.
+    in property <string> label: "";
+    // The explanation under the name, such as What the player may access.
+    in property <string> supporting: "";
+    // Font size and least line height of the explanation: body-medium, except the Memory row in the wide form,
+    // which keeps its full Automatic line in the narrower list pane with body-small.
+    in property <length> supporting-size: Theme.body-medium;
+    in property <length> supporting-min-height: Theme.body-medium-line;
+    // Glyph path of the icon circle on a 24 by 24 grid, used when `icon-text` is empty.
+    in property <string> icon-path: "";
+    // Letters shown in the icon circle instead of a path, such as Aa for the Text size row.
+    in property <string> icon-text: "";
+    // Rule the icon path fills with; the Memory chip needs evenodd so its cutouts stay open.
+    in property <FillRule> icon-fill-rule: FillRule.nonzero;
+    // Fill and glyph colors of the icon circle (D109).
+    in property <color> icon-background;
+    in property <color> icon-color;
+    // True when this row is the open page in the wide form: it draws the selection pill and a bold title (two channels,
+    // not color alone).
+    in property <bool> selected: false;
+    // True while the row holds the keyboard position.
+    in property <bool> keyboard-focused: false;
+    // True while the pointer is over the row.
+    in property <bool> hovered: false;
+    // True while the pointer button is held on the row.
+    in property <bool> pressed: false;
+    // Corner radii at the top and the bottom edge of the row.
+    in property <length> radius-top: 14px;
+    in property <length> radius-bottom: 14px;
+    // Least height of the row: the stock 72 px Settings row.
+    in property <length> least-height: 72px;
+    // Diameter of the 40 px icon circle, unchanged at every text size.
+    in property <length> icon-circle: 40px;
+    // Distance the icon circle and the row's content stand from the row's start edge.
+    in property <length> icon-x: 16px;
+    // Distance the content keeps from the row's end edge: the fold clearance and scrollbar room when either applies (E2).
+    in property <length> end-padding: 16px;
+    // Fires when the keyboard position arrives on the row, so the page scrolls it into view.
+    callback reveal();
+    // True when the system text size is larger than the ordinary 100 percent: the title and line then wrap onto the
+    // lines they need instead of ending in dots.
+    property <bool> enlarged: Sp.to[0] > Sp.from[0];
+    // Top of the title text below the row's top edge and the bottom of the text block, as the layout placed them, for
+    // the row's lying fold strip (E3).
+    out property <length> text-top: row-content.y + row-text-column.y + row-title.y;
+    property <length> text-bottom: row-content.y + row-text-column.y + row-line.y + row-line.preferred-height;
+    out property <length> text-height: root.text-bottom - root.text-top;
+
+    changed keyboard-focused => {
+        if (self.keyboard-focused) { root.reveal(); }
+    }
+    // The row is at least the stock 72 px row and grows with the lines its layout lays out.
+    height: max(root.least-height, row-content.preferred-height);
+
+    // Selection pill and hover or pressed layer over the row, in the row's rounding.
+    row-pill := RowShape {
+        fill: root.selected ? Theme.secondary-container : transparent;
+        tint: root.selected ? Theme.on-secondary-container : Theme.on-surface;
+        hovered: root.hovered;
+        pressed: root.pressed;
+        radius-top: root.radius-top;
+        radius-bottom: root.radius-bottom;
+    }
+    // The ring follows the row's own corner radii like every other row (D117).
+    FocusRing {
+        active: root.keyboard-focused;
+        radius-tl: root.radius-top;
+        radius-tr: root.radius-top;
+        radius-bl: root.radius-bottom;
+        radius-br: root.radius-bottom;
+    }
+    row-content := HorizontalLayout {
+        // The content starts at the row's top left and fills its width, so the text wraps at the room the padding and
+        // icon leave.
+        x: 0px;
+        y: 0px;
+        width: parent.width;
+        padding-left: root.icon-x;
+        padding-right: root.end-padding;
+        padding-top: 14px;
+        padding-bottom: 14px;
+        spacing: 12px;
+        cross-axis-alignment: center;
+        VerticalLayout {
+            alignment: center;
+            row-icon := Rectangle {
+                // The 40 px icon circle keeps its size at every text size.
+                width: root.icon-circle;
+                height: root.icon-circle;
+                border-radius: root.icon-circle / 2;
+                background: root.icon-background;
+                if root.icon-text == "" : Path {
+                    // Centred in the 40 px circle and drawn on a 24 by 24 grid.
+                    x: (parent.width - 24px) / 2;
+                    y: (parent.height - 24px) / 2;
+                    width: 24px;
+                    height: 24px;
+                    viewbox-width: 24;
+                    viewbox-height: 24;
+                    commands: root.icon-path;
+                    fill-rule: root.icon-fill-rule;
+                    fill: root.icon-color;
+                }
+                if root.icon-text != "" : Text {
+                    font-variations: Theme.variations(self.font-size, 0);
+                    text: root.icon-text;
+                    color: root.icon-color;
+                    font-size: Theme.body-large;
+                    font-weight: 500;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+            }
+        }
+        // The title and the line under it share the column the icon leaves; the row's button speaks both, so the drawn
+        // lines add no accessible text.
+        row-text-column := VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: 0px;
+            row-title := Text {
+                font-variations: Theme.variations(self.font-size, root.selected ? 150 : 0);
+                // The 100 percent line keeps the body-large line while a wrapped line grows the text box.
+                min-height: Theme.body-large-line;
+                text: root.label;
+                accessible-role: none;
+                font-size: Theme.body-large;
+                font-weight: 400;
+                color: root.selected ? Theme.on-secondary-container : Theme.on-surface;
+                vertical-alignment: center;
+                // A larger system text size wraps the name onto the lines it needs; the ordinary size elides as today.
+                wrap: root.enlarged ? word-wrap : no-wrap;
+                overflow: root.enlarged ? clip : elide;
+            }
+            row-line := Text {
+                font-variations: Theme.variations(self.font-size, 0);
+                // The 100 percent line keeps its line height while a wrapped line grows the text box.
+                min-height: root.supporting-min-height;
+                text: root.supporting;
+                accessible-role: none;
+                font-size: root.supporting-size;
+                color: root.selected ? Theme.on-secondary-container : Theme.on-surface-variant;
+                vertical-alignment: center;
+                wrap: root.enlarged ? word-wrap : no-wrap;
+                overflow: root.enlarged ? clip : elide;
+            }
+        }
+    }
+    // The caller's TouchArea fills the row above its content and carries the row's accessible role, name and action.
+    @children
+}

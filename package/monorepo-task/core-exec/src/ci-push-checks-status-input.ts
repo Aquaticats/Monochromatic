@@ -47,6 +47,11 @@ const ANDROID_APP_JOB = 'music-player-android-app';
  */
 const LINTER_KOTLIN_OUTCOME_FILE_VARIABLE = 'LINTER_KOTLIN_OUTCOME_FILE';
 
+/**
+ The variable naming the file the status job downloaded the compose-from-slint Kotlin tests' outcome to.
+ */
+const COMPOSE_FROM_SLINT_OUTCOME_FILE_VARIABLE = 'COMPOSE_FROM_SLINT_OUTCOME_FILE';
+
 //endregion The words these reads are written in
 
 //region One variable, and the name the workflow writes it under
@@ -161,6 +166,54 @@ const PUBLISH_START_JOBS: readonly string[] = [
  ```
  */
 export async function linterKotlinOutcomeIn({ path, }: { readonly path: string; },): Promise<string> {
+  return await checkOutcomeIn({
+    path,
+    name: 'Kotlin linter',
+  },);
+}
+
+/**
+ The compose-from-slint Kotlin tests' outcome the job's one leg wrote, as the status job downloaded it.
+
+ @param path - the file's path, or an empty string when the workflow names none
+
+ @returns the step outcome as text, or an empty string when there is no file
+
+ @example
+ ```ts
+ await composeFromSlintOutcomeIn({ path: 'compose-from-slint-kotlin-tests-outcome/compose-from-slint-kotlin-tests-outcome.txt', });
+ ```
+ */
+export async function composeFromSlintOutcomeIn({ path, }: { readonly path: string; },): Promise<string> {
+  return await checkOutcomeIn({
+    path,
+    name: 'compose-from-slint Kotlin tests',
+  },);
+}
+
+/**
+ One check step's outcome as its artifact file holds it.
+
+ @param path - the file's path, or an empty string when the workflow names none
+
+ @param name - the check in plain words, for the warning when the file is absent
+
+ @returns the outcome without its line break, or an empty string when there is no file
+
+ @throws Error when the file exists but cannot be read
+
+ @example
+ ```ts
+ await checkOutcomeIn({ path: '', name: 'Kotlin linter' }); // ''
+ ```
+ */
+async function checkOutcomeIn({
+  path,
+  name,
+}: {
+  readonly path: string;
+  readonly name: string;
+},): Promise<string> {
   if (path === '') return '';
   try {
     /**
@@ -178,7 +231,7 @@ export async function linterKotlinOutcomeIn({ path, }: { readonly path: string; 
         && ('code' in error)
         && (error.code === 'ENOENT')
     ) {
-      sayOnStandardError(`The Kotlin linter handed over no outcome: there is no file ${path}.`,);
+      sayOnStandardError(`The ${name} handed over no outcome: there is no file ${path}.`,);
       return '';
     }
     throw error;
@@ -201,6 +254,12 @@ export async function inputOf(): Promise<StatusInput> {
    */
   const linterKotlinOutcome = await linterKotlinOutcomeIn({
     path: process.env[LINTER_KOTLIN_OUTCOME_FILE_VARIABLE] ?? '',
+  },);
+  /**
+   The compose-from-slint Kotlin tests' outcome, which the Android job hands over as a file.
+   */
+  const composeFromSlintOutcome = await composeFromSlintOutcomeIn({
+    path: process.env[COMPOSE_FROM_SLINT_OUTCOME_FILE_VARIABLE] ?? '',
   },);
   return {
     plan: recordOf({ text: process.env
@@ -245,6 +304,7 @@ export async function inputOf(): Promise<StatusInput> {
             },),
           };
           if ((job === ANDROID_APP_JOB) && (linterKotlinOutcome !== '')) outputs['linter-kotlin-outcome'] = linterKotlinOutcome;
+          if ((job === ANDROID_APP_JOB) && (composeFromSlintOutcome !== '')) outputs['compose-from-slint-kotlin-tests-outcome'] = composeFromSlintOutcome;
           return {
             job,
             result: process.env[jobVariableOf({

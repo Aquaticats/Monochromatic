@@ -1,0 +1,14 @@
+// A timer restarted and stopped from its host, to measure restart and stop times.
+export component TimerRestart inherits Window {
+    width: 100px;
+    height: 100px;
+    out property <int> count: 0;
+    t := Timer {
+        interval: 100ms;
+        running: true;
+        triggered => { root.count += 1; }
+    }
+    public function restart() { t.restart(); }
+    public function stop() { t.stop(); }
+    public function start() { t.start(); }
+}

@@ -188,6 +188,45 @@ await describe({
           },
         },),
         it({
+          name: 'chooses the check of the programs on a rented machine only when a BUILD file asks for one it did not ask for',
+          fn: async () => {
+            /**
+             Whether a change of one file calls for the check.
+             */
+            async function selected({
+              path,
+              before,
+              after,
+            }: {
+              readonly path: string;
+              readonly before: string;
+              readonly after: string;
+            },): Promise<boolean> {
+              const chosen = await selectQuickChecks({
+                checks: QUICK_CHECKS,
+                change: {
+                  base: 'base',
+                  head: 'head',
+                  paths: [path,],
+                  textAt: async () => [before, after,],
+                },
+              },);
+              return chosen.some(function isProgramsCheck(check,) {
+                return check.name.includes('known to be on a rented machine',);
+              },);
+            }
+            const node = 'adhoc_tool(\n    name="lint",\n    runnable="//:node",\n)';
+            const oxlint = 'adhoc_tool(\n    name="lint",\n    runnable="//:oxlint",\n)';
+            const path = 'package/a/core/BUILD';
+            expect(await selected({ path, before: node, after: oxlint, },),).toBe(true,);
+            expect(await selected({ path, before: '', after: node, },),).toBe(true,);
+            expect(await selected({ path: 'BUILD', before: '', after: 'system_binary(name="rg", binary_name="rg")', },),).toBe(true,);
+            expect(await selected({ path, before: `${node}\n${oxlint}`, after: node, },),).toBe(false,);
+            expect(await selected({ path, before: node, after: `${node}\n# a note`, },),).toBe(false,);
+            expect(await selected({ path: 'package/a/core/README.md', before: '', after: node, },),).toBe(false,);
+          },
+        },),
+        it({
           name: 'chooses the sandbox-deps check only when the lock, the manifest or the generator changed',
           fn: async () => {
             /**
@@ -229,7 +268,7 @@ await describe({
               checks: QUICK_CHECKS,
               change: changeOf([
                 'package/monorepo-task/core-exec/package.json',
-                'package/monorepo-task/core-exec/src/tool-failure.unit.test.ts',
+                'package/monorepo-task/core-exec/src/oxlint-fix-until-stable.unit.test.ts',
               ],),
             },);
             const docOnly = await selectQuickChecks({

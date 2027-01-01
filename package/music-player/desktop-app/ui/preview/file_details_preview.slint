@@ -1,0 +1,209 @@
+// Preview windows for the File details dialog over the player window, with one invented song's facts. Each window
+// fixes the scheme through Theme.scheme-override (1 light, 2 dark), the text scale through Sp.to, and the width the
+// layout is checked at: 443 px is the folded cover width, 850 px the unfolded two-pane width, and 1100 px a wide
+// window. The lying-fold previews put a made-up hinge band across the card's facts.
+// Render each window from this package's folder with `cargo run --example preview -- --project-root . --component <name> ui/preview/file_details_preview.slint`;
+// `slint-project.json` names the edition and the bundled font.
+import { Theme } from "../theme.slint";
+import { Fold } from "../fold.slint";
+import { Sp } from "../sp.slint";
+import { AppWindow } from "../app_window.slint";
+
+// The invented facts of one song, after the file name, folder and divider.
+component DetailsWindow inherits AppWindow {
+    file-details: {
+        name: "Another Xronixle.flac",
+        folder: "/music/Camellia",
+        reading: false,
+        tall: false,
+    };
+    file-facts: [
+        { kind: 3, heading: "", cells: [], label: "", value: "Another Xronixle.flac", label-width: 0px },
+        { kind: 4, heading: "", cells: [], label: "", value: "/music/Camellia", label-width: 0px },
+        { kind: 5, heading: "", cells: [], label: "", value: "", label-width: 0px },
+        { kind: 0, heading: "Sound", cells: [], label: "", value: "", label-width: 0px },
+        { kind: 1, heading: "", cells: [
+            { label: "Format", value: "FLAC" },
+            { label: "Sample rate", value: "44,100 Hz" },
+            { label: "Channels", value: "2 (stereo)" },
+        ], label: "", value: "", label-width: 0px },
+        { kind: 2, heading: "", cells: [], label: "Duration", value: "4:35", label-width: 0px },
+        { kind: 2, heading: "", cells: [], label: "Bit rate", value: "1,536 kbps", label-width: 0px },
+        { kind: 0, heading: "Release", cells: [], label: "", value: "", label-width: 0px },
+        { kind: 1, heading: "", cells: [
+            { label: "Title", value: "Another Xronixle" },
+            { label: "Artist", value: "Invented Player" },
+            { label: "Album", value: "Sample Album" },
+        ], label: "", value: "", label-width: 0px },
+        { kind: 2, heading: "", cells: [], label: "Comment", value: "A short invented comment.", label-width: 0px },
+        { kind: 7, heading: "", cells: [], label: "0:30", value: "Opening", label-width: 40px },
+        { kind: 0, heading: "File", cells: [], label: "", value: "", label-width: 0px },
+        { kind: 2, heading: "", cells: [], label: "File size", value: "2.0 KB", label-width: 0px },
+        { kind: 2, heading: "", cells: [], label: "Modified", value: "17 Mar 2024, 14:05", label-width: 0px },
+    ];
+    file-fact-cell-width: 196px;
+    details-open: true;
+}
+
+component Details443 inherits DetailsWindow {
+    width: 443px;
+    height: 1000px;
+    file-fact-cell-width: 160px;
+    file-facts: [
+        { kind: 3, heading: "", cells: [], label: "", value: "Another Xronixle.flac", label-width: 0px },
+        { kind: 4, heading: "", cells: [], label: "", value: "/music/Camellia", label-width: 0px },
+        { kind: 5, heading: "", cells: [], label: "", value: "", label-width: 0px },
+        { kind: 0, heading: "Sound", cells: [], label: "", value: "", label-width: 0px },
+        { kind: 1, heading: "", cells: [
+            { label: "Format", value: "FLAC" },
+            { label: "Sample rate", value: "44,100 Hz" },
+        ], label: "", value: "", label-width: 0px },
+        { kind: 1, heading: "", cells: [
+            { label: "Channels", value: "2 (stereo)" },
+        ], label: "", value: "", label-width: 0px },
+        { kind: 2, heading: "", cells: [], label: "Duration", value: "4:35", label-width: 0px },
+        { kind: 2, heading: "", cells: [], label: "Bit rate", value: "1,536 kbps", label-width: 0px },
+        { kind: 0, heading: "Release", cells: [], label: "", value: "", label-width: 0px },
+        { kind: 1, heading: "", cells: [
+            { label: "Title", value: "Another Xronixle" },
+            { label: "Artist", value: "Invented Player" },
+        ], label: "", value: "", label-width: 0px },
+        { kind: 1, heading: "", cells: [
+            { label: "Album", value: "Sample Album" },
+        ], label: "", value: "", label-width: 0px },
+        { kind: 2, heading: "", cells: [], label: "Comment", value: "A short invented comment.", label-width: 0px },
+        { kind: 7, heading: "", cells: [], label: "0:30", value: "Opening", label-width: 40px },
+        { kind: 0, heading: "File", cells: [], label: "", value: "", label-width: 0px },
+        { kind: 2, heading: "", cells: [], label: "File size", value: "2.0 KB", label-width: 0px },
+        { kind: 2, heading: "", cells: [], label: "Modified", value: "17 Mar 2024, 14:05", label-width: 0px },
+    ];
+}
+component Details850 inherits DetailsWindow {
+    width: 850px;
+    height: 1000px;
+}
+component Details1100 inherits DetailsWindow {
+    width: 1100px;
+    height: 1000px;
+}
+
+component Details443Light inherits Details443 {
+    init => { Theme.scheme-override = 1; }
+}
+component Details443Dark inherits Details443 {
+    init => { Theme.scheme-override = 2; }
+}
+component Details850Light inherits Details850 {
+    init => { Theme.scheme-override = 1; }
+}
+component Details850Dark inherits Details850 {
+    init => { Theme.scheme-override = 2; }
+}
+component Details1100Light inherits Details1100 {
+    init => { Theme.scheme-override = 1; }
+}
+component Details1100Dark inherits Details1100 {
+    init => { Theme.scheme-override = 2; }
+}
+
+export component Details443LightText100 inherits Details443Light { }
+export component Details443DarkText100 inherits Details443Dark { }
+export component Details850LightText100 inherits Details850Light { }
+export component Details850DarkText100 inherits Details850Dark { }
+export component Details1100LightText100 inherits Details1100Light { }
+export component Details1100DarkText100 inherits Details1100Dark { }
+
+export component Details443LightText200 inherits Details443Light {
+    init => { Sp.to = [16, 20, 24, 26, 30, 34, 36, 38, 100]; }
+}
+export component Details443DarkText200 inherits Details443Dark {
+    init => { Sp.to = [16, 20, 24, 26, 30, 34, 36, 38, 100]; }
+}
+export component Details850LightText200 inherits Details850Light {
+    init => { Sp.to = [16, 20, 24, 26, 30, 34, 36, 38, 100]; }
+}
+export component Details850DarkText200 inherits Details850Dark {
+    init => { Sp.to = [16, 20, 24, 26, 30, 34, 36, 38, 100]; }
+}
+export component Details1100LightText200 inherits Details1100Light {
+    init => { Sp.to = [16, 20, 24, 26, 30, 34, 36, 38, 100]; }
+}
+export component Details1100DarkText200 inherits Details1100Dark {
+    init => { Sp.to = [16, 20, 24, 26, 30, 34, 36, 38, 100]; }
+}
+
+export component Details443LightLyingText100 inherits Details443Light {
+    init => {
+        Fold.known = true;
+        Fold.left = 0px;
+        Fold.right = 443px;
+        Fold.top = 400px;
+        Fold.bottom = 440px;
+        Fold.upright = false;
+        Fold.separating = true;
+        Fold.occluding = true;
+    }
+}
+export component Details850LightLyingText100 inherits Details850Light {
+    init => {
+        Fold.known = true;
+        Fold.left = 0px;
+        Fold.right = 850px;
+        Fold.top = 400px;
+        Fold.bottom = 440px;
+        Fold.upright = false;
+        Fold.separating = true;
+        Fold.occluding = true;
+    }
+}
+export component Details1100LightLyingText100 inherits Details1100Light {
+    init => {
+        Fold.known = true;
+        Fold.left = 0px;
+        Fold.right = 1100px;
+        Fold.top = 400px;
+        Fold.bottom = 440px;
+        Fold.upright = false;
+        Fold.separating = true;
+        Fold.occluding = true;
+    }
+}
+export component Details443LightLyingText200 inherits Details443Light {
+    init => {
+        Sp.to = [16, 20, 24, 26, 30, 34, 36, 38, 100];
+        Fold.known = true;
+        Fold.left = 0px;
+        Fold.right = 443px;
+        Fold.top = 400px;
+        Fold.bottom = 440px;
+        Fold.upright = false;
+        Fold.separating = true;
+        Fold.occluding = true;
+    }
+}
+export component Details850LightLyingText200 inherits Details850Light {
+    init => {
+        Sp.to = [16, 20, 24, 26, 30, 34, 36, 38, 100];
+        Fold.known = true;
+        Fold.left = 0px;
+        Fold.right = 850px;
+        Fold.top = 400px;
+        Fold.bottom = 440px;
+        Fold.upright = false;
+        Fold.separating = true;
+        Fold.occluding = true;
+    }
+}
+export component Details1100LightLyingText200 inherits Details1100Light {
+    init => {
+        Sp.to = [16, 20, 24, 26, 30, 34, 36, 38, 100];
+        Fold.known = true;
+        Fold.left = 0px;
+        Fold.right = 1100px;
+        Fold.top = 400px;
+        Fold.bottom = 440px;
+        Fold.upright = false;
+        Fold.separating = true;
+        Fold.occluding = true;
+    }
+}

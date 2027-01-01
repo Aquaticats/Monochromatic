@@ -164,6 +164,8 @@ internal data class CreaseState(
      * posture (E3).
      */
     val tabletopBand: TabletopBand?,
+    /** The horizontal separating fold that made [tabletopBand], or null when there is none. */
+    val horizontalFold: FoldReading? = null,
 ) {
     /** The reported width when a crease is present, else null: the form `settingsPaneSplit` callers use. */
     val widthPxOrNull: Float? get() = if (present) reportedWidthPx else null
@@ -214,6 +216,7 @@ internal fun resolveCrease(folds: List<FoldReading>?, hingeSensorPresent: Boolea
             fold = null,
             source = CreaseSource.HINGE_SENSOR,
             tabletopBand = null,
+            horizontalFold = null,
         )
     }
     /** The widest vertical fold, which is the crease when a layout somehow lists several. */
@@ -228,5 +231,6 @@ internal fun resolveCrease(folds: List<FoldReading>?, hingeSensorPresent: Boolea
         fold = vertical,
         source = CreaseSource.FOLDING_FEATURE,
         tabletopBand = horizontal?.let { fold -> TabletopBand(topPx = fold.topPx, bottomPx = fold.bottomPx) },
+        horizontalFold = horizontal,
     )
 }

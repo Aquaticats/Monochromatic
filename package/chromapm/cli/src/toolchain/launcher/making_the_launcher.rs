@@ -171,7 +171,11 @@ pub fn ensure_launcher(
         real: real.to_path_buf(),
         scope: scope.kind,
     };
-    write_atomically(&record_path(&launcher), render_record(&record).as_bytes())?;
+    let record_at: PathBuf = record_path(&launcher);
+    let record_text: String = render_record(&record);
+    if fs::read(&record_at).ok().as_deref() != Some(record_text.as_bytes()) {
+        write_atomically(&record_at, record_text.as_bytes())?;
+    }
     let source: PathBuf = launcher_source(scope, running_program()?, cfg!(target_os = "linux"))?;
     place_binary(&source, &launcher)?;
     return Ok(launcher);

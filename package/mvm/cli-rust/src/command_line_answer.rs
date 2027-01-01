@@ -220,6 +220,20 @@ use crate::podman_list_answer::answer as podman_list_answer;
 /// ```
 use crate::gcloud_list_answer::answer as gcloud_list_answer;
 
+/// Import the gcloud destroy answer.
+/// What:
+///     `answer` answers `mvm --backend gcloud destroy <name>` over Compute Engine's HTTPS reads and writes.
+///     Its sibling is the TypeScript destroy that stays for hand-overs.
+/// Why:
+///     The plain destroy answers without Node and keeps today's lines,
+/// status and record removal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { gcloudDestroy } from './backend/gcloud/destroy-and-list.ts';
+/// ```
+use crate::gcloud_destroy_answer::answer as gcloud_destroy_answer;
+
 /// Import the aws list answer.
 use crate::aws_list_answer::answer as aws_list_answer;
 
@@ -276,6 +290,20 @@ use crate::libvirt_exec_answer::answer as libvirt_exec_answer;
 /// import { printListing } from './list-command.ts';
 /// ```
 use crate::hyper_v_list_answer::answer as hyper_v_list_answer;
+
+/// Import the Windows Sandbox list answer.
+/// What:
+///     `answer` answers `mvm --backend windows-sandbox list` from the notes and open sandboxes read over SSH.
+///     Its sibling is the TypeScript listing that stays for every case this program hands over.
+/// Why:
+///     The command answers without Node while the hosts file,
+/// socket folder and SSH call are the plain cases.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { printListing } from './list-command.ts';
+/// ```
+use crate::windows_sandbox_list_answer::answer as windows_sandbox_list_answer;
 
 /// The hidden words today's program answers before its ordinary parser.
 /// What:
@@ -614,6 +642,8 @@ fn command_answer_of(
             libvirt_list_answer(subcommand.1, issued.raw_words.as_slice())
         } else if backend_word == "hyper-v" {
             hyper_v_list_answer(subcommand.1, issued.raw_words.as_slice())
+        } else if backend_word == "windows-sandbox" {
+            windows_sandbox_list_answer(subcommand.1, issued.raw_words.as_slice())
         } else {
             return None;
         }
@@ -622,6 +652,8 @@ fn command_answer_of(
             beam_destroy_answer(subcommand.1, issued.raw_words.as_slice())
         } else if backend_word == "podman" {
             podman_destroy_answer(subcommand.1, issued.raw_words.as_slice())
+        } else if backend_word == "gcloud" {
+            gcloud_destroy_answer(subcommand.1, issued.raw_words.as_slice())
         } else if backend_word == "libvirt" {
             libvirt_destroy_answer(subcommand.1, issued.raw_words.as_slice())
         } else {

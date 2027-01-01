@@ -6,12 +6,19 @@
 // each time the selected template changes.
 // The template field, help signature and field insert column take the window's own font (D143): the package bundles
 // Roboto Flex for the window and these three places name no family of their own.
+// Layouts place every row and text (D214): the page grows with the system text size, and each row keeps clear of a
+// lying fold (E3) while the page's start inset keeps text and the field outline clear of an upright one (E2).
 import { Theme } from "theme.slint";
+import { HeadingText } from "heading_text.slint";
 import { TextSize } from "text_size.slint";
 import { StateLayer } from "state_layer.slint";
 import { Focus, FocusStop, FocusRing, KeyBadge, Keys } from "focus.slint";
 import { Scrollbar, LastInput } from "scrollbar.slint";
 import { Tip } from "tip.slint";
+import { Fold } from "fold.slint";
+import { SettingsPageHeader } from "settings_page_header.slint";
+import { PageBodyPadding } from "page_body_padding.slint";
+import { RowClearOfLyingFold } from "row_clear_of_lying_fold.slint";
 
 // One insertable field row: its name, the call a tap inserts, and its value for the first preview track.
 export struct EditorFieldRow {
@@ -73,8 +80,6 @@ export component TemplateEditor inherits Rectangle {
     in property <bool> embedded: false;
     // Distance the template texts keep from the page's start edge: the fold clearance when an upright fold crosses here (E2).
     in property <length> start-inset: 0px;
-    // The start inset every text uses: the ordinary 16 px, or the fold clearance when it is larger (E2).
-    property <length> text-start: max(16px, root.start-inset);
     // Opacity of the whole page, 1 at rest. The host lowers it to 0 when the selected template changes and raises it
     // back to 1 over 150 ms, which is the cross-fade between the old and the new template.
     in property <float> pane-opacity: 1;
@@ -93,7 +98,8 @@ export component TemplateEditor inherits Rectangle {
     callback back();
 
     // Natural line heights of the preview title and supporting line, so each drawn line gets the line height the
-    // track row rule gives it (D205) while a preview row still grows from its wrapped lines.
+    // track row rule gives it (D205) while a preview row still grows from its wrapped lines. The fixed 2000 px width
+    // keeps both probes one line tall whatever the window width.
     natural-preview-title := Text {
         font-variations: Theme.variations(self.font-size, 0);
         visible: false;
@@ -120,12 +126,6 @@ export component TemplateEditor inherits Rectangle {
     property <string> error-path: "M12 2 C6.48 2 2 6.48 2 12 s4.48 10 10 10 s10 -4.48 10 -10 S17.52 2 12 2 Z "
         + "M13 17 h-2 v-2 h2 v2 Z M13 13 h-2 L11 7 h2 v6 Z";
 
-    // Height of the header area above the body: 64 px in both forms, the height of the Settings header (D109), with no band
-    // and no divider. The editor page used to be 72 px with a divider, which made the Settings sub-page jump in height.
-    property <length> header-extent: 64px;
-    // Width of the Reset to default button, which sits at the right end of the header while the template differs from its
-    // default. The header title always leaves this room, so the title never moves when the button appears.
-    property <length> reset-width: reset-measure.preferred-width + 24px;
     // Keeps the field in step with a text the host sets, such as a reset or an inserted field. Typed text
     // already matches the host's copy, so the comparison leaves the caret alone while the user types.
     changed text => {
@@ -146,481 +146,252 @@ export component TemplateEditor inherits Rectangle {
 
     // Gap above the field outline, at least half the floating label's height so the label never covers what is above.
     property <length> field-top: max(8px, Theme.body-small-line / 2);
-    // Height of the area under the template field: the mistake lines when present, else the help, else nothing, but never
-    // under 64 px (four lines). Typing opens and closes the help and the mistake lines on every keystroke, and a height that
-    // followed them moved the Fields list up and down under the user's hands; 64 px holds the longest help (the signature and
-    // three lines of the format description on a phone-wide window) and two or three mistake sentences, and only longer
-    // content grows the area.
-    property <length> supporting-height: max(64px, root.mistake-lines.length > 0
+    // Height of the text drawn under the template field: the mistake lines when present, else the help, else nothing.
+    property <length> supporting-text-height: root.mistake-lines.length > 0
         ? mistake-column.preferred-height
-        : (root.has-help ? Theme.body-small-line + help-description.preferred-height : 0px));
+        : (root.has-help ? Theme.body-small-line + help-description.preferred-height : 0px);
+    // Height of the area under the template field: never under 64 px (four lines), so typing does not move the Fields
+    // list up and down under the user's hands; only longer content grows it.
+    property <length> supporting-height: max(64px, root.supporting-text-height);
+    // Height of the drawn field block from the floating label's top to the end of any supporting text, for the fold hop.
+    property <length> field-text-height: root.field-top + field-box.height
+        + (root.supporting-text-height > 0px ? 4px + root.supporting-text-height : 0px);
 
-    // Width probe for the Reset to default label, never shown.
-    reset-measure := Text {
-        font-variations: Theme.variations(self.font-size, 0);
-        visible: false;
-        accessible-role: none;
-        text: "Reset to default";
-        font-size: Theme.label-large;
-        font-weight: 500;
-    }
-
-    // Pane and page headers: the title beside the Back target when not embedded, and the Reset room they reserve.
-    property <length> header-height: max(64px, Theme.title-large-line + 8px);
-    if root.embedded : embedded-header := HorizontalLayout {
+    // The header row keeps the Settings header's geometry and carries Reset at the right end while the template differs
+    // from its default. The row's strip above it moves the whole body with it when a lying fold crosses the header.
+    header-row := RowClearOfLyingFold {
+        // The header row fills the page's top edge and width, and its height is its own header plus the strip
+        // above it, so its shift moves the body below it too.
+        height: header.height + header-row.shift;
         x: 0px;
         y: 0px;
         width: root.width;
-        height: max(64px, Theme.title-large-line + 8px);
-        padding-left: root.text-start;
-        padding-right: root.reset-width + 16px;
-        padding-top: 4px;
-        padding-bottom: 4px;
-        cross-axis-alignment: center;
-        embedded-title := Text {
-            font-variations: Theme.variations(self.font-size, 0);
-            horizontal-stretch: 1;
-            min-height: Theme.title-large-line;
-            text: root.title;
-            font-size: Theme.title-large;
-            color: Theme.on-surface;
-            vertical-alignment: center;
-            overflow: elide;
-        }
-    }
-    // Page header with the Back target and the page title, in the same geometry as the Settings header.
-    if !root.embedded : page-header := HorizontalLayout {
-        x: 0px;
-        y: 0px;
-        width: root.width;
-        height: max(64px, Theme.title-large-line + 8px);
-        padding-left: 16px;
-        padding-right: root.reset-width + 16px;
-        padding-top: 4px;
-        padding-bottom: 4px;
-        spacing: 26px;
-        cross-axis-alignment: center;
-        back-button := Rectangle {
-            width: 56px;
-            height: 56px;
-            // Circular hover and pressed layer over the 56 px Back target.
-            StateLayer {
-                width: parent.width;
-                height: parent.height;
-                radius: 28px;
-                tint: Theme.on-surface;
-                hovered: back-touch.has-hover;
-                pressed: back-touch.pressed;
-            }
-            Path {
-                x: (parent.width - 24px) / 2;
-                y: (parent.height - 24px) / 2;
-                width: 24px;
-                height: 24px;
-                viewbox-width: 24;
-                viewbox-height: 24;
-                commands: root.back-path;
-                fill: Theme.on-surface;
-            }
-            back-touch := TouchArea {
-                x: 0px;
-                y: 0px;
-                width: parent.width;
-                height: parent.height;
-                mouse-cursor: pointer;
-                clicked => {
-                    Focus.ring-visible = false;
-                    root.back();
-                }
-                Tooltip {
-                    Tip {
-                        text: "Back (\{Keys.texts.back})";
-                    }
-                }
-            }
-            back-stop := FocusStop {
-                label: "editor-back";
-                spoken-name: "Back";
-                x: 0px;
-                y: 0px;
-                width: parent.width;
-                height: parent.height;
-                activated => { root.back(); }
-                // The list that had the keyboard is gone with its page, so this page takes it, as the permissions do;
-                // a template field that already has the keyboard keeps it when the wide pane becomes this page.
-                init => {
-                    if (Focus.zone != 7) {
-                        self.focus();
-                    }
-                }
-            }
-            FocusRing {
-                x: 0px;
-                y: 0px;
-                width: parent.width;
-                height: parent.height;
-                round: true;
-                active: back-stop.ring;
-            }
-        }
-        page-title := Text {
-            font-variations: Theme.variations(self.font-size, 0);
-            horizontal-stretch: 1;
-            min-height: Theme.title-large-line;
-            text: root.title;
-            font-size: Theme.title-large;
-            color: Theme.on-surface;
-            vertical-alignment: center;
-            overflow: elide;
-        }
-    }
+        band-top: Fold.band-top(root.width, root.height);
+        band-bottom: Fold.band-bottom(root.width, root.height);
+        // The header stands at the window top and its title and controls fill it from its top edge.
+        row-top: 0px;
+        row-height: header.height;
+        text-inset: 0px;
+        text-height: header.height;
 
-    // Reset to default, at the right end of the header in both forms, offered only while the template differs from its
-    // default. It sat below the seven field rows, where it was reachable only after scrolling to the bottom; in the header
-    // it is always in view, and its room is reserved, so it appears without moving the title.
-    if root.can-reset : Rectangle {
-        x: root.width - 8px - root.reset-width;
-        y: (root.header-height - 48px) / 2;
-        width: root.reset-width;
-        height: 48px;
-        // Pill-shaped hover and pressed layer over the text button, matching its 48 px target.
-        StateLayer {
+        // Page header with the Back target and the page title, in the same geometry as the Settings header.
+        header := SettingsPageHeader {
+            // The header fills the folded row's width.
             width: parent.width;
-            height: parent.height;
-            radius: 24px;
-            tint: Theme.on-surface;
-            hovered: reset-touch.has-hover;
-            pressed: reset-touch.pressed;
-        }
-        // The Reset button speaks its own name, so the drawn label adds no accessible text.
-        Text {
-            font-variations: Theme.variations(self.font-size, 0);
-            x: 12px;
-            width: parent.width - 24px;
-            height: parent.height;
-            text: "Reset to default";
-            accessible-role: none;
-            font-size: Theme.label-large;
-            font-weight: 500;
-            color: Theme.primary;
-            horizontal-alignment: center;
-            vertical-alignment: center;
-        }
-        reset-touch := TouchArea {
-            mouse-cursor: pointer;
-            clicked => {
-                Focus.ring-visible = false;
-                root.reset();
-            }
-            Tooltip {
-                Tip {
-                    text: "Reset to default (\{Keys.texts.editor-reset})";
+            title: root.title;
+            embedded: root.embedded;
+            start-inset: root.start-inset;
+            // The editor's pane title starts at its ordinary 16 px text inset when embedded, not Settings' 24 px one.
+            embedded-start-inset: 16px;
+            // Leave the 8 px end margin the Reset button has always kept from the window edge.
+            end-padding: 8px;
+            back-label: "editor-back";
+            back-takes-focus-on-open: true;
+            // A template field that already has the keyboard keeps it when the wide pane becomes this page.
+            back-keeps-text-field-focus: true;
+            back => { root.back(); }
+
+            // Reset to default, at the right end of the header, offered only while the template differs from its
+            // default. Its preferred width follows its label, its height is at least the 48 px touch target, and it
+            // grows with the label at a larger text size.
+            if root.can-reset : reset-button := Rectangle {
+                horizontal-stretch: 0;
+                // The button is never narrower than the 48 px touch target and follows its label's width.
+                min-width: Theme.touch-target;
+                // At least the 48 px touch target, and at least the label's own line when the text size grows past it.
+                min-height: max(Theme.touch-target, Theme.label-large-line);
+                preferred-width: reset-content.preferred-width;
+                preferred-height: reset-content.preferred-height;
+                // Pill-shaped hover and pressed layer over the text button, matching its least 48 px target.
+                StateLayer {
+                    width: parent.width;
+                    height: parent.height;
+                    radius: parent.height / 2;
+                    tint: Theme.on-surface;
+                    hovered: reset-touch.has-hover;
+                    pressed: reset-touch.pressed;
+                }
+                // The label content fills the button so its side padding and centering place the text without typed
+                // position or height on the text itself.
+                reset-content := HorizontalLayout {
+                    x: 0px;
+                    y: 0px;
+                    width: parent.width;
+                    height: parent.height;
+                    padding-left: 12px;
+                    padding-right: 12px;
+                    alignment: center;
+                    cross-axis-alignment: center;
+                    // The Reset button speaks its own name, so the drawn label adds no accessible text.
+                    Text {
+                        font-variations: Theme.variations(self.font-size, 0);
+                        min-height: Theme.label-large-line;
+                        text: "Reset to default";
+                        accessible-role: none;
+                        font-size: Theme.label-large;
+                        font-weight: 500;
+                        color: Theme.primary;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                }
+                reset-touch := TouchArea {
+                    // The whole button target takes the pointer.
+                    width: parent.width;
+                    height: parent.height;
+                    mouse-cursor: pointer;
+                    clicked => {
+                        Focus.ring-visible = false;
+                        root.reset();
+                    }
+                    Tooltip {
+                        Tip {
+                            text: "Reset to default (\{Keys.texts.editor-reset})";
+                        }
+                    }
+                }
+                reset-stop := FocusStop {
+                    label: "reset";
+                    spoken-name: "Reset to default";
+                    // The stop fills the same target.
+                    width: parent.width;
+                    height: parent.height;
+                    activated => { root.reset(); }
+                    gained(reason) => { root.reset-has-keyboard = true; }
+                    lost(reason) => { root.reset-has-keyboard = false; }
+                }
+                FocusRing {
+                    // The ring lies around the pill-shaped target.
+                    width: parent.width;
+                    height: parent.height;
+                    radius: parent.height / 2;
+                    active: reset-stop.ring;
+                }
+                KeyBadge {
+                    // The shortcut badge lies over the button's top-right corner.
+                    x: parent.width - self.width;
+                    y: 0px;
+                    text: Keys.badges.editor-reset;
                 }
             }
         }
-        reset-stop := FocusStop {
-            label: "reset";
-            spoken-name: "Reset to default";
-            activated => { root.reset(); }
-            gained(reason) => { root.reset-has-keyboard = true; }
-            lost(reason) => { root.reset-has-keyboard = false; }
-        }
-        FocusRing {
-            radius: 24px;
-            active: reset-stop.ring;
-        }
-        KeyBadge {
-            x: parent.width - self.width;
-            y: 0px;
-            text: Keys.badges.editor-reset;
-        }
     }
 
-    // Body that scrolls below the header. Its content height is the stacked sections below.
+    // Body that scrolls below the header. Its content height is the stacked rows below.
     flick := Flickable {
+        // The body fills the page below the header.
         x: 0px;
-        y: root.header-height;
+        y: header-row.height;
         width: root.width;
-        height: root.height - root.header-height;
+        height: max(0px, root.height - header-row.height);
         content-width: root.width;
         content-height: body.preferred-height;
 
         body := VerticalLayout {
+            // The body starts at the top of the scroll content and fills the page width.
             x: 0px;
             y: 0px;
             width: root.width;
             spacing: 0px;
 
-            // Heading above the preview rows.
-            VerticalLayout {
-                padding-left: root.text-start;
-                padding-right: 16px;
-                padding-top: 16px;
-                padding-bottom: 4px;
-                alignment: start;
-                Text {
-                    font-variations: Theme.variations(self.font-size, 0);
-                    min-height: Theme.label-large-line;
-                    // While the typed text does not apply, the rows show the last valid template, and the heading says so, in
-                    // words, so a kept preview never reads as a broken one.
-                    text: root.kept-note == "" ? "Preview" : "Preview of the last valid template";
-                    font-size: Theme.label-large;
-                    font-weight: 500;
-                    color: Theme.on-surface-variant;
-                    wrap: word-wrap;
+            // Heading above the preview rows. Every body row learns its own place, so the fold moves only the first
+            // row it cuts and the rows after it, also for the preview, note and field rows a `for` makes.
+            RowClearOfLyingFold {
+                at-layout-place: true;
+                band-top: Fold.band-top(root.width, root.height);
+                band-bottom: Fold.band-bottom(root.width, root.height);
+                text-inset: preview-heading-content.padding-top;
+                text-height: preview-heading-content.preferred-height - preview-heading-content.padding-top
+                    - preview-heading-content.padding-bottom;
+                preview-heading-fold := VerticalLayout {
+                    preview-heading-content := PageBodyPadding {
+                        start-inset: root.start-inset;
+                        inner-start-padding: 0px;
+                        padding-top: 16px;
+                        padding-bottom: 4px;
+                        alignment: start;
+                        preview-heading-text := HeadingText {
+                            font-variations: Theme.variations(self.font-size, 0);
+                            min-height: Theme.label-large-line;
+                            // While the typed text does not apply, the rows show the last valid template, and the heading says so, in
+                            // words, so a kept preview never reads as a broken one.
+                            text: root.kept-note == "" ? "Preview" : "Preview of the last valid template";
+                            font-size: Theme.label-large;
+                            font-weight: 500;
+                            color: Theme.on-surface-variant;
+                            wrap: word-wrap;
+                        }
+                    }
                 }
             }
 
             // One preview row: the title, and under it the applied line when the template yields one, then a divider.
-            for row in root.preview-rows : Rectangle {
-                height: preview-content.preferred-height + 1px;
-                preview-content := VerticalLayout {
-                    x: 0px;
-                    y: 0px;
-                    width: parent.width;
-                    padding-left: root.text-start;
-                    padding-right: 16px;
-                    padding-top: row.supporting == "" ? 16px : 8px;
-                    padding-bottom: 8px;
-                    spacing: 0px;
-                    alignment: start;
-                    title-text := Text {
-                        font-variations: Theme.variations(self.font-size, 0);
-                        // Same line rule as the song list's track title (D207, D205): two lines at most, ellipsis on the
-                        // second when it needs more.
-                        min-height: TextSize.line-height(Theme.body-large);
-                        text: row.title;
-                        font-size: Theme.body-large;
-                        color: Theme.on-surface;
-                        wrap: word-wrap;
-                        max-lines: 2;
-                        overflow: elide;
-                        line-height-factor: root.preview-title-factor;
+            for row in root.preview-rows : RowClearOfLyingFold {
+                at-layout-place: true;
+                band-top: Fold.band-top(root.width, root.height);
+                band-bottom: Fold.band-bottom(root.width, root.height);
+                text-inset: preview-content.padding-top;
+                text-height: preview-content.preferred-height - preview-content.padding-top
+                    - preview-content.padding-bottom;
+                preview-fold := VerticalLayout {
+                    preview-content := PageBodyPadding {
+                        start-inset: root.start-inset;
+                        inner-start-padding: 0px;
+                        padding-top: row.supporting == "" ? 16px : 8px;
+                        padding-bottom: 8px;
+                        spacing: 0px;
+                        alignment: start;
+                        title-text := Text {
+                            font-variations: Theme.variations(self.font-size, 0);
+                            // Same line rule as the song list's track title (D207, D205): two lines at most, ellipsis on the
+                            // second when it needs more.
+                            min-height: TextSize.line-height(Theme.body-large);
+                            text: row.title;
+                            font-size: Theme.body-large;
+                            color: Theme.on-surface;
+                            wrap: word-wrap;
+                            max-lines: 2;
+                            overflow: elide;
+                            line-height-factor: root.preview-title-factor;
+                        }
+                        if row.supporting != "" : supporting-text := Text {
+                            font-variations: Theme.variations(self.font-size, 0);
+                            min-height: Theme.body-small-line;
+                            text: row.supporting;
+                            font-size: Theme.body-small;
+                            color: Theme.on-surface-variant;
+                            wrap: word-wrap;
+                            max-lines: 2;
+                            overflow: elide;
+                            line-height-factor: root.preview-supporting-factor;
+                        }
                     }
-                    if row.supporting != "" : Text {
-                        font-variations: Theme.variations(self.font-size, 0);
-                        min-height: Theme.body-small-line;
-                        text: row.supporting;
-                        font-size: Theme.body-small;
-                        color: Theme.on-surface-variant;
-                        wrap: word-wrap;
-                        max-lines: 2;
-                        overflow: elide;
-                        line-height-factor: root.preview-supporting-factor;
+                    // The hairline spans the page width under the row.
+                    Rectangle {
+                        width: parent.width;
+                        height: 1px;
+                        background: Theme.outline-variant;
                     }
-                }
-                Rectangle {
-                    x: 0px;
-                    y: preview-content.preferred-height;
-                    width: parent.width;
-                    height: 1px;
-                    background: Theme.outline-variant;
                 }
             }
 
             // Notes under the preview, each wrapped under the page inset with 8 px above it.
-            for note in root.notes : VerticalLayout {
-                padding-left: root.text-start;
-                padding-right: 16px;
-                padding-top: 8px;
-                padding-bottom: 0px;
-                alignment: start;
-                note-text := Text {
-                    font-variations: Theme.variations(self.font-size, 0);
-                    text: note;
-                    wrap: word-wrap;
-                    font-size: Theme.body-small;
-                    color: Theme.on-surface-variant;
-                }
-            }
-
-            // The kept-template note. Its 24 px line is always there, empty or not, so the note appearing the moment the text stops
-            // applying moves nothing: the field and everything under it used to drop by the height of a note.
-            VerticalLayout {
-                padding-left: root.text-start;
-                padding-right: 16px;
-                padding-top: 8px;
-                padding-bottom: 0px;
-                alignment: start;
-                Text {
-                    font-variations: Theme.variations(self.font-size, 0);
-                    min-height: Theme.body-small-line;
-                    text: root.kept-note;
-                    font-size: Theme.body-small;
-                    color: Theme.on-surface-variant;
-                    overflow: elide;
-                }
-            }
-
-            // Template field with its notched label, then the mistake lines or help under it.
-            Rectangle {
-                height: root.field-top + field-box.height + (root.supporting-height > 0px ? 4px + root.supporting-height : 0px);
-
-                // Outline of the field, 4 px corners. The mistake state draws the error role at 2 px. Focus changes nothing
-                // here: the outline keeps its width and color, and the ring below shows the focus (D117). The outline starts
-                // at the same inset as its text, so a fold's clearance moves box and text together (E2).
-                field-box := Rectangle {
-                    x: root.text-start;
-                    y: root.field-top;
-                    width: root.width - root.text-start - 16px;
-                    height: max(56px, max(field-input.preferred-height, Theme.body-large-line) + 16px);
-                    border-radius: 4px;
-                    border-width: root.mistake-lines.length > 0 ? 2px : 1px;
-                    border-color: root.mistake-lines.length > 0 ? Theme.error : Theme.outline;
-                }
-
-                // Focus ring of the text field, flush outside its outline. A text field shows it for any focus, a click
-                // included, as a browser's focus-visible rule does for a text input. It is drawn before the label patch
-                // below, so the patch breaks the ring where the label sits, as it breaks the outline: a ring line across the
-                // label's letters would be unreadable.
-                FocusRing {
-                    x: field-box.x;
-                    y: field-box.y;
-                    width: field-box.width;
-                    height: field-box.height;
-                    radius: 4px;
-                    active: field-input.has-focus;
-                }
-
-                // Canvas-coloured patch that breaks the outline behind the label, as a floating label does.
-                Rectangle {
-                    x: field-box.x + 12px;
-                    y: field-box.y - self.height / 2;
-                    width: template-label.preferred-width + 8px;
-                    height: max(16px, Theme.body-small-line);
-                    background: Theme.canvas;
-                    template-label := Text {
-                        font-variations: Theme.variations(self.font-size, 0);
-                        x: 4px;
-                        y: 0px;
-                        width: parent.width - 8px;
-                        height: parent.height;
-                        text: "Template";
-                        accessible-role: none;
-                        font-size: Theme.body-small;
-                        vertical-alignment: center;
-                        color: root.mistake-lines.length > 0 ? Theme.error : Theme.on-surface-variant;
-                    }
-                }
-
-                // The template text, which takes the window's own font and wraps onto more lines when it is long. Host
-                // text is copied in here and the caret and selection are reported back to the host.
-                field-input := TextInput {
-                    font-variations: Theme.variations(self.font-size, 0);
-                    x: field-box.x + 16px;
-                    y: field-box.y + 8px;
-                    width: max(0px, field-box.width - 32px);
-                    height: field-box.height - 16px;
-                    accessible-role: text-input;
-                    accessible-label: "Template";
-                    font-size: Theme.body-large;
-                    color: Theme.on-surface;
-                    selection-background-color: Theme.primary;
-                    selection-foreground-color: Theme.on-primary;
-                    single-line: false;
-                    wrap: word-wrap;
-                    vertical-alignment: center;
-                    // Where the keyboard goes back to when a message that holds it goes (see `Focus.before-message`).
-                    property <int> number;
-                    property <int> asked: Focus.return-tick;
-                    changed asked => {
-                        if (Focus.return-to == self.number) {
-                            self.focus();
-                        }
-                    }
-                    init => {
-                        self.text = root.text;
-                        Focus.stops-made += 1;
-                        self.number = Focus.stops-made;
-                    }
-                    edited => {
-                        root.report-selection();
-                    }
-                    changed cursor-position-byte-offset => {
-                        root.report-selection();
-                    }
-                    changed anchor-position-byte-offset => {
-                        root.report-selection();
-                    }
-                    changed has-focus => {
-                        root.focus-changed(self.has-focus);
-                        // The template line is a text field (zone 7): it keeps every bare key.
-                        if (self.has-focus) {
-                            Focus.before-message = self.number;
-                            Focus.zone = 7;
-                            Focus.label = "template-field";
-                        } else if (Focus.zone == 7) {
-                            Focus.zone = 0;
-                            Focus.label = "";
-                        }
-                    }
-                }
-
-                // Area under the field. Mistake lines use the error icon and text; help uses the window's own font for the
-                // signature and the argument's sentence. The two never show together, and neither shows when both are empty.
-                Rectangle {
-                    x: 0px;
-                    y: field-box.y + field-box.height + 4px;
-                    width: root.width;
-                    height: root.supporting-height;
-                    clip: true;
-
-                    // One sentence per problem. A sentence wraps onto a second line instead of being cut, because each names the
-                    // call and what to change.
-                    mistake-column := VerticalLayout {
-                        x: 0px;
-                        y: 0px;
-                        width: parent.width;
-                        for line in root.mistake-lines : Rectangle {
-                            height: max(20px, line-text.preferred-height + 4px);
-                            Path {
-                                x: 32px;
-                                y: 2px;
-                                width: 16px;
-                                height: 16px;
-                                viewbox-width: 24;
-                                viewbox-height: 24;
-                                commands: root.error-path;
-                                fill: Theme.error;
-                            }
-                            line-text := Text {
-                                font-variations: Theme.variations(self.font-size, 0);
-                                x: 52px;
-                                y: 2px;
-                                width: parent.width - 52px - 16px;
-                                text: line;
-                                wrap: word-wrap;
-                                font-size: Theme.body-small;
-                                color: Theme.error;
-                                // The keyboard is in the field or on a row under it, so a screen reader says the mistake when
-                                // it comes.
-                                accessible-live-region: AccessibleLiveness.polite;
-                            }
-                        }
-                    }
-
-                    help-block := VerticalLayout {
-                        x: 0px;
-                        y: 0px;
-                        width: parent.width;
-                        height: parent.height;
-                        visible: root.has-help && root.mistake-lines.length == 0;
-                        padding-left: root.text-start + 16px;
-                        padding-right: 16px;
-                        spacing: 0px;
+            for note in root.notes : RowClearOfLyingFold {
+                at-layout-place: true;
+                band-top: Fold.band-top(root.width, root.height);
+                band-bottom: Fold.band-bottom(root.width, root.height);
+                text-inset: note-content.padding-top;
+                text-height: note-content.preferred-height - note-content.padding-top - note-content.padding-bottom;
+                note-fold := VerticalLayout {
+                    note-content := PageBodyPadding {
+                        start-inset: root.start-inset;
+                        inner-start-padding: 0px;
+                        padding-top: 8px;
+                        padding-bottom: 0px;
                         alignment: start;
-                        help-signature := Text {
+                        note-text := Text {
                             font-variations: Theme.variations(self.font-size, 0);
-                            min-height: Theme.body-small-line;
-                            text: root.help-signature;
-                            font-size: Theme.body-small;
-                            color: Theme.on-surface-variant;
-                            vertical-alignment: center;
-                            overflow: elide;
-                        }
-                        help-description := Text {
-                            font-variations: Theme.variations(self.font-size, 0);
-                            text: root.help-description;
+                            text: note;
                             wrap: word-wrap;
                             font-size: Theme.body-small;
                             color: Theme.on-surface-variant;
@@ -629,114 +400,379 @@ export component TemplateEditor inherits Rectangle {
                 }
             }
 
-            // Heading above the insertable field rows.
-            VerticalLayout {
-                padding-left: root.text-start;
-                padding-right: 16px;
-                padding-top: 16px;
-                padding-bottom: 4px;
-                alignment: start;
-                Text {
-                    font-variations: Theme.variations(self.font-size, 0);
-                    min-height: Theme.label-large-line;
-                    text: "Fields";
-                    font-size: Theme.label-large;
-                    font-weight: 500;
-                    color: Theme.on-surface-variant;
-                }
-            }
-
-            // One field row: name and value on the left, the call to insert on the right. A tap inserts the call.
-            for field[index] in root.fields : Rectangle {
-                height: max(64px, field-content.preferred-height) + 1px;
-                // Rectangular hover and pressed layer over the insert target, above the divider.
-                StateLayer {
-                    width: parent.width;
-                    height: parent.height - 1px;
-                    tint: Theme.on-surface;
-                    hovered: field-touch.has-hover;
-                    pressed: field-touch.pressed;
-                }
-                field-content := HorizontalLayout {
-                    x: 0px;
-                    y: 0px;
-                    width: parent.width;
-                    padding-left: root.text-start;
-                    padding-right: 16px;
-                    padding-top: 10px;
-                    padding-bottom: 10px;
-                    spacing: 16px;
-                    alignment: stretch;
-                    cross-axis-alignment: center;
-                    VerticalLayout {
-                        horizontal-stretch: 1;
-                        spacing: 0px;
+            // The kept-template note. Its line is always there, empty or not, so the note appearing the moment the text
+            // stops applying moves nothing: the field and everything under it used to drop by the height of a note.
+            RowClearOfLyingFold {
+                at-layout-place: true;
+                band-top: Fold.band-top(root.width, root.height);
+                band-bottom: Fold.band-bottom(root.width, root.height);
+                text-inset: kept-note-content.padding-top;
+                // An empty kept note holds no glyph, so the band moves nothing there.
+                text-height: root.kept-note == "" ? 0px : kept-note-content.preferred-height
+                    - kept-note-content.padding-top - kept-note-content.padding-bottom;
+                kept-note-fold := VerticalLayout {
+                    kept-note-content := PageBodyPadding {
+                        start-inset: root.start-inset;
+                        inner-start-padding: 0px;
+                        padding-top: 8px;
+                        padding-bottom: 0px;
                         alignment: start;
-                        headline := Text {
+                        kept-note-text := Text {
                             font-variations: Theme.variations(self.font-size, 0);
-                            min-height: Theme.body-large-line;
-                            text: field.label;
-                            font-size: Theme.body-large;
-                            color: Theme.on-surface;
-                            overflow: elide;
-                        }
-                        Text {
-                            font-variations: Theme.variations(self.font-size, 0);
-                            min-height: Theme.body-medium-line;
-                            // An empty value says the track has none, not that one is still loading (D137).
-                            text: field.value == "" ? "None for this track" : field.value;
-                            font-size: Theme.body-medium;
+                            min-height: Theme.body-small-line;
+                            text: root.kept-note;
+                            font-size: Theme.body-small;
                             color: Theme.on-surface-variant;
                             overflow: elide;
                         }
                     }
-                    // The field row's button is named Insert plus this call, so the drawn call adds no accessible text.
-                    insert-text := Text {
-                        font-variations: Theme.variations(self.font-size, 0);
-                        min-height: Theme.label-large-line;
-                        text: field.insert;
-                        accessible-role: none;
-                        font-size: Theme.label-large;
-                        color: Theme.on-surface-variant;
-                        vertical-alignment: center;
+                }
+            }
+
+            // Template field with its notched label, then the mistake lines or help under it.
+            RowClearOfLyingFold {
+                at-layout-place: true;
+                band-top: Fold.band-top(root.width, root.height);
+                band-bottom: Fold.band-bottom(root.width, root.height);
+                // The floating label starts at the field block's top edge; the block ends after any supporting text.
+                text-inset: 0px;
+                text-height: root.field-text-height;
+                field-fold := VerticalLayout {
+                    PageBodyPadding {
+                        start-inset: root.start-inset;
+                        inner-start-padding: 0px;
+                        padding-top: root.field-top;
+                        spacing: 4px;
+
+                    // Outline of the field, 4 px corners. The mistake state draws the error role at 2 px. Focus changes
+                    // nothing here: the outline keeps its width and color, and the ring below shows the focus (D117).
+                    // The outline starts at the page's text inset, so a fold's clearance moves box and text together (E2).
+                    field-box := Rectangle {
+                        // The outline is at least 56 px tall and grows with its text and 8 px padding.
+                        height: max(56px, max(field-inner.preferred-height, Theme.body-large-line + 16px));
+                        border-radius: 4px;
+                        border-width: root.mistake-lines.length > 0 ? 2px : 1px;
+                        border-color: root.mistake-lines.length > 0 ? Theme.error : Theme.outline;
+
+                        // Focus ring of the text field, flush outside its outline. A text field shows it for any focus, a
+                        // click included, as a browser's focus-visible rule does for a text input. It is drawn before the
+                        // label patch below, so the patch breaks the ring where the label sits, as it breaks the outline: a
+                        // ring line across the label's letters would be unreadable.
+                        FocusRing {
+                            x: 0px;
+                            y: 0px;
+                            width: parent.width;
+                            height: parent.height;
+                            radius: 4px;
+                            active: field-input.has-focus;
+                        }
+
+                        // Canvas-coloured patch that breaks the outline behind the label, as a floating label does. It
+                        // lies over the outline, so it carries its own place and size; the layout inside places the text.
+                        label-patch := Rectangle {
+                            x: 12px;
+                            y: -self.height / 2;
+                            width: label-layout.preferred-width;
+                            height: max(16px, Theme.body-small-line);
+                            background: Theme.canvas;
+                            label-layout := HorizontalLayout {
+                                // The label fills its patch so its padding and centering place the text.
+                                x: 0px;
+                                y: 0px;
+                                width: parent.width;
+                                height: parent.height;
+                                padding-left: 4px;
+                                padding-right: 4px;
+                                alignment: center;
+                                cross-axis-alignment: center;
+                                template-label := Text {
+                                    font-variations: Theme.variations(self.font-size, 0);
+                                    text: "Template";
+                                    accessible-role: none;
+                                    font-size: Theme.body-small;
+                                    vertical-alignment: center;
+                                    color: root.mistake-lines.length > 0 ? Theme.error : Theme.on-surface-variant;
+                                }
+                            }
+                        }
+
+                        // The template text, which takes the window's own font and wraps onto more lines when it is long.
+                        // Host text is copied in here and the caret and selection are reported back to the host. The inner
+                        // layout fills the outline so its 8 px padding gives the text box today's room.
+                        field-inner := HorizontalLayout {
+                            x: 0px;
+                            y: 0px;
+                            width: parent.width;
+                            height: parent.height;
+                            padding-left: 16px;
+                            padding-right: 16px;
+                            padding-top: 8px;
+                            padding-bottom: 8px;
+                            alignment: stretch;
+                            cross-axis-alignment: stretch;
+                            field-input := TextInput {
+                                font-variations: Theme.variations(self.font-size, 0);
+                                horizontal-stretch: 1;
+                                accessible-role: text-input;
+                                accessible-label: "Template";
+                                font-size: Theme.body-large;
+                                color: Theme.on-surface;
+                                selection-background-color: Theme.primary;
+                                selection-foreground-color: Theme.on-primary;
+                                single-line: false;
+                                wrap: word-wrap;
+                                vertical-alignment: center;
+                                // Where the keyboard goes back to when a message that holds it goes (see `Focus.before-message`).
+                                property <int> number;
+                                property <int> asked: Focus.return-tick;
+                                changed asked => {
+                                    if (Focus.return-to == self.number) {
+                                        self.focus();
+                                    }
+                                }
+                                init => {
+                                    self.text = root.text;
+                                    Focus.stops-made += 1;
+                                    self.number = Focus.stops-made;
+                                }
+                                edited => {
+                                    root.report-selection();
+                                }
+                                changed cursor-position-byte-offset => {
+                                    root.report-selection();
+                                }
+                                changed anchor-position-byte-offset => {
+                                    root.report-selection();
+                                }
+                                changed has-focus => {
+                                    root.focus-changed(self.has-focus);
+                                    // The template line is a text field (zone 7): it keeps every bare key.
+                                    if (self.has-focus) {
+                                        Focus.before-message = self.number;
+                                        Focus.zone = 7;
+                                        Focus.label = "template-field";
+                                    } else if (Focus.zone == 7) {
+                                        Focus.zone = 0;
+                                        Focus.label = "";
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Area under the field. Mistake lines use the error icon and text; help uses the window's own font for
+                    // the signature and the argument's sentence. The two never show together, and neither shows when both
+                    // are empty. Its 64 px least height is always reserved, so typing moves nothing under it.
+                    support-area := Rectangle {
+                        height: root.supporting-height;
+                        clip: true;
+
+                        // One sentence per problem. A sentence wraps onto a second line instead of being cut, because each names
+                        // the call and what to change. The row spans the area so its text wraps at the remaining width.
+                        mistake-column := VerticalLayout {
+                            // The mistake block spans the area so its rows wrap at its width.
+                            width: parent.width;
+                            for line in root.mistake-lines : HorizontalLayout {
+                                // The row spans the mistake block so its sentence wraps at the remaining width.
+                                width: parent.width;
+                                padding-left: 16px;
+                                padding-top: 2px;
+                                padding-bottom: 2px;
+                                spacing: 4px;
+                                cross-axis-alignment: start;
+                                // The error icon stays a 16 px square on its 24 by 24 grid at every text size.
+                                Path {
+                                    width: 16px;
+                                    height: 16px;
+                                    viewbox-width: 24;
+                                    viewbox-height: 24;
+                                    commands: root.error-path;
+                                    fill: Theme.error;
+                                }
+                                line-text := Text {
+                                    // A long unbroken field name may shrink below its longest word to wrap in the block.
+                                    min-width: 0px;
+                                    font-variations: Theme.variations(self.font-size, 0);
+                                    horizontal-stretch: 1;
+                                    text: line;
+                                    wrap: word-wrap;
+                                    font-size: Theme.body-small;
+                                    color: Theme.error;
+                                    // The keyboard is in the field or on a row under it, so a screen reader says the mistake when
+                                    // it comes.
+                                    accessible-live-region: AccessibleLiveness.polite;
+                                }
+                            }
+                        }
+
+                        // Both blocks start at the area's top edge; only one is visible. The help block fills the area
+                        // so its sentence starts at the top of the reserved room.
+                        help-block := VerticalLayout {
+                            x: 0px;
+                            y: 0px;
+                            width: parent.width;
+                            height: parent.height;
+                            visible: root.has-help && root.mistake-lines.length == 0;
+                            padding-left: 16px;
+                            spacing: 0px;
+                            alignment: start;
+                            help-signature := Text {
+                                font-variations: Theme.variations(self.font-size, 0);
+                                min-height: Theme.body-small-line;
+                                text: root.help-signature;
+                                font-size: Theme.body-small;
+                                color: Theme.on-surface-variant;
+                                vertical-alignment: center;
+                                overflow: elide;
+                            }
+                            help-description := Text {
+                                font-variations: Theme.variations(self.font-size, 0);
+                                text: root.help-description;
+                                wrap: word-wrap;
+                                font-size: Theme.body-small;
+                                color: Theme.on-surface-variant;
+                            }
+                        }
                     }
                 }
-                Rectangle {
-                    x: 0px;
-                    y: parent.height - 1px;
-                    width: parent.width;
-                    height: 1px;
-                    background: Theme.outline-variant;
                 }
-                field-touch := TouchArea {
-                    x: 0px;
-                    y: 0px;
-                    width: parent.width;
-                    height: parent.height - 1px;
-                    mouse-cursor: pointer;
-                    clicked => {
-                        Focus.ring-visible = false;
-                        root.insert-field(index);
+            }
+
+            // Heading above the insertable field rows.
+            RowClearOfLyingFold {
+                at-layout-place: true;
+                band-top: Fold.band-top(root.width, root.height);
+                band-bottom: Fold.band-bottom(root.width, root.height);
+                text-inset: fields-heading-content.padding-top;
+                text-height: fields-heading-content.preferred-height - fields-heading-content.padding-top
+                    - fields-heading-content.padding-bottom;
+                fields-heading-fold := VerticalLayout {
+                    fields-heading-content := PageBodyPadding {
+                        start-inset: root.start-inset;
+                        inner-start-padding: 0px;
+                        padding-top: 16px;
+                        padding-bottom: 4px;
+                        alignment: start;
+                        HeadingText {
+                            font-variations: Theme.variations(self.font-size, 0);
+                            min-height: Theme.label-large-line;
+                            text: "Fields";
+                            font-size: Theme.label-large;
+                            font-weight: 500;
+                            color: Theme.on-surface-variant;
+                        }
                     }
                 }
-                field-stop := FocusStop {
-                    label: "insert-field-" + index;
-                    spoken-name: "Insert " + field.insert;
-                    x: 0px;
-                    y: 0px;
-                    width: parent.width;
-                    height: parent.height - 1px;
-                    activated => { root.insert-field(index); }
+            }
+
+            // One field row: name and value on the left, the call to insert on the right. A tap inserts the call.
+            for field[index] in root.fields : RowClearOfLyingFold {
+                at-layout-place: true;
+                band-top: Fold.band-top(root.width, root.height);
+                band-bottom: Fold.band-bottom(root.width, root.height);
+                text-inset: row-content.padding-top;
+                text-height: row-content.preferred-height - row-content.padding-top - row-content.padding-bottom;
+                field-fold-row := VerticalLayout {
+                field-row := Rectangle {
+                    // The row is at least 64 px tall and grows with its content, plus its 1 px divider.
+                    height: max(64px, row-content.preferred-height) + 1px;
+                    // Rectangular hover and pressed layer over the insert target, above the divider.
+                    StateLayer {
+                        width: parent.width;
+                        height: parent.height - 1px;
+                        tint: Theme.on-surface;
+                        hovered: field-touch.has-hover;
+                        pressed: field-touch.pressed;
+                    }
+                    row-content := PageBodyPadding {
+                        // The row content fills the row's width so its padding and text wrap at the row width.
+                        width: parent.width;
+                        start-inset: root.start-inset;
+                        inner-start-padding: 0px;
+                        padding-top: 10px;
+                        padding-bottom: 10px;
+                        FlexboxLayout {
+                            flex-direction: row;
+                            flex-wrap: wrap;
+                            alignment: stretch;
+                            cross-axis-alignment: center;
+                            spacing-horizontal: 16px;
+                            spacing-vertical: 4px;
+                            VerticalLayout {
+                                horizontal-stretch: 1;
+                                spacing: 0px;
+                                alignment: start;
+                                headline := Text {
+                                    font-variations: Theme.variations(self.font-size, 0);
+                                    min-height: Theme.body-large-line;
+                                    text: field.label;
+                                    font-size: Theme.body-large;
+                                    color: Theme.on-surface;
+                                    overflow: elide;
+                                }
+                                field-value := Text {
+                                    font-variations: Theme.variations(self.font-size, 0);
+                                    min-height: Theme.body-medium-line;
+                                    // An empty value says the track has none, not that one is still loading (D137).
+                                    text: field.value == "" ? "None for this track" : field.value;
+                                    font-size: Theme.body-medium;
+                                    color: Theme.on-surface-variant;
+                                    overflow: elide;
+                                }
+                            }
+                            // The field row's button is named Insert plus this call, so the drawn call adds no accessible text.
+                            insert-text := Text {
+                                font-variations: Theme.variations(self.font-size, 0);
+                                min-height: Theme.label-large-line;
+                                text: field.insert;
+                                accessible-role: none;
+                                font-size: Theme.label-large;
+                                color: Theme.on-surface-variant;
+                                vertical-alignment: center;
+                            }
+                        }
+                    }
+                    // The 1 px divider lies along the row's bottom edge.
+                    Rectangle {
+                        x: 0px;
+                        y: parent.height - 1px;
+                        width: parent.width;
+                        height: 1px;
+                        background: Theme.outline-variant;
+                    }
+                    field-touch := TouchArea {
+                        // The whole row except its hairline is the insert target.
+                        x: 0px;
+                        y: 0px;
+                        width: parent.width;
+                        height: parent.height - 1px;
+                        mouse-cursor: pointer;
+                        clicked => {
+                            Focus.ring-visible = false;
+                            root.insert-field(index);
+                        }
+                    }
+                    field-stop := FocusStop {
+                        label: "insert-field-" + index;
+                        spoken-name: "Insert " + field.insert;
+                        // The stop fills the same target.
+                        x: 0px;
+                        y: 0px;
+                        width: parent.width;
+                        height: parent.height - 1px;
+                        activated => { root.insert-field(index); }
+                    }
+                    // A field row is as wide as the page, which ends at the window's edge, so its ring is drawn on the row's own
+                    // edge, inside it (see the track rows). No fill goes with it.
+                    FocusRing {
+                        x: 0px;
+                        y: 0px;
+                        width: parent.width;
+                        height: parent.height - 1px;
+                        inside: true;
+                        active: field-stop.ring;
+                    }
                 }
-                // A field row is as wide as the page, which ends at the window's edge, so its ring is drawn on the row's own
-                // edge, inside it (see the track rows). No fill goes with it.
-                FocusRing {
-                    x: 0px;
-                    y: 0px;
-                    width: parent.width;
-                    height: parent.height - 1px;
-                    inside: true;
-                    active: field-stop.ring;
                 }
             }
 
@@ -748,7 +784,8 @@ export component TemplateEditor inherits Rectangle {
     }
 
     // Scrollbar (D22): always visible and draggable for the pointer, a fading non-interactive bar for touch. It is after the
-    // rows, so it is above them, and a touch area ignores the wheel, so the wheel still scrolls the list below it.
+    // rows, so it is above them, and a touch area ignores the wheel, so the wheel still scrolls the list below it. It lies
+    // over the page's right edge and follows the body's viewport height.
     Scrollbar {
         x: root.width - self.width;
         y: flick.y;

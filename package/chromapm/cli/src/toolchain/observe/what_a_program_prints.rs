@@ -24,6 +24,8 @@
 
 /// Imports `Value` from `serde_json`.
 use serde_json::Value;
+/// Imports `fs` from `std`.
+use std::fs;
 /// Imports what this module uses from `std::path`.
 use std::path::{
     Path,
@@ -57,6 +59,13 @@ use super::super::runner::{
 };
 /// Imports `package_name` from this module's parent.
 use super::package_name;
+/// Imports the versions `bin`'s configuration records.
+use super::the_bin_install_record::versions_in_bin_config;
+/// Imports one listing per run.
+use super::the_manager_listings_cached_for_one_run::{
+    listing_key,
+    listing_or_ask,
+};
 
 /// What:
 /// The package key under `uv tool list`:
@@ -95,19 +104,31 @@ pub(super) fn observe_bin_sourced(
     let Some(cli): Option<PathBuf> = ctx.find_bin_of("bin", "bin", &[])? else {
         return Ok(None);
     };
-    let mut env = ctx.path_env();
-    env.insert(
-        "BIN_CONFIG".to_string(),
-        ctx.scope.bin_config_file.to_string_lossy().to_string(),
-    );
-    let outcome: RunOutcome =
-        ctx.run(&RunRequest::new(&cli.to_string_lossy(), &["list"]).with_env(env));
-    // A listing that failed proves nothing about what is installed, and only the rows `bin list` writes on standard
-    // output are a listing: a diagnostic on standard error that looks like a row is not one.
-    if !outcome.succeeded() {
+    if let Ok(text) = fs::read_to_string(&ctx.scope.bin_config_file)
+        && let Some(versions) = versions_in_bin_config(&text)
+    {
+        for name in &tool.declaration.bins {
+            if let Some(version) = versions.get(name) {
+                return Ok(Some(version.clone()));
+            }
+        }
         return Ok(None);
     }
-    let versions = parse_bin_list(&outcome.stdout);
+    let versions = listing_or_ask(listing_key(ctx, "bin"), || {
+        let mut env = ctx.path_env();
+        env.insert(
+            "BIN_CONFIG".to_string(),
+            ctx.scope.bin_config_file.to_string_lossy().to_string(),
+        );
+        let outcome: RunOutcome =
+            ctx.run(&RunRequest::new(&cli.to_string_lossy(), &["list"]).with_env(env));
+        // A listing that failed proves nothing about what is installed, and only the rows `bin list` writes on
+        // standard output are a listing: a diagnostic on standard error that looks like a row is not one.
+        if !outcome.succeeded() {
+            return Default::default();
+        }
+        return parse_bin_list(&outcome.stdout);
+    });
     for name in &tool.declaration.bins {
         if let Some(version) = versions.get(name) {
             return Ok(Some(version.clone()));
@@ -135,15 +156,18 @@ pub(super) fn observe_pnpm(
     let Some(pnpm): Option<PathBuf> = ctx.find_bin_of("pnpm", "pnpm", &[])? else {
         return Ok(None);
     };
-    let outcome: RunOutcome = ctx.run(&ctx.pnpm_request(
-        &pnpm.to_string_lossy(),
-        &["list", "--global", "--depth=0", "--json"],
-    ));
-    let parsed: Value = match serde_json::from_str(&outcome.stdout) {
-        Ok(value) => value,
-        // Not JSON: pnpm failed or printed something else, so the tool is read as absent.
-        Err(_) => return Ok(None),
-    };
+    let versions = listing_or_ask(listing_key(ctx, "pnpm"), || {
+        let outcome: RunOutcome = ctx.run(&ctx.pnpm_request(
+            &pnpm.to_string_lossy(),
+            &["list", "--global", "--depth=0", "--json"],
+        ));
+        let parsed: Value = match serde_json::from_str(&outcome.stdout) {
+            Ok(value) => value,
+            // Not JSON: pnpm failed or printed something else, so the tool is read as absent.
+            Err(_) => return Default::default(),
+        };
+        return global_pnpm_versions(&parsed);
+    });
     // What:
     // the version the listing holds for this tool,
     // wrapped as the success of a question that could be asked.
@@ -154,9 +178,7 @@ pub(super) fn observe_pnpm(
     // ```ts
     // return globalPnpmVersions(parsed).get(packageName(tool));
     // ```
-    return Ok(global_pnpm_versions(&parsed)
-        .get(&package_name(tool))
-        .cloned());
+    return Ok(versions.get(&package_name(tool)).cloned());
 }
 
 /// `uv tool list`,
@@ -178,10 +200,11 @@ pub(super) fn observe_uv(
     let Some(uv): Option<PathBuf> = ctx.find_bin_of("uv", "uv", &[])? else {
         return Ok(None);
     };
-    let outcome: RunOutcome = ctx.run(&ctx.request(&uv.to_string_lossy(), &["tool", "list"]));
-    return Ok(parse_uv_tool_list(&outcome.stdout)
-        .get(&uv_key(tool))
-        .cloned());
+    let versions = listing_or_ask(listing_key(ctx, "uv"), || {
+        let outcome: RunOutcome = ctx.run(&ctx.request(&uv.to_string_lossy(), &["tool", "list"]));
+        return parse_uv_tool_list(&outcome.stdout);
+    });
+    return Ok(versions.get(&uv_key(tool)).cloned());
 }
 
 /// What:

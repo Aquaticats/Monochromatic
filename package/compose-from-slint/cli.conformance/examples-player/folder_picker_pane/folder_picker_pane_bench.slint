@@ -1,0 +1,57 @@
+// Draws the player's FolderPickerPane for the conformance bench with invented content, inside a window of 411 by
+// 891 logical pixels.
+import "../../../../font/roboto-flex/android-res/font/roboto_flex.ttf";
+import { Theme } from "../../../../music-player/desktop-app/ui/theme.slint";
+import { FolderPickerPane, FolderRailCell, FolderName, PickerLayout } from "../../../../music-player/desktop-app/ui/folders.slint";
+import { Sp } from "../../../../music-player/desktop-app/ui/sp.slint";
+import { BenchText } from "../../shared/bench_text_scale.slint";
+
+export component FolderPickerPaneBench inherits Window {
+    in property <bool> bench-dark: false;
+    in property <float> bench-text-scale: 1.0;
+    in property <bool> bench-rtl: false;
+    default-font-family: "Roboto Flex";
+    width: 411px;
+    height: 891px;
+    background: Theme.canvas;
+    init => {
+        Theme.scheme-override = root.bench-dark ? 2 : 1;
+        Sp.to = root.bench-text-scale > 1.5 ? BenchText.at200
+            : root.bench-text-scale > 1.0 ? BenchText.at130 : BenchText.from;
+        PickerLayout.sample = [
+        { name: "", section-start: true, heading: "A", x: 0px, y: 0px, width: 349px, height: 38px, shift: 0px, place: 0 },
+        { name: "", section-start: true, heading: "L", x: 0px, y: 38px, width: 349px, height: 54px, shift: 0px, place: 0 },
+        { name: "Lantern Harbour", section-start: false, heading: "L", x: 0px, y: 92px, width: 143px, height: 48px, shift: 0px, place: 0 },
+        { name: "Moss at Dusk", section-start: false, heading: "M", x: 151px, y: 92px, width: 107px, height: 48px, shift: 0px, place: 1 },
+        { name: "", section-start: true, heading: "M", x: 0px, y: 140px, width: 349px, height: 54px, shift: 0px, place: 1 },
+        { name: "Quiet Engine", section-start: false, heading: "Q", x: 0px, y: 194px, width: 96px, height: 48px, shift: 0px, place: 2 },
+        { name: "Paper Lantern", section-start: false, heading: "P", x: 104px, y: 194px, width: 118px, height: 48px, shift: 0px, place: 3 },
+    ];
+        PickerLayout.sample-height = 242px;
+    }
+    FolderPickerPane {
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: root.height;
+        cells: [
+        { key: "A", label: "A", section-start: false },
+        { key: "L", label: "L", section-start: false },
+        { key: "M", label: "M", section-start: false },
+        { key: "Q", label: "Q", section-start: false },
+    ];
+        current-folder: "Lantern Harbour";
+        current-cell: "L";
+        active: true;
+        reduced-motion: false;
+    }
+    // The viewer loads the bench properties after init, so the handlers apply them too.
+    changed bench-dark => {
+        Theme.scheme-override = root.bench-dark ? 2 : 1;
+    }
+    changed bench-text-scale => {
+        Sp.to = root.bench-text-scale > 1.5 ? BenchText.at200
+            : root.bench-text-scale > 1.0 ? BenchText.at130 : BenchText.from;
+    }
+
+}

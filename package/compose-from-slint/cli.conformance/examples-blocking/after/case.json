@@ -1,0 +1,12 @@
+{
+  "component": "Right",
+  "width": 320,
+  "height": 160,
+  "rtl": false,
+  "entry": "examples.right.ExampleContent",
+  "slint": "../../examples/right/right.slint",
+  "kotlin": "../../examples/right/right.kt",
+  "variants": [
+    "text-100-light-ltr"
+  ]
+}

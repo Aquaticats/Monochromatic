@@ -252,9 +252,6 @@ not suppressions of live code.
   `package/pi-shared/model-review/src/stream-collection.ts`,
   `package/ssg/aquati.cat/src/lib/frontmatter.ts`,
   and `package/typeface/aquaticat/src/build-font-paths.ts`;
-  multi-branch fix or output state machines in `package/monorepo-task/core-exec/src/oxlint-augment.ts`,
-  `package/monorepo-task/core-exec/src/oxlint-fix-loop.ts`,
-  and `package/monorepo-task/core-exec/src/tsrs-output-filter.ts`;
   runtime latches shared by Pi callbacks in
   `package/pi-plugin/agent-settled-notification/src/settled-notification-registration.ts`,
   `package/pi-plugin/goal/src/background-process-monitor.ts`,

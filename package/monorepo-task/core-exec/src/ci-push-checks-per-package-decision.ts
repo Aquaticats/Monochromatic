@@ -13,6 +13,7 @@ import {
   decodeFoldersRecordState,
   isPackageFolder,
 } from './ci-push-checks-per-package-record-state.ts';
+import { encodeTestFileSelections, } from './ci-push-checks-package-tests-file-selection-text.ts';
 import type { PackageSelection, } from './ci-push-checks-per-package-selection.ts';
 import {
   NOTHING_FOUND,
@@ -119,6 +120,10 @@ export type PackageDecision = {
    Whether the check is reported failed without running, because its record could not be read.
    */
   readonly fail: boolean;
+  /**
+   The selected unit test files of each package, as JSON text, when the selection narrowed them.
+   */
+  readonly testFiles?: string;
 };
 
 /**
@@ -254,6 +259,7 @@ async function requestDecision({
         .length,)} ${countedOf(check.words,)}(s) the request changed`,
     packages: selection.packages
       .join(' ',),
+    ...(selection.testFiles === undefined ? {} : { testFiles: await encodeTestFileSelections({ selections: selection.testFiles, }), }),
   };
 }
 
@@ -431,6 +437,7 @@ export async function decidePackageCheck({
     record: 'on-success',
     packages: selection.packages
       .join(' ',),
+    ...(selection.testFiles === undefined ? {} : { testFiles: await encodeTestFileSelections({ selections: selection.testFiles, }), }),
     fail: false,
   };
 }

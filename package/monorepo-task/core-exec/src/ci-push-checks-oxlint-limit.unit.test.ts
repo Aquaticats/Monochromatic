@@ -13,6 +13,7 @@ import {
 import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import {
+  chmod,
   mkdir,
   writeFile,
 } from 'node:fs/promises';
@@ -46,10 +47,10 @@ const ENDING_PACKAGE = 'package/ends/core';
 const HOLDER_MARK = 'holder ';
 
 /**
- A stand-in for the wrapper that starts Oxlint. In the hanging package it starts a process in a group of its own, and
- neither ends.
+ A stand-in for oxlint. In the hanging package it starts a process in a group of its own, and neither ends.
  */
-const STAND_IN_WRAPPER = `import { spawn } from 'node:child_process';
+const STAND_IN_OXLINT = `#!/usr/bin/env node
+const { spawn } = require('node:child_process');
 if (process.cwd().endsWith('${HANGING_PACKAGE}')) {
   const holder = spawn(process.execPath, ['--eval', 'setInterval(() => {}, 1000)'], { stdio: 'inherit', detached: true });
   console.log('${HOLDER_MARK}' + holder.pid);
@@ -71,7 +72,7 @@ const GROWING_LIMITS_MILLISECONDS = [
 ] as const;
 
 /**
- A throwaway checkout with the stand-in wrapper and both packages.
+ A throwaway checkout with the stand-in oxlint and both packages.
 
  @param root - the folder it is made in
 
@@ -82,14 +83,16 @@ const GROWING_LIMITS_MILLISECONDS = [
  */
 async function makeCheckout(root: string,): Promise<void> {
   /**
-   Where the check looks for the wrapper's source when nothing is built.
+   Where the check looks for the repository's oxlint shim.
    */
-  const wrapper = join(
+  const oxlint = join(
     root,
-    'package/monorepo-task/core-exec/src/oxlint-wrapper.ts',
+    'node_modules',
+    '.bin',
+    'oxlint',
   );
   await Promise.all([
-    dirname(wrapper,),
+    dirname(oxlint,),
     join(
       root,
       HANGING_PACKAGE,
@@ -105,8 +108,12 @@ async function makeCheckout(root: string,): Promise<void> {
     );
   },),);
   await writeFile(
-    wrapper,
-    STAND_IN_WRAPPER,
+    oxlint,
+    STAND_IN_OXLINT,
+  );
+  await chmod(
+    oxlint,
+    0o755,
   );
 }
 
