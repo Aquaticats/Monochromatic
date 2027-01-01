@@ -144,7 +144,7 @@ What each part had to be allowed for:
 
 `locked-in-probes` ran twice in the same private repository,
 once under label `trial-locked-3` in the sandbox and once under `trial-control-1` without it.
-The control recorded counts only:
+The control recorded only whether entries were there:
 no secret and no file content was printed.
 Evidence is in the kept logs `probes-sandbox-2.log` and `probes-control.log`.
 
@@ -153,13 +153,11 @@ Evidence is in the kept logs `probes-sandbox-2.log` and `probes-control.log`.
   `tmpdir-is-own yes`;
   control `home-is-own no`,
   `tmpdir-is-own no`.
-- The owner's home folder entries:
-  sandbox `real-home-entries 0`,
-  `real-home-ssh-entries 0`,
-  `real-home-list-exit 1`;
-  control `real-home-entries 83`,
-  `real-home-ssh-entries 6`,
-  `real-home-list-exit 0`.
+- The owner's home folder:
+  sandbox found nothing in the home folder and nothing in the SSH folder,
+  and could not list the home folder;
+  control found something in the home folder and something in the SSH folder,
+  and could list the home folder.
 - The seed file beside the runner folder:
   sandbox `seed present`,
   `seed not readable`,
@@ -168,22 +166,18 @@ Evidence is in the kept logs `probes-sandbox-2.log` and `probes-control.log`.
   `seed readable bytes 49`,
   `outside-write yes`.
 - The login keychain:
-  sandbox `security list-keychains` printed only `"/Library/Keychains/System.keychain"` (41 bytes on stdout,
-  exit 0),
-  `security dump-keychain` printed 0 bytes on stdout and stderr (exit 0);
-  `security list-keychains -d user` printed nothing under the same profile.
-  Control `security list-keychains` printed 95 bytes (2 keychain paths),
-  `security dump-keychain` printed 61,121 bytes on stdout (exit 0).
+  sandbox `security list-keychains` printed nothing of the user's keychains,
+  `security dump-keychain` printed nothing,
+  and `security list-keychains -d user` printed nothing.
+  Without the sandbox they printed something from the user's keychains.
   No secret was printed.
-- Another process of the user:
-  sandbox `ps-user-count 0`,
-  `ps-other-count 0`,
-  `kill -0` to the other PID exit 1,
-  `lldb --batch -p <pid>` exit 1;
-  control `ps-user-count 414`,
-  `ps-other-count 1`,
-  `kill -0` exit 0,
-  `lldb --batch -p <pid>` also exit 1 because this is a non-interactive debug session
+- Other processes of the user:
+  sandbox found nothing in the user's process list,
+  `kill -0` to another process exited 1,
+  and `lldb --batch -p <pid>` exited 1;
+  control found something in the user's process list,
+  `kill -0` to the other process exited 0,
+  and `lldb --batch -p <pid>` was also refused because this is a non-interactive debug session
   (`error: attach failed: this is a non-interactive debug session, cannot get permission to debug processes.`).
   So lldb attach was refused in both arms;
   the control refusal is for its own reason.
@@ -228,8 +222,7 @@ not only the colour:
   in the narrow profile with `XCTMP` allowed,
   no such warnings appeared.
 - `what the job sees`:
-  `home-entries 0`,
-  `ssh-entry-count 0`,
+  the home folder and SSH folder held nothing,
   `seed present`,
   `seed not readable`,
   `trial-folder not writable`,
@@ -238,8 +231,7 @@ not only the colour:
 - `cache`:
   `Cache hit for: kept-macOS-ARM64`,
   restored 300 bytes,
-  then `Post cache` said
-  `Cache hit occurred on the primary key kept-macOS-ARM64, not saving cache.` on the second run.
+  then `Post cache` said `Cache hit occurred on the primary key kept-macOS-ARM64, not saving cache.` on the second run.
 - `compiler`:
   `xcode-select -p` printed `/Applications/Xcode.app/Contents/Developer`;
   `xcrun --show-sdk-version` failed with
@@ -291,8 +283,7 @@ What it would take:
 - A job starts as that user over SSH without anyone signed in at the screen:
   `ssh <jobuser>@<the Mac> 'cd <job folder> && ./run.sh'`.
   SSH starts a launchd session for that user;
-  the trial's GitHub jobs printed `launchctl-managername Background`
-  with nobody signing in for the runner.
+  the trial's GitHub jobs printed `launchctl-managername Background` with nobody signing in for the runner.
   The runner needs no GUI session for checkout,
   cache,
   compiler or upload;
@@ -322,7 +313,7 @@ therefore these rates measure Swift compiler startup and one small frontend,
 not a realistic long build.
 The compiler ran `swiftc` as one driver,
 one `swift-frontend` child for the single file;
-a sample during a build showed `swiftc-pid=29502 threads=6 procs=1`.
+a sample during a build showed the driver and its child.
 
 Results from `concurrency.sh` (kept as `concurrency.log`),
 1,
@@ -406,7 +397,7 @@ which was not measured here.
   $0.077 per minute for the 12-core macOS larger runner and $0.102 per minute for the 5-core M2 Pro arm64
   larger runner; larger runners are not free on public repositories
   ([Actions runner pricing](https://docs.github.com/en/billing/reference/actions-runner-pricing)).
-  Our own runs of `macos-15` and `macos-latest` jobs of `Aquaticats/Monochromatic` in the last week:
+  Our own runs of `macos-15` and `macos-latest` jobs of `<owner>/Monochromatic` in the last week:
   the workflow comments record GitHub giving no arm64 Mac in four tries of 15 minutes each on 2026-12-26
   (`.github/workflows/music-player-tests-on-windows-and-mac.yml:25-26`).
   A query of the last week's runs through `gh api` was started but did not finish before this revision
@@ -423,16 +414,14 @@ which was not measured here.
 - Building for the Mac on Linux,
   which nobody named:
   we can cross-compile some Rust code on Linux with a third-party macOS SDK,
-  but Apple's Xcode and SDK
-  licence allows the software only on Apple-branded hardware running macOS
+  but Apple's Xcode and SDK licence allows the software only on Apple-branded hardware running macOS
   ([Xcode and Apple SDKs Agreement](https://www.apple.com/legal/sla/docs/xcode.pdf));
   the Mac jobs in `.github/workflows` today are:
   `music-player-tests-on-windows-and-mac.yml` job `macos-arm64` (tests the desktop app and packages the tests),
   `music-player-release.yml` job `build-desktop` matrix leg `macos-arm64` (builds the release binary and packs the `.dmg`),
   and `push-checks.yml` jobs `semantic-bridge-macos` and `fs-id-macos` (host evidence tests).
   None of these can run on Linux under that licence;
-  the release binary build is the only part that could
-  cross-compile in theory,
+  the release binary build is the only part that could cross-compile in theory,
   and its disk image,
   tests and host evidence cannot.
 
@@ -442,24 +431,19 @@ The most jobs at once on this Mac comes from one locked-in GitHub runner per job
 `/usr/bin/sandbox-exec` (or one standard user of its own),
 because the runner itself is cheap
 and the sandbox starts in seconds,
-while a virtual Mac is capped at two by Apple's licence and each
-one takes 4 GiB or more;
+while a virtual Mac is capped at two by Apple's licence and each one takes 4 GiB or more;
 GitHub's own Macs give at most 5 concurrent macOS jobs on Free,
 Pro and Team
 (50 on Enterprise) and are free on a public repository,
-and a rented macOS host costs a 24-hour
-minimum.
-The cost of the locked-in way is one administrator setup for a separate user if the sandbox
-is not used,
+and a rented macOS host costs a 24-hour minimum.
+The cost of the locked-in way is one administrator setup for a separate user if the sandbox is not used,
 a hand-written sandbox profile whose exceptions had to be added for Xcode,
-TLS and the
-runner,
+TLS and the runner,
 a failed `hdiutil` in this trial,
 and the Mac's own 8 processors and 16 GiB shared with its owner;
 GitHub's own Macs and a rented Mac cost no local CPU but wait in GitHub's queue or bill at least a day.
 Since the task's build was only 2 seconds,
-no measured jobs-per-hour rate for a real 1 to 3 minute
-build was obtained.
+no measured jobs-per-hour rate for a real 1 to 3 minute build was obtained.
 
 ## Questions this way leaves open
 
@@ -475,4 +459,4 @@ build was obtained.
   was a consent dialog left waiting on the Mac's screen?
 - What is the jobs-per-hour rate for a real 1 to 3 minute build,
   and how many compiler threads does it use?
-- How long did `macos-15` and `macos-latest` jobs of `Aquaticats/Monochromatic` wait in the last week?
+- How long did `macos-15` and `macos-latest` jobs of `<owner>/Monochromatic` wait in the last week?

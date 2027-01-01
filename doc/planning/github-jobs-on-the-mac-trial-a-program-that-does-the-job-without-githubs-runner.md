@@ -73,8 +73,7 @@ run 53197338682 took 45 seconds:
 it started at 20:46:44,
 its job ran from 20:46:47 to 20:47:32,
 and a status answer posted at 20:47:24 made it exit 0.
-The run's timing endpoint gave `run_duration_ms: 49000` and
-`billable.UBUNTU.total_ms: 0` for its one job;
+The run's timing endpoint gave `run_duration_ms: 49000` and `billable.UBUNTU.total_ms: 0` for its one job;
 GitHub's billing page says standard GitHub-hosted runners are free in public repositories
 and consume included compute usage in private repositories,
 while self-hosted runners are free.
@@ -116,8 +115,7 @@ only the status and what its `target_url` names.
 ### Commit status with the sign-in of `gh`
 
 With the sign-in of `gh`,
-`POST repos/<owner>/mac-job-ways-trial/statuses/<sha>`
-accepted state `pending`,
+`POST repos/<owner>/mac-job-ways-trial/statuses/<sha>` accepted state `pending`,
 then `success` or `failure`,
 with context `way-d-commit` or `way-d-mac-<token>`,
 a description and a `target_url`.
@@ -168,8 +166,7 @@ and `GET .../actions/artifacts/18424015875` returned its metadata.
 `POST .../actions/artifacts` with `name` and `size_in_bytes` answered 404,
 `POST .../actions/artifacts/uploads` answered 404,
 and `PUT .../actions/artifacts/18424015875` answered 404.
-GitHub's artifacts documentation says the REST API can
-"download,
+GitHub's artifacts documentation says the REST API can "download,
 delete,
 and retrieve information about workflow artifacts";
 no upload endpoint was listed or found.
@@ -214,8 +211,7 @@ and `gh release delete ... --yes` removed it and left no tags.
 In the successful commit-only run the real `trial.dmg` (17010 bytes) was uploaded:
 `gh release create ... --draft` took 0.573 s,
 `gh release upload` took 1.742 s,
-`gh release view --json isDraft,tagName,assets` took 0.755 s and showed
-`"isDraft":true`,
+`gh release view --json isDraft,tagName,assets` took 0.755 s and showed `"isDraft":true`,
 `"name":"trial.dmg"`,
 `"size":17010`,
 `"digest":"sha256:9fb0d849b029c6450b750bb350e43d436cdb0b3bca8c8f79635f10a3b79db5d7"`,
@@ -332,8 +328,8 @@ That run printed from `what the job sees`:
 macOS 27.3.1 build 26C91,
 arm64,
 `launchctl-managername Background`,
-`user-name-length 3, home-entries 13, volumes 1, ssh-entry-count 1`,
-`home-kinds dirs 11, files 2, symlinks 0, hidden 4`,
+the guest's home folder and SSH folder each held something,
+with one volume,
 `home-path-component-count 2, workspace-basename work, runner-temp-basename runner-temp`,
 `2` processors and `4294967296` bytes of memory,
 `seed absent`,
@@ -347,8 +343,7 @@ a public repository could be cloned inside the guest instead,
 which was not tried here.
 The environment variables `GITHUB_WORKSPACE`,
 `GITHUB_RUN_ID`,
-`GITHUB_RUN_ATTEMPT` and `RUNNER_TEMP`
-were supplied by the script because no GitHub runner supplies them.
+`GITHUB_RUN_ATTEMPT` and `RUNNER_TEMP` were supplied by the script because no GitHub runner supplies them.
 The disk image step succeeded and printed:
 `created: <guest home>/agent/mac-job-ways-trial-2027-01-01/work/trial.dmg`,
 `-rw-r--r--@ 1 <guest user> staff 17010 Jan  1 13:11 trial.dmg`,
@@ -374,8 +369,7 @@ the job colour therefore does not tell the reader what the compiler log says.
 - A command in the machine failed:
   in both whole-way runs `xcode-select`,
   `xcrun`,
-  the C compiler check and `xcodebuild` failed
-  with `compile-exit 1` and `xcodebuild-exit 1`,
+  the C compiler check and `xcodebuild` failed with `compile-exit 1` and `xcodebuild-exit 1`,
   and the guest opened `Install Command Line Developer Tools.app`.
   The dialog was recorded and not answered;
   the step was marked `continue-on-error` as in the workflow,

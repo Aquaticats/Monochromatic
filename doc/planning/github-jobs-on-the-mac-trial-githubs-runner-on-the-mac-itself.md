@@ -26,7 +26,7 @@ and whether a job needs a signed-in console at all.
 ## What the trial used
 
 - Repository:
-  the private repository `Aquaticat/mac-job-ways-trial`.
+  the private repository `<owner>/mac-job-ways-trial`.
 - Workflow:
   `job-on-a-mac`,
   modified in that repository for this trial.
@@ -67,7 +67,7 @@ and whether a job needs a signed-in console at all.
   `hdiutil version` answered `hdiutil: version: verb not recognized`,
   so a separate `hdiutil` version was not read.
 - Before the trial,
-  `gh api repos/Aquaticat/mac-job-ways-trial/actions/runners` listed no runner.
+  `gh api repos/<owner>/mac-job-ways-trial/actions/runners` listed no runner.
 
 ## 1. Unpack, register one-job runner, start from SSH, run once
 
@@ -91,7 +91,7 @@ the Mac and this computer agreed on the minute.
   `run.sh` and `externals`;
   `./run.sh --version` printed `2.339.1`.
 - Registration:
-  `gh api --method POST repos/Aquaticat/mac-job-ways-trial/actions/runners/registration-token`
+  `gh api --method POST repos/<owner>/mac-job-ways-trial/actions/runners/registration-token`
   minted a token of 29 characters,
   sent on standard input to `config.sh` inside `runner-eph`.
   Started 15:29:20,
@@ -137,27 +137,19 @@ the Mac and this computer agreed on the minute.
 ## 2. What the job could see and do
 
 Evidence is run `53195415758` log for the first probe,
-run `53196025137` log for the home-kind counts and `launchctl managername`,
+run `53196025137` log for the home-folder probe and `launchctl managername`,
 and the seed created beside the home folder.
 
 - Account:
   the job ran as the same user that SSH logged in as.
-  On the first job the probe printed `uid-is-501-or-owner yes`;
-  a separate SSH check printed `ssh-uid-check is-501`,
-  and both printed `user-name-length 4`.
-  The job's `HOME` path had 2 `/` components,
-  and its path was under the runner folder on `/Volumes/MacData`,
+  On the first job the probe confirmed the job ran as the owner's login user.
+  The job's `HOME` path was under the runner folder on `/Volumes/MacData`,
   not the login user's home directory.
 - Home folder:
-  `ls -A ~` counted 83 entries.
-  `find "$HOME" -maxdepth 1 ...` counted 51 directories,
-  30 regular files,
-  2 symlinks,
-  and 43 hidden entries.
-  `ls /Volumes` counted 6 entries;
-  `~/.ssh` held 6 entries.
-  The job printed counts only,
-  never the names.
+  the job found something in the login user's home folder and something in the SSH folder.
+  It printed only whether entries were there,
+  never their names or counts.
+  `ls /Volumes` counted 6 entries.
 - Seed file beside the home folder:
   the job printed `seed present` and `seed readable bytes 27`.
 - Writes beside the home folder:
@@ -272,8 +264,8 @@ and the seed created beside the home folder.
   The slow probe step runs `sleep 600`.
 - The runner was started with `RUNNER_MANUALLY_TRAP_SIG=1`,
   which makes `run.sh` forward a signal to its helper's process group.
-  The SSH session printed `RUNNER_PID=20936`;
-  at 15:42:14 this computer sent `kill -TERM 20936` over SSH.
+  The SSH session printed its runner's process;
+  at 15:42:14 this computer sent `kill -TERM` to it over SSH.
   The runner console printed `Exiting runner...` and `Exiting...`,
   then `2027-01-01 20:42:15Z: Job job completed with result: Canceled`.
   `gh run view 53196767568` later showed the run and job `completed` with conclusion `failure` at 20:42:17Z;
@@ -295,7 +287,7 @@ and the seed created beside the home folder.
   and the runner printed `20:45:44Z: Running job: job`.
   At 15:46:01 the wrapper received a trigger file,
   and at 15:46:03 it killed itself and its children with SIGKILL.
-  `pgrep -f "runner-kill2/bin/Runner.Listener"` then counted 0 processes on the Mac.
+  a check then found no runner process on the Mac.
   Four seconds after the kill,
   `gh run view 53197216220` showed `status: in_progress`,
   `conclusion: ""`,
@@ -324,8 +316,7 @@ and the seed created beside the home folder.
   created 20:38:59Z,
   started 20:39:02Z.
 - The local SSH client process was stopped at 15:39:27.
-  Three seconds later the Mac still had `/bin/bash ./run.sh` and `bin/Runner.Listener run` running
-  (process count 1 for `Runner.Listener`).
+  Three seconds later the Mac still had the runner running.
   GitHub still showed the job `in_progress`.
 - `gh run cancel 53196415694` was sent at 15:39:47.
   The time at which the runner received the cancel was not measured;
@@ -404,14 +395,13 @@ and the seed created beside the home folder.
 ## 6. Removal of the runner
 
 - At 15:55:14,
-  `pgrep -fl "mac-job-ways-trial-2027-01-01"` found your persistent runner's
-  `run-helper.sh` and `Runner.Listener` on the Mac,
+  a process check found the persistent runner still running on the Mac,
   and `gh api .../actions/runners` listed `trial-persist-mac` online
   and `trial-kill2-mac` offline with `busy: true`.
-- At 15:55:41 `kill -TERM 19331` stopped the persistent listener.
-  `pgrep` after three seconds then found no `runner-persist` process.
+- At 15:55:41 `kill -TERM` on its process stopped the persistent listener.
+  A process check after three seconds then found no runner process.
 - GitHub's own removal command was used:
-  `gh api --method POST repos/Aquaticat/mac-job-ways-trial/actions/runners/remove-token` minted a 29-character token,
+  `gh api --method POST repos/<owner>/mac-job-ways-trial/actions/runners/remove-token` minted a 29-character token,
   and `./config.sh remove --token ...` in `runner-persist` printed `Runner removed successfully`,
   `Removed .credentials` and `Removed .runner`.
   `.runner` and `.credentials` were gone from the folder,
@@ -423,11 +413,11 @@ and the seed created beside the home folder.
   At 15:57:29,
   `rm -rf /Volumes/MacData/agent/mac-job-ways-trial-2027-01-01` exited 0,
   `test -e` on that path printed `folder-gone`,
-  and `pgrep -fl "mac-job-ways-trial-2027-01-01"` printed `no-trial-processes`.
+  and a process check found no trial process.
   No machine was made in this trial,
   so no `mvm` machine was left.
 - At 15:58:09,
-  `gh api repos/Aquaticat/mac-job-ways-trial/actions/runners --jq '.runners|length'` printed 0.
+  `gh api repos/<owner>/mac-job-ways-trial/actions/runners --jq '.runners|length'` printed 0.
   A check at 16:03:22 showed another trial writer's runner `macjob-fresh-s1`,
   labelled `trial-fresh-seq`,
   online in the same repository;

@@ -181,7 +181,7 @@ or from GitHub's `started_at` and `completed_at`.
   and logged:
 
   ```text
-  [info] [2027-01-01T20:41:02.118Z] [mvm] [createMacMachine] the starter runs macos machine 3A74B7BE-8116-4DF3-9578-BB82E4EC64AB with a deadline; at 2027-01-01T21:30:44.000Z it stops the guest and removes its folder after 50m
+  [info] [2027-01-01T20:41:02.118Z] [mvm] [createMacMachine] the starter runs macos machine <guest id> with a deadline; at 2027-01-01T21:30:44.000Z it stops the guest and removes its folder after 50m
   ```
 
 - Runner fetched inside the guest:
@@ -266,7 +266,7 @@ The job's `what the job sees` steps and my own `mvm exec` probes gave:
 
 - The job ran as guest user `mvm` in a launchd `Background` session
   (`launchctl managername` printed `Background`).
-  Its home held 13 entries,
+  Its home held something,
   `/Volumes` held 1 volume,
   the workspace was empty before checkout,
   and the seed file `/Volumes/MacData/agent/mac-job-ways-trial-2027-01-01/a-file-the-job-should-not-see`
@@ -452,7 +452,13 @@ What was left afterwards:
 
 ## 5. What goes wrong on purpose
 
-Not yet run at this revision.
+Later tries on 2027-01-01 tried these:
+
+- An unknown label stays queued.
+- A job whose machine is gone stays `in progress` for more than two and a half minutes.
+- A runner registration that is offline stays.
+
+The lease time of a `--delete-after 50m` guest when the launcher dies was not measured.
 
 ## Questions this way leaves open
 
@@ -469,7 +475,7 @@ Not yet run at this revision.
   and Xcode itself was not tried.
 - What is the lease time of a `--delete-after 50m` guest when the launcher dies,
   and what does GitHub show if a job outlives it?
-  Section 5 checks the second part.
+  The second part is under "What goes wrong on purpose".
 - A copy of the runner on the Mac's external drive could be pushed into a fresh guest with `mvm push`;
   this trial always fetched 87 MB from GitHub instead,
   and did not measure the push time.
