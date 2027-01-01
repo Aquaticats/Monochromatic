@@ -257,7 +257,6 @@ val verifyReleaseBaselineProfile: TaskProvider<Task> = tasks.register("verifyRel
         val output = providers.exec {
             commandLine(
                 "node",
-                "--input-type=module-typescript",
                 rootProject.file("bin/verify-built-baseline-profile.ts").absolutePath,
                 builtProfile.get().asFile.absolutePath,
                 mappingFile.get().asFile.absolutePath,
