@@ -121,6 +121,20 @@ fn an_account_install_keeps_a_version_a_checkout_lock_names() {
             .contains(&rig.scope.lock_file.display().to_string()),
         "the line names the lock that still asks for it: {report:?}"
     );
+    assert!(
+        !rig.runner
+            .lines()
+            .iter()
+            .any(|line| return line.starts_with("pnpm ")),
+        "the lock already answers, so the manager is never asked: {:?}",
+        rig.runner.lines()
+    );
+    let record_after: String = fs::read_to_string(record_file(&context))
+        .expect("the account's record stays readable");
+    assert!(
+        record_after.contains("npm:wrangler") && record_after.contains("1.2.3"),
+        "the record keeps the version the checkout's lock names: {record_after}"
+    );
 }
 
 #[test]
@@ -166,6 +180,14 @@ fn an_account_install_that_cannot_read_the_folder_record_removes_nothing() {
             .join("\n")
             .contains("is not a folder record entry this release can read"),
         "the line says which record could not be read: {report:?}"
+    );
+    assert!(
+        !rig.runner
+            .lines()
+            .iter()
+            .any(|line| return line.starts_with("pnpm ")),
+        "the unreadable record already stops the plan, so the manager is never asked: {:?}",
+        rig.runner.lines()
     );
 }
 
