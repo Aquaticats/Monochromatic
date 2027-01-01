@@ -344,6 +344,15 @@ await describe({
       },
     },),
     it({
+      name: 'opens the issue with a sentence that no later finished run recorded the check, naming the command that runs it again',
+      fn: async () => {
+        const { world, } = await night({ runs: [BROKEN_RUN, BASELINE,], },);
+        const [body = '',] = createdBodies(world.ghCalls,);
+        expect(body,).toContain('No later finished run on `main` recorded this check for this package',);
+        expect(body,).toContain(rerunCommand({ check: 'rust-lint', package: BROKEN, },),);
+      },
+    },),
+    it({
       name: 'opens no issue for a package a later finished run passed, and names both runs in the journal',
       fn: async () => {
         const { result, world, } = await night({
@@ -362,6 +371,18 @@ await describe({
         );
         expect(result.checks.newlyRed,).toEqual([],);
         expect(waitingOf(world.checkState,),).toEqual([],);
+      },
+    },),
+    it({
+      name: 'names a package a later finished run passed in the report as red at one commit and green again at another',
+      fn: async () => {
+        const { result, world, } = await night({
+          runs: [PASSING_RUN, BROKEN_RUN, BASELINE,],
+          later: [LATER,],
+        },);
+        const line = `red at ${UPDATED}, green again at ${LATER}`;
+        expect(result.checks.notice,).toContain(line,);
+        expect(world.logs.join('\n',),).toContain(line,);
       },
     },),
     it({
