@@ -130,6 +130,8 @@ class SlintFocusHostState {
     internal var sinkTakesFocus: Boolean = false
     // The scope that currently holds focus, or null.
     internal var focused: SlintFocusScopeState? = null
+    // The last Slint scope that held focus, kept as the declaration-order place of a field inside the host that is not a scope.
+    internal var lastFocused: SlintFocusScopeState? = null
     // The reason of the last focus request, used by focus-gained and focus-lost callbacks.
     internal var currentReason: SlintFocusReason = SlintFocusReason.WindowActivation
 
@@ -171,6 +173,9 @@ class SlintFocusHostState {
         if (focused === scope) {
             focused = null
         }
+        if (lastFocused === scope) {
+            lastFocused = null
+        }
     }
 
     // What: `noteFocused(scope)` records that a scope gained focus.
@@ -182,6 +187,7 @@ class SlintFocusHostState {
     // ```
     internal fun noteFocused(scope: SlintFocusScopeState) {
         focused = scope
+        lastFocused = scope
     }
 
     // What: `noteLost(scope)` clears the focused scope when it was the one losing focus.
@@ -376,20 +382,21 @@ class SlintFocusHostState {
         if (eligible.isEmpty()) {
             return false
         }
-        // The scope focus is on now, if any.
-        val current = focused
+        // The scope whose declaration-order place anchors the walk: the focused scope, or the last Slint scope before a
+        // non-scope field inside the host took focus; null while the hidden clear-focus sink holds focus.
+        val anchor: SlintFocusScopeState? = focused ?: if (sinkTakesFocus) null else lastFocused
         // The scope that receives focus next.
         val target: SlintFocusScopeState
-        if (current == null) {
+        if (anchor == null) {
             target = if (backward) eligible.last() else eligible.first()
         } else {
-            // The current scope's place in declaration order.
-            val currentKey = orderKey(current)
+            // The anchor scope's place in declaration order.
+            val anchorKey = orderKey(anchor)
             // The next tab-eligible scope in the pressed direction, or null at the host's edge.
             val candidate: SlintFocusScopeState? = if (backward) {
-                eligible.lastOrNull { scope -> compareOrderKeys(orderKey(scope), currentKey) < 0 }
+                eligible.lastOrNull { scope -> compareOrderKeys(orderKey(scope), anchorKey) < 0 }
             } else {
-                eligible.firstOrNull { scope -> compareOrderKeys(orderKey(scope), currentKey) > 0 }
+                eligible.firstOrNull { scope -> compareOrderKeys(orderKey(scope), anchorKey) > 0 }
             }
             if (candidate == null) {
                 // No tab stop lies further inside the host, so Compose handles this Tab in the window's own order.
