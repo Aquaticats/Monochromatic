@@ -593,7 +593,7 @@ fun textInputInfoV(
     // Slint's fractional line height for the field's font times its laid-out line count, before ceiling.
     val fractionalHeight = metrics.naturalLineHeight(fontSize, fontWeight, false, fontFamily, 1f) * measured.lineCount
     // The field's height in logical pixels, ceiled as Slint ceils its whole paragraph line box and keeping a taller fallback line room.
-    val height = maxOf(measuredHeight, ceil(fractionalHeight))
+    val height = maxOf(measuredHeight, wholePixelsUp(fractionalHeight))
     return LayoutInfo(
         min = height,
         preferred = height,

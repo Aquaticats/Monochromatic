@@ -88,6 +88,25 @@ import androidx.compose.ui.unit.sp
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 
+// What: `FLOAT_ROUNDING_SHARE` is the share of a length that counts as an error of 32-bit arithmetic.
+// Why: a few multiplications of 32-bit numbers are off by less than a millionth of the value; this is ten times as much,
+// and still below a thousandth of a pixel for a whole paragraph.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const FLOAT_ROUNDING_SHARE = 1e-5;
+// ```
+private const val FLOAT_ROUNDING_SHARE = 1e-5f
+
+// What: `internal fun wholePixelsUp(fractional)` rounds a length up to whole pixels and forgives an arithmetic error.
+// Why: a 20 sp line at 130 percent comes out as 26.000002, and a plain `ceil` would make every such line 27 pixels high.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function wholePixelsUp(fractional: number): number { return Math.ceil(fractional - fractional * FLOAT_ROUNDING_SHARE); }
+// ```
+internal fun wholePixelsUp(fractional: Float): Float = ceil(fractional - fractional * FLOAT_ROUNDING_SHARE)
+
 // What: `NATURAL_LINE_HEIGHT_PROBE_SIZE` is the text size whose measured line height gives a font's natural ratio.
 // Why: measuring at a large size makes the whole-pixel rounding of the probe negligible when the ratio scales a
 // smaller text, so a line-height factor lands on the same line height Slint computes.
@@ -449,7 +468,7 @@ fun textInfoV(
     // In TS you'd write (pseudocode):
     // ```ts
     // const fractionalHeight = metrics.naturalLineHeight(fontSize, fontWeight, fontItalic, fontFamily, lineHeightFactor) * measured.lineCount;
-    // const height = lineHeightFactor === 0 ? 0 : (lineHeightFactor === 1 ? Math.max(measuredHeight, Math.ceil(fractionalHeight)) : Math.ceil(fractionalHeight));
+    // const height = lineHeightFactor === 0 ? 0 : (lineHeightFactor === 1 ? Math.max(measuredHeight, wholePixelsUp(fractionalHeight)) : wholePixelsUp(fractionalHeight));
     // ```
     val resolvedFactor = if (!lineHeightFactor.isFinite() || lineHeightFactor < 0f) 1f else lineHeightFactor
     val fractionalHeight = metrics.naturalLineHeight(
@@ -464,9 +483,9 @@ fun textInfoV(
     val height = if (resolvedFactor == 0f) {
         0f
     } else if (resolvedFactor == 1f) {
-        maxOf(measuredHeight, ceil(fractionalHeight))
+        maxOf(measuredHeight, wholePixelsUp(fractionalHeight))
     } else {
-        ceil(fractionalHeight)
+        wholePixelsUp(fractionalHeight)
     }
     return LayoutInfo(
         min = height,
