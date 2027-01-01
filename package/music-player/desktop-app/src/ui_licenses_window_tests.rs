@@ -1109,9 +1109,14 @@ fn the_wide_licenses_page_starts_on_the_heading_edge() {
         let notices_x = labelled_heading("Notices");
         let first_block = ElementHandle::find_by_element_id(&app, "LicensesPage::section-heading")
             .next()
-            .or_else(|| ElementHandle::find_by_element_id(&app, "LicensesPage::lines-text").next())
+            .or_else(|| {
+                return ElementHandle::find_by_element_id(&app, "LicensesPage::lines-text").next();
+            })
             .expect("the first notice block text");
-        for (name, x) in [("Notices heading", notices_x), ("first notice text", box_of(&first_block).0)] {
+        for (name, x) in [
+            ("Notices heading", notices_x),
+            ("first notice text", box_of(&first_block).0),
+        ] {
             assert!(
                 (x - heading_x).abs() <= 0.5,
                 "at {scale} scale the {name} starts at {x}, not at the heading edge {heading_x}"
