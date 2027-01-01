@@ -54,13 +54,11 @@ use rules::{
     Rule,
 };
 
-use crate::checking_the_source_tree_against_the_rules::source_scan_tests::tree::{
-    CrateRoot,
-    classified_sources,
-};
+use super::release_sources_in;
+use crate::checking_the_source_tree_against_the_rules::source_scan_tests::tree::CrateRoot;
 use crate::checking_the_source_tree_against_the_rules::source_scan_tests::{
-    real_roots,
-    source_root,
+    both_classified_sources, both_release_sources, read_source_text, real_roots, source_root,
+    source_text,
 };
 
 /// Controls of this scan on fixture trees.
@@ -102,22 +100,6 @@ struct Function {
     holds_a_command: bool,
     /// The body's lines that are not inside a closure handed to the blocking pool.
     task_lines: BodyLines,
-}
-
-/// The release source files under `root`,
-/// as `/`-separated paths relative to it:
-/// every file the module tree reaches from a crate root through declarations that no `cfg(test)` gates.
-fn release_sources_in(
-    root: &Path,
-    roots: &[CrateRoot],
-) -> Result<Vec<String>, String> {
-    let mut found: Vec<String> = Vec::new();
-    for file in classified_sources(root, roots)? {
-        if !file.test_only {
-            found.push(file.path);
-        }
-    }
-    return Ok(found);
 }
 
 /// The lines of a source file that are code,
@@ -612,15 +594,15 @@ fn function_of(
     });
 }
 
-/// Every `(relative path, rule id, line number)` the rules find in the release sources of `root`.
-fn findings_in(
-    root: &Path,
-    roots: &[CrateRoot],
+/// Every `(relative path, rule id, line number)` the rules find in `sources`,
+/// read through `text_of`.
+fn findings_of_sources(
+    sources: Vec<String>,
+    text_of: impl Fn(&str) -> Result<String, String>,
 ) -> Result<Vec<Finding>, String> {
     let mut found: Vec<Finding> = Vec::new();
-    for name in release_sources_in(root, roots)? {
-        let text: String = std::fs::read_to_string(root.join(name.as_str()))
-            .map_err(|error| return format!("cannot read {name}: {error}"))?;
+    for name in sources {
+        let text: String = text_of(name.as_str())?;
         let read: ReadCode =
             read_the_code_of(text.as_str()).map_err(|error| return format!("{name}: {error}"))?;
         let functions: Vec<Function> =
@@ -663,9 +645,24 @@ fn findings_in(
     return Ok(found);
 }
 
-/// The findings in this crate's own release sources.
+/// Every finding in the release sources under `root`.
+fn findings_in(
+    root: &Path,
+    roots: &[CrateRoot],
+) -> Result<Vec<Finding>, String> {
+    return findings_of_sources(release_sources_in(root, roots)?, |name| {
+        return std::fs::read_to_string(root.join(name))
+            .map_err(|error| return format!("cannot read {name}: {error}"));
+    });
+}
+
+/// The findings in both crates' release sources.
 fn findings() -> Vec<Finding> {
-    return findings_in(&source_root(), &real_roots()).expect("the crate's release sources");
+    return findings_of_sources(
+        both_release_sources().expect("the release sources"),
+        read_source_text,
+    )
+    .expect("the release sources");
 }
 
 /// The findings no `allowed` entry excuses,
@@ -797,16 +794,14 @@ fn each_rule_fires_on_its_own_forbidden_text() {
 #[test]
 fn the_scan_reads_the_release_sources_and_their_functions() {
     let root = source_root();
-    let sources: Vec<String> =
-        release_sources_in(&root, &real_roots()).expect("the crate's release sources");
+    let sources: Vec<String> = both_release_sources().expect("the release sources");
     assert!(sources.iter().any(|path| {
         return Path::new(path).ends_with("name_held_while_one_thread_publishes_it.rs");
     }));
     // What: The classification the scan is built on, read once more here.
     // Why:  A file name says nothing about what compiles it: the scan's own tree does, and a gate that was lost
     //       shows as a file the tree calls test-only standing among the release sources.
-    let classified =
-        classified_sources(&root, &real_roots()).expect("the crate's classified sources");
+    let classified = both_classified_sources().expect("the classified sources");
     let compiled_for_tests: Vec<&String> = classified
         .iter()
         .filter(|file| return file.test_only && sources.contains(&file.path))
@@ -850,12 +845,12 @@ fn a_file_with_braces_in_its_literals_still_splits_into_functions() {
     let root = source_root();
     let files: [&str; 4] = [
         "saving_copies_of_what_a_command_would_throw_away/keeping_the_copies_and_audit_of_discarded_work/branch_delete_audit.rs",
-        "waits_logs_names_and_checksums_used_everywhere/why_the_engine_failed_and_where_a_policy_runs/messages_as_json_lines.rs",
+        "package/waits-logs-and-checksums/core-rust/src/why_the_engine_failed_and_where_a_policy_runs/messages_as_json_lines.rs",
         "running_every_check_in_order/the_repository_facts_the_transforms_and_the_events_of_a_check/events_of_a_policy_pass.rs",
         "reading_what_git_saved_on_disk/reading_branches_tags_and_markers/refs_in_files.rs",
     ];
     for file in files {
-        let text: String = std::fs::read_to_string(root.join(file)).expect("a release file");
+        let text: String = source_text(file);
         let functions: Vec<Function> = functions_in(text.as_str()).unwrap_or_else(|error| {
             panic!("{file}: {error}");
         });

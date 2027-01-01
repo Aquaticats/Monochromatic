@@ -261,6 +261,20 @@ pub(crate) fn code_lines(text: &str) -> String {
 /// export function sourceText(relative: string): string  // throws Error
 /// ```
 pub(crate) fn source_text(relative: &str) -> String {
+    return read_source_text(relative).unwrap_or_else(|error| panic!("{error}"));
+}
+
+/// What:
+///  `read_source_text(relative)` is the text of `relative`,
+///  or the text saying why it could not be read.
+/// Why:
+///  A scan that maps a failed read into its own error keeps the file's name in its message and does not abort.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function readSourceText(relative: string): string  // throws Error
+/// ```
+pub(crate) fn read_source_text(relative: &str) -> Result<String, String> {
     // What:
     //  A moved-source identity starts with its crate's prefix; every other one is under this crate's `src`.
     // Why:
@@ -269,17 +283,6 @@ pub(crate) fn source_text(relative: &str) -> String {
         Some(rest) => waits_crate_source_root().join(rest),
         None => source_root().join(relative),
     };
-    // What:
-    //  `read_to_string` reads the whole file as UTF-8 text and gives `Result<String, std::io::Error>`;
-    //  `unwrap_or_else` takes the text or runs the closure that stops the check, and `|error|` is a closure
-    //  (an arrow function in TS).
-    // Why:
-    //  A file the check cannot read must fail the check by name, never count as one with no findings.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const text = readFileSync(path, 'utf8') // or throw new Error(`${path} cannot be read: ${error}`)
-    // ```
     return std::fs::read_to_string(path.as_path())
-        .unwrap_or_else(|error| panic!("{} cannot be read: {error}", path.display()));
+        .map_err(|error| format!("cannot read {relative}: {error}"));
 }

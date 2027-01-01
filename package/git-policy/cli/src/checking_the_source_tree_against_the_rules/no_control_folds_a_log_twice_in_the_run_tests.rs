@@ -34,16 +34,9 @@
 //! // run_the_body_in_a_child_of_its_own(.
 //! ```
 
-use std::path::PathBuf;
-
 use super::source_code_places_tests::is_code;
-use crate::checking_the_source_tree_against_the_rules::source_scan_tests::tree::{
-    CrateRoot,
-    classified_sources,
-};
 use crate::checking_the_source_tree_against_the_rules::source_scan_tests::{
-    real_roots,
-    source_root,
+    both_classified_sources, read_source_text,
 };
 
 /// What:
@@ -82,7 +75,7 @@ const FOLDS_ONE_PROCESS_OWNS: usize = 1;
 ///  and the second folds the same logs through the fold of every kept name;
 ///  a scan that stopped seeing either would pass every tree.
 const THE_FOLD_FILES: &[&str] = &[
-    "waits_logs_names_and_checksums_used_everywhere/adding_the_lines_of_an_earlier_log_to_the_current_log/earlier_log_lines_added_to_current_log_tests.rs",
+    "package/waits-logs-and-checksums/core-rust/src/adding_the_lines_of_an_earlier_log_to_the_current_log/earlier_log_lines_added_to_current_log_tests.rs",
     "names_kept_from_the_earlier_release/moving_kept_files_to_the_new_names/earlier_names_folded_into_current_tests.rs",
 ];
 
@@ -299,18 +292,15 @@ struct Scan {
 /// function scan() { const findings = []; const filesFolding = []; for (const file of classifiedSources(sourceRoot(), realRoots()).filter((f) => f.testOnly)) { const found = controls(read(file)); if (found.some((c) => c.folds > 0)) filesFolding.push(file.path); findings.push(...findingsOf(file.path, found)); } return { findings, filesFolding }; }
 /// ```
 fn scan() -> Result<Scan, String> {
-    let root: PathBuf = source_root();
-    let roots: Vec<CrateRoot> = real_roots();
     let mut read: Scan = Scan {
         findings: Vec::new(),
         files_folding: Vec::new(),
     };
-    for file in classified_sources(root.as_path(), roots.as_slice())? {
+    for file in both_classified_sources()? {
         if !file.test_only {
             continue;
         }
-        let text: String = std::fs::read_to_string(root.join(file.path.as_str()))
-            .map_err(|error| return format!("cannot read {}: {error}", file.path))?;
+        let text: String = read_source_text(file.path.as_str())?;
         let found: Vec<Control> = controls(text.as_str());
         if found.iter().any(|control| return control.folds > 0) {
             read.files_folding.push(file.path.clone());

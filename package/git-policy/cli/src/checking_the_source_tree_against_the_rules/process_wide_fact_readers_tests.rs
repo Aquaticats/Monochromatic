@@ -22,16 +22,9 @@
 //! // scan(requirement) => { findings: string[]; filesReading: string[] }
 //! ```
 
-use std::path::PathBuf;
-
 use super::source_code_places_tests::is_code;
-use crate::checking_the_source_tree_against_the_rules::source_scan_tests::tree::{
-    CrateRoot,
-    classified_sources,
-};
 use crate::checking_the_source_tree_against_the_rules::source_scan_tests::{
-    real_roots,
-    source_root,
+    both_classified_sources, read_source_text,
 };
 
 /// What:
@@ -290,18 +283,15 @@ pub(crate) struct Scan {
 /// function scan(requirement) { const findings = []; const filesReading = []; for (const file of classifiedSources(sourceRoot(), realRoots()).filter((f) => f.testOnly)) { const found = controls(read(file), requirement); if (found.some((c) => c.namesTheFact)) filesReading.push(file.path); findings.push(...findingsOf(file.path, found)); } return { findings, filesReading }; }
 /// ```
 pub(crate) fn scan(requirement: &Requirement) -> Result<Scan, String> {
-    let root: PathBuf = source_root();
-    let roots: Vec<CrateRoot> = real_roots();
     let mut scan: Scan = Scan {
         findings: Vec::new(),
         files_reading: Vec::new(),
     };
-    for file in classified_sources(root.as_path(), roots.as_slice())? {
+    for file in both_classified_sources()? {
         if !file.test_only {
             continue;
         }
-        let text: String = std::fs::read_to_string(root.join(file.path.as_str()))
-            .map_err(|error| return format!("cannot read {}: {error}", file.path))?;
+        let text: String = read_source_text(file.path.as_str())?;
         let found: Vec<Control> = controls(text.as_str(), requirement);
         if found.iter().any(|control| return control.names_the_fact) {
             scan.files_reading.push(file.path.clone());
