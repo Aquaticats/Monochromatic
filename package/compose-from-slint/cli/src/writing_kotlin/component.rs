@@ -39,7 +39,6 @@ use super::element::{
 use super::{
     Writer,
     element_ptr,
-    layout_cell,
     literals::kotlin_string,
     names,
     source_binding_is_percent,
@@ -225,6 +224,8 @@ impl Writer {
             writeln!(out, "    val {} = {}()", field.field, field.state_class)
                 .expect("writing into a String cannot fail");
         }
+        // Declare the holders for nested `if` and `for` scopes and their sync and metrics methods.
+        self.emit_scope_instance_members(&ctx, 0, &mut *out, "    ");
         // Write every written function as a method of the state class.
         self.emit_function_methods(&component.root_element, &ctx, &mut *out, "    ");
         // Install every written binding once when the state is made.
@@ -258,31 +259,8 @@ impl Writer {
         if needs_focus_host {
             writeln!(out, "    SlintFocusHost {{").expect("writing into a String cannot fail");
         }
-        // Text, styled text and text input states measure with the same font and density the composable draws with.
-        let text_fields: Vec<String> = ctx.scopes[0]
-            .fields
-            .iter()
-            .filter(|field| {
-                return matches!(
-                    field.state_class.as_str(),
-                    "TextState" | "StyledTextState" | "TextInputState"
-                );
-            })
-            .map(|field| {
-                if field.is_root {
-                    return "state".to_string();
-                }
-                return format!("state.{}", field.field);
-            })
-            .collect();
-        if !text_fields.is_empty() {
-            writeln!(out, "    val metrics = rememberSlintTextMetrics()")
-                .expect("writing into a String cannot fail");
-            for target in text_fields {
-                writeln!(out, "    {target}.metrics = metrics")
-                    .expect("writing into a String cannot fail");
-            }
-        }
+        // Text states below this component get the composition's metrics, and nested scopes match their models.
+        self.emit_scope_composable_metrics_and_sync(&ctx, 0, out, "    ");
         // Read every property with a changed callback so its change is seen during composition.
         self.emit_changed_observes(&ctx, 0, out, "    ");
         match &base_type {
@@ -416,6 +394,8 @@ impl Writer {
             writeln!(out, "    val {field_name} = {field_state_class}()")
                 .expect("writing into a String cannot fail");
         }
+        // Declare the holders for nested `if` and `for` scopes and their sync and metrics methods.
+        self.emit_scope_instance_members(ctx, scope_index, &mut *out, "    ");
         // Install the popup's own bindings, every child binding, changed callbacks and init bodies.
         out.push_str("\n    init {\n");
         if kind == ScopeKind::PopupContent && is_popup_window(&owner) {
@@ -456,26 +436,8 @@ impl Writer {
             "@Composable\nprivate fun {view_name}(state: {state_class}, focusOrder: List<Int>) {{"
         )
         .expect("writing into a String cannot fail");
-        // Text states in the content also measure with the font and density they draw with.
-        let text_fields: Vec<String> = ctx.scopes[scope_index]
-            .fields
-            .iter()
-            .filter(|field| {
-                return matches!(
-                    field.state_class.as_str(),
-                    "TextState" | "StyledTextState" | "TextInputState"
-                );
-            })
-            .map(|field| return format!("state.{}", field.field))
-            .collect();
-        if !text_fields.is_empty() {
-            writeln!(out, "    val metrics = rememberSlintTextMetrics()")
-                .expect("writing into a String cannot fail");
-            for target in text_fields {
-                writeln!(out, "    {target}.metrics = metrics")
-                    .expect("writing into a String cannot fail");
-            }
-        }
+        // Text states in the content get the composition's metrics, and nested scopes match their models.
+        self.emit_scope_composable_metrics_and_sync(ctx, scope_index, out, "    ");
         // Read every property with a changed callback so its change is seen during composition.
         self.emit_changed_observes(ctx, scope_index, out, "    ");
         self.in_composable = true;
@@ -701,6 +663,8 @@ impl Writer {
             writeln!(out, "    val {field_name} = {field_state_class}()")
                 .expect("writing into a String cannot fail");
         }
+        // Declare the holders for nested `if` and `for` scopes and their sync and metrics methods.
+        self.emit_scope_instance_members(ctx, scope_index, &mut *out, "    ");
         // Install every binding of this scope once when the row or conditional element exists.
         out.push_str("\n    init {\n");
         // Link two-way properties before ordinary bindings, as Slint does.
@@ -719,31 +683,8 @@ impl Writer {
             "@Composable\nprivate fun {view_name}(state: {state_class}, focusOrder: List<Int>) {{"
         )
         .expect("writing into a String cannot fail");
-        // Text, styled text and text input states in a nested scope also measure with the font and density they draw with.
-        let text_fields: Vec<String> = ctx.scopes[scope_index]
-            .fields
-            .iter()
-            .filter(|field| {
-                return matches!(
-                    field.state_class.as_str(),
-                    "TextState" | "StyledTextState" | "TextInputState"
-                );
-            })
-            .map(|field| {
-                if field.is_root {
-                    return "state".to_string();
-                }
-                return format!("state.{}", field.field);
-            })
-            .collect();
-        if !text_fields.is_empty() {
-            writeln!(out, "    val metrics = rememberSlintTextMetrics()")
-                .expect("writing into a String cannot fail");
-            for target in text_fields {
-                writeln!(out, "    {target}.metrics = metrics")
-                    .expect("writing into a String cannot fail");
-            }
-        }
+        // Text states in this scope get the composition's metrics, and nested scopes match their models.
+        self.emit_scope_composable_metrics_and_sync(ctx, scope_index, out, "    ");
         // Read every property with a changed callback so its change is seen during composition.
         self.emit_changed_observes(ctx, scope_index, out, "    ");
         self.in_composable = true;
@@ -1114,30 +1055,17 @@ impl Writer {
             );
             let children = element.borrow().children.clone();
             if slot_in_layout && !children.is_empty() {
-                let mut cell_infos: Vec<String> = Vec::new();
-                for child in children {
-                    let child_ptr = element_ptr(&child);
-                    let Some(child_index) = ctx.scopes[scope_index].by_ptr.get(&child_ptr) else {
-                        continue;
-                    };
-                    let child_field = &ctx.scopes[scope_index].fields[*child_index];
-                    if !child_field.field.is_empty() {
-                        cell_infos.push(layout_cell(&child_field.field, &child_field.element));
-                    }
-                }
-                if !cell_infos.is_empty() {
-                    let content_prefix = if field.is_root {
-                        String::new()
-                    } else {
-                        format!("{}.", field.field)
-                    };
-                    writeln!(
-                        out,
-                        "{indent}{content_prefix}slintContentCells = {{ listOf({}) }}",
-                        cell_infos.join(", ")
-                    )
-                    .expect("writing into a String cannot fail");
-                }
+                let body = self.layout_cells_lambda_body(ctx, scope_index, &children, None);
+                let content_prefix = if field.is_root {
+                    String::new()
+                } else {
+                    format!("{}.", field.field)
+                };
+                writeln!(
+                    out,
+                    "{indent}{content_prefix}slintContentCells = {{ {body} }}"
+                )
+                .expect("writing into a String cannot fail");
             }
         }
         // A layout state holds the cells its pure info functions and its composable solve.
@@ -1149,68 +1077,21 @@ impl Writer {
                     "HorizontalLayout" | "VerticalLayout" | "FlexboxLayout"
                 )
         );
-        if is_layout && !field.is_root {
+        if is_layout {
             let children = element.borrow().children.clone();
             let slot_insertion = self
                 .current_slot
                 .as_ref()
                 .filter(|slot| return slot.parent_ptr == element_ptr(&element))
                 .map(|slot| return slot.insertion_index);
-            if let Some(insertion_index) = slot_insertion {
-                let mut before: Vec<String> = Vec::new();
-                let mut after: Vec<String> = Vec::new();
-                for (child_index, child) in children.iter().enumerate() {
-                    let child_ptr = element_ptr(child);
-                    let Some(scope_child_index) = ctx.scopes[scope_index].by_ptr.get(&child_ptr)
-                    else {
-                        continue;
-                    };
-                    let child_field = &ctx.scopes[scope_index].fields[*scope_child_index];
-                    if child_field.field.is_empty() {
-                        continue;
-                    }
-                    let cell = layout_cell(&child_field.field, &child_field.element);
-                    if child_index < insertion_index {
-                        before.push(cell);
-                    } else {
-                        after.push(cell);
-                    }
-                }
-                let mut parts: Vec<String> = Vec::new();
-                if !before.is_empty() {
-                    parts.push(format!("listOf({})", before.join(", ")));
-                }
-                parts.push("slintContentCells()".to_string());
-                if !after.is_empty() {
-                    parts.push(format!("listOf({})", after.join(", ")));
-                }
-                writeln!(
-                    out,
-                    "{indent}{}.cells = {{ {} }}",
-                    field.field,
-                    parts.join(" + ")
-                )
-                .expect("writing into a String cannot fail");
+            let body = self.layout_cells_lambda_body(ctx, scope_index, &children, slot_insertion);
+            let target = if field.is_root {
+                "cells".to_string()
             } else {
-                let mut cell_infos: Vec<String> = Vec::new();
-                for child in children {
-                    let child_ptr = element_ptr(&child);
-                    let Some(child_index) = ctx.scopes[scope_index].by_ptr.get(&child_ptr) else {
-                        continue;
-                    };
-                    let child_field = &ctx.scopes[scope_index].fields[*child_index];
-                    if !child_field.field.is_empty() {
-                        cell_infos.push(layout_cell(&child_field.field, &child_field.element));
-                    }
-                }
-                writeln!(
-                    out,
-                    "{indent}{}.cells = {{ listOf({}) }}",
-                    field.field,
-                    cell_infos.join(", ")
-                )
+                format!("{}.cells", field.field)
+            };
+            writeln!(out, "{indent}{target} = {{ {body} }}")
                 .expect("writing into a String cannot fail");
-            }
         }
     }
 }

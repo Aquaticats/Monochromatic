@@ -173,6 +173,13 @@ open class TextInputState : ItemState() {
     // Why: preferred-width and preferred-height must measure the same font and density Compose draws with.
     var metrics: SlintTextMetrics? = null
 
+    // What: `override fun applyTextMetrics` installs the measurer on this text field state.
+    // Why: a field inside a conditional or repeated row measured before its composable still measures with real metrics.
+    override fun applyTextMetrics(slintMetrics: SlintTextMetrics) {
+        super.applyTextMetrics(slintMetrics)
+        metrics = slintMetrics
+    }
+
     // What: `val field` is the real Compose text field state the support draws and edits.
     // Why: it owns the text, caret, selection and input method composition.
     val field = SlintTextInputState()

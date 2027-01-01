@@ -89,7 +89,7 @@ use i_slint_compiler::object_tree::ElementRc;
 // ```ts
 // type ModelLoop = { kind: 'count', expression: Expression } | { kind: 'list', expression: Expression };
 // ```
-enum ModelLoop<'a> {
+pub(super) enum ModelLoop<'a> {
     // A number repeated this many times, each row holding its index.
     Count(&'a Expression),
     // A list walked with its index and item.
@@ -206,13 +206,9 @@ impl Writer {
         let kind = scope.kind;
         let state_var = scope.state_var.clone();
         let view_name = scope.view_name.clone();
-        let state_class = scope.state_class.clone();
-        let outer_field = scope.outer_field.clone();
-        let model_field = scope.model_field.clone();
-        let index_field = scope.index_field.clone();
         let deferred = self.deferred_places;
         // The condition or model expression lives on the repeated element record.
-        let (is_conditional, model) = {
+        let (is_conditional, _model) = {
             let borrowed = owner.borrow();
             let repeated = borrowed
                 .repeated
@@ -246,54 +242,21 @@ impl Writer {
             return format!("{view_name}({state_var}, {view_path})");
         };
         if is_conditional || kind == ScopeKind::Conditional {
-            // Render the condition in the enclosing scope, where its properties are visible.
-            let condition = self.ex(&model, ctx);
+            // The state holder was synced at the top of the enclosing composable; it is present only while true.
+            let holder_field = format!("{}State", ctx.scopes[scope_index].state_var);
             let wrapped = view_in_parent(scope_path);
-            // The state is remembered inside the branch: it is made when true and gone when false.
             return format!(
-                "if ({condition}) {{\n    val {state_var} = remember {{ {state_class}({outer_field} = state) }}\n{wrapped}\n}}"
+                "val {state_var} = state.{holder_field}\nif ({state_var} != null) {{\n{wrapped}\n}}"
             );
         }
-        // A repeated element loops over its model; each row's state belongs to its place in the model.
-        let index_parameter = names::pascal(&index_field);
-        let item_parameter = names::pascal(&model_field);
+        // A repeated element loops over the scope's row instances, which the holder synced with the model.
+        let rows_field = format!("{}Rows", ctx.scopes[scope_index].state_var);
         let loop_index = format!("rowIndex{scope_index}");
-        let loop_item = format!("rowItem{scope_index}");
-        let build_row = |current_index: &str, current_item: &str| -> String {
-            // The row's path adds its index in the model below the scope's own segment.
-            let row_path = format!("{scope_path} + listOf({current_index})");
-            let wrapped = view_in_parent(&row_path);
-            // A changed model row updates the item and index stored at its place outside composition.
-            return format!(
-                "val {state_var} = remember {{ {state_class}({outer_field} = state, initial{item_parameter} = {current_item}, initial{index_parameter} = {current_index}) }}\n    SideEffect {{\n        {state_var}.{model_field}.set({current_item})\n        {state_var}.{index_field}.set({current_index})\n    }}\n    {wrapped}"
-            );
-        };
-        match model_loop(&model) {
-            Some(ModelLoop::Count(count_expression)) => {
-                // The count expression is evaluated in the enclosing scope and clamped to a row count.
-                let count_value = self.ex(count_expression, ctx);
-                let count_var = format!("rowCount{scope_index}");
-                let body = build_row(&loop_index, &loop_index);
-                return format!(
-                    "val {count_var} = maxOf(0f, ({count_value}).toFloat()).toInt()\nfor ({loop_index} in 0 until {count_var}) {{\n    val {loop_item} = {loop_index}\n    {body}\n}}"
-                );
-            }
-            Some(ModelLoop::List(list_expression)) => {
-                // A list model is walked with Kotlin's indexed loop; each row keeps its place in the model.
-                let list_value = self.ex(list_expression, ctx);
-                let body = build_row(&loop_index, &loop_item);
-                return format!(
-                    "({list_value}).forEachIndexed {{ {loop_index}, {loop_item} ->\n    {body}\n}}"
-                );
-            }
-            None => {
-                // The checker refuses unsupported models before the writer runs; refuse again here.
-                self.current_location =
-                    crate::checking_what_can_be_written::location_of_element(&owner.borrow());
-                self.refuse("this `for` model can't be written as Compose yet".to_string());
-                return String::new();
-            }
-        }
+        let row_path = format!("{scope_path} + listOf({loop_index})");
+        let wrapped = view_in_parent(&row_path);
+        return format!(
+            "state.{rows_field}.instances().forEachIndexed {{ {loop_index}, {state_var} ->\n    {wrapped}\n}}"
+        );
     }
 
     // What: `render_item(field, ctx, inside_layout, element_path)` renders one element's view call and its children.
@@ -921,7 +884,7 @@ impl Writer {
 // ```ts
 // function modelLoop(expression: Expression): ModelLoop | undefined
 // ```
-fn model_loop(expression: &Expression) -> Option<ModelLoop<'_>> {
+pub(super) fn model_loop(expression: &Expression) -> Option<ModelLoop<'_>> {
     // A cast to the model type carries the real source expression inside it.
     if let Expression::Cast {
         from,

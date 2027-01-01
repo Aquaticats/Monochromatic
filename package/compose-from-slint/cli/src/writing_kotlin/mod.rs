@@ -87,6 +87,15 @@ mod tree;
 // ```
 mod component;
 
+// What: `mod scope_instances;` declares the sibling module that emits repeated and conditional scope holders.
+// Why: the layout cells and composables must share the same row state objects across composition and size reads.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // import './scopeInstances';
+// ```
+mod scope_instances;
+
 // What: `mod two_way;` declares the sibling module that writes `<=>` links in a state init.
 // Why: linking two properties is separate from installing ordinary bindings.
 //
