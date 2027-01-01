@@ -401,7 +401,9 @@ pub(crate) fn answer(
     // Why:  a failed removal is reported with today's sentence and status one.
     let removed: ProgramAnswer = match run_with(
         &command,
-        &["rm", "--force", full_name.as_str()],
+        // What: a stop time of zero seconds.
+        // Why:  nothing in a machine answers the stop signal Podman would wait ten seconds for.
+        &["rm", "--force", "--time", "0", full_name.as_str()],
         RM_TIMEOUT_MS,
     ) {
         Ok(found) => found,
