@@ -93,11 +93,11 @@ import dev.monochromatic.composeslints.screens.TextRoomState
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { Cell, SlintVerticalLayout, rememberSlintTextMetrics, Text as SlintText, BoxAlignment } from './screens/support';
+// import { SlintVerticalLayout, StyledText, rememberSlintTextMetrics, Text as SlintText, BoxAlignment } from './screens/support';
 // ```
 import dev.monochromatic.composeslints.screens.support.BoxAlignment
-import dev.monochromatic.composeslints.screens.support.Cell
 import dev.monochromatic.composeslints.screens.support.SlintVerticalLayout
+import dev.monochromatic.composeslints.screens.support.StyledText
 import dev.monochromatic.composeslints.screens.support.Text as SlintText
 import dev.monochromatic.composeslints.screens.support.rememberSlintTextMetrics
 
