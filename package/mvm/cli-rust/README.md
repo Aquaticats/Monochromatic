@@ -89,10 +89,15 @@ whose name fits today's rule:
 Beam's streaming `vm exec` runs the command inside the guest through its shell,
 its bytes pass to standard output and standard error as they arrive,
 and the program exits with the guest command's status.
-The guest script carries the end marker that keeps a command printing Beam's client-gone words apart from the client itself,
-and a gone machine ends with today's status and sentence after one listing call,
+The guest script carries the end marker that keeps a command printing Beam's client-gone words apart from the client itself;
+when the marker arrives the command's own output is not judged,
+and only without it is standard error checked for Beam's output-too-large refusal.
+Each stream keeps only a bounded tail in memory,
+and bytes held back while a possible refusal awaits the marker print when the marker arrives.
+A gone machine ends with today's status and sentence after one listing call,
 an output larger than Beam passes on prints today's masked sentence,
-and a command stopped at the deadline prints today's sentence.
+a command stopped at the deadline prints today's sentence,
+and a gone standard-output reader ends Beam and exits 1.
 Before Beam is asked,
 the call is handed over for `--stdin`,
 an invalid name,
