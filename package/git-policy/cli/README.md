@@ -2213,6 +2213,24 @@ run the real Git unchanged.
    Git removes it.
   Every removal,
      whether this wrapper destroys the tree or hands it to Git,
+   ends after its answer by calling `chromapm forget <folder>` for the folder it removed,
+     so chromapm drops the folder from the record it installed for:
+     an ordinary removal whose files the service deletes later,
+     a forced removal,
+     a landed worktree the service sweeps,
+     a folder somebody deleted by hand,
+     and a removal finished after a kill.
+     The call changes neither the answer nor the exit status and makes the person wait for nothing;
+     a refused removal or a tree put back calls nothing.
+     When chromapm is absent,
+     too old for the command,
+     or ends with an error,
+     one line says so in the service's log or,
+     where there is no service,
+     on standard error,
+     at most once for the same folder.
+  Every removal,
+     whether this wrapper destroys the tree or hands it to Git,
    names each ignored entry it is about to delete in `monochromatic-git-policy-cli-worktree-deletions.jsonl`
    under the common Git directory before anything of the worktree goes.
    A whole ignored directory is one entry,

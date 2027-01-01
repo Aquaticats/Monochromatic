@@ -270,9 +270,11 @@ pub fn fixture_in(
     std::os::unix::fs::symlink(&wrapper, root.join("bin/git")).expect("git-named link");
     let answer: PathBuf = root.join("chromapm-leaves-out-answer");
     std::fs::write(answer.as_path(), b"").expect("empty leaves-out answer");
+    let calls: PathBuf = root.join("chromapm-forget-calls");
     let script: String = format!(
-        "#!/bin/sh\nif [ \"$1\" = \"leaves-out\" ]; then exec cat '{}'; fi\nexit 1\n",
-        answer.display()
+        "#!/bin/sh\nif [ \"$1\" = \"leaves-out\" ]; then exec cat '{}'; fi\nif [ \"$1\" = \"forget\" ]; then printf '%s\\n' \"$2\" >> '{}'; exit 0; fi\nexit 1\n",
+        answer.display(),
+        calls.display()
     );
     executable(root.join("bin/chromapm").as_path(), script.as_bytes());
     return Fixture {
@@ -310,6 +312,54 @@ pub fn record_chromapm_leaves_out(
         bytes.as_slice(),
     )
     .expect("recorded leaves-out answer");
+}
+
+/// What:
+///  The worktree folders the fixture's stand-in `chromapm` was asked to forget,
+///  in the order it recorded them.
+/// Why:
+///  A control checks that a removal ended with the one call that names the removed folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const calls = readFileSync(join(fixture.root, 'chromapm-forget-calls'), 'utf8').trim().split('\\n');
+/// ```
+pub fn chromapm_forget_calls(fixture: &Fixture) -> Vec<String> {
+    let Ok(text) = std::fs::read_to_string(fixture.root.join("chromapm-forget-calls")) else {
+        return Vec::new();
+    };
+    return text
+        .lines()
+        .filter(|line| return !line.is_empty())
+        .map(str::to_owned)
+        .collect();
+}
+
+/// What:
+///  Wait,
+///  bounded,
+///  until the fixture's stand-in `chromapm` recorded a forget call,
+///  and answer every call it recorded.
+/// Why:
+///  A removal answered before its service finishes may record the call after the command returned.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const calls = await waitUntil(() => chromapmForgetCalls(fixture).length > 0);
+/// ```
+pub fn wait_for_chromapm_forget_calls(fixture: &Fixture) -> Vec<String> {
+    let began: std::time::Instant = std::time::Instant::now();
+    loop {
+        let calls: Vec<String> = chromapm_forget_calls(fixture);
+        if !calls.is_empty() {
+            return calls;
+        }
+        assert!(
+            began.elapsed() < std::time::Duration::from_secs(30),
+            "the stand-in chromapm was not asked to forget within 30 s"
+        );
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
 }
 
 /// Remove only the fixture directory a control created,

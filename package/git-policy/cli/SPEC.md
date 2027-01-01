@@ -5436,6 +5436,27 @@ so a kill leaves either the whole worktree or a recorded removal the next one fi
 while an older half-removed worktree without a record is named as half removed and given the `git worktree remove --force` command that finishes it without finishing it unasked
 (`src/extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_removal_of_a_plain_worktree.rs`).
 
+Every removal that took a worktree from Git ends after its answer by calling `chromapm forget <folder>`
+for the folder it removed,
+through the same lookup of `chromapm` as `chromapm leaves-out`
+(`src/extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_removal_forgets_the_folder.rs`).
+That covers an ordinary removal whose files the service deletes later,
+a forced removal,
+a landed worktree the service sweeps,
+a folder somebody deleted by hand,
+and a removal finished after a kill.
+The call changes neither the answer nor the exit status and adds no wait:
+it runs in the work after the answer,
+in the service or in the command,
+and a refusal or a partly removed tree put back calls nothing.
+When chromapm is absent,
+answers that it is too old,
+or ends with an error,
+one line says so in the service's log or,
+where there is no service,
+on standard error,
+at most once for the same folder.
+
 #### A folder without the write bit, and what Git leaves behind
 
 `git worktree remove` of real Git deletes a worktree file by file,
