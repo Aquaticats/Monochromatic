@@ -482,6 +482,9 @@ counts as neither a finished walk in `FolderWalkGate` nor a complete look in `Sw
 and never tells the cache locks or registered views that files are gone;
 an incomplete walk that read nothing is not shown as an empty folder.
 Only a whole walk removes tracks or marks files gone.
+A folder read begun later supersedes one still running:
+an older read's answer is left out,
+so a song put back by Undo stays listed when an earlier read's answer arrives.
 
 Only rows below the chosen folder on its own volume count,
 compared as path parts,

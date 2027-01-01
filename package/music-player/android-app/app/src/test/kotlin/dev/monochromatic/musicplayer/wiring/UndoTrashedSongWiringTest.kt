@@ -671,7 +671,7 @@ class UndoTrashedSongWiringTest {
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
             ShadowLog.getLogs().any { line -> line.msg == RECONCILED_LOG_START + oneSong.toString() }
         }
-        // What:     The list still holds both songs after the older read was taken in.
+        // What:     The list still holds both songs after the older read's answer arrives.
         // Why:      A listener who pressed Undo must keep the song the restore put back, not see it vanish until the
         //           folder is read again.
         assertEquals(bothSongs, controller.uiState.queueSize)
