@@ -49,12 +49,17 @@ including `Path`,
 `ScrollView` and the root of an `if` or `for` element,
 while only the selected window's own root is named `root`.
 Every written property is one `Prop`
-(`support/Props.kt`) that holds a value or a binding:
+(`support/Props.kt`) that holds a plain value,
+a live Compose state value or a binding:
 an expression reads it as `.value`,
 a written binding installs `.bind { ... }` once in the state's `init`,
 a constant written expression installs `.init(value)` as a stored value,
 and an assignment calls `.set(...)`,
 which clears the binding as Slint does.
+Only an input property,
+a property written at runtime or an animated property owns a Compose state cell;
+a plain constant or bound property holds a plain field or closure.
+An assigned width or height cell is created when a binding first reads that size.
 No property is written while Compose composes.
 
 Caching every Int,
@@ -66,7 +71,9 @@ while requested memory fell by half;
 two equal versions differed by 1 to 2 percent there.
 Bindings are therefore left to recompute on read,
 while a written constant is stored with `.init` and
-an element's layout info is cached in a `derivedStateOf` only because walking the nested layout tree is expensive,
+an element's layout info is cached in the pass cache inside one layout pass,
+where walking the nested layout tree repeats,
+and in a `derivedStateOf` only when a binding asks outside a pass,
 returning at once when no input it read changed.
 A component's authored accessibility role,
 name and default action travel with the component that writes them,

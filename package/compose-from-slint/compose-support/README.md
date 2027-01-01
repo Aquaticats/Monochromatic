@@ -84,7 +84,8 @@ other support files into.
   Generated cells pass that callback only for an element whose bindings read `x` or `y`,
   so an unread place writes
   nothing.
-- Each element state caches its horizontal and vertical layout info in Compose `derivedStateOf` per input,
+- Each element state caches its horizontal and vertical layout info in the one pass cache during a layout pass,
+  and in a Compose `derivedStateOf` per input only when a binding asks outside a pass,
   so a parent and a scroll bar reading the same preferred size do not walk the nested layout tree again
   until a property the computation read changes.
 - `SlintTextMetrics` (from `rememberSlintTextMetrics()`),
