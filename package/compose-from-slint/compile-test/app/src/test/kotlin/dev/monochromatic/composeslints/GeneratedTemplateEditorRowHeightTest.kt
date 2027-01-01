@@ -140,10 +140,10 @@ class GeneratedTemplateEditorRowHeightTest {
     private var table = mutableStateOf(baseTable())
     private var oldTable = mutableStateOf(baseTable())
 
-    private fun startPage() {
+    private fun startPage(startTable: List<Float> = baseTable()) {
         shown = mutableStateOf(null)
         pageWidth = mutableStateOf(PAGE_WIDTH_DP)
-        table = mutableStateOf(baseTable())
+        table = mutableStateOf(startTable)
         rule.setContent {
             MaterialTheme {
                 CompositionLocalProvider(
@@ -294,7 +294,7 @@ class GeneratedTemplateEditorRowHeightTest {
     @Test
     fun aPageDrawnAtLargeTextKeepsFreshRowsWhenTheTextShrinks() {
         Sp.to.value = largeTable()
-        startPage()
+        startPage(startTable = largeTable())
         val freshLarge = freshHeights()
         println("HEIGHTS fresh large $freshLarge")
         rule.runOnIdle { table.value = baseTable() }
