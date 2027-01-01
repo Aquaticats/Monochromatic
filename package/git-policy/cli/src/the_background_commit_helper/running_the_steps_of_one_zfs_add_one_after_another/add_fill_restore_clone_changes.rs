@@ -53,10 +53,10 @@ fn a_question_path_names(
     listed: &[Vec<u8>],
 ) -> bool {
     for one in listed {
-        let one: &[u8] = one.strip_suffix(b"/").unwrap_or(one.as_slice());
-        if one == path
-            || (one.starts_with(path) && one.get(path.len()) == Some(&b'/'))
-            || (path.starts_with(one) && path.get(one.len()) == Some(&b'/'))
+        let trimmed: &[u8] = one.strip_suffix(b"/").unwrap_or(one.as_slice());
+        if trimmed == path
+            || (trimmed.starts_with(path) && trimmed.get(path.len()) == Some(&b'/'))
+            || (path.starts_with(trimmed) && path.get(trimmed.len()) == Some(&b'/'))
         {
             return true;
         }
