@@ -702,7 +702,7 @@ await describe({
             }
             expect(flattened('tests',),).toContain("needs.detect.outputs.should_build == 'true'",);
             expect(flattened('tests',),).not.toContain("needs.detect.outputs.alpha != 'true'",);
-            expect(flattened('tests',),).toContain('alpha: \${{ needs.detect.outputs.alpha }}',);
+            expect(flattened('tests',),).toContain(`alpha: \${{ needs.detect.outputs.alpha }}`,);
             // Skipped is accepted for an alpha alone: a release whose tests did not run has to stop.
             for (const id of ['build-android', 'checksums', 'release',]) {
               for (const needed of ['tests', 'android-checks', 'desktop-e2e',]) {
