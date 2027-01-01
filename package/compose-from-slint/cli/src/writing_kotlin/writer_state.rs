@@ -69,6 +69,9 @@ pub(super) struct Writer {
     pub(super) component_app_drawn_uses: BTreeMap<String, std::collections::BTreeSet<String>>,
     /// App-drawn names the state classes of the component being written carry.
     pub(super) current_component_uses: std::collections::BTreeSet<String>,
+    /// The component whose elements are written with the heading semantics,
+    /// named by `--heading` when the app supplies one.
+    pub(super) heading_component: Option<String>,
 }
 
 /// What:

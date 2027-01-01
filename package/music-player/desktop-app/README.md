@@ -2539,8 +2539,9 @@ what fits stays on one line and keeps its row.
 A name that needs more ends in an ellipsis on the second line,
 its tooltip shows the full name only while it is cut,
 and a screen reader always hears the full name.
-Android is not part of this setting:
-it follows the system font size.
+Android has the same setting on the page generated from this file (D215),
+with its own defaults,
+and the four sizes are in sp in both apps.
 `ui_text_size_window_tests.rs` checks the page in both forms,
 the typing and stepping rules,
 the saves,

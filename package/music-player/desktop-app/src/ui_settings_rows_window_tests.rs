@@ -515,6 +515,51 @@ fn every_button_of_the_rows_is_at_least_48_by_48() {
     }
 }
 
+/// How far each scroll bar of the window says its content can move,
+/// in tree order.
+fn scroll_ranges(app: &AppWindow) -> Vec<f32> {
+    let mut ranges: Vec<f32> = Vec::new();
+    for bar in ElementHandle::find_by_element_type_name(app, "Scrollbar") {
+        ranges.push(bar.accessible_value_maximum().unwrap_or_default());
+    }
+    return ranges;
+}
+
+/// Without a fold nothing stands in the way of a row that scrolls across the window's top edge,
+/// so the page is as long at its end as at its start.
+#[test]
+fn without_a_fold_scrolling_the_settings_page_leaves_its_length_alone() {
+    let app = settings_at(443.0, 400.0, 1.0);
+    let ranges = scroll_ranges(&app);
+    let longest = ranges.iter().copied().fold(0.0_f32, f32::max);
+    assert!(
+        longest > 200.0,
+        "the page scrolls in a low window: {ranges:?}"
+    );
+    let position = slint::LogicalPosition::new(200.0, 300.0);
+    app.window()
+        .dispatch_event(slint::platform::WindowEvent::PointerMoved {
+            position,
+        });
+    let mut scrolled: f32 = 0.0;
+    while scrolled < longest {
+        // A step smaller than a line of text, so that every row is met while it crosses the edge.
+        app.window()
+            .dispatch_event(slint::platform::WindowEvent::PointerScrolled {
+                position,
+                delta_x: 0.0,
+                delta_y: -10.0,
+            });
+        advance(200);
+        scrolled += 10.0;
+        assert_eq!(
+            scroll_ranges(&app),
+            ranges,
+            "the page changed its length after {scrolled} px"
+        );
+    }
+}
+
 /// An upright fold leaves every row box and every row text before the fold clearance at both text sizes.
 #[test]
 fn an_upright_fold_keeps_every_row_clear_of_its_band() {
