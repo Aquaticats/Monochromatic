@@ -124,8 +124,11 @@ fn wait_for_the_accepting_thread(process: u32) {
             let Ok(thread) = entry else {
                 continue;
             };
-            // `.file_name().to_string_lossy()` reads the thread's name as text; `== "accept"` compares it.
-            if thread.file_name().to_string_lossy() == "accept" {
+            // `thread.path().join("comm")` is the file with the thread's name; `.trim()` drops its line end.
+            let Ok(name) = std::fs::read_to_string(thread.path().join("comm")) else {
+                continue;
+            };
+            if name.trim() == "accept" {
                 return true;
             }
         }
