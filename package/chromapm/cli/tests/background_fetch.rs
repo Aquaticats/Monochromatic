@@ -108,15 +108,56 @@ impl Fixture {
             "rsa:2048",
             "-nodes",
             "-keyout",
+            fixture.ca_key_path().to_str().expect("ca key path"),
+            "-out",
+            fixture.ca_path().to_str().expect("ca cert path"),
+            "-days",
+            "1",
+            "-subj",
+            "/CN=chromapm-test-ca",
+            "-addext",
+            "basicConstraints=critical,CA:TRUE",
+            "-addext",
+            "keyUsage=critical,keyCertSign,cRLSign",
+        ]);
+        let leaf_extension = fixture.directory.path().join("leaf.ext");
+        fs::write(
+            &leaf_extension,
+            "subjectAltName=IP:127.0.0.1,DNS:localhost\n\
+             basicConstraints=critical,CA:FALSE\n\
+             keyUsage=digitalSignature,keyEncipherment\n\
+             extendedKeyUsage=serverAuth\n",
+        )
+        .expect("write leaf extensions");
+        let leaf_request = fixture.directory.path().join("leaf.csr");
+        fixture.openssl(&[
+            "req",
+            "-newkey",
+            "rsa:2048",
+            "-nodes",
+            "-keyout",
             fixture.key_path().to_str().expect("key path"),
+            "-out",
+            leaf_request.to_str().expect("leaf request path"),
+            "-subj",
+            "/CN=localhost",
+        ]);
+        fixture.openssl(&[
+            "x509",
+            "-req",
+            "-in",
+            leaf_request.to_str().expect("leaf request path"),
+            "-CA",
+            fixture.ca_path().to_str().expect("ca cert path"),
+            "-CAkey",
+            fixture.ca_key_path().to_str().expect("ca key path"),
+            "-CAcreateserial",
             "-out",
             fixture.cert_path().to_str().expect("cert path"),
             "-days",
             "1",
-            "-subj",
-            "/CN=localhost",
-            "-addext",
-            "subjectAltName=IP:127.0.0.1,DNS:localhost",
+            "-extfile",
+            leaf_extension.to_str().expect("leaf extension path"),
         ]);
         let source = fixture.directory.path().join("archive-src");
         fs::create_dir_all(&source).expect("make archive source");
@@ -264,6 +305,16 @@ impl Fixture {
         return self.directory.path().join("key.pem");
     }
 
+    /// The test certificate authority the client trusts.
+    fn ca_path(&self) -> PathBuf {
+        return self.directory.path().join("ca.pem");
+    }
+
+    /// The test certificate authority's key.
+    fn ca_key_path(&self) -> PathBuf {
+        return self.directory.path().join("ca-key.pem");
+    }
+
     /// Runs `openssl` with the test's environment.
     fn openssl(
         &self,
@@ -292,7 +343,7 @@ impl Fixture {
                 "PATH",
                 format!("{}:/usr/bin:/bin", self.bin().display()),
             )
-            .env("SSL_CERT_FILE", self.cert_path())
+            .env("SSL_CERT_FILE", self.ca_path())
             .env("GIT_CEILING_DIRECTORIES", self.directory.path())
             .env("CHROMAPM_TEST_PROCESS_TABLE", self.table())
             .current_dir(self.work())
