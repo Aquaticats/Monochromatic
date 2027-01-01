@@ -44,13 +44,11 @@ use crate::support_fixture_directories::{
 };
 use crate::support_fixture_service::Fixture;
 use crate::support_resource_limits::ServiceLaunch;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_alive::while_test_lives;
 use crate::support_observation::{
     Observed,
     observe,
     observe_without_waiting_for_the_after_commit_work,
 };
-use crate::support_observation_waiting_for_the_after_commit_work::SERVICE_WORK_PATIENCE;
 use crate::support_observation_waiting_for_the_after_commit_work::settle_service_work;
 use crate::support_running_a_command_and_reading_the_answer::{
     git,
@@ -1993,6 +1991,18 @@ fn link_real(
     target: &Path,
 ) {
     std::os::unix::fs::symlink(target, bin(fixture).join(name)).expect("link a real tool");
+}
+
+/// The first executable named `name` on the test process's PATH.
+fn on_path(name: &str) -> Option<PathBuf> {
+    let search: std::ffi::OsString = std::env::var_os("PATH")?;
+    return std::env::split_paths(&search)
+        .map(|directory: PathBuf| {
+            return directory.join(name);
+        })
+        .find(|candidate: &PathBuf| {
+            return candidate.is_file();
+        });
 }
 
 /// Run a linked tool in a directory with the hermetic environment the wrapped runs use,

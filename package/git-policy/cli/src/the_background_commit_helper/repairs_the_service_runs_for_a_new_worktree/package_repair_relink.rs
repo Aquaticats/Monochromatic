@@ -47,8 +47,8 @@ use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_work
     WhenTheServiceDoesNotClaim,
     hand_over_to_the_service_awaiting as hand_over_on_the_runtime,
     hand_over_with as hand_over_with_a_reach,
-    queue_and_wake_install,
 };
+use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_install_hand_over::queue_and_wake_install;
 use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_record::{
     RelinkEntry,
     RelinkProof,
@@ -138,7 +138,7 @@ pub(crate) fn hand_over_install_with(
 ) -> Result<WrittenRecord, String> {
     let entry: RelinkEntry = install_entry(destination, source, search_path);
     let (work_dir, id): (PathBuf, String) =
-        crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_hand_over_on_the_runtime::queue_and_wake_install_with(
+        crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_install_hand_over::queue_and_wake_install_with(
             real_git,
             common_dir,
             destination,

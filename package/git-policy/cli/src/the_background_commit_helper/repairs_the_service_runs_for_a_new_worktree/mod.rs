@@ -19,6 +19,8 @@
 //! - `package_repair_relink_work_item.rs`
 //! - `package_repair_relink_claim.rs`:
 //!   The claim this command holds on one worktree's relink while its own run is going.
+//! - `package_repair_relink_install_hand_over.rs`:
+//!   Write one new worktree's install record and wake its commit service.
 //! - `package_repair_relink_hand_over_on_the_runtime.rs`:
 //!   The hand-over's record and wake,
 //!   the runtime wait for the service's claim,
@@ -28,14 +30,15 @@
 //! - `package_repair_relink_hand_over.rs`:
 //!   The program's own part of one repair:
 //!   the relink record and wake.
+//! - `package_repair_relink_chromapm_install.rs`:
+//!   Hand a new worktree to chromapm once,
+//!   from the commit service.
 //! - `package_repair_relink_job.rs`:
 //!   Relink the copied package state of a new worktree inside the commit service,
 //!   after the add that.
 //! - `worktree_packages_follow_the_lock_a_merge_brought.rs`:
 //!   the relink a merge hands the commit service when it moves `pnpm-lock.yaml`,
 //!   and the stale-packages line when no service can take it.
-//! - `the_git_facts_a_package_repair_is_given.rs`:
-//!   the ask for the repository's common Git directory that the repair makes only where it reads it.
 //!
 
 /// The record one worktree's relink is queued as,
@@ -52,6 +55,10 @@ pub mod package_repair_relink_work_item;
 /// The claim this command holds on one worktree's relink while its own run is going.
 #[cfg(target_os = "linux")]
 pub(crate) mod package_repair_relink_claim;
+
+/// Write one new worktree's install record and wake its commit service.
+#[cfg(target_os = "linux")]
+pub(crate) mod package_repair_relink_install_hand_over;
 
 /// The hand-over's record and wake,
 /// the runtime wait for the service's claim,
@@ -72,6 +79,11 @@ pub mod package_repair_relink_hand_over;
 /// and the stale-packages line when no service can take it.
 #[cfg(target_os = "linux")]
 pub(crate) mod worktree_packages_follow_the_lock_a_merge_brought;
+
+/// Hand a new worktree to chromapm once,
+/// from the commit service.
+#[cfg(target_os = "linux")]
+pub(crate) mod package_repair_relink_chromapm_install;
 
 /// The service's relinking of that state:
 /// each tool's own frozen install in the worktree,
