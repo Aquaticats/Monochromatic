@@ -70,8 +70,7 @@ const FONT_THREAD_NAME: &str = "slint-font-collection";
 /// The thread name as Linux shows it in `/proc`.
 /// What:
 /// the first 15 bytes of `FONT_THREAD_NAME`,
-/// because Linux keeps at most `TASK_COMM_LEN - 1` bytes of a thread's name in
-/// `/proc/<pid>/task/<tid>/comm`.
+/// because Linux keeps at most `TASK_COMM_LEN - 1` bytes of a thread's name in `/proc/<pid>/task/<tid>/comm`.
 /// Why:
 /// the test reads thread names from `/proc`,
 /// and there `slint-font-collection` appears cut to these bytes,
