@@ -276,9 +276,8 @@ class SettingsExampleWiringTest {
             .fetchSemanticsNodes()
             .count { node -> node.layoutInfo.isPlaced }
 
-    /** Opens Settings and then the Track rows editor, and waits for its first frames. */
-    private fun openTrackRowsEditor() {
-        composeTestRule.openSettings()
+    /** Opens the Track rows editor from the Settings page and waits for its first frames. */
+    private fun openTrackRowsFromSettings() {
         composeTestRule.onNode(hasText("Track rows") and hasClickAction()).performScrollTo().performClick()
         composeTestRule.waitForIdle()
     }
@@ -316,7 +315,7 @@ class SettingsExampleWiringTest {
         composeTestRule.openSettings()
         composeTestRule.waitUntil(WAIT_LIMIT_MS) { shown("1:40 $PEAK_HALF") >= 1 }
         assertNoSampleTexts()
-        openTrackRowsEditor()
+        openTrackRowsFromSettings()
         composeTestRule.waitUntil(WAIT_LIMIT_MS) { shown("One") >= 1 && shown("Two") >= 1 }
         assertTrue("the first example's length and level show", shown("1:40 $PEAK_HALF") >= 1)
         assertTrue("the second example's length and level show", shown("3:20 $PEAK_QUARTER") >= 1)
@@ -345,7 +344,8 @@ class SettingsExampleWiringTest {
             ),
             selectedPage = 1,
         )
-        openTrackRowsEditor()
+        composeTestRule.openSettings()
+        openTrackRowsFromSettings()
         composeTestRule.waitUntil(WAIT_LIMIT_MS) { shown("3:20 $PEAK_QUARTER") >= 1 }
         assertTrue("the unknown real example still shows its title", shown("One") >= 1)
         assertTrue("the known real example shows its title", shown("Two") >= 1)
@@ -371,7 +371,8 @@ class SettingsExampleWiringTest {
             ),
             selectedPage = 1,
         )
-        openTrackRowsEditor()
+        composeTestRule.openSettings()
+        openTrackRowsFromSettings()
         composeTestRule.waitUntil(WAIT_LIMIT_MS) { shown("One") >= 1 && shown("Two") >= 1 }
         assertTrue("the preview names the open library", shown("From your library.") >= 1)
         assertNoSampleTexts()
@@ -411,7 +412,8 @@ class SettingsExampleWiringTest {
             ),
             selectedPage = 1,
         )
-        openTrackRowsEditor()
+        composeTestRule.openSettings()
+        openTrackRowsFromSettings()
         composeTestRule.waitUntil(WAIT_LIMIT_MS) { shown("One") >= 1 && shown("1:40 $PEAK_HALF") >= 1 }
         composeTestRule.runOnIdle {
             controller.reconcileLibrary(
