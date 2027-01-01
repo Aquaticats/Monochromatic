@@ -163,9 +163,12 @@ export async function holdTheAddSuitePrewarmFailureClaims({
     ],
   },);
   /**
-   The red archive's remaining machines.
+   The red archive's remaining machines, without the stand-in archive machine its run-commit never deletes.
    */
-  const redMachines = await linesOf(join(redSetup.state, 'machines.txt',),);
+  const redMachines = (await linesOf(join(redSetup.state, 'machines.txt',),))
+    .filter(function notArchive(line: string,): boolean {
+      return !line.startsWith('suite-red-archive ',);
+    },);
   /**
    The red archive's combined log.
    */
@@ -177,12 +180,15 @@ export async function holdTheAddSuitePrewarmFailureClaims({
     ),
     'utf8',
   );
+  const redHolds = (redRun.status !== '0')
+    && (guestCreateNamesOf(redRun.calls,).length > 0)
+    && (redMachines.length === 0)
+    && redLog.includes('no test ran',);
   hold({
-    claim: 'an archive that fails after prewarming destroys every prewarmed machine and starts no test',
-    holds: (redRun.status !== '0')
-      && (guestCreateNamesOf(redRun.calls,).length > 0)
-      && (redMachines.length === 0)
-      && redLog.includes('no test ran',),
+    claim: redHolds
+      ? 'an archive that fails after prewarming destroys every prewarmed machine and starts no test'
+      : `an archive that fails after prewarming destroys every prewarmed machine and starts no test: status=${redRun.status}, creates=${JSON.stringify(guestCreateNamesOf(redRun.calls,),)}, machines=${JSON.stringify(redMachines,)}, said=${JSON.stringify(redRun.said,)}`,
+    holds: redHolds,
   },);
   /**
    The world where a prewarmed guest cannot be made.
@@ -223,13 +229,19 @@ export async function holdTheAddSuitePrewarmFailureClaims({
     ],
   },);
   /**
-   The failing-guest run's remaining machines.
+   The failing-guest run's remaining machines, without the stand-in archive machine its run-commit never deletes.
    */
-  const badMachines = await linesOf(join(badSetup.state, 'machines.txt',),);
+  const badMachines = (await linesOf(join(badSetup.state, 'machines.txt',),))
+    .filter(function notArchive(line: string,): boolean {
+      return !line.startsWith('suite-bad-archive ',);
+    },);
+  const badHolds = (badRun.status !== '0')
+    && (badMachines.length === 0);
   hold({
-    claim: 'a guest that cannot be made leaves no machine standing after its prewarm and retries',
-    holds: (badRun.status !== '0')
-      && (badMachines.length === 0),
+    claim: badHolds
+      ? 'a guest that cannot be made leaves no machine standing after its prewarm and retries'
+      : `a guest that cannot be made leaves no machine standing after its prewarm and retries: status=${badRun.status}, machines=${JSON.stringify(badMachines,)}, said=${JSON.stringify(badRun.said,)}`,
+    holds: badHolds,
   },);
   /**
    The world where the suite is interrupted while its prewarmed creates wait.
@@ -313,11 +325,14 @@ export async function holdTheAddSuitePrewarmFailureClaims({
    The interrupt run's remaining machines.
    */
   const stopMachines = await linesOf(join(stopSetup.state, 'machines.txt',),);
+  const stopHolds = allStoppedCreatesStarted
+    && (stopClosed[1] === 'SIGTERM')
+    && (stopMachines.length === 0);
   hold({
-    claim: 'SIGTERM while prewarmed guests are being made destroys every remembered machine before the suite ends',
-    holds: allStoppedCreatesStarted
-      && (stopClosed[1] === 'SIGTERM')
-      && (stopMachines.length === 0),
+    claim: stopHolds
+      ? 'SIGTERM while prewarmed guests are being made destroys every remembered machine before the suite ends'
+      : `SIGTERM while prewarmed guests are being made destroys every remembered machine before the suite ends: started=${String(allStoppedCreatesStarted,)}, endedBy=${String(stopClosed[1],)}, machines=${JSON.stringify(stopMachines,)}`,
+    holds: stopHolds,
   },);
 }
 

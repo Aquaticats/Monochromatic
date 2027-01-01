@@ -307,23 +307,32 @@ export async function holdTheAddSuitePrewarmedGuestClaims({
    */
   const prewarmCreates = guestCreateNamesOf(prewarmCalls,);
   /**
-   The machines left in the prewarm stand-in's store.
+   The machines left in the prewarm stand-in's store, without the stand-in archive machine its run-commit never deletes.
    */
-  const prewarmMachines = await linesOf(join(prewarmSetup.state, 'machines.txt',),);
+  const prewarmMachines = (await linesOf(join(prewarmSetup.state, 'machines.txt',),))
+    .filter(function notArchive(line: string,): boolean {
+      return !line.startsWith(`${prewarmName}-archive `,);
+    },);
+  /**
+   Whether every part of the prewarm claim held.
+   */
+  const prewarmHolds = prewarmEvent
+    && (!prewarmClosed)
+    && (!prepareBeforeArchiveEnded)
+    && (String(prewarmClosedResult[0],) === '0')
+    && predictedNames.every(function createdEarly(name: string,): boolean {
+      return prewarmCreates.includes(name,);
+    },)
+    && planShares.every(function inPlan(share: { readonly name: string },): boolean {
+      return prewarmCreates.includes(share.name,);
+    },)
+    && (prewarmCreates.length === predictedNames.length)
+    && (prewarmMachines.length === 0);
   hold({
-    claim: 'the whole suite creates the measured plan guests while the archive build runs, reuses the matching plan shares, and leaves no machine standing',
-    holds: prewarmEvent
-      && (!prewarmClosed)
-      && (!prepareBeforeArchiveEnded)
-      && (String(prewarmClosedResult[0],) === '0')
-      && predictedNames.every(function createdEarly(name: string,): boolean {
-        return prewarmCreates.includes(name,);
-      },)
-      && planShares.every(function inPlan(share: { readonly name: string },): boolean {
-        return prewarmCreates.includes(share.name,);
-      },)
-      && (prewarmCreates.length === predictedNames.length)
-      && (prewarmMachines.length === 0),
+    claim: prewarmHolds
+      ? 'the whole suite creates the measured plan guests while the archive build runs, reuses the matching plan shares, and leaves no machine standing'
+      : `the whole suite creates the measured plan guests while the archive build runs, reuses the matching plan shares, and leaves no machine standing: event=${String(prewarmEvent,)}, closed=${String(prewarmClosed,)}, prepareEarly=${String(prepareBeforeArchiveEnded,)}, status=${String(prewarmClosedResult[0],)}, creates=${JSON.stringify(prewarmCreates,)}, expected=${JSON.stringify(predictedNames,)}, machines=${JSON.stringify(prewarmMachines,)}, said=${JSON.stringify(prewarmSaid,)}`,
+    holds: prewarmHolds,
   },);
   await holdTheAddSuitePrewarmFailureClaims({ folder, },);
 }
