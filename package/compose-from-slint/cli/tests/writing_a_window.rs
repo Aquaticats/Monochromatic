@@ -1333,7 +1333,7 @@ fn touch_area_is_written_as_the_touch_support() {
     let items = support
         .iter()
         .find(|(path, _)| return path == "support/Items.kt")
-        .map(|(_path, text)| return text);
+        .map(|(_path, file_text)| return file_text);
     let items_text = items.expect("Items.kt support file");
     assert!(
         !items_text.contains("class TouchAreaState"),
