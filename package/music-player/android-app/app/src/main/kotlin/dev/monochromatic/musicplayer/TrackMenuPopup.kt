@@ -408,14 +408,21 @@ fun trackMenuPopup(
             }
         }
     }
+    // The host's Back dispatcher closes the menu while it stands; the popup also dismisses on its own Back.
+    BackHandler(enabled = true) {
+        onDismiss()
+    }
+    // The generated menu asks for focus in its init, which runs before its focus target is attached, so the host asks
+    // again after the first frame; the popup window then holds the keys and Back.
+    androidx.compose.runtime.LaunchedEffect(state) {
+        androidx.compose.runtime.withFrameNanos { }
+        state.focus()
+    }
     Popup(
         popupPositionProvider = positionProvider,
         onDismissRequest = onDismiss,
         properties = PopupProperties(focusable = true, dismissOnBackPress = true, dismissOnClickOutside = true),
     ) {
-        BackHandler(enabled = true) {
-            onDismiss()
-        }
         generatedScreenHost(fold = crease) {
             TrackMenu(state, modifier)
         }

@@ -248,7 +248,10 @@ class TrackMenuWiringTest {
             val node = row.fetchSemanticsNode()
             assertEquals("row $index role", Role.Button, node.config.getOrNull(SemanticsProperties.Role))
             assertEquals("row $index click", true, node.config.contains(SemanticsActions.OnClick))
-            assertTrue("row $index sits in display order", node.boundsInRoot.top > lastTop)
+            assertTrue(
+                "row $index top ${node.boundsInRoot.top} sits in display order after $lastTop",
+                node.boundsInRoot.top > lastTop,
+            )
             lastTop = node.boundsInRoot.top
         }
         assertEquals(listOf("Play"), rowDescription(ROW_LABELS[0]))
@@ -265,7 +268,7 @@ class TrackMenuWiringTest {
     fun tappingPlayStartsTheSongAndClosesTheMenu() {
         showHost()
         openByLongPress()
-        composeTestRule.onNode(hasContentDescription(ROW_LABELS[0]) and hasClickAction()).performClick()
+        menuRowWith(ROW_LABELS[0]).performClick()
         composeTestRule.waitForIdle()
         assertEquals(songs[CHOSEN].uri to true, engine.loads.lastOrNull())
         assertTrue(
@@ -287,7 +290,7 @@ class TrackMenuWiringTest {
                     .fetchSemanticsNodes().isEmpty(),
             )
         }
-        assertEquals(listOf("Play"), rowDescription(ROW_LABELS[0], title = KEYBOARD_MENU_TITLE))
+        assertEquals(listOf("Play"), rowDescription(ROW_LABELS[0]))
         val widthDp = popupView().width / density()
         assertTrue(
             "card width $widthDp dp is at least $LEAST_CARD_WIDTH_DP dp",
@@ -301,12 +304,12 @@ class TrackMenuWiringTest {
     fun withAKeyboardEachRowShowsAndSaysItsShortcut() {
         showHost()
         openByLongPress()
-        assertEquals(listOf("Play", "Enter"), rowDescription(ROW_LABELS[0], title = KEYBOARD_MENU_TITLE))
-        assertEquals(listOf(ROW_LABELS[1]), rowDescription(ROW_LABELS[1], title = KEYBOARD_MENU_TITLE))
-        assertEquals(listOf("File details, $DETAILS_VALUE"), rowDescription(ROW_LABELS[2], title = KEYBOARD_MENU_TITLE))
-        assertEquals(listOf("Show in file manager", "Ctrl+Shift+E"), rowDescription(ROW_LABELS[3], title = KEYBOARD_MENU_TITLE))
-        assertEquals(listOf("Copy filename", "Ctrl+Shift+C"), rowDescription(ROW_LABELS[4], title = KEYBOARD_MENU_TITLE))
-        assertEquals(listOf("Move to trash", "Delete"), rowDescription(ROW_LABELS[5], title = KEYBOARD_MENU_TITLE))
+        assertEquals(listOf("Play", "Enter"), rowDescription(ROW_LABELS[0]))
+        assertEquals(listOf(ROW_LABELS[1]), rowDescription(ROW_LABELS[1]))
+        assertEquals(listOf("File details, $DETAILS_VALUE"), rowDescription(ROW_LABELS[2]))
+        assertEquals(listOf("Show in file manager", "Ctrl+Shift+E"), rowDescription(ROW_LABELS[3]))
+        assertEquals(listOf("Copy filename", "Ctrl+Shift+C"), rowDescription(ROW_LABELS[4]))
+        assertEquals(listOf("Move to trash", "Delete"), rowDescription(ROW_LABELS[5]))
         val widthDp = popupView().width / density()
         assertTrue(
             "card width $widthDp dp grows with the shortcut column",
@@ -335,7 +338,8 @@ class TrackMenuWiringTest {
         rows().forEachIndexed { index, row ->
             val bounds = row.fetchSemanticsNode().boundsInRoot
             assertTrue(
-                "row $index is at least $MENU_ROW_HEIGHT_DP dp high: ${bounds.height / density()}",
+                "row $index is at least $MENU_ROW_HEIGHT_DP dp high: ${bounds.height / density()} " +
+                    "in card $originY..${originY + view.height}",
                 bounds.height >= MENU_ROW_HEIGHT_DP * density() - 2f,
             )
         }
@@ -454,7 +458,8 @@ class TrackMenuWiringTest {
         composeTestRule.onNodeWithTag(TRACK_LIST_TAG).assertIsFocused()
         composeTestRule.onRoot().performKeyInput { pressKey(Key.Enter) }
         composeTestRule.waitForIdle()
-        assertEquals(songs[0].uri to true, engine.loads.lastOrNull())
+        // Auto-play on select is off in this fixture, so Enter on the ringed row selects it and loads it paused.
+        assertEquals(songs[0].uri to false, engine.loads.lastOrNull())
     }
 
     /** The keyboard's menu key opens the menu, Down moves the ring and Enter runs that row. */
@@ -528,7 +533,7 @@ class TrackMenuWiringTest {
         )
         showHost()
         openByLongPress()
-        composeTestRule.onNode(hasContentDescription(ROW_LABELS[0]) and hasClickAction()).performClick()
+        menuRowWith(ROW_LABELS[0]).performClick()
         composeTestRule.waitForIdle()
         assertEquals(songs[CHOSEN].uri to true, engine.loads.lastOrNull())
     }
@@ -552,7 +557,7 @@ class TrackMenuWiringTest {
                 (bounds.bottom - bounds.top).value > MENU_ROW_HEIGHT_DP + 2f
             },
         )
-        composeTestRule.onNode(hasContentDescription(ROW_LABELS[0]) and hasClickAction()).performClick()
+        menuRowWith(ROW_LABELS[0]).performClick()
         composeTestRule.waitForIdle()
         assertEquals(songs[CHOSEN].uri to true, engine.loads.lastOrNull())
     }
@@ -592,7 +597,7 @@ class TrackMenuWiringTest {
             "the heading mirrors to the end side: left ${heading.left.value}, width $widthDp",
             heading.left.value > widthDp / 2f,
         )
-        composeTestRule.onNode(hasContentDescription(ROW_LABELS[0]) and hasClickAction()).performClick()
+        menuRowWith(ROW_LABELS[0]).performClick()
         composeTestRule.waitForIdle()
         assertEquals(songs[CHOSEN].uri to true, engine.loads.lastOrNull())
     }
