@@ -14,7 +14,6 @@
 
 /// The reader under test and the configured path relative to home.
 use super::{
-    STORE_FROM_HOME,
     store_path_text,
     the_sanoid_coverage_read,
 };
@@ -73,6 +72,10 @@ use crate::the_doctor_report_of_your_setup::what_the_coverage_check_compares_and
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_facts::{CloneObjectFacts, PropertyValue};
 /// A fixture makes its own store and a link to it.
 use std::path::PathBuf;
+/// The writer of executable fixture stand-ins.
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
+/// The borrowed operating-system text the question takes.
+use std::ffi::OsStr;
 
 /// What:
 ///  One checkout,
@@ -94,6 +97,8 @@ struct SnapshotMachine {
     store: PathBuf,
     /// The mount visible from this caller.
     mounts: Vec<MountFacts>,
+    /// The stand-in chromapm that answers the package store question.
+    bin: PathBuf,
 }
 
 impl SnapshotMachine {
@@ -114,8 +119,27 @@ impl SnapshotMachine {
             .home
             .as_ref()
             .expect("the fixture has a home");
-        let store: PathBuf = home.join(STORE_FROM_HOME);
+        // What:     a made-up store folder inside the fixture home, with a space in its name so the answer's percent-encoding is read.
+        // Why:      The doctor must take this folder from chromapm and not from a path spelled in the wrapper.
+        let store: PathBuf = home.join("fixture store");
         make_folder(&store);
+        // What:     the stand-in chromapm in its own folder beside the fixture checkout.
+        // Why:      The control hands its search path in, so no process environment changes.
+        let root: PathBuf = fixture
+            .checkout
+            .parent()
+            .expect("the fixture checkout has a root")
+            .to_path_buf();
+        let bin: PathBuf = root.join("chromapm-bin");
+        make_folder(&bin);
+        // What:     a stand-in that records its arguments and prints the made-up answer built like `render_cache_folders`.
+        // Why:      It is a stand-in for this control, and no claim about a real chromapm rests on it.
+        const STAND_IN: &str = "#!/bin/sh\n: > \"$(dirname \"$0\")/args\"\nfor arg in \"$@\"; do printf '%s\\n' \"$arg\" >> \"$(dirname \"$0\")/args\"; done\nexec cat \"$(dirname \"$0\")/answer\"\n";
+        executable(bin.join("chromapm").as_path(), STAND_IN.as_bytes());
+        write_file(
+            bin.join("answer").as_path(),
+            answer_with_store(store.as_path()).as_str(),
+        );
         let path: &str = home.to_str().expect("the fixture home is text");
         let row: String = mount_row(1, 0, "/", path, "zfs", RECURSIVE_ROOT, "");
         let mounts: Vec<MountFacts> = parse_mount_table(row.as_bytes());
@@ -151,6 +175,7 @@ impl SnapshotMachine {
             pool: pool.answering_children(POOL, Ok(names)),
             store,
             mounts,
+            bin,
         };
     }
 
@@ -164,6 +189,22 @@ impl SnapshotMachine {
     /// const report = machine.read();
     /// ```
     fn read(&self) -> SanoidReport {
+        return self.read_with_search_path(Some(self.bin.as_os_str()));
+    }
+
+    /// What:
+    ///  Read the machine through the same walk with an explicit chromapm search path.
+    /// Why:
+    ///  A control can remove or replace the stand-in without changing the process environment.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const report = machine.readWithSearchPath(bin);
+    /// ```
+    fn read_with_search_path(
+        &self,
+        _search_path: Option<&OsStr>,
+    ) -> SanoidReport {
         let tree = the_pool_inventory(&self.pool, &self.fixture.checkout, CHECKOUT_DATASET)
             .and_then(|inventory| return inventory.tree);
         return the_sanoid_coverage_read(&self.fixture.places, &self.mounts, tree);
@@ -195,6 +236,201 @@ impl SnapshotMachine {
         };
         assert!(reason.contains(words), "{reason}");
         assert!(report.lines.is_empty(), "{:?}", report.lines);
+    }
+}
+
+/// What:
+///  Percent-encode a path the way `render_cache_folders` of chromapm builds its answer line.
+/// Why:
+///  The stand-in answer keeps the producer's shape,
+///  so the doctor's decoder is exercised.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const encoded = percentEncodePath(path);
+/// ```
+fn percent_encoded_path(path: &std::path::Path) -> String {
+    let mut encoded: String = String::new();
+    for byte in path.as_os_str().as_bytes() {
+        if byte.is_ascii_alphanumeric() || b"-._~/".contains(byte) {
+            encoded.push(char::from(*byte));
+        } else {
+            encoded.push_str(format!("%{:02X}", byte).as_str());
+        }
+    }
+    return encoded;
+}
+
+/// What:
+///  A made-up `cache-folders` answer naming other folders and the fixture store.
+/// Why:
+///  Only the line whose kind is `store` names the folder whose snapshot coverage the doctor checks.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const answer = `uv\tcache\t/fixture/uv-cache\npnpm\tstore\t${encoded}\n`;
+/// ```
+fn answer_with_store(store: &std::path::Path) -> String {
+    return format!(
+        "uv\tcache\t/fixture/uv-cache\ncargo\tbuild\t/fixture/cargo-build\npnpm\tstore\t{}\n",
+        percent_encoded_path(store)
+    );
+}
+
+/// What:
+///  The reason of an unknown answer,
+///  or a panic with the answer that was not unknown.
+/// Why:
+///  Every missing answer leaves the store coverage out in one unknown line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const reason = unknownReason(report);
+/// ```
+fn unknown_reason(report: SanoidReport) -> String {
+    let CheckOutcome::Unknown {
+        reason,
+    } = report.outcome
+    else {
+        panic!("expected an unknown, got {:?}", report.outcome);
+    };
+    assert!(report.lines.is_empty(), "{:?}", report.lines);
+    return reason;
+}
+
+/// What:
+///  The doctor takes the store folder from chromapm's answer and passes the checkout folder.
+/// Why:
+///  No store path is spelled in the wrapper,
+///  and the stand-in answer's made-up path reaches the comparison.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(machine.read().outcome.detail).toContain(machine.store);
+/// expect(askedArgs).toEqual(['cache-folders', '--folder', machine.fixture.checkout]);
+/// ```
+#[test]
+fn the_store_path_comes_from_chromapm_cache_folders() {
+    let machine = SnapshotMachine::made("coverage-chromapm-answer");
+    let report = machine.read();
+    let CheckOutcome::Pass {
+        detail,
+    } = report.outcome
+    else {
+        panic!("the made-up answer must let the check pass: {report:?}");
+    };
+    assert!(
+        detail.contains(machine.store.to_str().expect("a text path")),
+        "{detail}"
+    );
+    let asked: String = std::fs::read_to_string(machine.bin.join("args"))
+        .expect("the stand-in recorded its arguments");
+    let arguments: Vec<&str> = asked.lines().collect();
+    assert_eq!(
+        arguments,
+        vec![
+            "cache-folders",
+            "--folder",
+            machine
+                .fixture
+                .checkout
+                .to_str()
+                .expect("the fixture checkout is text")
+        ]
+    );
+}
+
+/// What:
+///  With no chromapm in reach the store coverage is left out in one line naming chromapm.
+/// Why:
+///  The other checks still run when the program that answers the store question is absent.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(unknownReason(machine.readWithSearchPath(emptyBin))).toContain('chromapm');
+/// ```
+#[test]
+fn an_absent_chromapm_leaves_the_store_coverage_out_in_one_line() {
+    let machine = SnapshotMachine::made("coverage-chromapm-absent");
+    let empty: PathBuf = machine.fixture.checkout.join("empty-bin");
+    make_folder(&empty);
+    let reason: String = unknown_reason(machine.read_with_search_path(Some(empty.as_os_str())));
+    assert!(!reason.contains('\n'), "{reason}");
+    assert!(reason.contains("chromapm"), "{reason}");
+}
+
+/// What:
+///  An old chromapm that does not know `cache-folders` leaves the coverage out in one line.
+/// Why:
+///  Its clap parser refuses the unknown subcommand with status 2.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(unknownReason(machine.read())).toContain('too old');
+/// ```
+#[test]
+fn an_old_chromapm_leaves_the_store_coverage_out_in_one_line() {
+    let machine = SnapshotMachine::made("coverage-chromapm-old");
+    executable(
+        machine.bin.join("chromapm").as_path(),
+        b"#!/bin/sh\necho \"error: unrecognized subcommand 'cache-folders'\" >&2\nexit 2\n",
+    );
+    let reason: String = unknown_reason(machine.read());
+    assert!(!reason.contains('\n'), "{reason}");
+    assert!(reason.contains("too old"), "{reason}");
+}
+
+/// What:
+///  A failing chromapm leaves the coverage out in one line naming its reason.
+/// Why:
+///  The person reads chromapm's own refusal and the doctor keeps its other checks.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const reason = unknownReason(machine.read());
+/// expect(reason).toContain('chromapm cache-folders:');
+/// ```
+#[test]
+fn a_failing_chromapm_leaves_the_store_coverage_out_in_one_line() {
+    let machine = SnapshotMachine::made("coverage-chromapm-error");
+    executable(
+        machine.bin.join("chromapm").as_path(),
+        b"#!/bin/sh\necho 'chromapm cache-folders: cannot read the workspace file /x: No such file or directory' >&2\nexit 1\n",
+    );
+    let reason: String = unknown_reason(machine.read());
+    assert!(!reason.contains('\n'), "{reason}");
+    assert!(reason.contains("chromapm cache-folders:"), "{reason}");
+    assert!(
+        reason.contains("cannot read the workspace file"),
+        "{reason}"
+    );
+}
+
+/// What:
+///  A malformed,
+///  empty-store,
+///  two-store or bad-percent answer leaves the coverage out in one line.
+/// Why:
+///  A broken answer must not be read as a store placement the doctor did not prove.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const answer of brokenAnswers) expect(unknownReason(machine.read())).toContain('cache-folders');
+/// ```
+#[test]
+fn a_broken_answer_leaves_the_store_coverage_out_in_one_line() {
+    let machine = SnapshotMachine::made("coverage-chromapm-broken");
+    let answer: PathBuf = machine.bin.join("answer");
+    for broken in [
+        "pnpm\tstore\n",
+        "uv\tcache\t/fixture/uv-cache\n",
+        "pnpm\tstore\t/fixture/one\npnpm\tstore\t/fixture/two\n",
+        "pnpm\tstore\t/fixture/bad%2\n",
+    ] {
+        write_file(answer.as_path(), broken);
+        let reason: String = unknown_reason(machine.read());
+        assert!(!reason.contains('\n'), "{reason}");
+        assert!(reason.contains("cache-folders"), "{reason}");
     }
 }
 
