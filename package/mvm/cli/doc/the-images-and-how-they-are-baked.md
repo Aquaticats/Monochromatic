@@ -600,6 +600,22 @@ mvm uses the plain template or image,
 logs one line saying so,
 and starts no bake.
 
+Stored cloud images at Google Cloud,
+Beam and AWS follow the same recipe-digest rule as each other:
+a create or `run-commit` boots the newest fresh stored image of this checkout's recipe when one stands,
+else the newest fresh image of any recipe,
+and starts one bake beside itself when the chosen image carries another recipe digest.
+The digest compared is the one that backend's bake writes:
+Google Cloud and AWS add the virtualization tools and read the lock on `main` first,
+Beam adds neither.
+A fresh image of another recipe is used and kept whole until its day ends,
+so two checkouts with different recipes do not remove each other's images each turn.
+A missing `chromapm.lock.json` leaves no digest to compare:
+the create or run boots the newest fresh image and starts no bake.
+What a bake writes and what a sweep removes:
+[Google Cloud stored images](what-a-baked-dev-tools-image-in-google-cloud-is.md) and
+[Beam stored templates](what-a-baked-dev-tools-template-on-beam-is.md).
+
 Other image writers can call `devToolsRecipeOf({ root, system })` from [the recipe](../src/dev-tools-recipe.ts)
 to get the same script and digest for `ubuntu` or `cachyos`,
 and run `machineTracesRemovalScript()` right before a bake shuts down to remove machine identity,
