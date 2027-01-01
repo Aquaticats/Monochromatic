@@ -136,6 +136,10 @@ jobs:
           PNPR_REGISTRY_ORIGIN: ${{ inputs.rebuild_check && 'http://127.0.0.1:17677' || '' }}
           PNPR_REBUILD_CHECK: ${{ inputs.rebuild_check }}
           PNPR_RESULTS_FILE: ${{ runner.temp }}/pnpr-results.json
+          # Node gives each address of a server half a second and then tries the next one. This machine cannot reach the
+          # registry's second address, an IPv6 one, so one slow answer of the first ended the run (run 53196037717).
+          # Ten seconds is how long Node's own fetch waits for a connection.
+          NODE_OPTIONS: --network-family-autoselection-attempt-timeout=10000
         run: node package/config/pnpr/src/plan-publish.ts
 
       - name: Stop empty registry
@@ -222,6 +226,8 @@ jobs:
         env:
           PNPR_PLAN: ${{ needs.plan.outputs.plan }}
           PNPR_PACKED_DIRECTORY: ${{ runner.temp }}/pnpr-packed
+          # Why: the step "Find the versions the registry lacks" of this file. npm, which this step starts, takes it too.
+          NODE_OPTIONS: --network-family-autoselection-attempt-timeout=10000
         run: node package/config/pnpr/src/publish-packed-versions.ts
 
       - name: Check what would publish, uploading nothing

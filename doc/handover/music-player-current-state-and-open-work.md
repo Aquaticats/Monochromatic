@@ -1,6 +1,6 @@
 # Music player: current state and open work
 
-State of 2027-01-01T14:48:00-05:00.
+State of 2027-01-01T16:07:00-05:00.
 Whoever works on the player next keeps this current,
 and an item that lands is deleted here.
 The decisions are in [`decisions.md`](../../package/music-player/design/decisions.md),
@@ -86,34 +86,45 @@ on the shared branch or on branches based on it:
 - **The other Android screens** ([plan](../planning/compose-screens-from-slint-files.md)).
   All nineteen are drawn beside Slint's own by `package/compose-from-slint/cli.conformance`
   ([record](../audit/compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01.md)).
-  Going into the app now,
-  each on a branch `feat/music-player-android-app-…`:
-  Memory (gives way to another row while a number is typed),
-  the first start (the old drawing goes),
-  the messages (six of their tests were red),
-  Settings (in the app,
-  13 of its 70 tests red),
-  the template page (in the app,
-  3 of 22 red),
-  the song menu (its tests are written,
-  the popup still shows the old drawing),
-  Search,
+  On the shared branch,
+  seen on the tablet and not on `main`:
+  the first start,
+  the messages and Memory.
+  In the app on a branch each,
+  with tests still red,
+  and with a second agent at work (`…-the-generated-…-replaces-the-old-…` or `…-passes-its-own-tests`):
+  Settings,
+  the template page,
   the folder list,
-  the player panel,
-  the headers and the round button.
-  Each of them then gets an agent for its pictures,
+  the headers,
+  Search,
+  the player panel and the round button.
+  The song menu has its tests and its look;
+  the popup still shows the old drawing.
+  The whole window is being built beside them since 15:28
+  (`feat/music-player-android-app-shows-the-generated-whole-window`),
+  behind a switch that is off.
+  The row for the memory of track levels opens a page of its own,
+  as on the desktop;
+  the controls inside the row go.
+  When a screen's tests are green it is merged at once,
+  and the whole suite runs on the shared branch.
+  Then it gets an agent for its pictures beside the old ones,
   the time it needs to open and its record.
-  The whole window comes last.
-  The Tab key must get out of a generated area that stands beside hand-written ones
-  (`fix/compose-from-slint-the-tab-key-leaves-a-generated-area`).
-- **Faults seen in the pictures of all nineteen screens** on 2027-01-01:
+  What differs in look and has no reason in the device is collected for one batch of questions to the owner.
+- Faults found on the way:
   at 200 percent text only the letters grow,
   not the rows,
   so words are cut
   (`fix/compose-from-slint-the-generated-screens-hold-double-sized-text`;
-  the four pages on `main` have the same cause and hardly show it),
-  and the words of the song menu stand too low in their rows
-  (`fix/compose-from-slint-the-song-menus-words-stand-in-the-middle-of-their-rows`).
+  the four pages on `main` have the same cause and hardly show it);
+  four tests of letter widths (`RobotoFlexTextWiringTest`) are red when they run late in the suite,
+  and whether the app can meet that is not known
+  (`fix/music-player-android-app-a-screen-never-changes-the-letters-of-the-next`);
+  on the tablet three Settings pages start a little right of their heading
+  (`fix/music-player-the-pages-in-the-right-pane-start-at-their-headings-edge`),
+  and a restored song shows 0:00 as its length
+  (`fix/music-player-a-restored-song-shows-its-length-at-once`).
 - **The song list with the desktop's rows** in Android's own list.
   The test tablet showed two faults on 2027-01-01,
   rows too low for their two lines and a slow swipe that opened the song menu.
@@ -147,12 +158,15 @@ on the shared branch or on branches based on it:
   and a size that is kept follows every later change
   (the speed work had broken that;
   `GeneratedPlayerPropsPerformanceTest` now compares kept sizes with sizes worked out anew).
-- A question on the desktop bus stayed without an answer:
-  in a full run of `main` a test of `package/media-controls/core-rust` waited 240 seconds for the player's state.
-  If the crate is at fault,
-  a listener meets it as dead media keys
-  (`fix/media-controls-core-rust-a-question-on-the-bus-is-always-answered`).
-- The folder links `uses/` that the generator's crate needs are missing.
+- zbus 5.19.3 in `package/music-player/desktop-app/Cargo.lock`,
+  from 2027-01-01T18:03 on
+  (the rule about the age of a release).
+  The connection to the screen reader has the deadlock RUSTSEC-2026-0752 until then.
+  Everything else the player does on the desktop bus has 6.12.0 on `main`,
+  and the owner's computer gets it with the next player that is installed.
+- The folder links `uses/` that the generator's crate needs are missing;
+  they wait until the open branches of that crate are merged,
+  because they move code between folders.
 
 Questions for the owner,
 to be asked with pictures when the screens are ready:
