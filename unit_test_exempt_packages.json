@@ -68,8 +68,5 @@
   "package/test-harness/empty-home-rust": {
     "rust-windows-clippy": "test support whose Windows code is one static in .CRT$XCU; no Windows runner lints this crate",
     "rust-macos-clippy": "test support whose macOS code is one static in __DATA,__mod_init_func; no macOS runner lints this crate"
-  },
-  "package/git-policy-test-fixtures/core-rust": {
-    "rust-macos-clippy": "used on Linux only: it depends on disposable-test-folders, which does not compile for macOS"
   }
 }
