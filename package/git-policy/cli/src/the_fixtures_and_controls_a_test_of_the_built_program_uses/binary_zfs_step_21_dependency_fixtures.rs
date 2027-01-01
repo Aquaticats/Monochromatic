@@ -1,7 +1,6 @@
 //! What:
 //!  The state plan step 21's dependency arms prepare in the checkout:
 //!  the registry dependency the pnpm arm installs from the home store,
-//!  the Cargo workspace whose lock disagrees with its manifest,
 //!  and the launcher record that names another checkout's lock.
 //! Why:
 //!  Each arm's subject is what the shipped repair does to one kind of state,
@@ -11,7 +10,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! theNodeProject(fixture); theCargoWorkspace(fixture); theLauncherState(fixture);
+//! theNodeProject(fixture); theLauncherState(fixture);
 //! ```
 
 #![cfg(target_os = "linux")]
@@ -29,10 +28,6 @@ pub(super) const PNPM: &str = "/usr/local/bin/pnpm";
 /// The Node the pnpm arm resolves one dependency through,
 /// which is what a relink that did not happen fails at.
 const NODE: &str = "/usr/bin/node";
-
-/// The guest's Cargo,
-/// which the repair finds on the fixture's search path.
-pub(super) const CARGO: &str = "/root/.cargo/bin/cargo";
 
 /// The tar a control round extracts,
 /// taken once from the checkout's own `node_modules`,
@@ -74,25 +69,6 @@ const RESOLVED: &str = "is-odd";
 /// The fixture folder the round keeps its one store in,
 /// under the home every install of a round runs with.
 pub(super) const STORE_FROM_HOME: &str = ".local/share/fixture-package-store";
-
-/// The workspace manifest the Cargo arm's fixture holds.
-const WORKSPACE_MANIFEST: &str =
-    "[workspace]\nmembers = [\"crates/one\", \"crates/two\"]\nresolver = \"2\"\n";
-
-/// The root member's manifest,
-/// depending on its sibling through the workspace.
-const ONE_MANIFEST: &str = "[package]\nname = \"one\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[dependencies]\ntwo = { path = \"../two\" }\n";
-
-/// The sibling the lock does not name,
-/// which is what makes the clean rewrite the lock.
-const TWO_MANIFEST: &str = "[package]\nname = \"two\"\nversion = \"0.1.0\"\nedition = \"2021\"\n";
-
-/// The one source file of the root member.
-const ONE_SOURCE: &str = "/// One fixture crate.\npub fn one() -> u32 {\n    return 2;\n}\n";
-
-/// The one source file of the sibling.
-const TWO_SOURCE: &str =
-    "/// The sibling the lock does not name.\npub fn two() -> u32 {\n    return 3;\n}\n";
 
 /// The lock file the toolchain arm declares a launcher for.
 const TOOLCHAIN_LOCK: &str =
@@ -322,69 +298,6 @@ pub(super) fn the_node_project(fixture: &Fixture) {
         &["--create", "--file", PRISTINE_MODULES, "node_modules"],
         fixture.root(),
     );
-}
-
-/// What:
-///  The Cargo workspace the Cargo and queued arms prepare:
-///  a member depending on its sibling,
-///  a built build directory the clone's snapshot carries,
-///  and a lock the manifest no longer matches.
-/// Why:
-///  `cargo clean` rewrites a lock that disagrees with its manifest unless it is given `--locked`,
-///  and the add's own clean is not,
-///  so every round has a lock for the repair to put back.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// commit(manifests); cargo build --offline; stripTheSiblingFromTheLock(); commit(lock);
-/// ```
-pub(super) fn the_cargo_workspace(fixture: &Fixture) -> String {
-    fixture.commit(
-        &[
-            ("Cargo.toml", WORKSPACE_MANIFEST),
-            ("crates/one/Cargo.toml", ONE_MANIFEST),
-            ("crates/one/src/lib.rs", ONE_SOURCE),
-            ("crates/two/Cargo.toml", TWO_MANIFEST),
-            ("crates/two/src/lib.rs", TWO_SOURCE),
-            ("src/main.txt", "the cargo workspace\n"),
-        ],
-        "the cargo workspace",
-    );
-    fixture.run(Path::new(CARGO), &["build", "--offline"], fixture.root());
-    let complete: String =
-        std::fs::read_to_string(fixture.root().join("Cargo.lock")).expect("the lock Cargo wrote");
-    let stripped: String = without_the_sibling(complete.as_str());
-    assert_ne!(
-        stripped, complete,
-        "the lock Cargo wrote names no sibling to strip"
-    );
-    std::fs::write(fixture.root().join("Cargo.lock"), stripped.as_bytes())
-        .expect("the lock without the sibling");
-    fixture.commit(&[], "the lock the manifest no longer matches");
-    return stripped;
-}
-
-/// What:
-///  A lock whose bytes do not name the sibling,
-///  which the clean of a lockless manifest rewrites.
-/// Why:
-///  `cargo clean` refuses a stale lock only with `--locked`,
-///  and the add's own clean does not pass it,
-///  so the lock it rewrites is the one the arm has to displace.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const kept = text.split('[[package]]').filter((part) => !part.includes('name = "two"')).join('[[package]]');
-/// ```
-pub(super) fn without_the_sibling(text: &str) -> String {
-    let mut kept: Vec<&str> = Vec::new();
-    for part in text.split("[[package]]") {
-        if part.contains("name = \"two\"") {
-            continue;
-        }
-        kept.push(part);
-    }
-    return kept.join("[[package]]");
 }
 
 /// What:

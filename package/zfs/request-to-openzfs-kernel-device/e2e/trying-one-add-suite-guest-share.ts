@@ -8,7 +8,6 @@ import {
 } from 'node:path';
 
 import {
-  createTheGuestAsAProgram,
   destroyTheGuestAsAProgram,
 } from './running-the-recipe-create-and-destroy-steps.ts';
 import {
@@ -19,6 +18,7 @@ import {
   guestCapture,
 } from './running-a-command-on-the-guest.ts';
 import {
+  OPENZFS_PREFIX,
   PREPARE_FOR_PREBUILT_TESTS,
   RECORD_TIMEOUT_MS,
 } from './the-guest-and-openzfs-paths.ts';
@@ -32,10 +32,9 @@ import {
   addSuiteFiltersetOf,
 } from './the-add-suite-split-across-guests.ts';
 import {
-  assignedNamesOf,
-  destroyAfterFailedAttempt,
   endOfASuiteGuest,
   failureResultOf,
+  failureWordsOfAttempt,
 } from './the-add-suite-guest-share-helpers.ts';
 import type {
   Options,
@@ -47,9 +46,8 @@ import {
 import {
   secondsSince,
 } from './the-add-suite-step-seconds.ts';
-import {
-  failureTextWithStandingMachines,
-  type StandingMachine,
+import type {
+  StandingMachine,
 } from './the-add-suite-standing-machines.ts';
 import {
   installZfsAddTestsBuild,
@@ -57,11 +55,25 @@ import {
 import {
   worktreeAddModuleStep,
 } from './which-loaded-module-a-worktree-add-checks.ts';
+import {
+  joinedModuleEnvironmentWords,
+} from './the-step-10-arm-paths.ts';
+import {
+  prepareJoinedModuleFixturesOnGuest,
+  primeJoinedModuleOnThisMachine,
+} from './preparing-a-joined-module-on-this-machine.ts';
 import type {
   ArchiveOutcome,
   GuestShare,
   GuestShareResult,
 } from './one-add-suite-guest-share.ts';
+import {
+  makeOrUseAttemptGuest,
+} from './making-or-using-a-prewarmed-guest.ts';
+import {
+  refuseAfterArchiveFailed,
+  type PrecreatedGuest,
+} from './prewarming-add-suite-guests.ts';
 
 //region Constants
 
@@ -76,27 +88,13 @@ const GUEST_SHARE_ATTEMPTS = 3;
 //region One attempt
 
 /**
- Refuse to go on with a guest step when the archive can no longer come.
-
- @param signal - the suite's archive-failure signal
- */
-function refuseAfterArchiveFailed(signal?: AbortSignal,): void {
-  if (signal?.aborted === true)
-    throw new Error(String(signal.reason ?? 'the add suite archive cannot come any more',),);
-}
-
-/**
  One attempt to run and destroy this guest.
 
  @param options - the run's options
 
- @param share - this guest's name, position and role
+ @param share - this guest's name, plan share and role
 
  @param archivePromise - the shared archive build
-
- @param namesPromise - every test name the archive listed
-
- @param guestCount - how many suite guests the tests are shared over
 
  @param attempt - which attempt this is, starting at one
 
@@ -110,29 +108,29 @@ function refuseAfterArchiveFailed(signal?: AbortSignal,): void {
 
  @example
  ```ts
- await tryingOneGuestShare({ options, share, archivePromise, namesPromise, guestCount, attempt: 1, timings, standingMachines });
+ await tryingOneGuestShare({ options, share, archivePromise, attempt: 1, timings, standingMachines });
  ```
  */
 export async function tryingOneGuestShare({
   options,
   share,
   archivePromise,
-  namesPromise,
-  guestCount,
   attempt,
   timings,
   standingMachines,
   abortSignal,
+  storedModuleDirectories,
+  precreated,
 }: {
   readonly options: Options;
   readonly share: GuestShare;
   readonly archivePromise: Promise<ArchiveOutcome>;
-  readonly namesPromise: Promise<readonly string[]>;
-  readonly guestCount: number;
   readonly attempt: number;
   readonly timings: string[];
   readonly standingMachines: StandingMachine[];
   readonly abortSignal?: AbortSignal;
+  readonly storedModuleDirectories?: readonly string[];
+  readonly precreated?: PrecreatedGuest;
 }): Promise<GuestShareResult> {
   /**
    This attempt's own log folder, so an earlier attempt's logs are kept.
@@ -172,13 +170,14 @@ export async function tryingOneGuestShare({
   const machineState = { mayExist: false, };
   try {
     refuseAfterArchiveFailed(abortSignal,);
-    /**
-     When this guest's create started.
-     */
-    const createStart = Date.now();
-    await createTheGuestAsAProgram({ options: guestOptions, },);
-    machineState.mayExist = true;
-    timings.push(`${share.name} attempt ${attempt} create ${String(secondsSince(createStart,),)} s`,);
+    await makeOrUseAttemptGuest({
+      guestOptions,
+      shareName: share.name,
+      attempt,
+      timings,
+      machineState,
+      ...((precreated === undefined) ? {} : { precreated, }),
+    },);
     refuseAfterArchiveFailed(abortSignal,);
     /**
      When this guest's prepare started.
@@ -188,18 +187,27 @@ export async function tryingOneGuestShare({
       options: guestOptions,
       guest,
       guestCapture,
+      ...((storedModuleDirectories === undefined) ? {} : { storedModuleDirectories, }),
     },);
     timings.push(`${share.name} attempt ${attempt} prepare ${String(secondsSince(prepareStart,),)} s`,);
     refuseAfterArchiveFailed(abortSignal,);
-    /**
-     When this guest's pool setup started.
-     */
-    const poolStart = Date.now();
-    await step10Pool({
-      options: guestOptions,
-      guest,
-    },);
-    timings.push(`${share.name} attempt ${attempt} pool ${String(secondsSince(poolStart,),)} s`,);
+    if (share.joinedShare) {
+      await prepareJoinedModuleFixturesOnGuest({
+        options: guestOptions,
+        module: share.module,
+      },);
+    }
+    else {
+      /**
+       When this guest's pool setup started.
+       */
+      const poolStart = Date.now();
+      await step10Pool({
+        options: guestOptions,
+        guest,
+      },);
+      timings.push(`${share.name} attempt ${attempt} pool ${String(secondsSince(poolStart,),)} s`,);
+    }
     /**
      What the shared archive build answered.
      */
@@ -210,23 +218,36 @@ export async function tryingOneGuestShare({
     /**
      This guest's assigned test names.
      */
-    const assignedNames = await assignedNamesOf({
-      namesPromise,
-      guestCount,
-      share,
-    },);
+    const assignedNames = share.names;
     await installZfsAddTestsBuild({
       options: guestOptions,
       guest,
       guestCapture,
     },);
-    await guest({
-      options: guestOptions,
-      script: worktreeAddModuleStep({ options: guestOptions, },)
-        .join('\n',),
-      log: 'step10-module.log',
-      timeout: RECORD_TIMEOUT_MS,
-    },);
+    await (share.joinedShare
+      ? primeJoinedModuleOnThisMachine({
+        options: guestOptions,
+        module: share.module,
+      },)
+      : guest({
+        options: guestOptions,
+        script: worktreeAddModuleStep({ options: guestOptions, },)
+          .join('\n',),
+        log: 'step10-module.log',
+        timeout: RECORD_TIMEOUT_MS,
+      },));
+    /**
+     The environment this joined module's tests read, or absent for the add family and the account arm.
+     */
+    const environment = share.joinedShare
+      ? joinedModuleEnvironmentWords({
+        module: share.module,
+        hostname: guestOptions.backend
+          .hostnameOf(guestOptions.name,),
+        sbin: `${OPENZFS_PREFIX}/sbin`,
+      },)
+        .join(' ',)
+      : undefined;
     /**
      This guest's suite log text and whether its bound cut it off.
      */
@@ -239,6 +260,7 @@ export async function tryingOneGuestShare({
         guestOptions,
         filterset: addSuiteFiltersetOf(assignedNames,),
         assignedNames,
+        ...((environment === undefined) ? {} : { environment, }),
         timings,
       },);
     /**
@@ -301,38 +323,26 @@ export async function tryingOneGuestShare({
      */
     const failureText = String(error,);
     /**
-     What destroying this attempt's guest after its failure failed with, or empty text when it was destroyed.
+     The failure words, including a failed destroy, and whether the destroy failed.
      */
-    const destroyFailureText = machineState.mayExist
-      ? await destroyAfterFailedAttempt({
-        options,
-        guestOptions,
-        share,
-        timings,
-        standingMachines,
-      },)
-      : '';
-    /**
-     The failure words including a destroy failure when the guest could not be destroyed.
-     */
-    const message = (destroyFailureText === '')
-      ? failureText
-      : `${failureText}; destroying the guest also failed: ${destroyFailureText}`;
-    /**
-     The failure words with every standing machine and its ending command appended.
-     */
-    const failureMessage = failureTextWithStandingMachines({
-      message,
-      machines: standingMachines,
+    const {
+      failureMessage,
+      destroyFailureText,
+    } = await failureWordsOfAttempt({
+      error,
+      machineState,
+      options,
+      guestOptions,
+      share,
+      timings,
+      standingMachines,
     },);
     if ((destroyFailureText !== '') || (abortSignal?.aborted === true)) {
       /**
        The share result for the guest whose destroy left a machine standing or whose archive stopped the suite.
        */
-      const failedShare = await failureResultOf({
+      const failedShare = failureResultOf({
         share,
-        namesPromise,
-        guestCount,
         failureReason: failureMessage,
         standingMachines,
       },);
@@ -349,10 +359,8 @@ export async function tryingOneGuestShare({
       /**
        The failed share result for this guest.
        */
-      const failedShare = await failureResultOf({
+      const failedShare = failureResultOf({
         share,
-        namesPromise,
-        guestCount,
         failureReason: failureMessage,
         standingMachines,
       },);
@@ -365,10 +373,8 @@ export async function tryingOneGuestShare({
       /**
        The final failed share result for this guest.
        */
-      const failedShare = await failureResultOf({
+      const failedShare = failureResultOf({
         share,
-        namesPromise,
-        guestCount,
         failureReason: failureMessage,
         standingMachines,
       },);
@@ -382,12 +388,11 @@ export async function tryingOneGuestShare({
       options,
       share,
       archivePromise,
-      namesPromise,
-      guestCount,
       attempt: attempt + 1,
       timings,
       standingMachines,
       ...((abortSignal === undefined) ? {} : { abortSignal, }),
+      ...((storedModuleDirectories === undefined) ? {} : { storedModuleDirectories, }),
     },);
   }
 }
