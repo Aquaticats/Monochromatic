@@ -26,6 +26,8 @@
 //! tryInstanceOf(gitDir) // '3f9a...' or throws GitDirUnreachable
 //! ```
 
+/// The digest of bytes that names an instance and a lock-holder record.
+use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_identity::digest_of_bytes;
 /// A path,
 /// and the real path a Git directory resolves to.
 use std::path::{
@@ -35,12 +37,6 @@ use std::path::{
 
 /// The number of hexadecimal digits of an instance name.
 pub const INSTANCE_LENGTH: usize = 32;
-
-/// The 128-bit FNV-1a offset basis.
-const FNV_OFFSET: u128 = 0x6c62_272e_07bb_0142_62b8_2175_6295_c58d;
-
-/// The 128-bit FNV-1a prime.
-const FNV_PRIME: u128 = 0x0000_0000_0100_0000_0000_0000_0000_013b;
 
 /// What:
 ///  The instance name of a worktree:
@@ -65,28 +61,6 @@ pub fn instance_of(git_dir: &Path) -> String {
         Err(_unresolvable) => git_dir.to_path_buf(),
     };
     return instance_named_by(real.as_path());
-}
-
-/// What:
-///  The 32 hexadecimal digits of the 128-bit FNV-1a hash of these bytes.
-/// Why:
-///   Two texts the program writes and later compares are one call of this function,
-/// so the instance name of a worktree
-///  and the record of what the service manager was told never hash differently.
-/// A digest compares whole texts by their bytes,
-/// so a change of any character anywhere in either is a different digest.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// digestOfBytes(Buffer.from(text)) // '3f9a...' (32 digits)
-/// ```
-pub fn digest_of_bytes(bytes: &[u8]) -> String {
-    let mut hash: u128 = FNV_OFFSET;
-    for byte in bytes {
-        hash ^= u128::from(*byte);
-        hash = hash.wrapping_mul(FNV_PRIME);
-    }
-    return format!("{hash:032x}");
 }
 
 /// The 32 hexadecimal digits of the FNV-1a hash of a path's bytes.
