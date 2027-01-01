@@ -55,6 +55,8 @@ mod the_install_verb;
 mod the_leaves_out_verb;
 /// The `list` verb.
 mod the_list_verb;
+/// The `package-links` verb.
+mod the_package_links_verb;
 /// The `setup` verb,
 /// which writes the two units that start the cleanup pass,
 /// and the retirement of what an earlier release wrote at names carrying no store word.
@@ -93,6 +95,8 @@ use self::the_install_verb::install_verb;
 use self::the_leaves_out_verb::leaves_out_verb;
 /// Imports the `list` verb.
 use self::the_list_verb::list_verb;
+/// Imports the `package-links` verb.
+use self::the_package_links_verb::package_links_verb;
 /// Imports the `setup` verb.
 use self::the_service_install_verb::service_install_verb;
 /// Imports the `update` and `outdated` verbs.
@@ -158,6 +162,9 @@ pub fn dispatch(
     }
     if name == "leaves-out" {
         return Some(leaves_out_verb(matches));
+    }
+    if name == "package-links" {
+        return Some(package_links_verb(matches));
     }
     if name == "fetch" {
         return Some(fetch_verb(matches, &env));
