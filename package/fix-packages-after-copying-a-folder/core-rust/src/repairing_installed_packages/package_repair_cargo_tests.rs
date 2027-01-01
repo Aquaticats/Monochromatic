@@ -18,8 +18,6 @@ use crate::repairing_installed_packages::package_repair_cargo_one_workspace::TAG
 /// Import the report values and renderer these controls read.
 use crate::repairing_installed_packages::package_repair_report::{
     Finding,
-    Outcome,
-    Tool,
     render,
 };
 /// Import what one repair is asked and the environment its tools read.
@@ -31,9 +29,6 @@ use crate::repairing_installed_packages::package_repair_request::{
 };
 /// Import the step record one repair measures its work in.
 use crate::repairing_installed_packages::package_repair_step_times::StepTimesMeasured;
-/// Import the program's own part of a repair,
-/// which this control's failing packages never ask for.
-use crate::repairing_installed_packages::package_repair_the_programs_own_part::TheProgramsOwnPartOfARepair;
 /// Import the disposable folder helpers that own a fixture and remove it.
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
@@ -311,47 +306,6 @@ fn cargo_repair_scene(
     };
 }
 
-/// What:
-///  The program's own part of a repair that these controls' broken packages never reach.
-/// Why:
-///  The repair takes the program's part as a value;
-///  every package in these controls either fails metadata
-///  or has no build directory to hand over,
-/// so each method here only keeps the trait complete.
-struct NoFillingIsHandedOver;
-
-impl TheProgramsOwnPartOfARepair for NoFillingIsHandedOver {
-    fn carry_the_relink_record<'a>(
-        &'a self,
-        _request: &'a RepairRequest<'_>,
-        _tools: &'a [&'a str],
-        _steps: &'a StepTimesMeasured,
-    ) -> std::pin::Pin<
-        Box<
-            dyn std::future::Future<
-                    Output = crate::repairing_installed_packages::package_repair_the_programs_own_part::WhatTheCommitServiceAnswered,
-                > + Send
-                + 'a,
-        >,
-    >{
-        return Box::pin(async move {
-            return crate::repairing_installed_packages::package_repair_the_programs_own_part::WhatTheCommitServiceAnswered::NotHeld {
-                reason: String::from("this control hands nothing over"),
-                queued: None,
-            };
-        });
-    }
-
-    fn record_a_notice(
-        &self,
-        _worktree: &Path,
-        _id: &str,
-        _text: &str,
-    ) -> Result<bool, String> {
-        return Ok(false);
-    }
-}
-
 /// The answer of an ask for the common Git directory,
 /// which these controls' repairs never use.
 async fn no_common_directory() -> Result<PathBuf, String> {
@@ -408,13 +362,12 @@ fn run_cargo_repair(scene: &Scene) -> (Vec<Finding>, Vec<ASaidEvent>, String) {
         encoded_name_of_a_path: encoded_name_of,
     };
     let steps: StepTimesMeasured = StepTimesMeasured::default();
-    let program: Arc<dyn TheProgramsOwnPartOfARepair> = Arc::new(NoFillingIsHandedOver);
     let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()
         .expect("the control's current-thread runtime starts");
     let (findings, events): (Vec<Finding>, Vec<ASaidEvent>) = events_of(|| {
-        return runtime.block_on(repair_cargo_awaiting(&request, &steps, &program));
+        return runtime.block_on(repair_cargo_awaiting(&request, &steps));
     });
     let calls: String = std::fs::read_to_string(scene.calls.as_path()).unwrap_or_default();
     return (findings, events, calls);

@@ -55,11 +55,8 @@ use crate::repairing_installed_packages::package_repair_request::RepairRequest;
 /// Import the steps one repair measures,
 /// which its caller records in the add's timing record.
 use crate::repairing_installed_packages::package_repair_step_times::StepTimesMeasured;
-/// Import the part of a repair that only the program can do.
-use crate::repairing_installed_packages::package_repair_the_programs_own_part::TheProgramsOwnPartOfARepair;
-/// Import an owned filesystem path and the shared pointer the program's part travels as.
+/// Import an owned filesystem path.
 use std::path::PathBuf;
-use std::sync::Arc;
 
 /// What:
 ///  Repair every Cargo workspace of the new worktree on the runtime.
@@ -69,12 +66,11 @@ use std::sync::Arc;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function repairCargoAwaiting(request: RepairRequest, steps: StepTimesMeasured, theProgram: TheProgramsOwnPartOfARepair): Promise<Finding[]>;
+/// async function repairCargoAwaiting(request: RepairRequest, steps: StepTimesMeasured): Promise<Finding[]>;
 /// ```
 pub async fn repair_cargo_awaiting(
     request: &RepairRequest<'_>,
     steps: &StepTimesMeasured,
-    _the_program: &Arc<dyn TheProgramsOwnPartOfARepair>,
 ) -> Vec<Finding> {
     let directories: &[PathBuf] = match request.manifest_directories {
         Some(Ok(found)) => found,
@@ -93,7 +89,7 @@ pub async fn repair_cargo_awaiting(
     if directories.is_empty() {
         return Vec::new();
     }
-    return repair_cargo_directories_awaiting(request, directories, Vec::new(), steps).await;
+    return repair_cargo_directories_awaiting(request, directories, steps).await;
 }
 
 /// What:
@@ -108,14 +104,13 @@ pub async fn repair_cargo_awaiting(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function repairCargo(request: RepairRequest, steps: StepTimesMeasured, theProgram: TheProgramsOwnPartOfARepair): Finding[];
+/// function repairCargo(request: RepairRequest, steps: StepTimesMeasured): Finding[];
 /// ```
 pub fn repair_cargo(
     request: &RepairRequest<'_>,
     steps: &StepTimesMeasured,
-    the_program: &Arc<dyn TheProgramsOwnPartOfARepair>,
 ) -> Vec<Finding> {
-    return match run_on_runtime(repair_cargo_awaiting(request, steps, the_program)) {
+    return match run_on_runtime(repair_cargo_awaiting(request, steps)) {
         Ok(findings) => findings,
         // The tracked manifests cannot be listed without the runtime,
         // and the repair says so in the log alone, as it did.
@@ -132,3 +127,8 @@ pub fn repair_cargo(
         }
     };
 }
+
+/// The Cargo repair's controls stay out of the release executable.
+#[cfg(test)]
+#[path = "package_repair_cargo_tests.rs"]
+mod tests;
