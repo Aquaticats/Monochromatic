@@ -92,6 +92,11 @@ export function diskProvidersPassedOver({
  @param rl - logger
 
  @returns when this workstation is asked
+
+ @example
+ ```ts
+ const admission = await admitRunCommitWorkstation({ args, ctx, kind, notePassover, rl });
+ ```
  */
 export async function admitRunCommitWorkstation({
   args,

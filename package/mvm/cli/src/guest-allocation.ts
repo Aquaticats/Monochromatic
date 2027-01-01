@@ -152,12 +152,16 @@ export function guestAllocation({
    */
   const neededDisk = diskSizeOf(guest,);
   /**
+   Disk size without its trailing `G` unit.
+   */
+  const diskDigits = neededDisk.slice(
+    0,
+    -1,
+  );
+  /**
    Disk in gibibytes the image needs.
    */
-  const neededGiB = Number.parseInt(
-    neededDisk,
-    10,
-  );
+  const neededGiB = Math.trunc(Number(diskDigits,),);
   if ((diskGiB !== undefined) && (diskGiB < neededGiB)) {
     throw new Error(`this ${guest.osFamily} image needs a ${String(neededGiB,)} GiB disk and ${String(diskGiB,)} GiB was asked`,);
   }

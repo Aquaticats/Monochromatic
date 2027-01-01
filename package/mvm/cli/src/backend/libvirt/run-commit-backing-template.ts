@@ -40,6 +40,11 @@ export type BackingTemplate = {
  @returns the create's backing template argument and the link to remove later
 
  @throws Error when the listed template file cannot be read or linked
+
+ @example
+ ```ts
+ const backing = await prepareBackingTemplate({ request, templatesDirectory });
+ ```
  */
 export async function prepareBackingTemplate({
   request,

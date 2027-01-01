@@ -2485,7 +2485,10 @@ message: The zone 'projects/stand-in/zones/${zone}' does not have
             ...((sizeWord === '')
               ? {}
               : {
-                sizeGb: Number(sizeWord.slice(0, -2,),),
+                sizeGb: Number(sizeWord.slice(
+                  0,
+                  -2,
+                ),),
               }),
             type: flagValue({
               argv,
