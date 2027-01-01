@@ -667,6 +667,9 @@ mod fakes_cargo;
 /// The unit tests of the version-keyed cargo installs and the older-lock warnings.
 #[cfg(test)]
 mod cargo_installs_tests;
+/// Unit tests of writing down a background download.
+#[cfg(all(test, unix))]
+mod fetch_scheduling_tests;
 
 /// The record of postinstall links made,
 /// and the retirement of those the lock no longer declares.

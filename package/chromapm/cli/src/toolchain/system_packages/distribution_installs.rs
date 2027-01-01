@@ -138,19 +138,19 @@ pub(super) fn missing_lines(ctx: &Context) -> Vec<(String, String)> {
         if current.system_tools.contains_key(&tool.declaration.id) {
             continue;
         }
-        let command: String = match manager {
-            Some(manager) => {
-                let args: Vec<String> = manager.install_args(&package);
-                let mut suffix: Vec<String> = vec![manager.program().to_string()];
+        let way: String = match manager {
+            Some(known) => {
+                let args: Vec<String> = known.install_args(&package);
+                let mut suffix: Vec<String> = vec![known.program().to_string()];
                 suffix.extend(args);
-                copy_command(&suffix)
+                format!("by running: {}", copy_command(&suffix))
             }
-            None => format!("your package manager to install {package}"),
+            None => String::from("with the package manager of this system"),
         };
         lines.push((
             tool.declaration.id.clone(),
             format!(
-                "install the distribution package {package} for {} by running: {command}",
+                "install the distribution package {package} for {} {way}",
                 tool.declaration.id
             ),
         ));

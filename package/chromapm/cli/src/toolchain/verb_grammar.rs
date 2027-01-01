@@ -133,7 +133,7 @@ fn install_command(
     tools: Arg,
     with_background: bool,
 ) -> Command {
-    let command = command
+    let with_shared_options = command
         .arg(tools)
         .arg(
             Arg::new("frozen-lockfile")
@@ -182,9 +182,9 @@ fn install_command(
         )
         .arg(global_flag());
     if !with_background {
-        return command;
+        return with_shared_options;
     }
-    return command.arg(
+    return with_shared_options.arg(
         Arg::new("background")
             .long("background")
             .action(ArgAction::SetTrue)

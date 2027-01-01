@@ -100,8 +100,8 @@ pub fn run_fetch_worker(
     env: &EnvMap,
     inherited_lock: Option<File>,
 ) -> i32 {
-    let lock = match inherited_lock {
-        Some(lock) => lock,
+    let record_lock = match inherited_lock {
+        Some(inherited) => inherited,
         None => match try_lock_the_record(record_path) {
             Ok(Some(held)) => held,
             Ok(None) => return 0,
@@ -132,7 +132,7 @@ pub fn run_fetch_worker(
         }
     };
     let lock_file = match load_agreeing(&scope) {
-        Ok((_plan, lock)) => lock,
+        Ok((_plan, agreed)) => agreed,
         Err(error) => {
             fail_unfinished(&mut record, &error.text());
             record.worker_pid = 0;
@@ -215,6 +215,6 @@ pub fn run_fetch_worker(
         let _ = std::fs::remove_file(log_path);
         let _ = std::fs::remove_file(lock_path);
     }
-    drop(lock);
+    drop(record_lock);
     return 0;
 }
