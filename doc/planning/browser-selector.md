@@ -445,5 +445,7 @@ Control against itself ranged from 1.010 to 1.061.
   0.341 for the first link and 0.076 with a running server.
 - The bounds are 1.5 times these:
   0.5115 for the first link and 0.114 for a link with a running server.
+- Since 2027-01-01 the test is `//package/browser-selector/desktop-app:test.speed`,
+  which the release's speed step runs and the ordinary test run does not.
 - Processor time leaves out deliberate sleeps;
   those waits are timed by the tests of `package/starting-and-watching-programs/core-rust` and `wayland_boundary.rs`.
