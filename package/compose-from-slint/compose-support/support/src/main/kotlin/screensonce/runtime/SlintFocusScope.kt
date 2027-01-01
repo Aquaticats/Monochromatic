@@ -363,6 +363,9 @@ fun SlintFocusScope(
     DisposableEffect(state, hostState) {
         hostState.register(state)
         onDispose {
+            if (state.hasFocus) {
+                state.composeFocusChanged(false)
+            }
             hostState.unregister(state)
         }
     }
