@@ -48,9 +48,9 @@
   },
   "fixtures": [
     {
-      "bytes": 87799,
+      "bytes": 89793,
       "path": "copies.json",
-      "sha256": "7245886f3b0c3e03bcad747da0d4e60e5414cd815e61420fb69bac04eb488fba"
+      "sha256": "59b3da8df63ea52b55dc1c2a6db6d755687ab9ae92de1ef927269ca6c7377335"
     },
     {
       "bytes": 10427,
