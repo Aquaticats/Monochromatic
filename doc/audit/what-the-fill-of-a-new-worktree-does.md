@@ -104,9 +104,9 @@ and `add_fill_check.rs` under
   around the copied Git digest before the fill,
   the leave-out record with a tree digest,
   and the restore record with a tree digest
-  (`add_fill.rs:254` to `:263`,
+  (`add_fill.rs:257` to `:260`,
   `add_fill_leave_outs.rs:135` to `:146`,
-  `add_fill.rs:331` to `:342`).
+  `add_fill.rs:330` to `:339`).
 - `zfsFillRecords` lies inside `zfsFill`,
   around the proof marker,
   the leave-out record,
@@ -120,10 +120,10 @@ and `add_fill_check.rs` under
   `add_route_steps.rs:206` to `:209`).
 - `zfsPrivateIndex` lies inside `zfsFill`,
   around the in-memory rewrite of the captured index bytes
-  (`add_fill.rs:303` to `:306`).
+  (`add_fill.rs:301` to `:304`).
 - `zfsPrivateIndexWrite` lies inside `zfsFill`,
   around the write and flush of `index.pending`
-  (`add_fill.rs:321` to `:324`).
+  (`add_fill.rs:319` to `:322`).
 - `zfsRestoreBesideConversionFence` lies inside `zfsFill`,
   wraps the restore on the calling thread beside the conversion fence read on another thread,
   and spans the first start to the last end
@@ -148,7 +148,7 @@ and `add_fill_check.rs` under
   the pointer exchange,
   the result check,
   and the removal of the proof records
-  (`add_fill.rs:345` to `:348`,
+  (`add_fill.rs:343` to `:346`,
   `:361` to `:364`,
   `:367` to `:370`,
   `:373`,
@@ -327,9 +327,9 @@ No suggestion here was done in this task.
 ### `zfsFillTreeDigest`
 
 - Lines:
-  `add_fill.rs:254` to `:263`,
+  `add_fill.rs:257` to `:260`,
   `add_fill_leave_outs.rs:135` to `:146`,
-  `add_fill.rs:331` to `:342`;
+  `add_fill.rs:330` to `:339`;
   `add_proof_tree.rs:305` to `:355`.
 - Disk:
   walks the clone's tree and reads its metadata for the rollback record;
@@ -363,7 +363,7 @@ No suggestion here was done in this task.
 ### `zfsPrivateIndex`
 
 - Lines:
-  `add_fill.rs:303` to `:306`;
+  `add_fill.rs:301` to `:304`;
   `add_index.rs:89` to `:115`.
 - Disk:
   reads the seed in memory and rewrites the index bytes,
@@ -376,7 +376,7 @@ No suggestion here was done in this task.
 ### `zfsPrivateIndexWrite`
 
 - Lines:
-  `add_fill.rs:321` to `:324`;
+  `add_fill.rs:319` to `:322`;
   `add_index.rs:118` to `:141`.
 - Disk:
   creates `index.pending`,
@@ -464,11 +464,11 @@ No suggestion here was done in this task.
 ### `zfsExchange`
 
 - Lines:
-  `add_fill.rs:345` to `:348`,
-  `add_fill.rs:361` to `:364`,
-  `add_fill.rs:367` to `:370`,
-  `add_fill.rs:373`,
-  `add_fill.rs:377` to `:380`;
+  `add_fill.rs:343` to `:346`,
+  `add_fill.rs:359` to `:362`,
+  `add_fill.rs:365` to `:368`,
+  `add_fill.rs:371`,
+  `add_fill.rs:375` to `:378`;
   `add_exchange_preparation.rs:97`,
   `add_index.rs:155` to `:183`,
   `add_exchange.rs:93` to `:216`,
