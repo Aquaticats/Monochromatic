@@ -53,11 +53,16 @@ What is still missing for the alpha:
   Permissions,
   the memory page,
   the headers,
-  the messages and the round player button.
+  the messages,
+  the number field and the round player button
+  (all 2,695 desktop tests green without the number field,
+  which came last).
+  The song list stays a list of its own:
+  Slint's `ListView` was tried and cannot jump to a far song exactly
+  (`doc/audit/music-player-desktop-song-list-as-slints-listview-2027-01-01.md` on that branch).
   `ui/memory_page.slint` is the example for a page with several rows,
   `ui/row_clear_of_lying_fold.slint` says how rows follow each other.
   Being worked on:
-  number field,
   template editor,
   text sizes,
   licenses,
@@ -66,7 +71,8 @@ What is still missing for the alpha:
   the mode buttons,
   Search,
   the folder list,
-  and the song list as Slint's own `ListView`.
+  and whether the desktop's song list also works on Android as the generator writes it
+  (`try/music-player-android-app-the-desktops-own-song-list-written-for-android`).
   After those:
   the Settings page itself,
   the rest of the deck,
@@ -444,7 +450,7 @@ The phone's own volume still stands at 0,
 where the owner put it on 2026-12-27:
 the owner turns it up.
 0.2.1-alpha.6 is on the phone.
-The computer has the player built from `main` since 2026-12-31T21:18
+The computer has the player built from `main` at `86fcce58e64` since 2027-01-01T02:54
 ([why](../decision/our-own-programs-are-installed-from-main-on-the-owners-computer.md)),
 in `~/.local/bin/music-player`,
 with the version number of the alpha.
