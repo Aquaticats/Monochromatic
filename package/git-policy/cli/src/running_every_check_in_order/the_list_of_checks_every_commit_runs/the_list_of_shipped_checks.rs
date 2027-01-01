@@ -41,7 +41,10 @@ use crate::running_every_check_in_order::checking_version_bumps_in_a_commit::pol
 /// import { decideRequireRoot, resolveRequireRoot } from './rule_require_root.ts';
 /// ```
 /// The tool-cache entries exempt from the linked-worktree enforcement.
-use crate::running_the_real_git_program::the_git_repository_and_worktree_one_command_works_on::effective_target::ToolCacheDirectory;
+use crate::running_the_real_git_program::the_git_repository_and_worktree_one_command_works_on::effective_target::{
+    AllowedWorktreeDirs,
+    ToolCacheDirectory,
+};
 /// The guarded decision about the command Git will really run,
 /// alias expansion included.
 use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::guarded_forwarded_command::{
@@ -162,8 +165,9 @@ pub struct ShippedChecks<F: RepositoryFacts> {
     pub arguments: Vec<OsString>,
     /// What the lifecycle offers content policies.
     pub(crate) candidates: LifecycleContent,
-    /// Tool-cache directories exempt from linked-worktree enforcement.
-    pub allowed_worktree_dirs: Vec<ToolCacheDirectory>,
+    /// Tool-cache directories exempt from linked-worktree enforcement,
+    ///  asked of chromapm when a guarded decision first needs them.
+    pub(crate) allowed_worktree_dirs: AllowedWorktreeDirs,
     /// The candidates once a content policy prepared them,
     ///  shared by every later one.
     pub(crate) content: ContentState,
@@ -255,7 +259,7 @@ pub fn shipped_checks<F: RepositoryFacts>(
         facts,
         arguments,
         candidates,
-        allowed_worktree_dirs,
+        allowed_worktree_dirs: AllowedWorktreeDirs::known(allowed_worktree_dirs),
         content: ContentState::new(),
         scanner_settings: default_scanner_settings(),
         scanner: unloaded_scanner(),
@@ -344,7 +348,7 @@ impl<F: RepositoryFacts> PolicyChecks for ShippedChecks<F> {
                 return crate::running_every_check_in_order::the_built_in_policies::policy_linked_worktree::check_linked_worktree(
                     &mut self.facts,
                     &forwarded,
-                    self.allowed_worktree_dirs.as_slice(),
+                    &mut self.allowed_worktree_dirs,
                     &mut self.notices,
                     &mut self.outside_overwritten_watch,
                     self.start_directory.path(),

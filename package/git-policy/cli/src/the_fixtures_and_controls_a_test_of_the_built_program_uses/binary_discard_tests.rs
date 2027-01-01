@@ -25,6 +25,7 @@ use crate::support_fixture_directories::in_a_fixture_root_taking_any_name;
 use crate::support_fixture_directories::{
     fixture,
     remove,
+    set_chromapm_cache_folders,
 };
 use crate::support_fixture_service::Fixture;
 use crate::support_observation::{
@@ -1992,7 +1993,10 @@ fn an_interactive_clean_without_the_worktree_policy_does_not_promise_naming_or_l
             .current_dir(work.linked.as_path())
             .args(["clean", "-i", "-f", "-f", "-d", "-X"]);
         if exempt {
-            quitting.env("UV_CACHE_DIR", fixture.root.as_os_str());
+            set_chromapm_cache_folders(
+                &fixture,
+                &[("fixture-tool", "cache", fixture.root.as_path())],
+            );
         }
         let quit: Observed = observe(&mut quitting, b"q\n");
         assert_eq!(quit.code, Some(0), "{name}: {}", stderr_of(&quit));
@@ -2028,7 +2032,10 @@ fn an_interactive_clean_without_the_worktree_policy_does_not_promise_naming_or_l
             .current_dir(work.linked.as_path())
             .args(["clean", "-f", "-f", "-d", "-X"]);
         if exempt {
-            deleting.env("UV_CACHE_DIR", fixture.root.as_os_str());
+            set_chromapm_cache_folders(
+                &fixture,
+                &[("fixture-tool", "cache", fixture.root.as_path())],
+            );
         }
         let deleted: Observed = observe(&mut deleting, b"");
         assert_eq!(deleted.code, Some(0), "{name}: {}", stderr_of(&deleted));
@@ -2684,25 +2691,27 @@ fn an_alias_reaches_the_guard_of_the_command_it_expands_to() {
     remove(&fixture);
 }
 
-/// The tool-cache exemption is chosen by the invocation's own environment,
-/// so a person sees the sentence that says which variable exempted the repository.
+/// The tool-cache exemption is chosen by chromapm's answer,
+/// so a person sees the sentence that names the chromapm folder that exempted the repository.
 #[test]
-fn an_exempted_repository_says_which_variable_exempted_it() {
+fn an_exempted_repository_says_which_chromapm_folder_exempted_it() {
     let fixture: Fixture = fixture("discard-exemption-notice");
-    let repo: PathBuf = repository_with_ignored_work(&fixture, OsStr::new("repo"));
+    let cache: PathBuf = fixture.root.join("tool-cache");
+    std::fs::create_dir_all(cache.as_path()).expect("cache folder");
+    let repo: PathBuf = repository_with_ignored_work(&fixture, OsStr::new("tool-cache/repo"));
     std::fs::write(repo.join("tracked.txt"), b"the person wrote this\n").expect("edit");
-    // The same command without the variable is rejected and changes nothing.
+    // The same command without a chromapm answer naming the folder is rejected and changes nothing.
     let guarded: Observed = run_wrapped(&fixture, repo.as_path(), &["reset", "--hard"]);
     assert!(rejected_by_policy(&guarded), "{}", stderr_of(&guarded));
     assert_eq!(
         std::fs::read(repo.join("tracked.txt")).expect("tracked file"),
         b"the person wrote this\n"
     );
-    // A variable that names the repository exempts it, and the wrapper says so before Git runs.
+    // An answer that names the folder exempts the repository, and the wrapper says so before Git runs.
+    set_chromapm_cache_folders(&fixture, &[("fixture-tool", "cache", cache.as_path())]);
     let exempt: Observed = observe(
         wrapped(&fixture)
             .current_dir(repo.as_path())
-            .env("UV_CACHE_DIR", repo.as_os_str())
             .args(["reset", "--hard"]),
         b"",
     );
@@ -2712,9 +2721,9 @@ fn an_exempted_repository_says_which_variable_exempted_it() {
         notice.contains("exempt from the worktree guard"),
         "{notice}"
     );
-    assert!(notice.contains("UV_CACHE_DIR"), "{notice}");
+    assert!(notice.contains("fixture-tool cache"), "{notice}");
     assert!(
-        notice.contains(repo.to_str().expect("utf-8 fixture path")),
+        notice.contains(cache.to_str().expect("utf-8 fixture path")),
         "{notice}"
     );
     assert!(notice.contains("Hint: "), "{notice}");
@@ -2728,7 +2737,10 @@ fn an_exempted_repository_says_which_variable_exempted_it() {
     let text: String = std::fs::read_to_string(&audit).expect("audit file");
     let last: &str = text.lines().last().expect("a last line");
     assert!(last.contains("\"outcome\":\"exempt\""), "{last}");
-    assert!(last.contains("\"exemptedBy\":\"UV_CACHE_DIR\""), "{last}");
+    assert!(
+        last.contains("\"exemptedBy\":\"fixture-tool cache\""),
+        "{last}"
+    );
     remove(&fixture);
 }
 
