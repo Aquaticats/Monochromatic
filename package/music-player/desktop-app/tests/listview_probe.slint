@@ -19,9 +19,9 @@ export component JumpProbe inherits Window {
     }
     public function row-height(i: int) -> length {
         if (root.pattern == 0) {
-            return (48 + ((i / 16) % 3) * 24) * 1px;
+            return (48 + Math.mod(i / 16, 3) * 24) * 1px;
         }
-        return (48 + (i % 3) * 24) * 1px;
+        return (48 + Math.mod(i, 3) * 24) * 1px;
     }
 
     list := ListView {
@@ -62,7 +62,7 @@ export component ModelProbe inherits Window {
         height: 600px;
         for entry[index] in root.model : Rectangle {
             // A narrow pane wraps more rows onto a further line, as longer text does.
-            height: (index % 2 == 0 ? (root.pane-width < 400px ? 96 : 48) : 72) * 1px;
+            height: (Math.mod(index, 2) == 0 ? (root.pane-width < 400px ? 96 : 48) : 72) * 1px;
             background: white;
             TouchArea {
                 clicked => { root.clicked = index; }
