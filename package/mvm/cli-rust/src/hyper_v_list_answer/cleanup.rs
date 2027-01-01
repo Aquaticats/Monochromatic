@@ -47,7 +47,8 @@ use monochromatic_javascript_text::trim_javascript;
 /// ```ts
 /// const powerShellSingleQuoted = (text) => `'${text.replaceAll("'", "''")}'`;
 /// ```
-use super::host_files::{
+use crate::host_notes_and_files::host_files::{
+    HostOs,
     power_shell_quote,
     remove_host_file,
 };
@@ -83,7 +84,7 @@ use crate::ssh_to_a_host::{
 /// ```ts
 /// import type { HostNote } from './host-note-json.ts';
 /// ```
-use super::note_json::{
+use crate::host_notes_and_files::note_json::{
     HostNote,
     NoteState,
 };
@@ -98,7 +99,7 @@ use super::note_json::{
 /// ```ts
 /// // import type { HostMachineStateAnswer } from '../hosts/host-machine.ts';
 /// ```
-use super::states::StateAnswer;
+use crate::host_notes_and_files::state_answer::StateAnswer;
 
 /// Milliseconds clean-up waits for the maker process to end by default,
 /// copied from `DEFAULT_MAKER_WAIT_MILLISECONDS` in `package/mvm/cli/src/backend/hyper-v/cut-off-create.ts:35`.
@@ -411,7 +412,7 @@ pub(super) fn clear_gone_notes(
             continue;
         }
         let path: String = note_path_for_remove(note.attempt.as_str());
-        remove_host_file(host, alias, path.as_str())?;
+        remove_host_file(host, alias, HostOs::Windows, path.as_str())?;
         removed.push(note.attempt.clone());
     }
     let mut kept: Vec<HostNote> = Vec::new();
@@ -435,7 +436,7 @@ pub(super) fn clear_gone_notes(
 /// hostNotePath({ attempt, os: 'windows' });
 /// ```
 fn note_path_for_remove(attempt: &str) -> String {
-    let root: String = super::host_files::host_root_folder();
-    let folder: String = super::host_files::notes_folder_path(root.as_str());
-    return super::host_files::note_path(folder.as_str(), attempt);
+    let root: String = crate::host_notes_and_files::host_files::host_root_folder(HostOs::Windows);
+    let folder: String = crate::host_notes_and_files::host_files::notes_folder_path(root.as_str());
+    return crate::host_notes_and_files::host_files::note_path(folder.as_str(), attempt);
 }

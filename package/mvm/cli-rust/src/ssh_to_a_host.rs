@@ -29,18 +29,6 @@ mod reach;
 /// Declare the settings and socket-name reader.
 mod settings;
 
-/// Import the unique name helper shared with host temporary files.
-/// What:
-///     `unique_token` answers one name no other call in this process uses.
-///     Its sibling is today's `randomUUID`.
-/// Why:
-///     A host temporary file and a message file need unique names.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { randomUUID } from 'node:crypto';
-/// ```
-pub(crate) use client::unique_token;
 /// Import PowerShell call building and the host call functions.
 /// What:
 ///     `HostCommandAnswer` holds one host command's streams and status,
@@ -100,24 +88,6 @@ pub(crate) use settings::SshSettings;
 pub(crate) use settings::{
     SocketFolder,
     socket_folder,
-};
-
-/// Import the message-file base64 and UTF-16LE helpers shared with host file code.
-/// What:
-///     `base64_encode`,
-/// `base64_decode_lenient` and `utf16le_bytes` convert text for host protocols.
-///     Their sibling is Node's `Buffer`.
-/// Why:
-///     PowerShell scripts and note files travel as base64 text.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: Buffer.from.
-/// ```
-pub(crate) use settings::{
-    base64_decode_lenient,
-    base64_encode,
-    utf16le_bytes,
 };
 
 /// Import the host address probe and its outcome.

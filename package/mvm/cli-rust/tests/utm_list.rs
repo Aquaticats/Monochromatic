@@ -229,8 +229,8 @@ fn make_sandbox(
             .expect("the utmctl script path must be UTF-8")
             .to_owned(),
     ];
-    let utmctl_command: String = serde_json::to_string(&utmctl_words)
-        .expect("the utmctl command must encode as JSON");
+    let utmctl_command: String =
+        serde_json::to_string(&utmctl_words).expect("the utmctl command must encode as JSON");
     return Sandbox {
         _root: root,
         home,
@@ -546,10 +546,7 @@ fn answers_notes_and_states() {
             .expect("the starter folder must be creatable");
         fs::write(
             Path::new(live_folder.as_str()).join("guest-process"),
-            format!(
-                "{}	{started_at}\n",
-                std::process::id()
-            ),
+            format!("{}	{started_at}\n", std::process::id()),
         )
         .expect("the starter process record must be writable");
         let quiet_folder: String = write_starter_note(
@@ -564,6 +561,11 @@ fn answers_notes_and_states() {
         );
         fs::create_dir_all(Path::new(quiet_folder.as_str()))
             .expect("the starter folder must be creatable");
+        fs::write(
+            Path::new(quiet_folder.as_str()).join("guest-process"),
+            "999999\tlong-gone-start\n",
+        )
+        .expect("the starter process record must be writable");
         write_utm_rows(
             sandbox,
             &[
@@ -590,7 +592,8 @@ fn answers_notes_and_states() {
     assert!(stdout.contains("ze-03"));
     assert!(stdout.contains("stopped"));
     assert!(stdout.contains("yd-04"));
-    assert!(stdout.contains("yd-05"));
+    assert!(stdout.contains("stopped"));
+    assert!(!stdout.contains("yd-05"));
 }
 
 /// A machine UTM lists under the same name but another identifier is not ours,
@@ -711,9 +714,7 @@ fn answers_a_named_host() {
         &[],
     );
     assert_eq!(rust_output.status.code(), Some(0));
-    assert!(
-        String::from_utf8_lossy(rust_output.stdout.as_slice()).contains("yd-01")
-    );
+    assert!(String::from_utf8_lossy(rust_output.stdout.as_slice()).contains("yd-01"));
     assert!(
         rust_sandbox
             .utm_data
@@ -721,13 +722,8 @@ fn answers_a_named_host() {
             .join("uuid-orphan")
             .exists()
     );
-    let (every_output, every_sandbox, _ts_every, _ts_every_sandbox) = check_both(
-        "every Mac",
-        "mvm-utm-list-all-",
-        &["list"],
-        setup,
-        &[],
-    );
+    let (every_output, every_sandbox, _ts_every, _ts_every_sandbox) =
+        check_both("every Mac", "mvm-utm-list-all-", &["list"], setup, &[]);
     assert_eq!(every_output.status.code(), Some(0));
     assert!(
         !every_sandbox
@@ -940,10 +936,9 @@ fn hands_over_verbose_before_asking_the_host() {
         },
     );
     write_utm_rows(&sandbox, &[("uuid-1", "started", "mvm-yd-01")]);
-    let answered: Output =
-        program_command(Path::new(BIN), &[], &["list"], &sandbox, &[])
-            .output()
-            .expect("the Rust program must start");
+    let answered: Output = program_command(Path::new(BIN), &[], &["list"], &sandbox, &[])
+        .output()
+        .expect("the Rust program must start");
     assert!(
         !sandbox.node_marker.exists(),
         "the plain listing must be answered without Node"
@@ -976,10 +971,9 @@ fn hands_over_a_malformed_ssh_command_before_asking_the_host() {
         },
     );
     write_utm_rows(&sandbox, &[("uuid-1", "started", "mvm-yd-01")]);
-    let answered: Output =
-        program_command(Path::new(BIN), &[], &["list"], &sandbox, &[])
-            .output()
-            .expect("the Rust program must start");
+    let answered: Output = program_command(Path::new(BIN), &[], &["list"], &sandbox, &[])
+        .output()
+        .expect("the Rust program must start");
     assert!(
         !sandbox.node_marker.exists(),
         "the plain listing must be answered without Node"
@@ -1017,10 +1011,9 @@ fn hands_over_a_malformed_utmctl_command_before_asking_the_host() {
         },
     );
     write_utm_rows(&sandbox, &[("uuid-1", "started", "mvm-yd-01")]);
-    let answered: Output =
-        program_command(Path::new(BIN), &[], &["list"], &sandbox, &[])
-            .output()
-            .expect("the Rust program must start");
+    let answered: Output = program_command(Path::new(BIN), &[], &["list"], &sandbox, &[])
+        .output()
+        .expect("the Rust program must start");
     assert!(
         !sandbox.node_marker.exists(),
         "the plain listing must be answered without Node"

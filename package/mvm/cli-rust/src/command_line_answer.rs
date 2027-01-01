@@ -249,6 +249,19 @@ use crate::libvirt_list_answer::answer as libvirt_list_answer;
 /// ```
 use crate::hyper_v_list_answer::answer as hyper_v_list_answer;
 
+/// Import the UTM listing answer.
+/// What:
+///     `answer` answers `mvm --backend utm list` from the Mac's notes and UTM's list.
+///     Its sibling is the Hyper-V listing answer.
+/// Why:
+///     The dispatcher hands the parsed call to the backend's own module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { printListing } from './list-command.ts';
+/// ```
+use crate::utm_list_answer::answer as utm_list_answer;
+
 /// The hidden words today's program answers before its ordinary parser.
 /// What:
 ///     These five words each run a background worker or tunnel process.
@@ -558,6 +571,8 @@ fn command_answer_of(
             libvirt_list_answer(subcommand.1, issued.raw_words.as_slice())
         } else if backend_word == "hyper-v" {
             hyper_v_list_answer(subcommand.1, issued.raw_words.as_slice())
+        } else if backend_word == "utm" {
+            utm_list_answer(subcommand.1, issued.raw_words.as_slice())
         } else {
             return None;
         }

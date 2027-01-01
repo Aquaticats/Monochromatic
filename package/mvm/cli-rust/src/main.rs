@@ -471,6 +471,18 @@ mod hosts_file_reading;
 mod ssh_to_a_host;
 
 /// What:
+///     Holds the host notes and the file calls both Windows and Mac host listings use.
+/// Why:
+///     Hyper-V and UTM read and clear the same note files.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/mvm/cli/src/backend/hosts/host-files.ts
+/// ```
+#[cfg(unix)]
+mod host_notes_and_files;
+
+/// What:
 ///     Answers `mvm --backend hyper-v list` from the notes and states read over SSH.
 /// Why:
 ///     The listing prints today's rows without starting Node.
@@ -481,6 +493,18 @@ mod ssh_to_a_host;
 /// ```
 #[cfg(unix)]
 mod hyper_v_list_answer;
+
+/// What:
+///     Answers `mvm --backend utm list` from the Mac's notes and UTM's machine list.
+/// Why:
+///     The listing prints today's rows without starting Node.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { utmBackend } from './backend/utm/operations.ts';
+/// ```
+#[cfg(unix)]
+mod utm_list_answer;
 
 /// What:
 ///     Reads the provider records in the account's folder,

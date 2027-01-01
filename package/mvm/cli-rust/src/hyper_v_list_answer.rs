@@ -14,12 +14,6 @@
 
 /// Declare the ended-machine clean-up.
 mod cleanup;
-/// Declare the host file paths and PowerShell helpers.
-mod host_files;
-/// Declare the note JSON checks and warnings.
-mod note_json;
-/// Declare the note read and legacy move.
-mod notes;
 /// Declare the machine state question and parser.
 mod states;
 
@@ -124,6 +118,16 @@ use crate::ssh_to_a_host::{
     socket_folder,
 };
 
+use crate::host_notes_and_files::host_backend_words::{
+    host_alias_of,
+    refusal,
+};
+/// Import the note read shared with the UTM listing.
+use crate::host_notes_and_files::host_files::HostOs;
+/// Import the note read shared with the UTM listing.
+use crate::host_notes_and_files::notes::read_host_notes;
+/// Import the state answer type shared with the UTM listing.
+use crate::host_notes_and_files::state_answer::StateAnswer;
 /// Import the ended-machine clean-up.
 /// What:
 ///     `clear_gone_notes` cleans ended ready notes and removes the notes whose clean-up proved gone.
@@ -136,34 +140,13 @@ use crate::ssh_to_a_host::{
 /// import { clearGoneNotes } from './backend/hosts/host-list.ts';
 /// ```
 use cleanup::clear_gone_notes;
-/// Import the note read and state question.
-/// What:
-///     `read_host_notes`,
-/// `ask_machine_states` and `clear_gone_notes` read and maintain a host's notes.
-///     Their sibling is today's `readHostNotes` and `hyperVMachineStates`.
-/// Why:
-///     The listing lists what these three answer.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { readHostNotes } from './backend/hosts/host-note.ts';
-/// ```
-use notes::read_host_notes;
-/// Import the state question and its answer type.
-/// What:
-///     `ask_machine_states` asks one host for every noted machine's state and `StateAnswer` holds one answer.
-///     Their sibling is today's `hyperVMachineStates` and `HostMachineStateAnswer`.
-/// Why:
-///     The listing prints these states and clears ended ready notes.
+/// Import the state question.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { hyperVMachineStates } from './backend/hyper-v/operations.ts';
 /// ```
-use states::{
-    StateAnswer,
-    ask_machine_states,
-};
+use states::ask_machine_states;
 
 /// Provider word this listing's sweep belongs to,
 /// the backend kind word `hyper-v` in `package/mvm/cli/src/backend/background-sweeps-for-a-command.ts:117`.
@@ -173,78 +156,6 @@ use states::{
 /// const HYPER_V_PROVIDER = 'hyper-v';
 /// ```
 const HYPER_V_PROVIDER: &str = "hyper-v";
-
-/// Read the last `--host` value before the `--` boundary.
-/// What:
-///     `fn host_alias_of(words: &[String]) -> Option<String>` answers the last alias named and nothing when absent or empty.
-///     Its sibling is today's `splitGlobalFlags` host value.
-/// Why:
-///     A host backend accepts `--host` to name its computer.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function hostAliasOf(rawArgs) { let selected = ''; ... return selected === '' ? undefined : selected; }
-/// ```
-fn host_alias_of(words: &[String]) -> Option<String> {
-    let boundary: usize = match words.iter().position(|word| return word == "--") {
-        Some(index) => index,
-        None => words.len(),
-    };
-    let mut host: Option<String> = Option::None;
-    let mut index: usize = 0;
-    while index < boundary {
-        let word: &String = match words.get(index) {
-            Some(found) => found,
-            None => break,
-        };
-        if word == "--host" {
-            let value: String = match words.get(index + 1) {
-                Some(found) => found.clone(),
-                None => String::new(),
-            };
-            host = if value.is_empty() {
-                Option::None
-            } else {
-                Some(value)
-            };
-            index += 2;
-            continue;
-        }
-        if let Some(value) = word.strip_prefix("--host=") {
-            host = if value.is_empty() {
-                Option::None
-            } else {
-                Some(value.to_owned())
-            };
-            index += 1;
-            continue;
-        }
-        index += 1;
-    }
-    return host;
-}
-
-/// Build today's refusal answer for a message with any warnings before it.
-/// What:
-///     `fn refusal(warnings: String, message: String) -> SizesAnswer` answers status one with `mvm: ` and the message on standard error.
-///     Its sibling is the answered listing with status zero.
-/// Why:
-///     Today's command line prints a thrown failure this way.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function refusal(message) { return { stdout: '', stderr: `mvm: ${message}\n`, status: 1 }; }
-/// ```
-fn refusal(
-    warnings: &str,
-    message: &str,
-) -> SizesAnswer {
-    return SizesAnswer::Answered {
-        stdout: String::new(),
-        stderr: format!("{warnings}mvm: {message}\n"),
-        status: 1,
-    };
-}
 
 /// List the machines one host's notes record.
 /// What:
@@ -263,7 +174,7 @@ fn list_machines_on_host(
     host: &mut HostSsh,
     alias: &str,
 ) -> Result<Vec<Machine>, String> {
-    let notes = read_host_notes(host, alias)?;
+    let notes = read_host_notes(host, alias, HostOs::Windows)?;
     let states: Vec<StateAnswer> = ask_machine_states(host, alias, notes.as_slice())?;
     let kept = clear_gone_notes(host, alias, notes.as_slice(), states.as_slice())?;
     let mut by_attempt: std::collections::HashMap<String, String> =
@@ -273,11 +184,12 @@ fn list_machines_on_host(
     }
     let mut machines: Vec<Machine> = Vec::with_capacity(kept.len());
     for note in kept.iter() {
-        let fallback: &str = if note.state == note_json::NoteState::Ready {
-            "recorded"
-        } else {
-            "making"
-        };
+        let fallback: &str =
+            if note.state == crate::host_notes_and_files::note_json::NoteState::Ready {
+                "recorded"
+            } else {
+                "making"
+            };
         let state: String = match by_attempt.get(note.attempt.as_str()) {
             Some(found) => found.clone(),
             None => String::from(fallback),

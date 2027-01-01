@@ -643,53 +643,6 @@ pub(crate) fn base64_encode(bytes: &[u8]) -> String {
     return out;
 }
 
-/// Decode base64 text the way Node's `Buffer.from(text, 'base64')` reads it.
-/// What:
-///     `pub(crate) fn base64_decode_lenient(text: &str) -> Vec<u8>` skips whitespace,
-///     stops at padding and ignores characters outside the alphabet.
-///     Its sibling is `base64_encode`.
-/// Why:
-///     Note files and the old notes file arrive as base64 text.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const decode = (text) => Buffer.from(text, 'base64');
-/// ```
-pub(crate) fn base64_decode_lenient(text: &str) -> Vec<u8> {
-    // What: the six-bit values collected so far.
-    // Why:  every four values become up to three bytes.
-    let mut values: Vec<u32> = Vec::new();
-    for character in text.chars() {
-        if character == '=' {
-            break;
-        }
-        let found: Option<usize> = BASE64_ALPHABET
-            .iter()
-            .position(|entry| return u32::from(*entry) == u32::from(character as u32));
-        match found {
-            Some(index) => values.push(index as u32),
-            None => continue,
-        }
-    }
-    let mut out: Vec<u8> = Vec::with_capacity(values.len() * 3 / 4);
-    let mut index: usize = 0;
-    while index + 1 < values.len() {
-        let first: u32 = values[index];
-        let second: u32 = values[index + 1];
-        out.push(((first << 2) | (second >> 4)) as u8);
-        if index + 2 < values.len() {
-            let third: u32 = values[index + 2];
-            out.push(((second << 4) | (third >> 2)) as u8);
-            if index + 3 < values.len() {
-                let fourth: u32 = values[index + 3];
-                out.push(((third << 6) | fourth) as u8);
-            }
-        }
-        index += 4;
-    }
-    return out;
-}
-
 /// Encode text as UTF-16LE bytes.
 /// What:
 ///     `pub(crate) fn utf16le_bytes(text: &str) -> Vec<u8>` writes each UTF-16 code unit in little-endian order.
