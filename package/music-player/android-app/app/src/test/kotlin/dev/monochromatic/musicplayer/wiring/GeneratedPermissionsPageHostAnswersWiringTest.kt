@@ -15,6 +15,7 @@ package dev.monochromatic.musicplayer.wiring
 // import type { Context } from 'android/content';
 // import type { Configuration } from 'android/content/res';
 // ```
+import android.content.ContentResolver
 import android.content.Context
 import android.content.res.Configuration
 
@@ -605,6 +606,9 @@ class GeneratedPermissionsPageHostAnswersWiringTest {
     @get:Rule
     val composeTestRule = createComposeRule()
 
+    /** Resolver the running composition observes motion scales on. */
+    private var scaleResolver: ContentResolver? = null
+
     /** Reads the bell disc's secondary-container fill inside its circle, away from the glyph path. */
     private fun bellDiscArgb(): Int {
         // Captured pixels of the 40 dp disc.
@@ -624,7 +628,7 @@ class GeneratedPermissionsPageHostAnswersWiringTest {
     /** Sets one system motion scale and tells the host's observer it changed. */
     private fun setScale(name: String, value: Float) {
         composeTestRule.runOnUiThread {
-            val resolver = ApplicationProvider.getApplicationContext<Context>().contentResolver
+            val resolver = scaleResolver ?: ApplicationProvider.getApplicationContext<Context>().contentResolver
             Settings.Global.putFloat(resolver, name, value)
             resolver.notifyChange(Settings.Global.getUriFor(name), null)
             shadowOf(Looper.getMainLooper()).idle()
@@ -805,12 +809,14 @@ class GeneratedPermissionsPageHostAnswersWiringTest {
         // The screen's own reduced-motion property.
         val prop = Prop(false)
         composeTestRule.setContent {
+            scaleResolver = LocalContext.current.contentResolver
             playerTheme {
                 GeneratedScreenHost(fold = flatCrease(), reducedMotionProperty = prop) {
                     MotionProbe(prop)
                 }
             }
         }
+        composeTestRule.waitForIdle()
         setScale(Settings.Global.WINDOW_ANIMATION_SCALE, 1f)
         setScale(Settings.Global.TRANSITION_ANIMATION_SCALE, 1f)
         setScale(Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
