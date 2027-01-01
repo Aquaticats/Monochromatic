@@ -238,7 +238,9 @@ pub(crate) fn run_with(
             Err(missing_program_sentence(command_words.executable.as_str()))
         }
         // Any other start failure keeps the operating system's own words.
-        Err(ProgramStartFailure::Other(reason)) => Err(reason),
+        Err(ProgramStartFailure::Other {
+            message,
+        }) => Err(message),
     };
 }
 

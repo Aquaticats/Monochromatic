@@ -146,7 +146,7 @@ fn parse_virsh_row(line: &str) -> Option<(String, String)> {
     }
     // What: a data row's id is a dash or every byte is an ASCII digit.
     // Why:  the header's `Id` and a separator's dashes are not machine rows.
-    if id != "-" && !id.bytes().all(|byte| byte.is_ascii_digit()) {
+    if id != "-" && !id.as_bytes().iter().all(u8::is_ascii_digit) {
         return None;
     }
     return Some((name.to_owned(), state.join(" ")));
@@ -196,15 +196,11 @@ fn optional_whole_number(
 /// function isValidVmMeta(object) { ... }
 /// ```
 fn is_valid_vm_meta(object: &serde_json::Map<String, Value>) -> bool {
-    // What: every required field holds non-empty text.
-    // Why:  today's metadata reader refuses a record missing any one of them.
-    let required_present: bool = ["createdAt", "defaultUser", "image", "shell"]
-        .iter()
-        .all(|field| {
-            matches!(object.get(*field).and_then(Value::as_str), Some(text) if !text.is_empty())
-        });
-    if !required_present {
-        return false;
+    for field in ["createdAt", "defaultUser", "image", "shell"] {
+        match object.get(field).and_then(Value::as_str) {
+            Some(text) if !text.is_empty() => {}
+            _ => return false,
+        }
     }
     let os_family: &str = match object.get("osFamily").and_then(Value::as_str) {
         Some(text) => text,

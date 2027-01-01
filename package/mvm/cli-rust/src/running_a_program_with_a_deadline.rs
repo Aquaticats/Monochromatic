@@ -150,7 +150,10 @@ pub(crate) enum ProgramStartFailure {
     /// No executable stood at the chosen name or path.
     NotFound,
     /// Starting failed for another reason.
-    Other(String),
+    Other {
+        /// The operating system's own failure text.
+        message: String,
+    },
 }
 
 /// Turn one failed start into the two cases callers tell apart.
@@ -168,7 +171,9 @@ fn start_failure_of(error: std::io::Error) -> ProgramStartFailure {
     if error.kind() == ErrorKind::NotFound {
         return ProgramStartFailure::NotFound;
     }
-    return ProgramStartFailure::Other(error.to_string());
+    return ProgramStartFailure::Other {
+        message: error.to_string(),
+    };
 }
 
 /// Read a configured command from its text value.
@@ -310,7 +315,11 @@ pub(crate) fn run_program(
         .build()
     {
         Ok(built) => built,
-        Err(error) => return Err(ProgramStartFailure::Other(error.to_string())),
+        Err(error) => {
+            return Err(ProgramStartFailure::Other {
+                message: error.to_string(),
+            });
+        }
     };
     // What: the child's answer when a deadline was given.
     // Why:  the deadline ends a program that never answers.

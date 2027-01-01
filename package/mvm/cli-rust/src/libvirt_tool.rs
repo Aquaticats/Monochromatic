@@ -183,7 +183,10 @@ pub(crate) fn tool_json(tool: &VirshTool) -> String {
 /// async function isExecutable(path) { try { await access(path, constants.X_OK); return true; } catch { return false; } }
 /// ```
 fn is_executable(path: &Path) -> bool {
-    return fs::metadata(path).is_ok_and(|metadata| (metadata.permissions().mode() & 0o111) != 0);
+    let Ok(metadata) = fs::metadata(path) else {
+        return false;
+    };
+    return (metadata.permissions().mode() & 0o111) != 0;
 }
 
 /// Whether a bare executable name resolves through `PATH`.
@@ -202,9 +205,15 @@ fn is_on_path(name: &str) -> bool {
     let Some(path) = env::var_os("PATH") else {
         return false;
     };
-    return env::split_paths(path.as_os_str())
-        .filter(|directory| !directory.as_os_str().is_empty())
-        .any(|directory| is_executable(directory.join(name).as_path()));
+    for directory in env::split_paths(path.as_os_str()) {
+        if directory.as_os_str().is_empty() {
+            continue;
+        }
+        if is_executable(directory.join(name).as_path()) {
+            return true;
+        }
+    }
+    return false;
 }
 
 /// Whether the virt-manager Flatpak is installed.
