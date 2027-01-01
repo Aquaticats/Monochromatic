@@ -7,6 +7,7 @@
 //!  of earlier batches and the index reconciliation after corrections waited the same ten minutes for the same kind of holder.
 
 use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::*;
+use std::time::Duration;
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_of_the_service_noticed_by_its_children::{
     LAST_RESORT,
     SETTLE_CEILING,
