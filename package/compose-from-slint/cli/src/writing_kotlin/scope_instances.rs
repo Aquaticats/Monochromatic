@@ -14,16 +14,18 @@
 //! // methods on Writer emitting scope holders, sync methods and layout cell lists
 //! ```
 
-// What: `use super::element::{ComponentCtx, ScopeKind};` imports the component's scope table and scope kinds.
-// Why: holder fields and sync methods are emitted per scope, with one shape for `for` and one for `if`.
+// What: `use super::element::{ComponentCtx, ScopeKind, is_popup_window};` imports the component's scope table and scope kinds.
+// Why: holder fields and sync methods are emitted per scope, with one shape for `for` and one for `if`,
+// while a popup state is not an item state and carries no child metrics field.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { ComponentCtx, ScopeKind } from './element';
+// import { ComponentCtx, ScopeKind, isPopupWindow } from './element';
 // ```
 use super::element::{
     ComponentCtx,
     ScopeKind,
+    is_popup_window,
 };
 
 // What: `use super::tree::{ModelLoop, model_loop};` imports the model-shape classifier shared with the tree writer.
@@ -166,6 +168,10 @@ impl Writer {
             .expect("writing into a String cannot fail");
         // Every child field below the root receives the metrics, including nested component states.
         for field in ctx.scopes[scope_index].fields.iter().skip(1) {
+            // A PopupWindowState is not an item state and its content scope gets its own metrics when open.
+            if is_popup_window(&field.element) {
+                continue;
+            }
             writeln!(
                 out,
                 "{indent}    {}.applyTextMetrics(slintMetrics)",
