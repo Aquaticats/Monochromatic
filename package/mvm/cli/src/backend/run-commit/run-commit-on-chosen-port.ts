@@ -8,8 +8,10 @@
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
 import { recordSpotMachineEnd, } from '../run-report/spot-machine-log.ts';
-import { runCommitCommandWasLost, } from './command-was-lost.ts';
-import type { RunCommitMachineGoneReason, } from './machine-gone.ts';
+import {
+  RUN_COMMIT_MACHINE_GONE_EXIT_STATUS,
+  type RunCommitMachineGoneReason,
+} from './machine-gone.ts';
 import { keepCleaningUpThroughSignals, } from './keep-cleaning-up-through-signals.ts';
 import type { RunCommitOutcome, } from './run-commit-outcome.ts';
 import type { RunOnChosenPortArguments, } from './run-commit-on-chosen-port-arguments.ts';
@@ -113,6 +115,7 @@ export async function runOnChosenPort({
   const commandEnd: {
     exitCode?: number;
     goneReason?: RunCommitMachineGoneReason;
+    machineTakenAway?: boolean;
   } = {};
   /**
    Destroys the ephemeral machine, reporting a failure that leaves it standing,
@@ -137,6 +140,7 @@ export async function runOnChosenPort({
     await recordSpotMachineEnd({
       ...((commandEnd.exitCode === undefined) ? {} : { exitCode: commandEnd.exitCode, }),
       ...((commandEnd.goneReason === undefined) ? {} : { goneReason: commandEnd.goneReason, }),
+      ...((commandEnd.machineTakenAway === undefined) ? {} : { machineTakenAway: commandEnd.machineTakenAway, }),
       provider,
       readyAt,
       spot: rental === 'spot',
@@ -212,7 +216,9 @@ export async function runOnChosenPort({
    Whether the command did not finish cleanly because its machine or its
    connection was lost, so nothing is left to pull or save.
    */
-  const commandWasLost = runCommitCommandWasLost(commandExitCode,);
+  const commandWasLost = command.lost;
+  commandEnd.machineTakenAway = commandWasLost
+    && (commandExitCode === RUN_COMMIT_MACHINE_GONE_EXIT_STATUS);
   /**
    What the finished command left on its machine, read while that still stands.
    */
@@ -258,6 +264,7 @@ export async function runOnChosenPort({
   return {
     exitCode,
     machineGone: teardown.failure === undefined,
+    ...((command.goneReason === undefined) ? {} : { goneReason: command.goneReason, }),
     provider: chosen.attempt
       .provider,
   };
