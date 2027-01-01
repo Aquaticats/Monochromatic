@@ -30,6 +30,7 @@
 use super::{
     Writer,
     element::ComponentCtx,
+    element::is_popup_window,
     literals::binary_operator,
     names,
 };
@@ -550,6 +551,10 @@ impl Writer {
             let Some(field) = ctx.scopes[scope_index].fields.get(field_index).cloned() else {
                 continue;
             };
+            // A PopupWindow's init runs in its content scope when it opens, not in the enclosing scope.
+            if is_popup_window(&field.element) {
+                continue;
+            }
             // Find the written init binding on this element.
             let init_expression = {
                 let borrowed = field.element.borrow();
@@ -597,6 +602,10 @@ impl Writer {
         // Walk each element field in declaration order.
         let fields = ctx.scopes[scope_index].fields.clone();
         for field in fields {
+            // A PopupWindow's changed callbacks belong to its content scope; a changed callback on it is refused there.
+            if is_popup_window(&field.element) {
+                continue;
+            }
             // Collect each changed callback expression before writer calls borrow the element again.
             let callbacks: Vec<(String, Expression)> = {
                 let borrowed = field.element.borrow();
@@ -657,6 +666,10 @@ impl Writer {
     ) {
         // Walk each element field and read each property that has a changed callback.
         for field in &ctx.scopes[scope_index].fields {
+            // A PopupWindow's properties are read in its content scope, not the enclosing one.
+            if is_popup_window(&field.element) {
+                continue;
+            }
             let property_names: Vec<String> = field
                 .element
                 .borrow()

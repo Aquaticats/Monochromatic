@@ -26,6 +26,7 @@ use super::element::{
     ComponentCtx,
     ScopeKind,
     callback_signature,
+    is_popup_window,
 };
 
 // What: `use super::{Writer, names};` imports the writer state and naming helpers.
@@ -252,6 +253,199 @@ impl Writer {
         self.in_composable = false;
     }
 
+    // What: `emit_content_scope(ctx, scope_index, out)` writes a popup's or tip's lazy content state and view.
+    // Why: popup children exist only while the popup is open and tip children only while the tip shows.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // emitContentScope(ctx: ComponentCtx, scopeIndex: number, out: string): void
+    // ```
+    fn emit_content_scope(
+        &mut self,
+        ctx: &ComponentCtx,
+        scope_index: usize,
+        out: &mut String,
+    ) {
+        // Clone the scope data so no borrow of ctx spans writer calls.
+        let scope = &ctx.scopes[scope_index];
+        let owner = scope.owner_element.clone();
+        let state_class = scope.state_class.clone();
+        let view_name = scope.view_name.clone();
+        let outer_field = scope.outer_field.clone();
+        let kind = scope.kind;
+        let parent = scope.parent.expect("a content scope has a parent scope");
+        let parent_state_class = ctx.scopes[parent].state_class.clone();
+        let child_fields: Vec<(String, String)> = ctx.scopes[scope_index]
+            .fields
+            .iter()
+            .map(|field| return (field.field.clone(), field.state_class.clone()))
+            .collect();
+        let field_count = ctx.scopes[scope_index].fields.len();
+        // Bindings in this scope are installed in its class when the popup or tip first appears.
+        self.current_scope = scope_index;
+        self.in_composable = false;
+        self.current_location = location_of_element(&owner.borrow());
+        // Open the lazy content state class with its enclosing state and its child fields.
+        writeln!(out, "@Stable\nclass {state_class}(").expect("writing into a String cannot fail");
+        writeln!(out, "    val {outer_field}: {parent_state_class},")
+            .expect("writing into a String cannot fail");
+        writeln!(out, ") : ItemState() {{").expect("writing into a String cannot fail");
+        for (field_name, field_state_class) in child_fields {
+            writeln!(out, "    val {field_name} = {field_state_class}()")
+                .expect("writing into a String cannot fail");
+        }
+        // Install the popup's own bindings, every child binding, changed callbacks and init bodies.
+        out.push_str("\n    init {\n");
+        if kind == ScopeKind::PopupContent && is_popup_window(&owner) {
+            if !owner.borrow().change_callbacks.is_empty() {
+                self.current_location = location_of_element(&owner.borrow());
+                self.refuse(
+                    "a changed callback on `PopupWindow` can't be written as Compose yet"
+                        .to_string(),
+                );
+            }
+            self.emit_popup_element_bindings(&owner, ctx, &mut *out, "        ");
+        }
+        for index in 0..field_count {
+            self.emit_bindings_for_field(ctx, scope_index, index, out, "        ");
+        }
+        self.emit_change_callbacks_for_scope(ctx, scope_index, out, "        ");
+        self.emit_init_callbacks_for_scope(ctx, scope_index, out, "        ");
+        if kind == ScopeKind::PopupContent && is_popup_window(&owner) {
+            self.emit_popup_element_init_callback(&owner, ctx, out, "        ");
+        }
+        out.push_str("    }\n");
+        out.push_str("}\n\n");
+        // Write the view composable that draws the content children.
+        writeln!(
+            out,
+            "@Composable\nprivate fun {view_name}(state: {state_class}) {{"
+        )
+        .expect("writing into a String cannot fail");
+        // Text states in the content also measure with the font and density they draw with.
+        let text_fields: Vec<String> = ctx.scopes[scope_index]
+            .fields
+            .iter()
+            .filter(|field| return field.state_class == "TextState")
+            .map(|field| return format!("state.{}", field.field))
+            .collect();
+        if !text_fields.is_empty() {
+            writeln!(out, "    val metrics = rememberSlintTextMetrics()")
+                .expect("writing into a String cannot fail");
+            for target in text_fields {
+                writeln!(out, "    {target}.metrics = metrics")
+                    .expect("writing into a String cannot fail");
+            }
+        }
+        // Read every property with a changed callback so its change is seen during composition.
+        self.emit_changed_observes(ctx, scope_index, out, "    ");
+        self.in_composable = true;
+        let children_view = self.render_content_children(&owner, scope_index, ctx);
+        self.in_composable = false;
+        writeln!(out, "    SlintPopupContent {{\n{children_view}\n    }}")
+            .expect("writing into a String cannot fail");
+        out.push_str("}\n\n");
+        // Return to the component root scope for any further emission.
+        self.current_scope = 0;
+    }
+
+    // What: `emit_popup_element_bindings(element, ctx, out, indent)` writes a PopupWindow's own bindings.
+    // Why: its place, size and close policy bind on the open state the parent holds while the content state exists.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // emitPopupElementBindings(element, ctx, out, indent): void
+    // ```
+    fn emit_popup_element_bindings(
+        &mut self,
+        element: &i_slint_compiler::object_tree::ElementRc,
+        ctx: &ComponentCtx,
+        out: &mut String,
+        indent: &str,
+    ) {
+        // The Kotlin prefix resolving to the popup's open state from the content scope.
+        let Some((prefix, _is_root)) = self.resolved_element_prefix(element, ctx) else {
+            self.current_location = location_of_element(&element.borrow());
+            self.refuse(
+                "a `PopupWindow` outside this component can't be written as Compose yet"
+                    .to_string(),
+            );
+            return;
+        };
+        // Clone the source bindings before rendering any expression.
+        let bindings: Vec<(String, i_slint_compiler::expression_tree::BindingExpression)> = {
+            let borrowed = element.borrow();
+            let mut collected = Vec::new();
+            for (name, cell) in borrowed.real_bindings() {
+                let binding = cell.borrow().clone();
+                if binding.from_source {
+                    collected.push((name.to_string(), binding));
+                }
+            }
+            collected
+        };
+        for (name, binding) in bindings {
+            // init runs after the children; is-open is a read-only output and its binding is refused by the checker.
+            if name == "init" || name == "is-open" {
+                continue;
+            }
+            self.current_location = location_of_binding(&binding, &element.borrow());
+            if let Some(signature) = callback_signature(element, &name) {
+                let target_field = binding_field_name(&name);
+                let target = format!("{prefix}{target_field}");
+                let lambda = self.render_handler_lambda(&binding.expression, &signature, ctx);
+                writeln!(out, "{indent}{target}.f = {lambda}")
+                    .expect("writing into a String cannot fail");
+            } else {
+                let target = format!("{prefix}{}", names::property_field(&name));
+                let value = self.ex(&binding.expression, ctx);
+                writeln!(out, "{indent}{target}.bind {{ {value} }}")
+                    .expect("writing into a String cannot fail");
+            }
+        }
+    }
+
+    // What: `emit_popup_element_init_callback(element, ctx, out, indent)` runs a PopupWindow's own init on open.
+    // Why: Slint's popup component is made when shown, so its init runs with its children each opening.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // emitPopupElementInitCallback(element, ctx, out, indent): void
+    // ```
+    fn emit_popup_element_init_callback(
+        &mut self,
+        element: &i_slint_compiler::object_tree::ElementRc,
+        ctx: &ComponentCtx,
+        out: &mut String,
+        indent: &str,
+    ) {
+        // Find the written init binding on the popup element.
+        let init_expression = {
+            let borrowed = element.borrow();
+            borrowed.real_bindings().find_map(|(name, cell)| {
+                if name != "init" {
+                    return None;
+                }
+                let binding = cell.borrow();
+                if !binding.from_source {
+                    return None;
+                }
+                return Some(binding.expression.clone());
+            })
+        };
+        let Some(expression) = init_expression else {
+            return;
+        };
+        self.current_location = location_of_element(&element.borrow());
+        let old_in_composable = self.in_composable;
+        self.in_composable = false;
+        let body_text = self.render_init_body(&expression, ctx);
+        self.in_composable = old_in_composable;
+        if !body_text.is_empty() {
+            writeln!(out, "{indent}{body_text}").expect("writing into a String cannot fail");
+        }
+    }
+
     // What: `emit_scope(ctx, scope_index, out)` writes one nested scope's state class and view composable.
     // Why: an `if` or `for` element owns its state and its view separately from the component that uses it.
     //
@@ -265,6 +459,14 @@ impl Writer {
         scope_index: usize,
         out: &mut String,
     ) {
+        // A popup or tooltip content scope is a lazy state class holding only children.
+        if matches!(
+            ctx.scopes[scope_index].kind,
+            ScopeKind::PopupContent | ScopeKind::TooltipContent
+        ) {
+            self.emit_content_scope(ctx, scope_index, out);
+            return;
+        }
         // The scope data is cloned so no borrow of ctx spans the writer calls.
         let scope = &ctx.scopes[scope_index];
         let owner = scope.owner_element.clone();
@@ -445,6 +647,10 @@ impl Writer {
             return;
         };
         let element = field.element.clone();
+        // A PopupWindow's bindings are installed in its content scope when it opens.
+        if is_popup_window(&element) {
+            return;
+        }
         let bindings: Vec<(String, i_slint_compiler::expression_tree::BindingExpression)> = {
             let borrowed = element.borrow();
             let mut collected = Vec::new();

@@ -146,6 +146,7 @@ impl Writer {
             "FlexboxLayoutDirection" => Some("FlexDirection"),
             "FlexboxLayoutWrap" => Some("FlexWrap"),
             "BuiltInMouseCursor" => Some("MouseCursor"),
+            "PopupClosePolicy" => Some("SlintPopupClosePolicy"),
             _ => None,
         };
         if let Some(name) = support_name {

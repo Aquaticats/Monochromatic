@@ -82,7 +82,10 @@ fn generate(name: &str) -> (String, Vec<(String, String)>) {
     };
     // The first file is the generated window, the rest are support files.
     let (first_name, first_text) = files[0].clone();
-    assert!(first_name.ends_with(".kt"), "window file name: {first_name}");
+    assert!(
+        first_name.ends_with(".kt"),
+        "window file name: {first_name}"
+    );
     return (first_text, files[1..].to_vec());
 }
 
@@ -122,7 +125,10 @@ fn popup_menu_writes_the_popup_with_its_place_and_close_policy() {
         );
     }
     // The popup field is our state class holding its open state.
-    assert!(text.contains("val cardPopup = PopupWindowState()"), "text: {text}");
+    assert!(
+        text.contains("val cardPopup = PopupWindowState()"),
+        "text: {text}"
+    );
     // Its place, size and close policy bind in the content state it owns.
     assert!(
         text.contains("outer.cardPopup.x.bind { outer.anchorX.value }"),
@@ -132,10 +138,7 @@ fn popup_menu_writes_the_popup_with_its_place_and_close_policy() {
         text.contains("outer.cardPopup.y.bind { outer.anchorY.value }"),
         "text: {text}"
     );
-    assert!(
-        text.contains("outer.cardPopup.width.bind"),
-        "text: {text}"
-    );
+    assert!(text.contains("outer.cardPopup.width.bind"), "text: {text}");
     assert!(
         text.contains(
             "outer.cardPopup.closePolicy.bind { SlintPopupClosePolicy.CloseOnClickOutside }"
@@ -228,10 +231,7 @@ fn tooltip_writes_the_host_answer_and_its_conditional_tip() {
         "text: {text}"
     );
     // The conditional tip carries its condition as enabled.
-    assert!(
-        text.contains("enabled = state.cut.value"),
-        "text: {text}"
-    );
+    assert!(text.contains("enabled = state.cut.value"), "text: {text}");
     // The authored Tip child is drawn inside the tooltip lambda with its own remembered state.
     assert!(text.contains("tooltip = {"), "text: {text}");
     assert!(text.contains("Tip(tipContent"), "text: {text}");
@@ -248,32 +248,62 @@ fn slint_popup_shapes_beyond_this_piece_are_refused_by_name_and_line() {
     let close_on_click = refused_fixture(
         "export component Refused inherits Window {\n    width: 100px;\n    popup := PopupWindow {\n        close-on-click: false;\n    }\n}\n",
     );
-    assert!(close_on_click.contains("`close-on-click`"), "refusal: {close_on_click}");
-    assert!(close_on_click.contains("fixture.slint:4"), "refusal: {close_on_click}");
+    assert!(
+        close_on_click.contains("`close-on-click`"),
+        "refusal: {close_on_click}"
+    );
+    assert!(
+        close_on_click.contains("fixture.slint:4"),
+        "refusal: {close_on_click}"
+    );
     // Binding is-open on the popup is refused by name.
     let bound_is_open = refused_fixture(
         "export component Refused inherits Window {\n    width: 100px;\n    popup := PopupWindow {\n        is-open: true;\n    }\n}\n",
     );
-    assert!(bound_is_open.contains("`is-open`"), "refusal: {bound_is_open}");
-    assert!(bound_is_open.contains("fixture.slint:4"), "refusal: {bound_is_open}");
+    assert!(
+        bound_is_open.contains("`is-open`"),
+        "refusal: {bound_is_open}"
+    );
+    assert!(
+        bound_is_open.contains("fixture.slint:4"),
+        "refusal: {bound_is_open}"
+    );
     // A Tooltip with the simple text property is refused by name.
     let tooltip_text = refused_fixture(
         "export component Refused inherits Window {\n    width: 100px;\n    TouchArea {\n        Tooltip {\n            text: \"Hi\";\n        }\n    }\n}\n",
     );
-    assert!(tooltip_text.contains("property `text` of `Tooltip`"), "refusal: {tooltip_text}");
-    assert!(tooltip_text.contains("fixture.slint:5"), "refusal: {tooltip_text}");
+    assert!(
+        tooltip_text.contains("property `text` of `Tooltip`"),
+        "refusal: {tooltip_text}"
+    );
+    assert!(
+        tooltip_text.contains("fixture.slint:5"),
+        "refusal: {tooltip_text}"
+    );
     // A repeated Tooltip is refused by name.
     let repeated_tooltip = refused_fixture(
         "export component Refused inherits Window {\n    width: 100px;\n    property <[string]> names: [\"a\"];\n    TouchArea {\n        for name in root.names : Tooltip {\n            Text { text: name; }\n        }\n    }\n}\n",
     );
-    assert!(repeated_tooltip.contains("Tooltip"), "refusal: {repeated_tooltip}");
-    assert!(repeated_tooltip.contains("fixture.slint:5"), "refusal: {repeated_tooltip}");
+    assert!(
+        repeated_tooltip.contains("Tooltip"),
+        "refusal: {repeated_tooltip}"
+    );
+    assert!(
+        repeated_tooltip.contains("fixture.slint:5"),
+        "refusal: {repeated_tooltip}"
+    );
     // A component inheriting PopupWindow is refused by name.
     let inherited_popup = refused_fixture(
         "component MyPopup inherits PopupWindow {\n    width: 100px;\n}\nexport component Refused inherits Window {\n    width: 100px;\n    MyPopup { }\n}\n",
     );
-    assert!(inherited_popup.contains("PopupWindow"), "refusal: {inherited_popup}");
-    assert!(inherited_popup.contains("fixture.slint:1"), "refusal: {inherited_popup}");
+    assert!(
+        inherited_popup.contains("PopupWindow"),
+        "refusal: {inherited_popup}"
+    );
+    assert!(
+        inherited_popup.contains("fixture.slint:1"),
+        "refusal: {inherited_popup}"
+    );
 }
 
 // What: `popup_and_tooltip_examples_leave_no_refusal_on_those_places` checks the listing mode on the examples.
@@ -282,9 +312,18 @@ fn slint_popup_shapes_beyond_this_piece_are_refused_by_name_and_line() {
 fn popup_and_tooltip_examples_leave_no_refusal_on_those_places() {
     // Each example's name and the names its listing must not mention.
     let cases: [(&str, &[&str]); 4] = [
-        ("popup_menu.slint", &["PopupWindow", "ShowPopupWindow", "ClosePopupWindow"]),
-        ("popup_in_if.slint", &["PopupWindow", "ShowPopupWindow", "ClosePopupWindow"]),
-        ("popup_in_for.slint", &["PopupWindow", "ShowPopupWindow", "ClosePopupWindow"]),
+        (
+            "popup_menu.slint",
+            &["PopupWindow", "ShowPopupWindow", "ClosePopupWindow"],
+        ),
+        (
+            "popup_in_if.slint",
+            &["PopupWindow", "ShowPopupWindow", "ClosePopupWindow"],
+        ),
+        (
+            "popup_in_for.slint",
+            &["PopupWindow", "ShowPopupWindow", "ClosePopupWindow"],
+        ),
         ("tooltip.slint", &["Tooltip"]),
     ];
     for (name, forbidden) in cases {

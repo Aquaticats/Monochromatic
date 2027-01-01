@@ -51,16 +51,16 @@ use i_slint_compiler::object_tree::Component;
 use std::rc::Rc;
 
 // What: `ALLOWED_ELEMENTS` lists the builtin element kinds the writer has item classes for.
-// Why: any other builtin, including GridLayout, ListView, Timer, TextInput and PopupWindow,
+// Why: any other builtin, including GridLayout, ListView, Timer and TextInput,
 // is refused by its own name at its own line.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// const ALLOWED_ELEMENTS = new Set(['Window', 'Rectangle', 'Text', 'Image', 'TouchArea', 'Empty', 'HorizontalLayout', 'VerticalLayout', 'FlexboxLayout']);
+// const ALLOWED_ELEMENTS = new Set(['Window', 'Rectangle', 'Text', 'Image', 'TouchArea', 'Empty', 'HorizontalLayout', 'VerticalLayout', 'FlexboxLayout', 'PopupWindow', 'Tooltip']);
 // ```
 /// Builtin element names the writer knows,
 /// separated by spaces.
-pub const ALLOWED_ELEMENTS: &str = "Window WindowItem Rectangle BasicBorderRectangle BorderRectangle Text SimpleText ComplexText Image ImageItem TouchArea Empty HorizontalLayout VerticalLayout FlexboxLayout";
+pub const ALLOWED_ELEMENTS: &str = "Window WindowItem Rectangle BasicBorderRectangle BorderRectangle Text SimpleText ComplexText Image ImageItem TouchArea Empty HorizontalLayout VerticalLayout FlexboxLayout PopupWindow Tooltip";
 
 // What: `SUPPORTED_FUNCTIONS` names builtin functions the writer turns into Kotlin calls.
 // Why: any other builtin function is refused at its call line instead of reaching the writer unknown.
@@ -71,7 +71,7 @@ pub const ALLOWED_ELEMENTS: &str = "Window WindowItem Rectangle BasicBorderRecta
 // ```
 /// Builtin function names the writer has Kotlin text for,
 /// separated by spaces.
-pub const SUPPORTED_FUNCTIONS: &str = "ColorWithAlpha ColorBrighter ColorDarker ColorTransparentize ReducedMotion GetWindowScaleFactor GetWindowDefaultFontSize DefaultWindowTitle Abs Ceil Floor Round Mod Sqrt Sin Cos Pow ColorMix StringCharacterCount StringIsEmpty StringReplaceAll StringToFloat StringIsFloat StringToStyledText";
+pub const SUPPORTED_FUNCTIONS: &str = "ColorWithAlpha ColorBrighter ColorDarker ColorTransparentize ReducedMotion GetWindowScaleFactor GetWindowDefaultFontSize DefaultWindowTitle Abs Ceil Floor Round Mod Sqrt Sin Cos Pow ColorMix StringCharacterCount StringIsEmpty StringReplaceAll StringToFloat StringIsFloat StringToStyledText ShowPopupWindow ClosePopupWindow";
 
 // What: `COMMON_PROPERTIES` lists the properties every element shares: place, size, visibility, opacity and
 // what a screen reader hears.
@@ -145,6 +145,24 @@ const FLEXBOX_PROPERTIES: &str = "x y width height visible opacity accessible-ro
 // const WINDOW_PROPERTIES = COMMON + ' background clip title preferred-width preferred-height default-font-size';
 // ```
 const WINDOW_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-action-expand accessible-checkable accessible-checked accessible-enabled accessible-expanded accessible-expandable accessible-item-index accessible-item-count accessible-item-selected accessible-item-selectable accessible-delegate-focus accessible-live-region accessible-read-only accessible-placeholder-text accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step layout-order background clip title preferred-width preferred-height default-font-size";
+
+// What: `POPUP_PROPERTIES` lists what a PopupWindow may set: its place, size and close policy.
+// Why: a bound is-open and the deprecated close-on-click are refused by name instead of skipped.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const POPUP_PROPERTIES = 'x y width height close-policy';
+// ```
+const POPUP_PROPERTIES: &str = "x y width height close-policy";
+
+// What: `TOOLTIP_PROPERTIES` is empty because this subset writes Tooltip only with its Tip child.
+// Why: Slint's simple-text Tooltip property is refused by its name instead of being dropped.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const TOOLTIP_PROPERTIES = '';
+// ```
+const TOOLTIP_PROPERTIES: &str = "";
 
 // What: `use crate::checking_expressions::check_expression;` imports the expression check.
 // Why: check_element sends each binding expression to the sibling module that knows expression shapes.
@@ -230,7 +248,7 @@ pub fn collect_refusals(components: &[Rc<Component>]) -> Refusals {
                     // Borrow the shared element cell for this visit.
                     let element = element_cell.borrow();
                     // Check this element's kind, written properties and expressions.
-                    check_element(&element, &mut refusals);
+                    check_element(&element, element_cell, &mut refusals);
                 },
             );
             // Follow a component base to check inherited bindings too.
@@ -290,6 +308,10 @@ fn builtin_properties(class_name: &str) -> Option<&'static str> {
         "HorizontalLayout" | "VerticalLayout" => return Some(LAYOUT_PROPERTIES),
         // Flexbox layouts carry direction, wrap, gaps, padding and alignments.
         "FlexboxLayout" => return Some(FLEXBOX_PROPERTIES),
+        // Popups carry their place, size and close policy.
+        "PopupWindow" => return Some(POPUP_PROPERTIES),
+        // Tooltips carry no writable property in this subset; their Tip child is their content.
+        "Tooltip" => return Some(TOOLTIP_PROPERTIES),
         // Empty placeholders carry only the common item properties.
         "Empty" => return Some(COMMON_PROPERTIES),
         // Anything else has no table.
@@ -306,6 +328,7 @@ fn builtin_properties(class_name: &str) -> Option<&'static str> {
 // ```
 fn check_element(
     element: &i_slint_compiler::object_tree::Element,
+    element_cell: &Rc<std::cell::RefCell<i_slint_compiler::object_tree::Element>>,
     refusals: &mut Refusals,
 ) {
     // Determine the builtin class name, or the user component's name.
@@ -331,13 +354,49 @@ fn check_element(
     // Features left out for now are refused by their own written name and line.
     if matches!(
         class_name.as_str(),
-        "GridLayout" | "ListView" | "Flickable" | "Timer" | "TextInput" | "PopupWindow"
+        "GridLayout" | "ListView" | "Flickable" | "Timer" | "TextInput"
     ) {
         refusals.push(format!(
             "{}: `{class_name}` can't be written as Compose yet",
             location_of_element(element)
         ));
         return;
+    }
+    // A component inheriting PopupWindow would need its own window composable, which is not written yet.
+    if class_name == "PopupWindow" {
+        let is_component_root = element
+            .enclosing_component
+            .upgrade()
+            .is_some_and(|component| return Rc::ptr_eq(&component.root_element, element_cell));
+        if is_component_root {
+            refusals.push(format!(
+                "{}: a component inheriting `PopupWindow` can't be written as Compose yet",
+                location_of_element(element)
+            ));
+            return;
+        }
+    }
+    // A Tooltip writes one child as its tip content; a repeated one or one with another child count is refused.
+    if class_name == "Tooltip" {
+        let is_conditional = element
+            .repeated
+            .as_ref()
+            .is_some_and(|repeated| return repeated.is_conditional_element);
+        let is_repeated = element.repeated.is_some() && !is_conditional;
+        if is_repeated {
+            refusals.push(format!(
+                "{}: a repeated `Tooltip` can't be written as Compose yet",
+                location_of_element(element)
+            ));
+            return;
+        }
+        if element.children.len() != 1 {
+            refusals.push(format!(
+                "{}: `Tooltip` without one child can't be written as Compose yet",
+                location_of_element(element)
+            ));
+            return;
+        }
     }
     // A builtin outside the supported list is refused by its own name and line.
     let builtin = matches!(

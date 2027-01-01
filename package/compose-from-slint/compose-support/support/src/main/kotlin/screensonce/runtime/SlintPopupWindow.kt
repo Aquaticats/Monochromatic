@@ -70,7 +70,9 @@ import androidx.compose.ui.draw.clipToBounds
 // ```ts
 // import { FocusRequester } from '@compose/ui/focus';
 // ```
+import androidx.compose.ui.focus.FocusOwner
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.FocusTargetNode
 // What: `androidx.compose.ui.focus.focusRequester` binds a FocusRequester to the popup root.
 // Why: the effect requests focus after the popup root is attached.
 //
@@ -277,11 +279,11 @@ internal fun placeSlintPopup(
     require(!(hasLyingFold && hasUprightFold)) {
         "a popup cannot be placed against both a lying fold and an upright fold"
     }
-    // The safe region's four edges after insets, never inverted.
+    // The safe region's four edges after insets, never inverted; an unanswered window size leaves its axis unclamped.
     val safeLeft = max(0f, insetLeft)
-    val safeRight = max(safeLeft, windowWidth - insetRight)
+    val safeRight = if (windowWidth.isNaN()) Float.POSITIVE_INFINITY else max(safeLeft, windowWidth - insetRight)
     val safeTop = max(0f, insetTop)
-    val safeBottom = max(safeTop, windowHeight - insetBottom)
+    val safeBottom = if (windowHeight.isNaN()) Float.POSITIVE_INFINITY else max(safeTop, windowHeight - insetBottom)
     // The chosen horizontal region; it starts as the whole safe width.
     var regionLeft = safeLeft
     var regionRight = safeRight
@@ -436,18 +438,31 @@ fun SlintPopupWindow(
 ) {
     // The parent window's focus manager, used to clear the old focus on open.
     val focusManager = LocalFocusManager.current
+    // The focus owner behind that manager, so an element whose node had focus can take it back.
+    val focusOwner = focusManager as? FocusOwner
     // The focus requester of the popup root, attached while the popup is open.
     val popupFocus = remember { FocusRequester() }
     // Whether the popup has been open, so focus returns once when it closes.
     var wasOpen by remember { mutableStateOf(false) }
+    // The focused element's node before the popup opened, used when no return requester was given.
+    var previousFocus by remember { mutableStateOf<FocusTargetNode?>(null) }
     // Remember an open and return focus to the previous element after the popup closes.
     LaunchedEffect(state.isOpen) {
         if (state.isOpen) {
             wasOpen = true
+            if (returnFocus == null) {
+                previousFocus = focusOwner?.activeFocusTargetNode
+            }
             focusManager.clearFocus(force = true)
         } else if (wasOpen) {
             wasOpen = false
-            returnFocus?.requestFocus()
+            val requester = returnFocus
+            if (requester != null) {
+                requester.requestFocus()
+            } else {
+                previousFocus?.requestFocus()
+            }
+            previousFocus = null
         }
     }
     // A closed popup draws nothing.
@@ -534,16 +549,18 @@ fun SlintPopupWindow(
         }
     }
     // The outer viewport width: an authored width capped to the safe width, or the content width capped by widthIn.
-    val viewportWidthModifier = if (width.isNaN()) {
-        Modifier.widthIn(max = region.maxWidth.dp)
-    } else {
-        Modifier.width(min(width, region.maxWidth).dp)
+    val viewportWidthModifier = when {
+        width.isNaN() && region.maxWidth.isFinite() -> Modifier.widthIn(max = region.maxWidth.dp)
+        width.isNaN() -> Modifier
+        region.maxWidth.isFinite() -> Modifier.width(min(width, region.maxWidth).dp)
+        else -> Modifier.width(width.dp)
     }
     // The outer viewport height: an authored height capped to the safe height, or the content height capped by heightIn.
-    val viewportHeightModifier = if (height.isNaN()) {
-        Modifier.heightIn(max = region.maxHeight.dp)
-    } else {
-        Modifier.height(min(height, region.maxHeight).dp)
+    val viewportHeightModifier = when {
+        height.isNaN() && region.maxHeight.isFinite() -> Modifier.heightIn(max = region.maxHeight.dp)
+        height.isNaN() -> Modifier
+        region.maxHeight.isFinite() -> Modifier.height(min(height, region.maxHeight).dp)
+        else -> Modifier.height(height.dp)
     }
     // The inner content width and height keep the authored popup extent, so an oversize menu scrolls inside its viewport.
     val contentWidthModifier = if (width.isNaN()) Modifier else Modifier.width(width.dp)

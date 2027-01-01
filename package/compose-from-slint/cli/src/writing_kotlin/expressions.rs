@@ -503,6 +503,20 @@ impl Writer {
             // A builtin maps to its support helper.
             Callable::Builtin(builtin) => {
                 let name = format!("{builtin:?}");
+                // PopupWindow.show() and close() call the popup state's own methods.
+                if name == "ShowPopupWindow" || name == "ClosePopupWindow" {
+                    if arguments.len() != 1 {
+                        self.refuse(format!("`{name}` needs one popup argument"));
+                        return "Unit".to_string();
+                    }
+                    let target = self.ex(&arguments[0], ctx);
+                    let method = if name == "ShowPopupWindow" {
+                        "show"
+                    } else {
+                        "close"
+                    };
+                    return format!("{target}.{method}()");
+                }
                 // Pick the Kotlin support function or constant for this builtin.
                 let helper = match name.as_str() {
                     "ColorWithAlpha" => Some("colorWithAlpha"),

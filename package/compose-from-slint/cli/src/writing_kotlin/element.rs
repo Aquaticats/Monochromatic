@@ -132,6 +132,10 @@ pub(super) enum ScopeKind {
     Conditional,
     // The state class of one row written under `for`.
     Repeater,
+    // The state class of a popup's children, made only while the popup is open.
+    PopupContent,
+    // The state class of a tooltip's child, made only while the tip is visible.
+    TooltipContent,
 }
 
 // What: `pub(super) struct ScopeDef` describes one generated state class and its element fields.
@@ -206,6 +210,10 @@ pub(super) struct ComponentCtx {
     pub(super) scopes: Vec<ScopeDef>,
     // Repeated or conditional element address to the scope it owns.
     pub(super) scope_of_owner: BTreeMap<usize, usize>,
+    // PopupWindow element address to the content scope its children live in.
+    pub(super) popup_content_of: BTreeMap<usize, usize>,
+    // Tooltip element address to the content scope its child lives in.
+    pub(super) tooltip_content_of: BTreeMap<usize, usize>,
 }
 
 impl ComponentCtx {
@@ -267,6 +275,8 @@ impl ComponentCtx {
         let mut ctx = ComponentCtx {
             scopes: vec![root_scope],
             scope_of_owner: BTreeMap::new(),
+            popup_content_of: BTreeMap::new(),
+            tooltip_content_of: BTreeMap::new(),
         };
         ctx.scope_of_owner.insert(root_ptr, 0);
         // Names of generated scope classes already used in this component.
@@ -442,6 +452,18 @@ fn collect_child_or_scope(
     used: &mut BTreeSet<String>,
     depth: usize,
 ) {
+    // A Tooltip is never drawn in its owner's tree; its child lives in a content scope shown only while hovering.
+    if is_tooltip(element) {
+        add_content_scope(
+            element,
+            scope_index,
+            ScopeKind::TooltipContent,
+            component_type,
+            ctx,
+            used_scopes,
+        );
+        return;
+    }
     // A repeated or conditional child starts a scope state class of its own.
     if element.borrow().repeated.is_some() {
         add_nested_scope(element, scope_index, component_type, ctx, used_scopes);
@@ -613,6 +635,18 @@ fn add_nested_scope(
     ctx.scopes[parent_scope].nested.push(scope_index);
     // Element address to owning scope.
     ctx.scope_of_owner.insert(owner_ptr, scope_index);
+    // A repeated or conditional PopupWindow's children live in a content scope made only while it is open.
+    if is_popup_window(element) {
+        add_content_scope(
+            element,
+            scope_index,
+            ScopeKind::PopupContent,
+            component_type,
+            ctx,
+            used_scopes,
+        );
+        return;
+    }
     // Walk the nested element's children as fields or further nested scopes.
     let children = element.borrow().children.clone();
     for child in children {
@@ -692,6 +726,18 @@ fn collect_field(
         is_root: false,
         depth,
     });
+    // A PopupWindow's children live in a content scope made only while the popup is open.
+    if is_popup_window(element) {
+        add_content_scope(
+            element,
+            scope_index,
+            ScopeKind::PopupContent,
+            component_type,
+            ctx,
+            used_scopes,
+        );
+        return;
+    }
     // Builtin containers hold their own children; a user component's children live in its state class.
     let recurse = matches!(base_type, ElementType::Builtin(_));
     if recurse {
@@ -707,6 +753,93 @@ fn collect_field(
                 depth + 1,
             );
         }
+    }
+}
+
+// What: `add_content_scope` creates the lazy content scope of a PopupWindow or Tooltip.
+// Why: a popup's children exist only while it is open and a tip's child only while the tip is visible.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function addContentScope(element, parentScope, kind, componentType, ctx, usedScopes): void
+// ```
+fn add_content_scope(
+    element: &ElementRc,
+    parent_scope: usize,
+    kind: ScopeKind,
+    component_type: &str,
+    ctx: &mut ComponentCtx,
+    used_scopes: &mut BTreeSet<String>,
+) {
+    // The written id or the element kind names the content scope readably and uniquely.
+    let written_id = element.borrow().id.to_string();
+    let base_name = if !written_id.is_empty() {
+        names::property_field(&written_id)
+    } else {
+        match kind {
+            ScopeKind::TooltipContent => "tooltip".to_string(),
+            _ => "popup".to_string(),
+        }
+    };
+    let kind_suffix = match kind {
+        ScopeKind::TooltipContent => "Tip",
+        _ => "Popup",
+    };
+    let mut unique = base_name.clone();
+    let mut suffix = 1usize;
+    while used_scopes.contains(&unique) {
+        unique = format!("{base_name}{suffix}");
+        suffix += 1;
+    }
+    used_scopes.insert(unique.clone());
+    // The generated writable state class and content composable names.
+    let root_name = format!("{unique}{kind_suffix}");
+    let view_name = format!("Scope_{component_type}_{root_name}");
+    let state_class = format!("{view_name}State");
+    // A content scope has no written properties of its own; its enclosing state is reached through `outer`.
+    let outer_field = "outer".to_string();
+    let content_scope = ctx.scopes.len();
+    let new_scope = ScopeDef {
+        owner_element: element.clone(),
+        kind,
+        state_class,
+        view_name: view_name.clone(),
+        base_class: "ItemState".to_string(),
+        parent: Some(parent_scope),
+        outer_field: outer_field.clone(),
+        fields: Vec::new(),
+        by_ptr: BTreeMap::new(),
+        nested: Vec::new(),
+        state_var: lower_first(&view_name),
+        model_field: String::new(),
+        index_field: String::new(),
+        item_type: None,
+    };
+    ctx.scopes.push(new_scope);
+    let ptr = element_ptr(element);
+    match kind {
+        ScopeKind::PopupContent => {
+            ctx.popup_content_of.insert(ptr, content_scope);
+        }
+        ScopeKind::TooltipContent => {
+            ctx.tooltip_content_of.insert(ptr, content_scope);
+        }
+        _ => {}
+    }
+    // Names inside the content scope avoid its enclosing-state field name.
+    let mut used: BTreeSet<String> = BTreeSet::new();
+    used.insert(outer_field);
+    let children = element.borrow().children.clone();
+    for child in children {
+        collect_child_or_scope(
+            &child,
+            content_scope,
+            component_type,
+            ctx,
+            used_scopes,
+            &mut used,
+            1,
+        );
     }
 }
 
@@ -740,6 +873,34 @@ fn model_item_type(model: &Expression) -> Option<Type> {
         // An untyped model and anything else leave the item type unknown.
         _ => return None,
     }
+}
+
+// What: `is_popup_window(element)` says whether an element is Slint's builtin PopupWindow.
+// Why: popup children are collected into a content scope and the popup is drawn by SlintPopupWindow.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function isPopupWindow(element: ElementRc): boolean { return element.baseType === 'PopupWindow'; }
+// ```
+pub(super) fn is_popup_window(element: &ElementRc) -> bool {
+    return matches!(
+        &element.borrow().base_type,
+        ElementType::Builtin(builtin) if builtin.name == "PopupWindow"
+    );
+}
+
+// What: `is_tooltip(element)` says whether an element is Slint's builtin Tooltip.
+// Why: a tooltip wraps its owner instead of taking a layout field, and its child is lazy tip content.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function isTooltip(element: ElementRc): boolean { return element.baseType === 'Tooltip'; }
+// ```
+pub(super) fn is_tooltip(element: &ElementRc) -> bool {
+    return matches!(
+        &element.borrow().base_type,
+        ElementType::Builtin(builtin) if builtin.name == "Tooltip"
+    );
 }
 
 // What: `lower_first(text)` lower-cases the first character of a Kotlin identifier.
@@ -786,6 +947,8 @@ pub(super) fn item_state_class(builtin_name: &str) -> Option<&'static str> {
         "VerticalLayout" => return Some("VerticalLayoutState"),
         // Flexbox layouts use the flexbox layout support.
         "FlexboxLayout" => return Some("FlexboxLayoutState"),
+        // Popup windows hold their place, size, close policy and open state.
+        "PopupWindow" => return Some("PopupWindowState"),
         // Windows are only component roots.
         "Window" | "WindowItem" => return Some("SlintRootState"),
         // Any other builtin was refused by the checker.
