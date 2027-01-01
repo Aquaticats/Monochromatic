@@ -84,7 +84,8 @@ fn record_folders_with_one_kept_install(
         .expect("write the manager install record");
         let lock = a_lock_naming_a_pnpm_package(&package);
         fs::write(folder.join("chromapm.lock.json"), &lock).expect("write the other lock");
-        record_folder(&rig.scope.state_dir, &folder, Some(&lock)).expect("record the other folder");
+        record_folder(&rig.scope.state_dir, &folder, Some(lock.as_str()))
+            .expect("record the other folder");
     }
 }
 
