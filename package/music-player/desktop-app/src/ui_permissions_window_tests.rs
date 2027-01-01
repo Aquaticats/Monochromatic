@@ -214,11 +214,11 @@ fn a_click_opens_the_permissions_page() {
             );
             assert_eq!(focus_label(&app), "settings-list");
             assert_eq!(
-                ElementHandle::find_by_element_id(&app, "PermissionsPage::back-touch").count(),
+                ElementHandle::find_by_element_id(&app, "SettingsPageHeader::back-touch").count(),
                 0
             );
         } else {
-            let back = only(&app, "PermissionsPage::back-touch");
+            let back = only(&app, "SettingsPageHeader::back-touch");
             assert!(back.size().width >= TARGET_SIZE && back.size().height >= TARGET_SIZE);
             assert_eq!(focus_label(&app), "permissions-back");
         }
@@ -268,7 +268,7 @@ fn the_keyboard_opens_the_page_and_every_way_back_returns_to_the_row() {
             "Back left the keyboard on the row"
         );
 
-        click(&app, &only(&app, "PermissionsPage::back-touch"));
+        click(&app, &only(&app, "SettingsPageHeader::back-touch"));
         assert_eq!(
             app.get_route(),
             Route::Settings.to_int(),
@@ -591,9 +591,7 @@ fn lying_fold(
 }
 
 /// Gives every visible text of the page as `(x, y, width, height)` in window pixels.
-fn page_text_boxes(
-    app: &AppWindow,
-) -> Vec<(f32, f32, f32, f32)> {
+fn page_text_boxes(app: &AppWindow) -> Vec<(f32, f32, f32, f32)> {
     let page = only_page(app);
     return page
         .query_descendants()
@@ -603,14 +601,10 @@ fn page_text_boxes(
         .filter_map(|element| {
             let position = element.absolute_position();
             let size = element.size();
-            if size.width <= 0.0
-                || size.height <= 0.0
-                || element.computed_opacity() <= 0.05
-            {
-                None
-            } else {
-                Some((position.x, position.y, size.width, size.height))
+            if size.width <= 0.0 || size.height <= 0.0 || element.computed_opacity() <= 0.05 {
+                return None;
             }
+            return Some((position.x, position.y, size.width, size.height));
         })
         .collect();
 }
@@ -620,7 +614,7 @@ fn page_text_boxes(
 #[test]
 fn a_lying_fold_moves_the_notification_row_off_its_band_at_every_width_and_text_size() {
     const WINDOW_HEIGHT: f32 = 1200.0;
-    for width in [NARROW_WIDTH, WIDE_WIDTH, 1100.0] {
+    for width in [NARROW_WIDTH, 850.0, 1100.0] {
         for scale in [1.0_f32, 2.0_f32] {
             let (app, _host) = fresh_window_at(width, WINDOW_HEIGHT);
             load_library(&app);
@@ -661,6 +655,235 @@ fn a_lying_fold_moves_the_notification_row_off_its_band_at_every_width_and_text_
                     .any(|(_x, y, _width, _height)| return *y >= band.1 - 0.5),
                 "at {width} px and {scale} scale the crossed row moved below the band {band:?}"
             );
+        }
+    }
+}
+
+/// A made-up upright fold of `width` logical pixels centred at `centre_x`,
+/// running the whole window height.
+fn upright_fold(
+    centre_x: f32,
+    width: f32,
+    height: f32,
+) -> music_player::fold::FoldAnswer {
+    return music_player::fold::FoldAnswer::Fold(music_player::fold::Fold {
+        bounds: music_player::fold::FoldBounds {
+            left: centre_x - width / 2.0,
+            top: 0.0,
+            right: centre_x + width / 2.0,
+            bottom: height,
+        },
+        orientation: music_player::fold::FoldOrientation::Upright,
+        separating: true,
+        occlusion: music_player::fold::FoldOcclusion::Hides,
+    });
+}
+
+/// Opens the Permissions page with the notification row at `width` and `height`,
+/// at `scale`.
+fn permissions_with_row_at(
+    width: f32,
+    height: f32,
+    scale: f32,
+) -> AppWindow {
+    let (app, _host) = fresh_window_at(width, height);
+    load_library(&app);
+    open_settings(&app);
+    settle();
+    app.set_notifications_row(true);
+    app.set_notifications_status("Allowed".into());
+    click(&app, &only(&app, "SettingsPage::permissions-touch"));
+    crate::ui_text_scale::set_text_scale(&app, scale);
+    settle();
+    advance(200);
+    return app;
+}
+
+/// The notification row and its texts grow with the system text size at every width.
+#[test]
+fn the_notification_row_grows_with_the_text_at_every_width() {
+    for width in [NARROW_WIDTH, 850.0, 1100.0] {
+        let small = permissions_with_row_at(width, 1200.0, 1.0);
+        let large = permissions_with_row_at(width, 1200.0, 2.0);
+        let small_height = only(&small, "PermissionsPage::notifications-touch")
+            .size()
+            .height;
+        let large_height = only(&large, "PermissionsPage::notifications-touch")
+            .size()
+            .height;
+        assert!(
+            large_height > small_height + 1.0,
+            "at {width} px the row is {small_height} px at 100 percent and {large_height} px at 200 percent"
+        );
+        let small_texts = page_text_boxes(&small);
+        let large_texts = page_text_boxes(&large);
+        assert!(
+            large_texts.iter().any(|(_x, _y, _w, h)| return *h > 1.0)
+                && small_texts.iter().any(|(_x, _y, _w, h)| return *h > 1.0),
+            "at {width} px the page draws its texts at both text sizes"
+        );
+        assert!(
+            large_texts
+                .iter()
+                .map(|(_x, _y, _w, h)| return *h)
+                .sum::<f32>()
+                > small_texts
+                    .iter()
+                    .map(|(_x, _y, _w, h)| return *h)
+                    .sum::<f32>(),
+            "at {width} px the texts grow with the system text size"
+        );
+    }
+}
+
+/// Every button of the page is at least 48 by 48 px at both text sizes and every width.
+#[test]
+fn every_button_of_the_permissions_page_is_at_least_48_by_48() {
+    for width in [NARROW_WIDTH, 850.0, 1100.0] {
+        for scale in [1.0_f32, 2.0_f32] {
+            let app = permissions_with_row_at(width, 1200.0, scale);
+            let mut ids: Vec<&str> = vec![
+                "PermissionsPage::notifications-touch",
+                "PermissionsPage::notifications-stop",
+            ];
+            if width < 600.0 {
+                ids.push("SettingsPageHeader::back-touch");
+                ids.push("SettingsPageHeader::back-stop");
+            }
+            for id in ids {
+                for element in ElementHandle::find_by_element_id(&app, id) {
+                    let size = element.size();
+                    assert!(
+                        size.width >= TARGET_SIZE && size.height >= TARGET_SIZE,
+                        "at {width} px and {scale} scale {id} is {} by {} px",
+                        size.width,
+                        size.height
+                    );
+                }
+            }
+        }
+    }
+}
+
+/// The keyboard reaches the page's controls in the same order at every width and text size:
+/// narrow starts on Back and Tab reaches Notifications,
+/// then Shift+Tab comes back;
+/// wide leaves the keyboard on the Settings list.
+#[test]
+fn the_keyboard_reaches_each_control_in_the_same_order() {
+    for width in [NARROW_WIDTH, 850.0, 1100.0] {
+        for scale in [1.0_f32, 2.0_f32] {
+            let app = permissions_with_row_at(width, 1200.0, scale);
+            if width < 600.0 {
+                assert_eq!(focus_label(&app), "permissions-back", "at {width} px");
+                press(&app, "Tab");
+                assert_eq!(
+                    focus_label(&app),
+                    "permissions-notifications",
+                    "at {width} px and {scale} scale"
+                );
+                crate::ui_test_support::chord(&app, &["Shift"], "Tab");
+                settle();
+                advance(160);
+                assert_eq!(
+                    focus_label(&app),
+                    "permissions-back",
+                    "after Shift+Tab at {width} px and {scale} scale"
+                );
+            } else {
+                assert_eq!(
+                    focus_label(&app),
+                    "settings-list",
+                    "at {width} px and {scale} scale the wide page leaves the keyboard on the list"
+                );
+            }
+        }
+    }
+}
+
+/// A screen reader hears the same page at every width and text size:
+/// its title,
+/// Back where it has one,
+/// and the notification row with its words and status.
+#[test]
+fn a_screen_reader_hears_the_same_at_every_width_and_text_size() {
+    for width in [NARROW_WIDTH, 850.0, 1100.0] {
+        for scale in [1.0_f32, 2.0_f32] {
+            let app = permissions_with_row_at(width, 1200.0, scale);
+            let page = only_page(&app);
+            let mut labels: Vec<String> = page
+                .query_descendants()
+                .match_inherits("FocusStop")
+                .find_all()
+                .into_iter()
+                .chain(page.query_descendants().match_inherits("Text").find_all())
+                .filter_map(|element| return element.accessible_label())
+                .map(|label| return label.to_string())
+                .collect();
+            labels.sort();
+            labels.dedup();
+            let expected: Vec<&str> = if width < 600.0 {
+                vec!["Back", "Notifications", "Permissions"]
+            } else {
+                vec!["Notifications", "Permissions"]
+            };
+            assert_eq!(labels, expected, "at {width} px and {scale} scale");
+            let stop = only(&app, "PermissionsPage::notifications-stop");
+            let explanation = if width < 480.0 {
+                "For measuring and problems. Optional."
+            } else {
+                "Tell you about measuring and about problems, such as a missing folder or a file that can't be played. The player works without them."
+            };
+            assert_eq!(
+                stop.accessible_description().as_deref(),
+                Some(format!("{explanation} Allowed").as_str()),
+                "at {width} px and {scale} scale"
+            );
+            if width < 600.0 {
+                let back = only(&app, "SettingsPageHeader::back-stop");
+                assert_eq!(back.accessible_label().as_deref(), Some("Back"));
+            }
+        }
+    }
+}
+
+/// A made-up upright fold beside the wide page moves the split and keeps the page title and row text clear of it at
+/// both text sizes.
+#[test]
+fn an_upright_fold_keeps_the_wide_permissions_page_clear_of_its_band() {
+    const WINDOW_HEIGHT: f32 = 1000.0;
+    for width in [850.0, 1100.0] {
+        let centre = width * 0.43;
+        let fold = upright_fold(centre, 100.0, WINDOW_HEIGHT);
+        let split_x = centre.round();
+        let clearance = 50.0;
+        for scale in [1.0_f32, 2.0_f32] {
+            let (app, _host) = fresh_window_at(width, WINDOW_HEIGHT);
+            load_library(&app);
+            crate::ui_fold::apply_answer(&app, &fold);
+            settle();
+            open_settings(&app);
+            settle();
+            app.set_notifications_row(true);
+            app.set_notifications_status("Allowed".into());
+            click(&app, &only(&app, "SettingsPage::permissions-touch"));
+            crate::ui_text_scale::set_text_scale(&app, scale);
+            settle();
+            advance(200);
+            let page = only_page(&app);
+            assert_eq!(
+                page.absolute_position().x,
+                split_x,
+                "at {width} px and {scale} scale the page starts at the fold"
+            );
+            for (x, y, text_width, text_height) in page_text_boxes(&app) {
+                assert!(
+                    x >= split_x + clearance - 0.5,
+                    "at {width} px and {scale} scale a text box at x {x}, y {y}..{} (width {text_width}, height {text_height}) starts left of the fold clearance {}",
+                    y + text_height,
+                    split_x + clearance
+                );
+            }
         }
     }
 }

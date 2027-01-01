@@ -2629,12 +2629,23 @@ and Back or Escape return to the list with the row focused;
 in a wide window the keyboard stays on the list,
 and Back or Escape close Settings.
 Nothing else in the app points to the page.
-`ui/permissions_page.slint` draws it,
+`ui/permissions_page.slint` draws it with layouts (D214),
+so its notification row grows with the text and its Back target stays at least 48 by 48.
+The parts another page also needs are components of their own:
+[`ui/settings_page_header.slint`](ui/settings_page_header.slint)
+is the header with Back,
+[`ui/page_body_padding.slint`](ui/page_body_padding.slint)
+is the page's side margin and upright-fold clearance (E2),
+and [`ui/row_clear_of_lying_fold.slint`](ui/row_clear_of_lying_fold.slint)
+moves a row below a lying fold's band
+and carries the rows after it,
+as Android's tabletop rule does (E3).
 `src/ui_permissions.rs` opens and closes it,
 and `ui_permissions_window_tests` covers the row,
 both ways of opening,
 the ways back,
-the empty body and a change between the narrow and the wide form.
+the empty body,
+the fold clearances and a change between the narrow and the wide form.
 
 ## Search and scale
 
