@@ -232,8 +232,8 @@ fun MaxLinesText(
         }
         // The measured width of the canvas in dp.
         val widthDp = with(density) { layoutResult.size.width.toDp() }
-        // The height of the kept lines in dp; lines beyond max-lines take no room.
-        val keptHeightPx = if (plan.elided) layoutResult.getLineBottom(plan.lastLine) else layoutResult.size.height
+        // The height of the kept lines; lines beyond max-lines take no room.
+        val keptHeightPx = if (plan.elided) layoutResult.getLineBottom(plan.lastLine) else layoutResult.size.height.toFloat()
         // The measured height of the canvas in dp.
         val heightDp = with(density) { keptHeightPx.toDp() }
         // Draw the measured layout, cutting only the last kept line when the text is elided.
