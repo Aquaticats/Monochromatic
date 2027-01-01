@@ -112,7 +112,7 @@ on the shared branch or on branches based on it:
   Then it gets an agent for its pictures beside the old ones,
   the time it needs to open and its record.
   What differs in look and has no reason in the device is collected for one batch of questions to the owner.
-- **Faults found on the way**:
+- Faults found on the way:
   at 200 percent text only the letters grow,
   not the rows,
   so words are cut

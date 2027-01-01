@@ -46,6 +46,17 @@ export const RENTAL_KINDS: readonly RentalKind[] = [
   'on-demand',
 ];
 
+/**
+ Returned when neither `--rental` nor `--no-spot` was given: a unique symbol
+ models "no rental kind asked for" without a nullish union.
+
+ @example
+ ```ts
+ const rental = NO_RENTAL_KIND;
+ ```
+ */
+export const NO_RENTAL_KIND: unique symbol = Symbol('neither --rental nor --no-spot was given',);
+
 //endregion Names
 
 //region What each backend sells
@@ -64,6 +75,75 @@ export const RENTAL_KINDS: readonly RentalKind[] = [
  */
 export function isRentalKind(value: unknown,): value is RentalKind {
   return (value === 'spot') || (value === 'on-demand');
+}
+
+/**
+ Turns the `--rental` and `--no-spot` words into one rental kind.
+
+ @param noSpot - whether `--no-spot` was given
+
+ @param rental - value of `--rental` when given
+
+ @returns the rental kind asked for, or {@link NO_RENTAL_KIND} when neither word was given
+
+ @throws Error when `--no-spot` stands beside `--rental spot`
+
+ @example
+ ```ts
+ rentalOfCliOptions({ noSpot: true }); // 'on-demand'
+ ```
+ */
+export function rentalOfCliOptions({
+  noSpot,
+  rental,
+}: {
+  readonly noSpot?: unknown;
+  readonly rental?: unknown;
+},): RentalKind | typeof NO_RENTAL_KIND {
+  /**
+   Word `--rental` named, or the sentinel when it names neither kind.
+   */
+  const asked = isRentalKind(rental,) ? rental : NO_RENTAL_KIND;
+  if (noSpot !== true)
+    return asked;
+  if (asked === 'spot') {
+    throw new Error(
+      '--no-spot asks for a machine the provider keeps and --rental spot asks for spare capacity it may take back, so the two cannot be asked together',
+    );
+  }
+  return 'on-demand';
+}
+
+/**
+ The words that drop the rental option asked for, so this computer may take the job.
+
+ @param rental - rental kind asked for
+
+ @returns the option words a person drops
+
+ @example
+ ```ts
+ dropRentalOptionWords('on-demand'); // '--rental on-demand or --no-spot'
+ ```
+ */
+export function dropRentalOptionWords(rental: RentalKind,): string {
+  return (rental === 'spot') ? '--rental spot' : '--rental on-demand or --no-spot';
+}
+
+/**
+ Why auto cannot choose this computer or a host place when a rental kind was asked for.
+
+ @param rental - rental kind asked for
+
+ @returns one sentence naming the way without the option
+
+ @example
+ ```ts
+ noRentedPlaceIsLeftReason('on-demand');
+ ```
+ */
+export function noRentedPlaceIsLeftReason(rental: RentalKind,): string {
+  return `no rented place is left: this workstation does not rent; drop ${dropRentalOptionWords(rental,)} to let this computer take the job`;
 }
 
 /**

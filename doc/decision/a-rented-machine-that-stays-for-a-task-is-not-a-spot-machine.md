@@ -76,9 +76,9 @@ from Google's own list of the machines it took
 - At Google 3 of 557,
   after 2.2,
   3.4 and 11.0 minutes.
-  The log called 6 taken,
-  and Google's list does not hold the other 3,
-  so they ended in some other way.
+  The log called 6 taken.
+  Around the times of the other 3 Google's list holds only deletions by our own account,
+  so a command of ours or `mvm` itself ended them.
 - At Beam 16 of 1,991 by Beam's own answer,
   and 9 more for which the log knows no reason.
 - They come in bunches:
@@ -104,18 +104,40 @@ So one machine for the task pays off as soon as it shortens a wait by more than 
 which a second build from nothing already does when it takes minutes.
 For a single run it never does.
 
+These prices leave out what a machine fetches,
+which the owner found on the bill the same day:
+Google's [Cloud NAT](https://cloud.google.com/nat/pricing) took US$0.045 for every GiB,
+and Google counted 703 GiB in 24 hours,
+over a GiB for each machine.
+Five machines for a task thus paid some 23 cents more at Google,
+and one that stayed about 5,
+so in truth both ways cost about the same there.
+The machines at Google get an address of their own instead,
+over which fetching is free.
+Such an address costs [half a cent an hour](https://cloud.google.com/vpc/network-pricing),
+and half of that on a spot machine.
+From then on the 17 cents hold.
+
 ## What is being built
 
-The session that works on `mvm` adds `--no-spot`,
-which the owner asked for the same day,
-and a way for `run-commit` to go back to the machine of its task.
-Asking for that will itself mean a machine that is not spot,
+`mvm` has `--no-spot` since 2027-01-01,
+which the owner asked for the same day.
+`run-commit --keep-machine`,
+which goes back to the machine of its task,
+is being built by the session that works on `mvm`
+([plan](../planning/run-commit-keeps-its-machine-for-a-task.md)).
+Asking for it will itself mean a machine that is not spot,
 so that nobody can get it wrong.
 
 ## What was not chosen
 
 - To keep only the disk for an hour:
   each run still waits for a machine.
-  What `mvm` keeps today is saved before the command starts,
-  so it holds the prepared machine and not what was built.
+  `mvm` keeps the disk of a job that only a virtual machine can do,
+  with what the job built,
+  for the next run of the same `--name`
+  ([how](../../package/mvm/cli/doc/running-a-command-on-a-pushed-commit.md)).
+  A job that a container can do,
+  which most of ours are,
+  starts from nothing each time.
 - A fresh machine for every run as before.
