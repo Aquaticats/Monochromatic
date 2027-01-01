@@ -453,7 +453,7 @@ pub(crate) fn sync_rings(window: &AppWindow) {
     let picker_shown: bool = crate::ui_picker::on_screen(window);
     let (track, folder, track_place, folder_place) = {
         let mut state = write_screen();
-        let track_place = track_position_of(&state.shown_rows, state.ring_track);
+        let track_place = state.shown_track_position(state.ring_track);
         if track_place.is_none() {
             state.ring_track = None;
         }

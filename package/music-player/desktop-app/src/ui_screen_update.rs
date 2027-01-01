@@ -79,6 +79,8 @@ use music_player::prepared_track_list::free_elsewhere;
 /// ```
 use super::{
     project,
+    project_song_change,
+    read_screen,
     write_screen,
 };
 
@@ -160,6 +162,8 @@ pub(crate) fn apply_update(
     app: &AppWindow,
     update: &Update,
 ) {
+    // A song change in the shown page leaves the screen rows and the notices they drive unchanged.
+    let mut refresh_notices: bool = true;
     match update {
         Update::Library(paths) => {
             let mut state = write_screen();
@@ -183,10 +187,15 @@ pub(crate) fn apply_update(
         } => {
             // The position goes back first: `project` publishes the deck to the media controls, and a new track must
             // not be published with the old one's position.
+            let previous_index: Option<usize> = read_screen().current_index;
             reset_position(app);
             set_now_playing(app, *index, name, *duration);
             follow_playing(*index);
-            project(app);
+            if !project_song_change(app, previous_index) {
+                project(app);
+            } else {
+                refresh_notices = false;
+            }
             crate::ui_state_log::emit(app, "now-playing");
         }
         Update::Reconciled {
@@ -420,7 +429,9 @@ pub(crate) fn apply_update(
             return;
         }
     }
-    crate::keystore_notices::refresh(app);
+    if refresh_notices {
+        crate::keystore_notices::refresh(app);
+    }
     // Every engine message ends here with the deck as it now is: the media controls get it (D160).
     crate::media_controls_feed::show(app);
 }
