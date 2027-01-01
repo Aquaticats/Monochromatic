@@ -51,12 +51,12 @@ use i_slint_compiler::object_tree::Component;
 use std::rc::Rc;
 
 // What: `ALLOWED_ELEMENTS` lists the builtin element kinds the writer has item classes for.
-// Why: any other builtin, including FlexboxLayout, GridLayout, ListView, Timer, TextInput and PopupWindow,
+// Why: any other builtin, including GridLayout, ListView, Timer, TextInput and PopupWindow,
 // is refused by its own name at its own line.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// const ALLOWED_ELEMENTS = new Set(['Window', 'Rectangle', 'Text', 'Image', 'TouchArea', 'Empty', 'HorizontalLayout', 'VerticalLayout']);
+// const ALLOWED_ELEMENTS = new Set(['Window', 'Rectangle', 'Text', 'Image', 'TouchArea', 'Empty', 'HorizontalLayout', 'VerticalLayout', 'FlexboxLayout']);
 // ```
 /// Builtin element names the writer knows,
 /// separated by spaces.
