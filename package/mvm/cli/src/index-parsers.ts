@@ -134,6 +134,14 @@ export type MvmArgs =
        Which reading the one word takes, absent when the caller named none.
        */
       by?: DestroyReading;
+      /**
+       Whether `--all` ends every machine on purpose without a prefix.
+       */
+      noEnforceOneRound?: boolean;
+      /**
+       Round whose machines `--all` ends, as yd- or mvm-yd-.
+       */
+      prefix?: string;
     }
     | {
       cmd: 'exec';

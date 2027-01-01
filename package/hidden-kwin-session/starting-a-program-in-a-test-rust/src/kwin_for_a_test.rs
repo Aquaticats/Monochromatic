@@ -334,7 +334,7 @@ pub fn require_programs(names: &[&str]) {
     assert!(
         missing.is_empty(),
         "a hidden KWin session cannot run here: not found in PATH: {}. Install KWin (the package kwin-wayland on \
-         Ubuntu, kwin on Arch), dbus-daemon (dbus), fontconfig (fc-cache) and wl-clipboard (wl-paste).",
+         Ubuntu, kwin on Arch), dbus-daemon (dbus) and fontconfig (fc-cache).",
         missing.join(", ")
     );
 }
@@ -672,6 +672,21 @@ impl HiddenKwin {
     /// The `XDG_RUNTIME_DIR` of the session.
     pub fn runtime(&self) -> &Path {
         return self.folder.runtime();
+    }
+
+    /// What:
+    ///     The Wayland socket of the session's display,
+    ///     under the session's runtime folder.
+    /// Why:
+    ///     A client that speaks the display's protocol connects to this file.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// displaySocket(): string
+    /// ```
+    pub fn display_socket(&self) -> PathBuf {
+        // `.join(DISPLAY)` appends the display name to the runtime folder.
+        return self.runtime().join(DISPLAY);
     }
 
     /// The number of KWin's process,

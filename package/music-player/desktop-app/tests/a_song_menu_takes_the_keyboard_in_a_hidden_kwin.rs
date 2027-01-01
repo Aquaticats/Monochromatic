@@ -420,53 +420,6 @@ fn assert_selection_set(
 }
 
 /// What:
-///     Runs `wl-paste --no-newline` in the hidden KWin session and answers its text on success,
-///     or nothing when the clipboard could not be read yet.
-/// Why:
-///     The test checks what a listener pasting on that display would receive,
-///     without touching the owner's clipboard.
-///     When `wl-paste` never answers,
-///     the message shows what it and KWin said to each other,
-///     because which way it reads the clipboard depends on what that KWin offers.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function clipboardText(kwin: HiddenKwin, name: string): string | undefined;
-/// ```
-fn clipboard_text(kwin: &HiddenKwin) -> Option<String> {
-    let output_path = kwin.test_folder().join("clipboard-read.txt");
-    let output = File::create(&output_path).expect("make the clipboard read's output file");
-    let said_path = kwin.test_folder().join("clipboard-read-messages.txt");
-    let said = File::create(&said_path).expect("make the clipboard read's message file");
-    let mut reader = kwin
-        .command("wl-paste")
-        .args(["--no-newline"])
-        .env("WAYLAND_DEBUG", "1")
-        .stdout(Stdio::from(output))
-        .stderr(Stdio::from(said))
-        .spawn()
-        .expect("start wl-paste in the hidden KWin session");
-    let began = Instant::now();
-    loop {
-        if let Some(status) = reader.try_wait().expect("ask whether wl-paste ended") {
-            if !status.success() {
-                return None;
-            }
-            return Some(fs::read_to_string(&output_path).unwrap_or_default());
-        }
-        if began.elapsed() >= STEP_LIMIT {
-            let _ = reader.kill();
-            let _ = reader.wait();
-            panic!(
-                "wl-paste did not answer within {STEP_LIMIT:?}; it and KWin said:\n{}",
-                fs::read_to_string(&said_path).unwrap_or_default()
-            );
-        }
-        std::thread::sleep(POLL_INTERVAL);
-    }
-}
-
-/// What:
 ///     Waits until the hidden KWin session's clipboard holds `expected` and answers the text read.
 /// Why:
 ///     A clipboard write and a reader's answer are two clients of the compositor;
@@ -483,7 +436,7 @@ fn wait_for_clipboard(
 ) -> String {
     let began = Instant::now();
     loop {
-        let read = clipboard_text(kwin);
+        let read = kwin.clipboard_text();
         if read.as_deref() == Some(expected) {
             return read.expect("the clipboard text just matched");
         }
@@ -717,9 +670,9 @@ fn player_client_origin(
 /// test.skip('the song menu takes the keyboard in a hidden KWin', () => { ... });
 /// ```
 #[test]
-#[ignore = "needs kwin_wayland, gdbus and wl-paste; run with --run-ignored ignored-only"]
+#[ignore = "needs kwin_wayland and gdbus; run with --run-ignored ignored-only"]
 fn the_song_menu_takes_the_keyboard_in_a_hidden_kwin() {
-    require_programs(&["gdbus", "wl-paste"]);
+    require_programs(&["gdbus"]);
     let kwin = HiddenKwin::start(
         env!("CARGO_TARGET_TMPDIR"),
         "song-menu-keyboard",

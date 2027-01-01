@@ -15,6 +15,7 @@
  @module
  */
 
+import { VM_PREFIX, } from './config.ts';
 import type { VmInfo, } from './list.ts';
 
 /**
@@ -38,7 +39,7 @@ export type MachinesOfRound = {
  
  @param machines - the listing's machines, in the order the backend printed them
 
- @param prefix - the prefix this round gives its own machines
+ @param prefix - the prefix this round gives its own machines, with or without mvm- in front
  
  @returns this round's machines, and the count left out
  
@@ -57,7 +58,13 @@ export function machinesOfRound({
   readonly machines: readonly VmInfo[];
   readonly prefix: string;
 },): MachinesOfRound {
-  if (prefix.length === 0) {
+  /**
+   The prefix without the tool's own prefix, so both yd- and mvm-yd- name the same round.
+   */
+  const barePrefix = prefix.startsWith(VM_PREFIX,)
+    ? prefix.slice(VM_PREFIX.length,)
+    : prefix;
+  if (barePrefix.length === 0) {
     throw new Error(
       'the prefix is empty, and an empty prefix shows every round\'s machines: name the two letters and the hyphen your machines begin with, as yd-',
     );
@@ -70,7 +77,13 @@ export function machinesOfRound({
      The name the round gave the machine, without the tool's own prefix.
      */
     const { name, } = machine;
-    return name.startsWith(prefix,);
+    /**
+     The machine name with any tool prefix removed, so a prefixed listing row matches too.
+     */
+    const bareName = name.startsWith(VM_PREFIX,)
+      ? name.slice(VM_PREFIX.length,)
+      : name;
+    return bareName.startsWith(barePrefix,);
   },);
   return {
     leftOut: machines.length - shown.length,

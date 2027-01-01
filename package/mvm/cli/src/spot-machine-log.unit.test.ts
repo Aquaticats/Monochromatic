@@ -305,6 +305,62 @@ await describe({
           },
         },),
         it({
+          name: 'reads an old line without a machine name and a new line with one',
+          fn: async () => {
+            /**
+             This case's log folder.
+             */
+            const dir = await caseFolder();
+            await appendSpotMachineEnd({
+              dir,
+              line: {
+                endedAt: TAKEN_AT,
+                end: 'taken-away',
+                provider: 'beam',
+                readyAt: READY_AT,
+                reason: 'spot-taken-back',
+              },
+            },);
+            /**
+             Newer line naming its machine.
+             */
+            const named = {
+              endedAt: KEPT_AT,
+              end: 'taken-away' as const,
+              machineName: 'mvm-dev-01',
+              provider: 'gcloud',
+              readyAt: READY_AT,
+              reason: 'spot-taken-back',
+            };
+            await appendSpotMachineEnd({
+              dir,
+              line: named,
+            },);
+            expect(await spotProviderVerdictAt({
+              at: new Date(KEPT_AT,),
+              dir,
+              provider: 'beam',
+            },),).toEqual({
+              lastEnd: {
+                endedAt: TAKEN_AT,
+                end: 'taken-away',
+                provider: 'beam',
+                readyAt: READY_AT,
+                reason: 'spot-taken-back',
+              },
+              naughty: true,
+            },);
+            expect(await spotProviderVerdictAt({
+              at: new Date(KEPT_AT,),
+              dir,
+              provider: 'gcloud',
+            },),).toEqual({
+              lastEnd: named,
+              naughty: true,
+            },);
+          },
+        },),
+        it({
           name: 'answers another provider as not naughty',
           fn: async () => {
             /**
@@ -696,12 +752,14 @@ await describe({
             const line = lines[0] as {
               readonly endedAt: string;
               readonly end: string;
+              readonly machineName?: string;
               readonly provider: string;
               readonly readyAt: string;
               readonly reason?: string;
             };
             expect(line.provider,).toBe(PROVIDER,);
             expect(line.end,).toBe('kept',);
+            expect(String(line.machineName,).startsWith('mvm-',),).toBe(true,);
             expect(line.reason,).toBeUndefined();
             expect(Date.parse(line.readyAt,),).toBeLessThanOrEqual(Date.parse(line.endedAt,),);
           },

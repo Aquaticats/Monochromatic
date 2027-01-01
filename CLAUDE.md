@@ -1334,6 +1334,16 @@ and commit the output as it is.
 
 ### Simplification
 
+NDF:
+Before moving,
+porting,
+splitting or testing code that exists,
+say what a user loses without it.
+Nothing:
+delete it.
+A tool we already have does it:
+use that.
+
 IMM:
 Prefer immutable patterns.
 
