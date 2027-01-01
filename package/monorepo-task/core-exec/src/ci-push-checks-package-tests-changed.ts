@@ -17,6 +17,8 @@
 
 import { packageTestLegGroupOf, } from './ci-push-checks-package-tests-machines.ts';
 import { packageTestsShardWorksOf, } from './ci-push-checks-package-tests-shards.ts';
+import { decodeTestFileSelections, } from './ci-push-checks-package-tests-file-selection-text.ts';
+import type { PackageTestWork, } from './ci-push-checks-package-test-parts-of-packages.ts';
 import { settleToolchain, } from './ci-push-checks-rust-tests-toolchain.ts';
 import {
   summaryLinesOf,
@@ -105,10 +107,47 @@ async function runPackageTestsStep(): Promise<void> {
   /**
    This leg's work items: each package whole or one part of it.
    */
-  const works = packageTestsShardWorksOf({
+  const worksBeforeSelection = packageTestsShardWorksOf({
     packages: requiredEnvironment('PACKAGES',),
     shard,
     group,
+  },);
+  /**
+   The unit test file selection the plan narrowed, empty when every test file of each selected package runs.
+   */
+  const testFileSelections = decodeTestFileSelections({ text: process.env
+    .PACKAGE_TEST_FILES
+    ?? '', },);
+  /**
+   Each work item with its package's narrowed unit test files, when one was selected.
+   */
+  const works: readonly PackageTestWork[] = worksBeforeSelection.map(function applySelection(work: PackageTestWork,): PackageTestWork {
+    /**
+     The selection of this package, when the plan narrowed its files.
+     */
+    const selection = testFileSelections.get(work.folder,);
+    if ((selection === undefined) || selection.all) return selection === undefined ? work : {
+      ...work,
+      selection,
+    };
+    /**
+     The selected files of this package.
+     */
+    const selected = new Set(selection.files
+      .map(function fileOf(entry): string {
+        return entry.file;
+      },),);
+    /**
+     The work item's unit test files.
+     */
+    const workFiles = work.files;
+    return {
+      ...work,
+      files: workFiles.filter(function isSelected(file: string,): boolean {
+        return selected.has(file,);
+      },),
+      selection,
+    };
   },);
   // The check chooser starts this job only for packages to test and never more legs than packages, so an empty leg
   // means the list was lost on the way. Passing it would record that nothing is red.
