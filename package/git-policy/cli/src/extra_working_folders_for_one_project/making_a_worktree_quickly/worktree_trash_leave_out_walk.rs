@@ -394,15 +394,15 @@ fn needed_in_walk(
     candidates: Option<&HashSet<Vec<u8>>>,
     ancestors: Option<&HashSet<Vec<u8>>>,
 ) -> bool {
-    let Some(candidates) = candidates else {
+    let Some(named) = candidates else {
         return true;
     };
-    if candidates.contains(folder) || ancestors.is_some_and(|known| return known.contains(folder)) {
+    if named.contains(folder) || ancestors.is_some_and(|known| return known.contains(folder)) {
         return true;
     }
     let mut end: usize = folder.len();
     while let Some(at) = folder[..end].iter().rposition(|byte| return *byte == b'/') {
-        if candidates.contains(&folder[..at]) {
+        if named.contains(&folder[..at]) {
             return true;
         }
         end = at;
@@ -435,8 +435,8 @@ pub(super) fn walk_for_left_out(
     candidates: Option<&HashSet<Vec<u8>>>,
 ) -> Result<Walk, String> {
     let mut ancestors: HashSet<Vec<u8>> = HashSet::new();
-    if let Some(candidates) = candidates {
-        for candidate in candidates {
+    if let Some(named) = candidates {
+        for candidate in named {
             let mut end: usize = candidate.len();
             while let Some(at) = candidate[..end]
                 .iter()

@@ -956,19 +956,19 @@ fn the_restore_does_not_record_a_path_the_leave_outs_took() {
     let left_out: Option<TrashManifest> =
         leave_out_the_clone(&input, Arc::new(PackageLeaveOuts::none()), Some(&questions))
             .expect("the leave-out");
-    let left_out: TrashManifest = left_out.expect("the leave-out made a trash");
-    let moved: usize = left_out.entries.len();
+    let trash: TrashManifest = left_out.expect("the leave-out made a trash");
+    let moved: usize = trash.entries.len();
     assert!(
         !f.slot.join("other").exists(),
         "the other checkout is left out"
     );
     assert!(!stage.exists(), "the stage container is left out");
     let restored: Option<TrashManifest> =
-        restore_the_clone(&input, true, Some(left_out), Some(questions))
+        restore_the_clone(&input, true, Some(trash), Some(questions))
             .expect("the restore completes");
-    let restored: TrashManifest = restored.expect("the leave-out trash stays");
+    let kept_manifest: TrashManifest = restored.expect("the leave-out trash stays");
     assert_eq!(
-        restored.entries.len(),
+        kept_manifest.entries.len(),
         moved,
         "the restore set aside no path the leave-out already took"
     );
