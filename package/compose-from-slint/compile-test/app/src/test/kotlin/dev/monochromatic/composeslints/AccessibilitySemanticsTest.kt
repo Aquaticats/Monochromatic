@@ -322,13 +322,10 @@ class AccessibilitySemanticsTest {
         val slider = nodeWithLabel("Volume")
         assertNull(slider.config.getOrNull(SemanticsProperties.Role))
         assertFalse(slider.config.contains(SemanticsActions.OnClick))
-        // The explanation follows the name.
-        assertEquals(
-            listOf("Volume", "Speaker level"),
-            slider.config.getOrNull(SemanticsProperties.ContentDescription),
-        )
-        // The value is the state.
-        assertEquals("25", slider.config.getOrNull(SemanticsProperties.StateDescription))
+        // The name stands alone: a slider's description is what it says about its place, as "1:06 of 4:35" is, and the
+        // number it stands for reaches the screen reader with the range.
+        assertEquals(listOf("Volume"), slider.config.getOrNull(SemanticsProperties.ContentDescription))
+        assertEquals("Speaker level", slider.config.getOrNull(SemanticsProperties.StateDescription))
         // The range and step size reach the screen reader.
         val range = slider.config.getOrNull(SemanticsProperties.ProgressBarRangeInfo)
         assertEquals(25f, range?.current ?: Float.NaN)
