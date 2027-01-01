@@ -223,6 +223,18 @@ use crate::gcloud_list_answer::answer as gcloud_list_answer;
 /// Import the aws list answer.
 use crate::aws_list_answer::answer as aws_list_answer;
 
+/// Import the libvirt destroy answer.
+/// What:
+///     `answer` answers `mvm --backend libvirt destroy <name>` and `rm` without Node.
+///     Its sibling is the libvirt listing answer.
+/// Why:
+///     The plain destroy prints today's lines and status while every other form is handed over.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { destroy } from './destroy.ts';
+/// ```
+use crate::libvirt_destroy_answer::answer as libvirt_destroy_answer;
 /// Import the libvirt list answer.
 /// What:
 ///     `answer` answers `mvm --backend libvirt list` from one libvirt listing call.
@@ -414,6 +426,32 @@ pub(crate) fn answer(arguments: &[OsString]) -> Answer {
             },
         };
     }
+    // What: whether a `destroy` or `rm` call names `--prefix` before its `--`.
+    // Why:  today's parser refuses that word in its own sentence, so the call is handed over before clap refuses it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if ((kept[0] === 'destroy' || kept[0] === 'rm') && rawBeforeBoundary.some((w) => w === '--prefix' || w.startsWith('--prefix='))) return { kind: 'handOver' };
+    // ```
+    let prefix_boundary: usize = match issued.raw_words.iter().position(is_double_dash) {
+        Some(index) => index,
+        None => issued.raw_words.len(),
+    };
+    // What: whether any raw word before `--` is `--prefix` or `--prefix=...`.
+    // Why:  that word alone decides whether a destroy call is handed over here.
+    let mut names_prefix: bool = false;
+    for argument in issued.raw_words[..prefix_boundary].iter() {
+        if argument == "--prefix" || argument.starts_with("--prefix=") {
+            names_prefix = true;
+            break;
+        }
+    }
+    if let Some(word) = issued.kept_words.first()
+        && (word == "destroy" || word == "rm")
+        && names_prefix
+    {
+        return Answer::HandOver;
+    }
     // What: `Vec::with_capacity(...)` leaves room for clap's program name and every kept word.
     // Why:  clap reads argument zero as the program name.
     //
@@ -555,6 +593,8 @@ fn command_answer_of(
             beam_destroy_answer(subcommand.1, issued.raw_words.as_slice())
         } else if backend_word == "podman" {
             podman_destroy_answer(subcommand.1, issued.raw_words.as_slice())
+        } else if backend_word == "libvirt" {
+            libvirt_destroy_answer(subcommand.1, issued.raw_words.as_slice())
         } else {
             return None;
         }

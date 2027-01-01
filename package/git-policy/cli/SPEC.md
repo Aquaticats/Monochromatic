@@ -7582,9 +7582,13 @@ a command that stands in a slot or names it (by `-C`,
 and an add at that slot and a removal of it go to their own routes.
 A `git worktree` command elsewhere reads every slot's record,
 reads `<slot>.attempt`,
-and where no try stands it writes `state=asked` there,
+and where no try stands and no live process holds the slot's claim it writes `state=asked` there,
 queues one upkeep record of reference `refs/worktree/cli-git-service/unfinished-add` in the common Git directory
-and wakes the commit service.
+and wakes the commit service;
+where a live process holds the slot's claim,
+it says nothing,
+writes no attempt and queues no record,
+and the next worktree command after the claim ends asks.
 An ordinary command elsewhere reads no slot's record at all,
 takes no claim and opens no folder below a slot,
 and the service's own look tries unfinished adds beside its upkeep.
