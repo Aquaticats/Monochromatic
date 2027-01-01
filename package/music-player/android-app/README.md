@@ -3001,23 +3001,40 @@ The icon-only button keeps its 48 dp target and the words `Open folder` as its s
 ## The round button in a short window
 
 Where the full deck would leave fewer than two usual track rows in view,
-a round button of 56 dp stands in the lower end corner of the area the deck takes,
+a round button stands in the lower end corner of the area the deck takes,
 16 dp from its edges (D162,
-`core/DeckButtonModel.kt` and `DeckButtonStage.kt`).
-Its four quarters show the first character of the folder,
-the first character of the title,
+`core/DeckButtonModel.kt` decides the short window and `DeckButtonStage.kt` places the pieces).
+The button and its travelling card are the generated `DeckAsAButton` from the desktop's
+`deck_as_a_button.slint`,
+hosted by [`GeneratedDeckCard.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/GeneratedDeckCard.kt),
+which fills its insets,
+fold,
+face and motion and draws the hand-written deck in its children slot.
+The disc is 56 dp at ordinary text and grows with its letters at larger text sizes.
+Its four quarters show the first shown character of the folder,
+the first shown character of the title,
 a status mark,
 and the mode,
-and the whole button is one target for a screen reader.
+and the whole button is one target for a screen reader,
+saying the shared sentence (`Playback controls. Playing: ...`).
 Pressing it opens the full deck over the list,
 at its usual place and width at the bottom,
 or the bottom of the start pane when two panes show,
 without covering the top row or header and without darkening the list.
+The opened card keeps the shared file's 1 px `outlineVariant` edge over its top
+and,
+where it borders the other pane,
+its end;
+inside that edge it is the tall window's deck to the pixel.
 A tap or scroll anywhere outside closes the deck and does there what it always does;
 Back and Escape close it too,
 and shortcuts work without opening it.
 A message over the list stands at the bottom of the right pane when two panes show,
 and over the button or open deck in one column.
+The wrapper creates the generated button state only inside the card's subcomposition,
+so no generated class of the button is loaded before a short window shows it;
+[`DeckButtonFirstShowWiringTest`](app/src/test/kotlin/dev/monochromatic/musicplayer/wiring/DeckButtonFirstShowWiringTest.kt)
+checks that on a fresh class loader.
 
 With the system's less motion settings the button and the deck change places at once (D172,
 `BigMotion.kt`),
@@ -3275,6 +3292,8 @@ which stand as the items of the track list's `LazyColumn` in `TrackListPane.kt`,
 which draw the player's top bars in both layouts,
 `FolderPickerPane` with its `FolderNameLine` and `FolderNameHeading` rows,
 which the folder picker shows,
+`DeckAsAButton`,
+the round button that stands for the deck in a short window,
 and `AppWindow`,
 the whole window with the panes,
 the fold and the routes.

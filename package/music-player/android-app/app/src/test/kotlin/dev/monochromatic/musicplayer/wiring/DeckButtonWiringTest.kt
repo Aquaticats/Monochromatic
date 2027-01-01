@@ -134,10 +134,16 @@ class DeckButtonWiringTest {
 
     private var state = DeckButtonState(restoredShort = null, restoredOpen = false)
 
-    private fun model(title: String = "Night Tide"): PlayerContentModel = PlayerContentModel(
+    /** Folder name the test's invented song stands in. */
+    private var folder by mutableStateOf("Harbour")
+
+    /** Track title of the test's invented playing song. */
+    private var title by mutableStateOf("Night Tide")
+
+    private fun model(title: String = this.title): PlayerContentModel = PlayerContentModel(
         sections = emptyList(),
-        currentFolder = "Harbour",
-        folderTitle = "Harbour",
+        currentFolder = folder,
+        folderTitle = folder,
         entries = flatPage(60),
         deck = TransportDeckModel(
             title = title,
@@ -146,8 +152,8 @@ class DeckButtonWiringTest {
             durationSec = 100.0,
             playing = true,
             mode = PlaybackMode.IN_ORDER,
-            shuffleFolderLabel = "Harbour",
-            folderLabel = "Harbour",
+            shuffleFolderLabel = folder,
+            folderLabel = folder,
         ),
         libraryName = "Music",
         folderOpen = true,
@@ -253,7 +259,23 @@ class DeckButtonWiringTest {
         assertEquals(DeckButtonValues.DIAMETER_DP.toFloat(), button.height, 1f)
         val spoken: String = rule.onNodeWithTag(DECK_BUTTON_TAG).fetchSemanticsNode()
             .config[SemanticsProperties.ContentDescription].joinToString()
-        assertEquals("Night Tide. Playing. Mode: In order. Opens the playback controls.", spoken)
+        assertEquals(
+            "Playback controls. Playing: Harbour, Night Tide. Play in order., Opens the playback controls",
+            spoken,
+        )
+    }
+
+    @Test
+    fun theButtonGrowsWithLargeTextAndStaysInTheCorner() {
+        fontScale = 2f
+        show()
+        val button: Rect = bounds(DECK_BUTTON_TAG)
+        val screen: Rect = rule.onRoot().fetchSemanticsNode().boundsInRoot
+        val margin: Float = DeckButtonValues.MARGIN_DP.toFloat()
+        assertTrue("the button grows with its letters: ${button.width}", button.width > DeckButtonValues.DIAMETER_DP)
+        assertEquals("the disc stays round", button.width, button.height, 1f)
+        assertEquals("the end edge stays clear", screen.right - margin, button.right, 1f)
+        assertEquals("the foot stays clear", screen.bottom - margin, button.bottom, 1f)
     }
 
     @Test
@@ -265,6 +287,24 @@ class DeckButtonWiringTest {
         val near: Int = DeckButtonValues.QUARTER_GAP_DP * 2
         assertEquals("upright middle line", pixels[middle - near, near * 2], pixels[middle, near * 2])
         assertEquals("level middle line", pixels[near * 2, middle - near], pixels[near * 2, middle])
+    }
+
+    @Test
+    fun theQuartersShowTheFirstLettersOfTheFolderAndTitle() {
+        show()
+        val first: IntArray = buttonPixels()
+        rule.runOnIdle {
+            folder = "Zebra"
+            title = "Quiet Sea"
+        }
+        rule.waitForIdle()
+        assertTrue("the two letters changed", !first.contentEquals(buttonPixels()))
+    }
+
+    /** The drawn round button, row by row. */
+    private fun buttonPixels(): IntArray {
+        val pixels = rule.onNodeWithTag(DECK_BUTTON_TAG).captureToImage().toPixelMap()
+        return IntArray(pixels.width * pixels.height) { at -> pixels[at % pixels.width, at / pixels.width].hashCode() }
     }
 
     @Test
@@ -282,7 +322,11 @@ class DeckButtonWiringTest {
     fun aPressOnTheListClosesTheDeckAndPlaysWhatItHits() {
         show()
         openDeck()
-        assertTrue("row 0 stands clear of the deck", bounds(TRANSPORT_DECK_TAG).top > rule.onNodeWithText(titleOf(0)).fetchSemanticsNode().boundsInRoot.center.y)
+        assertTrue(
+            "row 0 stands clear of the deck",
+            bounds(TRANSPORT_DECK_TAG).top > rule.onNodeWithText(titleOf(0)).fetchSemanticsNode()
+                .boundsInRoot.center.y,
+        )
         rule.onNodeWithText(titleOf(0)).performClick()
         assertEquals(listOf(libraryIndexOf(0)), played)
         assertClosed()
@@ -576,6 +620,7 @@ class DeckButtonWiringTest {
         rule.mainClock.advanceTimeBy(SETTLED_MS)
         rule.mainClock.autoAdvance = false
         rule.onNodeWithTag(DECK_BUTTON_TAG).performClick()
+        rule.waitForIdle()
         rule.mainClock.advanceTimeByFrame()
         rule.mainClock.advanceTimeByFrame()
         val composedAtStart: Int = composed

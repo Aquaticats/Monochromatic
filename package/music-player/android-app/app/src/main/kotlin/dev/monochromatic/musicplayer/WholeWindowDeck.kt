@@ -17,7 +17,6 @@ package dev.monochromatic.musicplayer
 // ```
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
-import dev.monochromatic.musicplayer.core.TransportDeckModel
 import dev.monochromatic.musicplayer.queue.PlaybackMode
 
 // What:     `fun wholeWindowDeck(window, deck, actions)` hands the playing song over and takes the panel's presses.

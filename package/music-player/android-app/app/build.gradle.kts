@@ -678,6 +678,7 @@ val composeFromSlintScreens: List<String> = listOf(
     "FolderNameLine",
     "FolderNameHeading",
     "AppWindow",
+    "DeckAsAButton",
 )
 
 // What:
