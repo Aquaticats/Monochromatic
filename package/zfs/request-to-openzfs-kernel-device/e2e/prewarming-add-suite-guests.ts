@@ -8,6 +8,9 @@
 //        and its OpenZFS module only after it has been made, so guest creates can overlap the archive build.
 
 import {
+  mkdir,
+} from 'node:fs/promises';
+import {
   join,
 } from 'node:path';
 import {
@@ -217,10 +220,10 @@ function prewarmedGuestOptionsOf({
 
  @example
  ```ts
- const guest = startPrewarmedGuest({ options, name: 'suite-part-1', machines });
+ const guest = await startPrewarmedGuest({ options, name: 'suite-part-1', machines });
  ```
  */
-export function startPrewarmedGuest({
+export async function startPrewarmedGuest({
   options,
   name,
   machines,
@@ -228,7 +231,7 @@ export function startPrewarmedGuest({
   readonly options: Options;
   readonly name: string;
   readonly machines: SuiteMachines;
-},): PrecreatedGuest {
+},): Promise<PrecreatedGuest> {
   /**
    The guest options this name runs with.
    */
@@ -236,6 +239,10 @@ export function startPrewarmedGuest({
     options,
     name,
   },);
+  await mkdir(
+    guestOptions.logDir,
+    { recursive: true, },
+  );
   machines.add({
     name,
     backendKind: guestOptions.backend.kind,
@@ -306,13 +313,13 @@ export async function startPrewarmedGuests({
   if (names.length === 0)
     return [];
   console.log(`zfs add suite: starting the creates of the ${String(names.length,)} measured-plan guests while the archive builds`,);
-  return names.map(function startOne(name: string,): PrecreatedGuest {
-    return startPrewarmedGuest({
+  return await Promise.all(names.map(async function startOne(name: string,): Promise<PrecreatedGuest> {
+    return await startPrewarmedGuest({
       options,
       name,
       machines,
     },);
-  },);
+  },),);
 }
 
 /**
