@@ -400,7 +400,9 @@ fn is_rate_limit_refusal(in_body: &str) -> bool {
     };
     let Some(errors) = parsed
         .get("error")
-        .and_then(|error| error.get("errors"))
+        .and_then(|error| {
+            return error.get("errors");
+        })
         .and_then(Value::as_array)
     else {
         return false;
@@ -450,23 +452,30 @@ fn provider_words(
                 let Some(object) = entry.as_object() else {
                     continue;
                 };
-                let reason: String = object
+                let entry_reason: String = object
                     .get("reason")
                     .and_then(Value::as_str)
-                    .or_else(|| object.get("code").and_then(Value::as_str))
+                    .or_else(|| {
+                        return object.get("code").and_then(Value::as_str);
+                    })
                     .unwrap_or("")
                     .to_owned();
-                let message: String = object
+                let entry_message: String = object
                     .get("message")
                     .and_then(Value::as_str)
                     .unwrap_or("")
                     .to_owned();
-                if !reason.is_empty() && !message.is_empty() && !lines.contains(&message) {
-                    lines.push(format!("{reason}: {message}"));
-                } else if !reason.is_empty()
-                    && !lines.iter().any(|line| line.contains(reason.as_str()))
+                if !entry_reason.is_empty()
+                    && !entry_message.is_empty()
+                    && !lines.contains(&entry_message)
                 {
-                    lines.push(reason);
+                    lines.push(format!("{entry_reason}: {entry_message}"));
+                } else if !entry_reason.is_empty()
+                    && !lines.iter().any(|line| {
+                        return line.contains(entry_reason.as_str());
+                    })
+                {
+                    lines.push(entry_reason);
                 }
             }
         }
@@ -481,7 +490,9 @@ fn provider_words(
     // Why:  no token this read used may reach the message.
     let joined: String = lines
         .into_iter()
-        .filter(|line| !line.is_empty())
+        .filter(|line| {
+            return !line.is_empty();
+        })
         .collect::<Vec<String>>()
         .join("; ");
     return redact(context, joined.as_str());

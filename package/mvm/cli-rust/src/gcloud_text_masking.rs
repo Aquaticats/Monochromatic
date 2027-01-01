@@ -177,9 +177,9 @@ fn looks_like_ipv6(token: &str) -> bool {
     }
     // What: whether the token carries a lower-case hexadecimal letter.
     // Why:  `::` and hexadecimal letters tell an IPv6 address from a clock time.
-    let has_hex_letter: bool = token
-        .chars()
-        .any(|character| ('a'..='f').contains(&character));
+    let has_hex_letter: bool = token.chars().any(|character| {
+        return ('a'..='f').contains(&character);
+    });
     return token.contains("::") || has_hex_letter || colons >= 3;
 }
 
@@ -212,7 +212,9 @@ fn looks_like_numeric_identifier(token: &str) -> bool {
     if token.len() < NUMERIC_IDENTIFIER_MIN_DIGITS {
         return false;
     }
-    return token.chars().all(|character| character.is_ascii_digit());
+    return token.chars().all(|character| {
+        return character.is_ascii_digit();
+    });
 }
 
 /// Whether a token is a long opaque identifier with a letter and a digit.
@@ -377,11 +379,11 @@ pub(crate) fn mask_gcloud_text(
             };
             // What: advance through every character until a token separator.
             // Why:  a URL is masked whole, including its path and query.
-            while let Some(character) = text[index..].chars().next() {
-                if is_token_separator(character) {
+            while let Some(url_character) = text[index..].chars().next() {
+                if is_token_separator(url_character) {
                     break;
                 }
-                index += character.len_utf8();
+                index += url_character.len_utf8();
             }
             output.push(String::from("<masked>"));
             continue;

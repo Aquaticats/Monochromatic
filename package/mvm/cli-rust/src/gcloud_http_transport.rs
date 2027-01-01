@@ -160,7 +160,9 @@ fn read_response<R: BufRead>(reader: &mut R) -> Result<(u16, String), std::io::E
     let status: u16 = status_line
         .split_whitespace()
         .nth(1)
-        .and_then(|word| word.parse::<u16>().ok())
+        .and_then(|word| {
+            return word.parse::<u16>().ok();
+        })
         .unwrap_or(0);
     // What: whether the body arrives in chunks.
     // Why:  chunked bodies have no content length.
@@ -201,7 +203,7 @@ fn read_response<R: BufRead>(reader: &mut R) -> Result<(u16, String), std::io::E
             }
             let size_text: &str = size_line.trim().split(';').next().unwrap_or("").trim();
             let size: usize = usize::from_str_radix(size_text, 16).map_err(|_| {
-                std::io::Error::new(std::io::ErrorKind::InvalidData, "bad chunk size")
+                return std::io::Error::new(std::io::ErrorKind::InvalidData, "bad chunk size");
             })?;
             if size == 0 {
                 loop {
@@ -297,7 +299,9 @@ fn tls_config() -> Result<ClientConfig, String> {
         rustls::crypto::aws_lc_rs::default_provider(),
     ))
     .with_safe_default_protocol_versions()
-    .map_err(|error| error.to_string())?;
+    .map_err(|error| {
+        return error.to_string();
+    })?;
     // What: the client configuration with no client certificate.
     // Why:  Compute Engine authenticates the bearer token, not a client certificate.
     return Ok(versions.with_root_certificates(roots).with_no_client_auth());
@@ -361,14 +365,14 @@ pub(crate) fn get(
     let Some(mut tcp) = connected else {
         return FetchOutcome::Failure(last_error);
     };
-    let remaining: Duration = deadline.saturating_duration_since(Instant::now());
-    if remaining.is_zero() {
+    let remaining_after_connect: Duration = deadline.saturating_duration_since(Instant::now());
+    if remaining_after_connect.is_zero() {
         return FetchOutcome::Timeout;
     }
-    if let Err(error) = tcp.set_read_timeout(Some(remaining)) {
+    if let Err(error) = tcp.set_read_timeout(Some(remaining_after_connect)) {
         return failure_of(error);
     }
-    if let Err(error) = tcp.set_write_timeout(Some(remaining)) {
+    if let Err(error) = tcp.set_write_timeout(Some(remaining_after_connect)) {
         return failure_of(error);
     }
     // What: the Host header, with the port when it is not the scheme's default.

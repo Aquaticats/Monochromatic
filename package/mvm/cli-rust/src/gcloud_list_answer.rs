@@ -74,10 +74,7 @@ use std::collections::HashMap;
 use std::fs;
 
 /// Import the clock types of the stamp's modification time.
-use std::time::{
-    SystemTime,
-    UNIX_EPOCH,
-};
+use std::time::UNIX_EPOCH;
 
 /// Provider word this listing's sweep belongs to,
 /// the backend kind word `gcloud` in `package/mvm/cli/src/background-sweeps-for-a-command.ts:117`.
@@ -195,8 +192,12 @@ fn rows_of(
             status: machine.status.clone(),
             region: Some(machine.region.clone()),
             terminates_at: machine.terminates_at.clone(),
-            vcpus: sizes.map(|pair| pair.0),
-            memory_gib: sizes.map(|pair| pair.1),
+            vcpus: sizes.map(|pair| {
+                return pair.0;
+            }),
+            memory_gib: sizes.map(|pair| {
+                return pair.1;
+            }),
         });
     }
     return rows;
@@ -266,9 +267,9 @@ pub(crate) fn answer(
             .as_str(),
     );
     let needs_zone_list: bool = entries.is_empty()
-        || entries
-            .iter()
-            .any(|entry| !crate::kept_zones_file::is_zone_name(entry.as_str()));
+        || entries.iter().any(|entry| {
+            return !crate::kept_zones_file::is_zone_name(entry.as_str());
+        });
     let known_zones = if needs_zone_list {
         match read_zones(project.as_str(), &base) {
             Ok(zones) => zones,
@@ -306,7 +307,9 @@ pub(crate) fn answer(
         let mut wanted: Vec<(String, String)> = Vec::with_capacity(read.machines.len());
         for machine in read.machines.as_slice() {
             wanted.push((machine.machine_type.clone(), machine.zone.clone()));
-            if !machine_zones.iter().any(|zone| zone == &machine.zone) {
+            if !machine_zones.iter().any(|zone| {
+                return zone == &machine.zone;
+            }) {
                 machine_zones.push(machine.zone.clone());
             }
         }
@@ -322,7 +325,9 @@ pub(crate) fn answer(
                 // Why:  today's filter asks Google Cloud for only these names.
                 let mut names: Vec<String> = Vec::new();
                 for machine in read.machines.as_slice() {
-                    if !names.iter().any(|name| name == &machine.machine_type) {
+                    if !names.iter().any(|name| {
+                        return name == &machine.machine_type;
+                    }) {
                         names.push(machine.machine_type.clone());
                     }
                 }

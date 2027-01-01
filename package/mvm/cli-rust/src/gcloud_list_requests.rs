@@ -154,7 +154,9 @@ pub(crate) fn read_zones(
         Pages::Stop(answer) => {
             return Err(value_of_answer(&answer, project, "zones list")
                 .err()
-                .map(|error| error.message)
+                .map(|error| {
+                    return error.message;
+                })
                 .unwrap_or_default());
         }
         Pages::Items(items) => items,
@@ -211,9 +213,15 @@ fn read_zoned(
                     if let Some(names) = filter_names {
                         let matches: bool = item
                             .as_object()
-                            .and_then(|object| object.get("name"))
+                            .and_then(|object| {
+                                return object.get("name");
+                            })
                             .and_then(Value::as_str)
-                            .map(|name| names.iter().any(|wanted| wanted == name))
+                            .map(|name| {
+                                return names.iter().any(|wanted| {
+                                    return wanted == name;
+                                });
+                            })
                             .unwrap_or(false);
                         if !matches {
                             continue;
@@ -285,10 +293,10 @@ fn read_instances_attempt(
     let answer: GcloudAnswer = answer_with_items(items.as_slice());
     let value: Value = value_of_answer(&answer, project, "instances list")?;
     return machines_from_list_answer(&value, "instances list").map_err(|message| {
-        crate::gcloud_https_pages::GcloudReadError {
+        return crate::gcloud_https_pages::GcloudReadError {
             message,
             not_whole: false,
-        }
+        };
     });
 }
 
@@ -315,7 +323,9 @@ pub(crate) fn read_instances(
         let mut context: GcloudReadContext = base.for_deadline(list_timeout_ms());
         return read_instances_attempt(project, zones, &mut context);
     })
-    .map_err(|error| error.message);
+    .map_err(|error| {
+        return error.message;
+    });
 }
 
 /// Read one machine-types listing attempt.
@@ -330,12 +340,14 @@ fn read_machine_types_attempt(
     names: &[String],
     base: &GcloudReadContext,
 ) -> Result<Vec<GcloudMachineType>, crate::gcloud_https_pages::GcloudReadError> {
-    let filter_names: Option<Vec<String>> =
-        if !names.is_empty() && names.iter().all(|name| is_type_name(name.as_str())) {
-            Some(names.to_vec())
-        } else {
-            None
-        };
+    let filter_names: Option<Vec<String>> = if !names.is_empty()
+        && names.iter().all(|name| {
+            return is_type_name(name.as_str());
+        }) {
+        Some(names.to_vec())
+    } else {
+        None
+    };
     let mut context: GcloudReadContext =
         base.for_deadline(crate::gcloud_https_pages::MACHINE_TYPES_LIST_TIMEOUT_MS);
     let items: Vec<Value> = read_zoned(
@@ -351,10 +363,10 @@ fn read_machine_types_attempt(
     let answer: GcloudAnswer = answer_with_items(items.as_slice());
     let value: Value = value_of_answer(&answer, project, "machine-types list")?;
     return machine_types_from_list_answer(&value, "machine-types list").map_err(|message| {
-        crate::gcloud_https_pages::GcloudReadError {
+        return crate::gcloud_https_pages::GcloudReadError {
             message,
             not_whole: false,
-        }
+        };
     });
 }
 
@@ -455,7 +467,9 @@ pub(crate) fn kept_types_for_wanted(
     // Why:  today's known records keep any type whose name is wanted.
     let mut names: Vec<String> = Vec::new();
     for (name, _zone) in wanted {
-        if !names.iter().any(|known| known == name) {
+        if !names.iter().any(|known| {
+            return known == name;
+        }) {
             names.push(name.clone());
         }
     }
@@ -464,7 +478,9 @@ pub(crate) fn kept_types_for_wanted(
     let mut known: Vec<GcloudMachineType> = Vec::new();
     for answer in young {
         for kept_type in answer.types.as_slice() {
-            if names.iter().any(|name| name == kept_type.name.as_str()) {
+            if names.iter().any(|name| {
+                return name == kept_type.name.as_str();
+            }) {
                 known.push(from_kept_type(kept_type));
             }
         }
@@ -472,9 +488,9 @@ pub(crate) fn kept_types_for_wanted(
     // What: whether every wanted name and zone pair stands in the known records.
     // Why:  a missing pair sends today's program to Google Cloud for the machine types.
     let covered: bool = wanted.iter().all(|(name, zone)| {
-        return known
-            .iter()
-            .any(|entry| entry.name == *name && entry.zone == *zone);
+        return known.iter().any(|entry| {
+            return entry.name == *name && entry.zone == *zone;
+        });
     });
     if !covered {
         return None;

@@ -241,10 +241,16 @@ fn machine_of_record(
     // Why:  today's row prints when the provider will remove the machine by itself.
     let terminates_at: Option<String> = object
         .get("resourceStatus")
-        .and_then(|status| status.get("scheduling"))
-        .and_then(|scheduling| scheduling.get("terminationTimestamp"))
+        .and_then(|status| {
+            return status.get("scheduling");
+        })
+        .and_then(|scheduling| {
+            return scheduling.get("terminationTimestamp");
+        })
         .and_then(Value::as_str)
-        .filter(|timestamp| !timestamp.is_empty())
+        .filter(|timestamp| {
+            return !timestamp.is_empty();
+        })
         .map(str::to_owned);
     // What: the state text lower-cased, empty when the record carries no text.
     // Why:  today's row prints the state in lower case.
@@ -308,7 +314,9 @@ pub(crate) fn machines_from_list_answer(
         // Why:  a foreign name is dropped before any other field is read.
         if let Some(name) = value
             .as_object()
-            .and_then(|object| object.get("name"))
+            .and_then(|object| {
+                return object.get("name");
+            })
             .and_then(Value::as_str)
             && !name.starts_with(VM_PREFIX)
         {
@@ -485,7 +493,9 @@ fn add_zone(
     zones: &mut Vec<String>,
     zone: &str,
 ) {
-    if seen.iter().any(|entry| entry == zone) {
+    if seen.iter().any(|entry| {
+        return entry == zone;
+    }) {
         return;
     }
     seen.push(zone.to_owned());

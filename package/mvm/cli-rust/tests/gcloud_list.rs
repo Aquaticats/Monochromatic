@@ -70,8 +70,6 @@ const PROJECT: &str = "blue-example-project";
 const ZONE: &str = "us-central1-a";
 
 /// Region of that zone.
-const REGION: &str = "us-central1";
-
 /// The trap `node` script's exit status,
 /// chosen so only the trap can have produced it.
 const TRAP_NODE_STATUS: i32 = 23;
@@ -128,7 +126,7 @@ where
         .expect("the stand-in listener must be non-blocking");
     let stop: Arc<AtomicBool> = Arc::new(AtomicBool::new(false));
     let requests: Arc<Mutex<Vec<String>>> = Arc::new(Mutex::new(Vec::new()));
-    let handler: Arc<F> = Arc::new(handler);
+    let shared_handler: Arc<F> = Arc::new(handler);
     let worker_stop: Arc<AtomicBool> = Arc::clone(&stop);
     let worker_requests: Arc<Mutex<Vec<String>>> = Arc::clone(&requests);
     let handle: thread::JoinHandle<()> = thread::spawn(move || {
@@ -138,7 +136,7 @@ where
                     let stop_for_connection: Arc<AtomicBool> = Arc::clone(&worker_stop);
                     let requests_for_connection: Arc<Mutex<Vec<String>>> =
                         Arc::clone(&worker_requests);
-                    let handler_for_connection: Arc<F> = Arc::clone(&handler);
+                    let handler_for_connection: Arc<F> = Arc::clone(&shared_handler);
                     thread::spawn(move || {
                         handle_connection(
                             stream,
@@ -146,6 +144,7 @@ where
                             stop_for_connection,
                             requests_for_connection,
                         );
+                        return;
                     });
                 }
                 Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
@@ -154,6 +153,7 @@ where
                 Err(_) => break,
             }
         }
+        return;
     });
     return TestServer {
         api_url: format!("http://127.0.0.1:{port}/compute/v1"),
@@ -191,7 +191,9 @@ fn handle_connection<F>(
             Ok(0) => return,
             Ok(count) => {
                 buffer.extend_from_slice(&chunk[..count]);
-                if buffer.windows(4).any(|window| window == b"\r\n\r\n") {
+                if buffer.windows(4).any(|window| {
+                    return window == b"\r\n\r\n";
+                }) {
                     break;
                 }
             }
@@ -204,7 +206,9 @@ fn handle_connection<F>(
     let target: String = text
         .lines()
         .next()
-        .and_then(|line| line.split_whitespace().nth(1))
+        .and_then(|line| {
+            return line.split_whitespace().nth(1);
+        })
         .unwrap_or("")
         .to_owned();
     if let Ok(mut recorded) = requests.lock() {
@@ -225,6 +229,7 @@ fn handle_connection<F>(
             }
         }
     }
+    return;
 }
 
 /// Build a JSON reply from a value.
@@ -495,7 +500,9 @@ fn answers_no_machine() {
             .lock()
             .expect("the request log must lock")
             .iter()
-            .any(|target| target.contains("/instances")),
+            .any(|target| {
+                return target.contains("/instances");
+            }),
         "the listing must ask Google Cloud for the instances"
     );
 }
