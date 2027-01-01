@@ -81,10 +81,12 @@ class GeneratedMenuCardChildrenTest {
     // ```
     @Test
     fun cardGrowsToItsRowOnOneLine() {
+        // The generated state whose card and row are measured.
+        val screenState = MenuCardChildrenState()
         // Draw the generated window.
         composeTestRule.setContent {
             MaterialTheme {
-                MenuCardChildren(MenuCardChildrenState())
+                MenuCardChildren(screenState)
             }
         }
         // Wait for the layout and its size-dependent bindings to settle.
@@ -94,7 +96,7 @@ class GeneratedMenuCardChildrenTest {
         // The drawn card bounds in logical pixels.
         val card = composeTestRule.onNodeWithTag("card", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         // The card is wider than the 280 dp least width because the row's label and shortcut ask for more.
-        assertTrue("card width was ${card.width / density}", card.width / density > 290f)
+        assertTrue("card width was ${card.width / density}, column ${screenState.column.intrinsicInfoH().preferred}, rowCard ${screenState.rowCard.infoH().preferred}, row ${screenState.row.infoH().preferred}, label ${screenState.rowLabel.infoH().preferred}, touch ${screenState.rowTouch.infoH().preferred}", card.width / density > 290f)
         // The card is still below its 360 dp widest width, so the row's one-line preferred width set it.
         assertTrue("card width was ${card.width / density}", card.width / density < 360f)
         // The row's height is the 48 dp touch target, not the several lines a zero-width label would wrap onto.
