@@ -1428,7 +1428,7 @@ fun SlintTextInput(
     val semanticsModifier = if (roleNone) {
         Modifier.clearAndSetSemantics { }
     } else {
-        Modifier.semantics {
+        Modifier.semantics(mergeDescendants = true) {
             if (label != null) {
                 contentDescription = label
             }
