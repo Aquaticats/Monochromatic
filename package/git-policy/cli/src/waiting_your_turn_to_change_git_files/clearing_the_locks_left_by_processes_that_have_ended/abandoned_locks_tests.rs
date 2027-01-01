@@ -612,15 +612,15 @@ fn a_saved_cargo_lock_is_not_a_git_lock_but_a_ref_lock_under_the_same_folder_nam
 /// ```
 #[test]
 fn git_storage_names_in_branches_still_have_reference_locks() {
+    use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::HOLDER_FOLDER;
     use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::WORK_DIRECTORY;
     let root = fixture("git-locks-below-storage-names");
     let git = repository(root.as_path(), "repo").join(".git");
     let mut expected = Vec::new();
-    for storage in super::SKIPPED_FOLDERS
-        .iter()
-        .copied()
-        .chain([WORK_DIRECTORY])
-    {
+    // The storage folders the walk once skipped are only private at the Git directory's root;
+    // a branch may carry the same name and its lock still needs proof.
+    let storage_names: &[&str] = &["objects", "logs", "rr-cache", HOLDER_FOLDER];
+    for storage in storage_names.iter().copied().chain([WORK_DIRECTORY]) {
         let private = git.join(storage);
         let branch = git.join("refs/heads").join(storage);
         for folder in [&private, &branch] {
