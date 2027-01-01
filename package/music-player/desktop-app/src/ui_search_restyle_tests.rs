@@ -1407,6 +1407,27 @@ fn placeholder_ink(
 }
 
 /// What:
+/// `last_half_of_ink` is the right half of the strip in `area` that holds the placeholder's ink.
+/// Why:
+/// the smoothed edges of unfinished letters can have the placeholder's very color,
+/// so the placeholder is looked for where no unfinished letter reaches.
+fn last_half_of_ink(
+    frame: &Frame,
+    area: (f32, f32, f32, f32),
+    placeholder: [u8; 3],
+) -> (f32, f32, f32, f32) {
+    // A strip one pixel wide at each column tells whether the placeholder has ink there; `max` keeps the last such column.
+    let end = (0..area.2.ceil() as usize)
+        .map(|offset| return area.0 + offset as f32)
+        .filter(|column| {
+            return placeholder_ink(frame, (*column, area.1, 1.0, area.3), placeholder) > 0;
+        })
+        .fold(area.0, f32::max);
+    let middle = f32::midpoint(area.0, end);
+    return (middle, area.1, end - middle, area.3);
+}
+
+/// What:
 /// `the_search_placeholder_disappears_while_unfinished_letters_stand` opens Search in both
 /// schemes and reports an input-method composition into its field.
 /// Why:
@@ -1431,7 +1452,8 @@ fn the_search_placeholder_disappears_while_unfinished_letters_stand() {
         // What:     Before composing, the empty field draws the placeholder in its grey role.
         // Why:      This positive control proves the probe can find placeholder ink when it is drawn.
         let empty = rendered.frame();
-        let ink_empty = placeholder_ink(&empty, field, colors.on_surface_variant);
+        let last_half = last_half_of_ink(&empty, field, colors.on_surface_variant);
+        let ink_empty = placeholder_ink(&empty, last_half, colors.on_surface_variant);
         assert!(
             ink_empty > 20,
             "{scheme}: the empty field draws the placeholder, {ink_empty} pixels"
@@ -1444,9 +1466,10 @@ fn the_search_placeholder_disappears_while_unfinished_letters_stand() {
         // What:     The platform reports the unfinished letters as a composition update.
         // Why:      This is what fcitx sends while typing Pinyin and what the player must not
         //           confuse with committed text in the drawn field.
-        report_composition(&rendered, "nihao");
+        //           The syllable ends before the placeholder's last half begins.
+        report_composition(&rendered, "ni");
         let composing = rendered.frame();
-        let ink_composing = placeholder_ink(&composing, field, colors.on_surface_variant);
+        let ink_composing = placeholder_ink(&composing, last_half, colors.on_surface_variant);
         assert_eq!(
             ink_composing, 0,
             "{scheme}: no placeholder ink is drawn behind unfinished letters, found {ink_composing} pixels"
@@ -1460,7 +1483,7 @@ fn the_search_placeholder_disappears_while_unfinished_letters_stand() {
         // Why:      The placeholder must come back once no unfinished letters stand.
         report_composition(&rendered, "");
         let ended = rendered.frame();
-        let ink_ended = placeholder_ink(&ended, field, colors.on_surface_variant);
+        let ink_ended = placeholder_ink(&ended, last_half, colors.on_surface_variant);
         assert!(
             ink_ended > 20,
             "{scheme}: the placeholder returns after the composition ends, {ink_ended} pixels"

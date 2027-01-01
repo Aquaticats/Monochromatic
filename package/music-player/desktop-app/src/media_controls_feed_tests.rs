@@ -362,6 +362,9 @@ fn a_quit_request_takes_the_path_of_the_quit_key() {
     assert_eq!(host.quits.get(), 1);
 }
 
+// Wayland lets no program take its own window out of the minimized state,
+// so on Linux the player asks for attention in its place (`ui_window_focus.rs`).
+#[cfg(not(target_os = "linux"))]
 #[test]
 fn a_raise_request_restores_a_minimized_window() {
     let (app, _host, _told) = fed_window();

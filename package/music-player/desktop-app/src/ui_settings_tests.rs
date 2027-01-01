@@ -812,6 +812,12 @@ fn closing_settings_saves_an_edit_made_in_the_right_pane() {
     );
 }
 
+/// Counts the lists of Settings that stand in the window,
+/// which also brings the tree up to date as a drawn frame does.
+fn settings_lists(app: &AppWindow) -> usize {
+    return ElementHandle::find_by_element_id(app, "SettingsPage::list-focus").count();
+}
+
 #[test]
 fn narrowing_the_window_keeps_the_keyboard_in_the_template_field() {
     let app = open_settings_at(850.0);
@@ -835,11 +841,26 @@ fn narrowing_the_window_keeps_the_keyboard_in_the_template_field() {
         "template-field",
         "the keyboard stays in the template field"
     );
+    // No frame is drawn in this test,
+    // and only a frame or a search of the tree takes the list down and builds it again.
+    // A list that was never taken down does not take the keyboard when it comes back.
+    assert_eq!(
+        settings_lists(&app),
+        0,
+        "the narrow editor page stands alone"
+    );
     assert!(
         escape(&app),
         "Escape leaves the template field for the list"
     );
     assert_eq!(app.get_route(), Route::Settings.to_int());
+    assert_eq!(settings_lists(&app), 1, "the list is back");
+    settle();
+    assert_eq!(
+        app.global::<Focus>().get_label().as_str(),
+        "settings-list",
+        "the list takes the keyboard, so typing no longer reaches the template"
+    );
     assert!(escape(&app), "Escape on the list closes Settings");
     assert_eq!(app.get_route(), Route::Player.to_int());
 }
