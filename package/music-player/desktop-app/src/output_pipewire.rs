@@ -1139,11 +1139,14 @@ impl Output {
     pub fn flow(&self) -> Flow {
         // While it is in doubt, a stream left without a sink is not yet one with nowhere to play;
         // a woken stream found to have nowhere is the answer a Play asked for.
-        let stands = self.flow.load(Ordering::Acquire);
-        if self.watched.held.load(Ordering::Acquire) && stands != lost_reports::WAKE_FAILED {
+        let stands = lost_reports::flow_of(&self.flow);
+        if self.watched.held.load(Ordering::Acquire)
+            && stands == Flow::Waiting
+            && self.flow.load(Ordering::Acquire) != lost_reports::WAKE_FAILED
+        {
             return Flow::Starting;
         }
-        return lost_reports::flow_of(&self.flow);
+        return stands;
     }
 
     /// Whether the server ended the stream or the connection,
