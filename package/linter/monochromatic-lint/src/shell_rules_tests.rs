@@ -111,7 +111,10 @@ fn a_finding_asks_first_whether_the_step_is_needed() {
         let message: &str = found[0].message.as_str();
         let asks: Option<usize> = message.find("what a user loses without this step");
         let writes: Option<usize> = message.find("becomes a TypeScript program");
-        assert!(asks.is_some() && writes.is_some() && asks < writes, "{message}");
+        assert!(
+            asks.is_some() && writes.is_some() && asks < writes,
+            "{message}"
+        );
     }
 }
 
