@@ -1,0 +1,11 @@
+// A timer that ticks every twenty milliseconds while running.
+export component TimerInterval inherits Window {
+    width: 100px;
+    height: 100px;
+    out property <int> count: 0;
+    t := Timer {
+        interval: 20ms;
+        running: true;
+        triggered => { root.count += 1; }
+    }
+}

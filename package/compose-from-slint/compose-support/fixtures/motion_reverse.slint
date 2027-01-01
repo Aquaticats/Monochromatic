@@ -1,0 +1,15 @@
+// An animation in the reverse direction, which shows the target during its delay.
+export component MotionReverse inherits Window {
+    width: 200px;
+    height: 100px;
+    in property <bool> moved: false;
+    out property <length> value: r.x;
+    r := Rectangle {
+        x: root.moved ? 100px : 0px;
+        animate x { delay: 100ms; duration: 400ms; direction: reverse; easing: linear; }
+        y: 0px;
+        width: 10px;
+        height: 10px;
+        background: blue;
+    }
+}

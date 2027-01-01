@@ -77,6 +77,9 @@ abstract class GenerateKotlinTask @Inject constructor(
             "if_in_for.slint" to "*",
             "for_in_if.slint" to "*",
             "repeated_sources.slint" to "*",
+            "motion.slint" to "*",
+            "states_and_timer.slint" to "*",
+            "timer_restart.slint" to "*",
         )
         for ((name, component) in files) {
             execOperations.exec {
@@ -170,6 +173,7 @@ tasks.withType<Test>().configureEach {
     dependsOn(syncRobolectricRuntime)
     inputs.files(generateKotlin)
     systemProperty("robolectric.dependency.dir", robolectricRuntimeDir.get().asFile.absolutePath)
+    systemProperty("composeFromSlint.repoRoot", rootProject.layout.projectDirectory.dir("../../..").asFile.absolutePath)
     jvmArgs(
         "--add-opens=java.base/java.lang=ALL-UNNAMED",
         "--add-opens=java.base/java.util=ALL-UNNAMED",

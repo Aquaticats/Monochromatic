@@ -313,7 +313,6 @@ fn unsupported_elements_are_refused_by_name_and_line() {
     // Each left-out element names itself at line 3.
     refused_fixture("FlexboxLayout { Rectangle { } }", "FlexboxLayout");
     refused_fixture("ListView { }", "ListView");
-    refused_fixture("Timer { interval: 100ms; }", "Timer");
     refused_fixture("TextInput { }", "TextInput");
     refused_fixture("PopupWindow { }", "PopupWindow");
     refused_fixture("GridLayout { Rectangle { } }", "GridLayout");
@@ -381,6 +380,99 @@ fn repeated_rows_are_written_with_keys_and_row_state() {
     );
     // A moved row has its index updated outside composition.
     assert!(text.contains("SideEffect"), "text: {text}");
+}
+
+
+// What: an `animate` block writes a `bindAnimated` with its evaluated duration, delay, easing, iteration count and
+// direction, and `animation-tick()` reads the shared frame clock.
+// Why: an animation only runs the same as Slint when the generator copies every written setting.
+#[test]
+fn animations_and_animation_tick_are_written() {
+    // Generated window text.
+    let (text, _support, _name) = generate("motion.slint");
+    // The animated property uses the runtime track rather than a plain binding.
+    assert!(text.contains("r.x.bindAnimated({ SlintAnimationSpec("), "text: {text}");
+    // Every written setting reaches the spec expression.
+    assert!(text.contains("duration = 250f"), "text: {text}");
+    assert!(text.contains("delay = 50f"), "text: {text}");
+    assert!(
+        text.contains("easing = SlintEasing.cubicBezier(0.4f, 0f, 0.2f, 1f)"),
+        "text: {text}"
+    );
+    assert!(text.contains("iterationCount = 2f"), "text: {text}");
+    assert!(text.contains("direction = AnimationDirection.Alternate"), "text: {text}");
+    // Slint stops every animation when the system asks for less motion.
+    assert!(text.contains("&& !SlintMotionRuntime.reducedMotion"), "text: {text}");
+    // The frame clock builtin becomes its runtime read.
+    assert!(
+        text.contains("tick.bind { SlintMotionRuntime.animationTickMs() }"),
+        "text: {text}"
+    );
+}
+
+// What: states write a selection binding and their in/out transitions choose a spec by current and previous state.
+// Why: a state override without the transition settings would snap instead of animating as Slint does.
+#[test]
+fn states_and_transitions_are_written() {
+    // Generated window text.
+    let (text, _support, _name) = generate("states_and_timer.slint");
+    // The state machine is created from the `when` conditions.
+    assert!(
+        text.contains("r.stateInfo = SlintStateSelection { (if (on.value) 1 else 0) }"),
+        "text: {text}"
+    );
+    // The overridden property still binds the state-dependent expression.
+    assert!(text.contains("r.x.bindAnimated({"), "text: {text}");
+    assert!(text.contains("(if (on.value) 100f else 0f)"), "text: {text}");
+    // The in transition selects by the current state and the out transition by the previous one.
+    assert!(
+        text.contains("SlintStateMachineOf(r.stateInfo).currentState == 1"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("SlintStateMachineOf(r.stateInfo).previousState == 1"),
+        "text: {text}"
+    );
+    assert!(text.contains("duration = 400f"), "text: {text}");
+    assert!(text.contains("duration = 200f"), "text: {text}");
+}
+
+// What: a Timer writes its effect, its triggered callback and the written start, stop and restart calls.
+// Why: a player timer starts, stops and restarts from pointer callbacks and must keep its interval and running state.
+#[test]
+fn timers_and_their_controls_are_written() {
+    // Generated window text.
+    let (text, _support, _name) = generate("states_and_timer.slint");
+    // The timer state holds interval, running and triggered and the tree runs its effect.
+    assert!(text.contains("val t = TimerState()"), "text: {text}");
+    assert!(text.contains("t.interval.bind { 20f }"), "text: {text}");
+    assert!(text.contains("t.running.bind { true }"), "text: {text}");
+    assert!(text.contains("t.triggered.f = {"), "text: {text}");
+    assert!(text.contains("TimerEffect(state.t)"), "text: {text}");
+    // The three written timer methods reach the timer state.
+    assert!(text.contains("t.restart()"), "text: {text}");
+    assert!(text.contains("t.stop()"), "text: {text}");
+    assert!(text.contains("t.start()"), "text: {text}");
+}
+
+// What: a Timer without an interval stops the run naming its line.
+// Why: Slint requires every timer to say how often it fires, and a silent default would never fire or spin.
+#[test]
+fn a_timer_without_an_interval_is_refused() {
+    // A disposable folder for one fixture.
+    let folder = fixture_folder();
+    // The fixture writes a Timer without an interval on line 3.
+    let fixture = folder.path().join("timer.slint");
+    std::fs::write(
+        &fixture,
+        "export component RefusedTimer inherits Window {\n    width: 100px;\n    Timer { running: true; }\n}\n",
+    )
+    .expect("writing the fixture");
+    // Ask the generator for it.
+    let refusal = window_to_kotlin(&options_for(fixture)).expect_err("the timer must be refused");
+    // The refusal names the missing interval and the line.
+    assert!(refusal.contains("interval"), "refusal: {refusal}");
+    assert!(refusal.contains("timer.slint:3"), "refusal: {refusal}");
 }
 
 // What: an `if` inside a `for` and a `for` inside an `if` are both written.
