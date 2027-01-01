@@ -464,6 +464,8 @@ private fun SlintBoxLayout(
             scope.content()
         },
     ) { measurables, constraints ->
+        // Share one layout-info pass across this box and every nested box it measures.
+        SlintLayoutPass.run {
         // What: `cells` collects each measurable's SlintBoxCell parent data.
         // Why: sizes are solved from these cells before any child is measured.
         //
@@ -591,6 +593,7 @@ private fun SlintBoxLayout(
                     placement.y.dp.roundToPx(),
                 )
             }
+        }
         }
     }
 }

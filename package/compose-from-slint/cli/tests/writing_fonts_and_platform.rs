@@ -101,7 +101,7 @@ fn font_variations_and_window_default_family_are_written() {
     let text = generate("font_variations.slint");
     // The window default family becomes a Prop binding under its written name.
     assert!(
-        text.contains("defaultFontFamily.bind { \"Roboto Flex\" }"),
+        text.contains("defaultFontFamily.init(\"Roboto Flex\")"),
         "text: {text}"
     );
     // Each text carries the variation list its source binds.
@@ -138,7 +138,7 @@ fn font_family_on_a_text_is_written() {
     // The window text holds the family binding.
     let text = &files[0].1;
     assert!(
-        text.contains("fontFamily.bind { \"Inter Variable\" }"),
+        text.contains("fontFamily.init(\"Inter Variable\")"),
         "text: {text}"
     );
 }
@@ -183,7 +183,7 @@ fn window_icon_is_accepted_and_left_undrawn() {
     // Generated window text.
     let text = generate("window_icon.slint");
     // The window title and its label still bind.
-    assert!(text.contains("title.bind { \"Lantern\" }"), "text: {text}");
+    assert!(text.contains("title.init(\"Lantern\")"), "text: {text}");
     // The icon binding is not written as a property assignment.
     assert!(!text.contains("icon.bind"), "text: {text}");
     // The picture name does not reach the generated drawing.
@@ -234,10 +234,10 @@ fn text_input_writes_font_family_and_variations() {
     // The generated state binds both font properties under their written names.
     let text = &files[0].1;
     assert!(
-        text.contains("fontFamily.bind { \"Roboto Flex\" }"),
+        text.contains("fontFamily.init(\"Roboto Flex\")"),
         "text: {text}"
     );
-    assert!(text.contains("fontVariations.bind {"), "text: {text}");
+    assert!(text.contains("fontVariations.init("), "text: {text}");
 }
 
 // What: `palette_color_scheme_reads_the_hosts_system_dark_answer` checks Slint's standard Palette global.

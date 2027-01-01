@@ -165,6 +165,22 @@ use super::element::ComponentCtx;
 use super::element_sizes_and_addresses::element_ptr;
 
 /// What:
+/// `use super::values_that_never_change::{expression_is_constant, mapped_scroll_field_is_not_prop};` imports the
+/// checks for a stored value.
+/// Why:
+/// a written constant is stored,
+/// unless its target is a live scroll field that can only be bound.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { expressionIsConstant, mappedScrollFieldIsNotProp } from './values_that_never_change';
+/// ```
+use super::values_that_never_change::{
+    expression_is_constant,
+    mapped_scroll_field_is_not_prop,
+};
+
+/// What:
 /// `use super::writer_state::Writer;` imports the generation run's state record.
 /// Why:
 /// state selection and property binding are methods on the shared writer state.
@@ -349,10 +365,10 @@ impl Writer {
         });
         // Build the Kotlin expression, wrapping it with state overrides when any state changes this property.
         let state_names = self.state_property_names(element);
-        let value_expression = if state_names
+        let state_overridden = state_names
             .iter()
-            .any(|state_name| return state_name == name)
-        {
+            .any(|state_name| return state_name == name);
+        let value_expression = if state_overridden {
             self.state_overridden_expression(element, name, base_binding, ctx)
         } else if animation_only {
             self.default_property_expression(element, name)
@@ -469,6 +485,18 @@ impl Writer {
                 "{indent}{target}.bindAnimated({{ {spec} }}) {{ {value_expression} }}"
             )
             .expect("writing into a String cannot fail");
+            return;
+        }
+        // A written constant is a stored value in Slint, not a binding that recomputes on every read.
+        let constant_value = !state_overridden
+            && !animation_only
+            && base_binding
+                .is_some_and(|binding| return expression_is_constant(&binding.expression));
+        let non_prop_target =
+            live_flickable || live_list_view || mapped_scroll_field_is_not_prop(element, name);
+        if constant_value && !non_prop_target {
+            writeln!(out, "{indent}{target}.init({value_expression})")
+                .expect("writing into a String cannot fail");
             return;
         }
         writeln!(out, "{indent}{target}.bind {{ {value_expression} }}")

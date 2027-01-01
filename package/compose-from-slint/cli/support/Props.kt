@@ -236,6 +236,162 @@ class SlintContext(
 // ```
 val LocalSlintContext = compositionLocalOf { SlintContext() }
 
+// What: `object SlintPropEvaluations` counts binding lambda runs for a test while enabled.
+// Why: a scroll must evaluate no binding whose inputs did not change, and a test needs that count.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const SlintPropEvaluations = { enabled: false, counts: new Map<object, number>(), reset() {}, stop() {}, total() {}, of(prop) {} };
+// ```
+object SlintPropEvaluations {
+    // What: `var enabled: Boolean = false` turns counting on only while one measured move runs.
+    // Why: a disabled counter leaves ordinary screens with one branch per binding evaluation.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let enabled = false;
+    // ```
+    var enabled: Boolean = false
+
+    // What: `private val counts = IdentityHashMap<Any, Long>()` counts evaluations per owning property.
+    // Why: one test reads a chosen binding's count by its property object.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const counts = new Map<object, number>();
+    // ```
+    private val counts = java.util.IdentityHashMap<Any, Long>()
+
+    // What: `private val observeCounts = IdentityHashMap<Any, Long>()` counts composition observes per property.
+    // Why: an observe in the scroll measure shows how often a changed-callback property recomposes its scope.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const observeCounts = new Map<object, number>();
+    // ```
+    private val observeCounts = java.util.IdentityHashMap<Any, Long>()
+
+    // What: `private val layoutHorizontalCounts = IdentityHashMap<Any, Long>()` counts horizontal layout-info runs per element.
+    // Why: one first drawing's layout work is measured per element and pass.
+    private val layoutHorizontalCounts = java.util.IdentityHashMap<Any, Long>()
+
+    // What: `private val layoutVerticalCounts = IdentityHashMap<Any, Long>()` counts vertical layout-info runs per element.
+    // Why: a height-for-width layout walks the tree vertically many times without a cache.
+    private val layoutVerticalCounts = java.util.IdentityHashMap<Any, Long>()
+
+    // What: `fun reset()` clears old counts and starts counting.
+    // Why: each measured move starts from zero.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function reset() { counts.clear(); enabled = true; }
+    // ```
+    fun reset() {
+        counts.clear()
+        observeCounts.clear()
+        layoutHorizontalCounts.clear()
+        layoutVerticalCounts.clear()
+        enabled = true
+    }
+
+    // What: `fun stop()` stops counting after one measured move.
+    // Why: the test harness's own probes after the move must not add to the count.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function stop() { enabled = false; }
+    // ```
+    fun stop() {
+        enabled = false
+    }
+
+    // What: `fun total()` returns the binding evaluations counted since `reset`.
+    // Why: the test prints one total as well as per-property counts.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function total() { return [...counts.values()].reduce((a, b) => a + b, 0); }
+    // ```
+    fun total(): Long = counts.values.sum()
+
+    // What: `fun observed(owner)` returns one property's counted composition observes.
+    // Why: its count shows how many times the property's observing scope composed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function observed(owner) { return observeCounts.get(owner) ?? 0; }
+    // ```
+    fun observed(owner: Any?): Long = observeCounts[owner] ?: 0L
+
+    // What: `internal fun recordObserve(owner)` adds one composition observe to its owner's count.
+    // Why: every property's `observe()` calls this while enabled.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function recordObserve(owner) { observeCounts.set(owner, (observeCounts.get(owner) ?? 0) + 1); }
+    // ```
+    internal fun recordObserve(owner: Any) {
+        observeCounts[owner] = (observeCounts[owner] ?: 0L) + 1L
+    }
+
+    // What: `fun layoutHorizontal(owner)` returns one element's horizontal layout-info runs.
+    // Why: the test reports how many times each element worked out its horizontal budget.
+    fun layoutHorizontal(owner: Any?): Long = layoutHorizontalCounts[owner] ?: 0L
+
+    // What: `fun layoutVertical(owner)` returns one element's vertical layout-info runs.
+    // Why: the test reports how many times each element worked out its vertical budget.
+    fun layoutVertical(owner: Any?): Long = layoutVerticalCounts[owner] ?: 0L
+
+    // What: `fun totalLayoutHorizontal()` returns every element's horizontal layout-info runs.
+    // Why: the report shows the whole first drawing's horizontal work beside its worst elements.
+    fun totalLayoutHorizontal(): Long = layoutHorizontalCounts.values.sum()
+
+    // What: `fun totalLayoutVertical()` returns every element's vertical layout-info runs.
+    // Why: the report shows the whole first drawing's vertical work beside its worst elements.
+    fun totalLayoutVertical(): Long = layoutVerticalCounts.values.sum()
+
+    // What: `fun countedLayoutOwners()` lists every element whose layout info ran during the measurement.
+    // Why: the whole window's test prints the worst elements beside their horizontal and vertical run counts.
+    fun countedLayoutOwners(): List<Any> {
+        val owners = java.util.LinkedHashSet<Any>()
+        owners.addAll(layoutHorizontalCounts.keys)
+        owners.addAll(layoutVerticalCounts.keys)
+        return owners.toList()
+    }
+
+    // What: `internal fun recordLayoutHorizontal(owner)` adds one horizontal layout-info run.
+    // Why: every layout info computation calls it while a measurement is active.
+    internal fun recordLayoutHorizontal(owner: Any) {
+        layoutHorizontalCounts[owner] = (layoutHorizontalCounts[owner] ?: 0L) + 1L
+    }
+
+    // What: `internal fun recordLayoutVertical(owner)` adds one vertical layout-info run.
+    // Why: every layout info computation calls it while a measurement is active.
+    internal fun recordLayoutVertical(owner: Any) {
+        layoutVerticalCounts[owner] = (layoutVerticalCounts[owner] ?: 0L) + 1L
+    }
+
+    // What: `fun of(owner)` returns one property's counted binding evaluations.
+    // Why: a binding whose inputs stay still must show zero evaluations.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function of(owner) { return counts.get(owner) ?? 0; }
+    // ```
+    fun of(owner: Any?): Long = counts[owner] ?: 0L
+
+    // What: `internal fun record(owner)` adds one evaluation to its owner's count.
+    // Why: every binding runs through `Prop.value`, which calls this while enabled.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function record(owner) { counts.set(owner, (counts.get(owner) ?? 0) + 1); }
+    // ```
+    internal fun record(owner: Any) {
+        counts[owner] = (counts[owner] ?: 0L) + 1L
+    }
+}
+
 // What: `class Prop<T>(initial: T)` is one Slint property: either a stored value or a binding recomputed from what it reads.
 // Why: every written property has one Kotlin type, read as a value and bound with `bind`; a write clears the binding,
 // as assigning a bound property does in Slint.
@@ -330,6 +486,14 @@ class Prop<T>(
     // private binding = mutableStateOf<(() => T) | undefined>(undefined);
     // ```
     private var binding: (() -> T)? by mutableStateOf<(() -> T)?>(null)
+    // What: `private var hasBinding: Boolean = false` says whether a binding is installed without a Compose state read.
+    // Why: every read of a plain stored property otherwise paid two Compose state reads to learn it has no binding.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let hasBinding = false;
+    // ```
+    private var hasBinding: Boolean = false
 
     // What: `private var animatedTrack: SlintAnimatedProp<T>? by mutableStateOf(null)` holds the running animation
     // track when the source wrote an `animate` block on this property's binding.
@@ -340,6 +504,14 @@ class Prop<T>(
     // private animatedTrack = mutableStateOf<SlintAnimatedProp<T> | undefined>(undefined);
     // ```
     private var animatedTrack: SlintAnimatedProp<T>? by mutableStateOf<SlintAnimatedProp<T>?>(null)
+    // What: `private var hasAnimatedTrack: Boolean = false` says whether an animation track is installed without a Compose state read.
+    // Why: a plain stored property must not read the animation state on every access.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let hasAnimatedTrack = false;
+    // ```
+    private var hasAnimatedTrack: Boolean = false
 
     // What: `private var animationVersion by mutableStateOf(0)` changes on every binding or write of an animated prop.
     // Why: a reader of an animated property must recompose once when a new target is assigned, not on each frame.
@@ -397,10 +569,14 @@ class Prop<T>(
     var value: T
         // `get()` runs on every read, inside whatever Compose phase is reading.
         get() {
-            // Read through any two-way link to the property that owns the value, its binding and its animation.
-            val owner = root()
+            // Follow a two-way link only when this side has one.
+            val owner = if (delegate == null) this else root()
             // A read during an animated or state-selection evaluation records the owner as a dependency.
             SlintPropTracking.recordRead(owner)
+            // A plain stored property needs no external, animation or binding lookup.
+            if (!owner.hasBinding && !owner.hasAnimatedTrack && owner.externalRead == null) {
+                return owner.stored
+            }
             // A link to a property outside Prop reads that property's live value.
             val externalRead = owner.externalRead
             if (externalRead != null) {
@@ -409,13 +585,23 @@ class Prop<T>(
                 return externalRead.invoke()
             }
             // An animated binding reads through its track so the value moves at frame times.
-            val animated = owner.animatedTrack
-            if (animated != null) {
-                // Subscribe to target assignments without reading the stored value on each frame.
-                check(owner.animationVersion >= 0)
-                return animated.read()
+            if (owner.hasAnimatedTrack) {
+                val animated = owner.animatedTrack
+                if (animated != null) {
+                    // Subscribe to target assignments without reading the stored value on each frame.
+                    check(owner.animationVersion >= 0)
+                    return animated.read()
+                }
             }
-            return owner.binding?.invoke() ?: owner.stored
+            // Run a binding and count it while a measurement is active.
+            if (owner.hasBinding) {
+                val bound = owner.binding
+                if (bound != null) {
+                    if (SlintPropEvaluations.enabled) SlintPropEvaluations.record(owner)
+                    return bound.invoke()
+                }
+            }
+            return owner.stored
         }
         // `set(newValue)` stores the value and ends any binding, as writing a bound Slint property does.
         set(newValue) {
@@ -442,6 +628,9 @@ class Prop<T>(
             }
             // `binding = null` removes the recomputing expression.
             owner.binding = null
+            // The fast lookup now sees no binding or animation track.
+            owner.hasBinding = false
+            owner.hasAnimatedTrack = false
             // `stored = newValue` writes the value into Compose state.
             owner.stored = newValue
             owner.animationVersion += 1
@@ -463,8 +652,10 @@ class Prop<T>(
         val owner = root()
         // A constant replaces any binding.
         owner.binding = null
+        owner.hasBinding = false
         // A constant also replaces any animation track.
         owner.animatedTrack = null
+        owner.hasAnimatedTrack = false
         // The constant becomes the stored value.
         owner.stored = initial
         owner.animationVersion += 1
@@ -484,8 +675,10 @@ class Prop<T>(
         val owner = root()
         // A plain binding replaces any animation track.
         owner.animatedTrack = null
+        owner.hasAnimatedTrack = false
         // The closure becomes the source of this property's value.
         owner.binding = compute
+        owner.hasBinding = true
         owner.animationVersion += 1
         // A later binding can change what dependents evaluate to.
         SlintPropTracking.notifyChanged(owner)
@@ -542,7 +735,9 @@ class Prop<T>(
         owner.externalWrite = { value -> other.set(value) }
         // A link replaces any stored binding or animation on the left side.
         owner.binding = null
+        owner.hasBinding = false
         owner.animatedTrack = null
+        owner.hasAnimatedTrack = false
         owner.delegate = null
         // Whoever read this property before follows the list from now on.
         SlintPropTracking.notifyChanged(owner)
@@ -566,8 +761,10 @@ class Prop<T>(
         val owner = root()
         // Remove the plain binding; the animation track holds the computation now.
         owner.binding = null
+        owner.hasBinding = false
         // Build the track with the current value as its starting point.
         owner.animatedTrack = SlintAnimatedProp(compute, spec)
+        owner.hasAnimatedTrack = true
         owner.animationVersion += 1
         // Tell anything that read this prop before the binding was installed that it changed.
         SlintPropTracking.notifyChanged(owner)
@@ -594,6 +791,8 @@ class Prop<T>(
         }
         // Writing ends a binding, as Slint does.
         owner.binding = null
+        owner.hasBinding = false
+        owner.hasAnimatedTrack = false
         // The new value goes into Compose state.
         owner.stored = newValue
         owner.animationVersion += 1
@@ -631,6 +830,8 @@ class Prop<T>(
         if (!hasChangeBaseline || changeHandler == null) {
             return
         }
+        // Count this composition's observe while a measurement is active.
+        if (SlintPropEvaluations.enabled) SlintPropEvaluations.recordObserve(this)
         // A value different from the last run value queues the callback.
         if (value != lastChangeValue) {
             scheduleChange()
