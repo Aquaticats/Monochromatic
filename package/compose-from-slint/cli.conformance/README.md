@@ -16,9 +16,11 @@ their difference beside the failure.
 Status:
 **unapproved and non-final**.
 Written by Claude on 2026-12-31.
-The bench is proven with two right examples and one made-wrong fixture whose Kotlin was written by hand the way the
-generator writes a screen;
-the generator's own Kotlin is not wired yet.
+The bench is proven with two right hand-written examples and one made-wrong fixture,
+and with the generator's own
+`cli/example/open_pill.slint` drawn labeled and icon-only through the generated Kotlin at every text scale,
+palette and
+reading direction.
 
 ## Running
 
@@ -34,6 +36,9 @@ node package/compose-from-slint/cli.conformance/src/cli.ts \
   --fixtures package/compose-from-slint/cli.conformance/test-fixtures \
   --output some/scratch/folder
 ```
+
+`--generator FILE` names the built `compose-from-slint` program that writes a generated example's Kotlin;
+it defaults to `package/compose-from-slint/cli/target/release/compose-from-slint`.
 
 It prints one `PASS` or `FAIL` line per example and variant,
 one `TIME` line per example,
@@ -87,11 +92,15 @@ Each folder under an examples root holds `case.json` and its files:
 }
 ```
 
-- `entry` is the fully qualified Compose function `(dark: Boolean, rtl: Boolean) -> Unit` that draws the screen.
+- `entry` is the fully qualified Compose function `(dark: Boolean, rtl: Boolean, textScale: Float) -> Unit` that draws the screen.
 - The Compose file is `<folder>.kt`;
   `kotlin` in `case.json` names another file relative to the folder.
 - The Slint file is `<folder>.slint`;
   `slint` names another file relative to the folder.
+- `generated: true` makes the bench generate the Compose window with `compose-from-slint` instead of using the hand-written Kotlin;
+  `generateSlint` names the Slint source relative to the example (defaulting to `slint`),
+  and
+  `generateComponent` names the exported component (defaulting to `component`).
 - Every `.slint` example declares `in property <bool> bench-dark: false`,
   `in property <float> bench-text-scale: 1.0` and `in property <bool> bench-rtl: false`.
   It imports the repository's Roboto Flex file
@@ -189,10 +198,9 @@ and their difference is written as `diff.png`.
 
 ## What is not done
 
-- The generator's own examples and generated Kotlin are not wired yet;
-  the current Kotlin is hand-written.
-- Layouts,
-  `ListView` and flexbox examples wait for the layout-stage decision.
+- Only `cli/example/open_pill.slint` is wired through the generator;
+  the other hand-written examples stay hand-written.
+- `ListView` examples wait for the generator to accept `ListView`.
 - RTL in Slint has no built-in mirroring,
   so an example mirrors with `bench-rtl` itself while Compose mirrors its
   relative offsets under `LocalLayoutDirection.Rtl`.

@@ -332,6 +332,58 @@ fn open_pill_calls_the_real_layout_support_with_cell_info() {
     );
 }
 
+// What: a FlexboxLayout emits the real flexbox layout call with its written properties and cells.
+// Why: its direction, wrap, gaps and alignments must reach the support flexbox and its `for` rows are its cells.
+#[test]
+fn flex_rows_call_the_real_flexbox_support_with_its_cells() {
+    // Generated window text and support files.
+    let (text, support, _name) = generate("flex_rows.slint");
+    // The real flexbox solver and layout sources travel with the output.
+    for file in [
+        "SlintFlexboxLayout.kt",
+        "SlintFlexboxSolver.kt",
+        "SlintFlexboxInfo.kt",
+        "SlintFlexboxTypes.kt",
+    ] {
+        assert!(
+            support
+                .iter()
+                .any(|(path, _)| return path == &format!("support/{file}")),
+            "missing support/{file}"
+        );
+    }
+    // The written layout state and its properties feed the support call.
+    assert!(text.contains("val flex = FlexboxLayoutState()"), "text: {text}");
+    assert!(text.contains("SlintFlexboxLayout(state.flex)"), "text: {text}");
+    assert!(
+        text.contains("flex.flexDirection.bind { FlexDirection.Row }"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("flex.flexWrap.bind { FlexWrap.Wrap }"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("flex.crossAxisAlignment.bind { CrossAxisAlignment.Start }"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("flex.crossAxisLineAlignment.bind { BoxAlignment.Start }"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("flex.spacingHorizontal.bind { 10f }"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("flex.spacingVertical.bind { 6f }"),
+        "text: {text}"
+    );
+    // A direct child, the conditional cell and the repeated rows are cells of the real flexbox.
+    assert!(text.contains("Cell(source = state.first"), "text: {text}");
+    assert!(text.contains("Cell(source = "), "text: {text}");
+}
+
 // What: ListView, Timer, TextInput and GridLayout are refused by name and line.
 // Why: those features stay out of this piece and must never be skipped silently.
 #[test]

@@ -7,6 +7,7 @@ package dev.monochromatic.composeslints
 // ```ts
 // import { createComposeRule, onNodeWithText, onNodeWithContentDescription, performClick } from '@compose/ui/test';
 // ```
+import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -21,6 +22,8 @@ import androidx.compose.ui.test.performClick
 // ```
 import dev.monochromatic.composeslints.screens.ConditionalRow
 import dev.monochromatic.composeslints.screens.ConditionalRowState
+import dev.monochromatic.composeslints.screens.FlexRows
+import dev.monochromatic.composeslints.screens.FlexRowsState
 import dev.monochromatic.composeslints.screens.ForInIf
 import dev.monochromatic.composeslints.screens.ForInIfState
 import dev.monochromatic.composeslints.screens.IfInFor
@@ -40,7 +43,6 @@ import dev.monochromatic.composeslints.screens.S_RowItem
 // import { expect, test, Rule } from 'test';
 // ```
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -68,6 +70,18 @@ class GeneratedRowsAndConditionsTest {
     @get:Rule
     val composeTestRule = createComposeRule()
 
+    // What: `assertPlace` checks one node's logical place and size against Slint's numbers.
+    // Why: Slint's layout solver owns the expected cells, so a wrong cell shows up in logical pixels.
+    private fun assertPlace(node: SemanticsNode, x: Float, y: Float, width: Float, height: Float, name: String) {
+        val density = composeTestRule.density.density
+        val bounds = node.boundsInRoot
+        val tolerance = 0.75f
+        assertEquals("$name x", x.toDouble(), (bounds.left / density).toDouble(), tolerance.toDouble())
+        assertEquals("$name y", y.toDouble(), (bounds.top / density).toDouble(), tolerance.toDouble())
+        assertEquals("$name width", width.toDouble(), (bounds.width / density).toDouble(), tolerance.toDouble())
+        assertEquals("$name height", height.toDouble(), (bounds.height / density).toDouble(), tolerance.toDouble())
+    }
+
     // What: `conditionalRowKeepsItsNeighboursPlacesWhenSwitchedOnAndOff` toggles the `if` row.
     // Why: Slint's absent cell contributes no place and no spacing, so the last text moves up and back.
     //
@@ -84,23 +98,20 @@ class GeneratedRowsAndConditionsTest {
             ConditionalRow(state)
         }
         composeTestRule.waitForIdle()
-        // Bounds of the three texts while the middle row exists.
-        val firstShown = composeTestRule.onNodeWithText("first").fetchSemanticsNode().boundsInRoot
-        val middleShown = composeTestRule.onNodeWithText("middle").fetchSemanticsNode().boundsInRoot
-        val lastShown = composeTestRule.onNodeWithText("last").fetchSemanticsNode().boundsInRoot
-        // The middle row stands between the neighbours.
-        assertTrue(middleShown.top >= firstShown.bottom - 1f)
-        assertTrue(lastShown.top >= middleShown.bottom - 1f)
+        // Slint's numbers for the three stretched cells at 200 by 200 with 4 px spacing.
+        assertPlace(composeTestRule.onNodeWithText("first").fetchSemanticsNode(), 0f, 0f, 200f, 64f, "first")
+        assertPlace(composeTestRule.onNodeWithText("middle").fetchSemanticsNode(), 0f, 68f, 200f, 64f, "middle")
+        assertPlace(composeTestRule.onNodeWithText("last").fetchSemanticsNode(), 0f, 136f, 200f, 64f, "last")
         // Switch the `if` row off.
         composeTestRule.runOnIdle {
             state.show.set(false)
         }
         composeTestRule.waitForIdle()
-        // The middle text is gone and the last text moved into its place.
+        // The middle text is gone and no gap remains: Slint stretches the remaining two texts to 98 px,
+        // putting the last one at y 102 rather than leaving the middle cell's place or spacing.
         composeTestRule.onNodeWithText("middle").assertDoesNotExist()
-        val lastHidden = composeTestRule.onNodeWithText("last").fetchSemanticsNode().boundsInRoot
-        assertTrue(lastHidden.top < lastShown.top - 1f)
-        assertTrue(kotlin.math.abs(lastHidden.top - middleShown.top) <= 1f)
+        assertPlace(composeTestRule.onNodeWithText("first").fetchSemanticsNode(), 0f, 0f, 200f, 98f, "first hidden")
+        assertPlace(composeTestRule.onNodeWithText("last").fetchSemanticsNode(), 0f, 102f, 200f, 98f, "last hidden")
         // Switch the `if` row back on.
         composeTestRule.runOnIdle {
             state.show.set(true)
@@ -108,8 +119,7 @@ class GeneratedRowsAndConditionsTest {
         composeTestRule.waitForIdle()
         // The middle text is back at its own place and the last text moved down again.
         composeTestRule.onNodeWithText("middle").assertExists()
-        val lastBack = composeTestRule.onNodeWithText("last").fetchSemanticsNode().boundsInRoot
-        assertTrue(kotlin.math.abs(lastBack.top - lastShown.top) <= 1f)
+        assertPlace(composeTestRule.onNodeWithText("last").fetchSemanticsNode(), 0f, 136f, 200f, 64f, "last back")
     }
 
     // What: `repeatedRowsKeepSwappedRowsStateAndChangeOneRowAlone` drives clicks and list updates.
@@ -134,6 +144,12 @@ class GeneratedRowsAndConditionsTest {
         composeTestRule.waitForIdle()
         // The first draw made exactly the five rows.
         assertEquals(5, rowStatesMade)
+        // Slint places the five fixed 24 px rows in a vertical layout with 2 px spacing.
+        assertPlace(composeTestRule.onNodeWithContentDescription("Alpha off").fetchSemanticsNode(), 0f, 0f, 140f, 24f, "Alpha row")
+        assertPlace(composeTestRule.onNodeWithContentDescription("Beta off").fetchSemanticsNode(), 0f, 26f, 140f, 24f, "Beta row")
+        assertPlace(composeTestRule.onNodeWithContentDescription("Gamma off").fetchSemanticsNode(), 0f, 52f, 140f, 24f, "Gamma row")
+        assertPlace(composeTestRule.onNodeWithContentDescription("Delta off").fetchSemanticsNode(), 0f, 78f, 140f, 24f, "Delta row")
+        assertPlace(composeTestRule.onNodeWithContentDescription("Epsilon off").fetchSemanticsNode(), 0f, 104f, 140f, 24f, "Epsilon row")
         // Every row drew its item and position.
         composeTestRule.onNodeWithText("Alpha 0").assertExists()
         composeTestRule.onNodeWithText("Beta 1").assertExists()
@@ -163,6 +179,9 @@ class GeneratedRowsAndConditionsTest {
         composeTestRule.waitForIdle()
         // Alpha kept its toggle and now reads its new position; Beta is still off at position zero.
         composeTestRule.onNodeWithContentDescription("Alpha on").assertExists()
+        // The swapped rows are still the real layout's cells at their Slint places.
+        assertPlace(composeTestRule.onNodeWithContentDescription("Beta off").fetchSemanticsNode(), 0f, 0f, 140f, 24f, "Beta swapped")
+        assertPlace(composeTestRule.onNodeWithContentDescription("Alpha on").fetchSemanticsNode(), 0f, 26f, 140f, 24f, "Alpha swapped")
         composeTestRule.onNodeWithText("Alpha 1").assertExists()
         composeTestRule.onNodeWithContentDescription("Beta off").assertExists()
         composeTestRule.onNodeWithText("Beta 0").assertExists()
@@ -188,6 +207,38 @@ class GeneratedRowsAndConditionsTest {
         composeTestRule.onNodeWithContentDescription("Gamma changed off").assertExists()
         composeTestRule.onNodeWithContentDescription("Alpha on").assertExists()
         composeTestRule.onNodeWithContentDescription("Beta off").assertExists()
+    }
+
+    // What: `flexRowsPlaceIfAndForCellsLikeSlint` checks an `if` cell and `for` rows in a real flexbox.
+    // Why: a flexbox item is a solved cell, not a Compose flow row, and the `if` cell leaves no gap when absent.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test('if and for cells in flexbox', () => { ... });
+    // ```
+    @Test
+    fun flexRowsPlaceIfAndForCellsLikeSlint() {
+        val state = FlexRowsState()
+        composeTestRule.setContent {
+            FlexRows(state)
+        }
+        composeTestRule.waitForIdle()
+        // Slint's numbers for the wrapped row: 8 px padding, 10 px column gap, 6 px row gap.
+        assertPlace(composeTestRule.onNodeWithContentDescription("first").fetchSemanticsNode(), 8f, 8f, 40f, 20f, "first")
+        assertPlace(composeTestRule.onNodeWithContentDescription("middle").fetchSemanticsNode(), 58f, 8f, 40f, 20f, "middle")
+        assertPlace(composeTestRule.onNodeWithContentDescription("red").fetchSemanticsNode(), 108f, 8f, 40f, 20f, "red")
+        assertPlace(composeTestRule.onNodeWithContentDescription("green").fetchSemanticsNode(), 8f, 34f, 40f, 20f, "green")
+        assertPlace(composeTestRule.onNodeWithContentDescription("blue").fetchSemanticsNode(), 58f, 34f, 40f, 20f, "blue")
+        // Drop the `if` cell: Slint pulls every later cell one gap left and wraps as measured.
+        composeTestRule.runOnIdle {
+            state.showMiddle.set(false)
+        }
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithContentDescription("middle").assertDoesNotExist()
+        assertPlace(composeTestRule.onNodeWithContentDescription("first").fetchSemanticsNode(), 8f, 8f, 40f, 20f, "first hidden")
+        assertPlace(composeTestRule.onNodeWithContentDescription("red").fetchSemanticsNode(), 58f, 8f, 40f, 20f, "red hidden")
+        assertPlace(composeTestRule.onNodeWithContentDescription("green").fetchSemanticsNode(), 108f, 8f, 40f, 20f, "green hidden")
+        assertPlace(composeTestRule.onNodeWithContentDescription("blue").fetchSemanticsNode(), 8f, 34f, 40f, 20f, "blue hidden")
     }
 
     // What: `ifInsideForShowsOnlyRowsWithANote` reads a note row under an `if` inside a `for`.
