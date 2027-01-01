@@ -39,10 +39,8 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.ui.unit.dp
 
 // What:     `import androidx.compose.runtime.Composable` marks the function that draws the window.
 // Why:      Compose builds and redraws the screen from it.
@@ -594,13 +592,7 @@ fun wholeWindowFromSlint(
     ) {
         generatedScreenHost(reducedMotionProperty = window.reducedMotion) {
             Box(modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
-                AppWindow(
-                    state = window,
-                    modifier = Modifier.requiredSize(
-                        width = window.assignedWidth.dp,
-                        height = window.assignedHeight.dp,
-                    ),
-                )
+                AppWindow(state = window, modifier = Modifier.fillMaxSize())
             }
         }
     }

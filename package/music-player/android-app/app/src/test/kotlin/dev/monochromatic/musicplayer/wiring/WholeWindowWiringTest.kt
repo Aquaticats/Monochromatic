@@ -196,7 +196,7 @@ class WholeWindowWiringTest {
         assertTrue("the Settings page shows, found ${allWords()}", countSpoken("Auto-play on select") >= 1)
         composeTestRule.onNodeWithContentDescription("Back", useUnmergedTree = true).performClick()
         composeTestRule.waitForIdle()
-        assertEquals("the player is back", 0, countSpoken("Auto-play on select"))
+        assertTrue("the player is back, found ${allWords()}", countSpoken("Auto-play on select") == 0)
         assertTrue("the songs are back", countNodesWithText(titleOf(0)) >= 1)
     }
 
@@ -324,15 +324,12 @@ class WholeWindowWiringTest {
         /** Provider of the drawn view. */
         val provider: AccessibilityNodeProvider = composeView().accessibilityNodeProvider
         /** Accessible ids whose node is one TalkBack stops on. */
-        val focusableIds = allNodes.mapNotNull { node ->
-            /** Node info the provider builds for this semantics node. */
-            val info: AccessibilityNodeInfo? = provider.createAccessibilityNodeInfo(node.id)
-            if (info != null && info.isScreenReaderFocusable) node.id else null
-        }
+        val infos = allNodes.map { node -> node to provider.createAccessibilityNodeInfo(node.id) }
+        val focusableIds = infos.mapNotNull { (node, info) -> if (info != null && info.isScreenReaderFocusable) node.id else null }
         /** First stop of the reading order: the focusable node with no previous stop. */
         val firstId: Int = focusableIds.firstOrNull { id ->
             traversalIds(provider, id).second == -99
-        } ?: error("no focusable node starts the traversal chain; focusable=${focusableIds.map { id -> id to traversalIds(provider, id) }}; rootId=${windowRoot().id}; children=${allNodes.size}")
+        } ?: error("no focusable node starts the traversal chain; focusable=${focusableIds.map { id -> id to traversalIds(provider, id) }}; rootId=${windowRoot().id}; children=${allNodes.size}; infos=${infos.count { it.second != null }}; am=${ApplicationProvider.getApplicationContext<Context>().getSystemService(AccessibilityManager::class.java).isEnabled}/${ApplicationProvider.getApplicationContext<Context>().getSystemService(AccessibilityManager::class.java).isTouchExplorationEnabled}")
         /** Stops collected in reading order. */
         val stops = mutableListOf<WholeWindowStop>()
         /** Ids already read, so a cycle stops the walk. */
