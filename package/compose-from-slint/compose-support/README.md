@@ -252,3 +252,43 @@ Compose BOM 2026.12.00 and Robolectric 4.18.1,
 the versions the music player's Android app uses.
 
 [slint-list-offset]: ../../../doc/troubleshooting/slint-listview-random-seek-offset.md
+
+## Path drawings and drop shadows
+
+`SlintPath` draws one Slint `Path` from its SVG `commands` string or its child command list,
+using Slint's viewbox `contain` fit,
+its fit margin of the stroke width,
+and stroke width in logical pixels rather than path units.
+It fills with the nonzero or even-odd rule and strokes with butt,
+round or square caps and miter,
+round or bevel joins.
+The geometry and its bounds are remembered once per commands or elements change,
+so scaling,
+redrawing and changing the fill reuse one built path.
+`FillRule`,
+`LineCap`,
+`LineJoin`,
+`PathMoveTo`,
+`PathLineTo`,
+`PathArcTo`,
+`PathCubicTo` and `PathClose` are the public helper types.
+`Modifier.slintDropShadow(blur, offsetX, offsetY, color, cornerRadius)` draws a rounded,
+offset and Gaussian-blurred shadow behind a rectangle,
+with Slint's blur radius becoming sigma = blur / 2.
+The generated-state wrappers live in the generator's `support/Paths.kt` and `support/DropShadowModifier.kt`.
+
+`fixtures/path_commands.slint`,
+`fixtures/path_stroke.slint`,
+`fixtures/path_children.slint` and
+`fixtures/drop_shadow_round.slint` are the picture cases.
+`fixtures/slint_path_shadow_pictures/` holds the pictures `slint-viewer 1.19.1` drew from them at 1x,
+1.5x and 2x inside `monochromatic-nested-wayland-session --headless --gpu software`,
+with `SLINT_BACKEND=winit-femtovg` and an MCP `take_screenshot` at each nested output scale.
+`SlintPathAndShadowNumericTest` draws the same cases with Compose under Robolectric at the three densities,
+in right to left and at 200 percent text,
+and compares every pixel with the Slint picture,
+allowing only antialiasing differences.
+`SlintPathPerformanceTest` counts path compositions and geometry builds while frames pass,
+the fill changes,
+the sibling changes,
+the path scales and its commands change.

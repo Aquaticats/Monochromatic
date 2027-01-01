@@ -208,6 +208,7 @@ private fun assertPicturesMatch(
     var differing = 0
     var largestDifference = 0
     var firstDifference = ""
+    val differenceExamples = ArrayList<String>()
     var totalPixels = 0
     for (y in 0 until expected.height) {
         for (x in 0 until expected.width) {
@@ -221,32 +222,25 @@ private fun assertPicturesMatch(
                 abs((expectedPixel and 0xFF) - (actualPixel and 0xFF)),
             )
             val difference = differences.maxOrNull() ?: 0
+            val description = String.format(
+                Locale.ROOT,
+                "at (%d, %d) Slint #%08x Compose #%08x (difference %d)",
+                x,
+                y,
+                expectedPixel,
+                actualPixel,
+                difference,
+            )
             if (difference > largestDifference) {
                 largestDifference = difference
                 if (firstDifference.isEmpty()) {
-                    firstDifference = String.format(
-                        Locale.ROOT,
-                        "at (%d, %d) Slint #%08x Compose #%08x (difference %d)",
-                        x,
-                        y,
-                        expectedPixel,
-                        actualPixel,
-                        difference,
-                    )
+                    firstDifference = description
                 }
             }
             if (difference > channelTolerance) {
                 differing += 1
-                if (firstDifference.isEmpty()) {
-                    firstDifference = String.format(
-                        Locale.ROOT,
-                        "at (%d, %d) Slint #%08x Compose #%08x (difference %d)",
-                        x,
-                        y,
-                        expectedPixel,
-                        actualPixel,
-                        difference,
-                    )
+                if (differenceExamples.size < 6) {
+                    differenceExamples.add(description)
                 }
             }
         }
@@ -265,7 +259,8 @@ private fun assertPicturesMatch(
     if (differing > 0) {
         throw AssertionError(
             "$name: $differing of $totalPixels pixels differ by more than $channelTolerance; " +
-                "largest difference $largestDifference; first: $firstDifference",
+                "largest difference $largestDifference; first: $firstDifference; examples: " +
+                differenceExamples.joinToString(separator = "; "),
         )
     }
 }

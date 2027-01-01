@@ -178,3 +178,30 @@ cd ../compile-test
 Unapproved and non-final (rule `SGO`).
 Written by Pi on 2026-12-31;
 no reviewer from another vendor has read it.
+
+## Path and drop shadow
+
+A `Path` is written from its `commands` SVG string or from `MoveTo`,
+`LineTo`,
+`ArcTo`,
+`CubicTo` and `Close` children,
+with `viewbox-x`,
+`viewbox-y`,
+`viewbox-width`,
+`viewbox-height`,
+`fill`,
+`fill-rule`,
+`stroke`,
+`stroke-width`,
+`stroke-line-cap` and `stroke-line-join`.
+A component that inherits `Path` extends the support `PathState` and draws through the support `Path` view.
+A `Rectangle` writes `drop-shadow-blur`,
+`drop-shadow-offset-x`,
+`drop-shadow-offset-y` and `drop-shadow-color`,
+including with rounded corners.
+`example/path.slint` and `example/drop_shadow.slint` show both pieces,
+and `tests/writing_a_window.rs` checks their bindings and their refusals.
+`QuadraticTo`,
+unwritten `Path` properties such as `fit`,
+`clip` and `stroke-miter-limit`,
+and unwritten `Rectangle` shadow properties such as `drop-shadow-spread` are refused by name and line.

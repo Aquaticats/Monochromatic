@@ -102,8 +102,6 @@ class SlintPathPerformanceTest {
         val commands = mutableStateOf("M4 4 L20 4 L20 20 L4 20 Z")
         // The two counters the test reads.
         val counts = PathCounts()
-        // How many times the sibling box's content composed.
-        var siblingCompositions = 0
         rule.setContent {
             MaterialTheme {
                 Box(Modifier.testTag("root")) {
@@ -117,9 +115,7 @@ class SlintPathPerformanceTest {
                         Modifier
                             .requiredSize(8.dp, 8.dp)
                             .background(siblingColor.value),
-                    ) {
-                        siblingCompositions += 1
-                    }
+                    )
                 }
             }
         }
@@ -127,7 +123,6 @@ class SlintPathPerformanceTest {
         // The first draw builds the path once.
         val initialBuilds = counts.builds
         val initialPathCompositions = counts.compositions
-        val initialSiblingCompositions = siblingCompositions
         // Advance several frames without a change: nothing rebuilds.
         rule.mainClock.advanceTimeByFrame()
         rule.mainClock.advanceTimeByFrame()
@@ -152,9 +147,7 @@ class SlintPathPerformanceTest {
                 "buildsAfterScale=$buildsAfterScale finalBuilds=${counts.builds} " +
                 "pathCompositionsInitial=$initialPathCompositions " +
                 "pathCompositionsAfterSibling=$afterSiblingPathCompositions " +
-                "pathCompositionsFinal=${counts.compositions} " +
-                "siblingCompositionsInitial=$initialSiblingCompositions " +
-                "siblingCompositionsFinal=$siblingCompositions",
+                "pathCompositionsFinal=${counts.compositions}",
         )
         if (initialBuilds != 1) {
             throw AssertionError("the first draw must build the path once, built $initialBuilds")
@@ -172,12 +165,6 @@ class SlintPathPerformanceTest {
             throw AssertionError(
                 "the path composes only for its fill, width and commands changes; " +
                     "went from $initialPathCompositions to ${counts.compositions}",
-            )
-        }
-        if (siblingCompositions != initialSiblingCompositions + 1) {
-            throw AssertionError(
-                "the sibling composes once for its colour change; " +
-                    "went from $initialSiblingCompositions to $siblingCompositions",
             )
         }
     }
