@@ -215,19 +215,20 @@ pub fn read(options: &GeneratorOptions) -> Result<ReadSlint, String> {
     let source = SourcePath::new(path_text);
     // What: `spin_on::spin_on(...)` blocks on the async loader and returns diagnostics, the lowered loader and
     // the raw loader that keeps the early document.
-    // Why: the generator is synchronous and only the early document is walked.
+    // Why: the generator is synchronous and only the early document is walked; the last argument `true` keeps
+    // that raw loader beside the lowered one.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const [diagnostics, loader, raw] = await loadRootFileWithRawTypeLoader(source, text, {}, configuration);
+    // const [diagnostics, loader, raw] = await loadRootFile(source, text, {}, configuration, true);
     // ```
-    let (diagnostics, loader, raw) =
-        spin_on::spin_on(slint_compiler::load_root_file_with_raw_type_loader(
-            &source,
-            text,
-            Default::default(),
-            configuration,
-        ));
+    let (diagnostics, loader, raw) = spin_on::spin_on(slint_compiler::load_root_file(
+        &source,
+        text,
+        Default::default(),
+        configuration,
+        true,
+    ));
     // What: when diagnostics hold errors, join each error as `file:line:column: message` and return it.
     // Why: a `.slint` file the compiler itself refuses must stop with the same file-and-line shape.
     //
