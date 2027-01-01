@@ -1047,3 +1047,80 @@ One combination is left out:
 a popup written inside a `Tooltip`'s `Tip` child,
 because the player has no such place and a tip is itself a lazy popup scope,
 so the example would not correspond to any player screen.
+
+## Layout sizes with repeated and conditional rows
+
+Unapproved and non-final (rule `SGO`).
+Written by Pi on 2027-01-01.
+
+A layout's pure size functions now count every repeated row and every present `if` cell,
+including a layout that is a component root.
+Each component or scope state holds one row state per `for` place and one state for a true `if`,
+so the pure size functions and the composable cells read the same states.
+The holder updates only changed row places on a model change,
+reuses one mutable `SlintBoxCell` per row place,
+and keeps the remembered declaration-order path of each row,
+so adding one row does not rebuild the other rows.
+Every state passes the composition's text metrics into its children and row states,
+so wrapped text at 200 percent text measures before its row composes.
+A layout's `min-width`,
+`max-width`,
+`preferred-width`,
+`min-height`,
+`max-height`,
+`preferred-height`,
+`horizontal-stretch` and `vertical-stretch` reads without its own written binding
+use the layout info function,
+as Slint's lowered references do.
+A written zero width or height now draws at zero,
+while an unset or percent axis still fills its parent.
+
+An `Image`,
+`ImageItem` or `ListView` inside a layout's `for` or `if` child is refused by its file and line
+when it has no explicit fixed width and height,
+because its size is only known after drawing it,
+and a guessed size would be too small.
+
+`example/layout_rows_size.slint` covers no row,
+one row,
+many rows,
+a model that grows while the screen is open,
+wrapped rows at 200 percent text,
+and both true and false conditions,
+with `@testable` height properties and drawn probe rectangles.
+`compose-support/fixtures/slint_layout_rows_size_measurements.json` holds the heights Slint 1.19.1 computed
+and the probe and row bounds `slint-viewer` drew in the repository's nested headless session.
+`GeneratedLayoutRowsSizeTest` draws the generated screen under Robolectric and checks every computed height,
+probe bound and row place against that capture as the model grows and as both conditions toggle.
+`tests/writing_layout_rows_size.rs` checks the generated holder and cell shapes,
+a root layout's cells,
+and the refusal of an unfixed image row.
+`example/layout_rows_performance.slint` and `GeneratedLayoutRowsPerformanceTest` add one row at ten and at 1,000 rows
+and count row states made,
+screen compositions,
+window measures and allocated bytes.
+On the rented 4-vCPU Beam machine on 2027-01-01,
+the 1,000-row case reported:
+
+```text
+PERF generated-rows existing=1000 rowStatesMade=1 screenCompositions=0 windowMeasures=0 allocationsBytes=1608912 heightBefore=21998.0 heightAfter=22020.0
+```
+
+The player files use `preferred-height` of layouts holding `for` or `if` in
+`folders.slint` (the rail),
+`menu.slint`,
+`overlays.slint`,
+`first_run.slint`,
+`file_details.slint`,
+`template_editor.slint`,
+`settings.slint`,
+`search.slint` and `tracks.slint`;
+none of them uses `Image` or `ListView` inside such a row.
+The player uses none of `min-width`,
+`max-width`,
+`min-height`,
+`max-height`,
+`horizontal-stretch` or `vertical-stretch` as a read expression on a layout,
+and no `GridLayout`,
+`states` or `transitions`,
+so those stay refused as before.
