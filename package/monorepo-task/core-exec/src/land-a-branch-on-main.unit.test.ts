@@ -597,6 +597,23 @@ await describe({
       },
     },),
     it({
+      name: 'fetches main alone and leaves the branches of others at the origin',
+      fn: async () => {
+        await using folder = await mkdtempDisposable(join(scratchRoot(), 'land-a-branch-main-alone-',),);
+        const fixture = await layOutLanding({ path: folder.path, branch: 'feature', },);
+        await gitStep({ cwd: fixture.origin, args: ['branch', 'the-branch-of-somebody-else', 'main',], environment: fixture.environment, },);
+        const calls: string[] = [];
+        const result = await runLanding({ fixture, quickChecks: greenChecks({ calls, },), },);
+        expect(result.status,).toBe(0,);
+        expectLanded({ lines: result.lines, },);
+        expect(await gitStep({
+          cwd: fixture.main,
+          args: ['for-each-ref', '--format=%(refname)', 'refs/remotes/origin/the-branch-of-somebody-else',],
+          environment: fixture.environment,
+        },),).toBe('',);
+      },
+    },),
+    it({
       name: 'refuses a dirty worktree and names what is in the way',
       fn: async () => {
         await using folder = await mkdtempDisposable(join(scratchRoot(), 'land-a-branch-dirty-',),);
