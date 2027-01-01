@@ -275,6 +275,14 @@ mod ui_focus_ring_pages_tests;
 #[path = "ui_search_restyle_tests.rs"]
 mod ui_search_restyle_tests;
 
+/// Window tests of the Search page placed by layouts (D214),
+/// its growth with text,
+/// its fold clearances,
+/// its scrollbar and its keyboard and screen-reader order.
+#[cfg(test)]
+#[path = "ui_search_layout_window_tests.rs"]
+mod ui_search_layout_window_tests;
+
 /// Rendered window tests of D207:
 /// names in Search and the folder picker take two lines at most.
 #[cfg(test)]
