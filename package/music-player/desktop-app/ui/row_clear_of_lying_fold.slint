@@ -9,9 +9,9 @@
 // a row a `ListView` places, as the list's top plus its scroll offset plus the row's own `y`, which the list does not
 // move when an earlier row grows. Rows a `for` makes in a `VerticalLayout` cannot read their own `y` in a binding
 // because the layout places them and their own strip changes that place; they set `at-layout-place: true` instead and
-// leave `row-top` out. The row then learns its window top from its absolute position after the layout places it, in a
-// change callback that does not loop back through its own height; the first row whose text the band touches grows by
-// the strip and the layout puts all later rows below it. A row with no text passes `text-height: 0px`.
+// leave `row-top` out. The row reads its window top straight from its absolute position after the layout places it,
+// which its own strip does not move; the first row whose text the band touches grows by the strip and the layout puts
+// all later rows below it. A row with no text passes `text-height: 0px`.
 //
 //     for row in root.rows : RowClearOfLyingFold {
 //         band-top: Fold.band-top(root.width, root.height);
@@ -39,10 +39,8 @@ export component RowClearOfLyingFold inherits VerticalLayout {
     in property <bool> at-layout-place: false;
     // True when an earlier row already opened the strip; this row then follows it in the layout instead of opening another.
     in property <bool> strip-taken: false;
-    // Window top edge of this row after layout, kept outside a binding so its own strip never feeds back into it.
-    property <length> placed-top: 0px;
-    // Top edge of this row used by the rule before its own strip: the given place or the learned one.
-    property <length> layout-row-top: root.at-layout-place ? root.placed-top : root.row-top;
+    // Top edge of this row used by the rule before its own strip: the given place or the layout's own window place.
+    property <length> layout-row-top: root.at-layout-place ? root.absolute-position.y : root.row-top;
     // True when this row or an earlier one took the strip, for the next row's `strip-taken`.
     out property <bool> strip-taken-after: root.strip-taken || root.opens;
     // Distance this row moves down to rest its text below the band, zero when its text misses the band.
@@ -64,20 +62,6 @@ export component RowClearOfLyingFold inherits VerticalLayout {
         && root.text-top + root.text-height > root.band-top;
     // Whether this row is the first whose text touches the band.
     property <bool> opens: root.touches && !root.strip-taken;
-
-    // The layout places this row before its own strip; keep its window top when rows before it move, text wraps or the
-    // body scrolls. A row with a given `row-top` does not use it, so its answer stays as it was.
-    changed absolute-position => {
-        if (root.at-layout-place) {
-            root.placed-top = root.absolute-position.y;
-        }
-    }
-    // The first layout places the row before its init runs, so its first answer uses the place the layout gave it.
-    init => {
-        if (root.at-layout-place) {
-            root.placed-top = root.absolute-position.y;
-        }
-    }
 
     // The strip goes above the row's content, so the row's box, fill, ring and target move with its text.
     padding-top: root.shift;

@@ -48,6 +48,12 @@ const val TEMPLATE_LIBRARY_NOTE: String = "From your library."
 /** Note drawn under the preview while the typed template does not apply. */
 const val TEMPLATE_KEPT_NOTE: String = "Rows keep the last valid template."
 
+/** Note drawn under the preview while the kept last valid template shows no second line. */
+const val TEMPLATE_KEPT_EMPTY_NOTE: String = "Rows keep the last valid template, which shows no second line."
+
+/** Spoken name of the editor's Back target on Android. */
+const val TEMPLATE_EDITOR_BACK_DESCRIPTION: String = "Back to Settings"
+
 // What:     `const val TEMPLATE_FIELD_NO_VALUE_TEXT: String` is what the field list says for an empty field.
 // Why:      D137 makes that line say the example track has no such value, because "No value yet" read as a value
 //           still loading.
@@ -295,20 +301,38 @@ data class TemplateEditorState(
             return rows
         }
 
-    // What:     `val previewNotes: List<String>` gives the notes drawn under the preview.
-    // Why:      The note says where the rows come from and, while a mistake stands, that they keep the last template.
+    // What:     `val previewNotes: List<String>` gives the plain notes drawn under the preview.
+    // Why:      The note says where the rows come from; the kept-template note has a reserved line of its own.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // get previewNotes(): string[] { return [usesSample ? SAMPLE_NOTE : LIBRARY_NOTE, ...(valid ? [] : [KEPT_NOTE])]; }
+    // get previewNotes(): string[] { return [usesSample ? SAMPLE_NOTE : LIBRARY_NOTE]; }
     // ```
-    /** Notes under the preview: its source first, then the kept-template note while a mistake stands. */
+    /** Notes under the preview: its source note alone. */
     val previewNotes: List<String>
-        get() = buildList {
-            add(if (usesSampleValues) sampleNote else TEMPLATE_LIBRARY_NOTE)
-            if (!isValid) {
-                add(TEMPLATE_KEPT_NOTE)
+        get() = listOf(if (usesSampleValues) sampleNote else TEMPLATE_LIBRARY_NOTE)
+
+    // What:     `val keptNote: String` gives the note on the reserved line under the notes.
+    // Why:      While the typed text does not apply the rows keep the last valid template, and the note says so;
+    //           it names when that kept template shows no second line so empty rows never read as broken.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // get keptNote(): string { return valid ? "" : firstKeptLine.trim() === "" ? KEPT_EMPTY_NOTE : KEPT_NOTE; }
+    // ```
+    /** Note on the reserved line under the notes, empty while the typed template applies. */
+    val keptNote: String
+        get() {
+            if (isValid) {
+                return ""
             }
+            /** The held snapshot of this state's derived values. */
+            val held: TemplateSnapshot = snapshot()
+            /** Whether the kept template showed a line for the first preview track. */
+            val shown: Boolean = held.previewSupported.getOrElse(0) { 0 } != 0.toByte()
+            /** The kept line of the first preview track, or empty when it showed none. */
+            val line: String = held.previewLines.getOrElse(0) { "" }
+            return if (shown && line.trim().isEmpty()) TEMPLATE_KEPT_EMPTY_NOTE else TEMPLATE_KEPT_NOTE
         }
 
     // What:     `val fields: List<TemplateEditorFieldEntry>` lists the open template's insertable fields.

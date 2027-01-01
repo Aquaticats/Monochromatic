@@ -26,7 +26,7 @@ import { TextSizePage } from "text_size_page.slint";
 import { MemoryPage } from "memory_page.slint";
 import { PermissionsPage } from "permissions_page.slint";
 import { LicenseBlock, LicensesPage } from "licenses.slint";
-import { TemplateEditor, EditorFieldRow, EditorPreviewRow } from "template_editor.slint";
+import { TemplateEditor, EditorFieldRow, EditorHelpSegment, EditorPreviewRow } from "template_editor.slint";
 
 // Root window. Properties named after engine messages (track-name, position, duration, playing,
 // playback-mode, current-index) are written from Rust; view models are pushed by the ui_* glue modules.
@@ -386,6 +386,7 @@ export component AppWindow inherits Window {
     in property <[EditorPreviewRow]> editor-preview-rows: [];
     in property <[string]> editor-mistakes: [];
     in property <string> editor-help-signature: "";
+    in property <[EditorHelpSegment]> editor-help-signature-segments: [];
     in property <string> editor-help-description: "";
     in property <bool> editor-has-help: false;
     in property <[EditorFieldRow]> editor-fields: [];
@@ -1208,6 +1209,7 @@ export component AppWindow inherits Window {
             preview-rows: root.editor-preview-rows;
             mistake-lines: root.editor-mistakes;
             help-signature: root.editor-help-signature;
+            help-signature-segments: root.editor-help-signature-segments;
             help-description: root.editor-help-description;
             has-help: root.editor-has-help;
             fields: root.editor-fields;

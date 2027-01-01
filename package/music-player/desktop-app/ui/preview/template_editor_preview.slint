@@ -7,7 +7,7 @@
 import { Theme } from "../theme.slint";
 import { Fold } from "../fold.slint";
 import { Sp } from "../sp.slint";
-import { TemplateEditor, EditorFieldRow, EditorPreviewRow } from "../template_editor.slint";
+import { TemplateEditor, EditorFieldRow, EditorHelpSegment, EditorPreviewRow } from "../template_editor.slint";
 
 // Default Track rows editor with the library-free sample values the captures show (D95 note).
 component DefaultTrackRowsEditor inherits TemplateEditor {
@@ -66,6 +66,11 @@ component HelpTrackRowsEditor inherits TemplateEditor {
     notes: ["From your library."];
     has-help: true;
     help-signature: "tf(seconds, [format])";
+    help-signature-segments: [
+        { text: "tf(seconds, [", emphasized: false },
+        { text: "format", emphasized: true },
+        { text: "]", emphasized: false },
+    ];
     help-description: "Format: h, m and s for hours, minutes and seconds; a doubled letter pads with a zero; text between apostrophes is kept. Without it, m:ss.";
     fields: [
         { label: "Title", insert: "mi(title)", value: "Another Xronixle" },

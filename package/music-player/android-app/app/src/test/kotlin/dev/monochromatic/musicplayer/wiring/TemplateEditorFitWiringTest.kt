@@ -23,10 +23,12 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
-import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
@@ -122,7 +124,7 @@ class TemplateEditorFitWiringTest {
             CompositionLocalProvider(LocalDensity provides Density(density = 1f, fontScale = scene.scale.value)) {
                 MaterialTheme {
                     Box(modifier = Modifier.width(scene.width.value.dp).fillMaxHeight()) {
-                        templateEditor(state = scene.state.value, actions = NO_ACTIONS)
+                        templateEditor(state = scene.state.value, actions = NO_ACTIONS, fold = flatCrease())
                     }
                 }
             }
@@ -230,7 +232,7 @@ class TemplateEditorFitWiringTest {
             scene.scale.value = scale
             composeTestRule.waitForIdle()
             /** Bounds of the signature line. */
-            val signature = boundsOf(hasText(help.signature))
+            val signature = boundsOf(hasContentDescription(help.signature))
             assertInsidePane(signature, width, "the help signature", context)
             /** Bounds of the argument sentence under it. */
             val description = boundsOf(hasText(help.description))
@@ -262,24 +264,27 @@ class TemplateEditorFitWiringTest {
             scene.width.value = width
             scene.scale.value = scale
             composeTestRule.waitForIdle()
-            for (field in state.fields) {
-                /** Bounds of the clickable row that holds the field label. */
-                val row: DpRect = boundsOf(
-                    hasClickAction().and(hasText(field.label)),
-                    useUnmergedTree = false,
-                )
+            for ((index, field) in state.fields.withIndex()) {
+                /** Bounds of the row that holds the field label. */
+                val row: DpRect = composeTestRule
+                    .onAllNodes(hasTestTag("field-row"), useUnmergedTree = true)[index]
+                    .getUnclippedBoundsInRoot()
                 /** Bounds of the field label's own text. */
                 val label: DpRect = boundsOf(
-                    hasText(field.label).and(hasAnyAncestor(hasClickAction())),
+                    hasText(field.label).and(hasAnyAncestor(hasTestTag("field-row"))),
                 )
-                /** Bounds of the insert call at the row's end. */
-                val insert: DpRect = boundsOf(hasText(field.insert))
+                /** Bounds of the insert call the row draws at its end. */
+                val insert: DpRect = composeTestRule
+                    .onAllNodesWithTag("insert-text", useUnmergedTree = true)[index]
+                    .getUnclippedBoundsInRoot()
                 assertInsidePane(row, width, "the row of ${field.label}", context)
                 assertInsidePane(label, width, "the label ${field.label}", context)
                 assertInsidePane(insert, width, "the insert call ${field.insert}", context)
                 assertTrue(
-                    "the label ${field.label} ends at ${label.right.value} before the insert call at ${insert.left.value} ($context)",
-                    label.right.value <= insert.left.value + FIT_SLACK_DP,
+                    "the label ${field.label} ends at ${label.right.value} before the insert call at ${insert.left.value} " +
+                        "or the call wraps below it ($context)",
+                    label.right.value <= insert.left.value + FIT_SLACK_DP ||
+                        insert.top.value >= label.bottom.value - FIT_SLACK_DP,
                 )
             }
         }

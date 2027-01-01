@@ -47,6 +47,7 @@ use crate::ui_settings_model::{
 use crate::{
     AppWindow,
     EditorFieldRow,
+    EditorHelpSegment,
     EditorPreviewRow,
     SettingsTemplateRow,
 };

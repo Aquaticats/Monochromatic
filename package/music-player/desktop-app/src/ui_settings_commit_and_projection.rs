@@ -302,6 +302,15 @@ pub(crate) fn project_pages(window: &AppWindow) {
         mistakes,
     ));
     window.set_editor_help_signature(page.help_signature.as_str().into());
+    let mut help_segments: Vec<EditorHelpSegment> =
+        Vec::with_capacity(page.help_signature_segments.len());
+    for segment in &page.help_signature_segments {
+        help_segments.push(EditorHelpSegment {
+            text: segment.text.as_str().into(),
+            emphasized: segment.emphasized,
+        });
+    }
+    window.set_editor_help_signature_segments(model_of(help_segments));
     window.set_editor_help_description(page.help_description.as_str().into());
     window.set_editor_has_help(page.has_help);
     let mut field_rows: Vec<EditorFieldRow> = Vec::with_capacity(page.fields.len());

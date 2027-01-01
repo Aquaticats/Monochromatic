@@ -198,6 +198,12 @@ impl Writer {
             if name.contains("layoutinfo") || name.contains("layout-info") {
                 continue;
             }
+            // `plain-keyboard` on a TextInput is supplied by the support state, so its declaration creates no field here.
+            if name == "plain-keyboard"
+                && matches!(&element.base_type, ElementType::Builtin(builtin) if builtin.name == "TextInput")
+            {
+                continue;
+            }
             // An app-drawn state exposes only the component's public members.
             if !include_private && declaration.visibility == PropertyVisibility::Private {
                 continue;

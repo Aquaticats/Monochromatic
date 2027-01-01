@@ -22,6 +22,7 @@ import androidx.compose.material3.Typography
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -67,8 +68,8 @@ import dev.monochromatic.musicplayer.folderPickerPane
 import dev.monochromatic.musicplayer.listNameStyle
 import dev.monochromatic.musicplayer.playerTheme
 import dev.monochromatic.musicplayer.searchPage
-import dev.monochromatic.musicplayer.templateEditor
 import dev.monochromatic.musicplayer.trackListPane
+import dev.monochromatic.musicplayer.templateEditor
 import dev.monochromatic.musicplayer.transportDeck
 import java.io.File
 import org.junit.Assert.assertEquals
@@ -128,32 +129,29 @@ private const val GREEK_NAME: String = "Νέο Γάμμα Λόγος"
 /** Invented Japanese name with a middle match, a script Roboto Flex lacks and the platform font draws. */
 private const val JAPANESE_NAME: String = "夜明けの向こう側 曲名"
 
-/** Invented template whose help signature holds the arguments whose bold span moves with the caret. */
-private const val HELP_TEMPLATE_TEXT: String = "\$tf(mi(len), m:ss)\$"
+/**
+ * Width Slint draws [SLINT_SAMPLE_TEXT] at 14 px, the 100 percent row of the 2026-12-31 text-width report,
+ * in logical pixels.
+ */
+private const val SLINT_BODY_MEDIUM_WIDTH_PX: Int = 64
 
-/** Signature the editor draws for [HELP_TEMPLATE_TEXT], with the current argument set bold. */
-private const val HELP_SIGNATURE_TEXT: String = "tf(seconds, [format])"
+/** Valid editor template whose caret can sit in either argument of its tf call. */
+private const val HELP_SIGNATURE_TEMPLATE: String = "\$tf(60, m:ss)\$"
 
-/** Caret offset inside the format argument of [HELP_TEMPLATE_TEXT]. */
-private const val HELP_FORMAT_CARET: Int = 15
+/** Caret offset in [HELP_SIGNATURE_TEMPLATE] inside the seconds value, showing tf's seconds help. */
+private const val HELP_SECONDS_CARET: Int = 5
 
-/** Caret offset inside the seconds argument of [HELP_TEMPLATE_TEXT], before the comma. */
-private const val HELP_SECONDS_CARET: Int = 11
+/** Caret offset in [HELP_SIGNATURE_TEMPLATE] inside tf's format argument, showing its format help. */
+private const val HELP_FORMAT_CARET: Int = 9
 
-/** Empty editor actions: the help cases only draw the editor and move the caret through state. */
-private val NO_EDITOR_ACTIONS: TemplateEditorActions = TemplateEditorActions(
+/** Empty editor actions: the rendered case only reads the drawn help. */
+private val HELP_SIGNATURE_ACTIONS: TemplateEditorActions = TemplateEditorActions(
     onEdit = { },
     onFocusChanged = { },
     onInsertField = { },
     onReset = { },
     onBack = { },
 )
-
-/**
- * Width Slint draws [SLINT_SAMPLE_TEXT] at 14 px, the 100 percent row of the 2026-12-31 text-width report,
- * in logical pixels.
- */
-private const val SLINT_BODY_MEDIUM_WIDTH_PX: Int = 64
 
 /** Font weights the app asks of Material theme roles and list names. */
 private val WEIGHTS: List<FontWeight> = listOf(
@@ -310,6 +308,25 @@ private fun inkPixels(node: SemanticsNodeInteraction): Int {
         }
     }
     return dark
+}
+
+/** Returns the first and last columns of a drawn line that hold dark letter pixels. */
+private fun inkColumnSpan(pixels: PixelMap): IntRange {
+    /** Columns that have at least one dark pixel. */
+    val columns: MutableList<Int> = mutableListOf()
+    for (x in 0 until pixels.width) {
+        for (y in 0 until pixels.height) {
+            val color = pixels[x, y]
+            /** Mean channel value of this pixel, below which it counts as ink. */
+            val luminance = (color.red + color.green + color.blue) / 3f
+            if (luminance < 0.5f) {
+                columns.add(x)
+                break
+            }
+        }
+    }
+    require(columns.isNotEmpty()) { "the drawn line has no dark pixels" }
+    return columns.first()..columns.last()
 }
 
 /** One invented track row carrying [title]. */
@@ -489,6 +506,72 @@ class RobotoFlexTextWiringTest {
         assertTrue("playing Search result name draws heavier: before=$beforeInk after=$afterInk", afterInk > beforeInk)
     }
 
+    /** The help signature grades the argument around the caret without moving any letter of the line. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun theHelpSignatureGradesTheArgumentWithoutMovingTheLine() {
+        /** The editor state whose caret moves between the two arguments of tf. */
+        val state = mutableStateOf(
+            TemplateEditorState.initial(emptyList()).withFocus(true).withEdit(
+                TemplateEditorEdit(
+                    text = HELP_SIGNATURE_TEMPLATE,
+                    selectionStart = HELP_SECONDS_CARET,
+                    selectionEnd = HELP_SECONDS_CARET,
+                ),
+            ),
+        )
+        composeTestRule.setContent {
+            playerTheme {
+                Box(modifier = Modifier.size(411.dp, 891.dp)) {
+                    templateEditor(state = state.value, actions = HELP_SIGNATURE_ACTIONS, fold = flatCrease())
+                }
+            }
+        }
+        composeTestRule.waitForIdle()
+        /** Help around the seconds argument. */
+        val secondsHelp = state.value.help ?: error("the caret inside the first argument shows tf help")
+        assertEquals("seconds", secondsHelp.parameter)
+        /** Drawn row of the signature with its plain spoken name. */
+        val secondsNode = composeTestRule.onNodeWithContentDescription(secondsHelp.signature, useUnmergedTree = true)
+        /** Pixels of the signatures drawn with the seconds argument graded. */
+        val secondsPixels = secondsNode.captureToImage().toPixelMap()
+        /** First and last inked columns of the signature with seconds graded. */
+        val secondsSpan = inkColumnSpan(secondsPixels)
+        composeTestRule.runOnIdle {
+            state.value = state.value.withEdit(
+                TemplateEditorEdit(
+                    text = HELP_SIGNATURE_TEMPLATE,
+                    selectionStart = HELP_FORMAT_CARET,
+                    selectionEnd = HELP_FORMAT_CARET,
+                ),
+            )
+        }
+        composeTestRule.waitForIdle()
+        /** Help around the format argument. */
+        val formatHelp = state.value.help ?: error("the caret inside the second argument shows tf help")
+        assertEquals("format", formatHelp.parameter)
+        assertEquals("the same signature names both arguments", secondsHelp.signature, formatHelp.signature)
+        /** Drawn row of the signature with its plain spoken name. */
+        val formatNode = composeTestRule.onNodeWithContentDescription(formatHelp.signature, useUnmergedTree = true)
+        /** Pixels of the signatures drawn with the format argument graded. */
+        val formatPixels = formatNode.captureToImage().toPixelMap()
+        /** First and last inked columns of the signature with format graded. */
+        val formatSpan = inkColumnSpan(formatPixels)
+        assertEquals("the signature row width", secondsPixels.width, formatPixels.width)
+        assertEquals("the signature row height", secondsPixels.height, formatPixels.height)
+        assertEquals("the signature starts at the same column", secondsSpan.first, formatSpan.first)
+        assertEquals("the signature ends at the same column", secondsSpan.last, formatSpan.last)
+        /** Pixels whose colour changes when the graded argument moves. */
+        var movedPixels = 0
+        for (y in 0 until secondsPixels.height) {
+            for (x in 0 until secondsPixels.width) {
+                if (secondsPixels[x, y] != formatPixels[x, y]) {
+                    movedPixels += 1
+                }
+            }
+        }
+        assertTrue("moving the caret grades a different argument", movedPixels > 0)
+    }
+
     /** A script Roboto Flex lacks keeps its line breaks and height when its song starts; mixed lines keep height. */
     @Test(timeout = CASE_LIMIT_MS)
     fun aPlayingTitleInAScriptRobotoFlexLacksKeepsItsLineBreaksAndHeight() {
@@ -666,39 +749,6 @@ class RobotoFlexTextWiringTest {
             composeTestRule.runOnIdle { current.value = null }
             composeTestRule.waitForIdle()
         }
-    }
-
-    /** Moving the template editor's caret between arguments keeps the help signature's width and letter positions. */
-    @Test(timeout = CASE_LIMIT_MS)
-    fun theTemplateEditorHelpKeepsItsWidthAsTheCaretMoves() {
-        val state = mutableStateOf(
-            TemplateEditorState.initial(emptyList())
-                .withEdit(TemplateEditorEdit(HELP_TEMPLATE_TEXT, HELP_FORMAT_CARET, HELP_FORMAT_CARET))
-                .withFocus(true),
-        )
-        val plainWidth = IntArray(1)
-        composeTestRule.setContent {
-            playerTheme {
-                val measurer = rememberTextMeasurer()
-                val plainStyle = MaterialTheme.typography.bodySmall
-                plainWidth[0] = with(LocalDensity.current) { measurer.measure(HELP_SIGNATURE_TEXT, plainStyle).size.width }
-                Box(modifier = Modifier.size(411.dp, 891.dp)) {
-                    templateEditor(state = state.value, actions = NO_EDITOR_ACTIONS)
-                }
-            }
-        }
-        composeTestRule.waitForIdle()
-        val formatLayout = layoutOfText(HELP_SIGNATURE_TEXT)
-        assertEquals("signature width with format bold", plainWidth[0], formatLayout.size.width)
-        val formatLefts = characterLefts(formatLayout)
-        composeTestRule.runOnIdle {
-            state.value = state.value
-                .withEdit(TemplateEditorEdit(HELP_TEMPLATE_TEXT, HELP_SECONDS_CARET, HELP_SECONDS_CARET))
-        }
-        composeTestRule.waitForIdle()
-        val secondsLayout = layoutOfText(HELP_SIGNATURE_TEXT)
-        assertEquals("signature width with seconds bold", plainWidth[0], secondsLayout.size.width)
-        assertEquals("signature letters after the bold argument", formatLefts, characterLefts(secondsLayout))
     }
 
     /** The clocks keep their width as the digits change, because Roboto Flex gives every digit one width. */

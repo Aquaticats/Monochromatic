@@ -231,6 +231,16 @@ internal const val SETTINGS_KEYSTORE_NOTICE_ICON_TAG: String = "settings-keystor
 /** Height of the static top bar that holds the Back button and the page title. */
 internal val SETTINGS_HEADER_HEIGHT: Dp = 64.dp
 
+// What:     `internal val DESTINATION_SIDE_INSET: Dp = 16.dp` is the inset between a detail page edge and its text.
+// Why:      every detail page's header, rows and fields start at the same inset, and Settings shares it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const DESTINATION_SIDE_INSET = 16;
+// ```
+/** Horizontal inset between a detail page edge and its text, fields and headings. */
+internal val DESTINATION_SIDE_INSET: Dp = 16.dp
+
 // What:     `private val SETTINGS_BACK_SIZE: Dp = 56.dp` is the diameter of the round Back button.
 // Why:      The measured stock Back circle is 56 dp, which is also larger than the 48 dp minimum touch target.
 //

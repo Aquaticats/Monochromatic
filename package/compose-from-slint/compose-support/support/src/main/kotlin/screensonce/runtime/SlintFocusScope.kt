@@ -159,6 +159,8 @@ class SlintFocusScopeState {
     internal var focusManager: FocusManager? = null
     // The reason stored before a Compose focus request finishes.
     internal var pendingReason: SlintFocusReason = SlintFocusReason.Programmatic
+    // A focus request supplied by a support element that owns its own Compose focus target, such as a text input.
+    internal var focusRequest: (() -> Unit)? = null
 
     // What: `focus()` transfers focus to this scope, or to its forward-focus target.
     // Why: Slint's `.focus()` function is called from handlers and init blocks.
@@ -233,13 +235,15 @@ class SlintFocusScopeState {
                 // Compose already focuses the same node, so Slint's lost-then-gained pair is reported directly.
                 next.composeFocusChanged(true)
             } else {
-                next.requester.requestFocus()
+                val request = next.focusRequest
+                if (request != null) request() else next.requester.requestFocus()
             }
             return
         }
         host?.setFocusReason(reason)
         pendingReason = reason
-        requester.requestFocus()
+        val request = focusRequest
+        if (request != null) request() else requester.requestFocus()
     }
 
     // What: `clearFocus()` removes focus from this scope when it holds focus.

@@ -341,7 +341,8 @@ class TemplateEditorStateTest {
         assertFalse(state.isValid)
         assertEquals(listOf(PEEK_SENTENCE), state.mistakeLines)
         assertEquals(TemplateEditorState.initial(library).previewRows, state.previewRows)
-        assertEquals(listOf(TEMPLATE_LIBRARY_NOTE, TEMPLATE_KEPT_NOTE), state.previewNotes)
+        assertEquals(listOf(TEMPLATE_LIBRARY_NOTE), state.previewNotes)
+        assertEquals(TEMPLATE_KEPT_NOTE, state.keptNote)
     }
 
     // What:     `fun openFormulaIsReported` types a formula with no closing dollar sign.
@@ -759,7 +760,8 @@ class TemplateEditorStateTest {
         val state: TemplateEditorState = TemplateEditorState.initial(library)
             .typed("\$mi(peek)\$")
             .typed("\$mi(len)\$")
-        assertFalse(state.previewNotes.contains(TEMPLATE_KEPT_NOTE))
+        assertEquals(listOf(TEMPLATE_LIBRARY_NOTE), state.previewNotes)
+        assertEquals("", state.keptNote)
     }
 
     // What:     `fun settingsLineForEmptyLibraryUsesStandIns` checks the Settings line with no library tracks.

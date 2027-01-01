@@ -30,6 +30,15 @@ export struct EditorFieldRow {
     value: string,
 }
 
+// One piece of the help signature. The host splits the signature around the argument under the caret, so the page
+// draws the argument heavier by grade without changing any letter's width (D213).
+export struct EditorHelpSegment {
+    // Text of this piece, such as "tf(seconds, [".
+    text: string,
+    // Whether this piece is the argument the caret is in, drawn at grade 150.
+    emphasized: bool,
+}
+
 // One preview row: a track title and the line the applied template yields for that track.
 export struct EditorPreviewRow {
     // Title of the track as the row shows it.
@@ -54,6 +63,8 @@ export component TemplateEditor inherits Rectangle {
     in property <[string]> mistake-lines: [];
     // Signature of the call around the caret, such as tf(seconds, [format]). Shown only when has-help is true.
     in property <string> help-signature;
+    // Pieces of help-signature with the current argument marked, in reading order. Their text spells the signature.
+    in property <[EditorHelpSegment]> help-signature-segments: [];
     // Sentence for the argument around the caret, shown under the signature.
     in property <string> help-description;
     // Whether the caret sits inside a call, so the help applies. Mistake lines take precedence over it.
@@ -70,19 +81,32 @@ export component TemplateEditor inherits Rectangle {
     // The control goes away as it is used, by its button or by its shortcut. An element that goes away with the keyboard
     // leaves the window with none, so the template line, which is what has changed, takes it.
     property <bool> reset-has-keyboard: false;
+    // Set when Reset was activated from the keyboard, so its field gets the keyboard back after the button leaves.
+    property <bool> reset-returns-keyboard: false;
     changed can-reset => {
-        if (!root.can-reset && root.reset-has-keyboard) {
+        if (!root.can-reset && (root.reset-has-keyboard || root.reset-returns-keyboard)) {
             root.reset-has-keyboard = false;
+            root.reset-returns-keyboard = false;
             field-input.focus();
         }
     }
     // True when the page sits in Settings' right pane: no header band, divider or Back, just the pane title.
     in property <bool> embedded: false;
+    // Name assistive technology reads for the Back target: Back on the desktop, Back to Settings on Android.
+    in property <string> back-spoken-name: "Back";
     // Distance the template texts keep from the page's start edge: the fold clearance when an upright fold crosses here (E2).
     in property <length> start-inset: 0px;
     // Opacity of the whole page, 1 at rest. The host lowers it to 0 when the selected template changes and raises it
     // back to 1 over 150 ms, which is the cross-fade between the old and the new template.
     in property <float> pane-opacity: 1;
+    // Caret and selection anchor the host places in the template field after a host text change, as UTF-8 byte offsets.
+    // -1 leaves the field's own selection; Android sets them so an inserted field or Reset keeps the caret the shared
+    // state computed, while the desktop leaves them -1.
+    in property <int> selection-anchor-byte: -1;
+    in property <int> selection-cursor-byte: -1;
+    // True when the system keyboard leaves the text as typed, without suggestions, auto-capitalisation or completion.
+    // Android sets it for template text; the desktop leaves it false.
+    in property <bool> plain-keyboard: false;
 
     // Fires after each edit and each caret or selection move. Arguments are the whole text, then the selection
     // start and end as UTF-8 byte offsets into that text. Slint 1.17 has no substring call, so the host converts
@@ -131,6 +155,9 @@ export component TemplateEditor inherits Rectangle {
     changed text => {
         if (field-input.text != root.text) {
             field-input.text = root.text;
+            if (root.selection-anchor-byte >= 0 && root.selection-cursor-byte >= 0) {
+                field-input.set-selection-offsets(root.selection-anchor-byte, root.selection-cursor-byte);
+            }
         }
     }
 
@@ -149,7 +176,7 @@ export component TemplateEditor inherits Rectangle {
     // Height of the text drawn under the template field: the mistake lines when present, else the help, else nothing.
     property <length> supporting-text-height: root.mistake-lines.length > 0
         ? mistake-column.preferred-height
-        : (root.has-help ? Theme.body-small-line + help-description.preferred-height : 0px);
+        : (root.has-help ? help-block.preferred-height : 0px);
     // Height of the area under the template field: never under 64 px (four lines), so typing does not move the Fields
     // list up and down under the user's hands; only longer content grows it.
     property <length> supporting-height: max(64px, root.supporting-text-height);
@@ -186,6 +213,7 @@ export component TemplateEditor inherits Rectangle {
             // Leave the 8 px end margin the Reset button has always kept from the window edge.
             end-padding: 8px;
             back-label: "editor-back";
+            back-spoken-name: root.back-spoken-name;
             back-takes-focus-on-open: true;
             // A template field that already has the keyboard keeps it when the wide pane becomes this page.
             back-keeps-text-field-focus: true;
@@ -242,6 +270,7 @@ export component TemplateEditor inherits Rectangle {
                     mouse-cursor: pointer;
                     clicked => {
                         Focus.ring-visible = false;
+                        root.reset-returns-keyboard = root.reset-has-keyboard;
                         root.reset();
                     }
                     Tooltip {
@@ -256,7 +285,10 @@ export component TemplateEditor inherits Rectangle {
                     // The stop fills the same target.
                     width: parent.width;
                     height: parent.height;
-                    activated => { root.reset(); }
+                    activated => {
+                        root.reset-returns-keyboard = true;
+                        root.reset();
+                    }
                     gained(reason) => { root.reset-has-keyboard = true; }
                     lost(reason) => { root.reset-has-keyboard = false; }
                 }
@@ -513,6 +545,8 @@ export component TemplateEditor inherits Rectangle {
                             field-input := TextInput {
                                 font-variations: Theme.variations(self.font-size, 0);
                                 horizontal-stretch: 1;
+                                // The host's keyboard answer for template text: no suggestions, capitalisation or completion.
+                                property <bool> plain-keyboard: root.plain-keyboard;
                                 accessible-role: text-input;
                                 accessible-label: "Template";
                                 font-size: Theme.body-large;
@@ -616,14 +650,42 @@ export component TemplateEditor inherits Rectangle {
                             padding-left: 16px;
                             spacing: 0px;
                             alignment: start;
-                            help-signature := Text {
-                                font-variations: Theme.variations(self.font-size, 0);
-                                min-height: Theme.body-small-line;
-                                text: root.help-signature;
-                                font-size: Theme.body-small;
-                                color: Theme.on-surface-variant;
-                                vertical-alignment: center;
-                                overflow: elide;
+                            help-signature := Rectangle {
+                                height: max(Theme.body-small-line, help-signature-parts.preferred-height);
+                                // Qualified because the page's own `text` property shadows the role's short name here.
+                                accessible-role: AccessibleRole.text;
+                                accessible-label: root.help-signature;
+                                help-signature-parts := HorizontalLayout {
+                                    x: 0px;
+                                    y: 0px;
+                                    width: parent.width;
+                                    height: parent.height;
+                                    alignment: stretch;
+                                    for segment[position] in root.help-signature-segments : Rectangle {
+                                        // Only the last piece may shrink and elide, so an emphasised argument is never cut.
+                                        preferred-width: help-signature-piece.preferred-width;
+                                        preferred-height: help-signature-piece.preferred-height;
+                                        min-height: help-signature-piece.preferred-height;
+                                        min-width: position == root.help-signature-segments.length - 1
+                                            ? 0px
+                                            : help-signature-piece.preferred-width;
+                                        horizontal-stretch: position == root.help-signature-segments.length - 1 ? 1 : 0;
+                                        help-signature-piece := Text {
+                                            x: 0px;
+                                            width: parent.width;
+                                            text: segment.text;
+                                            font-variations: Theme.variations(self.font-size, segment.emphasized ? 150 : 0);
+                                            font-weight: 400;
+                                            font-size: Theme.body-small;
+                                            color: Theme.on-surface-variant;
+                                            vertical-alignment: center;
+                                            wrap: no-wrap;
+                                            overflow: elide;
+                                            accessible-role: none;
+                                            accessible-label: "";
+                                        }
+                                    }
+                                }
                             }
                             help-description := Text {
                                 font-variations: Theme.variations(self.font-size, 0);
