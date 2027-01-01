@@ -82,18 +82,18 @@ and with the machine sizes recorded in each `meta.json`:
 the same rows,
 prefix filter and count,
 failed-command words,
-unresponsive and missing-connection words,
+unresponsive words,
 and exit status are printed without Node,
 including the worktree a provider record names beside its machine,
-and the call is handed over before libvirt starts when the configured virsh or qemu-img variable is malformed,
+and the call is handed over when the configured virsh or qemu-img variable is malformed,
 when a sweep line waits for this provider,
 when a run-owned record of this computer names an owner that ended,
 when the provider-record folder or one record is not the plain case,
 when the call is verbose,
-or when the call named a host alias.
-A call that finds no session daemon answering,
-or finds the daemon gone between the question and the listing,
-is handed over because today's program starts the daemon in its own user unit.
+when the call named a host alias,
+when no session daemon answers the daemon question,
+or when the daemon leaves between that question and the listing;
+today's program starts the daemon in its own user unit in those last two cases.
 One sentence differs from the TypeScript program:
 an answer that is not JSON prints `mvm: podman ps printed no JSON: <excerpt>` instead of Node's `JSON.parse` message.
 The reading of the provider records stands in its own module for other commands to use,
