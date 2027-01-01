@@ -435,7 +435,7 @@ fn menu_scrollbar_thumb_height(app: &AppWindow) -> f32 {
     return bar
         .query_descendants()
         .match_id("Scrollbar::thumb")
-        .next()
+        .find_first()
         .map_or(0.0, |thumb| return thumb.size().height);
 }
 
