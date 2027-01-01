@@ -303,8 +303,15 @@ private fun layoutModifier(
         result = result.then(Modifier.height(heightValue.dp))
     }
     // Apply the written physical place; Slint's x/y is relative to the parent and ignores reading direction.
-    if (state.x.value != 0f || state.y.value != 0f) {
-        result = result.then(Modifier.absoluteOffset(state.x.value.dp, state.y.value.dp))
+    // What: `placedX` and `placedY` are the written coordinates, or zero when a coordinate is not a number.
+    // Why: a layout place computed from an assigned width or height before the first measure is not a number, and
+    // Compose rounds the offset for the placement.
+    val rawX = state.x.value
+    val rawY = state.y.value
+    val placedX = if (rawX.isFinite()) rawX else 0f
+    val placedY = if (rawY.isFinite()) rawY else 0f
+    if (placedX != 0f || placedY != 0f) {
+        result = result.then(Modifier.absoluteOffset(placedX.dp, placedY.dp))
     }
     // Apply the layout's opacity outside its drawn cells, then record its place only when its written code reads it.
     val drawn = result.slintOpacity(state).slintAssignedSize(state).slintTestTag(state)

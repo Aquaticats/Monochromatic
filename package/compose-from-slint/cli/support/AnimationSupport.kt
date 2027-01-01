@@ -269,10 +269,13 @@ fun SlintPlaced(
     val placeModifier = Modifier.layout { measurable, constraints ->
         val logicalWidth = width()
         val logicalHeight = height()
-        val minWidth = if (logicalWidth > 0f) (logicalWidth * density).roundToInt() else constraints.minWidth
-        val maxWidth = if (logicalWidth > 0f) minWidth else constraints.maxWidth
-        val minHeight = if (logicalHeight > 0f) (logicalHeight * density).roundToInt() else constraints.minHeight
-        val maxHeight = if (logicalHeight > 0f) minHeight else constraints.maxHeight
+        // What: a width or height that is not a number keeps the parent's constraints.
+        // Why: a placed element sized from an assigned width or height before the first measure is not a number, and
+        // rounding that size would stop the layout.
+        val minWidth = if (logicalWidth.isFinite() && logicalWidth > 0f) (logicalWidth * density).roundToInt() else constraints.minWidth
+        val maxWidth = if (logicalWidth.isFinite() && logicalWidth > 0f) minWidth else constraints.maxWidth
+        val minHeight = if (logicalHeight.isFinite() && logicalHeight > 0f) (logicalHeight * density).roundToInt() else constraints.minHeight
+        val maxHeight = if (logicalHeight.isFinite() && logicalHeight > 0f) minHeight else constraints.maxHeight
         val placeable = measurable.measure(
             Constraints(minWidth = minWidth, maxWidth = maxWidth, minHeight = minHeight, maxHeight = maxHeight)
         )
@@ -282,7 +285,14 @@ fun SlintPlaced(
             placeable.width.coerceIn(constraints.minWidth, constraints.maxWidth),
             placeable.height.coerceIn(constraints.minHeight, constraints.maxHeight),
         ) {
-            placeable.place((x() * density).roundToInt(), (y() * density).roundToInt())
+            // What: `logicalX` and `logicalY` are the placed coordinates, or zero when a coordinate is not a number.
+            // Why: a place computed from an assigned width or height before the first measure is not a number, and
+            // rounding it for the placement would stop the layout.
+            val logicalX = x()
+            val logicalY = y()
+            val placedX = if (logicalX.isFinite()) (logicalX * density).roundToInt() else 0
+            val placedY = if (logicalY.isFinite()) (logicalY * density).roundToInt() else 0
+            placeable.place(placedX, placedY)
         }
     }
     Box(modifier = placeModifier) {
