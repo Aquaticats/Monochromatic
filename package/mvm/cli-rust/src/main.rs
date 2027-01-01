@@ -31,6 +31,56 @@ use monochromatic_empty_home as _;
 mod command_line_answer;
 
 /// What:
+///     Runs the Git reads `mvm scan-a-branch` makes,
+///     with today's limits and Git's own words when it fails.
+/// Why:
+///     The scan reads what a branch adds and what its tree holds without starting Node.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as gitReads from './branch-scan-what-a-branch-adds.ts';
+/// ```
+#[cfg(unix)]
+mod scan_a_branch_git_reads;
+
+/// What:
+///     Reads the words `mvm scan-a-branch` was given and prints its usage.
+/// Why:
+///     The command reads its own words with today's strict parser and refusal status two.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { parseBranchScanArguments, USAGE } from './branch-scan-main.ts';
+/// ```
+#[cfg(unix)]
+mod scan_a_branch_arguments;
+
+/// What:
+///     Runs one program with a deadline and keeps its trimmed standard output.
+/// Why:
+///     Every Git read of the scan starts `git` by name with today's limit and error words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { spawn } from './spawn.ts';
+/// ```
+#[cfg(unix)]
+mod running_git_with_a_deadline;
+
+/// What:
+///     Answers `mvm scan-a-branch` when a listing file is handed,
+///     or asks for a hand-over when a provider must list the machines.
+/// Why:
+///     The command answers without Node whenever a listing file gives every live name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runBranchScan } from './branch-scan-main.ts';
+/// ```
+#[cfg(unix)]
+mod scan_a_branch_answer;
+
+/// What:
 ///     Builds today's sentence for a missing,
 ///     retired or unknown backend word.
 /// Why:
@@ -250,6 +300,22 @@ fn main() {
             // ```
             let _ = error.print();
             std::process::exit(1);
+        }
+        command_line_answer::Answer::Scan {
+            stdout,
+            stderr,
+            status,
+        } => {
+            // What: write the scan's finding lines on standard output and its count lines on standard error.
+            // Why:  today's program prints findings on standard output and every count on standard error.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // console.log(finding); console.error(report); process.exit(status);
+            // ```
+            print!("{stdout}");
+            eprint!("{stderr}");
+            std::process::exit(status);
         }
         command_line_answer::Answer::Backend {
             sentence,
