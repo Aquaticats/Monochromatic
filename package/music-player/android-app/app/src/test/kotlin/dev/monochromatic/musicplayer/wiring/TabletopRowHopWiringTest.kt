@@ -471,7 +471,7 @@ class TabletopRowHopWiringTest {
         composeTestRule.waitForIdle()
         /** The band covering the deck's title as the case measures it, which the screen widens to the floor. */
         val glyphs = composeTestRule.onNode(
-            hasTestTag("deck-heading-Title").and(hasText(INVENTED_DECK_TITLE)),
+            hasTestTag("title-text"),
             useUnmergedTree = true,
         ).getUnclippedBoundsInRoot()
         val measured = TabletopBand(
