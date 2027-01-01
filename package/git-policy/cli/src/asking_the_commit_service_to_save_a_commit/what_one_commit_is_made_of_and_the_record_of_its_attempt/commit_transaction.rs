@@ -28,7 +28,6 @@ use crate::understanding_the_git_command_you_typed::what_each_git_command_accept
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::capture_invocation::InvocationCapture;
 use crate::reading_what_a_commit_would_save::building_the_private_index_keeping_the_timing_figures_and_making_the_message::commit_facts::PrivateIndexFacts;
 use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::typed_settings::CliGitConfig;
-use crate::running_the_real_git_program::the_git_repository_and_worktree_one_command_works_on::effective_target::ToolCacheDirectory;
 use crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::control_words_for_the_wrapper::Controls;
 use crate::running_every_check_in_order::fixing_markdown_in_process::markdown_linter::embedded_linter;
 use crate::running_every_check_in_order::fixing_markdown_in_process::policy_markdown::markdown_state;
@@ -317,15 +316,15 @@ pub fn private_checks<'a, F: RepositoryFacts>(
         markdown_state(Box::new(embedded_linter())),
     );
     let arguments: Vec<OsString> = checks.arguments.clone();
-    let allowed_worktree_dirs: Vec<ToolCacheDirectory> = checks.allowed_worktree_dirs.clone();
     let start: crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory = checks.start_directory.clone();
     let mut rebuilt: ShippedChecks<PrivateIndexFacts<&'a mut F>> = shipped_checks(
         PrivateIndexFacts::new_remembering(&mut checks.facts, index, object_directory, known),
         arguments,
         LifecycleContent::Requested(candidates),
-        allowed_worktree_dirs,
+        Vec::new(),
         &start,
     );
+    rebuilt.allowed_worktree_dirs = checks.allowed_worktree_dirs.clone();
     rebuilt.scanner_settings = scanner_settings;
     rebuilt.markdown = markdown;
     rebuilt.environment = checks.environment.clone();
