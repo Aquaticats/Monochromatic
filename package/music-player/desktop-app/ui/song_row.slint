@@ -67,6 +67,8 @@ export component SongRow inherits Rectangle {
     in property <bool> structured-speech: false;
     // True when the row keeps the selected state its list gives it. Android's rows say their state only as words.
     in property <bool> expose-selection: true;
+    // True when the device reads right to left, so the text inset and the mark follow the start edge.
+    in property <bool> right-to-left: false;
 
     // Fires on a pointer click, when the list then plays the row and takes the keyboard focus.
     callback clicked();
@@ -208,7 +210,8 @@ export component SongRow inherits Rectangle {
             min-height: root.least-height;
             // On the playing row the mark takes the first 4 px, and this padding keeps the title at the same text
             // start as every other row.
-            padding-left: root.playing ? max(0px, root.text-start - root.mark-width - root.mark-inset) : root.text-start;
+            padding-left: root.right-to-left ? 0px : root.playing ? max(0px, root.text-start - root.mark-width - root.mark-inset) : root.text-start;
+            padding-right: root.right-to-left ? (root.playing ? max(0px, root.text-start - root.mark-width - root.mark-inset) : root.text-start) : 0px;
             // 12 px above the text, as Android's track rows.
             padding-top: 12px;
             // 12 px below the text, so a wrapped name keeps room below its last line.
@@ -222,6 +225,7 @@ export component SongRow inherits Rectangle {
             title-text := Text {
                 font-variations: Theme.variations(self.font-size, root.playing ? 150 : 0);
                 text: root.title;
+                horizontal-alignment: start;
                 accessible-role: root.structured-speech ? text : none;
                 // 24 px at the default size, and a line that grows with a larger title size (Text size setting).
                 min-height: root.title-line;
@@ -242,6 +246,7 @@ export component SongRow inherits Rectangle {
             if root.supporting != "" : supporting-text := Text {
                 font-variations: Theme.variations(self.font-size, 0);
                 text: root.supporting;
+                horizontal-alignment: start;
                 accessible-role: root.structured-speech ? text : none;
                 // The supporting line's own line height, so a taller line grows the row.
                 min-height: root.small-line;
@@ -267,6 +272,9 @@ export component SongRow inherits Rectangle {
     // is no room outside the row for the 3 px of the two rings: this is the one ring drawn on the element's own
     // edge, inside it. Focus adds no fill to the row.
     FocusRing {
+        // The ring fills the row so an inside ring follows the row's whole edge.
+        width: parent.width;
+        height: parent.height;
         inside: true;
         active: root.ringed;
     }

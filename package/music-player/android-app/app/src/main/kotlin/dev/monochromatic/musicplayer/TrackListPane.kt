@@ -69,6 +69,8 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.platform.testTag
 import kotlin.math.roundToInt
 import dev.monochromatic.musicplayer.core.MenuAnchorRect
@@ -605,7 +607,7 @@ fun trackListPane(
     CompositionLocalProvider(
         LocalSlintTextMetrics provides sharedTextMetrics,
     ) {
-        generatedScreenHost {
+        generatedScreenHost(fromMaterialScheme = true) {
     LazyColumn(
         state = listState,
         // What:     The list reserves the strip's height at its end, so its own edge still reaches the last row (E3).
@@ -1001,6 +1003,10 @@ private fun sharedTrackRow(
 ) {
     /** Material title style whose size, weight and line height the shared row keeps. */
     val titleStyle = MaterialTheme.typography.bodyLarge
+    /** True when the device reads right to left, which puts the mark and text inset at the right edge. */
+    val rightToLeft: Boolean = LocalLayoutDirection.current == LayoutDirection.Rtl
+    /** Platform touch-and-hold time, which opens the row's menu on Android. */
+    val longPressMs: Float = LocalViewConfiguration.current.longPressTimeoutMillis.toFloat()
     /** Material supporting style of the row's second line. */
     val smallStyle = MaterialTheme.typography.bodySmall
     /** Window-space bounds of this row from its last layout, used to anchor its menu. */
@@ -1046,6 +1052,8 @@ private fun sharedTrackRow(
             this.smallFactor.value = smallFactor
             this.supportingLeastHeight.value = ROW_MIN_HEIGHT.value
             this.markInset.value = markInset
+            this.rightToLeft.value = rightToLeft
+            this.longPressTime.value = longPressMs
             this.structuredSpeech.value = true
             this.stateAsValue.value = true
             this.exposeSelection.value = false
@@ -1074,6 +1082,8 @@ private fun sharedTrackRow(
         if (state.smallFactor.value != smallFactor) state.smallFactor.value = smallFactor
         if (state.supportingLeastHeight.value != ROW_MIN_HEIGHT.value) state.supportingLeastHeight.value = ROW_MIN_HEIGHT.value
         if (state.markInset.value != markInset) state.markInset.value = markInset
+        if (state.rightToLeft.value != rightToLeft) state.rightToLeft.value = rightToLeft
+        if (state.longPressTime.value != longPressMs) state.longPressTime.value = longPressMs
         if (!state.structuredSpeech.value) state.structuredSpeech.value = true
         if (!state.stateAsValue.value) state.stateAsValue.value = true
         if (state.exposeSelection.value) state.exposeSelection.value = false

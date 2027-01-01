@@ -65,6 +65,7 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 // What: `androidx.compose.ui.text.style.TextMotion` turns on Android's linear subpixel advances.
 // Why: Slint lays text out with fractional advances, so measurement must use the same motion setting.
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextMotion
 // What: `androidx.compose.ui.text.style.TextOverflow` chooses clipping for text too long for its width.
@@ -220,6 +221,8 @@ class SlintTextMetrics(
             fontStyle = if (fontItalic) FontStyle.Italic else FontStyle.Normal,
             letterSpacing = letterSpacing.sp,
             lineHeight = line,
+            // Slint wraps a word longer than the line at a letter, which Compose's WordWrap line break matches.
+            lineBreak = LineBreak.WordWrap,
             // Slint gives every line, first and last included, the whole factor-scaled line height; Compose's
             // default trims both ends, so a fixed line height with no trim keeps each line whole.
             lineHeightStyle = if (line == TextUnit.Unspecified) {

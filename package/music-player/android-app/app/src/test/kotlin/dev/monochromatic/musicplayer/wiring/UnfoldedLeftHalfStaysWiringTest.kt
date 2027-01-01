@@ -36,6 +36,7 @@ import android.graphics.Rect as AndroidRect
 // import type { Context } from "android/content";
 // ```
 import android.content.Context
+import android.view.ViewConfiguration
 
 // What:     `import androidx.compose.material3.MaterialTheme` supplies the colors and type the host draws with.
 // Why:      The host reads Material roles, so rendering it outside a theme would draw default colors.
@@ -152,7 +153,6 @@ import androidx.compose.ui.test.hasText
 // ```ts
 // import { longClick } from "compose/ui/test";
 // ```
-import androidx.compose.ui.test.longClick
 
 // What:     `import androidx.compose.ui.test.onAllNodesWithText` lists nodes carrying some text.
 // Why:      The case waits until the File details dialog has appeared.
@@ -553,7 +553,13 @@ class UnfoldedLeftHalfStaysWiringTest {
         showHost()
         /** Left-half nodes of the player page before its menu opens. */
         val before: List<LeftHalfNode> = leftHalfNodesFrom(root = pageRoot(), controlsOnly = false)
-        composeTestRule.onNodeWithText(titleOf(0)).performTouchInput { longClick() }
+        /** Row node the finger rests on. */
+        val row = composeTestRule.onNodeWithText(titleOf(0))
+        row.performTouchInput { down(center) }
+        composeTestRule.waitForIdle()
+        composeTestRule.mainClock.advanceTimeBy(ViewConfiguration.getLongPressTimeout().toLong() + 100L)
+        composeTestRule.waitForIdle()
+        row.performTouchInput { up() }
         composeTestRule.waitForIdle()
         composeTestRule.onNode(hasText("File details", substring = true)).performClick()
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {

@@ -15,6 +15,7 @@ package dev.monochromatic.musicplayer
 // import { isSystemInDarkTheme } from '@compose/foundation';
 // ```
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.MaterialTheme
 
 // What:     `import androidx.compose.foundation.layout.WindowInsets` and `safeDrawing` read the window's
 //           unobscured edges.
@@ -478,6 +479,35 @@ private fun RoleSet.toSlintRoleSet(): S_RoleSet = S_RoleSet(
 //   Fold.known.value = values.known; ...; Fold.creaseFloor.value = CREASE_FLOOR_WIDTH_PX / densityValue;
 // }
 // ```
+// What: `private fun ColorScheme.toSlintRoleSet()` reads the generated row roles a Material theme carries.
+// Why: a list drawn under a caller's own Material scheme keeps that scheme's colours as its hand-written rows did.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function toSlintRoleSet(scheme: ColorScheme): S_RoleSet { return new S_RoleSet({ canvas: scheme.background, currentRow: scheme.surfaceContainerLow, ... }); }
+// ```
+/** Returns the generated role record whose fields carry [this] Material scheme's colours. */
+private fun androidx.compose.material3.ColorScheme.toSlintRoleSet(): S_RoleSet = S_RoleSet(
+    canvas = background,
+    currentRow = surfaceContainerLow,
+    deck = surfaceVariant,
+    error = error,
+    errorContainer = errorContainer,
+    matchFill = primaryContainer,
+    onErrorContainer = onErrorContainer,
+    onPrimary = onPrimary,
+    onSecondaryContainer = onSecondaryContainer,
+    onSurface = onSurface,
+    onSurfaceVariant = onSurfaceVariant,
+    outline = outline,
+    outlineVariant = outlineVariant,
+    primary = primary,
+    secondaryContainer = secondaryContainer,
+    secondaryContainerHovered = secondaryContainer,
+    secondaryContainerPressed = secondaryContainer,
+    surfaceHigh = surfaceContainer,
+)
+
 /** Writes the window's fold rectangle, flags and physical crease floor into the generated Fold global. */
 private fun writeGeneratedFold(
     fold: CreaseState,
@@ -523,6 +553,7 @@ private fun writeGeneratedFold(
  *
  * @param fold the window's fold report, read from the platform unless a test supplies one
  * @param reducedMotionProperty the screen's own `reduced-motion` property, when it has one
+ * @param fromMaterialScheme true when the generated colours should come from the current Material theme
  * @param content the generated screen to draw
  */
 @Composable
@@ -531,6 +562,8 @@ internal fun generatedScreenHost(
     fold: CreaseState = rememberCrease(),
     // The generated screen's own `reduced-motion` property, when it has one.
     reducedMotionProperty: Prop<Boolean>? = null,
+    // True when a generated row inside a hand-written screen takes the current Material scheme's roles.
+    fromMaterialScheme: Boolean = false,
     // The generated screen drawn under these answers.
     content: @Composable () -> Unit,
 ) {
@@ -542,6 +575,12 @@ internal fun generatedScreenHost(
     val windowInfo = LocalWindowInfo.current
     /** The shared crate's derived roles for both schemes. */
     val palette = LocalThemePalette.current
+    /** Roles of the current Material scheme for a generated row inside a hand-written screen, or null. */
+    val materialSchemeRoles: S_RoleSet? = if (fromMaterialScheme) {
+        MaterialTheme.colorScheme.toSlintRoleSet()
+    } else {
+        null
+    }
     /** The system accent colour, transparent when the system has none. */
     val accentColor: Color = LocalThemeAccentColor.current
     /** Whether the player currently inverts the system appearance. */
@@ -586,15 +625,15 @@ internal fun generatedScreenHost(
         if (Sp.to.value != spTo) {
             Sp.to.value = spTo
         }
-        // The generated Theme global's dark roles from the shared palette.
-        /** The shared palette's dark roles in the generated record. */
-        val darkRoles = palette.dark.toSlintRoleSet()
+        // The generated Theme global's dark roles from the shared palette or the Material scheme.
+        /** The shared palette's dark roles in the generated record, or the Material scheme's roles. */
+        val darkRoles = materialSchemeRoles ?: palette.dark.toSlintRoleSet()
         if (Theme.darkRoles.value != darkRoles) {
             Theme.darkRoles.value = darkRoles
         }
-        // The generated Theme global's light roles from the shared palette.
-        /** The shared palette's light roles in the generated record. */
-        val lightRoles = palette.light.toSlintRoleSet()
+        // The generated Theme global's light roles from the shared palette or the Material scheme.
+        /** The shared palette's light roles in the generated record, or the Material scheme's roles. */
+        val lightRoles = materialSchemeRoles ?: palette.light.toSlintRoleSet()
         if (Theme.lightRoles.value != lightRoles) {
             Theme.lightRoles.value = lightRoles
         }

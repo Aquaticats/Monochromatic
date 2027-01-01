@@ -11,10 +11,10 @@
 package dev.monochromatic.musicplayer.wiring
 
 import android.content.Context
+import android.view.ViewConfiguration
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
@@ -79,11 +79,23 @@ class TrackMenuKeepsItsSongWiringTest {
                 playerHost(controller = controller, feedback = FeedbackHostState(), onChooseFolder = { })
             }
         }
-        composeTestRule.onNodeWithText(titleOf(CHOSEN)).performTouchInput { longClick() }
+        longPressRow(titleOf(CHOSEN))
         composeTestRule.waitForIdle()
         composeTestRule.runOnIdle { controller.reconcileLibrary(arrived) }
         composeTestRule.waitForIdle()
         composeTestRule.onNode(hasText(label(action))).performClick()
+        composeTestRule.waitForIdle()
+    }
+
+    /** Holds [title] for the platform long-press time, as a listener holds a row to open its menu. */
+    private fun longPressRow(title: String) {
+        /** Row node the finger rests on. */
+        val row = composeTestRule.onNodeWithText(title)
+        row.performTouchInput { down(center) }
+        composeTestRule.waitForIdle()
+        composeTestRule.mainClock.advanceTimeBy(ViewConfiguration.getLongPressTimeout().toLong() + 100L)
+        composeTestRule.waitForIdle()
+        row.performTouchInput { up() }
         composeTestRule.waitForIdle()
     }
 
