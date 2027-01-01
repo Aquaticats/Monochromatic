@@ -55,8 +55,11 @@ export component RowClearOfLyingFold inherits VerticalLayout {
 
     // Whether this row has text at all; an empty text block holds no glyph and never touches the band.
     property <bool> has-text: root.text-height > 0px;
-    // Whether the band would cut any glyph of this row's text.
+    // Whether the band would cut any glyph of this row's text. Without a fold both edges of the band are zero; such a band
+    // is no place to keep clear of, or a row that scrolls across the window's top edge would step out of its way and
+    // change the length of its page.
     property <bool> touches: root.has-text
+        && root.band-bottom > root.band-top
         && root.text-top < root.band-bottom
         && root.text-top + root.text-height > root.band-top;
     // Whether this row is the first whose text touches the band.
