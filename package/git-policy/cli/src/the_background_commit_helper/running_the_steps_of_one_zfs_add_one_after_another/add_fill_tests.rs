@@ -46,6 +46,7 @@ use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_wi
     write_the_private_index,
 };
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_route_plan::Stops;
+use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_route_origin_snapshot_receipts::origin_snapshot_mount_path;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_ladder_test_support::plan_to;
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_snapshot_source::SnapshotSource;
@@ -57,6 +58,7 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     passed,
 };
 use std::ffi::OsStr;
+use std::os::unix::ffi::OsStrExt as _;
 use std::os::unix::fs::MetadataExt as _;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -451,6 +453,8 @@ const REPEATED_SCENARIO_VARIABLE: &str = "CLI_GIT_ADD_FILL_REPEATED_SCENARIO";
 const SCENARIO_CLEAN: &str = "clean";
 /// The scenario with a person's write between the cuts.
 const SCENARIO_PERSON: &str = "person";
+/// The scenario whose capture came from the origin snapshot and whose clone is written before the fill.
+const SCENARIO_BEFORE_PROOF: &str = "before-proof";
 
 /// The path libtest answers to for one test of this module.
 /// Why:
@@ -480,6 +484,7 @@ fn child_path_of(name: &str) -> String {
 ///  which a threaded test does not own;
 ///  the child gives the parent those lines to read.
 ///  With `SCENARIO_PERSON` a person writes the tracked file between the cuts.
+///  With `SCENARIO_BEFORE_PROOF` the capture names the origin snapshot mount and the clone is written before the fill.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -493,6 +498,7 @@ fn child_repeats_an_add_cut_after_leave_outs_and_after_restore() {
         return;
     };
     let person: bool = scenario.to_string_lossy() == SCENARIO_PERSON;
+    let before_proof: bool = scenario.to_string_lossy() == SCENARIO_BEFORE_PROOF;
     let root: PathBuf = fixture("add-fill-repeated-add");
     let repo: PathBuf = repository(root.as_path(), "repo");
     std::fs::write(repo.join(".git/info/exclude"), b".claude/\n")
@@ -549,7 +555,13 @@ fn child_repeats_an_add_cut_after_leave_outs_and_after_restore() {
         source_head: head.clone(),
         checkout_guid: DatasetGuid::parse("1").expect("the guid"),
     };
-    let capture: Capture = capture_the_source(&capture_input).expect("the capture");
+    let mut capture: Capture = capture_the_source(&capture_input).expect("the capture");
+    if before_proof {
+        capture.source = origin_snapshot_mount_path(nonce.as_str())
+            .as_os_str()
+            .as_bytes()
+            .to_vec();
+    }
     let repo_config =
         read_config_snapshot(&git_context(), repo.as_path()).expect("the configuration");
     let source: SnapshotSource = SnapshotSource {
@@ -573,8 +585,10 @@ fn child_repeats_an_add_cut_after_leave_outs_and_after_restore() {
     let plan = plan_to(slot.clone());
     let home: PathBuf = root.join("records");
     std::fs::create_dir_all(home.as_path()).expect("the record home");
-    let home_file: std::fs::File = open_root(home.as_path()).expect("the home opens");
-    publish_marker(&home_file, "topic", &nonce).expect("the marker");
+    if !before_proof {
+        let home_file: std::fs::File = open_root(home.as_path()).expect("the home opens");
+        publish_marker(&home_file, "topic", &nonce).expect("the marker");
+    }
     publish_origin_proof(home.as_path(), "topic", &nonce, "pool/clone@origin")
         .expect("the origin proof");
     let context = git_context();
@@ -598,6 +612,25 @@ fn child_repeats_an_add_cut_after_leave_outs_and_after_restore() {
         quiet: true,
         stops: &stops,
     };
+    if before_proof {
+        std::fs::write(slot.join("plain.txt"), b"written before the proof\n")
+            .expect("the writer's file");
+        let finished = super::fill_the_clone(&input);
+        let success: bool = finished.is_ok();
+        let error: String = match finished {
+            Ok(_) => String::new(),
+            Err(reason) => reason,
+        };
+        println!("REPEATED_ADD success={success}");
+        if !success {
+            println!("REPEATED_ADD_ERROR {error}");
+        }
+        let plain_is_commit: bool =
+            std::fs::read(slot.join("plain.txt")).ok().as_deref() == Some(plain);
+        println!("REPEATED_PLAIN {plain_is_commit}");
+        remove(root.as_path());
+        return;
+    }
     // Cut after the leave-outs: the first run leaves its trash and its record.
     let first = leave_out_the_clone(&input, Arc::new(PackageLeaveOuts::none()))
         .expect("the first leave-out");
@@ -735,6 +768,40 @@ fn a_repeated_add_cut_after_leave_outs_and_after_restore_ends_with_one_trash() {
     assert!(
         !stderr.contains("yours is at"),
         "no set-aside notice for a restored file: {stderr}"
+    );
+}
+
+/// A clone whose capture came from the origin snapshot is filled without the frozen proof comparing it.
+/// Why:
+///  The clone holds the snapshot's blocks,
+/// so a writer's file is kept by the fill's own steps
+///  and the proof walk would only refuse it and make the add wait.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const output = repeatedChildOutput('before-proof'); expect(output.stdout).toContain('REPEATED_ADD success=true');
+/// ```
+#[test]
+fn a_clone_whose_capture_was_read_from_its_snapshot_is_not_compared_with_it() {
+    let output: std::process::Output = repeated_child_output(SCENARIO_BEFORE_PROOF);
+    let stdout: String = String::from_utf8_lossy(output.stdout.as_slice()).into_owned();
+    let stderr: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
+    let has = |line: &str| {
+        return stdout
+            .lines()
+            .any(|said| return said == line || said.ends_with(line));
+    };
+    assert!(
+        has("REPEATED_ADD success=true"),
+        "the add ended well: {stdout}\n{stderr}"
+    );
+    assert!(
+        has("REPEATED_PLAIN true"),
+        "the commit's file stands in the worktree: {stdout}\n{stderr}"
+    );
+    assert!(
+        !stderr.contains("the frozen proof refused"),
+        "the proof did not refuse the snapshot's clone: {stderr}"
     );
 }
 

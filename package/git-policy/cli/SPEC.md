@@ -6600,7 +6600,8 @@ Designs and decisions:
 `doc/planning/cli-git-zfs-add-time-git-lock-design.md`
 and `doc/decision/cli-git-zfs-step-10-add-time-lock-and-binding-record.md`.
 This is plan steps 10 and 11's route:
-the frozen proof of every add,
+the frozen proof of an add whose capture was read from the live checkout,
+and the fill's set-aside and restore checks of a clone cut from its origin snapshot,
 the restore that makes the clone equal to a checkout of the commit the caller asked for,
 and the delegation split the owner chose on 2026-11-24.
 The fallback that finishes a proof-refused add with Git's own checkout is built here;
@@ -7041,9 +7042,12 @@ and every step reads the state a kill at the step before it leaves:
   A receipt is the handler's account;
   the mount the caller sees is the fact.
   The phase becomes `mounted`.
-- The frozen proof compares the clone's copied index with the capture and every
-  tracked path's own facts with the captured ones,
+- An add whose capture was read from the live checkout runs the frozen proof:
+  it compares the clone's copied index and every tracked path's own facts with the captured ones,
   before any byte of the clone is written.
+  A capture read from the origin snapshot describes the blocks the clone holds,
+  so the fill does not run that proof for it;
+  the fill's writer set-aside and restore checks notice what another session writes into the clone.
   The capture also holds a SHA-256 of the bytes of every path whose index stat data cannot vouch for the file,
   and of every path in the racy set:
   the entries whose recorded modification or change time is not at least one
@@ -7055,7 +7059,7 @@ and every step reads the state a kill at the step before it leaves:
   The capture is the record grammar's version 2;
   a version 1 record holds none of these digests and is refused rather than read.
   A difference refuses and names the path and the field.
-  The proof's phase marker is published once;
+  The proof's phase marker is published once for every attempt;
   a fill whose frozen proof is waived for a clone another mount namespace held
   carries `waived=unmount-held` after the nonce in the same marker file,
   which the fill's reader accepts as this add's gate.
@@ -30871,7 +30875,7 @@ in the step `zfsOriginSnapshotUnmount`.
 
 The time in `zfsFill` excludes its nested steps.
 They read the saved capture (`zfsReadCapture`),
-compare the clone with it (`zfsProof`),
+compare the clone with it when the capture came from the live checkout (`zfsProof`),
 set aside excluded directories (`zfsLeaveOuts`),
 prepare the private index (`zfsPrivateIndex`),
 restore the requested commit (`zfsRestore`),

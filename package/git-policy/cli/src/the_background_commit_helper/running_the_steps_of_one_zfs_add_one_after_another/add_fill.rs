@@ -1,6 +1,6 @@
 //! What:
 //!  The fill:
-//!  the frozen proof,
+//!  the frozen proof for a capture read from the live checkout,
 //!  the proof's phase marker,
 //!  the clone's leave-outs,
 //!  the private index,
@@ -22,7 +22,7 @@
 //!  so the clone is reset to the commit the caller asked for and the
 //!  paths Git must write go through Git's own conversion.
 //!  A resume after any kill reads the states those writes leave:
-//!  the marker says the proof passed,
+//!  the marker says the proof phase passed,
 //!  an existing trash is the leave-out's own,
 //!  the private name's absence with the real name present says the publication ran,
 //!  and the pointer file with the trash's manifest says the exchange happened.
@@ -87,6 +87,7 @@ use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_wi
 };
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_fill_input_and_result::FillInput;
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_fill_input_and_result::Filled;
+use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_route_origin_snapshot_receipts::origin_snapshot_mount_path;
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::side_by_side_threads::run_beside_caller;
 use std::ffi::OsStr;
 use std::sync::Arc;
@@ -173,40 +174,61 @@ pub(crate) fn fill_the_clone_telling_a_proof_refusal(
                 input.clone_root,
                 input.admin_path,
             ));
+    // What: a clone cut from the origin snapshot holds that snapshot's blocks, so its tracked walk
+    //  only repeats the capture the add read from the same snapshot.
+    //  The fill's writer set-aside and restore checks still notice what another session writes into the clone.
+    // Why: the proof walk is a whole-checkout wait with nothing to catch in snapshot order;
+    //  an add whose older root half captured from the live checkout keeps it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const captureIsTheSnapshot = capture.source.equals(originSnapshotMountPath(nonce));
+    // if (!alreadyExchanged && !proved) {
+    //   if (!captureIsTheSnapshot) await proveTheCloneBesideLeaveOuts();
+    //   stops.after('proof');
+    //   await publishMarker();
+    // }
+    // ```
+    let capture_is_the_snapshot: bool = input.capture.source.as_slice()
+        == origin_snapshot_mount_path(input.nonce.as_str())
+            .as_os_str()
+            .as_encoded_bytes();
     let mut leave_outs_beside_proof: Option<Arc<PackageLeaveOuts>> = None;
     if !already_exchanged && !proved {
-        let (leave_outs_joined, proof_outcome) = run_beside_caller(
-            (
+        if !capture_is_the_snapshot {
+            let (leave_outs_joined, proof_outcome) = run_beside_caller(
                 (
-                    input.clone_root.to_path_buf(),
-                    input.source.clean.index_bytes.clone(),
-                    input.source.clean.hash_length,
-                    false,
+                    (
+                        input.clone_root.to_path_buf(),
+                        input.source.clean.index_bytes.clone(),
+                        input.source.clean.hash_length,
+                        false,
+                    ),
+                    package_leave_outs_from_index_in_thread,
                 ),
-                package_leave_outs_from_index_in_thread,
-            ),
-            (
-                ProofBeside {
-                    capture: input.capture,
-                    clone_root: input.clone_root,
+                (
+                    ProofBeside {
+                        capture: input.capture,
+                        clone_root: input.clone_root,
+                    },
+                    prove_clone_beside,
+                ),
+            );
+            end_step_with(
+                begin_step("zfsProof"),
+                match proof_outcome {
+                    Ok(()) => Ok(()),
+                    Err(message) => Err(FillRefusal {
+                        message,
+                        proof: true,
+                    }),
                 },
-                prove_clone_beside,
-            ),
-        );
-        end_step_with(
-            begin_step("zfsProof"),
-            match proof_outcome {
-                Ok(()) => Ok(()),
-                Err(message) => Err(FillRefusal {
-                    message,
-                    proof: true,
-                }),
-            },
-        )?;
-        leave_outs_beside_proof = Some(match leave_outs_joined {
-            Ok(found) => found,
-            Err(payload) => std::panic::resume_unwind(payload),
-        });
+            )?;
+            leave_outs_beside_proof = Some(match leave_outs_joined {
+                Ok(found) => found,
+                Err(payload) => std::panic::resume_unwind(payload),
+            });
+        }
         input.stops.after("proof");
         let home: std::fs::File = match crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root(input.home) {
             Ok(home) => home,
@@ -222,7 +244,6 @@ pub(crate) fn fill_the_clone_telling_a_proof_refusal(
                 "the proof's marker cannot be published ({error})"
             )));
         }
-        input.nonce.as_str();
     }
     input
         .stops
