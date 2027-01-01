@@ -27,6 +27,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -82,7 +83,16 @@ fun transportDeck(
     /** Text measurer the generated deck's pure callbacks use. */
     val measurer = rememberTextMeasurer()
     /** Android answers to the shared deck's heading and Shuffle-cut callbacks. */
-    val labels = remember(measurer, density) { DeckLabelsHost(measurer, density) }
+    // What:     `generatedDensity` keeps the window's pixel density and takes the system text scale to one.
+    // Why:      generated screens draw under font scale one after the shared text scale area writes their already
+    //           scaled sizes; measuring with the outer font scale would enlarge heading and Shuffle text twice.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const generatedDensity = { ...density, fontScale: 1 };
+    // ```
+    val generatedDensity = Density(density.density, 1f)
+    val labels = remember(measurer, density) { DeckLabelsHost(measurer, generatedDensity) }
     // The generated binding reads the callbacks during composition, so they stand before the state is drawn.
     DeckLabels.heading.f = labels::heading
     DeckLabels.splitShuffleLabel.f = labels::splitShuffleLabel
