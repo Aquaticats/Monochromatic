@@ -37,7 +37,6 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     remove,
 };
 use std::collections::BTreeSet;
-use std::ffi::OsStr;
 use std::path::{
     Path,
     PathBuf,
@@ -469,13 +468,14 @@ fn an_old_claimant_and_a_new_one_leave_only_one_owner_after_the_collection() {
                     .expect("the old claimant resumed");
             }
         };
-        let mut do_nothing = || {};
+        let mut nothing_listing = || {};
+        let mut nothing_publishing = || {};
         return take_claim_with_purpose_seamed(
             thread_home.as_path(),
             thread_prefix.as_os_str(),
             ClaimPurpose::AnythingElse,
-            &mut do_nothing,
-            &mut do_nothing,
+            &mut nothing_listing,
+            &mut nothing_publishing,
             &mut hold,
         );
     });
