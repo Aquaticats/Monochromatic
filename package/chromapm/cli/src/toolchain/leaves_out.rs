@@ -42,9 +42,10 @@ use self::shared::{
     file_name_bytes,
     holds_git_marker,
     listed_entries,
-    matches_cache_rule,
     path_of,
 };
+/// Imports the one cache rule for reuse by `package-links`.
+pub(crate) use self::shared::matches_cache_rule;
 /// Imports the Cargo target scanner.
 use self::the_cargo_leave_outs::scan_target;
 /// Imports the files reader and the tracked-paths reader.

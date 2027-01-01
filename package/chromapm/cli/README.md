@@ -56,6 +56,11 @@ The [command guide](#command-names-follow-pnpm) explains how they apply to devel
   prints one JSON object per finding.
 - `leaves-out` prints the NUL-terminated relative paths of package and build state a copy may leave out,
   with no network and no Git command.
+- `package-links --folder <destination> --from <source> [--leave-out <relative>]...`
+  copies the package links of `<source>` into `<destination>`,
+  rewriting links whose targets lie in the source and keeping outside targets,
+  with no program started,
+  no connection opened and no account record written.
 
 Every command that reads a plan,
 a lock or a store takes `--global` to act on the machine-wide pair instead of a checkout's,
@@ -1746,6 +1751,26 @@ llama-cpu-cli \
   It exits 0,
   or exits 1 with one `chromapm leaves-out: <reason>` line on standard error
   when a folder or tracked-paths file it needs cannot be read.
+- `chromapm package-links --folder <destination> --from <source> [--leave-out <relative>]...`:
+  copies the `node_modules` folders of the root and each workspace package of `<source>` into `<destination>`,
+  taking the folders that hold packages from `<source>/pnpm-workspace.yaml` at any depth.
+  A link whose target lies in `<source>` leads to the same place in `<destination>`;
+  one whose target lies outside keeps that target;
+  a dangling link keeps its text and is said in one line;
+  regular files keep their modes.
+  Caches match `leaves-out`'s own rule,
+  and every repeatable `--leave-out <relative>` path is left out too.
+  It refuses a destination equal to or inside `<source>` and one that already holds `node_modules`,
+  follows no link out of the destination while writing,
+  and when it fails halfway it says what it wrote and removes nothing it did not make.
+  It starts no program,
+  opens no connection,
+  writes only below the destination,
+  and leaves no installed-folder record,
+  allowance,
+  store marker or fetch record.
+  It exits 0,
+  or exits 1 with one `chromapm package-links: <reason>` line on standard error.
 - `chromapm list`:
   compares the installed tools with the lock.
   Exits 1 on drift.
@@ -6219,6 +6244,7 @@ so a full disk or a pipeline that stopped reading changes what a caller reads an
   `list` found drift,
   `outdated` found a tool that would move,
   `leaves-out` could not read a folder or tracked-paths file it needs,
+  `package-links` refused a folder or failed halfway,
   or the only product a verb had,
   the report on standard output,
   did not reach that stream whole.
