@@ -184,6 +184,20 @@ and each app fills them in:
   the direction of reading
 - a screen reader's own list of actions
 
+Less motion is asked in two places,
+and an app has to answer them apart.
+Slint switches off every animation when its own preference says reduced,
+short fades included,
+and a generated screen does the same when `HostAnswers.reducedMotion` is true
+(measured with Slint 1.19.1 on 2026-12-31).
+D172 wants only the big movements gone.
+So the desktop leaves Slint at no preference and sets the window's own `reduced-motion`,
+by which the `.slint` files shorten the big movements (`src/system_motion.rs`).
+The Android app fills that same property,
+from the settings the handwritten screens read today,
+and answers `HostAnswers.reducedMotion` with true only where D172 takes the small animations away as well:
+when the system's animator animations are switched off.
+
 An answer that says "not here" takes that part away and leaves the rest of the screen whole.
 So the desktop's files gain what only Android has today:
 text that keeps clear of a fold,
