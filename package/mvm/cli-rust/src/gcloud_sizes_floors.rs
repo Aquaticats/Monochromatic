@@ -43,6 +43,21 @@ use crate::gcloud_sizes_settings::{
 /// ```
 use crate::kept_machine_types_file::KeptMachineType;
 
+/// Convert one caller's whole-number option to the float the floors read.
+/// What:
+///     `fn count_as_f64(count: u64) -> f64` widens an unsigned 64-bit count to a float.
+///     Its sibling is the optional floors the caller's numbers become.
+/// Why:
+///     Every floor and description option converts its number the same way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function countAsF64(count: number): number { return count; }
+/// ```
+fn count_as_f64(count: u64) -> f64 {
+    return count as f64;
+}
+
 /// Read the floors in effect from the numbers the caller wrote.
 /// What:
 ///     `fn floors_in_effect(vcpus_option, memory_option, disk_option) -> Floors` fills the default
@@ -62,9 +77,9 @@ pub(crate) fn floors_in_effect(
     disk_option: Option<u64>,
 ) -> Floors {
     // The caller's vCPU floor, converted when they named one.
-    let vcpus: Option<f64> = vcpus_option.map(|count| return count as f64);
+    let vcpus: Option<f64> = vcpus_option.map(count_as_f64);
     // The disk floor, converted from the caller's number when they named one.
-    let disk: Option<f64> = disk_option.map(|count| return count as f64);
+    let disk: Option<f64> = disk_option.map(count_as_f64);
     if vcpus_option.is_some() || memory_option.is_some() {
         // What: processors in effect, which default to four only to read the memory ratio.
         // Why:  a caller who wrote memory alone leaves the vCPU floor unset.
@@ -195,9 +210,9 @@ pub(crate) fn describe_size_request(
     disk_option: Option<u64>,
 ) -> String {
     // The three caller numbers, each converted to the float the description reads.
-    let vcpus: Option<f64> = vcpus_option.map(|count| return count as f64);
-    let memory: Option<f64> = memory_option.map(|count| return count as f64);
-    let disk: Option<f64> = disk_option.map(|count| return count as f64);
+    let vcpus: Option<f64> = vcpus_option.map(count_as_f64);
+    let memory: Option<f64> = memory_option.map(count_as_f64);
+    let disk: Option<f64> = disk_option.map(count_as_f64);
     return describe_request(vcpus, memory, disk);
 }
 

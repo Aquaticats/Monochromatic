@@ -73,10 +73,12 @@ pub(crate) fn sizes_row(
     //
     // In TS you'd write (pseudocode):
     // const diskType = candidate.priceRow?.bootDiskType ?? bootDiskTypeForMachineType(candidate.machineType);
-    let disk_type: &str = candidate.price_row.as_ref().map_or_else(
-        || return boot_disk_type_for(candidate.machine_type.as_str()),
-        |row| return row.boot_disk_type,
-    );
+    let disk_type: &str = match candidate.price_row.as_ref() {
+        // A priced type keeps the disk type its row names.
+        Some(row) => row.boot_disk_type,
+        // An unpriced type's disk type is read from its family word.
+        None => boot_disk_type_for(candidate.machine_type.as_str()),
+    };
     let size: String = format!("{} vCPUs, {} GiB", candidate.vcpus, candidate.memory_gib);
     // Whether this row prints and prices the spot rental kind.
     let by_spot: bool = rental == "spot";
@@ -91,13 +93,18 @@ pub(crate) fn sizes_row(
     //
     // In TS you'd write (pseudocode):
     // const machineRate = rental === 'spot' ? candidate.priceRow?.spotUsdPerHour : candidate.priceRow?.standardUsdPerHour;
-    let machine_rate: Option<f64> = candidate.price_row.as_ref().and_then(|row| {
-        return if by_spot {
-            row.spot_usd_per_hour
-        } else {
-            row.standard_usd_per_hour
-        };
-    });
+    let machine_rate: Option<f64> = match candidate.price_row.as_ref() {
+        // The row carries both rates; this rental kind picks one.
+        Some(row) => {
+            if by_spot {
+                row.spot_usd_per_hour
+            } else {
+                row.standard_usd_per_hour
+            }
+        }
+        // Without a row neither rate was read.
+        None => None,
+    };
     // What: the card's rate for this rental kind, absent when no card or unpriced.
     // Why:  the card clause prints the card's rate.
     //

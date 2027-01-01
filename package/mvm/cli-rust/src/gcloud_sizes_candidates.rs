@@ -100,6 +100,29 @@ use crate::gcloud_sizes_prices::{
 /// ```
 use crate::kept_machine_types_file::KeptMachineType;
 
+/// Tell whether the job declared one need word.
+/// What:
+///     `pub(crate) fn declares_need(needs: &[String], need: &str) -> bool` checks the need words for one word.
+///     Its sibling is the filter that applies the card and KVM needs.
+/// Why:
+///     The listing and the filter both read the same need words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function declaresNeed(needs: string[], need: string): boolean { return needs.includes(need); }
+/// ```
+pub(crate) fn declares_need(
+    needs: &[String],
+    need: &str,
+) -> bool {
+    for word in needs {
+        if word == need {
+            return true;
+        }
+    }
+    return false;
+}
+
 /// Leave out the machine types that cannot meet a job's needs.
 /// What:
 ///     `fn machine_types_that_meet_the_needs(named, needs, types) -> Result<Vec<&KeptMachineType>, String>`
@@ -124,29 +147,23 @@ pub(crate) fn machine_types_that_meet_the_needs<'a>(
     //
     // In TS you'd write (pseudocode):
     // const wantsCard = needs.includes('graphics-card');
-    let wants_card: bool = needs.iter().any(|word| {
-        return word == "graphics-card";
-    });
+    let wants_card: bool = declares_need(needs, "graphics-card");
     // What: whether the job needs a guest that can run virtual machines inside.
     // Why:  that need filters series and refuses a named type without `/dev/kvm`.
     //
     // In TS you'd write (pseudocode):
     // const wantsKvm = needs.includes('kvm');
-    let wants_kvm: bool = needs.iter().any(|word| {
-        return word == "kvm";
-    });
+    let wants_kvm: bool = declares_need(needs, "kvm");
     if wants_card && !named.is_empty() && graphics_card_for_machine_type(named).is_empty() {
         // What: the series that can attach a card, in today's order.
         // Why:  the refusal names them so a person can name another type.
         //
         // In TS you'd write (pseudocode):
         // const series = [...GRAPHICS_CARD_BY_SERIES.keys()].join(', ');
-        let series: Vec<&str> = GRAPHICS_CARD_BY_SERIES
-            .iter()
-            .map(|pair| {
-                return pair.0;
-            })
-            .collect();
+        let mut series: Vec<&str> = Vec::new();
+        for (name, _) in GRAPHICS_CARD_BY_SERIES {
+            series.push(name);
+        }
         return Err(format!(
             "nothing was rented: the job needs a graphics card, and a Google Cloud machine of the type {named} cannot attach one; name a type of one of the series {}, or name none and let the floors choose one",
             series.join(", ",)
@@ -269,7 +286,8 @@ pub(crate) fn candidate_of(
     entries: &[RateEntry],
     read_on: &str,
 ) -> Candidate {
-    let spot: Option<f64> = machine_hour_usd(
+    // The machine's spot and standard rates, each absent when the list has no such row.
+    let machine_spot: Option<f64> = machine_hour_usd(
         entries,
         machine_type.name.as_str(),
         machine_type.vcpus,
@@ -277,7 +295,7 @@ pub(crate) fn candidate_of(
         machine_type.region.as_str(),
         "Preemptible",
     );
-    let standard: Option<f64> = machine_hour_usd(
+    let machine_standard: Option<f64> = machine_hour_usd(
         entries,
         machine_type.name.as_str(),
         machine_type.vcpus,
@@ -290,12 +308,12 @@ pub(crate) fn candidate_of(
     //
     // In TS you'd write (pseudocode):
     // const priceRow = (spot === NO_PRICE_RATE && standard === NO_PRICE_RATE) ? NO_PRICE_ROW : { ... };
-    let price_row: Option<PriceRow> = if spot.is_none() && standard.is_none() {
+    let price_row: Option<PriceRow> = if machine_spot.is_none() && machine_standard.is_none() {
         None
     } else {
         Some(PriceRow {
-            spot_usd_per_hour: spot,
-            standard_usd_per_hour: standard,
+            spot_usd_per_hour: machine_spot,
+            standard_usd_per_hour: machine_standard,
             boot_disk_type: boot_disk_type_for(machine_type.name.as_str()),
             read_on: read_on.to_owned(),
         })
@@ -312,13 +330,6 @@ pub(crate) fn candidate_of(
     };
     // Whether this job attaches a card to this machine type.
     let has_card: bool = !card_type.is_empty();
-    // The machine's spot and standard rates, each read from its price row when there is one.
-    let machine_spot: Option<f64> = price_row
-        .as_ref()
-        .and_then(|row| return row.spot_usd_per_hour);
-    let machine_standard: Option<f64> = price_row
-        .as_ref()
-        .and_then(|row| return row.standard_usd_per_hour);
     // What: one card's spot and standard rates, absent when no card is attached or it is unpriced.
     // Why:  the card's rate is printed beside the machine's.
     //

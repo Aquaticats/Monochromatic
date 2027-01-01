@@ -70,6 +70,7 @@ use std::collections::BTreeSet;
 ///     `candidate_of` prices one machine type,
 ///     `named_candidate` finds a named type's first zone,
 ///     `compare_candidates` orders candidates cheapest first,
+///     `declares_need` checks whether the job declared one need,
 ///     `machine_types_that_meet_the_needs` filters types by a job's needs,
 ///     and `group_types_by_zone` groups types by their zone.
 ///     Their sibling is the row printer that formats each chosen candidate.
@@ -85,6 +86,7 @@ use std::collections::BTreeSet;
 use crate::gcloud_sizes_candidates::{
     candidate_of,
     compare_candidates,
+    declares_need,
     group_types_by_zone,
     machine_types_that_meet_the_needs,
     named_candidate,
@@ -390,6 +392,12 @@ pub(crate) fn answer(matches: &ArgMatches) -> SizesAnswer {
     // In TS you'd write (pseudocode):
     // const answers = zones.map((zone) => kept.get(zone));
     let mut zone_answers = Vec::with_capacity(zones.len());
+    // What: the oldest `readAt` text among the selected zones seen so far.
+    // Why:  the kept line names that time, sorted as text like today's line.
+    //
+    // In TS you'd write (pseudocode):
+    // const oldest = answers.map((answer) => answer.readAt).toSorted()[0];
+    let mut oldest_read_at: Option<&str> = None;
     for zone_name in zones.as_slice() {
         // What: this zone's kept answer, or a hand-over when the file does not hold it.
         // Why:  a zone with no kept answer is asked of Google Cloud.
@@ -402,17 +410,21 @@ pub(crate) fn answer(matches: &ArgMatches) -> SizesAnswer {
         if !kept_zone_is_fresh(zone_answer, now_ms) {
             return SizesAnswer::HandOver;
         }
+        // The smaller of this zone's read time and the oldest kept so far.
+        let read_at_text: &str = zone_answer.read_at.as_str();
+        let older: &str = match oldest_read_at {
+            None => read_at_text,
+            Some(current) => {
+                if read_at_text < current {
+                    read_at_text
+                } else {
+                    current
+                }
+            }
+        };
+        oldest_read_at = Some(older);
         zone_answers.push(zone_answer);
     }
-    // What: the oldest `readAt` text among the selected zones.
-    // Why:  the kept line names that time, sorted as text like today's line.
-    //
-    // In TS you'd write (pseudocode):
-    // const oldest = answers.map((answer) => answer.readAt).toSorted()[0];
-    let oldest_read_at: Option<&str> = zone_answers
-        .iter()
-        .map(|zone_answer| return zone_answer.read_at.as_str())
-        .min();
     // What: the line saying the types came from the kept answer and how to read them anew.
     // Why:  today's listing appends it whenever a zone came from the kept file.
     //
@@ -432,9 +444,7 @@ pub(crate) fn answer(matches: &ArgMatches) -> SizesAnswer {
     //
     // In TS you'd write (pseudocode):
     // const graphicsCard = needs.includes('graphics-card');
-    let graphics_card: bool = needs.iter().any(|word| {
-        return word == "graphics-card";
-    });
+    let graphics_card: bool = declares_need(needs.as_slice(), "graphics-card");
     // What: one string naming the selected zones for the header and refusals.
     // Why:  today's lines join them with `, `.
     //
@@ -456,12 +466,11 @@ pub(crate) fn answer(matches: &ArgMatches) -> SizesAnswer {
         // const known = young.flatMap((answer) => answer.types.filter((type) => type.name === named));
         let mut known: Vec<&KeptMachineType> = Vec::new();
         for zone_answer in zone_answers.as_slice() {
-            known.extend(
-                zone_answer
-                    .types
-                    .iter()
-                    .filter(|machine_type| return machine_type.name == named),
-            );
+            for machine_type in zone_answer.types.as_slice() {
+                if machine_type.name == named {
+                    known.push(machine_type);
+                }
+            }
         }
         if known.is_empty() {
             return SizesAnswer::HandOver;

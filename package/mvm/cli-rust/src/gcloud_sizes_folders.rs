@@ -339,10 +339,8 @@ fn core_project_of(text: &str) -> String {
             //
             // In TS you'd write (pseudocode):
             // const section = line.slice(1, -1); inCore = section === 'core';
-            let section: &str = line
-                .strip_prefix('[')
-                .and_then(|rest| return rest.strip_suffix(']'))
-                .unwrap_or("");
+            let open_section: &str = line.strip_prefix('[').unwrap_or("");
+            let section: &str = open_section.strip_suffix(']').unwrap_or("");
             in_core = section == "core";
             continue;
         }
