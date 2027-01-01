@@ -60,7 +60,7 @@ use std::rc::Rc;
 // ```
 /// Builtin element names the writer knows,
 /// separated by spaces.
-pub const ALLOWED_ELEMENTS: &str = "Window WindowItem Rectangle BasicBorderRectangle BorderRectangle Text SimpleText ComplexText Image ImageItem TouchArea Empty HorizontalLayout VerticalLayout FlexboxLayout Flickable";
+pub const ALLOWED_ELEMENTS: &str = "Window WindowItem Rectangle BasicBorderRectangle BorderRectangle Text SimpleText ComplexText Image ImageItem TouchArea Empty HorizontalLayout VerticalLayout FlexboxLayout Flickable StyledText";
 
 // What: `SUPPORTED_FUNCTIONS` names builtin functions the writer turns into Kotlin calls.
 // Why: any other builtin function is refused at its call line instead of reaching the writer unknown.
@@ -71,7 +71,7 @@ pub const ALLOWED_ELEMENTS: &str = "Window WindowItem Rectangle BasicBorderRecta
 // ```
 /// Builtin function names the writer has Kotlin text for,
 /// separated by spaces.
-pub const SUPPORTED_FUNCTIONS: &str = "ColorWithAlpha ColorBrighter ColorDarker ColorTransparentize ReducedMotion GetWindowScaleFactor GetWindowDefaultFontSize DefaultWindowTitle Abs Ceil Floor Round Mod Sqrt Sin Cos Pow ColorMix StringCharacterCount StringIsEmpty StringReplaceAll StringToFloat StringIsFloat StringToStyledText";
+pub const SUPPORTED_FUNCTIONS: &str = "ColorWithAlpha ColorBrighter ColorDarker ColorTransparentize ReducedMotion GetWindowScaleFactor GetWindowDefaultFontSize DefaultWindowTitle Abs Ceil Floor Round Mod Sqrt Sin Cos Pow ColorMix StringCharacterCount StringIsEmpty StringReplaceAll StringToFloat StringIsFloat StringToStyledText ArrayLength ColorRgbaStruct ParseMarkdown";
 
 // What: `COMMON_PROPERTIES` lists the properties every element shares: place, size, visibility, opacity and
 // what a screen reader hears.
@@ -99,7 +99,16 @@ const RECTANGLE_PROPERTIES: &str = "x y width height visible opacity accessible-
 // ```ts
 // const TEXT_PROPERTIES = COMMON + ' text color font-size font-weight ...';
 // ```
-const TEXT_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-action-expand accessible-checkable accessible-checked accessible-enabled accessible-expanded accessible-expandable accessible-item-index accessible-item-count accessible-item-selected accessible-item-selectable accessible-delegate-focus accessible-live-region accessible-read-only accessible-placeholder-text accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step layout-order text color font-size font-weight font-italic letter-spacing horizontal-alignment vertical-alignment wrap overflow line-height-factor";
+const TEXT_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-action-expand accessible-checkable accessible-checked accessible-enabled accessible-expanded accessible-expandable accessible-item-index accessible-item-count accessible-item-selected accessible-item-selectable accessible-delegate-focus accessible-live-region accessible-read-only accessible-placeholder-text accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step layout-order text color font-size font-weight font-italic letter-spacing horizontal-alignment vertical-alignment wrap overflow line-height-factor max-lines";
+
+// What: `STYLED_TEXT_PROPERTIES` adds the styled characters, default colour, size and alignment to the common ones.
+// Why: those are what Slint's StyledText draws and what a screen reader reads.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const STYLED_TEXT_PROPERTIES = COMMON + ' text default-color default-font-size horizontal-alignment vertical-alignment';
+// ```
+const STYLED_TEXT_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-action-expand accessible-checkable accessible-checked accessible-enabled accessible-expanded accessible-expandable accessible-item-index accessible-item-count accessible-item-selected accessible-item-selectable accessible-delegate-focus accessible-live-region accessible-read-only accessible-placeholder-text accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step text default-color default-font-size horizontal-alignment vertical-alignment";
 
 // What: `IMAGE_PROPERTIES` adds picture source and fit to the common ones.
 // Why: those decide which picture is drawn and how it fills its cell.
@@ -307,6 +316,8 @@ fn builtin_properties(class_name: &str) -> Option<&'static str> {
         }
         // Texts carry the characters, font, colour, alignment and wrap.
         "Text" | "SimpleText" | "ComplexText" => return Some(TEXT_PROPERTIES),
+        // Styled texts carry styled characters, a default colour, size and alignment.
+        "StyledText" => return Some(STYLED_TEXT_PROPERTIES),
         // Pictures carry source and fit.
         "Image" | "ImageItem" => return Some(IMAGE_PROPERTIES),
         // Touch areas carry enabled, pressed, cursor and hover.

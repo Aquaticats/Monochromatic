@@ -68,6 +68,15 @@ import androidx.compose.material3.LocalTextStyle
 // ```
 import androidx.compose.material3.MaterialTheme
 
+// What: `import androidx.compose.material3.LocalTextStyle` is the base text style the app provides.
+// Why: generated text keeps the app's font family and replaces only its own size, weight and text flags.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { LocalTextStyle } from '@compose/material3';
+// ```
+import androidx.compose.material3.LocalTextStyle
+
 // What: `import androidx.compose.material3.Text as MaterialText` draws text, renamed to avoid the generated Text call.
 // Why: generated Kotlin calls its own `Text(state)` composable and this draws the characters.
 //
@@ -181,6 +190,33 @@ import androidx.compose.ui.platform.testTag
 // ```
 import androidx.compose.ui.text.font.FontWeight
 
+// What: `import androidx.compose.ui.text.font.FontStyle` names upright and italic faces.
+// Why: Slint's `font-italic` property selects the italic face.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { FontStyle } from '@compose/ui/text';
+// ```
+import androidx.compose.ui.text.font.FontStyle
+
+// What: `import androidx.compose.ui.text.TextStyle` carries the font's line height and text motion.
+// Why: Slint's natural line height and fractional advances need settings the Material theme does not provide.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { TextStyle } from '@compose/ui/text';
+// ```
+import androidx.compose.ui.text.TextStyle
+
+// What: `import androidx.compose.ui.text.style.TextMotion` selects linear subpixel text advances.
+// Why: Slint lays out with fractional advances, which Android's default whole-pixel hinting does not match.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { TextMotion } from '@compose/ui/text/style';
+// ```
+import androidx.compose.ui.text.style.TextMotion
+
 // What: `import androidx.compose.ui.text.style.TextAlign` aligns drawn text horizontally.
 // Why: Slint's `horizontal-alignment` maps onto Compose's text alignment.
 //
@@ -203,13 +239,14 @@ import androidx.compose.ui.text.style.TextMotion
 // ```
 import androidx.compose.ui.text.style.TextOverflow as ComposeTextOverflow
 
-// What: `import androidx.compose.ui.unit.dp` and `sp` convert logical numbers to Compose units.
-// Why: geometry is in dp and font sizes are in sp so system text size applies.
+// What: `import androidx.compose.ui.unit.dp`, `sp` and `TextUnit` convert logical numbers to Compose units.
+// Why: geometry is in dp, font sizes are in sp so system text size applies, and an unspecified line height keeps the font's own.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { dp, sp } from '@compose/ui/unit';
+// import { TextUnit, dp, sp } from '@compose/ui/unit';
 // ```
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -356,28 +393,52 @@ fun Text(state: TextState) {
     val color = (state.color.value as? SolidColor)?.value ?: MaterialTheme.colorScheme.onSurface
     // Wrapping follows Slint's wrap mode, whose default is no-wrap.
     val wraps = state.wrap.value != TextWrap.NoWrap
-    // What: `style` is the inherited text style with this text's size, weight, tracking and linear advances.
+    // What: `style` is the inherited text style with this text's size, weight, slant, tracking, linear advances
+    // and the font's own line height.
     // Why: measurement uses the same style, so widths match Slint to the pixel and wrap decisions hold.
     val style = LocalTextStyle.current.copy(
         fontSize = state.fontSize.value.sp,
         fontWeight = FontWeight(state.fontWeight.value),
+        fontStyle = if (state.fontItalic.value) FontStyle.Italic else FontStyle.Normal,
         letterSpacing = state.letterSpacing.value.sp,
+        lineHeight = TextUnit.Unspecified,
         textMotion = TextMotion.Animated,
     )
+    // Slint's max-lines counts wrapped lines; zero or less leaves the line count open.
+    val lineLimit = if (state.maxLines.value > 0) {
+        state.maxLines.value
+    } else if (wraps) {
+        Int.MAX_VALUE
+    } else {
+        1
+    }
+    // A limited text with elision follows Slint's wrap-then-elide rule, not Compose's mid-word ellipsis.
+    if (state.maxLines.value > 0 && state.overflow.value == TextOverflow.Elide) {
+        // Draw the measured layout cut where Slint cuts it, speaking the whole text.
+        MaxLinesText(
+            state = state,
+            text = state.text.value,
+            style = style.copy(textAlign = alignment),
+            color = color,
+            softWrap = wraps,
+            maxLines = state.maxLines.value,
+        )
+        return
+    }
     // Draw the characters.
     MaterialText(
         text = state.text.value,
         modifier = Modifier.alpha(state.opacity.value).then(semantics),
         color = color,
-        style = style,
         textAlign = alignment,
         softWrap = wraps,
-        maxLines = if (wraps) Int.MAX_VALUE else 1,
+        maxLines = lineLimit,
         overflow = if (state.overflow.value == TextOverflow.Elide) {
             ComposeTextOverflow.Ellipsis
         } else {
             ComposeTextOverflow.Clip
         },
+        style = style,
     )
 }
 

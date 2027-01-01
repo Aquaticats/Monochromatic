@@ -38,6 +38,8 @@ The supported subset of this piece:
   `Window`,
   `Rectangle`,
   `Text`,
+  `StyledText` (with `@markdown` plain text,
+  placeholders and `<u>` underline),
   `Image`,
   `TouchArea`,
   `Empty`,
@@ -74,7 +76,8 @@ The supported subset of this piece:
   font,
   colour,
   alignment,
-  wrap and overflow,
+  wrap,
+  overflow and `max-lines`,
   letter spacing,
   picture source and fit,
   touch `enabled` and `pressed`,
@@ -98,6 +101,10 @@ The supported subset of this piece:
   constants,
   conditions,
   `min` and `max`,
+  an array's `length` as the Kotlin list's `size`,
+  a color's `.red`,
+  `.green`,
+  `.blue` and `.alpha` as bytes,
   user callbacks and callbacks invoked from them
 - bodies:
   `function` and `public pure function` with parameters and results,
@@ -132,6 +139,10 @@ The supported subset of this piece:
   `-decrement`,
   `-set-value` and `-expand`
 
+A `Text` limited by `max-lines` wraps as Slint wraps and trims its last kept line by whole letters until
+an ellipsis fits,
+so the cut lands at Slint's letter.
+
 Everything else is refused with its file and line,
 never skipped:
 
@@ -147,7 +158,11 @@ never skipped:
   focus scopes,
   custom fonts,
   paths,
-  embedded pictures and any element or function outside the list above
+  embedded pictures,
+  markdown features other than plain text,
+  placeholders and `<u>`,
+  StyledText selection and links,
+  and any element or function outside the list above
   (a function on a child element is refused by its name and line)
 
 ## Running it

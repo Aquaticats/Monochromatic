@@ -146,6 +146,18 @@ pub const SUPPORT_FILES: &[(&str, &str)] = &[
             "../../compose-support/support/src/main/kotlin/screensonce/runtime/FlickableView.kt"
         ),
     ),
+    // The color channel reads Slint's `.red`, `.green`, `.blue` and `.alpha` become.
+    (
+        "ColorChannels.kt",
+        include_str!("../support/ColorChannels.kt"),
+    ),
+    // The StyledText element, its state and the markdown helper `@markdown` becomes.
+    ("StyledText.kt", include_str!("../support/StyledText.kt")),
+    // The wrap-then-elide drawing Slint's max-lines does.
+    (
+        "MaxLinesText.kt",
+        include_str!("../support/MaxLinesText.kt"),
+    ),
 ];
 
 // What: `pub fn files(kotlin_package: &str) -> Vec<(String, String)>` returns each support file as

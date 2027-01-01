@@ -329,6 +329,8 @@ impl Writer {
                 match builtin.name.as_str() {
                     // A text draws its characters and keeps the written state.
                     "Text" | "SimpleText" | "ComplexText" => return format!("Text({receiver})"),
+                    // A styled text draws its AnnotatedString under its defaults.
+                    "StyledText" => return format!("StyledText({receiver})"),
                     // A rectangle draws its fill and holds its children.
                     "Rectangle" | "BasicBorderRectangle" | "BorderRectangle" => {
                         let children = self.render_children(&field.element, ctx);
