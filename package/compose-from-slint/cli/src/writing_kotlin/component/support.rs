@@ -1,0 +1,127 @@
+//! Shared helpers for the component and scope writers.
+//!
+//! What:
+//! `binding_field_name` names the Kotlin handler field of a written callback binding,
+//! and `component_reaches_focus_scope` says whether a component tree contains a FocusScope.
+//! Why:
+//! the scope and binding writers need the same callback fields and one shared focus host decision.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! function bindingFieldName(name: string): string
+//! function componentReachesFocusScope(element: ElementRc, visited: Set<number>): boolean
+//! ```
+
+/// What:
+/// `use super::super::names;` imports Kotlin property-name helpers.
+/// Why:
+/// a callback's Kotlin field name is the camelCase of its written name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as names from '../names';
+/// ```
+use super::super::names;
+
+/// What:
+/// `use i_slint_compiler::element_type::ElementType;` imports the base-kind enum.
+/// Why:
+/// the focus scope walk follows a component base into the component's root element.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { ElementType } from 'i-slint-compiler/element_type';
+/// ```
+use i_slint_compiler::element_type::ElementType;
+
+/// What:
+/// `use std::rc::Rc;` imports the shared pointer component records live in.
+/// Why:
+/// visited component roots are tracked by pointer address during the focus scope walk.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Objects are garbage collected; no reference-count type is needed.
+/// ```
+use std::rc::Rc;
+
+/// What:
+/// `binding_field_name(name)` names the Kotlin handler field of a written callback binding.
+/// Why:
+/// a callback such as `clicked` or `open-requested` lives under its camelCase field name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function bindingFieldName(name: string): string { return ({ 'pressed': 'pressedCallback', 'released': 'releasedCallback' })[name] ?? camel(name); }
+/// ```
+pub(crate) fn binding_field_name(name: &str) -> String {
+    // Built-in accessible actions and touch callbacks use their support field names.
+    return match name {
+        // Accessible actions live on the support item state under these names.
+        "accessible-action-default" => "actionDefault".to_string(),
+        "accessible-action-increment" => "actionIncrement".to_string(),
+        "accessible-action-decrement" => "actionDecrement".to_string(),
+        "accessible-action-set-value" => "actionSetValue".to_string(),
+        "accessible-action-expand" => "actionExpand".to_string(),
+        // The touch area's press and release callbacks avoid the pressed property name.
+        "pressed" => "pressedCallback".to_string(),
+        "released" => "releasedCallback".to_string(),
+        // Other callbacks live under the camelCase of their written name.
+        other => names::property_field(other),
+    };
+}
+
+/// What:
+/// `binding_field_name(name)` names the Kotlin handler field of a written callback binding.
+/// Why:
+/// a callback such as `clicked` or `open-requested` lives under its camelCase field name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function bindingFieldName(name: string): string { return ({ 'pressed': 'pressedCallback', 'released': 'releasedCallback' })[name] ?? camel(name); }
+/// ```
+/// What:
+/// `component_reaches_focus_scope(element, visited)` says whether an element or a component inside it has a
+/// FocusScope in its tree.
+/// Why:
+/// only a screen with a focus scope needs a shared host,
+/// so other screens keep their simple root layout.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function componentReachesFocusScope(element: ElementRc, visited: Set<number>): boolean { ... }
+/// ```
+pub(crate) fn component_reaches_focus_scope(
+    element: &i_slint_compiler::object_tree::ElementRc,
+    visited: &mut std::collections::BTreeSet<usize>,
+) -> bool {
+    // A builtin FocusScope or a component inheriting one is the scope this host must share.
+    if element
+        .borrow()
+        .builtin_type()
+        .is_some_and(|builtin| return builtin.name == "FocusScope")
+    {
+        return true;
+    }
+    // Read the base type and children before recursing so no borrow spans the walk.
+    let (base_type, children) = {
+        let borrowed = element.borrow();
+        (borrowed.base_type.clone(), borrowed.children.clone())
+    };
+    // A component used as an element may hold a FocusScope inside its own definition.
+    if let ElementType::Component(component) = &base_type {
+        let address = Rc::as_ptr(component) as usize;
+        if visited.insert(address)
+            && component_reaches_focus_scope(&component.root_element, visited)
+        {
+            return true;
+        }
+    }
+    // A plain container may hold a FocusScope below it.
+    for child in children {
+        if component_reaches_focus_scope(&child, visited) {
+            return true;
+        }
+    }
+    return false;
+}

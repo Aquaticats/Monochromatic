@@ -11,9 +11,16 @@
 //! // literal and operator helpers
 //! ```
 
+/// What:
+/// `use i_slint_compiler::expression_tree::Expression;` imports Slint's expression record.
+/// Why:
+/// `variant_name` formats one expression's debug text to name the variant a refusal reports.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Expression } from 'i-slint-compiler/expression_tree';
+/// ```
 use i_slint_compiler::expression_tree::Expression;
-
-// What: `runtime_variant` helpers below spell Kotlin literals and operators.
 
 /// What:
 /// `kotlin_string(text)` escapes a string literal for Kotlin.
@@ -26,7 +33,7 @@ use i_slint_compiler::expression_tree::Expression;
 /// ```ts
 /// function kotlinString(text: string): string { return JSON.stringify(text).replace('$', '\\$'); }
 /// ```
-pub(super) fn kotlin_string(text: &str) -> String {
+pub(crate) fn kotlin_string(text: &str) -> String {
     return format!("\"{}\"", kotlin_escape(text));
 }
 
@@ -39,7 +46,7 @@ pub(super) fn kotlin_string(text: &str) -> String {
 /// ```ts
 /// function kotlinEscape(text: string): string { return text.replace(/[\\"$\\n\\r\\t]/g, ...); }
 /// ```
-pub(super) fn kotlin_escape(text: &str) -> String {
+pub(crate) fn kotlin_escape(text: &str) -> String {
     // Collect the escaped characters.
     let mut out = String::new();
     for character in text.chars() {
@@ -65,7 +72,7 @@ pub(super) fn kotlin_escape(text: &str) -> String {
 /// ```ts
 /// function floatLiteral(value: number): string { return `${value}f`; }
 /// ```
-pub(super) fn float_literal(value: f64) -> String {
+pub(crate) fn float_literal(value: f64) -> String {
     // Rust's Display prints integral values without a trailing `.0`, which Kotlin accepts with `f`.
     return format!("{value}f");
 }
@@ -81,7 +88,7 @@ pub(super) fn float_literal(value: f64) -> String {
 /// ```ts
 /// function binaryOperator(op: string): string { return ({'=': '==', '&': '&&', '|': '||', '≤': '<='})[op] ?? op; }
 /// ```
-pub(super) fn binary_operator(op: char) -> String {
+pub(crate) fn binary_operator(op: char) -> String {
     // Return the Kotlin operator text for each Slint operator.
     match op {
         '=' => return "==".to_string(),
@@ -104,7 +111,7 @@ pub(super) fn binary_operator(op: char) -> String {
 /// ```ts
 /// function unaryOperator(op: string): string { return op; }
 /// ```
-pub(super) fn unary_operator(op: char) -> String {
+pub(crate) fn unary_operator(op: char) -> String {
     // Kotlin spells unary minus and not the same as Slint.
     return op.to_string();
 }
@@ -119,7 +126,7 @@ pub(super) fn unary_operator(op: char) -> String {
 /// ```ts
 /// function variantName(expression: Expression): string { return String(expression.constructor.name); }
 /// ```
-pub(super) fn variant_name(expression: &Expression) -> String {
+pub(crate) fn variant_name(expression: &Expression) -> String {
     // Take the leading alphanumeric word of the debug text.
     let text = format!("{expression:?}");
     let first = text
