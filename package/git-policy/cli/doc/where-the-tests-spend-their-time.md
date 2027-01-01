@@ -94,16 +94,13 @@ The seven ceiling controls were measured on the rented machine `pl-lock`:
 `424.476s` test-time before at `1fd48075317` (`122.444s` wall) against `19.108s` test-time after at `744a0f2b087` (`6.323s` wall).
 
 The pull controls shorten `CLI_GIT_TEST_ONLY_REFERENCE_LOCK_WAIT_MS` to `200ms`.
-The two repeated scenarios keep their rounds,
-because those rounds were built to meet races that one round can miss.
-Measured on 2026-12-28 with one such mend taken out
-(the arm `AlreadyLanded` of `settle_a_failed_step`):
-with the shipping wait the control was red in one of three runs,
-once in 54 rounds;
-with the shortened wait twice in 314 rounds.
-So the control of the moved branch runs sixty rounds instead of twenty,
-about 44 s instead of 159 s,
-and the other keeps its ten.
+Measured on 2026-12-28 with the arm `AlreadyLanded` of `settle_a_failed_step` taken out,
+the repeated control of the moved branch was red twice in 314 rounds with the shortened wait
+and once in 54 with the shipping one.
+That race is now brought about on purpose by `a_pull_whose_merge_another_command_lands_succeeds`,
+and the control of the moved branch runs one round for what else it shows.
+The pull-behind-a-held-commit control keeps its ten rounds,
+because it was kept at ten to meet a race between two writers of one merge record.
 On the rented machine `perf-probe` at `a5c0c5525e9` they took:
 
 - `a_pull_waits_behind_a_held_commit_and_lands_after_it`:
@@ -163,6 +160,16 @@ and under 3.4s after.
 The two whole modules (`pull_isolation` and `fault_trace`) ran 80 tests:
 80 passed,
 `Summary [80.053s]`.
+
+On 2027-01-01,
+on one rented Beam machine (8 vCPUs,
+16 GiB),
+the control of the moved branch took `43.288s` with sixty rounds at `9233cb1e170`
+and `0.724s` with one round at `2c92076c993`.
+The guard `a_pull_whose_merge_another_command_lands_succeeds` took `0.209s` green with the mend
+and `0.301s` red with the arm `AlreadyLanded` of `settle_a_failed_step` taken out,
+where the pull refused the merge as not applied and Git exited 128;
+the one-round control still passed without the mend.
 
 ## What is not mended
 
