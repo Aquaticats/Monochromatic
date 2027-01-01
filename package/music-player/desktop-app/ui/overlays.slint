@@ -65,7 +65,9 @@ export component FeedbackOverlay inherits Rectangle {
             band-top: root.band-top;
             band-bottom: root.band-bottom;
             // The first message's text begins below the overlay's top edge at the card's text inset, before any strip.
-            text-top: root.y + root.message-text-inset;
+            row-top: root.y;
+            row-height: root.content-height;
+            text-inset: root.message-text-inset;
             // The text block runs from that first line to the last line's bottom, leaving out the outer inset.
             text-height: max(0px, root.content-height - 2 * root.message-text-inset);
 

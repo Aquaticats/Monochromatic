@@ -34,7 +34,8 @@ export component FolderWriteNoticeSettingsLine inherits Rectangle {
         band-top: root.band-top;
         band-bottom: root.band-bottom;
         // The whole row stands in for the line's text block, so the band is measured from its top in the window.
-        text-top: root.top-in-window;
+        row-top: root.top-in-window;
+        row-height: row.preferred-height;
         text-height: row.preferred-height;
 
         row := HorizontalLayout {

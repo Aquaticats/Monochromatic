@@ -341,7 +341,8 @@ export component CoverTopRow inherits Rectangle {
         band-top: root.band-top;
         band-bottom: root.band-bottom;
         // The header stands at the window's top edge; its whole row is kept off the band.
-        text-top: 0px;
+        row-top: 0px;
+        row-height: root.row-height;
         text-height: root.row-height;
         row := HorizontalLayout {
             // One row: the trigger takes what the Open pill and the reserved actions leave, then the pill.
@@ -570,7 +571,8 @@ export component UnfoldedFoldersHeader inherits Rectangle {
         band-top: root.band-top;
         band-bottom: root.band-bottom;
         // The header stands at the window's top edge; its whole row is kept off the band.
-        text-top: 0px;
+        row-top: 0px;
+        row-height: root.row-height;
         text-height: root.row-height;
         row := HorizontalLayout {
             // One row: the title takes what the Open pill leaves, then the pill.
@@ -646,7 +648,8 @@ export component UnfoldedTrackHeader inherits Rectangle {
         band-top: root.band-top;
         band-bottom: root.band-bottom;
         // The header stands at the window's top edge; its whole row is kept off the band.
-        text-top: 0px;
+        row-top: 0px;
+        row-height: root.row-height;
         text-height: root.row-height;
         row := HorizontalLayout {
             // One row: the title takes what the reserved action targets leave.
