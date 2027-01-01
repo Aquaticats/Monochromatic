@@ -3529,3 +3529,91 @@ fn a_service_that_reads_the_wake_and_ends_without_relinking_answers_with_the_add
     );
     remove_settled(&fixture);
 }
+
+/// What:
+///  A fixture chromapm that records its arguments and whether the worktree was filled before it ran,
+///  and rewrites the launcher record of the worktree it was given.
+/// Why:
+///  The add's one call of chromapm must come after the fill and name the folder and the flags;
+///  the rewrite keeps the old relink from retrying while this control reads the call it made.
+fn recording_chromapm_for_an_add(
+    fixture: &Fixture,
+    status: i32,
+) -> PathBuf {
+    let record: PathBuf = fixture.root.join("chromapm-record");
+    let script: String = format!(
+        "#!/bin/sh\n\
+         root=\"${{MONOCHROMATIC_WORKTREE_ROOT:-}}\"\n\
+         previous=\"\"\n\
+         for word in \"$@\"; do\n\
+           if [ \"$previous\" = \"--folder\" ]; then root=\"$word\"; fi\n\
+           previous=\"$word\"\n\
+         done\n\
+         filled=missing\n\
+         if [ -f \"$root/chromapm.lock.json\" ]; then filled=present; fi\n\
+         printf '%s | %s | %s\\n' \"$*\" \"$root\" \"$filled\" >> '{record}'\n\
+         if [ -d \"$root/.cache/chromapm-launchers\" ]; then printf '{{\"lockFile\":\"%s/chromapm.lock.json\"}}\\n' \"$root\" > \"$root/.cache/chromapm-launchers/own.launch\"; fi\n\
+         exit {status}\n",
+        record = record.display()
+    );
+    executable(bin(fixture).join("chromapm").as_path(), script.as_bytes());
+    return record;
+}
+
+/// What:
+///  An add calls chromapm once with its folder and flags after the fill,
+///  and starts no pnpm of its own.
+/// Why:
+///  The wrapper no longer relinks copied packages itself;
+///  one chromapm install does the repair and decides what is stale.
+#[test]
+fn an_add_calls_chromapm_once_with_the_folder_and_flags_after_the_fill() {
+    let fixture: Fixture = fixture("repair-add-chromapm-call");
+    let repo: PathBuf = repository_with_launcher_records(&fixture);
+    let record: PathBuf = recording_chromapm_for_an_add(&fixture, 0);
+    let pnpm_record: PathBuf = fake_pnpm(&fixture, 0);
+    let created: Observed = add(&fixture, repo.as_path(), &[], "one", "../one");
+    assert_eq!(created.code, Some(0), "{}", stderr_of(&created));
+    settle_service_work(repo.as_path());
+    let lines: Vec<String> = recorded(record.as_path());
+    assert_eq!(lines.len(), 1, "{lines:?}\n{}", stderr_of(&created));
+    let one: PathBuf = fixture.root.join("one");
+    assert!(lines[0].contains("install --frozen-lockfile"), "{lines:?}");
+    assert!(lines[0].contains("--folder"), "{lines:?}");
+    assert!(lines[0].contains(one.to_str().expect("utf8")), "{lines:?}");
+    assert!(
+        lines[0].contains(format!("--same-allowance-as {}", repo.display()).as_str()),
+        "{lines:?}"
+    );
+    assert!(lines[0].contains("--background"), "{lines:?}");
+    assert!(lines[0].contains("| present"), "the call came before the fill: {lines:?}");
+    assert!(
+        recorded(pnpm_record.as_path()).is_empty(),
+        "the wrapper started pnpm itself: {:?}",
+        recorded(pnpm_record.as_path())
+    );
+    remove_settled(&fixture);
+}
+
+/// What:
+///  An add whose folder needs no package work still calls chromapm once,
+///  and the worktree is made without a notice.
+/// Why:
+///  Chromapm decides whether anything is stale,
+///  so a plain repository still gets its one call.
+#[test]
+fn an_add_where_nothing_is_stale_still_calls_chromapm_once() {
+    let fixture: Fixture = fixture("repair-add-chromapm-fresh");
+    let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
+    let record: PathBuf = recording_chromapm_for_an_add(&fixture, 0);
+    let created: Observed = add(&fixture, repo.as_path(), &[], "one", "../one");
+    assert_eq!(created.code, Some(0), "{}", stderr_of(&created));
+    settle_service_work(repo.as_path());
+    let lines: Vec<String> = recorded(record.as_path());
+    assert_eq!(lines.len(), 1, "{lines:?}\n{}", stderr_of(&created));
+    assert!(
+        fixture.root.join("one").is_dir(),
+        "the worktree is made"
+    );
+    remove_settled(&fixture);
+}
