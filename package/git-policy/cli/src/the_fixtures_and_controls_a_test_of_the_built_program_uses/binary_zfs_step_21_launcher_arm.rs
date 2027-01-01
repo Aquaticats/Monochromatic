@@ -170,23 +170,8 @@ fn launcher_after_an_add(
 /// theLauncherState(); for (let n = 0; n < ROUNDS; n += 1) { alternate(); }
 /// ```
 pub(super) fn the_launcher_arm(fixture: &Fixture) {
-    fixture.forget(
-        &[
-            "Cargo.toml",
-            "Cargo.lock",
-            "crates/one/Cargo.toml",
-            "crates/two/Cargo.toml",
-            "crates/one/src/lib.rs",
-            "crates/two/src/lib.rs",
-        ],
-        "the cargo workspace goes, so one add runs one tool",
-    );
-    fixture.remove_ignored(&[
-        "target",
-        "target.monochromatic-prewarm",
-        "crates",
-        ".step21",
-    ]);
+    fixture.forget(&[], "no tracked state of another arm is left");
+    fixture.remove_ignored(&[".step21"]);
     the_launcher_state(fixture);
     fixture.assert_clean();
     let mut controls: Vec<u128> = Vec::new();

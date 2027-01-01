@@ -96,10 +96,15 @@ export {
 } from './shell-history-locations.ts';
 export {
   DEV_TOOLS_TEMPLATE_BAKE_UNIT,
+  devToolsOtherRecipeLine,
   devToolsPlainFallbackLine,
   devToolsTemplateBakeUnitOf,
   startDevToolsTemplateBake,
 } from './dev-tools-template-bake-start.ts';
+export {
+  clearDevToolsTemplateBakeFailure,
+  recordDevToolsTemplateBakeFailure,
+} from './dev-tools-template-bake.ts';
 export {
   DEV_TOOLS_RELEASES_SIDECAR_SUFFIX,
   NO_DEV_TOOLS_RELEASES,

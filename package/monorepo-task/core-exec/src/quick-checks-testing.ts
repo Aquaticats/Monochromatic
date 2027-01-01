@@ -15,6 +15,7 @@ export type {
   QuickCheck,
 } from './quick-checks-table.data.ts';
 export {
+  NOT_JUDGED_STATUS,
   runQuickChecks,
   selectQuickChecks,
 } from './quick-checks-running.ts';

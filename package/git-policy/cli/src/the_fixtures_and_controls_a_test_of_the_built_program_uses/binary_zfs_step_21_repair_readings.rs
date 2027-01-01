@@ -82,8 +82,7 @@ fn the_tools_credited(line: &str) -> Vec<TimedTool> {
     }) else {
         return credited;
     };
-    // A detail may hold a semicolon of its own, which the Cargo repair's does when a clean displaced a lock, so the
-    // chunks are joined until one ends with a time.
+    // A detail may hold a semicolon of its own, so the chunks are joined until one ends with a time.
     let mut held: String = String::new();
     for chunk in rest.split("; ") {
         if !held.is_empty() {
@@ -162,25 +161,6 @@ pub(super) fn the_time_of(
         }
     }
     panic!("the repair line names no tool starting {needle:?}: {line}");
-}
-
-/// What:
-///  Whether the add's own diagnostic log holds a line with all these words.
-/// Why:
-///  The repair says which branch it took only in that log,
-///  and a branch is evidence while a duration is not.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const said = add.said.split('\n').some((line) => words.every((word) => line.includes(word)));
-/// ```
-pub(super) fn the_log_says(
-    said: &str,
-    words: &[&str],
-) -> bool {
-    return said
-        .lines()
-        .any(|line| return words.iter().all(|word| return line.contains(word)));
 }
 
 /// The ratio of one arm's time to its control's,

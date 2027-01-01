@@ -214,8 +214,8 @@ fn prepare_install_in_a_job(
 ///  `prepare_install` as a job of the process's blocking pool.
 /// Why:
 ///  The launcher records are storage work,
-/// and the task that polls the three repairs must never do any of it:
-/// the toolchain wait shares that task with the pnpm ceiling and the Cargo waits,
+/// and the task that polls the two repairs must never do any of it:
+/// the toolchain wait shares that task with the pnpm ceiling,
 ///  so a read that waited there would stop their deadlines with it.
 /// A refusal from the system runs the same read in turn,
 /// under a place of the process's bound on blocking jobs.
@@ -438,7 +438,7 @@ fn need_of_prepared(prepared: ToolchainRepair) -> ToolchainNeed {
 ///  `need_of_prepared` on the records of the worktree,
 /// read as a job of the process's blocking pool.
 /// Why:
-///   The add asks this on the task that also runs the Cargo repair,
+///   The add asks this on the task that also polls the pnpm repair,
 /// so the read of the launcher directory must never run there;
 /// the pool's refusal is handed back so the add can say what it could not decide.
 ///
@@ -576,7 +576,7 @@ pub fn repair_toolchain(
 /// so it awaits this face;
 /// the finding is the synchronous face's.
 /// Nothing of this face's work runs on the task that polls it,
-/// so the pnpm and Cargo repairs beside it keep their deadlines whatever the worktree holds.
+/// so the pnpm repair beside it keeps its deadlines whatever the worktree holds.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -23,20 +23,6 @@
 /// ```
 use std::env;
 
-/// Import the filesystem call that reads gcloud's configuration files.
-/// What:
-///     `std::fs::read` reads a file's whole bytes.
-///     Its sibling `read_to_string` refuses bytes outside UTF-8,
-///which Node's `readFile(..., 'utf8')` never does.
-/// Why:
-///     The configured project is read from gcloud's own configuration folder.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { readFile } from 'node:fs/promises';
-/// ```
-use std::fs;
-
 /// Import the borrowed and owned path types.
 /// What:
 ///     `Path` borrows a filesystem path and `PathBuf` owns one.
@@ -82,10 +68,6 @@ use std::time::{
 /// import { GCLOUD_CONFIG_ENV } from './config.ts';
 /// ```
 use crate::gcloud_sizes_settings::{
-    GCLOUD_ACTIVE_CONFIG_ENV,
-    GCLOUD_CONFIG_ENV,
-    GCLOUD_CORE_PROJECT_ENV,
-    GCLOUD_PROJECT_ENV,
     GCLOUD_ZONES_ENV,
     PRICE_LISTS_DIR_ENV,
     PRICE_LISTS_DIR_NAME,
@@ -193,233 +175,6 @@ pub(crate) fn price_lists_dir(cache: &Path) -> PathBuf {
     return cache.join(PRICE_LISTS_DIR_NAME);
 }
 
-/// Read the project id from the environment or gcloud's configuration files.
-/// What:
-///     `fn project_id() -> Option<String>` reads `MVM_GCLOUD_PROJECT` first,
-///     else gcloud's active configuration file under `CLOUDSDK_CONFIG` or `~/.config/gcloud`,
-///     with `CLOUDSDK_CORE_PROJECT` winning over the file,
-///     and answers it only when it has a project id's shape.
-///     Its sibling is today's `resolveGcloudProject`,
-///which may also run gcloud.
-/// Why:
-///     The kept machine-types file is named by the digest of this id;
-/// a call needing gcloud to learn it is handed over.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function projectId(): string | undefined { ... }
-/// ```
-pub(crate) fn project_id() -> Option<String> {
-    let override_text: String = env::var(GCLOUD_PROJECT_ENV).unwrap_or_default();
-    let trimmed_override: &str = override_text.trim();
-    if !trimmed_override.is_empty() {
-        // What: the project id the variable names, only when it has a project id's shape.
-        // Why:  today's program refuses a malformed id, which a hand-over lets it do.
-        //
-        // In TS you'd write (pseudocode):
-        // return looksLikeGcloudProjectId(override) ? override : undefined;
-        if looks_like_project_id(trimmed_override) {
-            return Some(trimmed_override.to_owned());
-        }
-        return None;
-    }
-    let config_dir: String = env::var(GCLOUD_CONFIG_ENV).unwrap_or_default();
-    let folder: PathBuf = if config_dir.is_empty() {
-        PathBuf::from(env::var("HOME").ok()?)
-            .join(".config")
-            .join("gcloud")
-    } else {
-        PathBuf::from(config_dir)
-    };
-    let active_from_env: String = env::var(GCLOUD_ACTIVE_CONFIG_ENV).unwrap_or_default();
-    let active_trimmed: String = active_from_env.trim().to_owned();
-    let name: String = if !active_trimmed.is_empty() {
-        active_trimmed
-    } else {
-        // What: the text of the configuration folder's `active_config` file.
-        // Why:  its trimmed text names the active configuration, or `default` when absent or empty.
-        //
-        // In TS you'd write (pseudocode):
-        // const text = await readTextOrAbsent(join(folder, 'active_config'));
-        let text: Option<String> = read_text_or_absent(folder.join("active_config").as_path())?;
-        match text {
-            // The file's trimmed text names the configuration when non-empty.
-            Some(content) => {
-                let trimmed: String = content.trim().to_owned();
-                if trimmed.is_empty() {
-                    String::from("default")
-                } else {
-                    trimmed
-                }
-            }
-            // Without the file the default configuration is active.
-            None => String::from("default"),
-        }
-    };
-    // What: the project id the configuration files hold, empty when none.
-    // Why:  a configured project lets the listing answer without running gcloud.
-    //
-    // In TS you'd write (pseudocode):
-    // let configured = '';
-    let mut file_project: String = String::new();
-    if name != "NONE" {
-        let config_path: PathBuf = folder.join("configurations").join(format!("config_{name}"));
-        match read_text_or_absent(config_path.as_path())? {
-            // The named configuration file holds the project when it sets one.
-            Some(content) => {
-                file_project = core_project_of(content.as_str());
-            }
-            // Without it today's program reads the legacy properties file.
-            None => {
-                let legacy_path: PathBuf = folder.join("properties");
-                if let Some(legacy) = read_text_or_absent(legacy_path.as_path())? {
-                    file_project = core_project_of(legacy.as_str());
-                }
-            }
-        }
-    }
-    let core_project_env: String = env::var(GCLOUD_CORE_PROJECT_ENV).unwrap_or_default();
-    let core_trimmed: String = core_project_env.trim().to_owned();
-    let project: String = if core_trimmed.is_empty() {
-        file_project
-    } else {
-        core_trimmed
-    };
-    if looks_like_project_id(project.as_str()) {
-        return Some(project);
-    }
-    return None;
-}
-
-/// Read one file as text,
-/// telling an absent file apart from an unreadable one.
-/// What:
-///     `fn read_text_or_absent(path: &Path) -> Option<Option<String>>` answers nothing when the file
-///     could not be read for another reason than absence,
-///     and otherwise outer presence with the file's text when it exists.
-///     Its sibling is today's `readTextOrAbsent`,
-///which throws on such a failure.
-/// Why:
-///     An unreadable configuration file makes today's program run gcloud for the project,
-/// so this program hands the call over.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// async function readTextOrAbsent(path: string): Promise<{ text?: string }> {
-///   try { return { text: await readFile(path, 'utf8') }; }
-///   catch (error) { if (error.code === 'ENOENT') return {}; throw error; }
-/// }
-/// ```
-fn read_text_or_absent(path: &Path) -> Option<Option<String>> {
-    match fs::read(path) {
-        // `Ok(bytes)` is the file's bytes; invalid UTF-8 is replaced like Node's utf8 reader does.
-        Ok(bytes) => {
-            let text: String = String::from_utf8_lossy(bytes.as_slice()).into_owned();
-            return Some(Some(text));
-        }
-        // An absent file is answered as no text.
-        Err(error) => {
-            if error.kind() == std::io::ErrorKind::NotFound {
-                return Some(None);
-            }
-            return None;
-        }
-    }
-}
-
-/// Read the `[core]` project value out of one gcloud configuration file's text.
-/// What:
-///     `fn core_project_of(text: &str) -> String` walks the file's sections and answers the last
-///     `project` value under `[core]`,
-///     or empty text when it sets none.
-///     Its sibling is the reading of the file that holds this text.
-/// Why:
-///     gcloud's configuration files are the place today's program reads a configured project from.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function coreProjectOf(text: string): string {
-///   let inCore = false; let project = '';
-///   for (const rawLine of text.split('\n')) { ... }
-///   return project;
-/// }
-/// ```
-fn core_project_of(text: &str) -> String {
-    let mut in_core: bool = false;
-    let mut project: String = String::new();
-    for raw_line in text.split('\n') {
-        let line: &str = raw_line.trim();
-        if line.is_empty() || line.starts_with('#') || line.starts_with(';') {
-            continue;
-        }
-        if line.starts_with('[') {
-            // What: the section name between the brackets, empty for a one-character line.
-            // Why:  only the `[core]` section holds the project setting.
-            //
-            // In TS you'd write (pseudocode):
-            // const section = line.slice(1, -1); inCore = section === 'core';
-            let open_section: &str = line.strip_prefix('[').unwrap_or("");
-            let section: &str = open_section.strip_suffix(']').unwrap_or("");
-            in_core = section == "core";
-            continue;
-        }
-        if !in_core {
-            continue;
-        }
-        // What: where the property's name ends and its value begins.
-        // Why:  a line without an equals sign or starting with it names no property.
-        //
-        // In TS you'd write (pseudocode):
-        // const equals = line.indexOf('='); if (equals <= 0) continue;
-        let Some(equals) = line.find('=') else {
-            continue;
-        };
-        if equals == 0 {
-            continue;
-        }
-        let key: &str = line[..equals].trim();
-        let value: &str = line[equals + 1..].trim();
-        if key == "project" {
-            project = value.to_owned();
-        }
-    }
-    return project;
-}
-
-/// Whether a text has the shape of a Google Cloud project id.
-/// What:
-///     `fn looks_like_project_id(value: &str) -> bool` requires six to thirty lowercase letters,
-///     digits and hyphens,
-///     beginning with a letter and not ending with a hyphen.
-///     Its sibling is today's `looksLikeGcloudProjectId`.
-/// Why:
-///     Today's program only accepts a configured id of that shape.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function looksLikeGcloudProjectId(value: string): boolean { ... }
-/// ```
-fn looks_like_project_id(value: &str) -> bool {
-    let length: usize = value.len();
-    if !(6..=30).contains(&length) {
-        return false;
-    }
-    for character in value.chars() {
-        let allowed: bool =
-            character.is_ascii_lowercase() || character.is_ascii_digit() || character == '-';
-        if !allowed {
-            return false;
-        }
-    }
-    let Some(first) = value.chars().next() else {
-        return false;
-    };
-    if !first.is_ascii_lowercase() {
-        return false;
-    }
-    return !value.ends_with('-');
-}
-
 /// Read the zone entries a caller named through `--location` or `MVM_GCLOUD_ZONES`,
 /// and answer the ordered unique zones,
 /// or nothing when today's program would have to ask gcloud for the zone listing.
@@ -499,7 +254,7 @@ pub(crate) fn selected_zones(
 /// ```ts
 /// function parseGcloudZoneList(raw: string): string[] { ... }
 /// ```
-fn parse_zone_list(raw: &str) -> Vec<String> {
+pub(crate) fn parse_zone_list(raw: &str) -> Vec<String> {
     if raw.trim().is_empty() {
         return Vec::new();
     }

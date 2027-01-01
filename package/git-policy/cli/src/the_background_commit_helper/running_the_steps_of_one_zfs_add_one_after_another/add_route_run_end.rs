@@ -281,27 +281,10 @@ pub(crate) fn repair_the_worktree(steps: &Steps<'_>) -> TheAddsRepair {
     // process's directory or names a ceiling.
     let environment: monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairEnvironment =
         crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_job::the_environment_of_this_process();
-    // What: the person's switches, read before Git is asked for the repair's manifests.
-    // Why:  a `--no-checkout` add's repair returns before it reads either fact, so this add lists no manifest for it
-    //       and starts no process nothing reads an answer from.
+    // What: the person's switches, which tell the repair whether the worktree has a checkout to repair.
+    // Why:  a `--no-checkout` add's repair returns before it reads the common directory, so the ask below stays unasked.
     let switch: monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairSwitch =
         monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairSwitch::from_arguments(steps.arguments);
-    // The manifests are listed with Git here, before the repair is called, so no file of the repair runs Git
-    //  (`doc/planning/cli-git-source-layout-target-tree.md`, "The repair is given the manifest folders"), and only
-    //  where the repair will read them. The common directory is the ask below, which starts no process until a
-    //  reader of the repair reads it, so an ordinary add whose repair reads none pays no Git process at all.
-    let manifest_directories: Option<Result<Vec<std::path::PathBuf>, String>> = if switch
-        .no_checkout
-    {
-        None
-    } else {
-        Some(
-            crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::the_git_facts_a_package_repair_is_given::manifest_directories(
-                steps.context,
-                steps.route.destination.as_path(),
-            ),
-        )
-    };
     // What: the one ask the repair makes for the repository's common Git directory,
     //       written here because this folder is where the Git call belongs and the repair runs none.
     // Why:  the Git context and the path are copied into the closure, so the wait it makes borrows nothing of this frame.
@@ -326,17 +309,11 @@ pub(crate) fn repair_the_worktree(steps: &Steps<'_>) -> TheAddsRepair {
     let common_directory: monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::CommonDirectoryAskedAtMostOnce =
         monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::CommonDirectoryAskedAtMostOnce::of(common_directory_ask);
     let request = monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairRequest {
-        manifest_directories: monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::lent_manifest_directories(
-            &manifest_directories,
-        ),
         common_directory: &common_directory,
         git_program: steps.context.real_git.as_path(),
-        source: steps.route.source_root.as_path(),
         destination: steps.route.destination.as_path(),
         switch,
         environment: &environment,
-        exclusive_write: crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_exclusive_synced,
-        encoded_name_of_a_path: crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::hex_of_path,
     };
     let mut findings = std::io::stderr();
     // Package repair reports worker durations separately from elapsed time.
