@@ -721,8 +721,12 @@ fn an_add_killed_before_its_exchange_settles_nothing() {
         "no swap is claimed: {said}"
     );
     assert!(
-        said.contains("still owed"),
-        "the copy the add owes is still owed: {said}"
+        !said.contains("still owed"),
+        "another worktree says nothing of a copy still owed: {said}"
+    );
+    assert!(
+        said.contains("registered and possibly incomplete"),
+        "the interrupted add is still named: {said}"
     );
     assert!(
         scene.container.exists(),

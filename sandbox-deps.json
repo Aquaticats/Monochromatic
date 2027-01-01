@@ -1951,6 +1951,10 @@
         "kind": "workspace",
         "path": "package/download-retry/core"
       },
+      "@monochromatic-dev/monorepo-task-core-exec": {
+        "kind": "workspace",
+        "path": "package/monorepo-task/core-exec"
+      },
       "@monochromatic-dev/shell-argument-core": {
         "kind": "workspace",
         "path": "package/shell-argument/core"

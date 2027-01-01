@@ -10693,14 +10693,15 @@ and recovers those of dead owners.
 It never waits.
 The copy itself is finished only by a command run in the worktree it fills:
 staging or installing a source's ignored state costs what that tree costs,
-so a command in another worktree never pays for it and never waits while another worktree is filled.
-Such a command writes one line naming the worktree whose files are missing,
-that the first command run in that worktree makes the copy,
-and that this command does not wait for it,
+so a command in another worktree never pays for it,
+never waits while another worktree is filled,
+and prints nothing about it:
+the worktree fills itself at its first command,
+so whoever reads a line elsewhere can do nothing about it and needs to do nothing.
+`git monochromatic-git-policy-cli doctor` names each worktree whose copy an interrupted add still owes,
+with the first command run in that worktree as the way on,
 while a registration of this repository still names that worktree:
-no line speaks of a copy owed to a worktree that is gone and that nothing registers,
-and one command writes that line once for one worktree,
-however many of its records that command reads.
+no line speaks of a copy owed to a worktree that is gone and that nothing registers.
 The discards and the keeps stay open to every command,
 because they read a few records and remove the files of a transaction nothing may resume;
 a worktree that is gone has no command left to run in it.
@@ -10794,7 +10795,8 @@ and it says so before the first entry is read,
 with one line naming the worktree,
 the source,
 and that the line stops at the ceiling below.
-A command in another worktree writes the line that names the worktree and makes no copy.
+A command in another worktree prints nothing about it and makes no copy;
+`git monochromatic-git-policy-cli doctor` names the worktree with the first command run there as the way on.
 Nothing is overwritten,
 because the installation accepts an exact entry and refuses a differing one,
 so a worktree that gained anything since the add is named instead of written into.
@@ -25825,11 +25827,23 @@ so its turn is keyed by that parent path.
 The push's own steps never queue behind slow work either:
 one place of the process's bound on blocking jobs stays free of every slow kind
 (`SLOW_WORK_RESERVE`,
+`run_as_slow_work` in `work_marked_as_slow.rs`,
 `run_a_slow_job_within_the_budget` in `blocking_jobs_within_the_budget.rs`):
-the trash's removals and its two lookups
-and the prewarm's tree clone (`clone_tree_awaiting` in `package/fix-packages-after-copying-a-folder/core-rust/src/repairing_installed_packages/package_repair_tree_clone.rs`),
-so a queue of trashes or a wave of prewarm clones cannot hold the read of a push's child,
-which is the shape of the wait measured on the installed `0.6.1-alpha.10` at 2026-11-11T10:38:00-05:00.
+the slow lanes run their drains as slow work,
+so every job they start takes a slow place,
+their storage looks,
+their handlers,
+the trash's removals and its two lookups,
+the prewarm's tree clone (`clone_tree_awaiting` in `package/fix-packages-after-copying-a-folder/core-rust/src/repairing_installed_packages/package_repair_tree_clone.rs`),
+and the relink's tool steps,
+so a queue of trashes,
+a wave of prewarm clones,
+or looks asked again and again cannot hold the read of a push's child,
+which is the shape of the wait measured on the installed `0.6.1-alpha.10` at 2026-11-11T10:38:00-05:00
+and met on the service of the main checkout on 2026-12-31.
+The renewal of a claim takes an ordinary place:
+it is short,
+and a slow job can run longer than the claim it holds lasts (`CLAIM_LEASE`).
 
 ##### Upkeep (`maintenance`)
 

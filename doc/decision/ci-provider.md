@@ -232,6 +232,18 @@ when it takes the stop back.
 A stop somebody set by hand has no such day and is never taken back.
 What is kept free for the jobs that still run stands in `namespace-plan-limit-rules.ts`.
 
+The two amounts run out at different times:
+on 2026-12-31 the cache was to run out within the night and the unit minutes about 5 January.
+Shown that the cache alone costs about $5 a day beyond the plan,
+and that a stop makes agents wait,
+the owner chose in the question tool:
+
+> 1. Let only the cache run over (Recommended)
+
+So the machines go on until $25 of cache are used beyond the plan or the unit minutes run out,
+whichever comes first
+(`ALLOWED_BEYOND` in the rules).
+
 - Install the timer from the main checkout:
   `node package/monorepo-task/core-exec/src/namespace-plan-limit-install.ts`.
 - See what it would do now:
@@ -528,11 +540,62 @@ So each minute a spot machine takes to be ready counts for up to $5 a day,
 more than its rent,
 and the time until it is ready decides between the providers before the price does.
 
-A trial with one Rust test job comes first:
-how long the machine takes to be ready,
-what the job costs,
-and what happens when the machine is taken away in the middle.
-Nothing is switched over before the owner has seen that.
+The owner named what the way has to do:
+
+> 1. We on average don't wait for spot machines for a long time.
+> 2. gh often has no mac/win
+> 3. gh runners' perf are bad
+> 4. a job should be able to request non-spot.
+> Example:
+> Releases.
+
+So a job that finds no spot machine asks the next provider,
+then takes a machine that is not spot,
+and only then a GitHub machine.
+A Mac cannot be rented as spot,
+and Windows can.
+The owner has two machines of their own for both,
+reached over SSH from the owner's computer,
+which `mvm` knows as the backends `utm` and `hyper-v`:
+an M1 with 16 GB,
+whose work belongs on its external drive (`/Volumes/MacData`),
+and a Windows 11 computer with 16 threads and 32 GB.
+A job at GitHub cannot reach them,
+only the owner's computer can.
+
+### What the trial on Google Cloud measured
+
+On 2026-12-31 `mvm run-commit` ran three packages there
+(`package/chromapm/cli`,
+`package/folder-variables/cli` and `package/fy/cli-rust`)
+on a spot machine with 16 processors and 64 GB.
+
+- Every test passes there,
+  but only as a normal user and after the preparation the job on GitHub does first
+  (`ci-push-checks-rust-tests-prepare-runner.ts` and the steps after it).
+  `mvm` runs a command as `root`,
+  and 29 of the 81 failures of `chromapm` were due to that alone.
+- From the moment `mvm` asks for the machine until the tests begin:
+  133 s without a prepared disk,
+  101 s with one,
+  of which 27 s were the trial's own copy of the checkout for the normal user.
+  Four jobs on Namespace took 90 to 118 s from being queued.
+- The tests took 131 s without a prepared disk and 89 s with one.
+- `mvm` gave the cost of a run as $0.002 to $0.006.
+- A machine that Google takes away
+  (`gcloud compute instances simulate-maintenance-event`) is noticed within 42 s,
+  and `mvm` ends with status 121,
+  so a job can tell it from a failed test and rent the next one.
+- On a prepared disk the second run failed at first,
+  because a step of the job appends to `~/.cargo/config.toml` and expects a new machine.
+- Before its first line `mvm` took between 6 s and 113 s on the owner's computer,
+  which had a load above 100.
+  Nobody has measured that on a GitHub machine.
+
+Each of these was measured once,
+so small differences between them say nothing.
+
+Nothing is switched over yet.
 
 ## Kept open: GitHub self-hosted runners for ubuntu x86
 

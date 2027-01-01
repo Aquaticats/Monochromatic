@@ -226,24 +226,26 @@ pub(crate) async fn drain_the_slow_work_of_kinds_awaiting<H: WorkHandlers + Sync
     host: TheHostOfABatch,
     kinds: &'static [WorkKind],
 ) -> Option<Duration> {
-    let own: Option<Duration> =
-        drain_the_slow_kinds_awaiting(git_dir, handlers, housekeeping, lease, host, kinds).await;
-    let Some(common) = common_directory_of(git_dir) else {
-        return own;
-    };
-    if common == git_dir
-        || !is_bare_common_directory(common.as_path())
-        || !work_directory(common.as_path()).is_dir()
-    {
-        return own;
-    }
-    let shared: Option<Duration> =
-        drain_the_slow_kinds_awaiting(common.as_path(), handlers, housekeeping, lease, host, kinds)
-            .await;
-    return match (own, shared) {
-        (Some(one), Some(other)) => Some(one.min(other)),
-        (one, other) => one.or(other),
-    };
+    return monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::work_marked_as_slow::run_as_slow_work(async move {
+        let own: Option<Duration> =
+            drain_the_slow_kinds_awaiting(git_dir, handlers, housekeeping, lease, host, kinds).await;
+        let Some(common) = common_directory_of(git_dir) else {
+            return own;
+        };
+        if common == git_dir
+            || !is_bare_common_directory(common.as_path())
+            || !work_directory(common.as_path()).is_dir()
+        {
+            return own;
+        }
+        let shared: Option<Duration> =
+            drain_the_slow_kinds_awaiting(common.as_path(), handlers, housekeeping, lease, host, kinds)
+                .await;
+        return match (own, shared) {
+            (Some(one), Some(other)) => Some(one.min(other)),
+            (one, other) => one.or(other),
+        };
+    }).await;
 }
 
 /// What:

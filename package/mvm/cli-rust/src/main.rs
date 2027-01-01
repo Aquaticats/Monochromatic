@@ -5,7 +5,7 @@
 //!     The first part of step two of `doc/planning/mvm-in-rust.md`:
 //!     the Rust program becomes the command while the TypeScript still does all the work.
 //!     Reading the command line,
-//!     printing the help and the refusals are later parts.
+//!     printing the help and the refusals are its own before Node starts.
 //!
 //!     On Unix `exec` replaces this process with Node,
 //!     so arguments, streams, working folder, environment, exit status and signals all pass through.
@@ -16,16 +16,33 @@
 use monochromatic_empty_home as _;
 
 /// What:
-///     Answers `--help` calls with the command line declared in the library.
+///     Answers one command line with help,
+///     clap's refusal,
+///     our backend refusal,
+///     or a hand-over.
 /// Why:
-///     The help pages are printed without starting Node or reading the checkout's script.
+///     Help and every refusal clap can print come from the declaration without starting Node.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { helpError } from './help_answer.ts';
+/// import { answer } from './command_line_answer.ts';
 /// ```
 #[cfg(unix)]
-mod help_answer;
+mod command_line_answer;
+
+/// What:
+///     Builds today's sentence for a missing,
+///     retired or unknown backend word.
+/// Why:
+///     Clap does not know backend names,
+///     so this one refusal stays ours.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { backendRefusal } from './backend-refusal.ts';
+/// ```
+#[cfg(unix)]
+mod backend_refusal;
 
 /// Import the string types that carry one argument without requiring UTF-8.
 /// What:
@@ -201,36 +218,67 @@ fn main() {
     // const args = process.argv.slice(2);
     // ```
     let arguments: Vec<OsString> = std::env::args_os().skip(1).collect();
-    // What:     ask whether this command line is a help call the Rust program prints itself.
-    // Why:      such a call must answer without starting Node or reading the checkout's script.
+    // What:     ask this program to answer or hand over the command line.
+    // Why:      help and refusals must answer without starting Node or reading the checkout's script.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const answer = helpAnswer(args);
+    // const answer = answerCommandLine(args);
     // ```
-    if let Some(error) = help_answer::help_error(arguments.as_slice()) {
-        // What:     `error.print()` writes clap's help to standard output with clap's colour choice.
-        // Why:      a help call prints on standard output and exits zero.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // process.stdout.write(answer.message); return;
-        // ```
-        let _ = error.print();
-        return;
-    }
-    // What:     `if let Err(message) = ...` runs the body only when the call answered an error.
-    // Why:      On success `exec` never returns; an error is the one time this program speaks.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // try { handOver(); } catch (error) { console.error(error.message); process.exit(1); }
-    // ```
-    if let Err(message) = run() {
-        // `eprintln!` writes one line to standard error, as `console.error` does.
-        eprintln!("{message}");
-        // `std::process::exit(1)` ends this process with status 1.
-        std::process::exit(1);
+    match command_line_answer::answer(arguments.as_slice()) {
+        command_line_answer::Answer::Help {
+            error,
+        } => {
+            // What: `error.print()` writes clap's help to standard output with clap's colour choice.
+            // Why:  a help call prints on standard output and exits zero.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // process.stdout.write(answer.message); return;
+            // ```
+            let _ = error.print();
+        }
+        command_line_answer::Answer::Refusal {
+            error,
+        } => {
+            // What: `error.print()` writes clap's refusal to standard error with its usage and suggestion.
+            // Why:  a wrong call ends with clap's own message and status one.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // process.stderr.write(answer.message); process.exit(1);
+            // ```
+            let _ = error.print();
+            std::process::exit(1);
+        }
+        command_line_answer::Answer::Backend {
+            sentence,
+        } => {
+            // What: prefix the backend sentence with `mvm: ` as today's program does.
+            // Why:  the reader sees today's refusal and the call never starts Node.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // console.error(`mvm: ${sentence}`); process.exit(1);
+            // ```
+            eprintln!("mvm: {sentence}");
+            std::process::exit(1);
+        }
+        command_line_answer::Answer::HandOver => {
+            // What:     `if let Err(message) = ...` runs the body only when the call answered an error.
+            // Why:      On success `exec` never returns; an error is the one time this program speaks.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // try { handOver(); } catch (error) { console.error(error.message); process.exit(1); }
+            // ```
+            if let Err(message) = run() {
+                // `eprintln!` writes one line to standard error, as `console.error` does.
+                eprintln!("{message}");
+                // `std::process::exit(1)` ends this process with status 1.
+                std::process::exit(1);
+            }
+        }
     }
 }
 

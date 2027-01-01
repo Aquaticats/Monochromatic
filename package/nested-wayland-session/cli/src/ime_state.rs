@@ -8,14 +8,43 @@
 //!  the caret rectangle
 //!  and the candidate window's place as numbers without reading a screenshot.
 
-/// Smithay geometry and input-method popup types.
+/// Smithay geometry,
+/// renderer state and input-method popup types.
 use smithay::{
+    backend::renderer::utils::RendererSurfaceStateUserData,
     utils::{
         Logical,
         Rectangle,
+        Size,
     },
     wayland::input_method::PopupSurface,
 };
+
+/// Read the logical size of the candidate popup's current surface.
+///
+/// What:
+///      `fn popup_logical_size(popup: &PopupSurface) -> Option<Size<i32, Logical>>`.
+///  Borrows the popup surface's renderer state and returns its logical size,
+///  or `None` before the client has committed a buffer.
+/// Why:
+///       Both placement and the `ime` answer need the same popup size figure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function popupLogicalSize(popup): Size | undefined {
+///   return popup.rendererState?.surfaceSize();
+/// }
+/// ```
+pub fn popup_logical_size(popup: &PopupSurface) -> Option<Size<i32, Logical>> {
+    let surface = popup.wl_surface().clone();
+    return smithay::wayland::compositor::with_states(&surface, |states| {
+        let data = states.data_map.get::<RendererSurfaceStateUserData>()?;
+        let guard = data
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        return guard.surface_size();
+    });
+}
 
 /// The observed composition state of one session.
 ///
