@@ -460,7 +460,8 @@ async function startSession(
   if (!freshConfig) {
     const configDir = join(xdg, 'config', 'musicplayer');
     mkdirSync(configDir, { recursive: true });
-    writeFileSync(join(configDir, 'session.json'), '{"auto_play_on_select":false}');
+    // The app volume is 0 so a playing song sends only zeros to the sound output (D194); the position still goes on.
+    writeFileSync(join(configDir, 'session.json'), '{"auto_play_on_select":false,"app_volume_percent":0}');
   }
   const socket = join(runtime, 'ctl.sock');
   try { rmSync(socket, { force: true }); } catch { /* none */ }
@@ -594,7 +595,8 @@ async function captureIfWanted(session: Session, stateName: string): Promise<voi
 function seedAutoPlayOff(xdg: string): void {
   const configDir = join(xdg, 'config', 'musicplayer');
   mkdirSync(configDir, { recursive: true });
-  writeFileSync(join(configDir, 'session.json'), '{"auto_play_on_select":false}');
+  // The app volume is 0 so a playing song sends only zeros to the sound output (D194); the position still goes on.
+  writeFileSync(join(configDir, 'session.json'), '{"auto_play_on_select":false,"app_volume_percent":0}');
 }
 
 async function runNormal(

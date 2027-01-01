@@ -33,8 +33,18 @@ one after the other,
 so the folder path in File details wraps at the same place in both.
 The runtime sockets live under `$TMPDIR`,
 because the work folder path is longer than a Unix socket path can be.
-The host silent PipeWire sink is linked into that runtime,
+The host PipeWire sink is linked into that runtime,
 so the deck does not say "No sound output" in every picture.
+Each session starts with `"app_volume_percent": 0` beside `"auto_play_on_select": false`,
+so a playing song sends only zeros to the sound output (D194),
+while the place in the song goes on.
+The Settings states ride in the same normal session,
+so with volume 0 their Volume row reads 0% in both programs;
+a Settings-only run that must read 100% plays nothing and starts at 100 instead.
+The pictures in the record of 2027-01-01 were taken before that volume rule,
+at the default 100%;
+the volume is drawn only in the Settings Volume row,
+which reads 100% in both programs there.
 
 ## Files
 
