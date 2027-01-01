@@ -1,13 +1,18 @@
 //! What:
-//!  The fixed registry of policies compiled into the native wrapper.
+//!  The fixed registry of policies compiled into the native wrapper,
+//!  and the lifecycle points each shipped policy declares.
 //! Why:
 //!  Repository JSONC can only tune shipped policies;
-//!  it can never name code to run.
+//!  it can never name code to run,
+//!  and the engine skips a policy at every point it does not declare.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // const POLICY_REGISTRY = [{ name: 'require-root', defaultSeverity: 'error', ... }] as const;
 //! ```
+
+/// The lifecycle points the shipped policies run at.
+use crate::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::points_at_which_policies_run::Trigger;
 
 /// What:
 ///  `enum Severity` is a closed set of three named values.
@@ -417,6 +422,96 @@ pub fn severity_name(severity: Severity) -> &'static str {
         return "warn";
     }
     return "error";
+}
+
+/// What:
+///  Every trigger.
+///  `&[Trigger]` is a borrowed,
+///  read-only list (siblings:
+///  `Vec<T>`,
+///       owned and growable;
+///  `[T; N]`,
+///  fixed length in the type).
+/// Why:
+///   Two shipped policies check content at every lifecycle point.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const EVERY_TRIGGER = ['pre-forward', 'post-commit', 'manual-push', 'direct-check', 'direct-fix'] as const;
+/// ```
+const EVERY_TRIGGER: &[Trigger] = &[
+    Trigger::PreForward,
+    Trigger::PostCommit,
+    Trigger::ManualPush,
+    Trigger::DirectCheck,
+    Trigger::DirectFix,
+];
+
+/// What:
+///  The triggers a shipped policy declares,
+///  copied from the incumbent definitions.
+/// Why:
+///   The engine skips a policy at every other lifecycle point,
+///  exactly as the incumbent's stage did.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function policyTriggers(id: PolicyId): readonly PolicyTrigger[];
+/// ```
+pub fn policy_triggers(id: PolicyId) -> &'static [Trigger] {
+    // `|` joins patterns that share one arm; `&[...]` is a list baked into the program.
+    match id {
+        PolicyId::RequireRoot | PolicyId::ForbiddenRootContext => {
+            return &[Trigger::PreForward, Trigger::DirectCheck];
+        }
+        PolicyId::LinkedWorktreeOnly
+        | PolicyId::BranchWorktreeOnly
+        | PolicyId::NameDescription
+        | PolicyId::WorktreePlace
+        | PolicyId::AddExplicit => {
+            return &[Trigger::PreForward];
+        }
+        PolicyId::FinalNewline | PolicyId::MarkdownAutofix => return EVERY_TRIGGER,
+        PolicyId::DependentVersionBump => {
+            return &[
+                Trigger::PreForward,
+                Trigger::DirectCheck,
+                Trigger::DirectFix,
+            ];
+        }
+        PolicyId::ChangedPackageVersionBump => return &[Trigger::PreForward],
+        // Content policies that check what is committed, pushed or named, and fix nothing, run at the
+        // same points: a manifest edited and committed, a landed commit, a push, and `check`.
+        PolicyId::CatalogSpecifiers | PolicyId::ForbiddenStrings => {
+            return &[
+                Trigger::PreForward,
+                Trigger::PostCommit,
+                Trigger::ManualPush,
+                Trigger::DirectCheck,
+            ];
+        }
+        PolicyId::ForcedPush | PolicyId::ShallowFetch | PolicyId::RealHome => {
+            return &[Trigger::PreForward];
+        }
+    }
+}
+
+/// What:
+///  Whether a policy declares a trigger.
+///  `bool` is true or false.
+/// Why:
+///   The stage asks this once per policy before anything else.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const runs = policy.triggers.includes(trigger);
+/// ```
+pub fn policy_runs_on(
+    id: PolicyId,
+    trigger: Trigger,
+) -> bool {
+    // `.contains(&trigger)` borrows the trigger for the lookup.
+    return policy_triggers(id).contains(&trigger);
 }
 
 /// What:

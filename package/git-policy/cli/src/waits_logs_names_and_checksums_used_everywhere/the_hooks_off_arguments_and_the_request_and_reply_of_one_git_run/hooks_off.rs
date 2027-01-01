@@ -30,12 +30,6 @@
 //! spawn(realGit, ['-c', `core.hooksPath=${NO_HOOKS_DIRECTORY}`, ...(owner === 'wrapper' ? ['-c', 'core.fsmonitor=false'] : []), ...HOOK_EVENTS.flatMap((e) => ['-c', `hook.${e}.enabled=false`]), ...args]);
 //! ```
 
-/// The global-option parser,
-/// to find the subcommand behind the caller's global options.
-use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments::{
-    GlobalOutcome,
-    global_layout,
-};
 /// Owned operating-system text for the arguments.
 use std::ffi::OsString;
 /// The child that gets the option.
@@ -132,19 +126,26 @@ pub fn switched_off_events() -> impl Iterator<Item = &'static str> {
 ///  `--edit` (or `-e`) starts the editor,
 /// and a Git the editor starts inherits the options through `GIT_CONFIG_PARAMETERS`,
 /// so it gets them.
+///  `command_start` is where the subcommand stands past the caller's global options,
+/// or nothing when the arguments name no subcommand.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// layout.outcome === 'command' && args[layout.prefixLen] === 'config' && !opensEditor(args.slice(layout.prefixLen + 1))
 /// ```
-fn is_configuration_query(arguments: &[OsString]) -> bool {
-    let layout = global_layout(arguments);
-    if layout.outcome != GlobalOutcome::Command || arguments[layout.prefix_len] != "config" {
+fn is_configuration_query(
+    arguments: &[OsString],
+    command_start: Option<usize>,
+) -> bool {
+    let Some(prefix_len) = command_start else {
+        return false;
+    };
+    if arguments[prefix_len] != "config" {
         return false;
     }
     // Words after `--` are paths, so the scan stops there; the first editor option found answers it.
     let mut opens_editor: bool = false;
-    for token in &arguments[layout.prefix_len + 1..] {
+    for token in &arguments[prefix_len + 1..] {
         if *token == "--" {
             break;
         }
@@ -196,6 +197,8 @@ pub fn activate() {
 /// and a start that names no subcommand (`--version`,
 /// a help query) has no global options to follow,
 /// so it gets them first.
+///  `command_start` is where the subcommand stands past the caller's global options,
+/// or nothing when the arguments name no subcommand.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -204,16 +207,12 @@ pub fn activate() {
 pub fn hooks_off_arguments(
     arguments: &[OsString],
     owner: StartOwner,
+    command_start: Option<usize>,
 ) -> Vec<OsString> {
-    if is_configuration_query(arguments) {
+    if is_configuration_query(arguments, command_start) {
         return arguments.to_vec();
     }
-    let layout = global_layout(arguments);
-    let split: usize = if layout.outcome == GlobalOutcome::Command {
-        layout.prefix_len
-    } else {
-        0
-    };
+    let split: usize = command_start.unwrap_or(0);
     let mut result: Vec<OsString> = arguments[..split].to_vec();
     result.push(OsString::from("-c"));
     result.push(OsString::from(format!(
@@ -238,6 +237,8 @@ pub fn hooks_off_arguments(
 ///   One function serves both builders of real-Git commands,
 /// so no start can miss the options,
 /// and the caller names whose Git it starts instead of choosing the options itself.
+///  `command_start` is where the subcommand stands past the caller's global options,
+/// or nothing when the arguments name no subcommand.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -247,9 +248,10 @@ pub fn add_arguments(
     command: &mut Command,
     arguments: &[OsString],
     owner: StartOwner,
+    command_start: Option<usize>,
 ) {
     if ACTIVE.load(Ordering::SeqCst) {
-        command.args(hooks_off_arguments(arguments, owner));
+        command.args(hooks_off_arguments(arguments, owner, command_start));
     } else {
         command.args(arguments);
     }

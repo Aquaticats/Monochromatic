@@ -47,7 +47,7 @@ use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::text_time_an
 /// ```ts
 /// fnv1a128(Buffer.from(real))
 /// ```
-use git_policy_cli::the_programs_a_machine_start_runs_and_the_dataset_it_reads::naming_the_commit_service_of_each_worktree_from_its_git_folder::the_name_a_worktrees_service_instance_answers_to::digest_of_bytes;
+use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_identity::digest_of_bytes;
 
 /// Import the Rust error-number type.
 /// What:

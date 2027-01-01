@@ -15,6 +15,12 @@
 //! const output = await nanoSpawn(gitPath, args, { cwd, env });
 //! ```
 
+/// The global-option parser,
+/// to find the subcommand behind the caller's global options.
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments::{
+    GlobalOutcome,
+    global_layout,
+};
 /// Import the trim of both ends as JavaScript does it.
 use monochromatic_javascript_text::trim_javascript;
 use crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_stalls::bounded_query::{
@@ -92,10 +98,18 @@ pub fn git_command(
 ) -> Command {
     let mut command = Command::new(&git.real_git);
     let all: Vec<OsString> = with_global_prefix(git, arguments);
+    // Where the subcommand stands, or nothing when the line names none.
+    let layout = global_layout(all.as_slice());
+    let command_start: Option<usize> = if layout.outcome == GlobalOutcome::Command {
+        Some(layout.prefix_len)
+    } else {
+        None
+    };
     crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::add_arguments(
         &mut command,
         all.as_slice(),
         crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::StartOwner::Wrapper,
+        command_start,
     );
     let mut in_place = in_push_environment(command, git);
     // The push environment is built from nothing, so the marker is added after it: this start says it is Git's too.

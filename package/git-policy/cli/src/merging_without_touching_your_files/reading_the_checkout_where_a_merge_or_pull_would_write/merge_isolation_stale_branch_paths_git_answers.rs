@@ -17,6 +17,8 @@
 
 /// The request,
 /// its answer and the Git context every question runs with.
+/// The request with its pathspecs declared the wrapper's own.
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments_pathspec_modes::own_pathspecs;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
     GitOutput,
@@ -71,7 +73,7 @@ fn run_arguments(
     root: &Path,
     arguments: Vec<OsString>,
 ) -> Result<GitOutput, String> {
-    let mut request: GitRequest = GitRequest::new::<&str>(root, &[]).own_pathspecs();
+    let mut request: GitRequest = own_pathspecs(GitRequest::new::<&str>(root, &[]));
     request.arguments = arguments;
     return match run_git(git, &request) {
         Ok(output) => Ok(output),

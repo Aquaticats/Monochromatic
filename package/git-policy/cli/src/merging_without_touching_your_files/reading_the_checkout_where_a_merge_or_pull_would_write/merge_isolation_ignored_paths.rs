@@ -28,6 +28,8 @@ use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_s
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git_awaiting::run_git_awaiting;
 /// Real Git,
 /// and the bytes of one of its starts waited for.
+/// The request with its pathspecs declared the wrapper's own.
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments_pathspec_modes::own_pathspecs;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
     GitOutput,
@@ -127,7 +129,7 @@ fn git_start_failure(error: std::io::Error) -> String {
 /// where the invocation's global options do not reach,
 /// as the carry reads its own paths,
 /// and the pathspecs are the wrapper's own
-/// (`GitRequest::own_pathspecs`),
+/// (`own_pathspecs`),
 /// so no pathspec mode of the person's changes which paths this read answers for.
 ///
 /// In TS you'd write (pseudocode):
@@ -152,7 +154,7 @@ async fn listed_awaiting(
     for path in batch {
         words.push(path_argument(path.as_slice()));
     }
-    let mut request: GitRequest = GitRequest::new::<&str>(root, &[]).own_pathspecs();
+    let mut request: GitRequest = own_pathspecs(GitRequest::new::<&str>(root, &[]));
     request.without_prefix = true;
     // The start runs at the top of the work tree, where the invocation's own options do not reach, so it carries the
     //  repository the invocation named.
