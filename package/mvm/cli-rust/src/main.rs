@@ -519,6 +519,32 @@ mod host_list_answering;
 mod notes_on_a_host;
 
 /// What:
+///     Answers `mvm --backend hyper-v destroy <name>` from notes read over SSH
+///     and today's host destroy script.
+/// Why:
+///     One named Hyper-V machine ends without starting Node,
+///     and every other case is handed over before a changing command goes out.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { destroyHyperVMachine } from './backend/hyper-v/destroy.ts';
+/// ```
+#[cfg(unix)]
+mod hyper_v_destroy_answer;
+
+/// What:
+///     Builds the PowerShell that removes one machine's deadline task on a Windows host.
+/// Why:
+///     The Hyper-V listing's clean-up and its destroy both end a machine's task along with it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { removeDeadlineTaskScript } from './backend/hyper-v/scheduled-task.ts';
+/// ```
+#[cfg(unix)]
+mod hyper_v_deadline_task_script;
+
+/// What:
 ///     Answers `mvm --backend windows-sandbox list` from the notes and open sandboxes read over SSH.
 /// Why:
 ///     The listing prints today's rows without starting Node.

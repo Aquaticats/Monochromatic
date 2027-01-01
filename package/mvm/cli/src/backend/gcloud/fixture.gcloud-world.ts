@@ -145,6 +145,18 @@ export type WorldListArrival = 'cut' | 'hangs' | 'killed' | 'pieces';
 export type GcloudWorld = {
   readonly project?: string;
   readonly instances?: readonly WorldInstance[];
+  /**
+   Machines whose create operation Google accepted and whose instance is not listed yet; listing operations answers an insert operation for each and makes them listed.
+   */
+  readonly pendingCreates?: readonly WorldInstance[];
+  /**
+   How many more operation listings answer before a pending create's machine is listed; none when left out.
+   */
+  readonly operationListsBeforeListed?: number;
+  /**
+   Whether the operation of a pending create has ended by the time the operation listing that lists its machine answers.
+   */
+  readonly pendingCreatesEndUnseen?: boolean;
   readonly rawInstances?: readonly unknown[];
   readonly disks?: readonly WorldDisk[];
   readonly images?: readonly WorldImage[];
