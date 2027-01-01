@@ -77,8 +77,7 @@ use crate::host_destroy_preflight::{
 ///     `HostNote` holds a note's fields,
 ///     `read_host_notes` reads and migrates a host's notes,
 ///     `note_file_path` names the note file to remove,
-///     `host_root_folder` names mvm's folder on the host and
-///     `remove_host_file` removes it when it stands.
+///     `host_root_folder` names mvm's folder on the host and then `remove_host_file` removes it when it stands.
 ///     Their sibling is today's host note module and Windows Sandbox destroy.
 /// Why:
 ///     The listing,
@@ -191,26 +190,30 @@ pub(crate) fn answer(
     let mut host_ssh: HostSsh = HostSsh::new(start.settings);
     // What: the note this backend and word name on the host.
     // Why:  only that exact note's sandbox is ended.
-    let note: HostNote = match read_host_notes(&mut host_ssh, alias.as_str(), HostOs::Windows) {
-        Ok(notes) => {
-            let found: Option<HostNote> = notes.into_iter().find(|held| {
-                return held.backend == WINDOWS_SANDBOX_PROVIDER && held.name == start.word;
-            });
-            match found {
-                Some(held) => held,
-                None => {
-                    let warnings: String = host_ssh.take_warnings();
-                    let message: String = format!(
-                        "no Windows Sandbox named {} stands on host {}",
-                        start.word, alias
-                    );
-                    return refusal(warnings.as_str(), message.as_str());
-                }
-            }
-        }
+    let notes: Vec<HostNote> = match read_host_notes(&mut host_ssh, alias.as_str(), HostOs::Windows)
+    {
+        Ok(found) => found,
         Err(why) => {
             let warnings: String = host_ssh.take_warnings();
             return refusal(warnings.as_str(), why.as_str());
+        }
+    };
+    let mut matched: Option<HostNote> = Option::None;
+    for held in notes {
+        if held.backend == WINDOWS_SANDBOX_PROVIDER && held.name == start.word {
+            matched = Some(held);
+            break;
+        }
+    }
+    let note: HostNote = match matched {
+        Some(held) => held,
+        None => {
+            let warnings: String = host_ssh.take_warnings();
+            let message: String = format!(
+                "no Windows Sandbox named {} stands on host {}",
+                start.word, alias
+            );
+            return refusal(warnings.as_str(), message.as_str());
         }
     };
     // What: whether the note says the machine was made on this computer.

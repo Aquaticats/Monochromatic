@@ -68,8 +68,7 @@ use crate::ssh_to_a_host::{
 ///     `stop_task` ends one task's programs,
 ///     `sandbox_task_name` names the attempt's task,
 ///     `list_open_sandboxes` answers the open identifiers,
-///     `sandbox_id_of_note` reads the note's sandbox identity and
-///     `TASK_CALL_EXTRA_MS` bounds the task listing call.
+///     `sandbox_id_of_note` reads the note's sandbox identity and then `TASK_CALL_EXTRA_MS` bounds the task listing call.
 ///     Their sibling is today's sandbox task and end-sandbox modules.
 /// Why:
 ///     Stopping a sandbox and listing open ones reuse the listing's task code without a second copy.
@@ -235,7 +234,7 @@ pub(super) fn end_sandbox(
             note.folder, note.name
         )));
     }
-    if let Some(id) = sandbox_id.as_deref() {
+    if let Some(id) = sandbox_id {
         // What: the open sandbox identifiers before this clean-up looks.
         // Why:  only a sandbox that is open needs stopping.
         let before: Vec<String> = list_open_sandboxes(
@@ -245,7 +244,7 @@ pub(super) fn end_sandbox(
             task_name.as_str(),
             winapp,
         )?;
-        if before.iter().any(|held| return held == id) {
+        if before.contains(&id) {
             // What: the stop task of this sandbox identity, whose answer's payload nothing reads.
             // Why:  the listing after it proves whether the sandbox is gone.
             run_sandbox_task(
@@ -253,7 +252,7 @@ pub(super) fn end_sandbox(
                 alias,
                 note.folder.as_str(),
                 &SandboxOperation::Stop {
-                    sandbox_id: id.to_owned(),
+                    sandbox_id: id.clone(),
                 },
                 task_name.as_str(),
                 winapp,
@@ -267,7 +266,7 @@ pub(super) fn end_sandbox(
                 task_name.as_str(),
                 winapp,
             )?;
-            if after.iter().any(|held| return held == id) {
+            if after.contains(&id) {
                 return Ok(Some(format!(
                     "Windows Sandbox {id} of {} on host {alias} is still open",
                     note.name

@@ -295,14 +295,7 @@ fn remove_task_files(
 /// const machine = folder.slice(Math.max(folder.lastIndexOf('/'), folder.lastIndexOf('\\')) + 1);
 /// ```
 fn machine_of(folder: &str) -> String {
-    let slash: Option<usize> = folder.rfind('/');
-    let backslash: Option<usize> = folder.rfind('\\');
-    let cut: Option<usize> = match (slash, backslash) {
-        (Some(left), Some(right)) => Some(left.max(right)),
-        (Some(only), None) | (None, Some(only)) => Some(only),
-        (None, None) => Option::None,
-    };
-    return match cut {
+    return match folder.rfind(['/', '\\']) {
         Some(index) => folder[index + 1..].to_owned(),
         None => folder.to_owned(),
     };

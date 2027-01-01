@@ -116,8 +116,7 @@ use crate::reading_provider_records::computer_mark;
 /// Import the SSH settings and socket folder check.
 /// What:
 ///     `SshSettings` loads the ssh program and its bounds,
-///     `socket_folder` checks the runtime folder and
-///     `SocketFolder` holds its outcomes.
+///     `socket_folder` checks the runtime folder and then `SocketFolder` holds its outcomes.
 ///     Their sibling is today's host SSH layer.
 /// Why:
 ///     A malformed setting hands over and an unusable socket folder is refused before any ssh starts.
@@ -260,10 +259,10 @@ pub(crate) fn begin_destroy(
     // What: whether several hosts offer a backend whose destroy reaches only one.
     // Why:  today's program refuses that call before any host is asked.
     if single_host && hosts.len() > 1 {
-        let aliases: Vec<&str> = hosts
-            .iter()
-            .map(|entry| return entry.alias.as_str())
-            .collect();
+        let mut aliases: Vec<&str> = Vec::new();
+        for entry in hosts.iter() {
+            aliases.push(entry.alias.as_str());
+        }
         let message: String = format!(
             "several hosts offer the {provider} backend; name one with --host: {}",
             aliases.join(", ")
