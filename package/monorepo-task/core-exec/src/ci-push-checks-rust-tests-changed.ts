@@ -185,10 +185,7 @@ async function runRustTestsStep(): Promise<void> {
    */
   const cwd = process.cwd();
   say(`Testing ${String(folders.length,)} crate(s): ${folders.join(' ',)}`,);
-  await settleToolchain({
-    cwd,
-    parallelFrontend: true,
-  },);
+  await settleToolchain({ cwd, },);
   await skipGlobalZshCompletions(cwd,);
   /**
    Meets a build two crates or a window test need once.
