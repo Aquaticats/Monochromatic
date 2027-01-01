@@ -164,6 +164,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -522,9 +523,10 @@ fun textInputInfoH(
     letterSpacing: Float = 0f,
     singleLine: Boolean = true,
     wrap: TextWrap = TextWrap.NoWrap,
+    fontFamily: FontFamily? = null,
 ): LayoutInfo {
     val shown = textInputMeasuringText(text, singleLine)
-    val style = metrics.textStyle(fontSize, fontWeight, letterSpacing)
+    val style = metrics.textStyle(fontSize, fontWeight, letterSpacing, fontFamily = fontFamily)
     var widest = 0f
     val lines = if (singleLine) listOf(shown) else shown.split('\n')
     for (line in lines) {
@@ -566,9 +568,10 @@ fun textInputInfoV(
     letterSpacing: Float = 0f,
     singleLine: Boolean = true,
     wrap: TextWrap = TextWrap.NoWrap,
+    fontFamily: FontFamily? = null,
 ): LayoutInfo {
     val shown = textInputMeasuringText(text, singleLine)
-    val style = metrics.textStyle(fontSize, fontWeight, letterSpacing)
+    val style = metrics.textStyle(fontSize, fontWeight, letterSpacing, fontFamily = fontFamily)
     val softWrap = !singleLine && wrap != TextWrap.NoWrap
     val constraints = if (softWrap && assignedWidth.isFinite() && assignedWidth >= 0f) {
         androidx.compose.ui.unit.Constraints(maxWidth = (assignedWidth * metrics.density.density).toInt())
@@ -769,6 +772,12 @@ class SlintTextInputState(
     var fontItalic: Boolean by mutableStateOf(false)
     // Extra spacing between letters in sp.
     var letterSpacing: Float by mutableStateOf(0f)
+    // The written font family name, empty to use the enclosing window default.
+    var fontFamily: String by mutableStateOf("")
+    // The written font variation settings, empty to use the enclosing window default.
+    var fontVariations: List<String> by mutableStateOf(emptyList())
+    // The host-resolved family with its variation axes, installed by the composable.
+    var resolvedFontFamily: FontFamily? = null
     // Text color, or null for Material 3's on-surface color.
     var color: Color? by mutableStateOf(null)
     // Selection background color, or null for Material 3's primary color.
@@ -811,6 +820,7 @@ class SlintTextInputState(
         letterSpacing = letterSpacing,
         singleLine = singleLine,
         wrap = wrap,
+        fontFamily = resolvedFontFamily,
     )
 
     // What: `fun infoV(metrics, assignedWidth)` answers the field's vertical layout budget at a width.
@@ -832,6 +842,7 @@ class SlintTextInputState(
         letterSpacing = letterSpacing,
         singleLine = singleLine,
         wrap = wrap,
+        fontFamily = resolvedFontFamily,
     )
 
     // What: `internal fun attach(...)` stores the composition's requester, focus manager and clipboard manager.
@@ -1357,6 +1368,8 @@ fun SlintTextInput(
     if (!state.visible) return
     val inheritedStyle = LocalTextStyle.current
     val density = LocalDensity.current
+    val resolvedFontFamily = rememberSlintFontFamily(state.fontFamily, state.fontVariations)
+    state.resolvedFontFamily = resolvedFontFamily
     val materialColors = MaterialTheme.colorScheme
     val textColor = state.color ?: materialColors.onSurface
     val selectionBackground = state.selectionBackgroundColor ?: materialColors.primary
@@ -1370,6 +1383,7 @@ fun SlintTextInput(
     }
     val textStyle = inheritedStyle.copy(
         color = textColor,
+        fontFamily = resolvedFontFamily ?: inheritedStyle.fontFamily,
         fontSize = state.fontSize.sp,
         fontWeight = FontWeight(state.fontWeight),
         fontStyle = if (state.fontItalic) FontStyle.Italic else FontStyle.Normal,

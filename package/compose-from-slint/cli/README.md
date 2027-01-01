@@ -157,7 +157,8 @@ The supported subset of this piece:
   `vertical-stretch` and
   `cross-axis-self-alignment`)
   and percent `width` and `height` bindings
-- linear subpixel text advances (`TextMotion.Animated`) with zero inherited tracking and the default optical size,
+- linear subpixel text advances (`TextMotion.Animated`) with zero inherited tracking,
+  and the host-resolved family with its optical size and grade axes,
   so a generated text's width matches Slint's to the pixel
 - animations and state overrides:
   `animate` with `duration`,
@@ -355,10 +356,6 @@ cd ../compile-test
 
 ## Status
 
-Unapproved and non-final (rule `SGO`).
-Written by Pi on 2026-12-31;
-no reviewer from another vendor has read it.
-
 
 ## Animations, states and timers
 
@@ -457,14 +454,7 @@ and from right to left.
 `slint-viewer` was not used for these claimed numbers;
 the test reads the Compose semantics tree.
 
-Unapproved and non-final (rule `SGO`).
-Written by Pi on 2027-01-01;
-the accessibility mapping stands open until the owner checks it on a phone with TalkBack.
-
 ## Functions, handlers and callbacks
-
-Unapproved and non-final (rule `SGO`).
-Written by Pi on 2027-01-01.
 
 Function declarations become methods on the state class or global object.
 Handlers become lambdas,
@@ -514,17 +504,6 @@ unwritten `Path` properties such as `fit`,
 `clip` and `stroke-miter-limit`,
 and unwritten `Rectangle` shadow properties such as `drop-shadow-spread` are refused by name and line.
 
-Unapproved and non-final (rule `SGO`).
-Written by Pi on 2027-01-01.
-Checked on the rented 4-vCPU Beam machine on 2027-01-01:
-`cargo fmt --check`,
-Clippy with warnings denied,
-all 50 `cli` tests and the merged generator's compile test passed.
-Open:
-`Path.point-at` and `Path.angle-at` remain refused as unsupported builtin functions,
-and the support draws overlapping contours with the desktop's winit femtovg winding orientation
-(see [the contour orientation report](../../../doc/troubleshooting/slint-femtovg-path-contour-orientation.md)).
-
 ## Flickable and ScrollView
 
 A `Flickable` writes a `FlickableElementState` field and calls `SlintFlickableElement` with its children.
@@ -560,9 +539,6 @@ The compile test generates both.
 
 ## Children slots and two-way bindings
 
-Unapproved and non-final (rule `SGO`).
-Written by Pi on 2027-01-01.
-
 A component that writes `@children` takes an optional content parameter and invokes it at the
 placeholder's parent and child index.
 A builtin-rooted component used with supplied children takes an implicit content parameter for
@@ -596,10 +572,6 @@ A test beside the screen counts recompositions and sees that changing the page c
 only the page reader and changing the dial recomposes only the dial reader.
 
 ## Sizes and stretch
-
-Unapproved and non-final (rule `SGO`).
-Written by Claude on 2026-12-31T22:26:33-05:00.
-No reviewer from another vendor has read this section.
 
 Every supported element takes `min-width`,
 `max-width`,
@@ -637,10 +609,6 @@ then checks double text and right-to-left placement and the screen-reader names.
 
 ## Text input
 
-Unapproved and non-final (rule `SGO`).
-Written by Pi on 2027-01-01;
-no reviewer from another vendor has read it.
-
 A written `TextInput` becomes one `TextInputState` field under its written id,
 drawn by the support `TextInput(state)` view.
 `support/SlintTextInput.kt` is copied from `package/compose-from-slint/compose-support` with the other support files,
@@ -653,9 +621,11 @@ selection and input method composition.
 
 The properties a field can write or read are
 `text`,
+`font-family`,
 `font-size`,
 `font-weight`,
 `font-italic`,
+`font-variations`,
 `letter-spacing`,
 `color`,
 `horizontal-alignment`,
@@ -724,7 +694,6 @@ What the text field support leaves out stays refused with its file and line:
 `text-cursor-width`,
 `input-method-hints`,
 `font-metrics`,
-`font-family`,
 `line-height-factor`,
 the `cursor-position-changed` callback,
 and the `undo` and `redo` functions.
@@ -877,7 +846,54 @@ PERF generated touch-press screenCompositions=0 clicksReads=0 windowMeasures=0
 PERF generated touch-release screenCompositions=0 clicksReads=1 windowMeasures=0
 ```
 
-Unapproved and non-final (rule `SGO`).
-Written by Pi on 2027-01-01;
-the Robolectric numbers below rest on that run in `compile-test`,
-and the bounds and snapshots rest on the `slint-viewer` capture named above.
+## Fonts, the window icon and the host operating system
+
+The generator reads Slint's compiler from the player's fork,
+at the revision the catalog entry `[catalogs.slint-fork]` names,
+so the player's `font-variations`,
+`default-font-family` and
+`default-font-variations` properties are part of the early document.
+`font-family`,
+`default-font-family`,
+`font-variations` and `default-font-variations`
+are written on `Text`,
+`StyledText` and `TextInput`.
+The window's `default-font-family` and `default-font-variations` reach every text below it
+through composition-level defaults.
+
+A generated screen asks the host for a family by its name and its axis values
+(`SlintFontHost`,
+`SlintFontRequest` and `SlintFontAxis` in `support/SlintFonts.kt`);
+it does not name an app font resource.
+The support parses Slint's CSS-style variation list,
+resolves `opsz` with the same
+non-linear text scale Compose uses to draw the text,
+and keeps one made family while the family name and resolved axis values stay equal.
+`Support`'s family cache is shared below the window,
+so a scroll or a recomposition
+makes no new family.
+The pure measuring in `SlintTextMetrics` takes the same resolved family,
+so its widths and heights come from the same axes as the drawing.
+
+A `Window`'s `icon` is accepted and left undrawn,
+since an Android window has no icon of its own.
+`Platform.os` reads the host answer in `SlintPlatform.os`,
+defaulting to
+`OperatingSystemType.Android` and allowing a host to report another Slint value.
+
+`example/font_variations.slint` draws one invented name in Latin,
+Cyrillic and Greek,
+plain and with grade 150,
+at 16 px.
+`example/font_scroll.slint` draws a short wrapping list with the same font axes.
+`example/platform_os.slint` reads `Platform.os`.
+`example/window_icon.slint` writes a window icon and keeps its label.
+`writing_fonts_and_platform.rs` checks the written properties and the icon and OS answers.
+`GeneratedFontsAndPlatformTest` draws the four examples under Robolectric:
+the plain and grade 150 widths equal each other and Slint's,
+at 100 percent and at 200 percent where Compose's non-linear table draws 16 sp at 28 px;
+Slint's widths were measured with the fork's `slint-viewer 1.20.0`
+in `compose-support/fixtures/slint_font_variations_measurements.json`;
+a scroll and a scroll offset make no new font family,
+the host's OS answer changes the drawn description,
+and the icon window draws its label.

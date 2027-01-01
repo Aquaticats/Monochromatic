@@ -725,6 +725,16 @@ impl Writer {
             {
                 continue;
             }
+            // An Android window has no icon of its own, so its written icon stays undrawn.
+            let is_window_icon = name == "icon"
+                && matches!(
+                    &element.borrow().base_type,
+                    ElementType::Builtin(builtin)
+                        if builtin.name == "Window" || builtin.name == "WindowItem"
+                );
+            if is_window_icon {
+                continue;
+            }
             // A declared function's body is written as a method, not as a property binding.
             let is_declared_function = {
                 let declared = element.borrow();

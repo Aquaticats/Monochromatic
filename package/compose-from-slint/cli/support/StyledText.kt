@@ -107,6 +107,14 @@ import androidx.compose.ui.text.buildAnnotatedString
 // import { TextAlign } from '@compose/ui/text';
 // ```
 import androidx.compose.ui.text.style.TextAlign
+// What: `import androidx.compose.ui.text.font.FontFamily` types the host-resolved font family.
+// Why: a styled text draws and measures with the host family and its variation axes.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { FontFamily } from '@compose/ui/text';
+// ```
+import androidx.compose.ui.text.font.FontFamily
 
 // What: `import androidx.compose.ui.text.style.TextMotion` selects linear subpixel text advances.
 // Why: Slint lays out with fractional advances, which Android's default whole-pixel hinting does not match.
@@ -163,7 +171,7 @@ private const val MARKDOWN_PLACEHOLDER: Char = '\uE541'
 // ```
 open class StyledTextState : ItemState() {
     // What: `var metrics: SlintTextMetrics?` is the measurer the drawn styled text uses, installed by the composable.
-    // Why: styled text layout info must measure the same font and density Compose draws with.
+    // Why: layout info must measure the same font, axes and density the styled text draws with.
     var metrics: SlintTextMetrics? = null
     // The styled characters drawn, with their spans.
     val text = Prop<AnnotatedString>(AnnotatedString(""))
@@ -171,6 +179,12 @@ open class StyledTextState : ItemState() {
     val defaultColor = Prop<Brush?>(null)
     // Default font size in logical pixels at the default text scale.
     val defaultFontSize = Prop(14f)
+    // The written default font family name, empty to use the enclosing window default.
+    val defaultFontFamily = Prop("")
+    // The written default OpenType variation settings, empty to use the enclosing window default.
+    val defaultFontVariations = Prop<List<String>>(emptyList())
+    // The host-resolved family with its variation axes, installed by the styled text composable.
+    var resolvedFontFamily: FontFamily? = null
     // Horizontal alignment inside the text's box.
     val horizontalAlignment = Prop(HorizontalAlignment.Left)
     // Vertical alignment inside the text's box.
@@ -195,6 +209,7 @@ open class StyledTextState : ItemState() {
             text = text.value.text,
             fontSize = defaultFontSize.value,
             wrap = true,
+            fontFamily = resolvedFontFamily,
         )
     }
 
@@ -216,6 +231,7 @@ open class StyledTextState : ItemState() {
             fontSize = defaultFontSize.value,
             assignedWidth = assignedWidth,
             wrap = true,
+            fontFamily = resolvedFontFamily,
         )
     }
 }
@@ -312,8 +328,15 @@ fun StyledText(state: StyledTextState) {
     val semantics = Modifier.slintTextSemantics(state)
     // Use the authored default colour, or Material 3's on-surface colour when none is set.
     val color = (state.defaultColor.value as? SolidColor)?.value ?: MaterialTheme.colorScheme.onSurface
+    // Resolve the host family and its variation axes for this styled text.
+    val resolvedFontFamily = rememberSlintFontFamily(state.defaultFontFamily.value, state.defaultFontVariations.value)
+    // Keep the resolved family for the pure measuring functions.
+    state.resolvedFontFamily = resolvedFontFamily
+    // The inherited text style carrying the app's font and line settings.
+    val inheritedStyle = LocalTextStyle.current
     // Slint lays text out at the requested font's natural line height with fractional advances.
-    val style = state.metrics?.textStyle(state.defaultFontSize.value, 400, 0f) ?: LocalTextStyle.current.copy(
+    val style = state.metrics?.textStyle(state.defaultFontSize.value, 400, 0f, fontFamily = resolvedFontFamily) ?: inheritedStyle.copy(
+        fontFamily = resolvedFontFamily ?: inheritedStyle.fontFamily,
         fontSize = state.defaultFontSize.value.sp,
         lineHeight = TextUnit.Unspecified,
         textMotion = TextMotion.Animated,

@@ -282,7 +282,6 @@ fn text_input_refuses_the_properties_callbacks_and_functions_it_leaves_out() {
         "page-height: 20px;",
         "text-cursor-width: 2px;",
         "font-metrics: self.font-metrics;",
-        "font-family: \"Inter\";",
         "line-height-factor: 1.5;",
         "accessible-placeholder-text: \"Type here\";",
     ] {

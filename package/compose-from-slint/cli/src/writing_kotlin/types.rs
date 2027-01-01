@@ -178,6 +178,7 @@ impl Writer {
             "LineJoin" => Some("LineJoin"),
             "ScrollBehavior" => Some("SlintScrollBehavior"),
             "ScrollBarPolicy" => Some("ScrollBarPolicy"),
+            "OperatingSystemType" => Some("OperatingSystemType"),
             "InputType" => Some("InputType"),
             "EventResult" => Some("EventResult"),
             "FocusReason" => Some("SlintFocusReason"),

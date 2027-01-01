@@ -982,3 +982,41 @@ and a mouse drag pans without Slint's fling momentum.
 
 Unapproved and non-final (rule `SGO`).
 Written by Pi on 2027-01-01.
+
+
+## Fonts and the host platform answer
+
+Unapproved and non-final (rule `SGO`).
+Written by Pi on 2027-01-01;
+no reviewer from another vendor has read this section.
+
+`SlintFonts.kt` holds one host request and its family cache:
+a generated screen asks `SlintFontHost.familyFor(SlintFontRequest(name, axes))`
+for a family by name and resolved axis values,
+and `SlintFontFamilyCache` returns the made family while those values stay equal.
+`parseSlintFontVariations` reads Slint's CSS-style list (`"'opsz' 16"`,
+`"'GRAD' 150"`),
+and `rememberSlintFontFamily` resolves `opsz` through Compose's non-linear text scale
+before asking the host.
+`ProvideSlintFontDefaults` carries a window's default family and variations to its texts.
+`SlintTextMetrics.textStyle`,
+`textInfoH`,
+`textInfoV`,
+`SlintText`,
+`textInputInfoH` and `textInputInfoV` accept the resolved family,
+so measuring uses the same axes as drawing.
+
+`SlintPlatform.kt` holds `OperatingSystemType` and `SlintPlatform.os`,
+the host answer that generated `Platform.os` expressions read.
+Android defaults to `Android`.
+
+The Kotlin tests of this module passed on the merged branch.
+
+The 20-screen `--list-what-is-missing` run over the player tree of
+`feat/music-player-what-comes-before-the-next-alpha`
+refuses no place of this part:
+no `font-variations`,
+`font-family`,
+`default-font-family`,
+`default-font-variations`,
+window `icon` or `Platform.os`.

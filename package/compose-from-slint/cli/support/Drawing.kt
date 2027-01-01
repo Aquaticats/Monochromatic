@@ -383,10 +383,18 @@ fun SlintComponent(
     }
     // Attach the element's written id as a test tag outside the semantics clear.
     base = base.slintTestTag(state)
-    // Draw the root and its written children at Slint's physical top left inside the screen's motion host.
-    Box(modifier = base, contentAlignment = AbsoluteAlignment.TopLeft) {
-        SlintMotionHost(reducedMotion = LocalSlintContext.current.host.reducedMotion) {
-            content()
+    // Publish the window's default family and variations for every text below this root.
+    val rootDefaults = state as? SlintRootState
+    // The window's written default family, or empty to keep an enclosing default.
+    val defaultFamily = rootDefaults?.defaultFontFamily?.value.orEmpty()
+    // The window's written default variations, or empty to keep an enclosing default.
+    val defaultVariations = rootDefaults?.defaultFontVariations?.value ?: emptyList()
+    ProvideSlintFontDefaults(defaultFamily, defaultVariations) {
+        // Draw the root and its written children at Slint's physical top left inside the screen's motion host.
+        Box(modifier = base, contentAlignment = AbsoluteAlignment.TopLeft) {
+            SlintMotionHost(reducedMotion = LocalSlintContext.current.host.reducedMotion) {
+                content()
+            }
         }
     }
 }
@@ -464,6 +472,12 @@ fun Text(state: TextState) {
     val color = (state.color.value as? SolidColor)?.value ?: MaterialTheme.colorScheme.onSurface
     // Wrapping follows Slint's wrap mode, whose default is no-wrap.
     val wraps = state.wrap.value != TextWrap.NoWrap
+    // Resolve the host family and its variation axes for this text.
+    val resolvedFontFamily = rememberSlintFontFamily(state.fontFamily.value, state.fontVariations.value)
+    // Keep the resolved family for the pure measuring functions.
+    state.resolvedFontFamily = resolvedFontFamily
+    // The inherited text style carrying the app's font and line settings.
+    val inheritedStyle = LocalTextStyle.current
     // What: `style` is the measured text style when the composable installed metrics, else the inherited one.
     // Why: measurement and drawing must use one style, so the layout's height matches the drawn lines.
     val style = state.metrics?.textStyle(
@@ -471,7 +485,9 @@ fun Text(state: TextState) {
         fontWeight = state.fontWeight.value,
         letterSpacing = state.letterSpacing.value,
         fontItalic = state.fontItalic.value,
-    ) ?: LocalTextStyle.current.copy(
+        fontFamily = resolvedFontFamily,
+    ) ?: inheritedStyle.copy(
+        fontFamily = resolvedFontFamily ?: inheritedStyle.fontFamily,
         fontSize = state.fontSize.value.sp,
         fontWeight = FontWeight(state.fontWeight.value),
         fontStyle = if (state.fontItalic.value) FontStyle.Italic else FontStyle.Normal,
@@ -503,7 +519,7 @@ fun Text(state: TextState) {
     // Draw the characters.
     MaterialText(
         text = state.text.value,
-        modifier = Modifier.graphicsLayer { alpha = state.opacity.value }.then(semantics).slintAssignedSize(state),
+        modifier = Modifier.graphicsLayer { alpha = state.opacity.value }.then(semantics).slintAssignedSize(state).slintTestTag(state),
         color = color,
         textAlign = alignment,
         softWrap = wraps,

@@ -187,6 +187,10 @@ open class TextInputState : ItemState() {
     val fontItalic = Prop(false)
     // Extra spacing between letters in logical pixels.
     val letterSpacing = Prop(0f)
+    // The written font family name, empty to use the enclosing window default.
+    val fontFamily = Prop("")
+    // The written OpenType variation settings, empty to use the enclosing window default.
+    val fontVariations = Prop<List<String>>(emptyList())
     // Text colour, or null for Material 3's default on-surface colour.
     val color = Prop<Brush?>(null)
     // Selection background colour, or null for Material 3's primary colour.
@@ -270,6 +274,7 @@ open class TextInputState : ItemState() {
             letterSpacing = letterSpacing.value,
             singleLine = singleLine.value,
             wrap = wrap.value,
+            fontFamily = field.resolvedFontFamily,
         )
     }
 
@@ -296,6 +301,7 @@ open class TextInputState : ItemState() {
             letterSpacing = letterSpacing.value,
             singleLine = singleLine.value,
             wrap = wrap.value,
+            fontFamily = field.resolvedFontFamily,
         )
     }
 
@@ -389,6 +395,8 @@ fun TextInput(
     val fontWeight = state.fontWeight.value
     val fontItalic = state.fontItalic.value
     val letterSpacing = state.letterSpacing.value
+    val fontFamily = state.fontFamily.value
+    val fontVariations = state.fontVariations.value
     val color = state.color.value
     val selectionBackgroundColor = state.selectionBackgroundColor.value
     val selectionForegroundColor = state.selectionForegroundColor.value
@@ -426,6 +434,8 @@ fun TextInput(
         if (field.fontWeight != fontWeight) field.fontWeight = fontWeight
         if (field.fontItalic != fontItalic) field.fontItalic = fontItalic
         if (field.letterSpacing != letterSpacing) field.letterSpacing = letterSpacing
+        if (field.fontFamily != fontFamily) field.fontFamily = fontFamily
+        if (field.fontVariations != fontVariations) field.fontVariations = fontVariations
         // The field support takes a colour, while Slint's text colour is a brush.
         val fieldColor = solidColorOf(color)
         if (field.color != fieldColor) field.color = fieldColor

@@ -316,21 +316,20 @@ checksum = "48ce8546b993eaf241d69ded33b1be6d205dd9857ec879d9d18bd05d3676e144"
 
 [[package]]
 name = "i-slint-common"
-version = "1.19.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "676891b286d16a92564780d48b8890f2eca3a49f02b5ecdaa0201e84cb9c10b0"
+version = "1.20.0"
+source = "git+https://github.com/Aquaticat/slint?rev=0a499eeced5befb255fa4129d2a3e7a8a6afca16#0a499eeced5befb255fa4129d2a3e7a8a6afca16"
 dependencies = [
  "derive_more",
  "euclid",
  "htmlparser",
  "pulldown-cmark",
+ "strum",
 ]
 
 [[package]]
 name = "i-slint-compiler"
-version = "1.19.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1667da24d1930e9f28e41a987e74611c6c923598d7c67a338ed585ad8b43a900"
+version = "1.20.0"
+source = "git+https://github.com/Aquaticat/slint?rev=0a499eeced5befb255fa4129d2a3e7a8a6afca16#0a499eeced5befb255fa4129d2a3e7a8a6afca16"
 dependencies = [
  "by_address",
  "data-url",
@@ -339,6 +338,7 @@ dependencies = [
  "i-slint-common",
  "icu_normalizer",
  "icu_properties",
+ "imagesize",
  "indexmap",
  "itertools",
  "lyon_extra",
@@ -458,6 +458,12 @@ dependencies = [
  "icu_normalizer",
  "icu_properties",
 ]
+
+[[package]]
+name = "imagesize"
+version = "0.15.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "65b27460c2c92b037f3f94c538ed9a3342f3fdf923606781629ccb35f82d042a"
 
 [[package]]
 name = "indexmap"
