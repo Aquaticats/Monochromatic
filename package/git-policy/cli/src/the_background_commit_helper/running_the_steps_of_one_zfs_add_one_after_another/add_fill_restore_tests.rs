@@ -576,29 +576,29 @@ fn a_read_that_fails_refuses_as_today() {
 }
 
 /// What:
-///  The restore's two stage listings are asked at the same time.
+///  The restore's untracked listing and its status run are asked at the same time.
 /// Why:
 ///  Neither answer is an input of the other,
 ///  and both read the stage before the clean and the reset write;
-///  a restore that holds the untracked listing until the control releases it still asks the ignored listing.
+///  a restore that holds the untracked listing until the control releases it still asks the status.
 ///  The untracked listing is held on a pipe,
-///  and the control asserts the ignored listing started before it releases the pipe:
-///  with the sequential restore the ignored listing starts only after the release,
+///  and the control asserts the status started before it releases the pipe:
+///  with the sequential restore the status starts only after the release,
 ///  so the control is red.
 #[test]
-fn the_stage_untracked_and_ignored_listings_are_asked_at_the_same_time() {
+fn the_stage_untracked_listing_and_status_are_asked_at_the_same_time() {
     let root: PathBuf = fixture("fill-restore-stage-listings-together");
     let f: ACloneTwoCommitsApart = a_clone_two_commits_apart(root.as_path());
     let untracked_started: PathBuf = root.join("untracked-started");
-    let ignored_started: PathBuf = root.join("ignored-started");
+    let status_started: PathBuf = root.join("status-started");
     let fifo: PathBuf = root.join("untracked-hold.fifo");
     make_fifo(fifo.as_path(), 0o600).expect("the untracked listing's pipe");
     let script: PathBuf = a_git_script(
         root.as_path(),
         "git-holding-untracked-stage-listing",
         format!(
-            "#!/bin/sh\no=0\ni=0\ne=0\nfor arg in \"$@\"; do\n  if [ \"$arg\" = \"--others\" ]; then o=1; fi\n  if [ \"$arg\" = \"--ignored\" ]; then i=1; fi\n  if [ \"$arg\" = \"--no-empty-directory\" ]; then e=1; fi\ndone\nif [ \"$o\" = 1 ] && [ \"$i\" = 1 ]; then\n  printf 'ignored\\n' > '{ignored}'\nelif [ \"$o\" = 1 ] && [ \"$e\" = 0 ]; then\n  printf 'untracked\\n' > '{untracked}'\n  cat '{fifo}' > /dev/null\nfi\nexec {real} \"$@\"\n",
-            ignored = ignored_started.display(),
+            "#!/bin/sh\no=0\ns=0\ni=0\ne=0\nfor arg in \"$@\"; do\n  if [ \"$arg\" = \"--others\" ]; then o=1; fi\n  if [ \"$arg\" = \"status\" ]; then s=1; fi\n  if [ \"$arg\" = \"--ignored\" ]; then i=1; fi\n  if [ \"$arg\" = \"--no-empty-directory\" ]; then e=1; fi\ndone\nif [ \"$s\" = 1 ]; then\n  printf 'status\\n' > '{status}'\nelif [ \"$o\" = 1 ] && [ \"$i\" = 0 ] && [ \"$e\" = 0 ]; then\n  printf 'untracked\\n' > '{untracked}'\n  cat '{fifo}' > /dev/null\nfi\nexec {real} \"$@\"\n",
+            status = status_started.display(),
             untracked = untracked_started.display(),
             fifo = fifo.display(),
             real = REAL_GIT,
@@ -610,49 +610,49 @@ fn the_stage_untracked_and_ignored_listings_are_asked_at_the_same_time() {
     let input: FillInput<'_> = input_of(&f, &context, script.as_path(), &stops);
     let (asked_while_held, restored) = std::thread::scope(|scope| {
         let restore = scope.spawn(|| return restore_the_clone(&input, false, None));
-        let asked_while_held: bool = wait_until(|| return ignored_started.exists());
+        let asked_while_held: bool = wait_until(|| return status_started.exists());
         release_the_fifo(fifo.as_path());
         let restored = restore.join().expect("the restore's thread ends");
         return (asked_while_held, restored);
     });
     assert!(
         asked_while_held,
-        "the ignored listing is asked while the untracked listing waits: untracked={} ignored={}",
+        "the status is asked while the untracked listing waits: untracked={} status={}",
         untracked_started.exists(),
-        ignored_started.exists()
+        status_started.exists()
     );
     assert!(
         restored.is_ok(),
-        "the restore completes after both listings: {restored:?}"
+        "the restore completes after both runs: {restored:?}"
     );
     remove(root.as_path());
 }
 
 /// What:
-///  When both stage listings fail,
+///  When both stage runs fail,
 ///  the refusal is the untracked listing's,
 ///  as a sequential restore gives it.
 /// Why:
-///  The untracked listing runs first today,
+///  The untracked listing is parsed first,
 ///  so its refusal is the one a person reads;
-///  the ignored listing fails quickly while the untracked listing is still held,
+///  the status fails quickly while the untracked listing is still held,
 ///  and the control releases it only then.
-///  The sequential restore starts the ignored listing only after the release,
+///  The sequential restore starts the status only after the release,
 ///  so the control is red without the change.
 #[test]
-fn a_failed_ignored_stage_listing_does_not_replace_the_failed_untracked_one() {
+fn a_failed_status_does_not_replace_the_failed_untracked_listing() {
     let root: PathBuf = fixture("fill-restore-stage-listings-both-fail");
     let f: ACloneTwoCommitsApart = a_clone_two_commits_apart(root.as_path());
     let untracked_started: PathBuf = root.join("untracked-started");
-    let ignored_started: PathBuf = root.join("ignored-started");
+    let status_started: PathBuf = root.join("status-started");
     let fifo: PathBuf = root.join("untracked-hold.fifo");
     make_fifo(fifo.as_path(), 0o600).expect("the untracked listing's pipe");
     let script: PathBuf = a_git_script(
         root.as_path(),
-        "git-refusing-both-stage-listings",
+        "git-refusing-both-stage-runs",
         format!(
-            "#!/bin/sh\no=0\ni=0\ne=0\nfor arg in \"$@\"; do\n  if [ \"$arg\" = \"--others\" ]; then o=1; fi\n  if [ \"$arg\" = \"--ignored\" ]; then i=1; fi\n  if [ \"$arg\" = \"--no-empty-directory\" ]; then e=1; fi\ndone\nif [ \"$o\" = 1 ] && [ \"$i\" = 1 ]; then\n  printf 'ignored\\n' > '{ignored}'\n  printf 'ignored listing refused\\n' >&2\n  exit 3\nelif [ \"$o\" = 1 ] && [ \"$e\" = 0 ]; then\n  printf 'untracked\\n' > '{untracked}'\n  cat '{fifo}' > /dev/null\n  printf 'untracked listing refused\\n' >&2\n  exit 3\nfi\nexec {real} \"$@\"\n",
-            ignored = ignored_started.display(),
+            "#!/bin/sh\no=0\ns=0\ni=0\nfor arg in \"$@\"; do\n  if [ \"$arg\" = \"--others\" ]; then o=1; fi\n  if [ \"$arg\" = \"status\" ]; then s=1; fi\n  if [ \"$arg\" = \"--ignored\" ]; then i=1; fi\ndone\nif [ \"$s\" = 1 ]; then\n  printf 'status\\n' > '{status}'\n  printf 'status refused\\n' >&2\n  exit 3\nelif [ \"$o\" = 1 ] && [ \"$i\" = 0 ]; then\n  printf 'untracked\\n' > '{untracked}'\n  cat '{fifo}' > /dev/null\n  printf 'untracked listing refused\\n' >&2\n  exit 3\nfi\nexec {real} \"$@\"\n",
+            status = status_started.display(),
             untracked = untracked_started.display(),
             fifo = fifo.display(),
             real = REAL_GIT,
@@ -665,14 +665,14 @@ fn a_failed_ignored_stage_listing_does_not_replace_the_failed_untracked_one() {
     let (asked_while_held, restored) = std::thread::scope(|scope| {
         let restore = scope.spawn(|| return restore_the_clone(&input, false, None));
         let started: bool = wait_until(|| return untracked_started.exists());
-        let asked: bool = started && wait_until(|| return ignored_started.exists());
+        let asked: bool = started && wait_until(|| return status_started.exists());
         release_the_fifo(fifo.as_path());
         let restored = restore.join().expect("the restore's thread ends");
         return (asked, restored);
     });
     assert!(
         asked_while_held,
-        "both listings are asked before the untracked listing is released"
+        "both runs are asked before the untracked listing is released"
     );
     let refusal: String = restored.expect_err("the untracked listing refuses the restore");
     assert_eq!(
@@ -683,27 +683,27 @@ fn a_failed_ignored_stage_listing_does_not_replace_the_failed_untracked_one() {
 }
 
 /// What:
-///  A failing ignored listing is the refusal when the untracked listing succeeds.
+///  A failing status is the refusal when the untracked listing succeeds.
 /// Why:
-///  The ignored listing starts while the untracked listing is held and fails;
+///  The status starts while the untracked listing is held and fails;
 ///  the untracked listing succeeds when released,
-///  and the restore reports the ignored failure in its own words.
-///  The sequential restore starts the ignored listing only after the release,
+///  and the restore reports the status failure in its own words.
+///  The sequential restore starts the status only after the release,
 ///  so the control is red without the change.
 #[test]
-fn a_failed_ignored_stage_listing_refuses_when_the_untracked_listing_succeeds() {
-    let root: PathBuf = fixture("fill-restore-stage-listings-ignored-fails");
+fn a_failed_status_refuses_when_the_untracked_listing_succeeds() {
+    let root: PathBuf = fixture("fill-restore-stage-listings-status-fails");
     let f: ACloneTwoCommitsApart = a_clone_two_commits_apart(root.as_path());
     let untracked_started: PathBuf = root.join("untracked-started");
-    let ignored_started: PathBuf = root.join("ignored-started");
+    let status_started: PathBuf = root.join("status-started");
     let fifo: PathBuf = root.join("untracked-hold.fifo");
     make_fifo(fifo.as_path(), 0o600).expect("the untracked listing's pipe");
     let script: PathBuf = a_git_script(
         root.as_path(),
-        "git-refusing-the-ignored-stage-listing",
+        "git-refusing-the-stage-status",
         format!(
-            "#!/bin/sh\no=0\ni=0\ne=0\nfor arg in \"$@\"; do\n  if [ \"$arg\" = \"--others\" ]; then o=1; fi\n  if [ \"$arg\" = \"--ignored\" ]; then i=1; fi\n  if [ \"$arg\" = \"--no-empty-directory\" ]; then e=1; fi\ndone\nif [ \"$o\" = 1 ] && [ \"$i\" = 1 ]; then\n  printf 'ignored\\n' > '{ignored}'\n  printf 'ignored listing refused\\n' >&2\n  exit 3\nelif [ \"$o\" = 1 ] && [ \"$e\" = 0 ]; then\n  printf 'untracked\\n' > '{untracked}'\n  cat '{fifo}' > /dev/null\nfi\nexec {real} \"$@\"\n",
-            ignored = ignored_started.display(),
+            "#!/bin/sh\no=0\ns=0\ni=0\nfor arg in \"$@\"; do\n  if [ \"$arg\" = \"--others\" ]; then o=1; fi\n  if [ \"$arg\" = \"status\" ]; then s=1; fi\n  if [ \"$arg\" = \"--ignored\" ]; then i=1; fi\ndone\nif [ \"$s\" = 1 ]; then\n  printf 'status\\n' > '{status}'\n  printf 'status refused\\n' >&2\n  exit 3\nelif [ \"$o\" = 1 ] && [ \"$i\" = 0 ]; then\n  printf 'untracked\\n' > '{untracked}'\n  cat '{fifo}' > /dev/null\nfi\nexec {real} \"$@\"\n",
+            status = status_started.display(),
             untracked = untracked_started.display(),
             fifo = fifo.display(),
             real = REAL_GIT,
@@ -716,19 +716,194 @@ fn a_failed_ignored_stage_listing_refuses_when_the_untracked_listing_succeeds() 
     let (asked_while_held, restored) = std::thread::scope(|scope| {
         let restore = scope.spawn(|| return restore_the_clone(&input, false, None));
         let started: bool = wait_until(|| return untracked_started.exists());
-        let asked: bool = started && wait_until(|| return ignored_started.exists());
+        let asked: bool = started && wait_until(|| return status_started.exists());
         release_the_fifo(fifo.as_path());
         let restored = restore.join().expect("the restore's thread ends");
         return (asked, restored);
     });
     assert!(
         asked_while_held,
-        "the ignored listing is asked while the untracked listing is held"
+        "the status is asked while the untracked listing is held"
     );
-    let refusal: String = restored.expect_err("the ignored listing refuses the restore");
+    let refusal: String = restored.expect_err("the status refuses the restore");
     assert_eq!(
-        refusal, "Git could not list the ignored files of the snapshot",
-        "the ignored listing's refusal is the one returned"
+        refusal, "Git could not read the status of the snapshot's ignored files",
+        "the status's refusal is the one returned"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  One restore asks the stage's untracked paths with one `git ls-files --others` run
+///  and its ignored paths and tracked-file answer with one `git status` run.
+/// Why:
+///  The three questions read the clone's directories once instead of twice;
+///  a count of the Git starts in the restore's log holds that saving.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const lines = log.split('\n');
+/// expect(count(lines, 'status')).toBe(1);
+/// expect(count(lines, 'ls-files --others')).toBe(2);
+/// ```
+#[test]
+fn the_stage_answers_its_listings_with_one_status_run() {
+    let root: PathBuf = fixture("fill-restore-one-status");
+    let f: ACloneTwoCommitsApart = a_clone_two_commits_apart(root.as_path());
+    std::fs::create_dir_all(f.slot.join(".claude")).expect("the ignored folder");
+    std::fs::write(f.slot.join(".claude/kept.txt"), b"kept\n").expect("the ignored file");
+    std::fs::write(f.slot.join("untracked-notes.txt"), b"notes\n").expect("the untracked file");
+    let log: PathBuf = root.join("git-calls.log");
+    let script: PathBuf = a_git_script(
+        root.as_path(),
+        "git-logging-the-restore",
+        format!(
+            "#!/bin/sh\nprintf '%s\\n' \"$*\" >> '{log}'\nexec {REAL_GIT} \"$@\"\n",
+            log = log.display()
+        )
+        .as_str(),
+    );
+    let context: GitContext = a_context_running(script.as_path());
+    let stops: Stops = Stops::none();
+    let input: FillInput<'_> = input_of(&f, &context, script.as_path(), &stops);
+    let restored = restore_the_clone(&input, false, None);
+    assert!(restored.is_ok(), "{restored:?}");
+    let said: String = std::fs::read_to_string(log.as_path()).expect("the log");
+    let lines: Vec<&str> = said.lines().collect();
+    let counts = |subcommand: &str, word: Option<&str>| -> usize {
+        return lines
+            .iter()
+            .filter(|line| {
+                let words: Vec<&str> = line.split(' ').collect();
+                return words.contains(&subcommand)
+                    && word.is_none_or(|wanted| return words.contains(&wanted));
+            })
+            .count();
+    };
+    assert_eq!(
+        counts("status", Some("--porcelain=v2")),
+        1,
+        "one status run answers the stage's ignored and tracked questions: {said}"
+    );
+    assert_eq!(
+        counts("ls-files", Some("--others")),
+        2,
+        "the stage's untracked listing and the proof list untracked paths once each: {said}"
+    );
+    assert_eq!(
+        counts("ls-files", Some("--ignored")),
+        0,
+        "no ignored listing runs in the stage: {said}"
+    );
+    assert!(
+        lines.iter().any(|line| {
+            let words: Vec<&str> = line.split(' ').collect();
+            return words.contains(&"--ignored=matching")
+                && words.contains(&"--untracked-files=normal")
+                && words.contains(&"--ignore-submodules=untracked");
+        }),
+        "the status run names the ignored, untracked and submodule choices: {said}"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A folder holding only `*.log` files is named by `ls-files` as the folder and each file,
+///  by `status` as each file alone;
+///  with the status answer a file a writer adds to that folder is moved to the trash,
+///  where the folder entry made the whole folder look ignored.
+/// Why:
+///  The status list carries the ignored file,
+///  not its folder,
+///  so the writer set-aside walk does not treat every later path below the folder as ignored.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(lsFiles).toEqual('logs/\0logs/a.log\0');
+/// expect(status).toEqual('! logs/a.log\0');
+/// const kept = restore(); expect(kept.entries).toHaveLength(1);
+/// ```
+#[test]
+fn a_file_rule_ignored_folder_keeps_its_file_and_moves_a_new_file() {
+    let root: PathBuf = fixture("fill-restore-file-rule-ignored-folder");
+    let f: ACloneTwoCommitsApart = a_clone_two_commits_apart(root.as_path());
+    let repo: PathBuf = root.join("repo");
+    let mut exclude: Vec<u8> =
+        std::fs::read(repo.join(".git/info/exclude")).expect("the exclude file");
+    exclude.extend_from_slice(b"*.log\n");
+    std::fs::write(repo.join(".git/info/exclude"), exclude.as_slice()).expect("the file rule");
+    std::fs::create_dir_all(repo.join("logs")).expect("the ignored folder");
+    std::fs::write(repo.join("logs/a.log"), b"log\n").expect("the ignored file");
+    std::fs::create_dir_all(f.slot.join("logs")).expect("the clone's ignored folder");
+    std::fs::write(f.slot.join("logs/a.log"), b"log\n").expect("the clone's ignored file");
+    let listed: Vec<u8> = git(
+        repo.as_path(),
+        &[
+            "ls-files",
+            "--others",
+            "--ignored",
+            "--exclude-standard",
+            "--directory",
+            "-z",
+        ],
+    )
+    .stdout;
+    assert_eq!(
+        listed,
+        b"logs/\0logs/a.log\0".as_slice(),
+        "ls-files names the ignored folder and the file"
+    );
+    let status: Vec<u8> = git(
+        repo.as_path(),
+        &[
+            "--no-optional-locks",
+            "status",
+            "--porcelain=v2",
+            "-z",
+            "--no-renames",
+            "--untracked-files=normal",
+            "--ignored=matching",
+            "--ignore-submodules=untracked",
+        ],
+    )
+    .stdout;
+    assert_eq!(
+        status,
+        b"! logs/a.log\0".as_slice(),
+        "status names the ignored file alone"
+    );
+    let script: PathBuf = a_git_script(
+        root.as_path(),
+        "git-writing-a-file-after-the-listing",
+        format!(
+            "#!/bin/sh\ns=0\nfor arg in \"$@\"; do\n  if [ \"$arg\" = \"status\" ]; then s=1; fi\n  if [ \"$arg\" = \"--ignored\" ]; then s=1; fi\ndone\n{REAL_GIT} \"$@\"\ncode=$?\nif [ \"$s\" = 1 ]; then\n  mkdir --parents '{folder}'\n  printf 'notes\\n' > '{notes}'\nfi\nexit $code\n",
+            folder = f.slot.join("logs").display(),
+            notes = f.slot.join("logs/notes.txt").display(),
+        )
+        .as_str(),
+    );
+    let context: GitContext = a_context_running(script.as_path());
+    let stops: Stops = Stops::none();
+    let input: FillInput<'_> = input_of(&f, &context, script.as_path(), &stops);
+    let restored = restore_the_clone(&input, false, None).expect("the restore completes");
+    let kept: TrashManifest = restored.expect("the new file is set aside in a trash");
+    assert_eq!(kept.entries.len(), 1, "one writer file is moved");
+    let kept_path: PathBuf = f
+        .slot
+        .join(".claude/cli-git-trash")
+        .join(kept.name.as_str())
+        .join(crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_manifest::entry_name(0));
+    assert_eq!(
+        std::fs::read(kept_path.as_path()).expect("the moved file's bytes"),
+        b"notes\n"
+    );
+    assert!(
+        !f.slot.join("logs/notes.txt").exists(),
+        "the clean removed the new file after it was set aside"
+    );
+    assert_eq!(
+        std::fs::read(f.slot.join("logs/a.log")).expect("the ignored file stays"),
+        b"log\n"
     );
     remove(root.as_path());
 }

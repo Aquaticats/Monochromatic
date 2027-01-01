@@ -23,6 +23,7 @@ import {
 } from 'node:os';
 import {
   delimiter,
+  dirname,
   join,
 } from 'node:path';
 
@@ -196,6 +197,7 @@ function firstEnvironment(temporary: string,): Variables {
     RUNNER_OS: 'Linux',
     RUNNER_PLATFORM: 'Linux-X64',
     RUNNER_TEMP: temporary,
+    RUNNER_WORKSPACE: dirname(requiredEnvironment('CARGO_HOME',),),
     RUSTUP_HOME: join(
       PREPARED_TOOLS,
       'rustup',
