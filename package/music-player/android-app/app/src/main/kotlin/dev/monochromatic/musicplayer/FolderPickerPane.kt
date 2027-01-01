@@ -555,7 +555,8 @@ fun folderPickerPane(
     ) {
         // The picker is an area beside the hand-written player controls, so Tab hands on at its edges.
         CompositionLocalProvider(LocalSlintFocusWholeWindow provides false) {
-            generatedScreenHost(reducedMotionProperty = state.reducedMotion) {
+            // The picker sits inside the hand-written screen, so its colours follow that screen's Material scheme.
+            generatedScreenHost(reducedMotionProperty = state.reducedMotion, fromMaterialScheme = true) {
                 FolderPickerPane(state, Modifier.fillMaxSize())
             }
         }

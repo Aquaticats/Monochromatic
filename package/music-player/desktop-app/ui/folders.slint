@@ -755,7 +755,7 @@ export component FolderPickerPane inherits Rectangle {
                         alignment: stretch;
                         cross-axis-alignment: center;
                         Text {
-                            font-variations: Theme.variations(self.font-size, 0);
+                            font-variations: Theme.variations(self.font-size, cell.key == root.shown-cell ? 150 : 0);
                             // The letter takes the cell's width so its glyph is centered exactly as before, and its own line
                             // height so a lying fold moves the cell clear of the drawn letter.
                             horizontal-stretch: 1;

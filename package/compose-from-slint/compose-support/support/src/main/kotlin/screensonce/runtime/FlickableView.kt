@@ -322,7 +322,8 @@ private fun SlintFlickableSurface(
             }
         }
     }
-    // Build the viewport modifier: size, clip, wheel, keys, responder and semantics.
+    // Build the scrolling viewport modifier: size, clip, wheel, keys, responder and semantics.
+    // One node carries both the scrolling modifiers and the authored semantics, so a screen reader meets one scroll stop.
     val viewportModifier = modifier
         .fillMaxSize()
         .clipToBounds()
@@ -377,79 +378,77 @@ private fun SlintFlickableSurface(
                 true
             }
         }
+        // The same node owns the two scroll axes, so their semantics stay on the one stop above rather than a child.
+        .verticalScroll(scrollY, enabled = element.interactive.value && canScrollVertically)
+        .horizontalScroll(scrollX, enabled = element.interactive.value && canScrollHorizontally)
+        .pointerInput(runtime, element.interactive.value, element.mouseDragPanEnabled.value) {
+            awaitPointerEventScope {
+                var lastMousePosition: Offset? = null
+                while (true) {
+                    val event = awaitPointerEvent()
+                    if (event.type == PointerEventType.Scroll) {
+                        var deltaX = 0f
+                        var deltaY = 0f
+                        for (change in event.changes) {
+                            deltaX += change.scrollDelta.x
+                            deltaY += change.scrollDelta.y
+                        }
+                        if (deltaX != 0f || deltaY != 0f) {
+                            runtime.scrollByLogical(deltaX, deltaY)
+                            for (change in event.changes) change.consume()
+                        }
+                        continue
+                    }
+                    // A mouse drag pans when interactive and mouse-drag-pan-enabled are both true.
+                    for (change in event.changes) {
+                        if (change.type != PointerType.Mouse) continue
+                        if (!change.pressed) {
+                            lastMousePosition = null
+                            continue
+                        }
+                        val previous = lastMousePosition
+                        if (previous == null) {
+                            lastMousePosition = change.position
+                            continue
+                        }
+                        val deltaX = change.position.x - previous.x
+                        val deltaY = change.position.y - previous.y
+                        // Whether each axis has content to pan now, as Slint's mouse drag checks.
+                        val canPanX = runtime.contentRangeX() > runtime.viewportWidthPx + 0.5f ||
+                            abs(runtime.contentOffsetX()) > 0.5f
+                        // Whether vertical content can pan now.
+                        val canPanY = runtime.contentRangeY() > runtime.viewportHeightPx + 0.5f ||
+                            abs(runtime.contentOffsetY()) > 0.5f
+                        // Only drag on an axis that can pan, so a control's own drag is not consumed.
+                        val panX = canPanX && abs(deltaX) > 0.5f
+                        // Only vertical movements with vertical room pan.
+                        val panY = canPanY && abs(deltaY) > 0.5f
+                        if (
+                            element.interactive.value &&
+                            element.mouseDragPanEnabled.value &&
+                            (panX || panY)
+                        ) {
+                            runtime.scrollByLogical(
+                                if (panX) -deltaX / density.density else 0f,
+                                if (panY) -deltaY / density.density else 0f,
+                            )
+                            change.consume()
+                        }
+                        lastMousePosition = change.position
+                    }
+                }
+            }
+        }
+        .onKeyEvent { event -> runtime.handleKey(event) }
     // Slint's Flickable is physical left to right, so the reading direction never reverses its scroll axis;
     // the scrolling content below gets the device's own reading direction back so its layouts can mirror.
     // Count the local this scroll surface provides while an opening is measured.
     SlintMeasurement.recordCompositionLocals(1)
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         // Box around the viewport so the finite viewport measures both the scrolling content and the bars.
-        Box(modifier = viewportModifier) {
-            // The inner box owns the two scroll axes and receives the viewport's finite size.
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(scrollY, enabled = element.interactive.value && canScrollVertically)
-                    .horizontalScroll(scrollX, enabled = element.interactive.value && canScrollHorizontally)
-                    .pointerInput(runtime, element.interactive.value, element.mouseDragPanEnabled.value) {
-                        awaitPointerEventScope {
-                            var lastMousePosition: Offset? = null
-                            while (true) {
-                                val event = awaitPointerEvent()
-                                if (event.type == PointerEventType.Scroll) {
-                                    var deltaX = 0f
-                                    var deltaY = 0f
-                                    for (change in event.changes) {
-                                        deltaX += change.scrollDelta.x
-                                        deltaY += change.scrollDelta.y
-                                    }
-                                    if (deltaX != 0f || deltaY != 0f) {
-                                        runtime.scrollByLogical(deltaX, deltaY)
-                                        for (change in event.changes) change.consume()
-                                    }
-                                    continue
-                                }
-                                // A mouse drag pans when interactive and mouse-drag-pan-enabled are both true.
-                                for (change in event.changes) {
-                                    if (change.type != PointerType.Mouse) continue
-                                    if (!change.pressed) {
-                                        lastMousePosition = null
-                                        continue
-                                    }
-                                    val previous = lastMousePosition
-                                    if (previous == null) {
-                                        lastMousePosition = change.position
-                                        continue
-                                    }
-                                    val deltaX = change.position.x - previous.x
-                                    val deltaY = change.position.y - previous.y
-                                    // Whether each axis has content to pan now, as Slint's mouse drag checks.
-                                    val canPanX = runtime.contentRangeX() > runtime.viewportWidthPx + 0.5f ||
-                                        abs(runtime.contentOffsetX()) > 0.5f
-                                    // Whether vertical content can pan now.
-                                    val canPanY = runtime.contentRangeY() > runtime.viewportHeightPx + 0.5f ||
-                                        abs(runtime.contentOffsetY()) > 0.5f
-                                    // Only drag on an axis that can pan, so a control's own drag is not consumed.
-                                    val panX = canPanX && abs(deltaX) > 0.5f
-                                    // Only vertical movements with vertical room pan.
-                                    val panY = canPanY && abs(deltaY) > 0.5f
-                                    if (
-                                        element.interactive.value &&
-                                        element.mouseDragPanEnabled.value &&
-                                        (panX || panY)
-                                    ) {
-                                        runtime.scrollByLogical(
-                                            if (panX) -deltaX / density.density else 0f,
-                                            if (panY) -deltaY / density.density else 0f,
-                                        )
-                                        change.consume()
-                                    }
-                                    lastMousePosition = change.position
-                                }
-                            }
-                        }
-                    }
-                    .onKeyEvent { event -> runtime.handleKey(event) },
-            ) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            // The scrolling viewport carries the element's semantics and content and gets the viewport's finite size.
+            Box(modifier = viewportModifier) {
                 // The content box takes the written or measured content size so the scroll range matches Slint.
                 var contentModifier: Modifier = Modifier
                 if (contentWidth > 0f) contentModifier = contentModifier.requiredWidth(contentWidth.dp)
