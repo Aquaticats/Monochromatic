@@ -919,3 +919,63 @@ fn ends_when_the_standard_output_reader_is_gone() {
     );
     assert_eq!(status.code(), Some(1));
 }
+
+/// A large output on both streams does not stay whole in the program's memory.
+#[test]
+fn keeps_no_more_than_a_bounded_tail_of_each_output() {
+    let node: PathBuf = node_on_path();
+    let chunk: String = "x".repeat(4096);
+    let mut repeated = serde_json::Map::new();
+    repeated.insert("chunk".to_owned(), Value::from(chunk.as_str()));
+    repeated.insert("contains".to_owned(), Value::from("large-both-streams"));
+    repeated.insert("repeats".to_owned(), Value::from(8_192));
+    let mut scenario = no_scenario();
+    scenario.insert("execRepeatedOutput".to_owned(), Value::Object(repeated));
+    let sandbox: Sandbox = make_sandbox("mvm-beam-exec-large-", dev_world(scenario));
+    let mut child = program_command(
+        Path::new(BIN),
+        &[],
+        &["exec", "dev", "--", "large-both-streams"],
+        &sandbox,
+        node.as_path(),
+    )
+    .stdout(Stdio::null())
+    .stderr(Stdio::null())
+    .spawn()
+    .expect("the Rust program must start");
+    let process_id: u32 = child.id();
+    let deadline: Instant = Instant::now() + Duration::from_secs(30);
+    while Instant::now() < deadline && !sandbox.state.join("stream-written").exists() {
+        thread::sleep(Duration::from_millis(20));
+    }
+    assert!(
+        sandbox.state.join("stream-written").exists(),
+        "the stand-in must finish writing both streams"
+    );
+    let mut most_kib: u64 = 0;
+    for _sample in 0..25 {
+        let status_text: String = fs::read_to_string(format!("/proc/{process_id}/status"))
+            .expect("the started program's status must be readable");
+        for line in status_text.lines() {
+            if let Some(rest) = line.strip_prefix("VmRSS:") {
+                let kib: u64 = rest
+                    .split_whitespace()
+                    .next()
+                    .and_then(|word| return word.parse().ok())
+                    .unwrap_or(0);
+                if kib > most_kib {
+                    most_kib = kib;
+                }
+            }
+        }
+        thread::sleep(Duration::from_millis(20));
+    }
+    fs::write(sandbox.state.join("holds-released").as_path(), "")
+        .expect("the hold release file must be writable");
+    let status = child.wait().expect("the Rust program must finish");
+    assert_eq!(status.code(), Some(0));
+    assert!(
+        most_kib < 40_000,
+        "the program kept more than a bounded tail: {most_kib} KiB resident"
+    );
+}

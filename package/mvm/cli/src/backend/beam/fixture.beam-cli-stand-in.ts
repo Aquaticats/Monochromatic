@@ -395,6 +395,15 @@ type StandInWorld = {
     readonly line: string;
   };
   /**
+   Repeated output on both streams before a hold,
+   for a case checking that neither output is kept whole.
+   */
+  readonly execRepeatedOutput?: {
+    readonly chunk: string;
+    readonly contains?: string;
+    readonly repeats: number;
+  };
+  /**
    How one guest phase command answers on its first and later sendings: never
    starts, starts late after a second sending, or starts silently until released.
    */
@@ -2189,6 +2198,33 @@ async function vmExec({
         await delay(execLineSpam.delayMs,);
       }
     }
+    process.stderr
+      .write(BEAM_STREAM_END_MARKER,);
+    return;
+  }
+  /**
+   Repeated output scenario the case wrote, when its command matched.
+   */
+  const { execRepeatedOutput, } = world;
+  if ((!asJson)
+    && (execRepeatedOutput !== undefined)
+    && ((execRepeatedOutput.contains === undefined)
+      || commandText.includes(execRepeatedOutput.contains,))) {
+    for (let index = 0; index < execRepeatedOutput.repeats; index += 1) {
+      process.stdout
+        .write(execRepeatedOutput.chunk,);
+      process.stderr
+        .write(execRepeatedOutput.chunk,);
+    }
+    await delay(500,);
+    await writeFile(
+      join(
+        stateDirectory,
+        'stream-written',
+      ),
+      '',
+    );
+    await heldUntilReleased(stateDirectory,);
     process.stderr
       .write(BEAM_STREAM_END_MARKER,);
     return;
