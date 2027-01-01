@@ -225,42 +225,48 @@ which is the animation capture task below.
 Picture:
 `compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/feedback-overlay-slint-left-compose-right.webp`.
 
-### `TrackMenu`: the card is 3 dp wider and 122 dp taller, and its rows wrap
+### `TrackMenu`: the card is Slint's height with every row 48 dp high on one line
 
 Observed at 100 percent light,
 left to right,
-before and after the animation mend of 2027-01-01
+before and after the row-height mend of 2027-01-01
 (the new picture pair beside the old one).
-Before the mend the Compose picture was one solid colour:
-the menu's 120 ms enter animation was cleared when `SlintMotionHost` composed,
-so the pair showed Slint's settled card on the left and an empty frame on the right.
-After the mend the menu draws its settled card on the right.
-The card is 301 by 463 dp where Slint's is 298 by 341 dp,
-3 dp wider and 122 dp taller.
-The first row is 48 dp high as Slint's is;
-the other five rows grow to 66 or 82 dp:
-"Start shuffle from here" and "Show in file manager" take two lines.
-The inline value and shortcuts (`row-value`,
-`row-shortcut`) are in Compose's named tree at those shifted heights,
-and every row folds its shortcut into its name ("Play Enter") where Slint keeps it as the row's description.
-Each label is still a readable text node in Compose where Slint draws it inside its row button,
-so a screen reader meets the words twice.
-Comparison lines fell from 57 to 56:
-the empty-picture line went and no new line appeared.
-Verdict:
-**worse** in Compose for card size,
-wrapping and doubled reading;
-the menu itself now appears.
+Before the mend the card was 301 by 463 dp where Slint's is 298 by 341 dp,
+and the rows grew to 65,
+85,
+85,
+74 and 66 dp with their shortcuts shifted down.
+After the mend the Compose card is 301 by 341 dp,
+3 dp wider and the same height as Slint's,
+and its six rows stand at Slint's y places 31,
+79,
+138,
+197,
+245 and 293 dp,
+each 48 dp high,
+with their shortcuts at the row's end on the same line.
+The remaining 3 dp of width is the shared text-measure rounding of the label and spacer cells.
+The row labels still report cell boxes 50 or 66 dp high inside the 48 dp rows,
+the conditional inline value and shortcut still lack their written ids in the named tree,
+and every row still folds its shortcut into its spoken name ("Play Enter") and reads its label twice.
+Comparison lines fell from 56 to 51;
+no other screen changed a line.
 Source:
-support `StyledText.kt`,
-whose text always word-wraps;
-the motion-host mend in `SlintMotion.kt` (`1859d4d4874`,
-`073d323b3e1`),
-with `example/init_fade.slint` and `GeneratedInitFadeTest` in `compile-test` checking the host orders and drawn pixel.
+the widthless `preferred-height` lookup now measuring unbounded in
+`package/compose-from-slint/cli/src/writing_kotlin/values.rs`,
+a box's cross-axis preferred size no longer lifted to its minimum in
+`package/compose-from-slint/compose-support/support/src/main/kotlin/screensonce/runtime/SlintBoxSolver.kt`,
+and an animated placed node reporting a size inside its parent's bounds in
+`package/compose-from-slint/cli/support/AnimationSupport.kt`;
+`example/menu_card_children.slint` and
+`GeneratedMenuCardChildrenTest` check the drawn card,
+one-line rows,
+a low window,
+200 percent text and a real click.
 Picture:
-`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/track-menu-slint-left-compose-right-after-motion-host-keeps-init-animations.webp`
+`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/track-menu-slint-left-compose-right-after-rows-48-dp.webp`
 (before:
-`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/track-menu-slint-left-compose-right.webp`).
+`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/track-menu-slint-left-compose-right-after-motion-host-keeps-init-animations.webp`).
 
 ### `FileDetailsDialog`: the card is 6 dp short now, and a screen reader hears another grouping
 
@@ -952,6 +958,29 @@ or before `init`.
   its `thumb` and `zone-touch` lines at y 0 against Slint's 64 disappeared,
   and no screen gained a differing line.
 
+- `draw-pairs` over all nineteen screens at base `b8c31df0ff2` before our mends and after them at `4921ee20a8d`:
+  differing lines before and after were
+  `AppWindow` 28 and 28,
+  `CoverTopRow` 1 and 1,
+  `DeckAsAButton` 13 and 13,
+  `FeedbackOverlay` 0 and 0,
+  `FileDetailsDialog` 15 and 15,
+  `FirstRunPane` 0 and 0,
+  `FolderPickerPane` 19 and 19,
+  `HeaderActions` 0 and 0,
+  `LicensesPage` 25 and 25,
+  `MemoryPage` 6 and 6,
+  `PermissionsPage` 5 and 5,
+  `SearchPage` 8 and 8,
+  `SettingsPage` 44 and 44,
+  `TemplateEditor` 28 and 28,
+  `TextSizePage` 11 and 11,
+  `TrackMenu` 56 and 51,
+  `TransportDeck` 16 and 16,
+  `UnfoldedFoldersHeader` 1 and 1 and
+  `UnfoldedTrackHeader` 1 and 1.
+  No other screen gained or lost a differing line.
+
 ## Mends in order, one task each
 
 1. **Honor `visible` on layout states**.
@@ -1005,9 +1034,14 @@ or before `init`.
    The pair matches Slint;
    only the repeated `card` root id stays missing,
    which is task 10.
-6. **Stop `StyledText` wrapping menu rows and fix the menu card width**.
-   `TrackMenu` is 18 dp narrower and 111 dp taller with rows 64 to 80 dp high;
-   place support `StyledText.kt` and the conditional root ids.
+6. **Mended:
+   give `TrackMenu` Slint's height and one-line 48 dp rows**.
+   The widthless preferred-height lookup measures unbounded,
+   a box's cross-axis preferred size keeps its cells' preferred sizes instead of its largest minimum,
+   and an animated placed node reports a constrained size while overflowing as Slint does;
+   the card is 341 dp high and every row 48 dp with its shortcut at the end.
+   The labels' 66 dp cell boxes,
+   the conditional ids and the doubled screen-reader words stay with tasks 8 and 10.
 7. **Make mapped scrollables keep the width their layout assigns**.
    Done in `a1832b3e707`.
    `FileDetailsDialog` gained 49 dp of blank card height before;
