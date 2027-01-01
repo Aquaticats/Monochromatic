@@ -24,6 +24,7 @@ import spawn from 'nano-spawn';
 import type { DesktopNotification, } from '@monochromatic-dev/desktop-notification-core/ts';
 
 import type { GcloudPricedOffer, } from '../../../dist/final/node/index.mjs';
+import { RUN_COMMIT_NO_MACHINE_EXIT_STATUS, } from '../../../dist/final/node/index.mjs';
 import {
   checkedSandboxEnvironment,
   createSandbox,
@@ -335,7 +336,7 @@ await describe({
         expect(refusal,).toContain('gcloud: creating',);
         expect(refusal,).toContain('beam: creating',);
         expect(refusal,).toContain('this workstation (libvirt): local backend cannot run: virsh is not installed here',);
-        expect(ran.exitCode,).toBe(1,);
+        expect(ran.exitCode,).toBe(RUN_COMMIT_NO_MACHINE_EXIT_STATUS,);
         // One quota covers every Beam tier and every Google Cloud offer of the project.
         expect(ran.beamCreates,).toBe(1,);
         expect(ran.gcloudZones,).toEqual([ZONE_A,],);
@@ -356,7 +357,7 @@ await describe({
         // The library was opened and tried the bus: a library that is missing or not built says so instead.
         expect(ran.stderr,).toContain('the desktop notification was not shown',);
         expect(ran.stderr,).not.toContain('cannot be opened',);
-        expect(ran.exitCode,).toBe(1,);
+        expect(ran.exitCode,).toBe(RUN_COMMIT_NO_MACHINE_EXIT_STATUS,);
       },
     },),
     it({
@@ -393,7 +394,7 @@ await describe({
         expect(ran.stderr,).toContain('It waited 1 seconds for room before the deadline passed',);
         expect(ran.beamCreates,).toBeGreaterThan(1,);
         expect(ran.toldOn,).toEqual([NO_ROOM_LEFT,],);
-        expect(ran.exitCode,).toBe(1,);
+        expect(ran.exitCode,).toBe(RUN_COMMIT_NO_MACHINE_EXIT_STATUS,);
       },
     },),
     it({
@@ -437,7 +438,7 @@ await describe({
         expect(ran.stderr,).toContain(
           'the gcloud provider: its offers could not be listed: the stand-in listing is down',
         );
-        expect(ran.exitCode,).toBe(1,);
+        expect(ran.exitCode,).toBe(RUN_COMMIT_NO_MACHINE_EXIT_STATUS,);
       },
     },),
   ],

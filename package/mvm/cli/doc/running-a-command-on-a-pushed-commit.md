@@ -77,6 +77,20 @@ also when that status is 121 by chance,
 where the port reports a lost connection apart from an exit status;
 a provider port that answers only an exit status cannot tell the command's own 121 apart from a gone machine,
 so there its 121 counts as gone and runs again.
+A run that gives up because no machine could be had ends with status 124 and a sentence naming the refusal:
+the quota was still full at its `--quota-wait-seconds` deadline,
+no zone or machine type had room,
+every place `--backend auto` asked refused for lack of machines,
+or a provider refused its create for lack of machines.
+Such a run started no command,
+so a caller may run the command elsewhere.
+Wrong options,
+a missing sign-in,
+an unpushed commit,
+a setup failure and a signal keep their own statuses.
+A command whose own exit status is 124 is returned as it is,
+and the refusal sentence on standard error tells that apart from a run that rented no machine,
+as the gone sentence does for 121.
 `SIGINT` and `SIGTERM` between two machines end the run,
 and the machine of an earlier start has already been destroyed.
 Before a rented `run` or `run-commit` that names neither `--vcpus` nor `--memory`,

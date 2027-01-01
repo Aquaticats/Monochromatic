@@ -22,6 +22,8 @@ import type { DesktopNotification, } from '@monochromatic-dev/desktop-notificati
 import {
   createAsksEachPlaceInTurnBackend,
   notifyOwnerAllFull,
+  RUN_COMMIT_NO_MACHINE_EXIT_STATUS,
+  RunCommitNoMachineError,
   type GcloudPricedOffer,
   type OwnerNotice,
   type OwnerNotificationOutcome,
@@ -166,5 +168,7 @@ try {
 catch (error: unknown) {
   process.stderr
     .write(`\nrefused: ${caughtValueText(error,)}\n`,);
-  process.exitCode = 1;
+  process.exitCode = (error instanceof RunCommitNoMachineError)
+    ? RUN_COMMIT_NO_MACHINE_EXIT_STATUS
+    : 1;
 }
