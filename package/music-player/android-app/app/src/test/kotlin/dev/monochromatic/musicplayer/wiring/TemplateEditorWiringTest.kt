@@ -436,10 +436,14 @@ class TemplateEditorWiringTest {
         composeTestRule.waitForIdle()
     }
 
+    /** The Settings row that opens the template of the track rows, which says its title and its example in one name. */
+    private fun trackRowsRow(): SemanticsMatcher =
+        (hasText("Track rows") or hasContentDescription("Track rows", substring = true)) and hasClickAction()
+
     /** Opens Settings and taps the Track rows template row. */
     private fun openTrackRows() {
         composeTestRule.openSettings()
-        composeTestRule.onNode(hasText("Track rows") and hasClickAction()).performScrollTo().performClick()
+        composeTestRule.onNode(trackRowsRow()).performScrollTo().performClick()
         composeTestRule.waitForIdle()
     }
 
@@ -540,7 +544,7 @@ class TemplateEditorWiringTest {
         composeTestRule.onNodeWithContentDescription(EDITOR_RESET_NAME).assertDoesNotExist()
         composeTestRule.onNodeWithContentDescription(EDITOR_BACK_NAME).performClick()
         composeTestRule.waitForIdle()
-        composeTestRule.onNode(hasText("Track rows") and hasClickAction()).assertExists()
+        composeTestRule.onNode(trackRowsRow()).assertExists()
         fieldNode().assertDoesNotExist()
     }
 
@@ -551,7 +555,7 @@ class TemplateEditorWiringTest {
         openTrackRows()
         fieldNode().assertExists()
         pressSystemBack()
-        composeTestRule.onNode(hasText("Track rows") and hasClickAction()).assertExists()
+        composeTestRule.onNode(trackRowsRow()).assertExists()
         fieldNode().assertDoesNotExist()
     }
 
@@ -785,7 +789,7 @@ class TemplateEditorWiringTest {
         assertTrue("the Back target mirrors to the end side", back.left.value > width / 2f)
         composeTestRule.onNodeWithContentDescription(EDITOR_BACK_NAME).performClick()
         composeTestRule.waitForIdle()
-        composeTestRule.onNode(hasText("Track rows") and hasClickAction()).assertExists()
+        composeTestRule.onNode(trackRowsRow()).assertExists()
     }
 
     /** With animator animations off the page opens and operates, keeping its resting row colour on a press. */

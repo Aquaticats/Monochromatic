@@ -2485,8 +2485,10 @@ fun playerHost(
                 }
             },
         ) {
-            // What:     The host hands its state to the generated window part by part and draws it, or draws its own pages.
-            // Why:      There is one host and one copy of every state, whichever of the two is on screen; each part of the
+            // What:     The host hands its state to the generated window part by part and draws it, or draws its own
+            //           pages.
+            // Why:      There is one host and one copy of every state, whichever of the two is on screen; each part
+            //           of the
             //           window has a file of its own beside this one.
             //
             // In TS you'd write (pseudocode):

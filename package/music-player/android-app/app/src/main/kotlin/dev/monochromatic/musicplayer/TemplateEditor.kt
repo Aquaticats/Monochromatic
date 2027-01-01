@@ -26,7 +26,8 @@ import androidx.compose.foundation.background
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { Box, Column, WindowInsets, fillMaxSize, fillMaxWidth, imePadding, windowInsetsPadding } from "compose/foundation/layout";
+// import { Box, Column, WindowInsets, fillMaxSize, fillMaxWidth, imePadding, windowInsetsPadding } from
+// "compose/foundation/layout";
 // ```
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column

@@ -618,8 +618,10 @@ private fun writeGeneratedFold(
     if (Fold.creaseFloor.value != floor) Fold.creaseFloor.value = floor
 }
 
-// What: `private val LocalStandingHostDensity` holds the density outside the generated screen that stands around a place.
-// Why: the whole window holds lists the app draws itself, and those draw generated rows again. A host inside a host would
+// What: `private val LocalStandingHostDensity` holds the density outside the generated screen that stands around a
+//       place.
+// Why: the whole window holds lists the app draws itself, and those draw generated rows again. A host inside a host
+//      would
 //      write the generated globals a second time, from a density whose text scale is already taken out.
 //
 // In TS you'd write (pseudocode):
@@ -629,14 +631,16 @@ private fun writeGeneratedFold(
 /** Density with the system's text scale outside the generated screen around a place, or null outside every one. */
 private val LocalStandingHostDensity: ProvidableCompositionLocal<Density?> = compositionLocalOf { null }
 
-// What: `@Composable internal fun appDrawnInsideGenerated(content)` draws a part of the app's own inside a generated screen.
+// What: `@Composable internal fun appDrawnInsideGenerated(content)` draws a part of the app's own inside a generated
+//       screen.
 // Why: a generated screen draws at text scale one because its lengths are scaled already; the app's own code measures
 //      with the system's text scale.
 //
 // In TS you'd write (pseudocode):
 // ```ts
 // function AppDrawnInsideGenerated({ children }) {
-//   return <LocalDensity.Provider value={useContext(StandingHostDensity) ?? useContext(LocalDensity)}>{children}</LocalDensity.Provider>;
+// return <LocalDensity.Provider value={useContext(StandingHostDensity) ??
+// useContext(LocalDensity)}>{children}</LocalDensity.Provider>;
 // }
 // ```
 /** Draws [content], a part the app draws itself inside a generated screen, at the system's own text scale. */
@@ -650,10 +654,12 @@ internal fun appDrawnInsideGenerated(
     }
 }
 
-// What: `@Composable internal fun applyGeneratedThemeBeforeContent(...)` sets the generated theme's colors before a screen
+// What: `@Composable internal fun applyGeneratedThemeBeforeContent(...)` sets the generated theme's colors before a
+//       screen
 //       is built.
-// Why: an animated fill starts from the color it finds, so it must find the right scheme. The values are written only when
-//      one of them changed, and without the caller becoming a reader of them: a generated property also counts its writes,
+// Why: an animated fill starts from the color it finds, so it must find the right scheme. The values are written only
+//      when
+// one of them changed, and without the caller becoming a reader of them: a generated property also counts its writes,
 //      and a caller that read the count would compose without end.
 //
 // In TS you'd write (pseudocode):
@@ -782,7 +788,8 @@ internal fun generatedScreenHost(
         inversionEnabled = inversion.enabled,
         materialRoles = materialSchemeRoles,
     )
-    // The theme's line-height factors are the same at every density, so they are written once for each screen, before its
+    // The theme's line-height factors are the same at every density, so they are written once for each screen, before
+    // its
     // content and without observing the reads, as SlintTextScaleArea does for its table.
     remember {
         Snapshot.withoutReadObservation { applyGeneratedLineHeightFactors(typography) }
