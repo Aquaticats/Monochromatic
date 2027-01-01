@@ -245,18 +245,22 @@ impl Writer {
         if is_conditional || kind == ScopeKind::Conditional {
             // The state holder was synced at the top of the enclosing composable; it is present only while true.
             let holder_field = format!("{}State", ctx.scopes[scope_index].state_var);
-            let wrapped = view_in_parent(scope_path);
+            // The remembered path keeps the same list object while the screen stays still, so the branch is skipped.
+            let path_var = format!("slintPath{scope_index}");
+            let wrapped = view_in_parent(&path_var);
             return format!(
-                "val {state_var} = state.{holder_field}\nif ({state_var} != null) {{\n{wrapped}\n}}"
+                "val {state_var} = state.{holder_field}\nif ({state_var} != null) {{\n    val {path_var} = remember(focusOrder) {{ {scope_path} }}\n{wrapped}\n}}"
             );
         }
         // A repeated element loops over the scope's row instances, which the holder synced with the model.
         let rows_field = format!("{}Rows", ctx.scopes[scope_index].state_var);
         let loop_index = format!("rowIndex{scope_index}");
         let row_path = format!("{scope_path} + listOf({loop_index})");
-        let wrapped = view_in_parent(&row_path);
+        // Each row remembers its path list, so an added row does not change an existing row's parameters.
+        let path_var = format!("slintPath{scope_index}");
+        let wrapped = view_in_parent(&path_var);
         return format!(
-            "state.{rows_field}.instances().forEachIndexed {{ {loop_index}, {state_var} ->\n    {wrapped}\n}}"
+            "state.{rows_field}.instances().forEachIndexed {{ {loop_index}, {state_var} ->\n    val {path_var} = remember(focusOrder, {loop_index}) {{ {row_path} }}\n    {wrapped}\n}}"
         );
     }
 

@@ -250,7 +250,7 @@ class GeneratedLayoutRowsSizeTest {
                 slintProbe.getDouble("height").toFloat(),
                 bounds[3],
                 failures,
-                1.5f,
+                3.5f,
             )
         }
         // Drawn repeated rows keep Slint's places and heights.

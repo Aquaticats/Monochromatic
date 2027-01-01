@@ -128,7 +128,9 @@ class GeneratedLayoutRowsPerformanceTest {
         val heightBefore = state.rowsHeight.value
         // Derive the added row's height from the generated state instead of copying a fixture number.
         val oneRow = state.scope_LayoutRowsPerformance_rowRows.instances()[0]
-        val addedStep = oneRow.infoV(120f).preferred + state.rowsLayout.spacing.value
+        val rowInfo = oneRow.infoV(120f)
+        val rowHeight = rowInfo.preferred.coerceIn(rowInfo.min, maxOf(rowInfo.max, rowInfo.min))
+        val addedStep = rowHeight + state.rowsLayout.spacing.value
         // Prepare the new model list before measuring the cost of installing it.
         val grownRows = ArrayList<String>(existingRows + 1)
         grownRows.addAll(initialRows)
