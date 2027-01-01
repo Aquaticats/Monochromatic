@@ -340,8 +340,16 @@ object SlintPropEvaluations {
     // ```ts
     // function record(owner) { counts.set(owner, (counts.get(owner) ?? 0) + 1); }
     // ```
+    private var tracedOwner: Any? = null
+    private var tracedPrinted: Int = 0
+    fun trace(owner: Any?) { tracedOwner = owner }
     internal fun record(owner: Any) {
-        counts[owner] = (counts[owner] ?: 0L) + 1L
+        val next = (counts[owner] ?: 0L) + 1L
+        counts[owner] = next
+        if (owner === tracedOwner && tracedPrinted < 6) {
+            tracedPrinted += 1
+            println("TRACE evaluation " + next + "\n" + Throwable().stackTraceToString().lines().take(24).joinToString("\n"))
+        }
     }
 }
 

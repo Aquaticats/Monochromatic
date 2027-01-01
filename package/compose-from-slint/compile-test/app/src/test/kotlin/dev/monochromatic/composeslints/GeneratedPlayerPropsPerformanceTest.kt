@@ -266,6 +266,7 @@ class GeneratedPlayerPropsPerformanceTest {
         screenCompositions = 0
         readerCompositions = 0
         SlintPropEvaluations.reset()
+        SlintPropEvaluations.trace(state.rowClearOfLyingFold.shift)
         val allocatedBeforeSteps = playerAllocatedBytes()
         val stepsStart = System.nanoTime()
         repeat(10) {
