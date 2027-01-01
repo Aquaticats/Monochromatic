@@ -22,6 +22,16 @@ import androidx.compose.foundation.layout.fillMaxSize
 // ```
 import androidx.compose.runtime.Composable
 
+// What: `import androidx.compose.runtime.DisposableEffect` runs a block when this composable leaves composition.
+// Why: a field that held focus clears its generated has-focus property then, so its written changed handler runs
+// and no later screen inherits its focus zone.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { DisposableEffect } from '@compose/runtime';
+// ```
+import androidx.compose.runtime.DisposableEffect
+
 // What: `import androidx.compose.runtime.SideEffect` runs the property sync after composition commits.
 // Why: generated `Prop` values must reach the text field state without writing Compose state during composition.
 //
@@ -429,6 +439,16 @@ fun TextInput(
     // A hidden text input draws nothing, but it still observes the field's results so losing focus while hidden
     // reaches the generated properties and their changed callbacks.
     val visible = state.visible.value
+    // When the field leaves composition while focused, clear the generated has-focus property and run its queued
+    // changed handler now, so the focus zone it set does not survive into the next screen drawn in this process.
+    DisposableEffect(state) {
+        onDispose {
+            if (state.hasFocus.value) {
+                state.hasFocus.set(false)
+                SlintChangeQueue.flush()
+            }
+        }
+    }
     // Read every bound property here so a change recomposes this view and refreshes the support field.
     val text = state.text.value
     val fontSize = state.fontSize.value
