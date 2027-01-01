@@ -73,6 +73,96 @@ import android.provider.Settings
 // ```
 import android.util.Log
 
+// What:     `import androidx.compose.foundation.background` brings in the modifier that fills behind an element.
+// Why:      The frame around the generated page paints the player's canvas behind the system bars.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// style={{ background }}
+// ```
+import androidx.compose.foundation.background
+
+// What:     `import androidx.compose.foundation.layout.Box` brings in a container that stacks its children.
+// Why:      It carries the status-bar height and holds the generated page between the bars.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// <div>
+// ```
+import androidx.compose.foundation.layout.Box
+
+// What:     `import androidx.compose.foundation.layout.Column` brings in a container that lays children downwards.
+// Why:      The status-bar spacer, header and page stack down the window.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// <div style={{ flexDirection: "column" }}>
+// ```
+import androidx.compose.foundation.layout.Column
+
+// What:     `import androidx.compose.foundation.layout.WindowInsets` brings in the areas the system draws over.
+// Why:      The frame keeps the page clear of the status and navigation bars.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// env(safe-area-inset-top)
+// ```
+import androidx.compose.foundation.layout.WindowInsets
+
+// What:     `import androidx.compose.foundation.layout.fillMaxSize` brings in the modifier that takes all space.
+// Why:      The frame and the generated page fill the pane they are given.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// height: "100%", width: "100%"
+// ```
+import androidx.compose.foundation.layout.fillMaxSize
+
+// What:     `import androidx.compose.foundation.layout.fillMaxWidth` brings in the modifier that takes all width.
+// Why:      The status-bar spacer spans the window.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// width: "100%"
+// ```
+import androidx.compose.foundation.layout.fillMaxWidth
+
+// What:     `import androidx.compose.foundation.layout.navigationBars` brings in the navigation-bar inset.
+// Why:      The generated page keeps its last entry above the navigation bar.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// env(safe-area-inset-bottom)
+// ```
+import androidx.compose.foundation.layout.navigationBars
+
+// What:     `import androidx.compose.foundation.layout.statusBars` brings in the status-bar inset.
+// Why:      The generated page starts below the clock and icons.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// env(safe-area-inset-top)
+// ```
+import androidx.compose.foundation.layout.statusBars
+
+// What:     `import androidx.compose.foundation.layout.windowInsetsPadding` brings in padding taken from an inset.
+// Why:      The page's box takes the navigation-bar inset.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// paddingBottom: inset
+// ```
+import androidx.compose.foundation.layout.windowInsetsPadding
+
+// What:     `import androidx.compose.foundation.layout.windowInsetsTopHeight` brings in a height taken from an inset.
+// Why:      The spacer above the page is as tall as the status bar.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// height: inset
+// ```
+import androidx.compose.foundation.layout.windowInsetsTopHeight
+
 // What:     `import androidx.activity.ComponentActivity` brings in the screen object of the app.
 // Why:      Its lifecycle says when the page is back in front, and it answers the rationale rule.
 //
@@ -137,6 +227,15 @@ import androidx.compose.runtime.getValue
 // ```
 import androidx.compose.runtime.mutableStateOf
 
+// What:     `import androidx.compose.runtime.SideEffect` brings in a block run after each successful draw.
+// Why:      Changes to the page's state and callbacks are copied after composition, never while it runs.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// useEffect(fn)
+// ```
+import androidx.compose.runtime.SideEffect
+
 // What:     `import androidx.compose.runtime.remember` brings in keeps a value across redraws.
 // Why:      The reading is held until the next resume or answer.
 //
@@ -163,6 +262,24 @@ import androidx.compose.runtime.setValue
 // style?: CSSProperties
 // ```
 import androidx.compose.ui.Modifier
+
+// What:     `import androidx.compose.ui.semantics.paneTitle` brings in the spoken name of a region.
+// Why:      TalkBack announces the generated page when it appears.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// aria-label
+// ```
+import androidx.compose.ui.semantics.paneTitle
+
+// What:     `import androidx.compose.ui.semantics.semantics` brings in the modifier that sets what accessibility reads.
+// Why:      It carries the pane title around the generated page.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// aria-*
+// ```
+import androidx.compose.ui.semantics.semantics
 
 // What:     `import androidx.compose.ui.platform.LocalContext` brings in the context of the composition around this
 //           function.
@@ -211,6 +328,54 @@ import androidx.lifecycle.Lifecycle
 // ```
 import androidx.lifecycle.LifecycleEventObserver
 
+// What:     `import dev.monochromatic.musicplayer.core.CreaseState` carries the fold the screen is in.
+// Why:      The generated page reads the same window report the host detected.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { CreaseState } from "./core/CreaseReading";
+// ```
+import dev.monochromatic.musicplayer.core.CreaseState
+
+// What:     `import dev.monochromatic.musicplayer.core.PERMISSIONS_BACK_DESCRIPTION` brings in the Back button's
+//           words, from this project.
+// Why:      The generated header needs them.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { PERMISSIONS_BACK_DESCRIPTION } from "./core/PermissionsModel";
+// ```
+import dev.monochromatic.musicplayer.core.PERMISSIONS_BACK_DESCRIPTION
+
+// What:     `import dev.monochromatic.musicplayer.core.PERMISSIONS_TITLE` brings in the page title.
+// Why:      The pane title around the page shows it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { PERMISSIONS_TITLE } from "./core/PermissionsModel";
+// ```
+import dev.monochromatic.musicplayer.core.PERMISSIONS_TITLE
+
+// What:     `import dev.monochromatic.musicplayer.core.PERMISSION_ALLOWED_TEXT` brings in the words for a held
+//           permission.
+// Why:      A row says its state.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { PERMISSION_ALLOWED_TEXT } from "./core/PermissionsModel";
+// ```
+import dev.monochromatic.musicplayer.core.PERMISSION_ALLOWED_TEXT
+
+// What:     `import dev.monochromatic.musicplayer.core.PERMISSION_NOT_ALLOWED_TEXT` brings in the words for a
+//           permission not held.
+// Why:      A row says its state.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { PERMISSION_NOT_ALLOWED_TEXT } from "./core/PermissionsModel";
+// ```
+import dev.monochromatic.musicplayer.core.PERMISSION_NOT_ALLOWED_TEXT
+
 // What:     `import dev.monochromatic.musicplayer.core.PermissionKind` brings in the two entries, from this project.
 // Why:      A press says which entry it was.
 //
@@ -248,6 +413,26 @@ import dev.monochromatic.musicplayer.core.notificationsAllowed
 // ```
 import dev.monochromatic.musicplayer.core.permissionPress
 
+// What:     `import dev.monochromatic.musicplayer.generated.PermissionsPage` is the Compose page the build writes from
+//           the desktop's Slint file.
+// Why:      The Android app shows the shared page instead of a hand-written copy.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { PermissionsPage } from "./generated/PermissionsPage";
+// ```
+import dev.monochromatic.musicplayer.generated.PermissionsPage
+
+// What:     `import dev.monochromatic.musicplayer.generated.PermissionsPageState` holds the page's written
+//           properties and callbacks.
+// Why:      The route sets each row, state word and press on that record.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { PermissionsPageState } from "./generated/PermissionsPage";
+// ```
+import dev.monochromatic.musicplayer.generated.PermissionsPageState
+
 /** Log tag of the Permissions page. */
 private const val PERMISSIONS_LOG_TAG: String = "PermissionsPage"
 
@@ -258,6 +443,10 @@ internal data class PermissionsAllowed(
     /** Notifications of the app. */
     val notifications: Boolean,
 )
+
+/** Returns the state words of one permission entry. */
+private fun permissionStatusText(allowed: Boolean): String =
+    if (allowed) PERMISSION_ALLOWED_TEXT else PERMISSION_NOT_ALLOWED_TEXT
 
 // What:     A top-level function returning `Boolean`; `==` compares the integer status with "granted".
 // Why:      Both the reading and the press need the notification permission alone.
@@ -313,7 +502,11 @@ internal fun appNotificationSettingsIntent(packageName: String): Intent =
 // ```
 /** Draws the Permissions page over what Android says now; [onBack] is null in the two-pane form. */
 @Composable
-internal fun permissionsRoute(onBack: (() -> Unit)?, modifier: Modifier = Modifier) {
+internal fun permissionsRoute(
+    onBack: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    fold: CreaseState = rememberCrease(),
+) {
     /** Context the checks and intents go through. */
     val context: Context = LocalContext.current
     // What:     `checkNotNull(x as? T) { message }`: `as?` casts or yields null, and null throws with the message.
@@ -411,12 +604,46 @@ internal fun permissionsRoute(onBack: (() -> Unit)?, modifier: Modifier = Modifi
         }
     }
 
-    // What:     `::press` passes the local function itself as a value.
-    // Why:      The page calls it with the pressed entry.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // onPress={press}
-    // ```
-    permissionsPage(allowed = allowed, onPress = ::press, onBack = onBack, modifier = modifier)
+    /** The generated page's state, kept across redraws. */
+    val page: PermissionsPageState = remember {
+        PermissionsPageState().apply {
+            embedded.value = onBack == null
+            backSpokenName.value = PERMISSIONS_BACK_DESCRIPTION
+            // The Android detail pages keep their embedded header title 16 dp in, as the handwritten page did.
+            header.embeddedStartInset.value = DESTINATION_SIDE_INSET.value
+            musicRow.value = true
+            notificationsRow.value = true
+            musicStatus.value = permissionStatusText(allowed.music)
+            notificationsStatus.value = permissionStatusText(allowed.notifications)
+            notificationsExplanation.value = PermissionKind.NOTIFICATIONS.explanation
+            back.f = { onBack?.invoke() }
+            pressMusic.f = { press(PermissionKind.MUSIC) }
+            pressNotifications.f = { press(PermissionKind.NOTIFICATIONS) }
+        }
+    }
+    SideEffect {
+        // Copy what changed after composition, never while it runs.
+        val embeddedNow = onBack == null
+        if (page.embedded.value != embeddedNow) page.embedded.value = embeddedNow
+        val musicStatusNow = permissionStatusText(allowed.music)
+        if (page.musicStatus.value != musicStatusNow) page.musicStatus.value = musicStatusNow
+        val notificationsStatusNow = permissionStatusText(allowed.notifications)
+        if (page.notificationsStatus.value != notificationsStatusNow) {
+            page.notificationsStatus.value = notificationsStatusNow
+        }
+        page.back.f = { onBack?.invoke() }
+        page.pressMusic.f = { press(PermissionKind.MUSIC) }
+        page.pressNotifications.f = { press(PermissionKind.NOTIFICATIONS) }
+    }
+    Column(
+        modifier = modifier.fillMaxSize().background(canvasColor(dark = isPlayerInDarkTheme()))
+            .semantics { paneTitle = PERMISSIONS_TITLE },
+    ) {
+        Box(modifier = Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars))
+        Box(modifier = Modifier.weight(1f).fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars)) {
+            generatedScreenHost(fold = fold) {
+                PermissionsPage(page, Modifier.fillMaxSize())
+            }
+        }
+    }
 }

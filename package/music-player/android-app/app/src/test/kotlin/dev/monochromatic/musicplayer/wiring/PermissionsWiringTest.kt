@@ -36,8 +36,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
@@ -424,6 +424,16 @@ class PermissionsWiringTest {
         assertEquals(Settings.ACTION_APP_NOTIFICATION_SETTINGS, opened()?.action)
     }
 
+    /** Opening Settings leaves the generated page unbuilt until its row is pressed. */
+    @Test
+    fun theGeneratedPageIsBuiltOnlyWhenOpened() {
+        openSettings()
+        composeTestRule.onNodeWithTag("music-touch", useUnmergedTree = true).assertDoesNotExist()
+        permissionsRow().performScrollTo().performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("music-touch", useUnmergedTree = true).assertExists()
+    }
+
     /** A lying fold moves every entry's words below its band while the page stays open. */
     @Test
     fun aLyingFoldMovesEveryEntryOffItsBand() {
@@ -433,14 +443,17 @@ class PermissionsWiringTest {
         openPage()
         /** The drawn box of the music row's explanation before any fold. */
         val placed = textBounds("music-explanation-text")
-        /** Middle of the drawn explanation in logical pixels, where the reported fold crosses it. */
-        val middleDp = ((placed.top + placed.bottom) / 2f).value
-        /** Middle of the reported fold in root pixels. */
-        val middlePx = middleDp * composeTestRule.density.density
+        /** Pixels per logical pixel of this window. */
+        val density = composeTestRule.density.density
+        /** Middle of the drawn explanation in root pixels, where the reported fold crosses it. */
+        val middlePx = ((placed.top + placed.bottom) / 2f).value * density
+        /** Top edge in root pixels of the horizontal fold across the middle of the music row. */
+        val foldTopPx = (middlePx - 12f).toInt()
+        /** Bottom edge in root pixels of that fold. */
+        val foldBottomPx = (middlePx + 12f).toInt()
         /** The horizontal fold the platform reports across the middle of the music row. */
         val fold = object : FoldingFeature {
-            override val bounds: AndroidRect =
-                AndroidRect(0, (middlePx - 12f).toInt(), 2000, (middlePx + 12f).toInt())
+            override val bounds: AndroidRect = AndroidRect(0, foldTopPx, 2000, foldBottomPx)
             override val isSeparating: Boolean = true
             override val occlusionType: FoldingFeature.OcclusionType = FoldingFeature.OcclusionType.FULL
             override val orientation: FoldingFeature.Orientation = FoldingFeature.Orientation.HORIZONTAL
@@ -448,16 +461,16 @@ class PermissionsWiringTest {
         }
         reports.value = WindowLayoutInfo(listOf(fold))
         composeTestRule.waitForIdle()
-        /** Pixels per logical pixel of this window. */
-        val density = composeTestRule.density.density
+        /** Middle of the reported fold in logical pixels. */
+        val centreDp = (foldTopPx + foldBottomPx) / 2f / density
         /** The physical crease floor in logical pixels. */
         val floorDp = CREASE_FLOOR_WIDTH_PX / density
         /** Half of the taller of the physical floor and the reported fold band in logical pixels. */
-        val halfDp = maxOf(floorDp, 24f / density) / 2f
+        val halfDp = maxOf(floorDp, (foldBottomPx - foldTopPx) / density) / 2f
         /** Top of the widened band in logical pixels, rounded as the Fold global rounds it. */
-        val topDp = floor(middleDp - halfDp)
+        val topDp = floor(centreDp - halfDp)
         /** Bottom of the widened band in logical pixels, rounded as the Fold global rounds it. */
-        val bottomDp = ceil(middleDp + halfDp)
+        val bottomDp = ceil(centreDp + halfDp)
         for (tag in listOf(
             "music-title-text",
             "music-explanation-text",

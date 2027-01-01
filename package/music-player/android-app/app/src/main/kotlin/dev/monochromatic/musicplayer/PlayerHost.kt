@@ -2620,7 +2620,7 @@ fun playerHost(
                             showNoKeystoreNotice = keystoreDecision.noKeyring,
                             editor = { kind, link, startInset ->
                                 if (link == SettingsLink.PERMISSIONS) {
-                                    permissionsRoute(onBack = null, modifier = Modifier.padding(start = startInset))
+                                    permissionsRoute(onBack = null, modifier = Modifier.padding(start = startInset), fold = crease)
                                 } else if (kind == null) {
                                     licensesPage(
                                         readNotices = { readLicenseNotices(context) },
@@ -2640,7 +2640,7 @@ fun playerHost(
                             },
                         )
                     } else if (route == PlayerRoute.Permissions) {
-                        permissionsRoute(onBack = { go(PlayerRoute.Settings) })
+                        permissionsRoute(onBack = { go(PlayerRoute.Settings) }, fold = crease)
                     } else if (route == PlayerRoute.Licenses) {
                         licensesPage(
                             readNotices = { readLicenseNotices(context) },

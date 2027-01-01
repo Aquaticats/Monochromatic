@@ -1539,9 +1539,13 @@ Asking for notifications here counts as the one ask of D107.
 Nothing elsewhere in the app points to the page.
 [`PermissionsModel.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/PermissionsModel.kt) holds the words
 and the rules,
-[`PermissionsAccess.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/PermissionsAccess.kt) reads Android
-and carries out a press,
-and [`PermissionsPage.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/PermissionsPage.kt) draws the page.
+[`PermissionsAccess.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/PermissionsAccess.kt) reads Android,
+carries out a press,
+and wraps the generated page in the frame that keeps the status bar,
+the navigation bar and the crease clear;
+the page itself is generated from the desktop's
+[`permissions_page.slint`](../desktop-app/ui/permissions_page.slint)
+([Screens generated from the desktop's Slint files](#screens-generated-from-the-desktops-slint-files)).
 
 ## Licenses in Settings
 
@@ -3117,7 +3121,7 @@ in [`app/build.gradle.kts`](app/build.gradle.kts).
 It holds `QuarterMark`,
 which no person sees,
 and `PermissionsPage`,
-which the generated-screen host tests draw.
+which the app's Settings page shows.
 One generator run receives every name in that list;
 the generator writes one Kotlin file for each reached `.slint` component,
 global,
@@ -3147,19 +3151,22 @@ the reading direction and the text size.
 The generated Permissions page mirrors its rows when the reading direction changes while it stands,
 and its title stands level with the Back arrow at 100,
 130 and 200 percent text.
-`GeneratedPermissionsPageParityTest` reads both pages' spoken texts,
-roles,
-states and actions and finds them equal,
-`GeneratedPermissionsPagePicturesTest` draws the side-by-side pages at 100 and 200 percent,
-light and dark,
-right to left and with each permission denied,
-and writes their pictures when the shots folder is named,
-and `GeneratedPermissionsPageGeometryTest` measures every spoken node's drawn bounds in dp.
+[`PermissionsWiringTest`](app/src/test/kotlin/dev/monochromatic/musicplayer/wiring/PermissionsWiringTest.kt)
+opens it through the real app and checks both presses,
+Back,
+the change of its state words,
+the keyboard,
+TalkBack's words and roles,
+a lying and an upright fold,
+right to left,
+reduced motion,
+and 100 and 200 percent text.
 The wiring tests
-[`GeneratedScreenFromSlintWiringTest`](app/src/test/kotlin/dev/monochromatic/musicplayer/wiring/GeneratedScreenFromSlintWiringTest.kt)
+[`GeneratedScreenFromSlintWiringTest`](app/src/test/kotlin/dev/monochromatic/musicplayer/wiring/GeneratedScreenFromSlintWiringTest.kt),
+[`GeneratedPermissionsPageHostWiringTest`](app/src/test/kotlin/dev/monochromatic/musicplayer/wiring/GeneratedPermissionsPageHostWiringTest.kt)
 and
 [`GeneratedPermissionsPageHostAnswersWiringTest`](app/src/test/kotlin/dev/monochromatic/musicplayer/wiring/GeneratedPermissionsPageHostAnswersWiringTest.kt)
-draw them.
+draw the generated pieces and their host answers directly.
 To put a screen onto the list:
 
 1.  Name its component in `app_window.slint` or a file that file imports.
