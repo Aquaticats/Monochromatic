@@ -351,6 +351,33 @@ class SlintTouchInputNumericTest {
         }
     }
 
+    // What: `aTouchTargetKeepsTheHeightOfTallerContent` checks a touch area holding content taller than 48 dp.
+    // Why: in an unbounded list item the target must keep the content's height instead of locking it to 48 dp.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test('touch target keeps taller content height', () => { ... });
+    // ```
+    @Test
+    fun aTouchTargetKeepsTheHeightOfTallerContent() {
+        // The touch area's state.
+        val state = SlintTouchAreaState()
+        // Draw the tall content inside its touch area in a lazy list.
+        rule.setContent {
+            TouchContentHeightScreen(state)
+        }
+        // Wait for the first layout pass.
+        rule.waitForIdle()
+        // The content's drawn bounds.
+        val content = rule.onNodeWithTag("tall-content", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        // The touch target's drawn bounds.
+        val target = rule.onNodeWithTag("tall-touch", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        // The content keeps its 72 dp height.
+        assertTouchKeysClose("tall content height", content.height, 72f)
+        // The target is at least as tall as the content it holds.
+        assertTouchKeysClose("tall target height", target.height, content.height)
+    }
+
     // What: `theTouchTargetIsAtLeast48DpAt200PercentTextAndRightToLeft` checks the target and picture at the device edges.
     // Why: D214 keeps the picture as drawn while a listener with a finger and large text still hits the target.
     //
