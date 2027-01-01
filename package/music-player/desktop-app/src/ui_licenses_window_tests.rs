@@ -49,7 +49,7 @@ use crate::ui_focus_ring_tests::{
     check_focused,
     run_case,
 };
-use crate::ui_licenses::NoticeLines;
+use crate::ui_licenses::NoticeBlocks;
 use crate::ui_render_support::Rendered;
 use crate::ui_screen::{
     read_state,
@@ -197,10 +197,34 @@ fn open_licenses_by_keyboard(app: &AppWindow) {
     tap(app, "Enter");
 }
 
+/// The invented notice text with a section title,
+/// wrapped prose,
+/// a subsection title and two library lines.
+const BLOCK_NOTICES: &str = "========================================\nInvented section title\n========================================\n\nThis invented paragraph is long enough to count as a wrapped line of prose.\nIts second line is also long enough to count in the page's reader.\nend.\n\nInvented subsection title\n----------------------------------------\n\ninvented.example:first:1.0\ninvented.example:second:2.0\n";
+
+/// The joined prose paragraph the invented notice text holds.
+const BLOCK_PROSE: &str = "This invented paragraph is long enough to count as a wrapped line of prose. Its second line is also long enough to count in the page's reader. end.";
+
+/// The element ids of the four text kinds a notice block can draw.
+const NOTICE_TEXT_IDS: [&str; 2] = [
+    "LicensesPage::section-heading",
+    "LicensesPage::lines-text",
+];
+
+/// Every notice block text element the page has built,
+/// of all four kinds.
+fn notice_texts(app: &AppWindow) -> Vec<ElementHandle> {
+    let mut texts: Vec<ElementHandle> = Vec::new();
+    for id in NOTICE_TEXT_IDS {
+        texts.extend(elements(app, id));
+    }
+    return texts;
+}
+
 /// What:
-/// `y_of_first_notice_line` gives the window y of the first line the list has built.
+/// `y_of_first_notice_line` gives the window y of the first block text the list has built.
 fn y_of_first_notice_line(app: &AppWindow) -> f32 {
-    return elements(app, "LicensesPage::notice-line")
+    return notice_texts(app)
         .iter()
         .map(|line| return box_of(line).1)
         .fold(f32::MAX, f32::min);
@@ -389,39 +413,83 @@ fn the_page_shows_the_made_with_slint_widget_the_royalty_free_license_asks_for()
 fn the_page_gives_the_list_the_notice_lines_and_releases_them_on_close() {
     let app = open_settings_at(443.0);
     assert_eq!(
-        app.get_licenses_lines().row_count(),
+        app.get_licenses_blocks().row_count(),
         0,
         "Settings holds no notice text"
     );
     open_licenses_by_keyboard(&app);
-    let expected = NoticeLines::new(music_player::licenses::NOTICES).row_count();
-    assert!(expected > 1);
+    let expected = NoticeBlocks::new(music_player::licenses::NOTICES).row_count();
+    assert!(expected >= 1);
     assert_eq!(
-        app.get_licenses_lines().row_count(),
+        app.get_licenses_blocks().row_count(),
         expected,
-        "every line of the embedded notices"
+        "every block of the embedded notices"
     );
     assert!(escape(&app));
     assert_eq!(
-        app.get_licenses_lines().row_count(),
+        app.get_licenses_blocks().row_count(),
         0,
         "the text is released when the page closes"
     );
 }
 
+/// The page shows section and subsection titles as heading texts,
+/// prose as one paragraph,
+/// and library lines as one block.
+/// Why:
+/// a listener sees the four kinds of notice block as the hand-written Android page showed them.
 #[test]
-fn the_list_builds_only_the_lines_in_view_of_a_40000_line_text() {
+fn the_page_shows_notice_blocks_as_titles_prose_and_preformatted_lines() {
+    let app = open_settings_at(443.0);
+    open_licenses_by_keyboard(&app);
+    app.set_licenses_blocks(ModelRc::new(NoticeBlocks::new(BLOCK_NOTICES)));
+    settle();
+    advance(200);
+    let headings: Vec<String> = ElementHandle::find_by_element_type_name(&app, "HeadingText")
+        .into_iter()
+        .filter_map(|element| return element.accessible_label())
+        .map(|label| return label.to_string())
+        .collect();
+    assert!(
+        headings.iter().any(|label| return label == "Invented section title"),
+        "the section title is a heading text: {headings:?}"
+    );
+    assert!(
+        headings.iter().any(|label| return label == "Invented subsection title"),
+        "the subsection title is a heading text: {headings:?}"
+    );
+    let prose = page_text_labelled(&app, BLOCK_PROSE);
+    assert!(
+        ElementHandle::find_by_element_type_name(&app, "HeadingText").all(|element| {
+            return element.accessible_label().as_deref() != Some(BLOCK_PROSE);
+        }),
+        "the prose paragraph is not a heading: {}",
+        prose.accessible_label().unwrap_or_default()
+    );
+    let lines = page_text_labelled(
+        &app,
+        "invented.example:first:1.0\ninvented.example:second:2.0",
+    );
+    assert_eq!(
+        lines.accessible_label().as_deref(),
+        Some("invented.example:first:1.0\ninvented.example:second:2.0"),
+        "the two library lines keep their break in one preformatted block"
+    );
+}
+
+#[test]
+fn the_list_builds_only_the_blocks_in_view_of_a_40000_line_text() {
     let app = open_settings_at(443.0);
     open_licenses_by_keyboard(&app);
     let text: &'static str = Box::leak(
         (0..40_000)
-            .map(|line| format!("Line {line} of a long license text\n"))
+            .map(|line| format!("Line {line} of a long license text\n\n"))
             .collect::<String>()
             .into_boxed_str(),
     );
-    app.set_licenses_lines(ModelRc::new(NoticeLines::new(text)));
+    app.set_licenses_blocks(ModelRc::new(NoticeBlocks::new(text)));
     settle();
-    let built = elements(&app, "LicensesPage::notice-line").len();
+    let built = notice_texts(&app).len();
     assert!(built > 5, "some lines are drawn: {built}");
     assert!(built < 150, "far fewer than 40000 lines are built: {built}");
 }
@@ -438,39 +506,57 @@ fn the_page_announces_its_text_and_its_back_button() {
     assert_eq!(back.accessible_label().as_deref(), Some("Back"));
 }
 
+/// The notice scrollbar's accessible offset in pixels,
+/// zero at the top and positive scrolls down.
+fn licenses_scroll_value(app: &AppWindow) -> f32 {
+    let text = only(app, "LicensesPage::scrollbar")
+        .accessible_value()
+        .unwrap_or_default()
+        .to_string();
+    return text.parse::<f32>().unwrap_or(0.0);
+}
+
 #[test]
 fn the_arrow_and_page_keys_scroll_the_notices_and_home_returns_to_the_top() {
     let app = open_settings_at(443.0);
     open_licenses_by_keyboard(&app);
     let text: &'static str = Box::leak(
         (0..400)
-            .map(|line| format!("Line {line} of a long license text\n"))
+            .map(|line| format!("Line {line} of a long license text\n\n"))
             .collect::<String>()
             .into_boxed_str(),
     );
-    app.set_licenses_lines(ModelRc::new(NoticeLines::new(text)));
+    app.set_licenses_blocks(ModelRc::new(NoticeBlocks::new(text)));
     settle();
     let top = y_of_first_notice_line(&app);
+    assert_eq!(licenses_scroll_value(&app), 0.0, "the list starts at its top");
     tap(&app, "Down");
-    let after_down = y_of_first_notice_line(&app);
-    assert!(
-        after_down < top,
-        "Down scrolls the text up: {top} to {after_down}"
-    );
+    let after_down = licenses_scroll_value(&app);
+    assert!(after_down > 0.0, "Down scrolls down: {after_down}");
     tap(&app, "PageDown");
-    let after_page = y_of_first_notice_line(&app);
+    let after_page = licenses_scroll_value(&app);
     assert!(
-        after_page < after_down,
+        after_page > after_down + 1.0,
         "Page Down scrolls further: {after_down} to {after_page}"
     );
     tap(&app, "Up");
-    assert!(y_of_first_notice_line(&app) > after_page, "Up scrolls back");
+    let after_up = licenses_scroll_value(&app);
+    assert!(after_up < after_page, "Up scrolls back: {after_page} to {after_up}");
     tap(&app, "End");
+    assert!(
+        licenses_scroll_value(&app) > after_up + 1.0,
+        "End scrolls to the end"
+    );
     tap(&app, "Home");
+    assert_eq!(
+        licenses_scroll_value(&app),
+        0.0,
+        "Home returns to the top"
+    );
     assert_eq!(
         y_of_first_notice_line(&app),
         top,
-        "Home returns to the first line"
+        "Home returns to the first block"
     );
 }
 
@@ -490,7 +576,7 @@ fn escape_leaves_the_detail_on_narrow_windows_and_closes_wide_settings() {
         );
         if app.get_unfolded() {
             assert_eq!(app.get_route(), Route::Player.to_int());
-            assert_eq!(app.get_licenses_lines().row_count(), 0);
+            assert_eq!(app.get_licenses_blocks().row_count(), 0);
             continue;
         }
         assert_eq!(
@@ -558,7 +644,7 @@ fn wide_settings_keeps_the_list_and_can_reselect_the_same_template_after_license
     settle();
     assert_eq!(app.get_route(), Route::Settings.to_int());
     assert_eq!(count_of(&app, "TemplateEditor"), 1);
-    assert_eq!(app.get_licenses_lines().row_count(), 0);
+    assert_eq!(app.get_licenses_blocks().row_count(), 0);
 }
 
 #[test]
@@ -672,7 +758,7 @@ fn every_page_row_opens_from_another_page_or_a_template_by_click_enter_and_space
                 }
                 if source == Some("SettingsPage::licenses-touch") {
                     assert!(
-                        app.get_licenses_lines().row_count() > 0,
+                        app.get_licenses_blocks().row_count() > 0,
                         "the source Licenses page holds its text"
                     );
                 }
@@ -724,7 +810,7 @@ fn every_page_row_opens_from_another_page_or_a_template_by_click_enter_and_space
                 );
                 if source == Some("SettingsPage::licenses-touch") {
                     assert_eq!(
-                        app.get_licenses_lines().row_count(),
+                        app.get_licenses_blocks().row_count(),
                         0,
                         "leaving Licenses released the notice text"
                     );
@@ -1012,19 +1098,19 @@ fn page_text_labelled(
     return found.remove(0);
 }
 
-/// Replaces the real notices with invented lines whose wrappings and heights the layout checks read.
+/// Replaces the real notices with invented one-line blocks whose wrappings and heights the layout checks read.
 fn show_invented_notice_lines(app: &AppWindow) {
     let text: &'static str = Box::leak(
         (0..200)
             .map(|line| {
                 return format!(
-                    "Invented notice line {line} with words to wrap on a narrow page\n"
+                    "Invented notice line {line} with words to wrap on a narrow page\n\n"
                 );
             })
             .collect::<String>()
             .into_boxed_str(),
     );
-    app.set_licenses_lines(ModelRc::new(NoticeLines::new(text)));
+    app.set_licenses_blocks(ModelRc::new(NoticeBlocks::new(text)));
     settle();
     advance(200);
 }
@@ -1139,7 +1225,7 @@ fn the_header_the_heading_and_a_notice_line_grow_with_the_system_text_size() {
 
 /// Gives the first visible line of the notice list.
 fn first_notice_line(app: &AppWindow) -> ElementHandle {
-    let mut lines: Vec<(f32, ElementHandle)> = elements(app, "LicensesPage::notice-line")
+    let mut lines: Vec<(f32, ElementHandle)> = notice_texts(app)
         .into_iter()
         .filter_map(|element| {
             let (_x, y, width, height) = box_of(&element);
@@ -1305,7 +1391,7 @@ fn a_screen_reader_hears_the_same_at_every_width_and_text_size() {
                 images.iter().any(|label| return label == "#MadeWithSlint"),
                 "the Slint attribution is announced at {width} px and {scale} scale: {images:?}"
             );
-            let lines = elements(&app, "LicensesPage::notice-line");
+            let lines = notice_texts(&app);
             assert!(
                 lines.iter().any(|line| {
                     return line

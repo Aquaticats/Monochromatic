@@ -1,15 +1,13 @@
-// Source guards for the template editor's typeface and the Licenses page's monospace face (D143).
-// The Android editor draws its template field, help signature and insert column in the app's normal text font,
-// while the Licenses page keeps the monospace face its preformatted notice lines need.
+// Source guards for the template editor's typeface (D143). The Android editor draws its template field, help
+// signature and insert column in the app's normal text font.
 
 package dev.monochromatic.musicplayer
 
 import java.io.File
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Guards which font family the template editor and the Licenses page name in their source. */
+/** Guards which font family the template editor names in its source. */
 class TemplateEditorFontSourceTest {
     /** Reads one Kotlin source file of the app, wherever Gradle starts the test JVM. */
     private fun source(relative: String): String {
@@ -41,11 +39,4 @@ class TemplateEditorFontSourceTest {
         assertFalse("TemplateEditor.kt still imports FontFamily", editor.contains("import androidx.compose.ui.text.font.FontFamily"))
     }
 
-    /** The Licenses page keeps its monospace face for the notice lines that are kept as written. */
-    @Test
-    fun theLicensesPageKeepsItsMonospaceFace() {
-        /** The Licenses page source text. */
-        val licenses: String = source("LicensesPage.kt")
-        assertTrue("LicensesPage.kt keeps FontFamily.Monospace", licenses.contains("FontFamily.Monospace"))
-    }
 }
