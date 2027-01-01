@@ -414,3 +414,16 @@ pub fn arrival_message(
         own = own_executable.display(),
     );
 }
+
+/// What:
+/// `mod arrival_tests;` declares the controls of the arrival message in `src/arrival_tests.rs`.
+/// Why:
+/// The tests stay beside the module they test and out of the shipped binary.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // arrival_tests.test.ts, run by the test runner only
+/// ```
+#[cfg(test)]
+#[path = "arrival_tests.rs"]
+mod arrival_tests;
