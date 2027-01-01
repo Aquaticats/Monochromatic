@@ -548,6 +548,32 @@ run_shell_command(
           },
         },),
         it({
+          name: 'runs the type check of a Rust package\'s scripts, which starts the TypeScript compiler itself',
+          fn: async () => {
+            const targets = targetsIn(buildFileOf([
+              {
+                name: 'lint.types',
+                runnable: 'cargo',
+                args: ['check',],
+              },
+              {
+                name: 'lint.scripts.types',
+                runnable: 'tsrs',
+                args: ['--build',],
+              },
+            ],),);
+            const tasks = packageTasksOf({
+              folder: 'package/demo/one',
+              targets,
+              leftOutAddresses: new Set(),
+              isListed: function listed(): boolean {
+                return false;
+              },
+            },);
+            expect(tasks.lintTasks,).toStrictEqual(['//package/demo/one:lint:scripts:types',],);
+          },
+        },),
+        it({
           name: 'runs a package lint task whose bodies all run a tool its runner needs',
           fn: async () => {
             const targets = targetsIn(buildFileOf([
