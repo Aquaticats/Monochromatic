@@ -20,6 +20,10 @@
 //! writeFiles(options.outputFolder, files);
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// What:
 /// `use clap::Parser` imports the derive macro that builds the option parser from a struct.
 /// Why:
