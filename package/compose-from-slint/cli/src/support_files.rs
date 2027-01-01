@@ -177,6 +177,13 @@ pub const SUPPORT_FILES: &[(&str, &str)] = &[
             "../../compose-support/support/src/main/kotlin/screensonce/runtime/SlintTextInfo.kt"
         ),
     ),
+    // The host's generated-text scale: the outer Sp table and the inner density without a second font scale.
+    (
+        "SlintTextScale.kt",
+        include_str!(
+            "../../compose-support/support/src/main/kotlin/screensonce/runtime/SlintTextScale.kt"
+        ),
+    ),
     // The flexbox enums and types its solver and layout use.
     (
         "SlintFlexboxTypes.kt",

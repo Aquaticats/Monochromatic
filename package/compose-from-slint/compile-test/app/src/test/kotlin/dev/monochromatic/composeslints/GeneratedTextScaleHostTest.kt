@@ -59,7 +59,6 @@ import androidx.compose.runtime.setValue
 // import { LocalDensity } from '@compose/ui/platform';
 // ```
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 
 // What:     `import androidx.compose.ui.semantics.SemanticsActions` reads a drawn text's layout result.
@@ -113,19 +112,22 @@ import androidx.compose.ui.unit.sp
 // ```
 import java.io.File
 
-// What:     the generated player Settings page, its state, row struct, Theme global and font host.
+// What:     the generated player Settings page, its state, row struct, Sp table, Theme global and text-scale host.
 // Why:      the test draws the exact Kotlin the generator wrote from the player's Slint files.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { S_SettingsTemplateRow, SettingsPage, SettingsPageState, Theme, LocalSlintFontHost, SlintFontHost } from './player';
+// import { S_SettingsTemplateRow, SettingsPage, SettingsPageState, Sp, Theme, LocalSlintFontHost, SlintFontHost, SlintTextScaleArea, slintSpAt } from './player';
 // ```
 import dev.monochromatic.composeslints.player.S_SettingsTemplateRow
 import dev.monochromatic.composeslints.player.SettingsPage
 import dev.monochromatic.composeslints.player.SettingsPageState
+import dev.monochromatic.composeslints.player.Sp
 import dev.monochromatic.composeslints.player.Theme
 import dev.monochromatic.composeslints.player.support.LocalSlintFontHost
 import dev.monochromatic.composeslints.player.support.SlintFontHost
+import dev.monochromatic.composeslints.player.support.SlintTextScaleArea
+import dev.monochromatic.composeslints.player.support.slintSpAt
 
 // What: JUnit and Robolectric draw the generated screen on the host JVM with real Compose.
 // Why: the checks read the real drawn bounds and text styles a listener sees.
@@ -270,14 +272,19 @@ class GeneratedTextScaleHostTest {
                     ),
                 ) {
                     CompositionLocalProvider(
-                        LocalDensity provides outer.value,
                         LocalSlintFontHost provides SlintFontHost { request ->
                             benchRobotoFlex(request.axes.map { it.tag to it.value })
                         },
                     ) {
-                        Box(Modifier.requiredSize(411.dp, 891.dp).testTag("bench-root")) {
-                            Box(Modifier.requiredSize(411.dp, 891.dp)) {
-                                SettingsPage(state)
+                        SlintTextScaleArea(
+                            density = outer.value,
+                            table = slintSpAt(outer.value, Sp.from.value),
+                            applyTable = { table -> Sp.to.value = table },
+                        ) {
+                            Box(Modifier.requiredSize(411.dp, 891.dp).testTag("bench-root")) {
+                                Box(Modifier.requiredSize(411.dp, 891.dp)) {
+                                    SettingsPage(state)
+                                }
                             }
                         }
                     }

@@ -11,10 +11,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import dev.monochromatic.conformance.benchRobotoFlex
+import dev.monochromatic.conformance.benchTextTable
 import examples.player.support.LocalSlintFontHost
+import examples.player.support.SlintTextScaleArea
 import examples.player.support.SlintFontHost
 
 // What: `FileDetailsDialogExample` draws the generated FileDetailsDialog with the bench palette, reading direction and text scale.
@@ -43,14 +44,19 @@ fun FileDetailsDialogExample(dark: Boolean, rtl: Boolean, textScale: Float) {
         cellWidth.set(160f)
         }
     }
-    // The player's sizes pass through sp under the bench font scale, matching the Sp table Slint uses.
+    // The player's sizes take the bench's Sp table, matching Slint, and draw with font scale one so no letter grows twice.
     val density = LocalDensity.current
     CompositionLocalProvider(
-        LocalDensity provides Density(density.density, textScale),
         LocalSlintFontHost provides SlintFontHost { request -> benchRobotoFlex(request.axes.map { it.tag to it.value }) },
     ) {
-        Box(Modifier.fillMaxSize().background(Theme.canvas.value), contentAlignment = AbsoluteAlignment.TopLeft) {
-            FileDetailsDialog(screenState)
+        SlintTextScaleArea(
+            density = density,
+            table = benchTextTable(textScale),
+            applyTable = { table -> Sp.to.value = table },
+        ) {
+            Box(Modifier.fillMaxSize().background(Theme.canvas.value), contentAlignment = AbsoluteAlignment.TopLeft) {
+                FileDetailsDialog(screenState)
+            }
         }
     }
 }
