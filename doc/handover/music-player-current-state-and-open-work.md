@@ -91,17 +91,12 @@ What is still missing for it:
   files that are too long).
 
 Freya beside Slint (D220) is not part of the alpha.
-The trial plays real songs on `try/music-player-desktop-window-in-freya-its-controls-have-names-and-take-the-keyboard`,
-which never lands.
-Three of the four comparisons are written,
-each on its own `docs/audit-the-freya-window-beside-the-slint-window-` branch:
-typing Chinese,
-the screen reader and scripts,
-and start,
-memory and scrolling.
-Windows and the Mac are being measured.
-One page of all four goes to the owner,
-who decides.
+It is measured,
+and the owner's choice waits in [the questions](questions-for-the-owner.md).
+Until then the trial stays on its branches,
+`try/music-player-desktop-window-in-freya-…` and `docs/audit-the-freya-window-beside-the-slint-window-…`,
+which never land;
+its four records are on `main`.
 
 ## The Rust decoder
 
