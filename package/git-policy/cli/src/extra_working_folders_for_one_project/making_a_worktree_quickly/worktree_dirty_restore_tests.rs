@@ -1809,10 +1809,11 @@ fn a_status_run_ignores_a_submodules_untracked_files_as_diff_files_does() {
         crate::the_real_git_and_the_stand_ins_a_control_starts::recording_git::recording_context(
             root.as_path(),
         );
-    let questions =
-        stage_questions(&recording, &target, destination.as_path()).expect("the stage status runs");
+    let (_, tracked_agrees) =
+        super::stage_status_questions(&recording, &target, destination.as_path())
+            .expect("the stage status runs");
     assert!(
-        questions.tracked_agrees,
+        tracked_agrees,
         "the status agrees with diff-files on the submodule's untracked files"
     );
     let starts: Vec<String> =
