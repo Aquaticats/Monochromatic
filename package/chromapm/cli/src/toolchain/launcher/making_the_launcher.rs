@@ -112,14 +112,16 @@ fn place_binary(
     }
     // Best effort: a leftover from a killed run is replaced; absence is the normal case.
     let _ = fs::remove_file(&temporary);
-    if fs::hard_link(&file, &temporary).is_err()
-        && let Err(error) = fs::copy(&file, &temporary)
-    {
-        return Err(ToolchainError::failure(format!(
-            "cannot copy {} to {}: {error}",
-            shown_in_a_sentence(source),
-            shown_in_a_sentence(&temporary)
-        )));
+    if fs::hard_link(&file, &temporary).is_err() {
+        if let Err(error) = fs::copy(&file, &temporary) {
+            return Err(ToolchainError::failure(format!(
+                "cannot copy {} to {}: {error}",
+                shown_in_a_sentence(source),
+                shown_in_a_sentence(&temporary)
+            )));
+        }
+        #[cfg(test)]
+        count_a_copy();
     }
     if let Err(error) = fs::rename(&temporary, target) {
         return Err(ToolchainError::failure(format!(
@@ -127,6 +129,8 @@ fn place_binary(
             shown_in_a_sentence(target)
         )));
     }
+    #[cfg(test)]
+    count_a_rename();
     return Ok(());
 }
 
@@ -149,6 +153,21 @@ pub fn ensure_launcher(
     tool_id: &str,
     name: &str,
     real: &Path,
+) -> Result<PathBuf, ToolchainError> {
+    let source: PathBuf = launcher_source(scope, running_program()?, cfg!(target_os = "linux"))?;
+    return ensure_launcher_from(scope, tool_id, name, real, &source);
+}
+
+/// Makes the launcher from `source`,
+/// the program that was already found for this scope.
+/// Why:
+/// Tests hand in a small stand-in source file on another file system without starting a program.
+fn ensure_launcher_from(
+    scope: &Scope,
+    tool_id: &str,
+    name: &str,
+    real: &Path,
+    source: &Path,
 ) -> Result<PathBuf, ToolchainError> {
     // A launcher folder under a repository whose link to the 860 drive does not resolve is never made:
     // the plain message of the repository link check comes before any write.
@@ -176,7 +195,47 @@ pub fn ensure_launcher(
     if fs::read(&record_at).ok().as_deref() != Some(record_text.as_bytes()) {
         write_atomically(&record_at, record_text.as_bytes())?;
     }
-    let source: PathBuf = launcher_source(scope, running_program()?, cfg!(target_os = "linux"))?;
-    place_binary(&source, &launcher)?;
+    place_binary(source, &launcher)?;
     return Ok(launcher);
 }
+
+/// Counts the copies one test thread made while placing launchers.
+#[cfg(test)]
+std::thread_local! {
+    /// How many times this thread copied a program into a launcher.
+    static COPIES: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    /// How many times this thread renamed a placed launcher into place.
+    static RENAMES: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+/// Adds one copy to this test thread's count.
+#[cfg(test)]
+fn count_a_copy() {
+    COPIES.with(|count| count.set(count.get() + 1));
+}
+
+/// Adds one rename to this test thread's count.
+#[cfg(test)]
+fn count_a_rename() {
+    RENAMES.with(|count| count.set(count.get() + 1));
+}
+
+/// Puts this test thread's counts back to zero.
+#[cfg(test)]
+fn reset_placement_counts() {
+    COPIES.with(|count| count.set(0));
+    RENAMES.with(|count| count.set(0));
+}
+
+/// The copies and renames this test thread made since its last reset.
+#[cfg(test)]
+fn placement_counts() -> (usize, usize) {
+    return (
+        COPIES.with(|count| count.get()),
+        RENAMES.with(|count| count.get()),
+    );
+}
+
+#[cfg(test)]
+#[path = "making_the_launcher_tests.rs"]
+mod tests;
