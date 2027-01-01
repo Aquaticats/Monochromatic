@@ -146,7 +146,7 @@ fn a_command_that_no_rule_matches_runs_as_without_the_hook() {
         vec!["-c", "trap 'echo trap' EXIT; echo body; exit 3"],
         vec![
             "-c",
-            "compgen -v __before_enter; echo \"[$BASH_EXECUTION_STRING]\"",
+            "compgen -e before_enter; echo \"[$BASH_EXECUTION_STRING]\"",
         ],
         vec!["-c", "stand-in --free"],
         vec!["-c", ""],
