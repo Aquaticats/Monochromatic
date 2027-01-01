@@ -1136,8 +1136,14 @@ class Prop<T>(
         if (owner.animationVersionState != null) {
             owner.bumpAnimationVersion()
         }
-        // A binding installed after a read wakes the readers that did not read this property's own cell.
-        if (owner.hasBeenRead) {
+        // A live property carries its own cell, so syncing that cell wakes only this property's readers.
+        val state = owner.storedState
+        if (state != null) {
+            if (owner.hasBeenRead) {
+                state.value = compute.invoke()
+            }
+        } else if (owner.hasBeenRead) {
+            // A binding installed after a read of a plain property wakes its readers through the shared state.
             SlintLateWrites.bump()
         }
         // A later binding can change what dependents evaluate to.
