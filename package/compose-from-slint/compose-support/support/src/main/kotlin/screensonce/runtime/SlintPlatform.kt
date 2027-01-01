@@ -66,4 +66,13 @@ object SlintPlatform {
     // os: OperatingSystemType = OperatingSystemType.Android;
     // ```
     var os: OperatingSystemType by mutableStateOf(OperatingSystemType.Android)
+
+    // What: `var systemDark` is true while the platform's system appearance is dark.
+    // Why: Slint's standard Palette global's color-scheme reads this host answer in generated bindings.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // systemDark: boolean = false;
+    // ```
+    var systemDark: Boolean by mutableStateOf(false)
 }
