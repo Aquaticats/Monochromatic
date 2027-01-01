@@ -235,8 +235,9 @@ impl Writer {
                         "SlintPlaced({{ {state_var}.x.value }}, {{ {state_var}.y.value }}, {{ {state_var}.width.value }}, {{ {state_var}.height.value }}) {{\n{call}\n}}"
                     );
                 }
+                let (width, height) = slint_place_size_arguments(&state_var, &owner);
                 return format!(
-                    "SlintPlace({state_var}.x.value, {state_var}.y.value, {state_var}.width.value, {state_var}.height.value, widthPercent = {state_var}.widthPercent.value, heightPercent = {state_var}.heightPercent.value) {{\n{call}\n}}"
+                    "SlintPlace({state_var}.x.value, {state_var}.y.value, {width}, {height}, widthPercent = {state_var}.widthPercent.value, heightPercent = {state_var}.heightPercent.value) {{\n{call}\n}}"
                 );
             }
             return format!("{view_name}({state_var}, {view_path})");
@@ -292,7 +293,7 @@ impl Writer {
             ElementType::Builtin(ref builtin) if matches!(builtin.name.as_str(), "HorizontalLayout" | "VerticalLayout" | "FlexboxLayout" | "PopupWindow" | "Timer")
         );
         if !self_placing && has_place_bindings(&field.element) {
-            return self.wrap_in_place(&field.field, &call);
+            return self.wrap_in_place(&field.element, &field.field, &call);
         }
         return call;
     }
@@ -697,8 +698,9 @@ impl Writer {
         let row_path = format!("{element_path} + listOf({delegate_index}) + listOf({row_index})");
         let row_view = format!("{view_name}({state_var}, {row_path})");
         let placed_row = if has_place_bindings(delegate) {
+            let (width, height) = slint_place_size_arguments(&state_var, delegate);
             format!(
-                "SlintPlace({state_var}.x.value, {state_var}.y.value, {state_var}.width.value, {state_var}.height.value) {{\n{row_view}\n}}"
+                "SlintPlace({state_var}.x.value, {state_var}.y.value, {width}, {height}) {{\n{row_view}\n}}"
             )
         } else {
             row_view
@@ -775,6 +777,7 @@ impl Writer {
     // ```
     fn wrap_in_place(
         &self,
+        element: &ElementRc,
         field_name: &str,
         call: &str,
     ) -> String {
@@ -789,8 +792,9 @@ impl Writer {
                 "SlintPlaced({{ {state_path}.x.value }}, {{ {state_path}.y.value }}, {{ {state_path}.width.value }}, {{ {state_path}.height.value }}) {{\n{call}\n}}"
             );
         }
+        let (width, height) = slint_place_size_arguments(&state_path, element);
         return format!(
-            "SlintPlace({state_path}.x.value, {state_path}.y.value, {state_path}.width.value, {state_path}.height.value, widthPercent = {state_path}.widthPercent.value, heightPercent = {state_path}.heightPercent.value) {{\n{call}\n}}"
+            "SlintPlace({state_path}.x.value, {state_path}.y.value, {width}, {height}, widthPercent = {state_path}.widthPercent.value, heightPercent = {state_path}.heightPercent.value) {{\n{call}\n}}"
         );
     }
 
@@ -940,6 +944,66 @@ fn has_place_bindings(element: &ElementRc) -> bool {
         }
     }
     return false;
+}
+
+// What: `element_has_length_binding(element, property)` says whether an element or an inherited component root writes a length binding.
+// Why: only a written length fixes a placed element's size; an unset or percent axis still fills the parent.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function elementHasLengthBinding(element: ElementRc, property: string): boolean { ... }
+// ```
+fn element_has_length_binding(
+    element: &ElementRc,
+    property: &str,
+) -> bool {
+    // Walk the element and its component base roots for a source binding on the axis.
+    let mut current = element.clone();
+    loop {
+        let borrowed = current.borrow();
+        for (name, cell) in borrowed.real_bindings() {
+            if name.as_str() == property {
+                let binding = cell.borrow();
+                if binding.from_source {
+                    return true;
+                }
+            }
+        }
+        let base = borrowed.base_type.clone();
+        drop(borrowed);
+        // A component instance inherits its root element's written size.
+        match base {
+            ElementType::Component(component) => {
+                current = component.root_element.clone();
+            }
+            _ => return false,
+        }
+    }
+}
+
+// What: `slint_place_size_arguments(state_path, element)` spells the width and height arguments of SlintPlace.
+// Why: a written zero length must draw at zero, while an unset or percent axis must still fill the parent.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function placeSizeArgs(statePath: string, element: ElementRc): [string, string] { ... }
+// ```
+fn slint_place_size_arguments(
+    state_path: &str,
+    element: &ElementRc,
+) -> (String, String) {
+    // A written fixed length reads the element's Prop; an unset or percent axis passes NaN.
+    let width = if element_has_length_binding(element, "width") {
+        format!("{state_path}.width.value")
+    } else {
+        "Float.NaN".to_string()
+    };
+    let height = if element_has_length_binding(element, "height") {
+        format!("{state_path}.height.value")
+    } else {
+        "Float.NaN".to_string()
+    };
+    return (width, height);
 }
 
 // What: `is_implicit_size_element(element)` says whether an element sizes itself from its content.

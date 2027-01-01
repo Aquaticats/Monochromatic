@@ -85,6 +85,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 // What: `layoutRowsCheckoutRoot()` finds the checkout root Gradle passes to the test process.
 // Why: Slint's measurement file lives in the checkout.
@@ -161,7 +162,8 @@ private fun applyLayoutRowsData(
 // What: `GeneratedLayoutRowsSizeTest` checks the generated layout size functions and drawn rows against Slint.
 // Why: a listener sees the right rows with the right gaps when the model or an `if` changes while the screen is open.
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "w411dp-h891dp-xxhdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "w600dp-h900dp-mdpi")
 class GeneratedLayoutRowsSizeTest {
     // What: `rule` hosts the generated screen in an empty Compose activity.
     // Why: the checks read real drawn bounds and generated state values from the renderer the app uses.
@@ -313,14 +315,14 @@ class GeneratedLayoutRowsSizeTest {
         // Grow the open screen's model to four rows without rebuilding its state object.
         val fourNames = cases.getJSONObject("four_names")
         rule.runOnIdle {
-            state.names.set(layoutRowsStringList(fourNames.getJSONObject("data").getJSONArray("names")))
+            applyLayoutRowsData(state, fourNames.getJSONObject("data"))
         }
         rule.waitForIdle()
         assertCase(state, "four_names grown", fourNames, failures, true, 2.5f)
         // Add a fifth row while the screen stays open; only the new row changes the height.
         val manyNames = cases.getJSONObject("many_names")
         rule.runOnIdle {
-            state.names.set(layoutRowsStringList(manyNames.getJSONObject("data").getJSONArray("names")))
+            applyLayoutRowsData(state, manyNames.getJSONObject("data"))
         }
         rule.waitForIdle()
         assertCase(state, "many_names grown", manyNames, failures, true, 2.5f)
@@ -361,8 +363,6 @@ class GeneratedLayoutRowsSizeTest {
         }
         rule.waitForIdle()
         val failures = ArrayList<String>()
-        val debugRow = state.scope_LayoutRowsSize_wrappedRowRows.instances()[0]
-        println("DEBUG density=${rule.density.density} bodySize=${state.bodySize.value} font=${debugRow.wrappedText.fontSize.value} text=${debugRow.wrappedText.text.value} metrics=${debugRow.wrappedText.metrics} infoH=${debugRow.wrappedText.infoH()} infoV=${debugRow.wrappedText.infoV(120f)} rowWidth=${debugRow.width.value} wrappedHeight=${state.wrappedHeight.value}")
         // Slint's fixture reached 28 px through bench-text-scale; Compose reaches it through fontScale 2.
         assertHeightClose(
             "wrap_200 wrapped-height",
