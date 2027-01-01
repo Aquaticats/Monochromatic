@@ -217,6 +217,9 @@ fn drag_from_to(
         position: from,
         button: PointerEventButton::Left,
     });
+    // The Flickable holds a press for its 100 ms scroll-or-click delay before handing it to a row; wait that out
+    // so the drag cancels the row press instead of clicking it.
+    advance(120);
     for step in 1..=DRAG_STEPS {
         let share = f32::from(step) / f32::from(DRAG_STEPS);
         let position = LogicalPosition::new(
