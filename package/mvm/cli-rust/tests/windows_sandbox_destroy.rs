@@ -289,6 +289,22 @@ fn write_open_sandboxes(
     .expect("the sandbox list must be writable");
 }
 
+/// Write one true flag into the stand-in's world file for the made-up host.
+fn write_world_flag(
+    sandbox: &Sandbox,
+    flag: &str,
+) {
+    let path: PathBuf = sandbox.state.join(format!("{HOST_ALIAS}.json"));
+    let mut object: serde_json::Map<String, Value> = match fs::read_to_string(path.as_path()) {
+        Ok(text) => serde_json::from_str(text.as_str())
+            .expect("the world file this test wrote must be JSON"),
+        Err(_) => serde_json::Map::new(),
+    };
+    object.insert(flag.to_owned(), Value::from(true));
+    fs::write(path.as_path(), Value::Object(object).to_string())
+        .expect("the world file must be writable");
+}
+
 /// Write the maker identity file a create wrote into the attempt folder.
 fn write_maker_file(folder: &str) {
     let mut object = serde_json::Map::new();
@@ -843,6 +859,72 @@ fn keeps_the_note_when_the_folder_stays() {
             .all(|call| return !call.contains("remove attempt-1.json")),
         "the note is not removed: {:?}",
         snapshot.calls
+    );
+}
+
+/// A maker task that cannot be ended keeps the note and reports today's failure.
+#[test]
+fn keeps_the_note_when_the_maker_task_cannot_be_ended() {
+    let setup = |sandbox: &Sandbox| {
+        setup_machine(sandbox, "sb-01", "attempt-1", "sb-1", "ready");
+        write_open_sandboxes(sandbox, &["sb-1"]);
+        write_world_flag(sandbox, "makerEndFails");
+    };
+    let (snapshot, _sandbox) = check_both("maker task stays", &["destroy", "sb-01"], &setup, &[]);
+    assert_eq!(snapshot.status, Some(1));
+    assert_eq!(
+        snapshot.stderr,
+        "mvm: ending Windows Sandbox sb-01 on host made-up-host left something: the maker task of sb-01 on host made-up-host is still running or could not be ended; the note stays\n"
+    );
+    assert!(
+        snapshot_has_path(&snapshot.host_root, "notes/attempt-1.json"),
+        "the note must stay"
+    );
+    assert!(
+        snapshot_has_path(&snapshot.host_root, "attempt-1"),
+        "the folder must stay"
+    );
+    let state: String = state_text(&snapshot);
+    assert!(
+        state.contains("\"sb-1\""),
+        "the sandbox must still stand: {state}"
+    );
+    assert!(
+        snapshot
+            .calls
+            .iter()
+            .all(|call| return !call.contains("sandbox task stop")),
+        "no sandbox is stopped when the maker task stays: {:?}",
+        snapshot.calls
+    );
+}
+
+/// A sandbox still open after its stop keeps the note and reports today's failure.
+#[test]
+fn keeps_the_note_when_the_sandbox_is_still_open_after_its_stop() {
+    let setup = |sandbox: &Sandbox| {
+        setup_machine(sandbox, "sb-01", "attempt-1", "sb-1", "ready");
+        write_open_sandboxes(sandbox, &["sb-1"]);
+        write_world_flag(sandbox, "sandboxStaysAfterStop");
+    };
+    let (snapshot, _sandbox) = check_both("sandbox stays", &["destroy", "sb-01"], &setup, &[]);
+    assert_eq!(snapshot.status, Some(1));
+    assert_eq!(
+        snapshot.stderr,
+        "mvm: ending Windows Sandbox sb-01 on host made-up-host left something: Windows Sandbox sb-1 of sb-01 on host made-up-host is still open; the note stays\n"
+    );
+    assert!(
+        snapshot_has_path(&snapshot.host_root, "notes/attempt-1.json"),
+        "the note must stay"
+    );
+    assert!(
+        snapshot_has_path(&snapshot.host_root, "attempt-1"),
+        "the folder must stay"
+    );
+    let state: String = state_text(&snapshot);
+    assert!(
+        state.contains("\"sb-1\""),
+        "the sandbox must still stand: {state}"
     );
 }
 
