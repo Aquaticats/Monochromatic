@@ -337,18 +337,28 @@ fn clear_marker(sandbox: &Sandbox) {
 fn no_spot_answers_like_on_demand() {
     let sandbox: Sandbox = make_sandbox("mvm-beam-no-spot-");
     write_price_list(sandbox.home.as_path(), FRESH_AGE_MS);
-    let no_spot: Output = run_program(Path::new(BIN), &[], &Scenario {
-        name: "no-spot rental",
-        args: &["--no-spot"],
-        price_age_ms: Some(FRESH_AGE_MS),
-        expect_handover: false,
-    }, &sandbox);
-    let on_demand: Output = run_program(Path::new(BIN), &[], &Scenario {
-        name: "on-demand rental",
-        args: &["--rental", "on-demand"],
-        price_age_ms: Some(FRESH_AGE_MS),
-        expect_handover: false,
-    }, &sandbox);
+    let no_spot: Output = run_program(
+        Path::new(BIN),
+        &[],
+        &Scenario {
+            name: "no-spot rental",
+            args: &["--no-spot"],
+            price_age_ms: Some(FRESH_AGE_MS),
+            expect_handover: false,
+        },
+        &sandbox,
+    );
+    let on_demand: Output = run_program(
+        Path::new(BIN),
+        &[],
+        &Scenario {
+            name: "on-demand rental",
+            args: &["--rental", "on-demand"],
+            price_age_ms: Some(FRESH_AGE_MS),
+            expect_handover: false,
+        },
+        &sandbox,
+    );
     assert_eq!(
         (
             no_spot.status.code(),

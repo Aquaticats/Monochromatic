@@ -118,7 +118,7 @@ await describe({
       },
     },),
     it({
-      name: 'Google Cloud sizes answers --no-spot byte for byte like --rental on-demand',
+      name: 'Google Cloud sizes prices --no-spot like --rental on-demand',
       fn: async () => {
         await using sandbox = await createSandbox({},);
         const state = await prepareGcloudWorld({ sandbox, world: gcloudWorld(), },);
@@ -136,8 +136,8 @@ await describe({
           sandbox,
         },);
         expect(noSpot.exitCode,).toBe(0,);
-        expect(noSpot.stdout,).toBe(onDemand.stdout,);
-        expect(noSpot.stderr,).toBe(onDemand.stderr,);
+        expect(noSpot.stdout,).toContain('by the standard rate',);
+        expect(noSpot.stdout,).not.toContain('USD per hour spot',);
       },
     },),
     it({

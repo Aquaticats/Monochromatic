@@ -34,7 +34,7 @@ import {
 } from '@optique/core/valueparser';
 
 import { VIRTUAL_MACHINE_NEEDS, } from './backend/machine-kind.ts';
-import { isRentalKind, } from './backend/rental-kind.ts';
+import { rentalOfCliOptions, } from './backend/rental-kind.ts';
 import {
   MINIMUM_MEMORY_GIB,
   MINIMUM_VCPUS,
@@ -44,6 +44,7 @@ import { diskOption, } from './index-parsers-disk.ts';
 import { endWithProcessOption, } from './index-parsers-end-with-process.ts';
 import {
   noRunReportOption,
+  noSpotOption,
   rentalOption,
   screenOption,
   standardInputOption,
@@ -258,12 +259,14 @@ export const createCmd: SubcommandParser = command(
       network: networkOption,
       quotaWaitSeconds: quotaWaitSecondsOption,
       rental: rentalOption,
+      noSpot: noSpotOption,
       screen: screenOption,
       vcpus: vcpusOption,
       memory: memoryOption,
       disk: diskOption,
     },),
     function toCreateArgs(v,): MvmArgs {
+      const rental = rentalOfCliOptions(v,);
       return {
         cmd: 'create',
         name: v.name,
@@ -278,7 +281,7 @@ export const createCmd: SubcommandParser = command(
         ...(v.location !== undefined ? { location: v.location, } : {}),
         ...(v.network !== undefined ? { network: v.network, } : {}),
         ...(v.quotaWaitSeconds !== undefined ? { quotaWaitSeconds: v.quotaWaitSeconds, } : {}),
-        ...(isRentalKind(v.rental,) ? { rental: v.rental, } : {}),
+        ...(rental !== undefined ? { rental, } : {}),
         ...(isScreenMode(v.screen,) ? { screen: v.screen, } : {}),
         ...(v.vcpus !== undefined ? { vcpus: v.vcpus, } : {}),
         ...(v.memory !== undefined ? { memoryGiB: v.memory, } : {}),
@@ -303,11 +306,13 @@ export const sizesCmd: SubcommandParser = command(
       location: locationOption,
       needs: needsVmOption,
       rental: rentalOption,
+      noSpot: noSpotOption,
       vcpus: vcpusOption,
       memory: memoryOption,
       disk: diskOption,
     },),
     function toSizesArgs(v,): MvmArgs {
+      const rental = rentalOfCliOptions(v,);
       return {
         cmd: 'sizes',
         ...((v.needs
@@ -316,7 +321,7 @@ export const sizesCmd: SubcommandParser = command(
         ...(v.image !== undefined ? { image: v.image, } : {}),
         ...(v.serverType !== undefined ? { serverType: v.serverType, } : {}),
         ...(v.location !== undefined ? { location: v.location, } : {}),
-        ...(isRentalKind(v.rental,) ? { rental: v.rental, } : {}),
+        ...(rental !== undefined ? { rental, } : {}),
         ...(v.vcpus !== undefined ? { vcpus: v.vcpus, } : {}),
         ...(v.memory !== undefined ? { memoryGiB: v.memory, } : {}),
         ...(v.disk !== undefined ? { diskGiB: v.disk, } : {}),
@@ -393,6 +398,7 @@ export const runCmd: SubcommandParser = command(
       network: networkOption,
       quotaWaitSeconds: quotaWaitSecondsOption,
       rental: rentalOption,
+      noSpot: noSpotOption,
       screen: screenOption,
       vcpus: vcpusOption,
       memory: memoryOption,
@@ -400,6 +406,7 @@ export const runCmd: SubcommandParser = command(
       args: multiple(argument(commandToken,),),
     },),
     function toRunArgs(v,): MvmArgs {
+      const rental = rentalOfCliOptions(v,);
       return {
         cmd: 'run',
         words: v.args,
@@ -412,7 +419,7 @@ export const runCmd: SubcommandParser = command(
         ...(v.network !== undefined ? { network: v.network, } : {}),
         ...(isScreenMode(v.screen,) ? { screen: v.screen, } : {}),
         ...(v.quotaWaitSeconds !== undefined ? { quotaWaitSeconds: v.quotaWaitSeconds, } : {}),
-        ...(isRentalKind(v.rental,) ? { rental: v.rental, } : {}),
+        ...(rental !== undefined ? { rental, } : {}),
         ...(v.vcpus !== undefined ? { vcpus: v.vcpus, } : {}),
         ...(v.memory !== undefined ? { memoryGiB: v.memory, } : {}),
       };

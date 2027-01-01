@@ -526,6 +526,15 @@ pub(crate) fn answer(arguments: &[OsString]) -> Answer {
             // ```ts
             // if (matches.subcommandName === 'bake-windows-dev-tools') return { kind: 'handOver' };
             // ```
+            if let Some((_, subcommand)) = matches.subcommand()
+                && rental_conflict(subcommand)
+            {
+                return Answer::Backend {
+                    sentence: String::from(
+                        "--no-spot asks for a machine the provider keeps and --rental spot asks for spare capacity it may take back, so the two cannot be asked together",
+                    ),
+                };
+            }
             if matches.subcommand_name() == Some("bake-windows-dev-tools") {
                 return Answer::HandOver;
             }
@@ -580,6 +589,43 @@ pub(crate) fn answer(arguments: &[OsString]) -> Answer {
             };
         }
     }
+}
+
+/// The rental kind a parsed command asked for,
+/// with `--no-spot` read as `on-demand`.
+pub(crate) fn rental_of_options(matches: &clap::ArgMatches) -> Option<String> {
+    let no_spot: bool = matches
+        .try_get_one::<bool>("no-spot")
+        .ok()
+        .flatten()
+        .copied()
+        .unwrap_or(false);
+    if no_spot {
+        return Some(String::from("on-demand"));
+    }
+    return matches
+        .try_get_one::<String>("rental")
+        .ok()
+        .flatten()
+        .cloned();
+}
+
+/// Whether one parsed command asked for `--no-spot` and `--rental spot` together.
+fn rental_conflict(matches: &clap::ArgMatches) -> bool {
+    let no_spot: bool = matches
+        .try_get_one::<bool>("no-spot")
+        .ok()
+        .flatten()
+        .copied()
+        .unwrap_or(false);
+    if !no_spot {
+        return false;
+    }
+    return matches
+        .try_get_one::<String>("rental")
+        .ok()
+        .flatten()
+        .is_some_and(|rental| return rental == "spot");
 }
 
 /// Answer a `sizes`,

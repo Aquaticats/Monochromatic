@@ -32,7 +32,7 @@ import {
 import {
   VIRTUAL_MACHINE_NEEDS,
 } from './backend/machine-kind.ts';
-import { isRentalKind, } from './backend/rental-kind.ts';
+import { rentalOfCliOptions, } from './backend/rental-kind.ts';
 import {
   MINIMUM_MEMORY_GIB,
   MINIMUM_VCPUS,
@@ -43,6 +43,7 @@ import type {
 } from './index-parsers.ts';
 import {
   noRunReportOption,
+  noSpotOption,
   rentalOption,
 } from './index-parsers-run-options.ts';
 import { runCommitDiskOption, } from './index-parsers-disk.ts';
@@ -262,6 +263,7 @@ export const runCommitCmd: SubcommandParser = command(
       needs: needsVmOption,
       quotaWaitSeconds: quotaWaitSecondsOption,
       rental: rentalOption,
+      noSpot: noSpotOption,
       vcpus: vcpusOption,
       memory: memoryOption,
       disk: runCommitDiskOption,
@@ -270,6 +272,7 @@ export const runCommitCmd: SubcommandParser = command(
       args: multiple(argument(commandToken,),),
     },),
     function toRunCommitArgs(v,): MvmArgs {
+      const rental = rentalOfCliOptions(v,);
       return {
         cmd: 'runCommit',
         words: v.args,
@@ -283,7 +286,7 @@ export const runCommitCmd: SubcommandParser = command(
         ...(v.locationOption === undefined ? {} : { location: v.locationOption, }),
         ...(v.prefixOption === undefined ? {} : { prefix: v.prefixOption, }),
         ...(v.quotaWaitSeconds === undefined ? {} : { quotaWaitSeconds: v.quotaWaitSeconds, }),
-        ...(isRentalKind(v.rental,) ? { rental: v.rental, } : {}),
+        ...(rental === undefined ? {} : { rental, }),
         ...(v.vcpus === undefined ? {} : { vcpus: v.vcpus, }),
         ...(v.memory === undefined ? {} : { memoryGiB: v.memory, }),
         ...(v.disk === undefined ? {} : { diskGiB: v.disk, }),

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import type { ReadonlyDeep, } from 'type-fest';
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 // TODO: deprecate Optique
 import { message, } from '@optique/core/message';
 // TODO: deprecate Optique
@@ -29,6 +30,7 @@ import {
   endWithProcessArgOfCreate,
   parser,
   splitGlobalFlags,
+  type MvmArgs,
 } from './index-parsers.ts';
 import {
   isCommandAboutWhatABackendKeeps,
@@ -98,18 +100,25 @@ const {
  TODO: deprecate Optique
  Parsed CLI result from process.argv
  */
-const args = runSync(
-  parser,
-  {
-    programName: 'mvm',
-    ...(filteredArgs[0] === 'scan-a-branch' ? { errorExitCode: REFUSAL_EXIT_STATUS, } : {}),
-    args: [...filteredArgs,],
-    help: 'option',
-    aboveError: 'help',
-    brief: message`mvm - ephemeral VM manager`,
-    footer: HELP_FOOTER,
-  },
-);
+let args: MvmArgs;
+try {
+  args = runSync(
+    parser,
+    {
+      programName: 'mvm',
+      ...(filteredArgs[0] === 'scan-a-branch' ? { errorExitCode: REFUSAL_EXIT_STATUS, } : {}),
+      args: [...filteredArgs,],
+      help: 'option',
+      aboveError: 'help',
+      brief: message`mvm - ephemeral VM manager`,
+      footer: HELP_FOOTER,
+    },
+  );
+}
+catch (error) {
+  console.error(`mvm: ${caughtValueText(error,)}`,);
+  process.exit(1,);
+}
 
 /**
  The commands whose standard output is another program's.

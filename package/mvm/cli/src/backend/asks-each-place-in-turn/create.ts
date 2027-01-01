@@ -52,6 +52,7 @@ import {
 import type { VirtualContext, } from './chain-types.ts';
 import { PROVIDER_NAMES, } from '../provider-record-types.ts';
 import { providersWithoutDiskSize, } from '../disk-size-providers.ts';
+import { noRentedPlaceIsLeftReason, } from '../rental-kind.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -181,16 +182,30 @@ export async function createOverChain({
   /**
    Why a host computer may take this job as one only it offers, or empty text.
    */
+  const rental = args.rental;
+  if ((rental !== undefined) && (localOnly !== '')) {
+    throw new Error(
+      `creating ${name} failed: ${noRentedPlaceIsLeftReason(rental,)}: ${localOnly}`,
+    );
+  }
+  /**
+   Why a host computer may take this job as one only it offers, or empty text.
+   */
   const hostReason = hostJobReason({
     ...(args.image === undefined ? {} : { image: args.image, }),
     ...(args.screen === undefined ? {} : { screen: args.screen, }),
   },);
+  if ((rental !== undefined) && (hostReason !== '')) {
+    throw new Error(
+      `creating ${name} failed: ${noRentedPlaceIsLeftReason(rental,)}: this job needs ${hostReason}, which only a host place offers`,
+    );
+  }
   /**
    Lines about the host places tried for a Windows screen job that went on to
    this workstation instead.
    */
   const hostFallbackNotes: string[] = [];
-  if (hostReason !== '') {
+  if ((hostReason !== '') && (rental === undefined)) {
     /**
      What the host places answered for this special job.
      */
@@ -268,14 +283,28 @@ export async function createOverChain({
   /**
    What the local step of the needed kind answered.
    */
-  const local = await workstation.beforeEveryOtherPlace();
+  const local = (rental === undefined)
+    ? await workstation.beforeEveryOtherPlace()
+    : {
+      capacityRefusal: false,
+      kind: 'continue' as const,
+      passedOverForLoad: false,
+    };
+  if (rental !== undefined) {
+    /**
+     Sentence naming why this workstation is not a candidate.
+     */
+    const whyHere = noRentedPlaceIsLeftReason(rental,);
+    rl.info(`not trying this workstation for ${name}: ${whyHere}`,);
+    refusals.push(`this workstation: ${whyHere}`,);
+  }
   if (local.kind === 'made')
     return workstation.madeHere(withHostFallbackNotes(local.made,),);
   /**
    Where this workstation stands for the rest of the asks: last when only its
    load passed it over, never when it cannot be asked again.
    */
-  const standing: WorkstationStanding = local.passedOverForLoad ? 'last' : 'never';
+  const standing: WorkstationStanding = ((rental === undefined) && local.passedOverForLoad) ? 'last' : 'never';
   /**
    Places this job is still asked of, in the order the chain asks them.
    */
@@ -314,7 +343,9 @@ export async function createOverChain({
    What the local step came to in the end: a machine passed over only for its
    load takes the job now that no other place did.
    */
-  const last = workstationLast ? await workstation.afterEveryOtherPlace() : local;
+  const last = ((rental === undefined) && workstationLast)
+    ? await workstation.afterEveryOtherPlace()
+    : local;
   if (last.kind === 'made')
     return workstation.madeHere(withHostFallbackNotes(last.made,),);
   /**
@@ -327,7 +358,7 @@ export async function createOverChain({
     gcloudKinds: kinds.gcloud,
     localCapacityRefusal: last.capacityRefusal,
   },);
-  if ((hostReason === '') && allFull) {
+  if ((rental === undefined) && (hostReason === '') && allFull) {
     /**
      What the host places answered when every cloud and this workstation refused.
      */

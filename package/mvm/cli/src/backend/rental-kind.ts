@@ -67,6 +67,73 @@ export function isRentalKind(value: unknown,): value is RentalKind {
 }
 
 /**
+ Turns the `--rental` and `--no-spot` words into one rental kind.
+
+ @param options - parsed words, with `rental` the value of `--rental` when given and `noSpot` whether `--no-spot` was given
+
+ @returns the rental kind asked for, or nothing when neither word was given
+
+ @throws Error when `--no-spot` stands beside `--rental spot`
+
+ @example
+ ```ts
+ rentalOfCliOptions({ noSpot: true, rental: undefined }); // 'on-demand'
+ ```
+ */
+export function rentalOfCliOptions({
+  noSpot,
+  rental,
+}: {
+  readonly noSpot?: unknown;
+  readonly rental?: unknown;
+},): RentalKind | undefined {
+  /**
+   Word `--rental` named, when it names one of the two kinds.
+   */
+  const asked = isRentalKind(rental,) ? rental : undefined;
+  if (noSpot !== true)
+    return asked;
+  if (asked === 'spot') {
+    throw new Error(
+      '--no-spot asks for a machine the provider keeps and --rental spot asks for spare capacity it may take back, so the two cannot be asked together',
+    );
+  }
+  return 'on-demand';
+}
+
+/**
+ The words that drop the rental option asked for, so this computer may take the job.
+
+ @param rental - rental kind asked for
+
+ @returns the option words a person drops
+
+ @example
+ ```ts
+ dropRentalOptionWords('on-demand'); // '--rental on-demand or --no-spot'
+ ```
+ */
+export function dropRentalOptionWords(rental: RentalKind,): string {
+  return (rental === 'spot') ? '--rental spot' : '--rental on-demand or --no-spot';
+}
+
+/**
+ Why auto cannot choose this computer or a host place when a rental kind was asked for.
+
+ @param rental - rental kind asked for
+
+ @returns one sentence naming the way without the option
+
+ @example
+ ```ts
+ noRentedPlaceIsLeftReason('on-demand');
+ ```
+ */
+export function noRentedPlaceIsLeftReason(rental: RentalKind,): string {
+  return `no rented place is left: this workstation does not rent; drop ${dropRentalOptionWords(rental,)} to let this computer take the job`;
+}
+
+/**
  Rented backends that sell both kinds, those that sell on-demand alone, and the
  local and host backends that rent nothing.
 

@@ -153,6 +153,31 @@ pub(crate) fn rental_option() -> Arg {
 }
 
 /// What:
+///     `fn no_spot_option() -> Arg` builds the `--no-spot` flag shared by `create`,
+///     `run`,
+///     `run-commit` and `sizes`.
+/// Why:
+///     One declaration keeps the help sentence of the four commands the same as today's parser.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const noSpot = flag('--no-spot', { description: message`...` });
+/// ```
+pub(crate) fn no_spot_option() -> Arg {
+    // What: `flag_option` builds the long flag with its sentence.
+    // Why:  the four commands share one declaration, so their help cannot drift apart.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return flagOption("no-spot", "Rent a machine the provider keeps ...");
+    // ```
+    return flag_option(
+        "no-spot",
+        "Rent a machine the provider keeps and does not take back, the same as --rental on-demand; refused beside --rental spot, which asks for spare capacity the provider may take back",
+    );
+}
+
+/// What:
 ///     `fn value_option(name: &'static str, value_name: &'static str, help: &'static str) -> Arg` builds a long option that takes one value.
 /// Why:
 ///     Every option without choices,
