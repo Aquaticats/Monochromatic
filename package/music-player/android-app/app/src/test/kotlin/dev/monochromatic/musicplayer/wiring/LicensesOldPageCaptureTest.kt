@@ -140,7 +140,8 @@ class LicensesOldPageCaptureTest {
             ) {
                 playerTheme {
                     Box(modifier = Modifier.fillMaxSize()) {
-                        val backAction: (() -> Unit)? = if (embedded) null else { }
+                        val noAction: () -> Unit = { }
+                        val backAction: (() -> Unit)? = if (embedded) null else noAction
                         licensesPage(
                             readNotices = readNotices,
                             onBack = backAction,
