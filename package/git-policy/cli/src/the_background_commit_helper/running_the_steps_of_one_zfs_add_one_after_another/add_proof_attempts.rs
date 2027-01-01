@@ -50,6 +50,7 @@ use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool
     UnmountAskEnd,
     UnmountOnItsOwnThread,
     ask_the_unmount_on_its_own_thread,
+    prepare_origin_snapshot_unmount,
     unmount_the_origin_snapshot,
 };
 use super::add_route_run_end::{
@@ -216,18 +217,28 @@ pub(crate) fn run_proof_attempts<'scope, 'env>(
         steps.stops.hold("proof").map_err(StepRefusal::refused)?;
         let filled = match record.phase {
             Phase::Mounted => {
-                let mut start_unmount =
-                    |prepared: crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_route_origin_snapshot_mount::PreparedOriginSnapshotUnmount| {
+                let prepared = if origin_snapshot_mount_path(record.nonce.as_str()).is_dir() {
+                    Some(prepare_origin_snapshot_unmount(
+                        steps.route.source_root.as_path(),
+                        record,
+                    )?)
+                } else {
+                    None
+                };
+                let mut prepared_for_start = prepared;
+                let mut start_unmount = || {
+                    if let Some(request) = prepared_for_start.take() {
                         *unmount_started = Some(start_or_run_with(
                             scope,
                             UnmountOnItsOwnThread {
                                 device: steps.device,
-                                prepared,
+                                prepared: request,
                                 stops: steps.stops,
                             },
                             ask_the_unmount_on_its_own_thread,
                         ));
-                    };
+                    }
+                };
                 Some(end_step_with(
                     begin_step("zfsFill"),
                     step_fill(steps, record, Some(&mut start_unmount)),

@@ -1129,6 +1129,7 @@ fn the_fill_starts_the_unmount_on_its_own_thread_after_the_last_snapshot_read() 
     );
     assert!(
         attempts.contains("ask_the_unmount_on_its_own_thread")
+            && attempts.contains("prepare_origin_snapshot_unmount(")
             && attempts.contains("step_fill(steps,record,Some(&mutstart_unmount))"),
         "the fill hands the unmount thread its callback"
     );

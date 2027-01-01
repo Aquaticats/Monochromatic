@@ -84,10 +84,6 @@ fn the_fill_keeps_the_snapshot_in_its_origins_and_starts_the_unmount_after_the_l
         !steps.contains("the_origin_mount_is_asked_to_go"),
         "the fill no longer drops the snapshot from its inherited places"
     );
-    assert!(
-        steps.contains("prepare_origin_snapshot_unmount("),
-        "the fill forms the unmount request it starts after the last read"
-    );
     let restore: String = include_str!("add_fill_restore.rs")
         .lines()
         .map(str::trim_start)
@@ -100,7 +96,7 @@ fn the_fill_keeps_the_snapshot_in_its_origins_and_starts_the_unmount_after_the_l
         .find("set_aside_who_wrote(")
         .expect("the fill reads the snapshot while it sets writers aside");
     let start: usize = restore
-        .find("ifletSomestart=start_unmount{start();}")
+        .find("ifletSome(start)=start_unmount{start();}")
         .expect("the fill starts the unmount right after the last read");
     let writes: usize = restore
         .find("restore_dirty_carrying(")

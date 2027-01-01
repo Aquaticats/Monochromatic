@@ -1705,6 +1705,7 @@ fn a_resumed_mount_records_the_fill_tree_before_the_mounted_phase() {
     let repo: PathBuf =
         std::fs::canonicalize(repository(root.as_path(), "checkout")).expect("the repository");
     std::fs::write(repo.join("kept.txt"), b"kept\n").expect("the tracked file");
+    age(repo.join("kept.txt").as_path());
     git(repo.as_path(), &["add", "--", "kept.txt"]);
     git(
         repo.as_path(),

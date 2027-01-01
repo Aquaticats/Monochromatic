@@ -22,10 +22,6 @@
 use super::add_proof_unmounted_clone::refuse_a_slot_that_holds_other_entries;
 use super::add_route_report::end_step_with;
 use super::add_route_steps_waiting::{finish_mount, resume_the_mount, wait_for_the_mount};
-use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_route_origin_snapshot_mount::{
-    PreparedOriginSnapshotUnmount,
-    prepare_origin_snapshot_unmount,
-};
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::begin_step;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_mount::{
     MountedHere,
@@ -142,10 +138,10 @@ pub fn step_mount(
 /// Why:
 ///  The phase follows the exchange and its verification,
 ///  so a reader never sees a usable record before the worktree it names is whole.
-pub(crate) fn step_fill(
+pub fn step_fill(
     steps: &Steps<'_>,
     record: &mut BindingRecord,
-    mut start_unmount: Option<&mut dyn FnMut(PreparedOriginSnapshotUnmount)>,
+    start_unmount: Option<&mut dyn FnMut()>,
 ) -> Result<
     Option<crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::the_names_and_the_manifest_of_the_trash::PendingTrash>,
     StepRefusal,
@@ -178,23 +174,6 @@ pub(crate) fn step_fill(
         inherited_from.push(snapshot_mount.as_path());
     }
     inherited_from.push(steps.route.source_root.as_path());
-    let prepared: Option<PreparedOriginSnapshotUnmount> =
-        if start_unmount.is_some() && snapshot_mount.is_dir() {
-            Some(prepare_origin_snapshot_unmount(
-                steps.route.source_root.as_path(),
-                record,
-            )?)
-        } else {
-            None
-        };
-    let mut prepared_for_start: Option<PreparedOriginSnapshotUnmount> = prepared;
-    let mut start_the_unmount = || {
-        if let (Some(request), Some(start)) =
-            (prepared_for_start.take(), start_unmount.as_deref_mut())
-        {
-            start(request);
-        }
-    };
     let filled: crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_fill_input_and_result::Filled =
         match super::add_fill::fill_the_clone_telling_a_proof_refusal(
             &crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_fill_input_and_result::FillInput {
@@ -216,7 +195,7 @@ pub(crate) fn step_fill(
                 quiet: steps.quiet,
                 stops: steps.stops,
             },
-            Some(&mut start_the_unmount),
+            start_unmount,
         ) {
             Ok(filled) => filled,
             Err(refusal) => {
