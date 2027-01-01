@@ -2164,6 +2164,18 @@ fn a_removal_reads_each_mount_namespace_once_per_scan_after_the_unmount() {
     };
     const WORKSPACE: &str = "CLI_GIT_REMOVAL_HOLDER_READ_COUNT_WORKSPACE";
     const CONTROL: &str = "removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion::tests::a_removal_reads_each_mount_namespace_once_per_scan_after_the_unmount";
+    /// One fixture task with the mount namespace its link names.
+    const FIXTURE_TASKS: [(&str, &str); 3] = [
+        ("11", "mnt:[7]"),
+        ("12", "mnt:[7]"),
+        ("21", "mnt:[9]"),
+    ];
+    /// Every distinct mount namespace the fixture's tasks are in.
+    const FIXTURE_NAMESPACES: [&str; 2] = ["mnt:[7]", "mnt:[9]"];
+    /// How many holder scans the removal runs after the unmount:
+    /// one that decides whether destruction is owed,
+    /// and one before the snapshot chunk.
+    const POST_UNMOUNT_SCANS: usize = 2;
     struct FixtureHolderScan {
         proc_root: PathBuf,
         readers_root: RootIdentity,
@@ -2224,7 +2236,7 @@ fn a_removal_reads_each_mount_namespace_once_per_scan_after_the_unmount() {
         let readers: PathBuf = proc_root.join("readers");
         std::fs::create_dir_all(readers.as_path()).expect("the fixture readers root");
         let table: &str = "30 20 0:20 / / ro - btrfs tank/root ro\n";
-        for (pid, namespace) in [("11", "mnt:[7]"), ("12", "mnt:[7]"), ("21", "mnt:[9]")] {
+        for (pid, namespace) in FIXTURE_TASKS {
             let task: PathBuf = proc_root.join(pid).join("task").join(pid);
             std::fs::create_dir_all(task.join("ns").as_path()).expect("the fixture thread");
             std::os::unix::fs::symlink(namespace, task.join("ns/mnt")).expect("namespace link");
@@ -2327,17 +2339,21 @@ fn a_removal_reads_each_mount_namespace_once_per_scan_after_the_unmount() {
             newfstatat += 1;
         }
     }
+    let tasks: usize = FIXTURE_TASKS.len();
+    let namespaces: usize = FIXTURE_NAMESPACES.len();
     assert_eq!(execve, 1, "the fixture started no program beside the test");
     assert_eq!(
-        readlink, 6,
-        "one namespace-link read per task in each of two scans: readlink {readlink}"
+        readlink,
+        tasks * POST_UNMOUNT_SCANS,
+        "one namespace-link read per task in each post-unmount scan: readlink {readlink}"
     );
     assert_eq!(
-        newfstatat, 10,
-        "one root read per task and one mount-table handle check per namespace in each of two scans: newfstatat {newfstatat}"
+        newfstatat,
+        (tasks + namespaces) * POST_UNMOUNT_SCANS,
+        "one root read per task and one mount-table handle check per namespace in each post-unmount scan: newfstatat {newfstatat}"
     );
     assert_eq!(
         openat, 13,
-        "two post-unmount scans over the fixture: openat {openat}"
+        "the fixture's own mount-table writes and the post-unmount scans over it: openat {openat}"
     );
 }
