@@ -534,7 +534,8 @@ internal fun deckStage(
         )
         state.geometry = DeckGeometry(deck = deckAt, button = button, buttonRadius = buttonRadius)
         /** Whether the generated card is on the screen after this pass's page measure. */
-        val cardNow: Boolean = closingFirstPass || state.short || (cardMounted && !cardArrived)
+        val cardNow: Boolean = closingFirstPass || state.short || (cardMounted && !cardArrived) ||
+            (cardWasShowing && !state.short && deckPlaced == null)
         /** The measured generated card, when it stands on the screen. */
         val cardPlaced = if (cardNow) {
             subcompose(StageSlot.CARD) {

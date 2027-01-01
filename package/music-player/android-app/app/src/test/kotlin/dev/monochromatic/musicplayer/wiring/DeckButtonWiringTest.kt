@@ -599,6 +599,11 @@ class DeckButtonWiringTest {
         repeat(20) { rule.mainClock.advanceTimeByFrame() }
         assertEquals(composedAtStart, composed)
         assertEquals(measuredAtStart, measured)
-        assertTrue(deckIsPlaced())
+        val nodes = rule.onAllNodes(androidx.compose.ui.test.hasTestTag(TRANSPORT_DECK_TAG)).fetchSemanticsNodes()
+        assertTrue(
+            "short=${state.short} open=${state.open} composed=$composed/$composedAtStart " +
+                "measured=$measured/$measuredAtStart nodes=${nodes.map { it.layoutInfo.isPlaced to it.size }}",
+            deckIsPlaced(),
+        )
     }
 }

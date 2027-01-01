@@ -232,7 +232,7 @@ internal fun generatedDeckCard(
     /** Desired open state: the user's choice in a short window, always open while the card travels to a tall deck. */
     val desiredOpen: Boolean = if (state.short) state.open else true
     /** True when the card first appears from a docked tall deck and must close to the button by motion. */
-    val closesFromDeck: Boolean = remember { (state.settled || state.restoredShort != null) && !desiredOpen }
+    val closesFromDeck: Boolean = remember { (state.settled || state.restoredShort == false) && !desiredOpen }
     /** True after the first frame has shown the card at its initial place. */
     var firstFramePassed: Boolean by remember { mutableStateOf(!closesFromDeck) }
     /** True while this card's travel is still running on the generated clock. */
@@ -261,7 +261,7 @@ internal fun generatedDeckCard(
     /** Generated state, created before the first generated binding reads it. */
     val cardState: DeckAsAButtonState = remember {
         DeckAsAButtonState().apply {
-            open.value = if (state.settled) true else desiredOpen
+            open.value = if (closesFromDeck || state.settled) true else desiredOpen
             album.value = face.folder
             track.value = face.title
             status.value = slintStatusOf(face.status)
