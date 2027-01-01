@@ -301,6 +301,8 @@ pub(crate) fn libvirt_list(answer: &ProgramAnswer) -> Vec<Machine> {
         machines.push(Machine {
             full_name,
             status: trim_javascript(state.as_str()).to_owned(),
+            region: None,
+            terminates_at: None,
             vcpus,
             memory_gib,
         });
