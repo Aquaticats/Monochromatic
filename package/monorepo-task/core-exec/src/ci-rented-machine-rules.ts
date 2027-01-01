@@ -195,12 +195,11 @@ export function machinesOfTheSuite({
 },): readonly string[] {
   return listing.split('\n',)
     .map(function firstWord(line,): string {
-      return line.trim()
-        .split(
-          ' ',
-          1,
-        )[0]
-        ?? '';
+      /**
+       The line up to its first blank.
+       */
+      const [word = '',] = line.split(' ',);
+      return word;
     },)
     .filter(function isOfTheSuite(word,): boolean {
       return word.startsWith(`${name}-`,);
