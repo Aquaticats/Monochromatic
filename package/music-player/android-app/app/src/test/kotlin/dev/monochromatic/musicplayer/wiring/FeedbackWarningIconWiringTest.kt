@@ -1,5 +1,5 @@
 // Wiring case of the feedback error message's warning glyph: the 24 dp glyph keeps its edge and the 12 dp gap sits
-// outside it, so the icon's layout box is the glyph plus its trailing gap.
+// outside it, so the icon's layout box is the glyph alone and the text starts a gap after it.
 
 // What:     `package ...wiring` groups the Robolectric Compose cases, which share the fixtures of this package.
 // Why:      The case renders the real `feedbackOverlay` with a production error message.
@@ -38,7 +38,7 @@ import androidx.compose.material3.MaterialTheme
 // ```
 import androidx.compose.ui.Modifier
 
-// What:     `import androidx.compose.ui.test.*` finds the tagged warning glyph and reads its placed bounds.
+// What:     `import androidx.compose.ui.test.*` finds the tagged warning glyph and message text and reads their places.
 // Why:      The modifier order decides whether the padding shrinks the glyph or surrounds it.
 //
 // In TS you'd write (pseudocode):
@@ -47,6 +47,7 @@ import androidx.compose.ui.Modifier
 // ```
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 
 // What:     `import androidx.compose.ui.unit.DpRect` holds the glyph's placed box in dp.
@@ -58,20 +59,19 @@ import androidx.compose.ui.test.onNodeWithTag
 // ```
 import androidx.compose.ui.unit.DpRect
 
-// What:     `import dev.monochromatic.musicplayer.*` brings in the overlay, its tag and the glyph constants.
-// Why:      The case renders the production overlay and derives its expected size from the constants it reads.
+// What:     `import dev.monochromatic.musicplayer.*` brings in the overlay, its tag and the part tag.
+// Why:      The case renders the production overlay and derives its expected size from the shared Slint file.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { feedbackOverlay, feedbackFolderOpenFailed, FEEDBACK_ICON_TAG, FEEDBACK_ICON_SIZE, FEEDBACK_ICON_GAP } from "dev.monochromatic.musicplayer";
+// import { feedbackOverlay, feedbackFolderOpenFailed, FEEDBACK_ICON_TAG, feedbackPartTag } from "dev.monochromatic.musicplayer";
 // ```
-import dev.monochromatic.musicplayer.FEEDBACK_ICON_GAP
-import dev.monochromatic.musicplayer.FEEDBACK_ICON_SIZE
 import dev.monochromatic.musicplayer.FEEDBACK_ICON_TAG
 import dev.monochromatic.musicplayer.feedbackFolderOpenFailed
 import dev.monochromatic.musicplayer.feedbackOverlay
+import dev.monochromatic.musicplayer.feedbackPartTag
 
-// What:     `import org.junit.Assert.assertEquals` compares the measured glyph box with the expected box.
+// What:     `import org.junit.Assert.assertEquals` compares the measured boxes with the expected size and gap.
 // Why:      A glyph drawn in the padding leftover is half the documented edge.
 //
 // In TS you'd write (pseudocode):
@@ -81,7 +81,7 @@ import dev.monochromatic.musicplayer.feedbackOverlay
 import org.junit.Assert.assertEquals
 
 // What:     `import org.junit.Rule` and `org.junit.Test` bring in the Compose rule and the test marker.
-// Why:      One case renders the overlay once and reads its glyph bounds.
+// Why:      One case renders the overlay once and reads its glyph and text bounds.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -108,6 +108,12 @@ private const val PHONE_QUALIFIER: String = "w411dp-h891dp-mdpi"
 /** Slack in dp for an edge rounded to a whole pixel; a pixel is a dp here. */
 private const val EDGE_SLACK_DP: Float = 0.6f
 
+/** Edge length of the warning glyph as `overlays.slint` writes it. */
+private const val WARNING_GLYPH_DP: Float = 24f
+
+/** Gap between the warning glyph and the message text as `overlays.slint` writes it. */
+private const val WARNING_GLYPH_GAP_DP: Float = 12f
+
 // What:     `class FeedbackWarningIconWiringTest` holds the warning glyph's size case.
 // Why:      Modifier order is a drawing property, so only the composed overlay's placed bounds show it.
 //
@@ -123,7 +129,7 @@ class FeedbackWarningIconWiringTest {
     @get:Rule
     val composeTestRule = createComposeRule()
 
-    /** The warning glyph keeps its 24 dp edge and its trailing 12 dp gap sits outside it. */
+    /** The warning glyph keeps its 24 dp edge and its 12 dp gap sits outside it. */
     @Test(timeout = CASE_LIMIT_MS)
     fun theWarningGlyphKeepsItsDocumentedSizeWithTheGapOutsideIt() {
         /** Production error message shown by the overlay. */
@@ -140,24 +146,35 @@ class FeedbackWarningIconWiringTest {
             }
         }
         composeTestRule.waitForIdle()
-        /** Bounds of the tagged warning glyph's layout box, which includes its trailing gap. */
+        /** Bounds of the tagged warning glyph, which is the glyph alone. */
         val glyphBounds: DpRect = composeTestRule
             .onNodeWithTag(FEEDBACK_ICON_TAG, useUnmergedTree = true)
             .getUnclippedBoundsInRoot()
-        /** Width the glyph plus its trailing gap must take. */
-        val expectedWidth: Float = (FEEDBACK_ICON_SIZE + FEEDBACK_ICON_GAP).value
-        /** Height the glyph must take, unchanged by its horizontal gap. */
-        val expectedHeight: Float = FEEDBACK_ICON_SIZE.value
         assertEquals(
-            "warning glyph box width (glyph plus trailing gap)",
-            expectedWidth,
+            "warning glyph width",
+            WARNING_GLYPH_DP,
             (glyphBounds.right - glyphBounds.left).value,
             EDGE_SLACK_DP,
         )
         assertEquals(
-            "warning glyph box height",
-            expectedHeight,
+            "warning glyph height",
+            WARNING_GLYPH_DP,
             (glyphBounds.bottom - glyphBounds.top).value,
+            EDGE_SLACK_DP,
+        )
+        /** Text node of the error message, found by the part tag its id makes. */
+        val textNode = composeTestRule
+            .onAllNodesWithTag(feedbackPartTag(message.id), useUnmergedTree = true)
+            .fetchSemanticsNodes()
+            .first { node ->
+                node.config.contains(androidx.compose.ui.semantics.SemanticsProperties.Text)
+            }
+        /** Left edge of the message text in dp. */
+        val textLeftDp: Float = textNode.boundsInRoot.left / composeTestRule.density.density
+        assertEquals(
+            "gap between the warning glyph and the message text",
+            WARNING_GLYPH_GAP_DP,
+            textLeftDp - glyphBounds.right.value,
             EDGE_SLACK_DP,
         )
     }

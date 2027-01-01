@@ -682,8 +682,6 @@ private fun productionScreenHost(startWithPicker: Boolean, scene: String) {
                 onOpenPermissions = { },
                 trackLevelMemoryLimit = dev.monochromatic.musicplayer.core.TrackLevelMemoryLimit.Automatic,
                 deviceMemoryMb = SAMPLE_DEVICE_MEMORY_MB,
-                onChooseTrackLevelMemoryLimit = {},
-                onTrackLevelMemoryEdit = {},
             )
             SCENE_TEMPLATE_EDITOR -> templateEditor(
                 state = TemplateEditorState.initial(emptyList()).open(TemplateKind.TRACK_ROWS),
