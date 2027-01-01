@@ -198,6 +198,9 @@ a single watched Source Root and broad codec coverage.
    at a refresh and in the visible lookup without asking the private cache or opening the music file;
    a track with a level but no length is opened once and its length stored in the file.
    The Settings line shows the decided text while a write fails and is cleared when a write works.
+   After a failed write the folder is asked again five minutes later,
+   trying the kept levels and the last place kept on this computer,
+   so a folder that takes writes again clears the warning and receives them even while the listener does nothing.
    True-peak decisions are kept in an encrypted cache under `config_dir/peak-cache/`,
    sealed by the operating system keystore and by time and Opus locks built from the scan's listings and the content IDs the cache already holds;
    building or renewing a lock opens no music file.
@@ -3391,6 +3394,7 @@ Up,
 Enter,
 Escape and the access letter D,
 dismisses with a click outside,
+chooses Copy filename with the pointer after copying another song's name by keyboard and reads that song's name from the clipboard,
 leaves Shift+F10 unbound (D114),
 and checks that the main window gets the keyboard back after each menu closes.
 The tests need `kwin_wayland`,
@@ -3398,7 +3402,7 @@ The tests need `kwin_wayland`,
 `fc-cache`
 and,
 for the song-menu test,
-`gdbus`,
+`gdbus` and `wl-paste` (`wl-clipboard`),
 and are left out of an ordinary `nextest` run.
 
 ## Environment overrides

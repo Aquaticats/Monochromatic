@@ -297,6 +297,10 @@ Compose's frame clock.
 and `SlintMotionRuntime`
 carries the current frame time as Compose state so a value read in a placement or draw lambda invalidates only
 that phase.
+A host counts itself while composed and clears the shared clock only when the last host leaves,
+so a screen that made its state before composing its host keeps an animation started in `init`,
+and two hosts at once keep each other's animations;
+a retained screen registers its unfinished animation again when it is shown after leaving.
 `SlintAnimationState` evaluates duration,
 delay,
 easing,

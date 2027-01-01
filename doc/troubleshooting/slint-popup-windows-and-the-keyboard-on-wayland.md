@@ -208,6 +208,60 @@ keys reach the main window's surface with no focused element to handle them,
 so they do nothing.
 The `nested-wayland-session` fix belongs to another branch and is not made here.
 
+## Choosing Copy filename with the pointer
+
+`row/menu-copy-pointer` in `package/music-player/desktop-e2e/src/wide-row-copies.ts` right-clicks a track row,
+waits for the menu,
+then left-clicks the `Copy filename` row and reads the nested display's clipboard.
+With the nested compositor's popup grab fixed,
+the check still failed:
+the clipboard held the name copied by `row/menu-copy-keyboard` before it.
+
+The nested compositor's log shows the click never reached the popup.
+The right click opened the popup at `(700, 170)` with size 298 by 341,
+and the client committed its first buffer about 30 ms after the check's left click.
+The check clicked `(849, 439)` and the client logged
+`[3359463.173] wl_pointer@27.motion(15647, 849.00000000, 439.00000000)`;
+`nested_wayland_session::input` reported:
+
+```text
+sending a click: motion, press and release x=849.0 y=439.0 hit=Some((29, 0.0, 0.0)) windows=1 cursor=default
+the click left the seat's pointer focus focus=Some(29)
+```
+
+Surface 29 is the main window;
+the popup surface 52 committed its first buffer later,
+at `[3359493.285] -> wl_surface@52.commit()`.
+No `wl_data_device.set_selection` followed the click;
+the last one was the keyboard menu's copy at
+`[3358670.614] -> wl_data_device@26.set_selection(wl_data_source@61, 375)`.
+The main window received the click and Slint closed the popup as an outside click,
+so the entry was not chosen.
+`row/menu-copy-pointer` asked for a click on the card before the card had been drawn.
+An xdg-shell popup grab is an owner-events grab:
+it sends pointer events for all surfaces of the owning client as normal,
+so a surface that has not committed a buffer is not under the pointer yet.
+
+The player and Slint are not at fault.
+In KWin 6.8.4,
+`a_song_menu_takes_the_keyboard_in_a_hidden_kwin` now copies `First Tone.wav` with Ctrl+Shift+C,
+right-clicks the second row (`Fourth Tone.wav`,
+the second name in alphabetical order),
+waits for the popup surface's first buffer to be attached and committed,
+left-clicks Copy filename,
+and reads `Fourth Tone.wav` back with `wl-paste --no-newline`.
+Its `WAYLAND_DEBUG` check saw the keyboard on popup surface 53 (main window surface 38),
+and `wl_data_device.set_selection` carrying serial 166,
+a serial of the pointer button event;
+KWin accepted the selection because `wl-paste` then returned the new name.
+
+`package/music-player/desktop-e2e/src/menu-popup-frame.ts` reads the app's Wayland debug lines to tell when the newly
+created popup surface attached a buffer and committed it.
+`row/menu-copy-pointer` waits for that frame before clicking the card.
+The nested compositor needs no change:
+clicking a popup after its first commit reaches it,
+as the `popup_grab` tests and the fixed check show.
+
 ## Verification
 
 Tested on 2027-01-01 with:
