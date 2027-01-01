@@ -121,8 +121,7 @@ pub(super) fn walk(
 /// What:
 ///  The walk and the making of the directories as the state of one job.
 /// Why:
-///   Same as `place_a_slice_of`:
-/// the walk is storage work,
+///   The walk is storage work,
 /// and its two paths travel as values.
 ///
 /// In TS you'd write (pseudocode):
@@ -138,8 +137,7 @@ pub(super) fn walk_and_make_of(
 /// What:
 ///  The modes of a finished clone as the state of one job.
 /// Why:
-///   Same as `place_a_slice_of`:
-/// the modes are storage work,
+///   The modes are storage work,
 /// and everything the job reads travels as values.
 ///
 /// In TS you'd write (pseudocode):

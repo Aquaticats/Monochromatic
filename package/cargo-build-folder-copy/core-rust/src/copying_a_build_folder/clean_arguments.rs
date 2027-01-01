@@ -23,7 +23,7 @@ use std::ffi::OsString;
 /// Import the borrowed filesystem path a person is told to change into.
 use std::path::Path;
 /// The program the person's environment resolves.
-pub(super) const PROGRAM: &str = "cargo";
+pub const PROGRAM: &str = "cargo";
 
 /// What:
 ///  The arguments of the clean that removes exactly the members' own artifacts,

@@ -1,8 +1,8 @@
 //! What:
 //!  Placing the entries of one clone:
 //! one file or link made like its source,
-//! one slice of entries as one job of the blocking pool,
-//! and every slice of one clone awaited together,
+//! one slice of entries placed by one worker,
+//! and every slice of one clone placed together on threads of its own,
 //! each answering the paths it left out.
 //! Why:
 //!  The clone shares the data instead of copying it where the filesystem allows a clone,
@@ -250,50 +250,6 @@ pub(super) fn place_slice(
         skipped,
         bytes,
     });
-}
-
-/// What:
-///  One slice of leaves as the state of one job:
-/// the entries,
-/// the positions of this slice,
-/// and the two directories.
-/// Why:
-///   A job of the pool is a function and the state it reads
-/// (`blocking_jobs_within_the_budget.rs`),
-/// so the slice travels as values the job owns and may be taken again where no thread can start.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type ASliceToPlace = [Entry[], number[], string, string, CopyFileExclusively];
-/// ```
-pub(super) type ASliceToPlace = (
-    Arc<[Entry]>,
-    Vec<usize>,
-    PathBuf,
-    PathBuf,
-    CopyFileExclusively,
-);
-
-/// What the job of one slice reads,
-/// placed as `place_slice` places it.
-/// Why:
-///   The budget runner takes a function and its state,
-/// never a closure.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const placeASliceOf = ([entries, positions, source, destination]) => placeSlice(entries, positions, source, destination);
-/// ```
-pub(super) fn place_a_slice_of(
-    (entries, positions, source, destination, copy): ASliceToPlace
-) -> Result<SlicePlaced, String> {
-    return place_slice(
-        entries.as_ref(),
-        positions.as_slice(),
-        source.as_path(),
-        destination.as_path(),
-        copy,
-    );
 }
 
 /// What:
