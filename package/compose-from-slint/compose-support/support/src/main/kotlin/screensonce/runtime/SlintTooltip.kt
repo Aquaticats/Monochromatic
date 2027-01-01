@@ -56,9 +56,17 @@ import androidx.compose.ui.input.pointer.pointerInput
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { onGloballyPositioned } from '@compose/ui/layout';
+// import { onGloballyPositioned, positionInWindow } from '@compose/ui/layout';
 // ```
 import androidx.compose.ui.layout.onGloballyPositioned
+// What: `androidx.compose.ui.layout.positionInWindow` converts the target's coordinates to window coordinates.
+// Why: `onGloballyPositioned` hands local layout coordinates and this extension places them in the window.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { positionInWindow } from '@compose/ui/layout';
+// ```
+import androidx.compose.ui.layout.positionInWindow
 // What: `androidx.compose.ui.platform.LocalDensity` converts logical pixels to Compose pixels.
 // Why: Slint's delay and offset are in logical pixels and PopupPositionProvider returns device pixels.
 //
