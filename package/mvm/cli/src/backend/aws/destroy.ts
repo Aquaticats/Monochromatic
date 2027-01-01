@@ -12,6 +12,7 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import { VM_PREFIX, } from '../../config.ts';
 import { removeCloudMachineFolder, } from '../cloud-machine-folder.ts';
 import { createProviderRecordStore, } from '../provider-records.ts';
+import { refuseRunNameReading, } from '../refuse-run-name-reading.ts';
 import type { DestroyTarget, } from '../types.ts';
 import {
   awsLaunchTemplates,
@@ -221,6 +222,8 @@ export async function awsDestroy({
       'the aws backend ends a machine by the name mvm gave it: name it, as mvm --backend aws destroy <name>',
     );
   }
+  if (by === 'run-name')
+    refuseRunNameReading({ kind: 'aws', },);
   validateAwsName(word,);
   /**
    What this computer keeps of the name.

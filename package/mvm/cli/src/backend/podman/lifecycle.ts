@@ -19,6 +19,7 @@ import type {
 } from '../types.ts';
 import { refusingClone, } from '../container-routes/unsupported-clone.ts';
 import { refuseDiskSizeOnProvider, } from '../disk-size-providers.ts';
+import { refuseRunNameReading, } from '../refuse-run-name-reading.ts';
 import { waitUntilGone, } from '../container-routes/wait-until-gone.ts';
 import {
   podmanContainerName,
@@ -262,6 +263,8 @@ export async function podmanDestroy(target: DestroyTarget,): Promise<void> {
       'the podman backend looks no container up by an identifier: name the container instead, as mvm --backend podman destroy <name>, and list the names with mvm --backend podman list',
     );
   }
+  if (target.by === 'run-name')
+    refuseRunNameReading({ kind: 'podman', },);
   /**
    Machine name without mvm's prefix.
    */
