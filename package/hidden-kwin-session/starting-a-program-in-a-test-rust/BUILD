@@ -559,7 +559,7 @@ adhoc_tool(
 adhoc_tool(
     name="test.kwin",
     runnable="//:cargo",
-    args=["nextest", "run", "--test", "a_hidden_kwin", "--run-ignored", "ignored-only"],
+    args=["nextest", "run", "--test", "a_hidden_kwin", "--test", "clipboard", "--run-ignored", "ignored-only"],
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
     environment="workspace",

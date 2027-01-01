@@ -276,6 +276,52 @@ export async function readComputeOperation({
       kind: 'answer',
     };
   }
+  if ((resource === 'operations') && (verb === 'list')) {
+    /**
+     Zones the operations listing asks.
+     */
+    const zones = await zonesForRead({
+      args,
+      context,
+      project,
+    },);
+    if ('kind' in zones)
+      return {
+        answer: zones.answer,
+        kind: 'answer',
+      };
+    /**
+     Filter gcloud was given, restricting the listing to one machine.
+     */
+    const filter = flagValue({
+      args,
+      name: 'filter',
+    });
+    /**
+     Operations listing answer across the selected zones.
+     */
+    const answer = await readZonedList({
+      context,
+      fields,
+      label,
+      pathOf: function pathOfZone(zone,) {
+        return `/projects/${encodeURIComponent(project,)}/zones/${encodeURIComponent(zone,)}/operations`;
+      },
+      query: {
+        // Google's API finds a part of a link only with a star in front of it and answers an empty list without one, while
+        // the gcloud program finds it by its words and not with a star. Both were asked on 2027-01-01.
+        filter: filter.replace(
+          'targetLink:',
+          'targetLink:*/',
+        ),
+      },
+      zones: zones.zones,
+    },);
+    return {
+      answer,
+      kind: 'answer',
+    };
+  }
   if ((resource === 'routers') && (verb === 'list')) {
     /**
      Routers across every region.
