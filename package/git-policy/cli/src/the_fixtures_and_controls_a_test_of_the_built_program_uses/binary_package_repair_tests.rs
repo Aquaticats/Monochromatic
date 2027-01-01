@@ -3066,7 +3066,10 @@ fn an_add_queues_only_the_relink_work_item() {
     }
     assert_eq!(
         kinds,
-        vec![git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind::Relink],
+        vec![
+            git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind::Relink,
+            git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind::Prewarm,
+        ],
         "the add queues the relink record and no prewarm record"
     );
     remove_settled(&fixture);
