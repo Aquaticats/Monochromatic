@@ -184,6 +184,76 @@ pub const SUPPORT_FILES: &[(&str, &str)] = &[
         "MaxLinesText.kt",
         include_str!("../support/MaxLinesText.kt"),
     ),
+    // Slint's names for keys and the key event a text field and a focus scope hand on.
+    (
+        "SlintKeyEvents.kt",
+        include_str!(
+            "../../compose-support/support/src/main/kotlin/screensonce/runtime/SlintKeyEvents.kt"
+        ),
+    ),
+    // What: the real Compose text field the generated TextInput elements draw through.
+    // Why: generated screens call the text field support's byte-offset and input-method behaviour.
+    (
+        "SlintTextInput.kt",
+        include_str!(
+            "../../compose-support/support/src/main/kotlin/screensonce/runtime/SlintTextInput.kt"
+        ),
+    ),
+    // What: the generated element's state wrapper and view around that text field.
+    // Why: written properties bind as `Prop`s while the text field keeps its Compose state object.
+    (
+        "TextInputItem.kt",
+        include_str!("../support/TextInputItem.kt"),
+    ),
+    // What: `("AnimationSupport.kt", include_str!("../support/AnimationSupport.kt"))` embeds the dependency
+    // tracker that starts animations when a read prop changes.
+    // Why: generated `Prop` reads must notice writes at the write instant, so the adapter lives beside `Props.kt`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // ['AnimationSupport.kt', animationSupportSource]
+    // ```
+    (
+        "AnimationSupport.kt",
+        include_str!("../support/AnimationSupport.kt"),
+    ),
+    // What: `("Timers.kt", include_str!("../support/Timers.kt"))` embeds the `Timer` element state and effect.
+    // Why: generated trees call the effect for each written `Timer` element, and its state holds `interval` and
+    // `running`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // ['Timers.kt', timersSource]
+    // ```
+    ("Timers.kt", include_str!("../support/Timers.kt")),
+    // What: `("SlintMotion.kt", include_str!("../../compose-support/support/src/main/kotlin/screensonce/runtime/SlintMotion.kt"))`
+    // copies the shared animation engine into every output.
+    // Why: generated screens and the support tests share one clock, easing, interpolation and state-machine runtime.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // ['SlintMotion.kt', readIncludedFile('../../compose-support/.../SlintMotion.kt')]
+    // ```
+    (
+        "SlintMotion.kt",
+        include_str!(
+            "../../compose-support/support/src/main/kotlin/screensonce/runtime/SlintMotion.kt"
+        ),
+    ),
+    // What: `("SlintTimerRuntime.kt", include_str!("../../compose-support/support/src/main/kotlin/screensonce/runtime/SlintTimerRuntime.kt"))`
+    // copies the frame-clock timer loop into every output.
+    // Why: `TimerEffect` in `Timers.kt` delegates to this loop, which cancels with composition and pauses off-screen.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // ['SlintTimerRuntime.kt', readIncludedFile('../../compose-support/.../SlintTimerRuntime.kt')]
+    // ```
+    (
+        "SlintTimerRuntime.kt",
+        include_str!(
+            "../../compose-support/support/src/main/kotlin/screensonce/runtime/SlintTimerRuntime.kt"
+        ),
+    ),
 ];
 
 // What: `pub fn files(kotlin_package: &str) -> Vec<(String, String)>` returns each support file as

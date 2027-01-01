@@ -36,7 +36,9 @@ import androidx.compose.foundation.gestures.detectTapGestures
 // ```
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.absoluteOffset
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.requiredSize
@@ -124,6 +126,15 @@ import androidx.compose.ui.draw.alpha
 // ```
 import androidx.compose.ui.draw.clip
 
+// What: `import androidx.compose.ui.draw.drawBehind` defers reading a fill until the draw phase.
+// Why: an animated background must not recompose the element on every frame.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { drawBehind } from '@compose/ui';
+// ```
+import androidx.compose.ui.draw.drawBehind
+
 // What: `import androidx.compose.ui.graphics.Brush` is a paint: a solid colour or a gradient.
 // Why: rectangle backgrounds and text colours are brushes in Slint.
 //
@@ -150,6 +161,24 @@ import androidx.compose.ui.graphics.Color
 // import { SolidColor } from '@compose/ui/graphics';
 // ```
 import androidx.compose.ui.graphics.SolidColor
+
+// What: `import androidx.compose.ui.graphics.graphicsLayer` applies opacity in the draw phase.
+// Why: an animated opacity read there recomposes nothing.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { graphicsLayer } from '@compose/ui/graphics';
+// ```
+import androidx.compose.ui.graphics.graphicsLayer
+
+// What: `import androidx.compose.ui.geometry.CornerRadius` draws a rounded fill.
+// Why: a deferred background keeps the element's corner radius.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { CornerRadius } from '@compose/ui/geometry';
+// ```
+import androidx.compose.ui.geometry.CornerRadius
 
 // What: `import androidx.compose.ui.input.pointer.pointerInput` attaches a pointer-input handler.
 // Why: a touch area listens for taps on its box.
@@ -246,6 +275,27 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
+// What: `@Composable fun Modifier.slintAssignedSize(state)` records the size Compose assigned to an element.
+// Why: a child binding that reads a parent's width or height needs the size the layout solved for that parent.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// @Composable function slintAssignedSize(state: ItemState): Modifier {
+//   const density = LocalDensity.current;
+//   return onSizeChanged((w, h) => { state.assignedWidth = w / density.density; state.assignedHeight = h / density.density; });
+// }
+// ```
+@Composable
+fun Modifier.slintAssignedSize(state: ItemState): Modifier {
+    // The device density turns measured pixels into Slint logical pixels.
+    val density = LocalDensity.current
+    // Record the assigned size whenever the element is measured.
+    return onSizeChanged { measured ->
+        state.assignedWidth = measured.width / density.density
+        state.assignedHeight = measured.height / density.density
+    }
+}
+
 // What: `fun Modifier.slintTestTag(state)` attaches the element's written id as a test tag when one is present.
 // Why: the conformance bench and UI tests find each drawn element by the id written in the `.slint` file.
 //
@@ -298,8 +348,16 @@ fun SlintComponent(
     if (state is RectangleState) {
         // Shape from the common radius.
         val shape = RoundedCornerShape(state.borderRadius.value.dp)
-        // Background fill.
-        base = base.background(state.background.value, shape)
+        // Background fill read in the draw phase so an animated fill recomposes nothing.
+        base = base.drawBehind {
+            val brush = state.background.value
+            val radius = state.borderRadius.value * density.density
+            if (brush is SolidColor) {
+                drawRoundRect(color = brush.value, cornerRadius = CornerRadius(radius, radius), size = size)
+            } else {
+                drawRect(brush = brush, size = size)
+            }
+        }
         // Border when its width is positive.
         if (state.borderWidth.value > 0f) {
             base = base.border(state.borderWidth.value.dp, state.borderColor.value, shape)
@@ -309,8 +367,8 @@ fun SlintComponent(
             base = base.clip(shape)
         }
     }
-    // Apply opacity and the root's screen-reader semantics.
-    base = base.alpha(state.opacity.value).slintSemantics(state)
+    // Apply opacity in the draw phase and the root's screen-reader semantics.
+    base = base.graphicsLayer { alpha = state.opacity.value }.slintSemantics(state)
     // Record the size Compose gave this call so bindings can read it.
     base = base.onSizeChanged { measured ->
         state.assignedWidth = measured.width / density.density
@@ -318,9 +376,11 @@ fun SlintComponent(
     }
     // Attach the element's written id as a test tag outside the semantics clear.
     base = base.slintTestTag(state)
-    // Draw the root and its written children at Slint's physical top left.
+    // Draw the root and its written children at Slint's physical top left inside the screen's motion host.
     Box(modifier = base, contentAlignment = AbsoluteAlignment.TopLeft) {
-        content()
+        SlintMotionHost(reducedMotion = LocalSlintContext.current.host.reducedMotion) {
+            content()
+        }
     }
 }
 
@@ -344,8 +404,16 @@ fun Rectangle(
     }
     // Shape from the common radius.
     val shape = RoundedCornerShape(state.borderRadius.value.dp)
-    // Compose the rectangle's modifiers.
-    var base = Modifier.fillMaxSize().background(state.background.value, shape)
+    // Compose the rectangle's modifiers, reading fill and opacity in draw-phase lambdas.
+    var base = Modifier.fillMaxSize().drawBehind {
+        val brush = state.background.value
+        val radius = state.borderRadius.value * density
+        if (brush is SolidColor) {
+            drawRoundRect(color = brush.value, cornerRadius = CornerRadius(radius, radius), size = size)
+        } else {
+            drawRect(brush = brush, size = size)
+        }
+    }
     // Border when its width is positive.
     if (state.borderWidth.value > 0f) {
         base = base.border(state.borderWidth.value.dp, state.borderColor.value, shape)
@@ -355,7 +423,7 @@ fun Rectangle(
         base = base.clip(shape)
     }
     // Draw opacity, semantics and children.
-    Box(modifier = base.alpha(state.opacity.value).slintSemantics(state).slintTestTag(state), contentAlignment = AbsoluteAlignment.TopLeft) {
+    Box(modifier = base.graphicsLayer { alpha = state.opacity.value }.slintAssignedSize(state).slintSemantics(state).slintTestTag(state), contentAlignment = AbsoluteAlignment.TopLeft) {
         content()
     }
 }
@@ -424,7 +492,7 @@ fun Text(state: TextState) {
     // Draw the characters.
     MaterialText(
         text = state.text.value,
-        modifier = Modifier.alpha(state.opacity.value).then(semantics),
+        modifier = Modifier.graphicsLayer { alpha = state.opacity.value }.then(semantics).slintAssignedSize(state),
         color = color,
         textAlign = alignment,
         softWrap = wraps,
@@ -480,6 +548,7 @@ fun TouchArea(state: TouchAreaState) {
                 )
             }
             .then(semantics)
+            .slintAssignedSize(state)
             .slintTestTag(state),
     )
 }
@@ -498,7 +567,7 @@ fun Image(state: ImageState) {
         return
     }
     // Placeholder box keeps the picture's cell in the tree until a host loader is wired in.
-    Box(modifier = Modifier.slintSemantics(state).slintTestTag(state))
+    Box(modifier = Modifier.slintAssignedSize(state).slintSemantics(state).slintTestTag(state))
 }
 
 // What: `@Composable fun Empty(state, content)` draws nothing and holds its children.
@@ -514,18 +583,18 @@ fun Empty(
     content: @Composable () -> Unit,
 ) {
     // An empty element has no drawing of its own but keeps its authored semantics.
-    Box(modifier = Modifier.slintSemantics(state)) {
+    Box(modifier = Modifier.slintAssignedSize(state).slintSemantics(state)) {
         content()
     }
 }
 
-// What: `@Composable fun SlintPlace(x, y, width, height, content)` places one element at its written bounds.
-// Why: Slint's x, y, width and height are logical pixels relative to the parent.
+// What: `@Composable fun SlintPlace(x, y, width, height, widthPercent, heightPercent, content)` places one element.
+// Why: Slint's x, y, width and height are logical pixels relative to the parent, and 100% fills that parent.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// @Composable function SlintPlace(x, y, width, height, content) {
-//   Box(Modifier.offset(x.dp, y.dp).then(size(width, height))) { content() }
+// @Composable function SlintPlace(x, y, width, height, widthPercent = NaN, heightPercent = NaN, content) {
+//   Box(Modifier.offset(x.dp, y.dp).then(sizeOrFill(width, height, widthPercent, heightPercent))) { content() }
 // }
 // ```
 @Composable
@@ -534,6 +603,8 @@ fun SlintPlace(
     y: Float,
     width: Float,
     height: Float,
+    widthPercent: Float = Float.NaN,
+    heightPercent: Float = Float.NaN,
     content: @Composable () -> Unit,
 ) {
     // Size only the axes the source gave a positive length.
@@ -543,6 +614,11 @@ fun SlintPlace(
         height > 0f -> Modifier.requiredHeight(height.dp)
         else -> Modifier
     }
+    // Percent sizing reads the parent's bounded width and height directly, without unbounded wrapping.
+    val percentSized = Modifier
+        .then(if (!widthPercent.isNaN()) Modifier.fillMaxWidth(widthPercent / 100f) else Modifier)
+        .then(if (!heightPercent.isNaN()) Modifier.fillMaxHeight(heightPercent / 100f) else Modifier)
+        .then(sized)
     // Offset the cell at its physical top-left even when it is larger than its parent.
     // An axis without a length of its own stays bounded by the parent, as Slint fills the parent there;
     // a scrolling child would otherwise be measured with an endless height, which Compose refuses.
@@ -551,7 +627,7 @@ fun SlintPlace(
             .absoluteOffset(x.dp, y.dp)
             .wrapContentWidth(AbsoluteAlignment.Left, unbounded = width > 0f)
             .wrapContentHeight(Alignment.Top, unbounded = height > 0f)
-            .then(sized),
+            .then(percentSized),
     ) {
         content()
     }

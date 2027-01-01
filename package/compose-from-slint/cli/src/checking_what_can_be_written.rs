@@ -60,7 +60,7 @@ use std::rc::Rc;
 use std::cell::RefCell;
 
 // What: `ALLOWED_ELEMENTS` lists the builtin element kinds the writer has item classes for.
-// Why: any other builtin, including GridLayout, ListView, Timer, TextInput and PopupWindow,
+// Why: any other builtin, including GridLayout and PopupWindow,
 // is refused by its own name at its own line.
 //
 // In TS you'd write (pseudocode):
@@ -69,7 +69,7 @@ use std::cell::RefCell;
 // ```
 /// Builtin element names the writer knows,
 /// separated by spaces.
-pub const ALLOWED_ELEMENTS: &str = "Window WindowItem Rectangle BasicBorderRectangle BorderRectangle Text SimpleText ComplexText Image ImageItem TouchArea Empty HorizontalLayout VerticalLayout FlexboxLayout Flickable StyledText";
+pub const ALLOWED_ELEMENTS: &str = "Window WindowItem Rectangle BasicBorderRectangle BorderRectangle Text SimpleText ComplexText Image ImageItem TouchArea Empty HorizontalLayout VerticalLayout FlexboxLayout Flickable StyledText TextInput Timer";
 
 // What: `SUPPORTED_FUNCTIONS` names builtin functions the writer turns into Kotlin calls.
 // Why: any other builtin function is refused at its call line instead of reaching the writer unknown.
@@ -80,7 +80,7 @@ pub const ALLOWED_ELEMENTS: &str = "Window WindowItem Rectangle BasicBorderRecta
 // ```
 /// Builtin function names the writer has Kotlin text for,
 /// separated by spaces.
-pub const SUPPORTED_FUNCTIONS: &str = "ColorWithAlpha ColorBrighter ColorDarker ColorTransparentize ReducedMotion GetWindowScaleFactor GetWindowDefaultFontSize DefaultWindowTitle Abs Ceil Floor Round Mod Sqrt Sin Cos Pow ColorMix StringCharacterCount StringIsEmpty StringReplaceAll StringToFloat StringIsFloat StringToStyledText ArrayLength ColorRgbaStruct ParseMarkdown";
+pub const SUPPORTED_FUNCTIONS: &str = "ColorWithAlpha ColorBrighter ColorDarker ColorTransparentize ReducedMotion GetWindowScaleFactor GetWindowDefaultFontSize DefaultWindowTitle Abs Ceil Floor Round Mod Sqrt Sin Cos Pow ColorMix StringCharacterCount StringIsEmpty StringReplaceAll StringToFloat StringIsFloat StringToStyledText ArrayLength ColorRgbaStruct ParseMarkdown SetSelectionOffsets TextInputSelectAll TextInputClearSelection TextInputCopy TextInputCut TextInputPaste HasSelection AnimationTick StartTimer StopTimer RestartTimer";
 
 // What: `COMMON_PROPERTIES` lists the properties every element shares: place, size, visibility, opacity and
 // what a screen reader hears.
@@ -192,6 +192,36 @@ const LISTVIEW_PROPERTIES: &str = "x y width height visible opacity accessible-r
 // ```
 const WINDOW_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-action-expand accessible-checkable accessible-checked accessible-enabled accessible-expanded accessible-expandable accessible-item-index accessible-item-count accessible-item-selected accessible-item-selectable accessible-delegate-focus accessible-live-region accessible-read-only accessible-placeholder-text accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step layout-order background clip title preferred-width preferred-height default-font-size";
 
+// What: `LAYOUT_CONSTRAINT_PROPERTIES` lists the sizes and stretch every drawn element may set.
+// Why: Slint puts these reserved properties on every element, and the generator passes them to the layout cells.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const LAYOUT_CONSTRAINT_PROPERTIES = 'min-width max-width min-height max-height preferred-width preferred-height horizontal-stretch vertical-stretch cross-axis-self-alignment';
+// ```
+const LAYOUT_CONSTRAINT_PROPERTIES: &str = "min-width max-width min-height max-height preferred-width preferred-height horizontal-stretch vertical-stretch cross-axis-self-alignment";
+
+// What: `TEXT_INPUT_PROPERTIES` adds the editable text, font, alignment, selection and focus properties
+// of Slint's `TextInput` to the common item properties.
+// Why: the player's three fields use these, while `page-height`, `input-method-hints` and the other left-out
+// properties stay outside the list and are refused by name and line.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const TEXT_INPUT_PROPERTIES = COMMON + ' text font-size font-weight ... input-type ... preedit-text';
+// ```
+const TEXT_INPUT_PROPERTIES: &str = "x y width height visible opacity layout-order accessible-role accessible-label accessible-description accessible-value text font-size font-weight font-italic letter-spacing color horizontal-alignment vertical-alignment wrap single-line read-only input-type enabled selection-background-color selection-foreground-color has-focus has-selection cursor-position-byte-offset anchor-position-byte-offset preedit-text";
+
+// What: `UNSUPPORTED_TEXT_INPUT_PROPERTIES` lists the builtin `TextInput` properties the Compose support leaves out.
+// Why: a binding may read one of them from another property, and that read must stop with its file and line too.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const UNSUPPORTED_TEXT_INPUT_PROPERTIES = 'page-height text-cursor-width input-method-hints font-metrics font-family line-height-factor';
+// ```
+pub(crate) const UNSUPPORTED_TEXT_INPUT_PROPERTIES: &str =
+    "page-height text-cursor-width input-method-hints font-metrics font-family line-height-factor";
+
 // What: `use crate::checking_expressions::check_expression;` imports the expression check.
 // Why: check_element sends each binding expression to the sibling module that knows expression shapes.
 //
@@ -268,6 +298,8 @@ pub fn collect_refusals(components: &[Rc<Component>]) -> Refusals {
                 break;
             }
             visited.push(address);
+            // Refuse named slots and forwarding that the writer does not place.
+            crate::children_slots::collect_slot_refusals(&current_component, &mut refusals);
             // Visit the root element and every element beneath it.
             i_slint_compiler::object_tree::recurse_elem(
                 &current_component.root_element,
@@ -349,6 +381,8 @@ fn builtin_properties(class_name: &str) -> Option<&'static str> {
         "HorizontalLayout" | "VerticalLayout" => return Some(LAYOUT_PROPERTIES),
         // Flexbox layouts carry direction, wrap, gaps, padding and alignments.
         "FlexboxLayout" => return Some(FLEXBOX_PROPERTIES),
+        // Text inputs carry the editable text, font, alignment, selection and focus properties.
+        "TextInput" => return Some(TEXT_INPUT_PROPERTIES),
         // Empty placeholders carry only the common item properties.
         "Empty" => return Some(COMMON_PROPERTIES),
         // Anything else has no table.
@@ -396,15 +430,25 @@ fn check_element(
         return;
     }
     // Features left out for now are refused by their own written name and line.
-    if matches!(
-        class_name.as_str(),
-        "GridLayout" | "Timer" | "TextInput" | "PopupWindow"
-    ) {
+    if matches!(class_name.as_str(), "GridLayout" | "PopupWindow") {
         refusals.push(format!(
             "{}: `{class_name}` can't be written as Compose yet",
             location_of_element(element)
         ));
         return;
+    }
+    // A timer must name its interval; without one it could never fire.
+    if class_name == "Timer" {
+        let has_interval = element.real_bindings().any(|(name, cell)| {
+            return name.as_str() == "interval" && cell.borrow().from_source;
+        });
+        if !has_interval {
+            refusals.push(format!(
+                "{}: a `Timer` needs an `interval`",
+                location_of_element(element)
+            ));
+            return;
+        }
     }
     // A builtin outside the supported list is refused by its own name and line.
     let builtin = matches!(
@@ -458,7 +502,7 @@ fn check_element(
             // Builtins compare against their list, their callbacks and their own declarations.
             Some(list) => {
                 has_name(list, name_text)
-                    || name_text == "init"
+                    || has_name(LAYOUT_CONSTRAINT_PROPERTIES, name_text)
                     || is_callback_name(&class_name, name_text)
                     || name_text == "init"
                     || element.property_declarations.contains_key(name_text)
@@ -471,38 +515,37 @@ fn check_element(
             ));
             continue;
         }
-        // An animation on a property needs animation support the writer does not have.
-        if binding.animation.is_some() {
-            refusals.push(format!(
-                "{}: animation on `{name_text}` can't be written as Compose yet",
-                location_of_binding(&binding, element)
-            ));
-        }
-        // A two-way binding would silently lose writes in a one-way writer.
+        // Refuse two-way targets outside a plain property link, naming the feature at its line.
         if !binding.two_way_bindings.is_empty() {
-            refusals.push(format!(
-                "{}: two-way binding on `{name_text}` can't be written as Compose yet",
-                location_of_binding(&binding, element)
-            ));
+            crate::checking_two_way_bindings::check_two_way_bindings(
+                &binding,
+                &location_of_binding(&binding, element),
+                refusals,
+            );
         }
-        // Walk the binding's expression tree.
-        check_expression(&binding.expression, &binding, element, refusals);
+        // A two-way binding leaves an Invalid placeholder expression, which the writer links instead.
+        let invalid_placeholder = !binding.two_way_bindings.is_empty()
+            && matches!(
+                binding.value_expression(),
+                i_slint_compiler::expression_tree::Expression::Invalid
+            );
+        if !invalid_placeholder {
+            // Walk the binding's expression tree.
+            check_expression(&binding.expression, &binding, element, refusals);
+        }
     }
-    // A repeated or conditional element is written as a scope of its own, so no element refusal applies here.
-    // Transitions on an element are not written yet.
-    for _transition in &element.transitions {
+    // Children supplied to a component that has no default slot would be silently dropped.
+    if let i_slint_compiler::element_type::ElementType::Component(component) = &element.base_type
+        && !element.children.is_empty()
+        && crate::children_slots::accepted_default_slot(component).is_none()
+    {
         refusals.push(format!(
-            "{}: a transition can't be written as Compose yet",
-            location_of_element(element)
+            "{}: children of `{}` can't be written as Compose yet",
+            location_of_element(element),
+            component.id
         ));
     }
-    // States on an element are not written yet.
-    for _state in &element.states {
-        refusals.push(format!(
-            "{}: states can't be written as Compose yet",
-            location_of_element(element)
-        ));
-    }
+    // Transitions and states are written by the animation module; their expressions are checked by the writer.
 }
 
 // What: `list_view_delegate(element)` returns the repeated child whose `repeated.is_listview` marks a ListView delegate.
@@ -558,6 +601,11 @@ fn is_callback_name(
     // A ScrollView forwards the inner Flickable's flicked callback as scrolled.
     if class_name == "ScrollView" {
         return name == "scrolled";
+    }
+    // A text input has the edit, accept and key callbacks the Compose field writes.
+    if class_name == "TextInput" {
+        // The cursor-position-changed callback stays refused with the other left-out parts.
+        return matches!(name, "edited" | "accepted" | "key-pressed" | "key-released");
     }
     // Other supported builtins have no builtin callbacks.
     return false;

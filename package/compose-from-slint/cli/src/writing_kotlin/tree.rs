@@ -39,6 +39,7 @@ use super::element::{
 // ```
 use super::{
     Writer,
+    cell_constraint_arguments,
     element_ptr,
     names,
 };
@@ -110,9 +111,22 @@ impl Writer {
         let children = parent.borrow().children.clone();
         // Render each child and join with newlines.
         let mut lines: Vec<String> = Vec::new();
+        // The slot position in this parent, when this parent is the component's @children parent.
+        let slot_index = self
+            .current_slot
+            .as_ref()
+            .filter(|slot| return slot.parent_ptr == element_ptr(parent))
+            .map(|slot| return slot.insertion_index);
         // The parent's Kotlin field, used to center an implicit-size child in the parent.
         let parent_field = ctx.lookup(parent).cloned();
-        for child in children {
+        // The number of written children decides whether a slot sits at the end.
+        let child_count = children.len();
+        for (child_index, child_element) in children.iter().enumerate() {
+            // A supplied children slot is inserted at its written place among the parent's children.
+            if slot_index == Some(child_index) {
+                lines.push("content()".to_string());
+            }
+            let child = child_element.clone();
             let child_ptr = element_ptr(&child);
             let nested =
                 ctx.scopes[self.current_scope]
@@ -158,6 +172,10 @@ impl Writer {
                 lines.push(text);
             }
         }
+        // A slot at the end of the parent's children comes after them all.
+        if slot_index == Some(child_count) {
+            lines.push("content()".to_string());
+        }
         return lines.join("\n");
     }
 
@@ -184,6 +202,7 @@ impl Writer {
         let outer_field = scope.outer_field.clone();
         let model_field = scope.model_field.clone();
         let index_field = scope.index_field.clone();
+        let deferred = self.deferred_places;
         // The condition or model expression lives on the repeated element record.
         let (is_conditional, model) = {
             let borrowed = owner.borrow();
@@ -197,13 +216,19 @@ impl Writer {
         let view_in_parent = || -> String {
             let call = format!("{view_name}({state_var})");
             if in_layout {
+                let constraints = cell_constraint_arguments(&state_var, &owner);
                 return format!(
-                    "Cell(source = {state_var}, visible = {state_var}.visible.value, layoutOrder = {state_var}.layoutOrder.value) {{\n{call}\n}}"
+                    "Cell(source = {state_var}, visible = {state_var}.visible.value, layoutOrder = {state_var}.layoutOrder.value, {constraints}) {{\n{call}\n}}"
                 );
             }
             if has_place_bindings(&owner) {
+                if deferred {
+                    return format!(
+                        "SlintPlaced({{ {state_var}.x.value }}, {{ {state_var}.y.value }}, {{ {state_var}.width.value }}, {{ {state_var}.height.value }}) {{\n{call}\n}}"
+                    );
+                }
                 return format!(
-                    "SlintPlace({state_var}.x.value, {state_var}.y.value, {state_var}.width.value, {state_var}.height.value) {{\n{call}\n}}"
+                    "SlintPlace({state_var}.x.value, {state_var}.y.value, {state_var}.width.value, {state_var}.height.value, widthPercent = {state_var}.widthPercent.value, heightPercent = {state_var}.heightPercent.value) {{\n{call}\n}}"
                 );
             }
             return format!("{view_name}({state_var})");
@@ -281,10 +306,10 @@ impl Writer {
         }
         // The base type decides whether the element places itself.
         let base_type = field.element.borrow().base_type.clone();
-        // A layout places itself; other placed elements get SlintPlace around them.
+        // A layout places itself and a timer draws nothing; other placed elements get SlintPlace around them.
         let self_placing = matches!(
             base_type,
-            ElementType::Builtin(ref builtin) if matches!(builtin.name.as_str(), "HorizontalLayout" | "VerticalLayout" | "FlexboxLayout")
+            ElementType::Builtin(ref builtin) if matches!(builtin.name.as_str(), "HorizontalLayout" | "VerticalLayout" | "FlexboxLayout" | "Timer")
         );
         if !self_placing && has_place_bindings(&field.element) {
             return self.wrap_in_place(&field.field, &call);
@@ -320,7 +345,7 @@ impl Writer {
         }
         // Build the element's own call, with children where the kind holds them.
         match &base_type {
-            // A user component instance calls its own generated composable.
+            // A user component instance calls its own generated composable, with its supplied children as content.
             ElementType::Component(component) => {
                 // Slint's std-widget ScrollView is mapped to the support scroll view with its bars.
                 if component.id == "ScrollView" {
@@ -328,7 +353,27 @@ impl Writer {
                     return format!("SlintScrollViewElement({receiver}) {{\n{children}\n}}");
                 }
                 let compose_name = names::compose_name(&component.id);
-                return format!("{compose_name}({receiver})");
+                let children = field.element.borrow().children.clone();
+                if children.is_empty() {
+                    return format!("{compose_name}({receiver})");
+                }
+                let Some(slot) = crate::children_slots::accepted_default_slot(component) else {
+                    self.current_location =
+                        crate::checking_what_can_be_written::location_of_element(
+                            &field.element.borrow(),
+                        );
+                    self.refuse(format!(
+                        "children of `{}` can't be written as Compose yet",
+                        component.id
+                    ));
+                    return format!("{compose_name}({receiver})");
+                };
+                let body = if slot.in_layout {
+                    self.render_layout_children(&field.element, ctx)
+                } else {
+                    self.render_children(&field.element, ctx)
+                };
+                return format!("{compose_name}({receiver}) {{\n{body}\n}}");
             }
             // A builtin element calls its support view.
             ElementType::Builtin(builtin) => {
@@ -346,6 +391,8 @@ impl Writer {
                     "TouchArea" => return format!("TouchArea({receiver})"),
                     // A picture draws its image.
                     "Image" | "ImageItem" => return format!("Image({receiver})"),
+                    // A text input draws the Compose text field support around its state.
+                    "TextInput" => return format!("TextInput({receiver})"),
                     // An empty placeholder holds its children.
                     "Empty" => {
                         let children = self.render_children(&field.element, ctx);
@@ -363,6 +410,8 @@ impl Writer {
                         let call = format!("SlintVerticalLayout({receiver}) {{\n{cells}\n}}");
                         return self.wrap_layout_semantics(&field.element, &receiver, call);
                     }
+                    // A timer draws nothing and runs through its frame-clock effect.
+                    "Timer" => return format!("TimerEffect({receiver})"),
                     // A flexbox layout places its children in cells.
                     "FlexboxLayout" => {
                         let cells = self.render_layout_children(&field.element, ctx);
@@ -514,8 +563,13 @@ impl Writer {
         } else {
             format!("state.{field_name}")
         };
+        if self.deferred_places {
+            return format!(
+                "SlintPlaced({{ {state_path}.x.value }}, {{ {state_path}.y.value }}, {{ {state_path}.width.value }}, {{ {state_path}.height.value }}) {{\n{call}\n}}"
+            );
+        }
         return format!(
-            "SlintPlace({state_path}.x.value, {state_path}.y.value, {state_path}.width.value, {state_path}.height.value) {{\n{call}\n}}"
+            "SlintPlace({state_path}.x.value, {state_path}.y.value, {state_path}.width.value, {state_path}.height.value, widthPercent = {state_path}.widthPercent.value, heightPercent = {state_path}.heightPercent.value) {{\n{call}\n}}"
         );
     }
 
@@ -535,7 +589,18 @@ impl Writer {
         // Collect children before rendering.
         let children = parent.borrow().children.clone();
         let mut cells: Vec<String> = Vec::new();
-        for child in children {
+        // The slot position in this layout, when this layout is the component's @children parent.
+        let slot_index = self
+            .current_slot
+            .as_ref()
+            .filter(|slot| return slot.parent_ptr == element_ptr(parent))
+            .map(|slot| return slot.insertion_index);
+        for (child_index, child_element) in children.iter().enumerate() {
+            // Supplied children become cells at the slot's written place among the layout's own cells.
+            if slot_index == Some(child_index) {
+                cells.push("content()".to_string());
+            }
+            let child = child_element.clone();
             // A nested scope renders its own conditional branch or loop, already wrapped in a Cell.
             let child_ptr = element_ptr(&child);
             let nested =
@@ -561,14 +626,28 @@ impl Writer {
             let Some(found_field) = field else {
                 continue;
             };
+            // A timer is not a layout cell; its effect sits in the layout's content without taking space.
+            let child_base = child.borrow().base_type.clone();
+            if matches!(child_base, ElementType::Builtin(ref builtin) if builtin.name == "Timer") {
+                let effect = self.render_view_call(&found_field, ctx);
+                if !effect.is_empty() {
+                    cells.push(effect);
+                }
+                continue;
+            }
             // The child's view call inside the cell.
             let inner = self.render_item(&found_field, ctx, true);
-            // The cell carries its state's layout info, written visibility and layout order.
+            // The cell carries its state's layout info, written visibility, order and constraints.
+            let receiver = format!("state.{}", found_field.field);
+            let constraints = cell_constraint_arguments(&receiver, &found_field.element);
             let cell = format!(
-                "Cell(source = state.{}, visible = state.{}.visible.value, layoutOrder = state.{}.layoutOrder.value) {{\n{inner}\n}}",
-                found_field.field, found_field.field, found_field.field
+                "Cell(source = {receiver}, visible = {receiver}.visible.value, layoutOrder = {receiver}.layoutOrder.value, {constraints}) {{\n{inner}\n}}"
             );
             cells.push(cell);
+        }
+        // A slot at the end of the layout's children comes after them all.
+        if slot_index == Some(children.len()) {
+            cells.push("content()".to_string());
         }
         return cells.join("\n");
     }

@@ -45,6 +45,7 @@ The supported subset of this piece:
   `Empty`,
   `Flickable`,
   std-widget `ScrollView`,
+  `TextInput`,
   user components,
   `if` elements and `for` elements
 - conditions and repeaters:
@@ -111,9 +112,32 @@ The supported subset of this piece:
   `vertical-scrollbar-policy`,
   `horizontal-scrollbar-policy`,
   `visible-width`,
-  `visible-height` and `scrolled`
+  `visible-height` and `scrolled`,
+  the layout constraints (`min-width`,
+  `max-width`,
+  `min-height`,
+  `max-height`,
+  `preferred-width`,
+  `preferred-height`,
+  `horizontal-stretch`,
+  `vertical-stretch` and
+  `cross-axis-self-alignment`)
+  and percent `width` and `height` bindings
 - linear subpixel text advances (`TextMotion.Animated`) with zero inherited tracking and the default optical size,
   so a generated text's width matches Slint's to the pixel
+- animations and state overrides:
+  `animate` with `duration`,
+  `delay`,
+  `easing`,
+  `iteration-count` and `direction`,
+  `states` with `when`,
+  `in`,
+  `out` and `in-out` transitions,
+  `Timer` with `interval`,
+  `running`,
+  `triggered` and its `start()`,
+  `stop()` and `restart()` controls,
+  and `animation-tick()`
 - bindings,
   constants,
   conditions,
@@ -155,6 +179,18 @@ The supported subset of this piece:
   `-increment`,
   `-decrement`,
   `-set-value` and `-expand`
+- children slots:
+  a component with `@children` or an implicit builtin-root slot takes a content parameter,
+  a slot-taking base forwards it,
+  a layout slot's children become its cells,
+  and its direct children also feed the layout's pure info cells;
+  named slots and slot forwarding are refused by name
+- two-way bindings:
+  a `<=>` link becomes `Prop.linkTwoWay` in the state init,
+  before ordinary bindings,
+  with the right-hand value or binding winning at the start,
+  across elements,
+  component instances and globals
 
 A `Text` limited by `max-lines` wraps as Slint wraps and trims its last kept line by whole letters until
 an ellipsis fits,
@@ -164,16 +200,20 @@ Everything else is refused with its file and line,
 never skipped:
 
 - `GridLayout`,
-  `Timer`,
-  `TextInput` and `PopupWindow`
+  and `PopupWindow`
 - a `ListView` with no `for` row model,
   one that sets `content-height`,
   `content-width`,
   `viewport-height` or `viewport-width`,
   and any other ListView property or function outside the list above
 - states,
-  transitions and animations,
-  two-way bindings
+  transitions and animations
+- two-way bindings through struct fields or into repeated-row model data,
+  and callback aliases
+
+- two-way bindings,
+  spring easings,
+  angle interpolation and states that change another element's property
 - popups,
   menus,
   focus scopes,
@@ -225,8 +265,16 @@ with `Theme`,
 `StateLayer`,
 `FolderOpenGlyph` and `FocusStop` as the smallest stand-ins under the written names.
 `example/flex_rows.slint` shows an `if` cell and `for` rows inside a real `FlexboxLayout`.
+`example/children_slots.slint` shows `@children` at a component root,
+inherited by a stop-like component,
+and inside a vertical layout with a direct child,
+an `if` child and a `for` row.
+`example/two_way.slint` shows links between a page and its panel,
+across a component instance to the window,
+and with a global.
 `tests/writing_a_window.rs` checks the generated names and bindings and every refusal.
 `tests/writing_functions_and_handlers.rs` checks the body examples and the element reference listing.
+`tests/writing_children_and_two_way_bindings.rs` checks the slot and two-way output and refusals.
 
 ## Adding a new piece
 
@@ -274,6 +322,45 @@ cd ../compile-test
 Unapproved and non-final (rule `SGO`).
 Written by Pi on 2026-12-31;
 no reviewer from another vendor has read it.
+
+
+## Animations, states and timers
+
+`animate` blocks become `bindAnimated` on the written property with a `SlintAnimationSpec` built from the
+evaluated `duration`,
+`delay`,
+`easing`,
+`iteration-count` and `direction`,
+and every animation is disabled
+while `SlintMotionRuntime.reducedMotion` is true.
+`states` write a `SlintStateSelection` from their `when` conditions and each overridden property keeps one
+binding whose `in`,
+`out` and `in-out` transitions select their animation from the selected and previous state.
+A `Timer` becomes a `TimerState` field and a `TimerEffect` call in the tree,
+and `animation-tick()` reads the
+shared frame clock.
+`ReducedMotion()` reads the host answer (`HostAnswers.reducedMotion` through `LocalSlintContext`) instead of a
+constant.
+The player's files use 21 `animate` blocks (properties `x`,
+`width`,
+`opacity`,
+`background`,
+`content-y`,
+floats and `duration`/`delay`/`easing` with `linear`,
+`ease-out`,
+`ease-in-out` and `cubic-bezier`) and 10
+`Timer` elements with `interval`,
+`running`,
+`triggered`,
+`start()`,
+`stop()` and `restart()`.
+What the player's files do not use is either written and tested (`direction`,
+`iteration-count`,
+`states`,
+`animation-tick()`) or left refused with its line (spring easings,
+angle interpolation,
+cross-element state
+changes).
 
 ## List views
 
@@ -362,9 +449,7 @@ The examples `functions.slint`,
 `handlers.slint`,
 `init_callback.slint`,
 `global_callback.slint` and `element_reference.slint` show each shape.
-`element_reference.slint` still lists the timer and its restart function as refused
-by the timers piece,
-while the element reference itself is no longer refused.
+`element_reference.slint` writes the timer and its restart function as well.
 
 ## Flickable and ScrollView
 
@@ -398,3 +483,213 @@ Other Flickable or ScrollView properties and functions outside the list above ar
 `example/flickable.slint` is cut from the player's Settings page with invented words,
 and `example/scroll_view.slint` wraps an invented page body in a ScrollView with its bars.
 The compile test generates both.
+
+## Children slots and two-way bindings
+
+Unapproved and non-final (rule `SGO`).
+Written by Pi on 2027-01-01.
+
+A component that writes `@children` takes an optional content parameter and invokes it at the
+placeholder's parent and child index.
+A builtin-rooted component used with supplied children takes an implicit content parameter for
+children after its own,
+as Slint's inlining does;
+only components that receive children get that parameter.
+A component inheriting a slot-taking base forwards the content parameter to its base's composable.
+When the slot's parent is a `HorizontalLayout`,
+`VerticalLayout` or `FlexboxLayout`,
+the parameter has the layout's `SlintBoxScope` receiver so supplied children become cells,
+and direct supplied children are also passed to the layout's pure info cell list;
+`example/children_slots.slint` fills its 200 by 120 slot at Slint's measured places,
+including a direct child,
+an `if` child and two `for` rows.
+Named slots and slot forwarding are refused by their own name and line,
+and `children_slots.slint` is drawn under Robolectric on the rented machine with a real click
+on a child inside the inherited stop.
+
+A `<=>` binding emits `target.linkTwoWay(other)` in the state class init before ordinary bindings.
+`Prop.linkTwoWay` delegates the left property to the right,
+so the right-hand property's starting value or binding wins,
+every write on either side updates the one shared value,
+and a chain of links joins one shared property across component boundaries.
+Two-way bindings through a struct field and into repeated-row model data are refused by name and line.
+`example/two_way.slint` links a page's `scroll-y` to its panel's `content-y` and the window's
+`page-scroll`,
+and links the dial and the window to the global `Meter`;
+its drawn text and property values are checked under Robolectric after real clicks on each side,
+and the global is reset before each case because it is one singleton for the run.
+A test beside the screen counts recompositions and sees that changing the page chain recomposes
+only the page reader and changing the dial recomposes only the dial reader.
+
+## Sizes and stretch
+
+Unapproved and non-final (rule `SGO`).
+Written by Claude on 2026-12-31T22:26:33-05:00.
+No reviewer from another vendor has read this section.
+
+Every supported element takes `min-width`,
+`max-width`,
+`min-height`,
+`max-height`,
+`preferred-width`,
+`preferred-height`,
+`horizontal-stretch`,
+`vertical-stretch` and
+`cross-axis-self-alignment`,
+written directly,
+through a binding,
+or inherited from a component's root.
+Each becomes a `Prop` on the element state and reaches both the `Cell` or `SlintBoxCell`
+that its parent layout reads and the element's own `infoH` and `infoV`.
+A `width` or `height` written as a percentage,
+including `100%`,
+becomes `widthPercent` or `heightPercent` on the cell,
+and a percent width in a preferred-height lookup resolves against the size the parent assigned.
+An element's `width` or `height` read by a child resolves to the length Compose assigned
+when no fixed binding is written,
+so a `parent.width` or `parent.height` expression follows the solved cell.
+
+Slint also allows a percentage `preferred-width` or `preferred-height`;
+the generator refuses it by property name and line because the layout support has only absolute preferred overrides.
+
+`example/layout_constraints.slint` shows a component root's inherited limits,
+a binding that depends on the window,
+a 100 percent width,
+a parent-sized child and centre and end self-alignment.
+`writing_layout_constraints.rs` checks the written bindings and cells and the percentage refusal.
+`GeneratedLayoutConstraintsTest` draws the example under Robolectric and compares its bounds
+with the numbers `slint-viewer` 1.19.1 drew in the repository's nested session,
+then checks double text and right-to-left placement and the screen-reader names.
+
+## Text input
+
+Unapproved and non-final (rule `SGO`).
+Written by Pi on 2027-01-01;
+no reviewer from another vendor has read it.
+
+A written `TextInput` becomes one `TextInputState` field under its written id,
+drawn by the support `TextInput(state)` view.
+`support/SlintTextInput.kt` is copied from `package/compose-from-slint/compose-support` with the other support files,
+and `support/TextInputItem.kt` is the generator's own wrapper around the text field state:
+it keeps the element's layout,
+opacity,
+test tag and screen-reader properties on `ItemState`,
+while `SlintTextInputState` keeps Compose's text field state,
+selection and input method composition.
+
+The properties a field can write or read are
+`text`,
+`font-size`,
+`font-weight`,
+`font-italic`,
+`letter-spacing`,
+`color`,
+`horizontal-alignment`,
+`vertical-alignment`,
+`wrap`,
+`single-line`,
+`read-only`,
+`input-type`,
+`enabled`,
+`selection-background-color`,
+`selection-foreground-color`,
+`has-focus`,
+`has-selection`,
+`cursor-position-byte-offset`,
+`anchor-position-byte-offset`,
+`preedit-text`,
+and the common place,
+size,
+visibility,
+opacity and layout order properties,
+besides the accessible role,
+label,
+description and value the field support maps.
+The callbacks are `edited`,
+`accepted`,
+`key-pressed` and `key-released`,
+the last two taking Slint's `KeyEvent` with its `text`,
+`modifiers` and `repeat` fields and returning `EventResult.accept` or `EventResult.reject`.
+The functions are `set-selection-offsets`,
+`select-all`,
+`clear-selection`,
+`copy`,
+`cut`,
+`paste`,
+`focus` and `clear-focus`.
+
+`text` is written in both directions:
+a written binding feeds the field through `TextInputState`,
+a user edit adopts the typed text and clears the binding as Slint does,
+and an external write keeps an input method's composing letters as the support text field does.
+No property is written while Compose composes;
+the wrapper copies bound values into the text field
+and the field's results back to the generated `Prop`s in a `SideEffect`,
+and only when a value differs.
+`preedit-text` is the characters inside the composition range,
+so a binding that reads it,
+such as `field.text == "" && field.preedit-text == ""`,
+changes while the letters are still unfinished.
+`cursor-position-byte-offset` and `anchor-position-byte-offset` are UTF-8 byte offsets as Slint counts them,
+converted to and from Compose's UTF-16 indices by the support field.
+
+`focus()` and `clear-focus()` on a `TextInput` use the text field's own focus requester and focus manager,
+and `has-focus` follows the field's `onFocusChanged` answer.
+Focus on any other element,
+focus scopes and the window's Tab order stay refused with `keyboard focus`;
+when the keyboard focus piece lands,
+it meets this wrapper at `TextInputState.hasFocus` and its `focus()` and `clearFocus()` methods,
+which are the places to route focus requests and focus changes through.
+
+What the text field support leaves out stays refused with its file and line:
+`page-height`,
+`text-cursor-width`,
+`input-method-hints`,
+`font-metrics`,
+`font-family`,
+`line-height-factor`,
+the `cursor-position-changed` callback,
+and the `undo` and `redo` functions.
+A custom password mask character is not a property of Slint's `TextInput`;
+the support masks a password with `*`.
+
+The example `example/text_input.slint` cuts the shapes of the player's three fields with invented words:
+a property-bound number field,
+a multi-line body field whose selection is reported through byte offsets,
+a read-only field,
+a number-only field,
+an empty hint that depends on both `text` and `preedit-text`,
+a preedit probe,
+and buttons for focus,
+selection,
+copy and paste.
+`tests/writing_text_input.rs` checks the generated text,
+the support files and every refusal by name and line.
+`compile-test`'s `GeneratedTextInputTest` draws the generated example under Robolectric and checks:
+- typing `é`,
+  `花` and `👋` through the generated screen and reading back offsets 2,
+  5 and 9 from its report function;
+- holding an unfinished input method composition while a value beside the field changes,
+  with the empty hint and preedit probe changing before the commit and the composing letters surviving;
+- focus and its changed callback,
+  Escape through `key-pressed`,
+  typing into the number-only and read-only fields,
+  Enter through `accepted`,
+  and select,
+  copy,
+  clear,
+  cut and paste through real button clicks;
+- one typed letter and one caret move,
+  counting screen compositions and window measures.
+
+In the Robolectric run of this workstation on 2027-01-01,
+all four `GeneratedTextInputTest` cases passed and reported:
+
+```text
+PERF generated text-input typed screenCompositions=0 windowMeasures=0 allocationsBytes=970528
+PERF generated text-input selected screenCompositions=0 windowMeasures=0 allocationsBytes=56032
+```
+
+Those numbers rest on the Robolectric run in this package's compile test;
+`slint-viewer` numbers for the text field itself are in
+[`package/compose-from-slint/compose-support/README.md`](../compose-support/README.md).

@@ -25,6 +25,7 @@ use super::{
     element::ComponentCtx,
     element_ptr,
     names,
+    source_binding_is_length,
 };
 // What: `use std::rc::Rc;` imports the shared pointer compiler components live in.
 // Why: a repeated or conditional root is told from the component root by pointer equality.
@@ -75,6 +76,12 @@ impl Writer {
                 found
             };
             let width_text = match width_expression {
+                // A percent width resolves to the size the parent assigned this element.
+                Some(expression)
+                    if expression.ty() == i_slint_compiler::langtype::Type::Percent =>
+                {
+                    format!("{prefix}assignedWidth")
+                }
                 Some(expression) => self.ex(&expression, ctx),
                 None => "0f".to_string(),
             };
@@ -92,27 +99,25 @@ impl Writer {
             ));
             return "0f".to_string();
         };
-        // A read of a component root's own width or height uses the size Compose assigned to this call.
-        if is_root && (name == "width" || name == "height") {
-            // A repeated or conditional scope root keeps its written size binding, which is the size it was drawn at.
-            let component_root = element
-                .borrow()
-                .enclosing_component
-                .upgrade()
-                .is_some_and(|component| return Rc::ptr_eq(&component.root_element, &element));
-            let written_size = !component_root && {
-                let borrowed = element.borrow();
-                borrowed.real_bindings().any(|(binding_name, cell)| {
-                    return binding_name.as_str() == name && cell.borrow().from_source;
-                })
+        // Width and height are either an authored length or the size Compose assigned to the element.
+        if name == "width" || name == "height" {
+            let assigned = if name == "width" {
+                format!("{prefix}assignedWidth")
+            } else {
+                format!("{prefix}assignedHeight")
             };
-            if written_size {
-                return format!("{prefix}{}.value", names::property_field(&name));
+            // A component root has the size its caller gave it, whatever length it wrote for itself;
+            // the root of a repeated or conditional scope keeps its written length.
+            let component_root = is_root
+                && element
+                    .borrow()
+                    .enclosing_component
+                    .upgrade()
+                    .is_some_and(|component| return Rc::ptr_eq(&component.root_element, &element));
+            if component_root || !source_binding_is_length(&element, &name) {
+                return assigned;
             }
-            if name == "width" {
-                return format!("{prefix}assignedWidth");
-            }
-            return format!("{prefix}assignedHeight");
+            return format!("{prefix}{}.value", names::property_field(&name));
         }
         return format!("{prefix}{}.value", names::property_field(&name));
     }

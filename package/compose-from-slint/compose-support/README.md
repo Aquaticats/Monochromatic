@@ -280,6 +280,55 @@ Kotlin 2.5.0,
 Compose BOM 2026.12.00 and Robolectric 4.18.1,
 the versions the music player's Android app uses.
 
+## Motion, states and timers
+
+`SlintMotion.kt` and `SlintTimerRuntime.kt` run Slint's `animate` blocks,
+states and `Timer` elements on
+Compose's frame clock.
+`SlintMotionHost` runs one `withFrameNanos` loop while an animation needs frames,
+and `SlintMotionRuntime`
+carries the current frame time as Compose state so a value read in a placement or draw lambda invalidates only
+that phase.
+`SlintAnimationState` evaluates duration,
+delay,
+easing,
+direction and iteration count at an instant;
+`SlintEasing` holds linear,
+cubic-bezier,
+elastic and bounce curves and `slintInterpolate` handles floats,
+lengths,
+ints,
+colours (rounded in 8-bit channels) and solid brushes.
+`SlintStateMachine` remembers the selected and previous state for transition selection.
+`SlintTimerEffect` waits on `withFrameNanos`,
+so a timer stops when its screen leaves composition and pauses
+when the device draws no frames (screen off).
+Animation and state spec expressions disable themselves while `SlintMotionRuntime.reducedMotion` is true,
+which generated screens fill from `HostAnswers.reducedMotion`;
+the player's `.slint` files keep their
+`reduced-motion` input as the big-motion switch.
+Slint 1.19.1 under its own reduced-motion preference makes every `animate` block jump to its target,
+a 1000 ms movement and a 150 ms fade alike;
+generated screens match that compiler behaviour,
+while the desktop player keeps Slint at no preference and follows D172 by zeroing only its big movement.
+
+`SlintMotionRuntimeTest` compares the runtime's values at Slint's sampled times from
+`slint_motion_measurements.json` (written by Slint's testing backend with its mock clock) for linear,
+delayed,
+graduated,
+eased,
+alternating,
+reversed and colour animations,
+state transitions,
+reduced motion,
+timer intervals and restarts,
+and `animation-tick()`.
+It also counts a running animation's composable lambdas at zero and checks that a stopped or disposed timer
+does not fire.
+`GeneratedMotionTest` in `compile-test` drives the generated screens through
+`slint_motion_frame_measurements.json` (Slint's values re-measured at the frame-aligned times Compose's test
+clock lands on) and clicks the generated timer controls as TalkBack finds them.
+
 ## The song list shape and viewport properties
 
 `fixtures/player_song_list.slint` is a list cut down from the player's track pane with invented songs:

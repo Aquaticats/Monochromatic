@@ -1,0 +1,106 @@
+// Shows @children at a component root, inherited by a stop-like component, and inside a vertical layout
+// whose cells the passed children become, with an `if` child and a `for` row among them.
+// The shapes come from the player's focus.slint, deck_as_a_button.slint and tracks.slint with invented words.
+
+component SlotFrame inherits Rectangle {
+    // One container that shows whatever its caller puts inside it.
+    accessible-role: groupbox;
+    accessible-label: "frame";
+    @children
+}
+
+component SlotStop inherits SlotFrame {
+}
+
+component Shelf inherits Rectangle {
+    background: #E0E0E0;
+    list := VerticalLayout {
+        x: 0px;
+        y: 0px;
+        width: parent.width;
+        height: parent.height;
+        padding: 4px;
+        spacing: 2px;
+        heading := Rectangle {
+            height: 10px;
+            background: #404040;
+            accessible-role: text;
+            accessible-label: "heading";
+        }
+        @children
+        footer := Rectangle {
+            height: 6px;
+            background: #808080;
+            accessible-role: text;
+            accessible-label: "footer";
+        }
+    }
+}
+
+export component ChildrenSlots inherits Window {
+    in-out property <bool> extra: true;
+    in-out property <[string]> tags: ["oak", "elm"];
+    callback row-made();
+    width: 200px;
+    height: 180px;
+    background: #FFFFFF;
+
+    shelf := Shelf {
+        x: 0px;
+        y: 0px;
+        width: 200px;
+        height: 120px;
+        direct := Rectangle {
+            width: 40px;
+            height: 8px;
+            background: #AA0000;
+            accessible-role: text;
+            accessible-label: "direct";
+        }
+        if root.extra : Rectangle {
+            width: 40px;
+            height: 20px;
+            background: #00FF00;
+            accessible-role: text;
+            accessible-label: "extra";
+        }
+        for tag in root.tags : Rectangle {
+            width: 40px;
+            height: 12px;
+            background: #0000FF;
+            accessible-role: text;
+            accessible-label: tag;
+            init => {
+                root.row-made();
+            }
+        }
+    }
+
+    stop := SlotStop {
+        x: 0px;
+        y: 130px;
+        width: 200px;
+        height: 40px;
+        background: #FFFFFF;
+        inside := TouchArea {
+            x: 10px;
+            y: 10px;
+            width: 80px;
+            height: 24px;
+            accessible-role: button;
+            accessible-label: "tap child";
+            clicked => {
+                root.extra = !root.extra;
+            }
+        }
+    }
+
+    count-text := Text {
+        x: 110px;
+        y: 130px;
+        width: 90px;
+        height: 40px;
+        text: root.extra ? "extra on" : "extra off";
+        font-size: 12px;
+    }
+}
