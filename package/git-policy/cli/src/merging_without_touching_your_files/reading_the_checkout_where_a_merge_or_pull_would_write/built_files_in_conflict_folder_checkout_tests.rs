@@ -62,7 +62,7 @@ impl GitRunner for CheckingRunner {
 
 #[test]
 fn parent_directories_exist_before_any_checkout_worker_starts() {
-    let root = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("built-files-folder-checkout-parents-before-workers");
+    let root = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("built-files-folder-checkout-parents-before-workers");
     let folder = root.join("folder");
     let state = root.join("state");
     let index = root.join("index");
@@ -114,7 +114,7 @@ fn an_empty_tree_gives_each_worker_no_paths() {
 
 #[test]
 fn every_parent_directory_is_made_once_before_the_checkout_workers() {
-    let root = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("built-files-folder-checkout-directories");
+    let root = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("built-files-folder-checkout-directories");
     let paths: &[u8] = b"a/b/c\0a/d\0top\0";
     create_parent_directories(root.as_path(), paths).expect("parents made");
     assert!(root.join("a/b").is_dir(), "the nested parent exists");

@@ -12,7 +12,7 @@
 //! expect(whatTheRemovalHasChangedBesideTheEndings(slot, NothingYet)).not.toContain('nothing was ended');
 //! ```
 
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::ControlHome;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::ControlHome;
 use super::what_the_removal_has_changed_beside_the_endings;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_refusal_sentences::WhatTheRemovalHasChanged;
 

@@ -233,7 +233,7 @@ impl ShapedSlot {
     /// with the tmpfs carrying both enforced flags.
     fn build(name: &str) -> Self {
         let checkout: PathBuf =
-            crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture(name).join("checkout");
+            monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture(name).join("checkout");
         let slot: PathBuf = checkout.join(".claude").join("worktrees").join("one");
         std::fs::create_dir_all(slot.as_path()).expect("the slot folder is made");
         mount_tmpfs(
@@ -576,7 +576,7 @@ fn the_real_poll_is_quiet_until_a_change_and_quiet_again_after_it() {
     ) {
         return;
     }
-    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("standing-poll-quiet");
+    let root: PathBuf = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("standing-poll-quiet");
     let slot: PathBuf = root.join("slot");
     std::fs::create_dir_all(slot.as_path()).expect("the folder is made");
     let watch: LiveMountTableSource = LiveMountTableSource::open();

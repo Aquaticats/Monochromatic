@@ -16,8 +16,7 @@
 use super::*;
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_chromapm_question::package_leave_outs;
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_prune::Prune;
-use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_selection::CopySelection;
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
 use std::path::PathBuf;
@@ -59,7 +58,6 @@ fn prints_recorded(
     let (answer, notice): (PackageLeaveOuts, Option<String>) = package_leave_outs(
         source.as_path(),
         &[b"tracked/inside/holds.txt".to_vec()],
-        false,
         Some(bin.as_os_str()),
         &start,
     );
@@ -79,13 +77,8 @@ fn fixture_with_answer(
     );
     let source: PathBuf = root.join("source");
     let start: Result<PathBuf, String> = Ok(root.clone());
-    let (answer, notice): (PackageLeaveOuts, Option<String>) = package_leave_outs(
-        source.as_path(),
-        tracked,
-        false,
-        Some(bin.as_os_str()),
-        &start,
-    );
+    let (answer, notice): (PackageLeaveOuts, Option<String>) =
+        package_leave_outs(source.as_path(), tracked, Some(bin.as_os_str()), &start);
     return (root, bin, answer, notice);
 }
 
@@ -177,7 +170,7 @@ fn an_absent_chromapm_leaves_out_nothing_for_packages_and_says_so_once() {
     std::fs::create_dir_all(source.as_path()).expect("source");
     let start: Result<PathBuf, String> = Ok(root.clone());
     let (answer, notice): (PackageLeaveOuts, Option<String>) =
-        package_leave_outs(source.as_path(), &[], false, Some(bin.as_os_str()), &start);
+        package_leave_outs(source.as_path(), &[], Some(bin.as_os_str()), &start);
     assert!(!answer.skips(b"package-state/store"));
     let line: String = notice.expect("one line says why");
     assert!(!line.contains('\n'), "{line}");
@@ -200,7 +193,7 @@ fn an_old_chromapm_leaves_out_nothing_for_packages_and_says_so_once() {
     let start: Result<PathBuf, String> = Ok(root.clone());
     let bin: PathBuf = root.join("bin");
     let (answer, notice): (PackageLeaveOuts, Option<String>) =
-        package_leave_outs(source.as_path(), &[], false, Some(bin.as_os_str()), &start);
+        package_leave_outs(source.as_path(), &[], Some(bin.as_os_str()), &start);
     assert!(!answer.skips(b"package-state/store"));
     let line: String = notice.expect("one line says why");
     assert!(!line.contains('\n'), "{line}");
@@ -223,7 +216,7 @@ fn a_failing_chromapm_leaves_out_nothing_for_packages_and_names_its_reason() {
     let start: Result<PathBuf, String> = Ok(root.clone());
     let bin: PathBuf = root.join("bin");
     let (answer, notice): (PackageLeaveOuts, Option<String>) =
-        package_leave_outs(source.as_path(), &[], false, Some(bin.as_os_str()), &start);
+        package_leave_outs(source.as_path(), &[], Some(bin.as_os_str()), &start);
     assert!(!answer.skips(b"package-state/store"));
     let line: String = notice.expect("one line says why");
     assert!(!line.contains('\n'), "{line}");
@@ -237,70 +230,24 @@ fn a_failing_chromapm_leaves_out_nothing_for_packages_and_names_its_reason() {
 }
 
 /// What:
-/// The ordinary copy asks chromapm for whole Cargo build folders,
-/// while a clone does not.
+/// The chromapm question always asks for whole Cargo build folders.
 /// Why:
-/// A build folder is copied at a package's first build,
-/// so only the file-by-file copy leaves it out whole.
+/// The Git program copies no Cargo build folder for a new worktree,
+/// so every copy route leaves each target folder out whole.
 #[test]
-fn only_the_ordinary_copy_asks_for_whole_cargo_build_folders() {
-    assert!(
-        CopySelection::MainCheckout.asks_for_whole_cargo_build_folders(),
-        "the ordinary main-checkout copy asks for whole build folders"
-    );
-    assert!(
-        CopySelection::Ignored.asks_for_whole_cargo_build_folders(),
-        "the ordinary linked copy asks for whole build folders"
-    );
-    assert!(
-        !CopySelection::Paths(Vec::new()).asks_for_whole_cargo_build_folders(),
-        "a named-path copy asks for no build folder"
-    );
-    assert!(
-        !Prune::main_checkout().skips_path(b"target/debug/incremental"),
-        "the snapshot rule keeps the filtered parts for its repair"
-    );
-}
-
-/// What:
-/// The chromapm command carries `--whole-build-folders` only when asked.
-/// Why:
-/// A clone or snapshot asks chromapm without that option and keeps the filtered parts.
-#[test]
-fn the_whole_build_folders_option_is_passed_only_when_asked() {
+fn every_copy_route_asks_for_whole_cargo_build_folders() {
     let (root, bin) = fixture_with_stand_in(
-        "leaves-out-whole-flag",
+        "leaves-out-whole-always",
         "#!/bin/sh\ncase \" $* \" in *\" --whole-build-folders \"*) exec cat \"$(dirname \"$0\")/../recorded-answer\" ;; *) echo 'missing --whole-build-folders' >&2; exit 3 ;; esac\n",
         b"target\0",
     );
     let source: PathBuf = root.join("source");
     let start: Result<PathBuf, String> = Ok(root.clone());
-    let (whole, whole_notice): (PackageLeaveOuts, Option<String>) =
-        package_leave_outs(source.as_path(), &[], true, Some(bin.as_os_str()), &start);
-    assert!(whole.skips(b"target"), "{whole_notice:?}");
-    assert!(whole_notice.is_none(), "{whole_notice:?}");
-
-    let (root2, bin2) = fixture_with_stand_in(
-        "leaves-out-no-whole-flag",
-        "#!/bin/sh\ncase \" $* \" in *\" --whole-build-folders \"*) echo 'unexpected --whole-build-folders' >&2; exit 3 ;; *) exec cat \"$(dirname \"$0\")/../recorded-answer\" ;; esac\n",
-        b"target/debug/incremental\0",
-    );
-    let source2: PathBuf = root2.join("source");
-    let start2: Result<PathBuf, String> = Ok(root2.clone());
-    let (filtered, filtered_notice): (PackageLeaveOuts, Option<String>) = package_leave_outs(
-        source2.as_path(),
-        &[],
-        false,
-        Some(bin2.as_os_str()),
-        &start2,
-    );
-    assert!(
-        filtered.skips(b"target/debug/incremental"),
-        "{filtered_notice:?}"
-    );
-    assert!(filtered_notice.is_none(), "{filtered_notice:?}");
+    let (answer, notice): (PackageLeaveOuts, Option<String>) =
+        package_leave_outs(source.as_path(), &[], Some(bin.as_os_str()), &start);
+    assert!(answer.skips(b"target"), "{notice:?}");
+    assert!(notice.is_none(), "{notice:?}");
     remove(root.as_path());
-    remove(root2.as_path());
 }
 
 /// What:

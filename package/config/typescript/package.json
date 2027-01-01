@@ -1,6 +1,6 @@
 {
   "name": "@monochromatic-dev/config-typescript",
-  "version": "0.0.10",
+  "version": "0.0.11",
   "private": true,
   "description": "Monochromatic's tsconfig.json",
   "main": "tsconfig.options.json",

@@ -75,15 +75,15 @@ use crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_fold
     subvolume_create_at,
     subvolume_id,
 };
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git as fixture_git;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git as fixture_git;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     an_empty_process_table,
     remove,
 };
-use crate::the_real_git_and_the_stand_ins_a_control_starts::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_with_an_environment_of_its_own;
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_inode::the_same_object;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_btrfs_fixture_root_a_run_states::btrfs_fixture;
@@ -285,18 +285,18 @@ fn the_service_deletes_the_subvolume_a_record_names_and_a_gone_path_is_done() {
 fn a_removal_hands_the_subvolume_over_and_does_not_destroy_it_here() {
     let root: PathBuf = fixture("remove-never-destroys");
     let repo: PathBuf =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository(root.as_path(), "repo");
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository(root.as_path(), "repo");
     std::fs::write(repo.join("tracked.txt"), b"tracked\n").expect("tracked");
-    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
         repo.as_path(),
         &["add", "tracked.txt"],
     );
-    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
         repo.as_path(),
         &["commit", "--quiet", "--message=tracked"],
     );
     let written: PathBuf = root.join("topic");
-    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
         repo.as_path(),
         &[
             "worktree",
@@ -309,7 +309,7 @@ fn a_removal_hands_the_subvolume_over_and_does_not_destroy_it_here() {
     );
     let target: PathBuf = std::fs::canonicalize(written.as_path()).expect("canonical");
     monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::age(target.join("tracked.txt").as_path());
-    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
         target.as_path(),
         &["update-index", "--refresh"],
     );
@@ -814,20 +814,20 @@ impl Linked {
 fn a_repository_with_a_linked_worktree(name: &str) -> Linked {
     let root: PathBuf = fixture(name);
     let repo: PathBuf =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository(root.as_path(), "repo");
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository(root.as_path(), "repo");
     let tracked: PathBuf = repo.join("tracked.txt");
     std::fs::write(tracked.as_path(), b"tracked\n").expect("tracked");
     monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::age(tracked.as_path());
-    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
         repo.as_path(),
         &["add", "tracked.txt"],
     );
-    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
         repo.as_path(),
         &["commit", "--quiet", "--message=tracked"],
     );
     let written: PathBuf = root.join("topic");
-    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
         repo.as_path(),
         &[
             "worktree",
@@ -866,23 +866,23 @@ fn a_repository_with_a_linked_worktree_and_ignore_rules(
 ) -> Linked {
     let root: PathBuf = fixture(name);
     let repo: PathBuf =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository(root.as_path(), "repo");
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository(root.as_path(), "repo");
     let tracked: PathBuf = repo.join("tracked.txt");
     std::fs::write(tracked.as_path(), b"tracked\n").expect("tracked");
     let ignored: PathBuf = repo.join(".gitignore");
     std::fs::write(ignored.as_path(), rules.as_bytes()).expect("the ignore rules");
     monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::age(tracked.as_path());
     monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::age(ignored.as_path());
-    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
         repo.as_path(),
         &["add", "--", "tracked.txt", ".gitignore"],
     );
-    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
         repo.as_path(),
         &["commit", "--quiet", "--message=tracked"],
     );
     let written: PathBuf = root.join("topic");
-    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
         repo.as_path(),
         &[
             "worktree",
@@ -1202,7 +1202,7 @@ fn a_second_landing_after_a_git_command_in_the_worktree_is_one_removal() {
     );
     let before: (i64, i64) = registration_change_time(registration.as_path());
     // The Git command the issue names, run where the issue ran it.
-    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
         linked.worktree.as_path(),
         &["status", "--short"],
     );
@@ -2329,7 +2329,7 @@ fn the_service_keeps_a_worktree_another_worktree_was_added_inside_after_the_hand
     let table: PathBuf = an_empty_process_table(linked.root.as_path());
     // A command that adds a worktree inside this one finishes after the record was written and exits.
     let inside: PathBuf = linked.worktree.join(".claude/worktrees/b");
-    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
         linked.worktree.as_path(),
         &[
             "worktree",
@@ -2481,11 +2481,11 @@ fn the_service_keeps_a_commit_held_after_the_hand_over_on_a_side_reference() {
     std::fs::write(tracked.as_path(), b"tracked, edited in the worktree\n")
         .expect("a tracked file");
     monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::age(tracked.as_path());
-    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
         linked.worktree.as_path(),
         &["add", "--", "tracked.txt"],
     );
-    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
         linked.worktree.as_path(),
         &["commit", "--quiet", "--message=the branch's own work"],
     );
@@ -2493,11 +2493,11 @@ fn the_service_keeps_a_commit_held_after_the_hand_over_on_a_side_reference() {
     let table: PathBuf = an_empty_process_table(linked.root.as_path());
     // The hold is recorded after the hand-over, as a commit whose branch move met a reference lock leaves it.
     let admin: PathBuf = linked.common.join("worktrees").join("topic");
-    let tree: String = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_text(
+    let tree: String = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::git_text(
         linked.worktree.as_path(),
         &["rev-parse", "HEAD^{tree}"],
     );
-    let held: String = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_text(
+    let held: String = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::git_text(
         linked.worktree.as_path(),
         &[
             "commit-tree",
@@ -2509,7 +2509,7 @@ fn the_service_keeps_a_commit_held_after_the_hand_over_on_a_side_reference() {
         ],
     );
     let reference: String = String::from("refs/worktree/cli-git-service/7");
-    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
         linked.worktree.as_path(),
         &[
             "update-ref",
@@ -2518,7 +2518,7 @@ fn the_service_keeps_a_commit_held_after_the_hand_over_on_a_side_reference() {
             held.as_str(),
         ],
     );
-    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
         linked.common.as_path(),
         &["reflog", "expire", "--expire=now", "--all"],
     );
@@ -2530,7 +2530,7 @@ fn the_service_keeps_a_commit_held_after_the_hand_over_on_a_side_reference() {
             common_dir: linked.common.clone(),
             git_dir: admin.clone(),
             reference: crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("refs/heads/topic"),
-            old: crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_text(
+            old: monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::git_text(
                 linked.worktree.as_path(),
                 &["rev-parse", "HEAD"],
             ),
@@ -2549,7 +2549,7 @@ fn the_service_keeps_a_commit_held_after_the_hand_over_on_a_side_reference() {
     crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::write(admin.as_path(), &record)
         .expect("the record of the hold");
     assert_eq!(
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_text(
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::git_text(
             linked.worktree.as_path(),
             &[
                 "for-each-ref",
@@ -2569,7 +2569,7 @@ fn the_service_keeps_a_commit_held_after_the_hand_over_on_a_side_reference() {
     );
     assert!(!linked.worktree.exists(), "the worktree is gone");
     assert_eq!(
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_text(
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::git_text(
             linked.common.as_path(),
             &["rev-parse", "--verify", "refs/cli-git/kept/7"]
         )
@@ -2585,7 +2585,7 @@ fn the_service_keeps_a_commit_held_after_the_hand_over_on_a_side_reference() {
     // const command = commandOf(REAL_GIT).arg('-C').arg(common).args(['gc', '--quiet', '--prune=now']);
     // ```
     let mut prune: std::process::Command =
-        std::process::Command::new(crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT);
+        std::process::Command::new(monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::REAL_GIT);
     prune
         .arg("-C")
         .arg(linked.common.as_path())
@@ -2609,7 +2609,7 @@ fn the_service_keeps_a_commit_held_after_the_hand_over_on_a_side_reference() {
     // const command = commandOf(REAL_GIT).arg('-C').arg(common).args(['cat-file', '-e', held]);
     // ```
     let mut ask: std::process::Command =
-        std::process::Command::new(crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT);
+        std::process::Command::new(monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::REAL_GIT);
     ask.arg("-C")
         .arg(linked.common.as_path())
         .args(["cat-file", "-e", held.as_str()]);
@@ -2645,7 +2645,7 @@ fn the_service_carries_a_push_failure_recorded_after_the_hand_over_to_the_person
     let table: PathBuf = an_empty_process_table(linked.root.as_path());
     let admin: PathBuf = linked.common.join("worktrees").join("topic");
     let commit: String =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_text(linked.worktree.as_path(), &["rev-parse", "HEAD"]);
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::git_text(linked.worktree.as_path(), &["rev-parse", "HEAD"]);
     crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::record_of_a_failed_backup_push::record_push_failure(
         admin.as_path(),
         "refs/heads/topic",
@@ -2703,7 +2703,7 @@ fn a_record_of_a_removal_whose_worktree_is_gone_removes_nothing_at_the_path_it_n
     let item: WorkItem = handed_over(&linked, Some(linked.root.as_path()));
     let table: PathBuf = an_empty_process_table(linked.root.as_path());
     // The person takes the README's advice and removes the handed-over worktree by hand.
-    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
         linked.repo_root().as_path(),
         &[
             "worktree",
@@ -2717,7 +2717,7 @@ fn a_record_of_a_removal_whose_worktree_is_gone_removes_nothing_at_the_path_it_n
         "the worktree the record names is gone"
     );
     // The next run of whatever launcher this is adds a worktree at the same path and writes ignored state there.
-    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
         linked.repo_root().as_path(),
         &[
             "worktree",
@@ -3037,7 +3037,7 @@ fn a_refused_record_with_nothing_left_to_do_is_left_where_it_is() {
         linked.common.join("worktrees/topic").as_path(),
     );
     // The worktree the record named is gone, as a person removing it by hand leaves it.
-    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
         linked.repo_root().as_path(),
         &[
             "worktree",
@@ -3074,7 +3074,7 @@ fn a_refused_record_with_nothing_left_to_do_is_left_where_it_is() {
 fn a_record_of_a_later_release_is_left_queued_for_it() {
     let linked: Linked = a_repository_with_a_linked_worktree("worktree-removal-a-later-release");
     let work: PathBuf = work_of(linked.common.as_path());
-    let tracked: String = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_text(
+    let tracked: String = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::git_text(
         linked.repo_root().as_path(),
         &["rev-parse", "HEAD"],
     );
@@ -3425,7 +3425,7 @@ fn a_second_removal_that_would_say_the_same_words_leaves_the_record_the_first_on
     let item: WorkItem = handed_over(&linked, Some(linked.root.as_path()));
     let table: PathBuf = an_empty_process_table(linked.root.as_path());
     let inside: PathBuf = linked.worktree.join(".claude/worktrees/b");
-    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
         linked.worktree.as_path(),
         &[
             "worktree",
@@ -3481,7 +3481,7 @@ fn a_second_removal_that_would_say_something_else_leaves_the_first_record_as_it_
     let item: WorkItem = handed_over(&linked, Some(linked.root.as_path()));
     let table: PathBuf = an_empty_process_table(linked.root.as_path());
     let inside: PathBuf = linked.worktree.join(".claude/worktrees/b");
-    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
         linked.worktree.as_path(),
         &[
             "worktree",
@@ -3501,7 +3501,7 @@ fn a_second_removal_that_would_say_something_else_leaves_the_first_record_as_it_
     let before: Vec<u8> =
         std::fs::read(written.as_path()).expect("the record the first removal wrote");
     // The nested worktree goes and a file Git would keep appears, so the second removal is refused for another reason.
-    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
         linked.repo_root().as_path(),
         &[
             "worktree",
@@ -3936,9 +3936,10 @@ fn a_clean_clone_stays_when_its_detached_commit_arrives_during_the_content_proof
     };
     use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_service_removal::managed_clone::check_clone_contents;
     use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_stat_verdicts::CleanRefusal;
-    use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::{
-        fixture_git_commands::with_no_account_setting::git, git_text,
-    };
+    use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::{
+    fixture_git_commands::with_no_account_setting::git,
+    git_text,
+};
     struct CommittingScan;
     impl TheSlotsCleanliness for CommittingScan {
         fn the_slot_is_clean(
@@ -4236,7 +4237,7 @@ fn a_queued_landing_is_compared_with_the_checkout_of_its_branch_and_not_the_writ
         "*.secret\n",
     );
     let repo: PathBuf = linked.repo_root();
-    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
         repo.as_path(),
         &["branch", "-M", "main"],
     );
