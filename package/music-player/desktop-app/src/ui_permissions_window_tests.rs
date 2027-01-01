@@ -61,10 +61,12 @@ const WINDOW_HEIGHT: f32 = 1800.0;
 const HEADER_HEIGHT: f32 = 64.0;
 /// The smallest side a hit area may have.
 const TARGET_SIZE: f32 = 48.0;
-/// The horizontal gap between a row's picture and its words at ordinary size.
-const ROW_ICON_WORD_GAP: f32 = 16.0;
-/// The vertical gap between a row's text lines at ordinary size.
-const ROW_LINE_GAP: f32 = 4.0;
+/// The horizontal gap between a row's picture and its words,
+/// the one of every row of Settings in both apps (`ui/settings_list_row.slint`).
+const ROW_ICON_WORD_GAP: f32 = 12.0;
+/// The vertical gap between a row's text lines,
+/// which stand on each other as in every row of Settings.
+const ROW_LINE_GAP: f32 = 0.0;
 /// The gap between the two rows of the permission group.
 const GROUP_ROW_GAP: f32 = 2.0;
 
@@ -782,9 +784,9 @@ fn both_rows_start_below_the_header_and_two_pixels_apart_at_every_width_and_text
     }
 }
 
-/// A single notification row keeps the page's 16 px picture-to-words gap and 4 px line gap at every width and text size.
+/// A single notification row has the gaps of the rows of Settings at every width and text size.
 #[test]
-fn a_single_notification_row_keeps_the_pages_spacing_at_every_width_and_text_size() {
+fn a_single_notification_row_is_spaced_as_the_rows_of_settings_at_every_width_and_text_size() {
     for width in [NARROW_WIDTH, 850.0, 1100.0] {
         for scale in [1.0_f32, 2.0_f32] {
             let app = permissions_with_row_at(width, 1200.0, scale);

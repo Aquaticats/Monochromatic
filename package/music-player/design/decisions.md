@@ -7904,6 +7904,9 @@ the shared one looks like Android's:
 the library group's blue circle with the outlined bell,
 the circle at the middle of the row,
 and the status in regular weight.
+The words stand 12 px beside the circle and their lines on each other,
+as in every row of Settings in both apps;
+the desktop's page alone had 16 and 4.
 So on Windows and macOS that row changes a little.
 Android changes in two places nobody is likely to notice:
 the title stands 2 dp further right,
