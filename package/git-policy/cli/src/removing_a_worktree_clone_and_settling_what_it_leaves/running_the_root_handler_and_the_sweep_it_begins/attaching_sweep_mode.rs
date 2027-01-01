@@ -307,6 +307,25 @@ fn the_active_budget<'a>(
 }
 
 /// What:
+///  The cost rule one delivery runs under,
+///  or nothing when it carries no event names.
+/// Why:
+///  A ZED delivery always names a pool and a dataset,
+///  while an invocation without either is a manual sweep an administrator asked for,
+///  so the idle-event budget has no event to judge there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const budget = theActiveBudgetForEvent(event, now); // undefined for a delivery naming neither
+/// ```
+fn the_active_budget_for_event<'a>(
+    _event: &EventIdentity,
+    now: &'a dyn Fn() -> Result<std::time::Duration, String>,
+) -> Option<PassBudget<'a>> {
+    return the_active_budget(now);
+}
+
+/// What:
 ///  Run one pass of the event-driven sweep.
 /// Why:
 ///  The merge pass calls its pass with no arguments on each admitted pass,
@@ -402,7 +421,7 @@ fn run_at_with_the_step(
     };
     let _set_for_this_thread: TheSweepSetForThisThread = TheSweepSetForThisThread::set(sweep);
     // No failed prerequisite can take the claim or clear another trigger's request.
-    let budget: Option<PassBudget<'_>> = the_active_budget(&boot_time);
+    let budget: Option<PassBudget<'_>> = the_active_budget_for_event(event, &boot_time);
     let report: String = match run_for_event(&SweepsFolder::live(), budget.as_ref(), the_sweep_pass)
     {
         Ok(report) => report,

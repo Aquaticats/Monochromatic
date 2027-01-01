@@ -21,7 +21,17 @@ use super::{
     SweepPlaces,
     run_at,
     run_at_with_the_step,
+    the_active_budget_for_event,
 };
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::running_the_root_handler_and_the_sweep_it_begins::merge_pass::run_for_event;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::pass_budget::{
+    PassLimit,
+    boot_time,
+};
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::pass_budget_file::save_window;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::pass_budget_record::charge;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::SweepsFolder;
+use std::time::Duration;
 use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::SLOT_IDENTITY_STORE_PATH;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_start_probe::{
     RECORD_DIRECTORY,
@@ -92,6 +102,40 @@ fn the_installed_places_are_the_designs() {
         handed.store, places.store,
         "a control's store is never the installed one"
     );
+}
+
+/// What:
+///  An invocation that names neither a pool nor a dataset runs its pass even when the idle budget is spent.
+/// Why:
+///  The ZED hook under its installed name started by hand carries no `ZEVENT_` names,
+///  and holding every such sweep by the spent idle budget left a standing mount request unanswered for its whole deadline.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const budget = theActiveBudgetForEvent(EventIdentity.of(undefined, undefined), bootTime);
+/// expect(await runForEvent(spentFolder, budget, pass)).toBe(REPORT);
+/// ```
+#[test]
+fn a_manual_sweep_naming_neither_pool_nor_dataset_runs_with_the_budget_spent() {
+    const COST: Duration = Duration::from_millis(1);
+    const LIMIT: PassLimit = PassLimit {
+        allowance: COST,
+        period: Duration::from_hours(1),
+    };
+    const REPORT: &str = "the sweep answered the standing mount request";
+    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("attaching-sweep-manual-unbudgeted");
+    let folder: SweepsFolder =
+        SweepsFolder::at(root.join("sweeps"), rustix::process::geteuid().as_raw());
+    folder.prepare().expect("prepare the sweeps folder");
+    let window = charge(None, COST, COST, LIMIT.period);
+    save_window(&folder, &window).expect("plant the spent window");
+    let event: EventIdentity = EventIdentity::of(None, None);
+    let budget = the_active_budget_for_event(&event, &boot_time);
+    let report: Result<String, String> = run_for_event(&folder, budget.as_ref(), || {
+        return Ok(String::from(REPORT));
+    });
+    let report: String = report.expect("a manual sweep is not held by the idle budget");
+    assert!(report.contains(REPORT), "the pass ran: {report}");
 }
 
 /// What:
