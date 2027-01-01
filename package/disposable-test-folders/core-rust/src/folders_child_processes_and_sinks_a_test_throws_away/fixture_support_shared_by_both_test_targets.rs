@@ -167,34 +167,37 @@ pub fn run_fixture_root() -> PathBuf {
     // ```ts
     // const base = env.CLI_GIT_TEST_ROOT !== undefined ? env.CLI_GIT_TEST_ROOT : targetDir();
     // ```
-    let base: PathBuf = super::the_statements_of_the_run::fixture_root().map_or_else(
-        || {
-            // What: the target directory three levels above this test binary, read from the binary's own path.
-            // Why: the build output is where the disk the build already uses is, and never the shared temporary one.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const target = dirname(dirname(dirname(process.execPath)));
-            // ```
-            let target: Option<PathBuf> = this_test_binary().ok().and_then(|executable| {
-                return executable.ancestors().nth(3).map(Path::to_path_buf);
-            });
-            // What: `unwrap_or_else` answers the found target, or the manifest directory's `target` when the test
-            //  binary's own path could not be read.
-            // Why: a build that runs the test binary from somewhere unexpected still gets a root inside the crate.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const root = join(target ?? join(manifestDir, 'target'), 'test-fixtures');
-            // ```
-            return target
-                .unwrap_or_else(|| {
-                    return PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("target");
-                })
-                .join("test-fixtures");
-        },
-        PathBuf::from,
-    );
+    let base: PathBuf =
+        super::fixture_root_outside_marked_cache::fixture_root_outside_marked_folders(
+            super::the_statements_of_the_run::fixture_root().map_or_else(
+                || {
+                    // What: the target directory three levels above this test binary, read from the binary's own path.
+                    // Why: the build output is where the disk the build already uses is, and never the shared temporary one.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // const target = dirname(dirname(dirname(process.execPath)));
+                    // ```
+                    let target: Option<PathBuf> = this_test_binary().ok().and_then(|executable| {
+                        return executable.ancestors().nth(3).map(Path::to_path_buf);
+                    });
+                    // What: `unwrap_or_else` answers the found target, or the manifest directory's `target` when the test
+                    //  binary's own path could not be read.
+                    // Why: a build that runs the test binary from somewhere unexpected still gets a root inside the crate.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // const root = join(target ?? join(manifestDir, 'target'), 'test-fixtures');
+                    // ```
+                    return target
+                        .unwrap_or_else(|| {
+                            return PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("target");
+                        })
+                        .join("test-fixtures");
+                },
+                PathBuf::from,
+            ),
+        );
     // What: `create_dir_all` makes the folder and any parent that is missing; `expect` ends the test with a message
     //  when it fails, and it then returns `()`.
     // Why: the wrapper store and every process's own folder are made under this one, so it must exist before the first
