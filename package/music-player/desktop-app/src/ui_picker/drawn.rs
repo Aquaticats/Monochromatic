@@ -166,11 +166,10 @@ fn visible_letters(
         // ```ts
         // const nextHeading = data.cells[index + 1] ? data.headingRow(data.cells[index + 1].key) : data.rows.length;
         // ```
-        let next_heading: usize = data
-            .cells
-            .get(index + 1)
-            .and_then(|next| return data.heading_row(&next.key))
-            .unwrap_or(data.rows.len());
+        let next_heading: usize = match data.cells.get(index + 1) {
+            Some(next) => data.heading_row(&next.key).unwrap_or(data.rows.len()),
+            None => data.rows.len(),
+        };
         // What:
         // `last_row` is the last row of this cell, or its heading when it has no name row after it.
         // Why:
