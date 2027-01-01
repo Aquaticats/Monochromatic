@@ -363,7 +363,7 @@ pub(super) fn the_sweeper_log_tail(pool: &str) -> String {
         Ok(opened) => opened,
         Err(error) => return format!("the sweeper log {path} could not be opened: {error}"),
     };
-    let length: u64 = file.metadata().map(|facts| facts.len()).unwrap_or(0);
+    let length: u64 = file.metadata().map(|facts| return facts.len()).unwrap_or(0);
     let start: u64 = length.saturating_sub(SWEEPER_LOG_TAIL_BYTES);
     // What: read only the last bounded bytes of the log, skipping earlier passes.
     // Why:  the sweeper runs for the whole removal, so an unbounded read would grow with the arm.
