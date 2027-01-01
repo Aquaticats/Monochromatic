@@ -151,6 +151,9 @@ export component NumberStepper inherits HorizontalLayout {
     in property <string> increase-description: "";
     // Prefix of the focus labels of the three targets, so each target has a unique name in the focus log.
     in property <string> focus-prefix: "number";
+    // True so Tab onto the number starts typing with its old value selected; false leaves the number at rest until
+    // a key opens it.
+    in property <bool> tab-starts-editing: true;
     // Corner radius the focus ring follows around the number cell.
     in property <length> number-radius: 4px;
     // False when no smaller size is allowed, such as below the smallest power of two.
@@ -424,8 +427,8 @@ export component NumberStepper inherits HorizontalLayout {
             }
             gained(reason) => {
                 root.touched();
-                // Tabbing onto the number starts typing with the old value selected.
-                if (reason == FocusReason.tab-navigation) {
+                // Tabbing onto the number starts typing with the old value selected when the caller asks for it.
+                if (reason == FocusReason.tab-navigation && root.tab-starts-editing) {
                     root.start-editing();
                 }
             }

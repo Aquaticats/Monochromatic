@@ -297,8 +297,6 @@ class TabletopTextCoverageWiringTest {
                 onOpenPermissions = { },
                 trackLevelMemoryLimit = TrackLevelMemoryLimit.Automatic,
                 deviceMemoryMb = 2048,
-                onChooseTrackLevelMemoryLimit = { },
-                onTrackLevelMemoryEdit = { },
                 modifier = Modifier.fillMaxSize(),
             )
         }
