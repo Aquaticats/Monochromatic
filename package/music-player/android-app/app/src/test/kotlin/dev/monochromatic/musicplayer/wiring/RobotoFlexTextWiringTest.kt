@@ -57,6 +57,7 @@ import dev.monochromatic.musicplayer.core.TrackListEntry
 import dev.monochromatic.musicplayer.core.TrackRowModel
 import dev.monochromatic.musicplayer.core.railFor
 import dev.monochromatic.musicplayer.folderPickerPane
+import dev.monochromatic.musicplayer.listNameStyle
 import dev.monochromatic.musicplayer.playerTheme
 import dev.monochromatic.musicplayer.searchPage
 import dev.monochromatic.musicplayer.trackListPane
@@ -104,6 +105,15 @@ private const val MIXED_TITLE: String = "Invoiced 89 夜明けの向こう側に
 /** Invented Latin-only song title used as the line-height comparator for other scripts. */
 private const val LATIN_ROW_TITLE: String = "Invoiced 89 song"
 
+/** Invented body text whose Slint width was measured at the default text size. */
+private const val SLINT_SAMPLE_TEXT: String = "42% done"
+
+/**
+ * Width Slint draws [SLINT_SAMPLE_TEXT] at 14 px, the 100 percent row of the 2026-12-31 text-width report,
+ * in logical pixels.
+ */
+private const val SLINT_BODY_MEDIUM_WIDTH_PX: Int = 64
+
 /** Font weights the app asks of Material theme roles and list names. */
 private val WEIGHTS: List<FontWeight> = listOf(
     FontWeight.Normal,
@@ -148,6 +158,25 @@ private fun appRoleStyles(typography: Typography): List<Pair<String, TextStyle>>
     "labelLarge" to typography.labelLarge,
     "labelMedium" to typography.labelMedium,
     "labelSmall" to typography.labelSmall,
+)
+
+/** Returns every Material text role, plain and emphasised, so one case covers the whole type ramp. */
+private fun everyRoleStyle(typography: Typography): List<Pair<String, TextStyle>> = appRoleStyles(typography) + listOf(
+    "displayLargeEmphasized" to typography.displayLargeEmphasized,
+    "displayMediumEmphasized" to typography.displayMediumEmphasized,
+    "displaySmallEmphasized" to typography.displaySmallEmphasized,
+    "headlineLargeEmphasized" to typography.headlineLargeEmphasized,
+    "headlineMediumEmphasized" to typography.headlineMediumEmphasized,
+    "headlineSmallEmphasized" to typography.headlineSmallEmphasized,
+    "titleLargeEmphasized" to typography.titleLargeEmphasized,
+    "titleMediumEmphasized" to typography.titleMediumEmphasized,
+    "titleSmallEmphasized" to typography.titleSmallEmphasized,
+    "bodyLargeEmphasized" to typography.bodyLargeEmphasized,
+    "bodyMediumEmphasized" to typography.bodyMediumEmphasized,
+    "bodySmallEmphasized" to typography.bodySmallEmphasized,
+    "labelLargeEmphasized" to typography.labelLargeEmphasized,
+    "labelMediumEmphasized" to typography.labelMediumEmphasized,
+    "labelSmallEmphasized" to typography.labelSmallEmphasized,
 )
 
 /** Finds the shared Roboto Flex file above the directory Gradle starts the test JVM in. */
@@ -237,6 +266,48 @@ class RobotoFlexTextWiringTest {
     /** Returns the layout of the one drawn text node that carries [text]. */
     private fun layoutOfText(text: String, substring: Boolean = false): TextLayoutResult =
         layoutOfNode(textNode(text, substring).fetchSemanticsNode())
+
+    /** Every Material text role and list name style the app draws with takes zero letter spacing. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun noStyleOfTheAppAddsLetterSpacing() {
+        /** Styles captured from the running theme, each with its role name. */
+        val styles: MutableList<Pair<String, TextStyle>> = mutableListOf()
+        composeTestRule.setContent {
+            playerTheme {
+                styles.clear()
+                styles.addAll(everyRoleStyle(MaterialTheme.typography))
+                styles.add("listNamePlain" to listNameStyle(emphasised = false))
+                styles.add("listNameEmphasised" to listNameStyle(emphasised = true))
+            }
+        }
+        composeTestRule.waitForIdle()
+        /** Roles that add letter spacing, which would widen the drawn text beyond Slint's width. */
+        val spaced: List<Pair<String, TextStyle>> = styles.filter { (_, style) ->
+            style.letterSpacing != TextUnit.Unspecified && style.letterSpacing.value != 0f
+        }
+        assertTrue("styles with letter spacing: ${spaced.map { (name, _) -> name }}", spaced.isEmpty())
+    }
+
+    /** Drawn body text has the width Slint gives the same words at the same text size. */
+    @Test(timeout = CASE_LIMIT_MS)
+    @Config(qualifiers = "w800dp-h1600dp-mdpi")
+    fun drawnBodyTextIsAsWideAsSlint() {
+        composeTestRule.setContent {
+            playerTheme {
+                Text(
+                    text = SLINT_SAMPLE_TEXT,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.testTag("slint-sample"),
+                )
+            }
+        }
+        composeTestRule.waitForIdle()
+        /** Layout of the drawn sample in the app's body medium style. */
+        val layout: TextLayoutResult = layoutOfNode(
+            composeTestRule.onNodeWithTag("slint-sample", useUnmergedTree = true).fetchSemanticsNode(),
+        )
+        assertEquals("drawn body text width in logical pixels", SLINT_BODY_MEDIUM_WIDTH_PX, layout.size.width)
+    }
 
     /** Every Material text role draws in Roboto Flex at an optical size equal to its own text size. */
     @Test(timeout = CASE_LIMIT_MS)

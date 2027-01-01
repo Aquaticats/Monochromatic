@@ -1392,6 +1392,9 @@ Text stays at the system size.
 
 The app draws its Compose text in the bundled Roboto Flex (D218),
 with each style's text size also setting its optical size.
+Every style adds no letter spacing,
+and letters take fractional positions,
+so the same words at the same optical size are as wide as the desktop's.
 A chosen folder,
 a chosen Settings row and the playing song's title in the list or Search take the font's grade 150,
 which reads as bold and changes no letter's width or line break,
