@@ -14,7 +14,10 @@ use crate::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_con
 
 #[test]
 fn a_repository_fixture_reads_automatic_maintenance_off_and_holds_no_setting_of_its_own() {
-    let root = crate::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("repository-makers");
+    let root =
+        crate::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture(
+            "repository-makers",
+        );
     let repo: std::path::PathBuf = repository(root.as_path(), "repo");
     let effective = git_output(repo.as_path(), &["config", "--get", "maintenance.auto"]);
     assert_eq!(

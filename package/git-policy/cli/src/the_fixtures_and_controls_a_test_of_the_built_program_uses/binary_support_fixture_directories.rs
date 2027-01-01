@@ -570,17 +570,12 @@ pub fn copy_executable(
     assert!(copied, "fixture copy failed: {from:?} to {to:?}");
 }
 
-/// The statements this program's test runs make about themselves,
-/// read from this program's own environment and handed to the test-folders library;
-/// the same file the unit tests use,
-/// which this crate includes because it holds no `testing` module of its own.
-
 /// What:
 ///  This run's shared fixture root,
 ///  with this run's statements handed to the library first.
 /// Why:
 ///  The library names no part of this program,
-///  so the six names of this program's statements are read by the file above
+///  so the six names of this program's statements are read by the test-support package's reader
 ///  and handed in here,
 ///  once,
 ///  before the library is asked anything.
