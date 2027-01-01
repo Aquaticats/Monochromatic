@@ -7,7 +7,7 @@
       "limitW60L1": {
         "x": 0,
         "y": 0,
-        "width": 500,
+        "width": 900,
         "height": 20
       },
       "limitW60L1Text": {
@@ -31,7 +31,7 @@
       "limitW60L2": {
         "x": 0,
         "y": 28,
-        "width": 500,
+        "width": 900,
         "height": 39
       },
       "limitW60L2Text": {
@@ -55,7 +55,7 @@
       "limitW60L3": {
         "x": 0,
         "y": 75,
-        "width": 500,
+        "width": 900,
         "height": 59
       },
       "limitW60L3Text": {
@@ -79,7 +79,7 @@
       "limitW120L1": {
         "x": 0,
         "y": 142,
-        "width": 500,
+        "width": 900,
         "height": 20
       },
       "limitW120L1Text": {
@@ -103,7 +103,7 @@
       "limitW120L2": {
         "x": 0,
         "y": 170,
-        "width": 500,
+        "width": 900,
         "height": 39
       },
       "limitW120L2Text": {
@@ -127,7 +127,7 @@
       "limitW120L3": {
         "x": 0,
         "y": 217,
-        "width": 500,
+        "width": 900,
         "height": 59
       },
       "limitW120L3Text": {
@@ -151,7 +151,7 @@
       "limitW240L1": {
         "x": 0,
         "y": 284,
-        "width": 500,
+        "width": 900,
         "height": 20
       },
       "limitW240L1Text": {
@@ -175,7 +175,7 @@
       "limitW240L2": {
         "x": 0,
         "y": 312,
-        "width": 500,
+        "width": 900,
         "height": 39
       },
       "limitW240L2Text": {
@@ -199,7 +199,7 @@
       "limitW240L3": {
         "x": 0,
         "y": 359,
-        "width": 500,
+        "width": 900,
         "height": 39
       },
       "limitW240L3Text": {
@@ -223,7 +223,7 @@
       "limitW400L1": {
         "x": 0,
         "y": 406,
-        "width": 500,
+        "width": 900,
         "height": 20
       },
       "limitW400L1Text": {
@@ -247,7 +247,7 @@
       "limitW400L2": {
         "x": 0,
         "y": 434,
-        "width": 500,
+        "width": 900,
         "height": 20
       },
       "limitW400L2Text": {
@@ -271,7 +271,7 @@
       "limitW400L3": {
         "x": 0,
         "y": 462,
-        "width": 500,
+        "width": 900,
         "height": 20
       },
       "limitW400L3Text": {
