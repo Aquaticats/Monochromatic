@@ -36,6 +36,36 @@ use std::process::{
 };
 
 /// What:
+///  The journal of the service a fixture starts for `git_dir`,
+///  named as production names it:
+///  `<fixture>/state/monochromatic-git-policy-cli/service/<instance>`.
+/// Why:
+///  Production gives each service its own journal,
+///  so one service never reads or removes another's note.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// serviceJournal(fixture, gitDir) // journalOf(fixture.root + '/state/monochromatic-git-policy-cli', instanceOf(gitDir))
+/// ```
+pub(crate) fn journal_of_a_worktree(
+    fixture: &Fixture,
+    git_dir: &Path,
+) -> PathBuf {
+    let instance: String =
+        git_policy_cli::the_programs_a_machine_start_runs_and_the_dataset_it_reads::naming_the_commit_service_of_each_worktree_from_its_git_folder::the_name_a_worktrees_service_instance_answers_to::instance_of(
+            git_dir,
+        );
+    let wrapper_state: PathBuf = fixture.root.join("state").join(
+        git_policy_cli::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::SERVICE_UNIT
+            .current,
+    );
+    return git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_journal_folder_of_an_instance::journal_of(
+        wrapper_state.as_path(),
+        instance.as_str(),
+    );
+}
+
+/// What:
 ///  The command that starts the resident service of this build:
 /// the one executable followed by the words of its service mode,
 /// with no runtime directory and no session bus inherited from the process that runs the tests.
