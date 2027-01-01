@@ -428,16 +428,22 @@ A file it cannot remove is named in one line and the command goes on.
 A missing folder whose parent folder exists,
 is readable,
 and has the recorded device number and inode is taken as deleted and its entry goes;
+an entry that names a missing folder and records parent device 0,
+parent inode 0 and no tools is taken as deleted too;
 a missing folder whose parent is missing or on another file system keeps the tool versions its entry recorded.
 The first `install`,
 `allow` or `store prune` also takes over the folders on this computer's allowed list,
 once,
 and leaves out the ones that were deleted:
-in a run that writes it removes the `list` and `same-allowance-as` files of each deleted folder,
+in a run that writes it takes over only folders that stand,
+writes no entry for any missing folder whatever its parent looks like,
+removes the `list` and `same-allowance-as` files of each deleted folder,
 and the empty folders above them up to `allowed-lists`,
 keeps each `forbidden` marker,
 and keeps the allowance of a folder whose parent is missing;
 a folder below a deleted one is judged on its own.
+A missing folder on an unmounted disk is unknown then,
+so its next install fetches its versions again.
 A folder that is on no list and had no install since is not known then:
 a tool version only it names can go,
 and its next `chromapm install` fetches it again.
