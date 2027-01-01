@@ -190,7 +190,7 @@ impl Writer {
                     }
                     return format!("{prefix}infoH().{field}");
                 }
-                // Height-for-width: ask for vertical info at the element's width binding, or zero.
+                // Height-for-width: ask for vertical info at the element's width binding, or unbounded when it has none.
                 let width_expression = {
                     let borrowed = element.borrow();
                     let mut found: Option<Expression> = None;
@@ -212,7 +212,8 @@ impl Writer {
                         format!("{prefix}assignedWidth")
                     }
                     Some(expression) => self.ex(&expression, ctx),
-                    None => "0f".to_string(),
+                    // Slint leaves a widthless preferred-height lookup unbounded, so a row reports its one-line height.
+                    None => "Float.NaN".to_string(),
                 };
                 // Slint's preferred height is the content's preferred height, not a written fixed height.
                 if name == "preferred-height" {

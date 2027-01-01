@@ -93,6 +93,10 @@ other support files into.
   `rectangleInfoH`/`rectangleInfoV`,
   `boxInfoH`/`boxInfoV` and `flexboxInfoH`/`flexboxInfoV` are the pure
   functions behind those classes.
+  `boxInfoH` and `boxInfoV` take a box's cross-axis preferred size from its cells' preferred sizes
+  without lifting it to the largest minimum size,
+  so a height-for-width cell keeps its one-line preferred height when its minimum height is taller.
+
 
 ## The list API
 

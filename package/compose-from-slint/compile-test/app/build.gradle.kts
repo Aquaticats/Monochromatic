@@ -189,6 +189,7 @@ abstract class GenerateKotlinTask @Inject constructor(
             "text_root_state.slint" to "*",
             "headings.slint" to "*",
             "child_inline_props.slint" to "*",
+            "menu_card_children.slint" to "*",
             "repeater_item_name.slint" to "*",
             "about_slint.slint" to "*",
             "text_input_two_way.slint" to "*",

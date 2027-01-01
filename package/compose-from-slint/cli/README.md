@@ -453,6 +453,9 @@ evaluated `duration`,
 `iteration-count` and `direction`,
 and every animation is disabled
 while `SlintMotionRuntime.reducedMotion` is true.
+An element whose written place or size animates is placed in the layout phase,
+reading its bounds during placement,
+and reports a size inside its parent's bounds while it keeps its written size and overflows as Slint does.
 `states` write a `SlintStateSelection` from their `when` conditions and each overridden property keeps one
 binding whose `in`,
 `out` and `in-out` transitions select their animation from the selected and previous state.
@@ -703,6 +706,9 @@ A `width` or `height` written as a percentage,
 including `100%`,
 becomes `widthPercent` or `heightPercent` on the cell,
 and a percent width in a preferred-height lookup resolves against the size the parent assigned.
+A preferred-height lookup on an element with no written width measures at an unbounded width,
+as Slint reads its content's one-line preferred height,
+so a row whose height follows its content and whose width its parent layout assigns does not wrap at width zero.
 An element's `width` or `height` read by a child resolves to the length Compose assigned
 when no fixed binding is written,
 so a `parent.width` or `parent.height` expression follows the solved cell.
@@ -716,6 +722,9 @@ its maximum and stretch take the smallest child values,
 and its written constraints merge first while a parent layout still overrides them as a cell.
 A layout element's own layout info is its cells' result,
 and its written constraints apply only when a parent layout reads it as a cell.
+A box's cross-axis preferred size is the largest preferred size of its cells,
+not lifted to the largest minimum size,
+so a height-for-width cell whose minimum height at its narrowest width is taller than its preferred height at its preferred width keeps its one-line preferred height.
 
 Slint also allows a percentage `preferred-width` or `preferred-height`;
 the generator refuses it by property name and line because the layout support has only absolute preferred overrides.
