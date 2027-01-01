@@ -315,6 +315,7 @@ compose-from-slint \
   without it Slint's `fluent` style is read.
 - `--app-drawn Name` names a component the app draws itself and may be repeated:
   its body is neither checked nor written,
+  the layout row-size check ends at its wrapper,
   and the generator writes its state class with the public properties,
   callbacks and functions,
   an `<Name>App` interface the app implements,
@@ -476,6 +477,10 @@ and `vertical-scrollbar-policy` and `horizontal-scrollbar-policy` set the scroll
 
 `SlintListViewElement` and `ListViewElementState` live in `support/ListViewElement.kt`,
 copied with the other support files.
+`ListViewElementState` answers its pure layout info with least 50 px on both axes,
+preferred zero and stretch one,
+as Slint's ScrollView style does,
+so a list in a layout's conditional child is measured without drawing it.
 The runtime list and its scroll bar come from `compose-support`.
 `compile-test` provides a small stand-in for them and draws `example/list_view.slint` and
 `example/million_rows.slint`.
@@ -1144,11 +1149,27 @@ which leaves out the element's own written width or height.
 A written zero width or height now draws at zero,
 while an unset or percent axis still fills its parent.
 
-An `Image`,
-`ImageItem` or `ListView` inside a layout's `for` or `if` child is refused by its file and line
-when it has no explicit fixed width and height,
-because its size is only known after drawing it,
+An `Image` or `ImageItem` inside a layout's `for` or `if` child is counted from the size in its source file's
+PNG,
+GIF,
+JPEG,
+WebP or SVG header,
+as Slint's `ImageItem::layout_info` does:
+its preferred width is the source width,
+its preferred height scales the source height by the width its layout assigns,
+and its least size is zero with stretch zero.
+An SVG without width and height takes them from its `viewBox`.
+A picture whose source file has no readable size is still refused by its file and line,
+because its size is only known by drawing it,
 and a guessed size would be too small.
+That refusal also names the component whose layout row reaches the picture,
+says that everything around it can be written,
+and names `--app-drawn <that component>` as the way to leave that component's body to the app;
+the row walk ends at an app-drawn component's wrapper instead of visiting its unwritten body.
+A `ListView` inside such a child is not refused:
+it does not grow with its rows,
+and like Slint's ScrollView style its pure layout info asks for least 50 px on both axes,
+preferred zero and stretch one.
 
 `example/layout_rows_size.slint` covers no row,
 one row,
@@ -1161,9 +1182,20 @@ with `@testable` height properties and drawn probe rectangles.
 and the probe and row bounds `slint-viewer` drew in the repository's nested headless session.
 `GeneratedLayoutRowsSizeTest` draws the generated screen under Robolectric and checks every computed height,
 probe bound and row place against that capture as the model grows and as both conditions toggle.
+`example/picture_in_conditional.slint` has a picture in an `if` child of a vertical layout and another in an `if`
+child of a horizontal layout with written preferred width and least height,
+with `compose-support/fixtures/slint_picture_in_conditional_measurements.json` holding the picture,
+neighbour place and size numbers Slint 1.19.1 drew in the nested headless session,
+and `GeneratedPictureInConditionalTest` draws them in Compose,
+toggles the condition and checks what a screen reader gets.
+`example/list_in_conditional.slint` and
+`compose-support/fixtures/slint_list_in_conditional_measurements.json` do the same for a `ListView` in an `if` child
+of each layout,
+with `GeneratedListInConditionalTest` checking its 50 px least size and the neighbours it moves.
 `tests/writing_layout_rows_size.rs` checks the generated holder and cell shapes,
 a root layout's cells,
-and the refusal of an unfixed image row.
+the refusal of a picture whose source file has no readable size,
+and a picture row with a readable source written with its natural size.
 `example/layout_rows_performance.slint` and `GeneratedLayoutRowsPerformanceTest` add one row at ten and at 1,000 rows
 and count row states made,
 screen compositions,
@@ -1185,7 +1217,10 @@ The player files use `preferred-height` of layouts holding `for` or `if` in
 `template_editor.slint`,
 `settings.slint`,
 `search.slint` and `tracks.slint`;
-none of them uses `Image` or `ListView` inside such a row.
+none of them places an `Image` or `ListView` inside such a row of its own;
+the Licenses page that `AppWindow` places as a conditional child of `settings-panes` reaches `AboutSlint`'s picture
+and its notice `ListView`,
+which are now measured without a refusal.
 The player uses none of `min-width`,
 `max-width`,
 `min-height`,

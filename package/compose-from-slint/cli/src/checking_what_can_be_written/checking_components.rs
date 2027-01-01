@@ -126,7 +126,7 @@ pub fn collect_refusals(
                     // Borrow the shared element cell for this visit.
                     let element = element_cell.borrow();
                     // Check this element's kind, written properties and expressions.
-                    check_element(&element, element_cell, &mut refusals);
+                    check_element(&element, element_cell, app_drawn_ids, &mut refusals);
                 },
             );
             // Follow a component base to check inherited bindings too.

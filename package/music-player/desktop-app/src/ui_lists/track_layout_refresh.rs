@@ -170,8 +170,10 @@ pub(crate) fn schedule_font_family_record(window: &AppWindow) {
     // What:     `weak` is a non-owning handle to the window for the timer's callback.
     // Why:      the timer outlives this call and must not keep the window alive.
     let weak: slint::Weak<AppWindow> = window.as_weak();
-    FONT_FAMILY_RECORD_TIMER.with(|timer| {
-        timer.start(
+    // What:     `.with(Clone::clone)` copies the reference to this thread's timer out of its place.
+    // Why:      the timer is started again by every scroll, and only the last start runs.
+    let timer: &'static slint::Timer = FONT_FAMILY_RECORD_TIMER.with(Clone::clone);
+    timer.start(
             slint::TimerMode::SingleShot,
             std::time::Duration::from_millis(REFINEMENT_FIRST_DELAY_MS),
             move || {
@@ -199,12 +201,9 @@ pub(crate) fn schedule_font_family_record(window: &AppWindow) {
                         texts.push(row.supporting.as_str());
                     }
                 }
-                music_player::fallback_families_for_missing_characters::remember_families_that_draw_texts(
-                    texts,
-                );
+                music_player::fallback_families_for_missing_characters::remember_families_that_draw_texts(&texts);
             },
         );
-    });
 }
 
 /// What:

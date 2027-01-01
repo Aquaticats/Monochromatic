@@ -7749,8 +7749,9 @@ as the reading of it:
 - One part that cannot be written for an app keeps only itself from being written.
   The generator names the component it concerns,
   and `--app-drawn` leaves that one to the app while everything around it is written.
-  The owner's question whether it makes sense that a logo on one page holds up the whole window
-  (2027-01-01T06:59) showed that it did not work that way yet.
+  It works that way since 2027-01-01T07:40:36-05:00 (`e4f3904ed57`);
+  the owner's question whether it makes sense that a logo on one page holds up the whole window
+  (2027-01-01T06:59) showed that it had not.
 
 #### What is shared, and what a shared crate looks like (2026-12-31T16:31:00-05:00)
 
