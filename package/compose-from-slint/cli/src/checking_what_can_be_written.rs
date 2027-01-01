@@ -80,7 +80,7 @@ pub const ALLOWED_ELEMENTS: &str = "Window WindowItem Rectangle BasicBorderRecta
 // ```
 /// Builtin function names the writer has Kotlin text for,
 /// separated by spaces.
-pub const SUPPORTED_FUNCTIONS: &str = "ColorWithAlpha ColorBrighter ColorDarker ColorTransparentize ReducedMotion GetWindowScaleFactor GetWindowDefaultFontSize DefaultWindowTitle Abs Ceil Floor Round Mod Sqrt Sin Cos Pow ColorMix StringCharacterCount StringIsEmpty StringReplaceAll StringToFloat StringIsFloat StringToStyledText ArrayLength ColorRgbaStruct ParseMarkdown SetSelectionOffsets TextInputSelectAll TextInputClearSelection TextInputCopy TextInputCut TextInputPaste HasSelection AnimationTick StartTimer StopTimer RestartTimer SetFocusItem ClearFocusItem";
+pub const SUPPORTED_FUNCTIONS: &str = "ColorWithAlpha ColorBrighter ColorDarker ColorTransparentize ReducedMotion AccentColor GetWindowScaleFactor GetWindowDefaultFontSize DefaultWindowTitle Abs Ceil Floor Round Mod Sqrt Sin Cos Pow ColorMix StringCharacterCount StringIsEmpty StringReplaceAll StringToFloat StringIsFloat StringToStyledText ArrayLength ColorRgbaStruct ParseMarkdown SetSelectionOffsets TextInputSelectAll TextInputClearSelection TextInputCopy TextInputCut TextInputPaste HasSelection AnimationTick StartTimer StopTimer RestartTimer SetFocusItem ClearFocusItem";
 
 // What: `COMMON_PROPERTIES` lists the properties every element shares: place, size, visibility, opacity and
 // what a screen reader hears.
@@ -584,8 +584,10 @@ fn check_element(
                 refusals,
             );
         }
-        // A two-way binding leaves an Invalid placeholder expression, which the writer links instead.
-        let invalid_placeholder = !binding.two_way_bindings.is_empty()
+        // A two-way binding or an animation block without a written expression leaves an Invalid placeholder,
+        // which the writer links or animates over the property's default instead.
+        let invalid_placeholder = (binding.animation.is_some()
+            || !binding.two_way_bindings.is_empty())
             && matches!(
                 binding.value_expression(),
                 i_slint_compiler::expression_tree::Expression::Invalid

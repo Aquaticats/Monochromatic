@@ -114,7 +114,10 @@ fn accent_color_is_the_host_answer() {
         .find(|(name, _text)| return name.ends_with("SlintHostAnswers.kt"))
         .map(|(_name, text)| return text.clone())
         .expect("SlintHostAnswers.kt is shipped");
-    assert!(host.contains("var accentColor: Color by mutableStateOf"), "support: {host}");
+    assert!(
+        host.contains("var accentColor: Color by mutableStateOf"),
+        "support: {host}"
+    );
 }
 
 // What: `animated_flickable_content_y_without_a_binding_is_written` checks the placeholder animation is written.
@@ -134,10 +137,7 @@ fn animated_flickable_content_y_without_a_binding_is_written() {
         text.contains("rail.contentY.animate { SlintAnimationSpec("),
         "text: {text}"
     );
-    assert!(
-        !text.contains("rail.contentY.bindAnimated"),
-        "text: {text}"
-    );
+    assert!(!text.contains("rail.contentY.bindAnimated"), "text: {text}");
 }
 
 // What: `a_written_binding_animated_on_a_flickable_offset_is_refused_by_name` checks the rest is refused.
@@ -166,8 +166,5 @@ fn a_written_binding_animated_on_a_flickable_offset_is_refused_by_name() {
         refusal.contains("bound_animation.slint:8"),
         "refusal: {refusal}"
     );
-    assert!(
-        refusal.contains("content-y"),
-        "refusal: {refusal}"
-    );
+    assert!(refusal.contains("content-y"), "refusal: {refusal}");
 }

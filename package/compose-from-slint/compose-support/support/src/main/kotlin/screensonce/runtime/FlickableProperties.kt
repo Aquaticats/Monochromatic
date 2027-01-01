@@ -178,6 +178,8 @@ class FlickableLiveProperty<T>(
     private val read: () -> T,
     // Writes the value to the live runtime or stored fallback.
     private val write: (T) -> Unit,
+    // Writes one animation frame straight into the live runtime without launching a coroutine.
+    private val snapWrite: (T) -> Unit = write,
 ) {
     // A written binding expression, or null when the live runtime supplies the value.
     private var binding: (() -> T)? = null
@@ -189,14 +191,27 @@ class FlickableLiveProperty<T>(
     private var hasChangeBaseline: Boolean = false
     // Whether one changed check is already queued.
     private var changePending: Boolean = false
+    // The animation block written without a base binding, or null when assignments jump.
+    private var animationSpec: (() -> SlintAnimationSpec)? = null
+    // The running animation, or null when the live runtime supplies the value.
+    private var animation: SlintAnimationState<T>? = null
+    // The target a running animation moves to.
+    private var animationTarget: T? = null
+    // Whether this property is registered with the frame clock.
+    private var animationAcquired: Boolean = false
+    // The frame listener object kept private so the public property exposes no internal type.
+    private val animationListener = object : SlintFrameListener {
+        override fun onFrame(nowNanos: Long) {
+            onAnimationFrame(nowNanos)
+        }
+    }
 
     // Reads the binding or the live runtime value.
     var value: T
         get() = binding?.invoke() ?: read()
         set(newValue) {
             binding = null
-            write(newValue)
-            scheduleChangeIfNeeded()
+            assign(newValue)
         }
 
     // Whether a generated binding currently supplies the value.
@@ -207,16 +222,69 @@ class FlickableLiveProperty<T>(
         binding = compute
     }
 
+    // Installs an animation block that animates assignments without pinning a binding.
+    fun animate(spec: () -> SlintAnimationSpec) {
+        animationSpec = spec
+    }
+
     // Removes a written binding when a user action moves the property, as Slint does.
     fun clearBinding() {
         binding = null
+        stopAnimation()
     }
 
     // Writes the value, clearing any binding.
     fun set(newValue: T) {
         binding = null
-        write(newValue)
+        assign(newValue)
+    }
+
+    // Stores or animates one written value when the source wrote an animate block.
+    private fun assign(newValue: T) {
+        val specFor = animationSpec
+        if (specFor == null) {
+            write(newValue)
+            scheduleChangeIfNeeded()
+            return
+        }
+        val spec = specFor()
+        val from = value
+        if (!spec.enabled || spec.duration <= 0f || spec.iterationCount == 0f) {
+            animationTarget = newValue
+            stopAnimation()
+            snapWrite(newValue)
+            scheduleChangeIfNeeded()
+            return
+        }
+        animationTarget = newValue
+        animation = SlintAnimationState(from, newValue, spec, SlintMotionRuntime.nowNanos)
+        if (!animationAcquired) {
+            animationAcquired = true
+            SlintMotionRuntime.acquire(animationListener)
+        }
         scheduleChangeIfNeeded()
+    }
+
+    // Moves the live value one animation frame and stops the clock when the target is reached.
+    private fun onAnimationFrame(nowNanos: Long) {
+        val current = animation ?: return
+        val sample = current.valueAt(nowNanos)
+        snapWrite(sample.value)
+        if (sample.finished) {
+            val target = animationTarget
+            stopAnimation()
+            if (target != null) snapWrite(target)
+            scheduleChangeIfNeeded()
+        }
+    }
+
+    // Releases the frame clock when no animation is running.
+    private fun stopAnimation() {
+        animation = null
+        if (animationAcquired) {
+            animationAcquired = false
+            SlintMotionRuntime.release(animationListener)
+        }
     }
 
     // Registers the written changed callback and takes the current value as its baseline.
