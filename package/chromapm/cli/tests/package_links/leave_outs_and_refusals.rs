@@ -205,15 +205,24 @@ fn a_symlink_in_the_destination_is_not_followed_and_a_failure_names_what_it_wrot
     fs::create_dir_all(outside.as_path()).expect("make outside folder");
     let linked_parent: PathBuf = fixture.destination().join("apps");
     fs::create_dir_all(linked_parent.as_path()).expect("make destination apps");
+    let kept_file: PathBuf = fixture.destination().join("keep.txt");
+    fs::write(kept_file.as_path(), b"kept\n").expect("write destination file");
     symlink(outside.as_path(), linked_parent.join("one")).expect("make destination link");
 
     let output: Output = fixture.run(&[]);
     let line: String = refusal_line(&output);
     assert!(line.contains("wrote"), "{line}");
     assert!(line.contains("node_modules/first.txt"), "{line}");
+    assert!(
+        !fixture
+            .destination()
+            .join("node_modules/first.txt")
+            .exists(),
+        "the run removed what it wrote"
+    );
     assert_eq!(
-        fs::read(fixture.destination().join("node_modules/first.txt")).expect("read written file"),
-        b"one\n"
+        fs::read(kept_file.as_path()).expect("read kept file"),
+        b"kept\n"
     );
     assert_eq!(
         fs::read_link(linked_parent.join("one")).expect("read destination link"),

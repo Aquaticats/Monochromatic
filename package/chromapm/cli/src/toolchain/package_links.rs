@@ -40,6 +40,7 @@ mod the_package_folders;
 use self::the_copy_of_dependency_trees::{
     copy_dependencies,
     describe_written,
+    remove_written,
 };
 /// Imports the workspace reader,
 /// package folder finder and leave-out normalizer.
@@ -181,10 +182,9 @@ pub fn copy_package_links(
             normalized_leave_outs.as_slice(),
             &mut written,
         ) {
-            return Err(format!(
-                "{reason}; wrote {}",
-                describe_written(written.as_slice())
-            ));
+            let written_sentence: String = describe_written(written.as_slice());
+            remove_written(written.as_slice());
+            return Err(format!("{reason}; wrote {written_sentence}"));
         }
     }
     return Ok(());

@@ -46,8 +46,28 @@ pub(super) fn describe_written(written: &[PathBuf]) -> String {
 }
 
 /// What:
+/// Removes the paths this run wrote,
+/// in reverse creation order,
+/// removing none it did not make.
+/// Why:
+/// A failure halfway leaves nothing of this run behind,
+/// while every path that stood before stays.
+pub(super) fn remove_written(written: &[PathBuf]) {
+    for path in written.iter().rev() {
+        let Ok(metadata) = fs::symlink_metadata(path.as_path()) else {
+            continue;
+        };
+        if metadata.is_dir() {
+            let _removed = fs::remove_dir(path.as_path());
+        } else {
+            let _removed = fs::remove_file(path.as_path());
+        }
+    }
+}
+
+/// What:
 /// Makes every folder of `destination` below `root` as a real folder,
-/// refusing to pass through a link or a file.
+/// refusing to pass through a link that leaves the destination or a file.
 /// Why:
 /// The command follows no link out of the destination while it writes.
 pub(super) fn ensure_directory_in_destination(
@@ -70,7 +90,20 @@ pub(super) fn ensure_directory_in_destination(
         current.push(part);
         match fs::symlink_metadata(current.as_path()) {
             Ok(metadata) => {
-                if metadata.file_type().is_symlink() || !metadata.is_dir() {
+                if metadata.file_type().is_symlink() {
+                    let resolved = fs::canonicalize(current.as_path()).map_err(|error| {
+                        return format!(
+                            "cannot resolve {}: {error}",
+                            shown_in_a_sentence(current.as_path())
+                        );
+                    })?;
+                    if !resolved.starts_with(root) || !resolved.is_dir() {
+                        return Err(format!(
+                            "the destination path {} leads outside the destination or is not a folder",
+                            shown_in_a_sentence(current.as_path())
+                        ));
+                    }
+                } else if !metadata.is_dir() {
                     return Err(format!(
                         "the destination path {} is not a folder",
                         shown_in_a_sentence(current.as_path())
