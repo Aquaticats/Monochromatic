@@ -68,14 +68,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 
-// What:     `import dev.monochromatic.musicplayer.core.CreaseState` is the window's fold report type.
-// Why:      The host answers the window's fold questions through the shared host answers.
+// What:     `import dev.monochromatic.musicplayer.core.FeedbackMessage` is one transient message the overlay draws.
+// Why:      The host maps the feedback queue's visible messages into the shared overlay records.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import type { CreaseState } from "./core/CreaseReading";
+// import type { FeedbackMessage } from "./core/FeedbackQueue";
 // ```
-import dev.monochromatic.musicplayer.core.CreaseState
 import dev.monochromatic.musicplayer.core.FeedbackMessage
 import dev.monochromatic.musicplayer.core.FULL_APP_VOLUME_PERCENT
 import dev.monochromatic.musicplayer.core.RailSection
@@ -302,7 +301,6 @@ private fun slintFeedbackOf(messages: List<FeedbackMessage>): List<S_FeedbackIte
  * @param firstRunMessage first-run copy to show where the tracks would be, or null while tracks are shown
  * @param libraryName name heading the unfolded folder pane
  * @param folderOpen true while a chosen folder is open
- * @param fold the window's fold report, read from the platform when none is supplied
  */
 @Composable
 fun wholeWindowFromSlint(
@@ -312,7 +310,6 @@ fun wholeWindowFromSlint(
     firstRunMessage: TrackListMessage? = null,
     libraryName: String = libraryDisplayName(null),
     folderOpen: Boolean = false,
-    fold: CreaseState = rememberCrease(),
 ) {
     /** Android context that the saved settings are read and written through. */
     val context: Context = LocalContext.current
@@ -593,7 +590,7 @@ fun wholeWindowFromSlint(
         LocalPlayingIndex provides state.currentIndex,
         LocalTrackRowLines provides rowLines,
     ) {
-        generatedScreenHost(fold = fold, reducedMotionProperty = window.reducedMotion) {
+        generatedScreenHost(reducedMotionProperty = window.reducedMotion) {
             Box(modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
                 AppWindow(state = window, modifier = Modifier.fillMaxSize())
             }
