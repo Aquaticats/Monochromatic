@@ -108,7 +108,7 @@ fn layout_constraints_example_is_written_with_its_bounds_stretch_and_cells() {
     let text = generate("layout_constraints.slint");
     // Direct limits and stretch on a text element.
     assert!(
-        text.contains("heading.minWidth.bind { 0f }"),
+        text.contains("heading.minWidth.bind { 140f }"),
         "text: {text}"
     );
     assert!(
