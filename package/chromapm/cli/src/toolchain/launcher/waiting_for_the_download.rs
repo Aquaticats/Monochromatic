@@ -310,6 +310,9 @@ pub(super) fn wait_for_the_download(record: &LaunchRecord) -> WaitForDownload {
         }
         Err(reason) => return WaitForDownload::Failed(reason),
     };
+    // What:     Linux and macOS take the record lock with `flock`, and Windows with `LockFileEx`; `File::lock` blocks
+    //           on all three and the system releases the lock when the worker dies.
+    // Why:      One blocking wait serves every platform without a timer or a repeated question.
     let held: Result<(), String> = match file.try_lock() {
         Ok(()) => Ok(()),
         Err(fs::TryLockError::WouldBlock) => match file.lock() {
