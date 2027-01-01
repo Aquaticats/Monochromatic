@@ -38,8 +38,10 @@ use super::element::{
 use super::{
     Writer,
     element_ptr,
+    layout_cell,
     literals::kotlin_string,
     names,
+    source_binding_is_percent,
 };
 
 // What: `use crate::checking_what_can_be_written::{location_of_binding, location_of_element};` imports location text.
@@ -663,6 +665,15 @@ impl Writer {
             if !super::two_way::has_ordinary_expression(&binding) {
                 continue;
             }
+            // A percent preferred size is allowed by Slint but has no percent cell bound in the support yet.
+            if source_binding_is_percent(&element, &name)
+                && matches!(name.as_str(), "preferred-width" | "preferred-height")
+            {
+                self.refuse(format!(
+                    "percentage `{name}` can't be written as Compose yet"
+                ));
+                continue;
+            }
             // A callback target becomes a handler lambda; a property target becomes a Prop binding.
             if let Some(signature) = callback_signature(&element, &name) {
                 let target_field = binding_field_name(&name);
@@ -671,7 +682,16 @@ impl Writer {
                 writeln!(out, "{indent}{target}.f = {lambda}")
                     .expect("writing into a String cannot fail");
             } else {
-                let target = format!("{prefix}{}", names::property_field(&name));
+                // A percent width or height binds the cell's percent field instead of a fixed length.
+                let property_field = if binding.expression.ty() == Type::Percent && name == "width"
+                {
+                    "widthPercent".to_string()
+                } else if binding.expression.ty() == Type::Percent && name == "height" {
+                    "heightPercent".to_string()
+                } else {
+                    names::property_field(&name)
+                };
+                let target = format!("{prefix}{property_field}");
                 let value = self.ex(&binding.expression, ctx);
                 writeln!(out, "{indent}{target}.bind {{ {value} }}")
                     .expect("writing into a String cannot fail");
@@ -723,7 +743,7 @@ impl Writer {
                     };
                     let child_field = &ctx.scopes[scope_index].fields[*child_index];
                     if !child_field.field.is_empty() {
-                        cell_infos.push(format!("SlintBoxCell(source = {})", child_field.field));
+                        cell_infos.push(layout_cell(&child_field.field, &child_field.element));
                     }
                 }
                 if !cell_infos.is_empty() {
@@ -770,7 +790,7 @@ impl Writer {
                     if child_field.field.is_empty() {
                         continue;
                     }
-                    let cell = format!("SlintBoxCell(source = {})", child_field.field);
+                    let cell = layout_cell(&child_field.field, &child_field.element);
                     if child_index < insertion_index {
                         before.push(cell);
                     } else {
@@ -801,7 +821,7 @@ impl Writer {
                     };
                     let child_field = &ctx.scopes[scope_index].fields[*child_index];
                     if !child_field.field.is_empty() {
-                        cell_infos.push(format!("SlintBoxCell(source = {})", child_field.field));
+                        cell_infos.push(layout_cell(&child_field.field, &child_field.element));
                     }
                 }
                 writeln!(

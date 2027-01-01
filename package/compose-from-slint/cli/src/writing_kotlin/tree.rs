@@ -39,6 +39,7 @@ use super::element::{
 // ```
 use super::{
     Writer,
+    cell_constraint_arguments,
     element_ptr,
     names,
 };
@@ -214,13 +215,14 @@ impl Writer {
         let view_in_parent = || -> String {
             let call = format!("{view_name}({state_var})");
             if in_layout {
+                let constraints = cell_constraint_arguments(&state_var, &owner);
                 return format!(
-                    "Cell(source = {state_var}, visible = {state_var}.visible.value, layoutOrder = {state_var}.layoutOrder.value) {{\n{call}\n}}"
+                    "Cell(source = {state_var}, visible = {state_var}.visible.value, layoutOrder = {state_var}.layoutOrder.value, {constraints}) {{\n{call}\n}}"
                 );
             }
             if has_place_bindings(&owner) {
                 return format!(
-                    "SlintPlace({state_var}.x.value, {state_var}.y.value, {state_var}.width.value, {state_var}.height.value) {{\n{call}\n}}"
+                    "SlintPlace({state_var}.x.value, {state_var}.y.value, {state_var}.width.value, {state_var}.height.value, widthPercent = {state_var}.widthPercent.value, heightPercent = {state_var}.heightPercent.value) {{\n{call}\n}}"
                 );
             }
             return format!("{view_name}({state_var})");
@@ -552,7 +554,7 @@ impl Writer {
             format!("state.{field_name}")
         };
         return format!(
-            "SlintPlace({state_path}.x.value, {state_path}.y.value, {state_path}.width.value, {state_path}.height.value) {{\n{call}\n}}"
+            "SlintPlace({state_path}.x.value, {state_path}.y.value, {state_path}.width.value, {state_path}.height.value, widthPercent = {state_path}.widthPercent.value, heightPercent = {state_path}.heightPercent.value) {{\n{call}\n}}"
         );
     }
 
@@ -611,10 +613,11 @@ impl Writer {
             };
             // The child's view call inside the cell.
             let inner = self.render_item(&found_field, ctx, true);
-            // The cell carries its state's layout info, written visibility and layout order.
+            // The cell carries its state's layout info, written visibility, order and constraints.
+            let receiver = format!("state.{}", found_field.field);
+            let constraints = cell_constraint_arguments(&receiver, &found_field.element);
             let cell = format!(
-                "Cell(source = state.{}, visible = state.{}.visible.value, layoutOrder = state.{}.layoutOrder.value) {{\n{inner}\n}}",
-                found_field.field, found_field.field, found_field.field
+                "Cell(source = {receiver}, visible = {receiver}.visible.value, layoutOrder = {receiver}.layoutOrder.value, {constraints}) {{\n{inner}\n}}"
             );
             cells.push(cell);
         }

@@ -121,16 +121,19 @@ fn children_slots_write_content_parameters_and_layout_cells() {
         ),
         "text: {text}"
     );
-    // The layout's pure cells include the supplied cells between its own heading and footer.
+    // The layout's pure cells include the supplied cells between its own heading and footer,
+    // each with the sizes it asks for.
+    let own_cells = text
+        .lines()
+        .find(|line| return line.contains("list.cells = { listOf(SlintBoxCell(source = heading, "))
+        .expect("the shelf's own cells");
     assert!(
-        text.contains(
-            "list.cells = { listOf(SlintBoxCell(source = heading)) + slintContentCells() + listOf(SlintBoxCell(source = footer)) }"
-        ),
-        "text: {text}"
+        own_cells.contains(")) + slintContentCells() + listOf(SlintBoxCell(source = footer, "),
+        "own cells: {own_cells}"
     );
     // The caller tells the layout which direct cell children its slot supplies.
     assert!(
-        text.contains("shelf.slintContentCells = { listOf(SlintBoxCell(source = direct)) }"),
+        text.contains("shelf.slintContentCells = { listOf(SlintBoxCell(source = direct, "),
         "text: {text}"
     );
     // The shelf is called with a trailing content lambda that renders the if and for children.

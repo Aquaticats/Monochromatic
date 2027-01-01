@@ -192,6 +192,15 @@ const LISTVIEW_PROPERTIES: &str = "x y width height visible opacity accessible-r
 // ```
 const WINDOW_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-action-expand accessible-checkable accessible-checked accessible-enabled accessible-expanded accessible-expandable accessible-item-index accessible-item-count accessible-item-selected accessible-item-selectable accessible-delegate-focus accessible-live-region accessible-read-only accessible-placeholder-text accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step layout-order background clip title preferred-width preferred-height default-font-size";
 
+// What: `LAYOUT_CONSTRAINT_PROPERTIES` lists the sizes and stretch every drawn element may set.
+// Why: Slint puts these reserved properties on every element, and the generator passes them to the layout cells.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const LAYOUT_CONSTRAINT_PROPERTIES = 'min-width max-width min-height max-height preferred-width preferred-height horizontal-stretch vertical-stretch cross-axis-self-alignment';
+// ```
+const LAYOUT_CONSTRAINT_PROPERTIES: &str = "min-width max-width min-height max-height preferred-width preferred-height horizontal-stretch vertical-stretch cross-axis-self-alignment";
+
 // What: `use crate::checking_expressions::check_expression;` imports the expression check.
 // Why: check_element sends each binding expression to the sibling module that knows expression shapes.
 //
@@ -460,7 +469,7 @@ fn check_element(
             // Builtins compare against their list, their callbacks and their own declarations.
             Some(list) => {
                 has_name(list, name_text)
-                    || name_text == "init"
+                    || has_name(LAYOUT_CONSTRAINT_PROPERTIES, name_text)
                     || is_callback_name(&class_name, name_text)
                     || name_text == "init"
                     || element.property_declarations.contains_key(name_text)
