@@ -1,8 +1,9 @@
 //! What:
 //!  The pool of finished shadow repositories of a worktree Git no longer lists,
 //! through the built executable:
-//! a wrapped command removes it,
-//! and one of a worktree Git still lists never,
+//! the next landing removes it,
+//! an ordinary command before it reads nothing of it,
+//! and one of a worktree Git still lists never goes,
 //! with what a member links to left alone.
 //! Why:
 //!  A worktree removed by a route the wrapper cannot see
@@ -10,17 +11,17 @@
 //! a registration deleted by hand) leaves the members of the pool for a worktree that is gone.
 //! They are private repositories with their links into this one,
 //! and no commit can ever claim one,
-//!  so a command in the repository is the named event that collects them
+//!  so the commit service collects them beside the landing loop
 //! (`shadow_pool.rs`,
 //! `sweep_gone_worktrees`).
-//!  The folder is the repository's own state and no control of a library call can show that a real `git status`
+//!  The folder is the repository's own state and no control of a library call can show that a real landing
 //!  removes it,
 //! so these controls run the program a person runs.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // mkdir(join(repo, '.git/monochromatic-git-policy-cli-shadow-pool/worktree-wt/member-a'));
-//! // runWrapped(fixture, repo, ['status', '--short']); expect(poolOfGoneWorktree).not.toExist();
+//! // commit(); expect(await waitUntilGone(poolOfGoneWorktree)).toBe(true);
 //! ```
 
 use crate::support_fixture_directories::{
@@ -35,6 +36,9 @@ use crate::support_running_a_command_and_reading_the_answer::{
     run_wrapped,
     stderr_of,
 };
+/// One commit that lands through the service,
+/// so the service's landing sweep runs.
+use super::commit::run_commit;
 use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::{
     SHADOW_DRAWN_FOLDER,
     SHADOW_POOL_FOLDER,
@@ -44,6 +48,13 @@ use std::path::{
     Path,
     PathBuf,
 };
+use std::time::{
+    Duration,
+    Instant,
+};
+
+/// How long a control waits for the landing sweep to remove what it planted.
+const SWEEP_PATIENCE: Duration = Duration::from_secs(60);
 
 /// What:
 ///  One member of a worktree's pool,
@@ -75,15 +86,17 @@ fn a_pool_folder(
 }
 
 /// What:
-///  A wrapped command removes the pool of a worktree Git no longer lists.
+///  A landing removes the pool of a worktree Git no longer lists,
+///  and an ordinary command before it leaves the pool alone.
 /// Why:
 ///   `git worktree prune` runs in the repository and removes the registration alone,
-///  so the pool of that worktree is what a later command in the repository collects.
+///  so the pool of that worktree waits for the next landing,
+///  whose service collects it beside the loop.
 ///  The member's link points at the repository's object directory,
 ///  which is still there afterwards:
 ///  nothing here follows a link.
 #[test]
-fn a_wrapped_command_removes_the_pool_of_a_worktree_git_no_longer_lists() {
+fn a_landing_removes_the_pool_of_a_worktree_git_no_longer_lists() {
     let fixture: Fixture = fixture("pool-of-a-pruned-worktree");
     let repo: PathBuf = crate::support_running_a_command_and_reading_the_answer::repository(
         &fixture,
@@ -100,9 +113,11 @@ fn a_wrapped_command_removes_the_pool_of_a_worktree_git_no_longer_lists() {
         stderr_of(&observed)
     );
     assert!(
-        std::fs::symlink_metadata(gone.as_path()).is_err(),
-        "the pool of the worktree Git no longer lists is gone"
+        gone.is_dir(),
+        "an ordinary command leaves the pool for the next landing"
     );
+    land_one_commit(&fixture, repo.as_path());
+    wait_until_gone("the pool of the pruned worktree", gone.as_path());
     assert!(
         main.join("member-a-finished-shadow").is_dir(),
         "the main checkout's pool is untouched"
@@ -114,18 +129,67 @@ fn a_wrapped_command_removes_the_pool_of_a_worktree_git_no_longer_lists() {
     remove(&fixture);
 }
 
+/// Make one commit land through the wrapper and its service,
+///  so the service's landing sweep runs.
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// fs.writeFileSync(repo + '/landing.txt', 'landing\n'); git(repo, ['add', '--', 'landing.txt']); expect(runCommit(...).code).toBe(0);
+/// ```
+fn land_one_commit(
+    fixture: &Fixture,
+    repo: &Path,
+) {
+    std::fs::write(repo.join("landing.txt"), b"landing\n").expect("a file to commit");
+    git(fixture, repo, &["add", "--", "landing.txt"]);
+    let landed: Observed = run_commit(
+        fixture,
+        repo,
+        &["commit", "--quiet", "--message=landing"],
+    );
+    assert_eq!(
+        landed.code,
+        Some(0),
+        "the landing failed: {}",
+        stderr_of(&landed)
+    );
+}
+
+/// Wait until `path` is gone,
+///  bounded by this file's patience,
+///  and fail naming what still stood.
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// while (exists(path)) { if (elapsed > SWEEP_PATIENCE) throw new Error(what); }
+/// ```
+fn wait_until_gone(
+    what: &str,
+    path: &Path,
+) {
+    let began: Instant = Instant::now();
+    while std::fs::symlink_metadata(path).is_ok() {
+        assert!(
+            began.elapsed() < SWEEP_PATIENCE,
+            "{what} still stands at {} after {:?}",
+            path.display(),
+            SWEEP_PATIENCE
+        );
+        std::thread::sleep(Duration::from_millis(20));
+    }
+}
+
 /// What:
-///  A wrapped command removes a drawn shadow nothing renewed and leaves one a commit holds.
+///  A landing removes a drawn shadow nothing renewed and leaves one a commit holds,
+///  and an ordinary command before it leaves both alone.
 /// Why:
 ///  A drawn tree is used where it stands,
 ///  so no other sweep reaches it:
 ///  the pool's own removal takes the pool's folder,
 ///  and the release of a commit's scratch takes the scratch tree.
-///  The command is the named event that collects what a killed commit left,
+///  The landing's sweep collects what a killed command left,
 ///  and the age is the scratch tree's own,
 ///  so a tree a live command renews is never old enough.
 #[test]
-fn a_wrapped_command_removes_a_drawn_shadow_nothing_renewed_and_leaves_a_fresh_one() {
+fn a_landing_removes_a_drawn_shadow_nothing_renewed_and_leaves_a_fresh_one() {
     let fixture: Fixture = fixture("drawn-shadow-swept");
     let repo: PathBuf = crate::support_running_a_command_and_reading_the_answer::repository(
         &fixture,
@@ -150,22 +214,24 @@ fn a_wrapped_command_removes_a_drawn_shadow_nothing_renewed_and_leaves_a_fresh_o
         stderr_of(&observed)
     );
     assert!(
-        std::fs::symlink_metadata(stopped.as_path()).is_err(),
-        "the tree nothing renewed is gone"
+        stopped.is_dir(),
+        "an ordinary command leaves the drawn tree for the next landing"
     );
+    land_one_commit(&fixture, repo.as_path());
+    wait_until_gone("the drawn tree nothing renewed", stopped.as_path());
     assert!(held.is_dir(), "the tree a command is renewing stays");
     remove(&fixture);
 }
 
 /// What:
-///  A wrapped command keeps the pool of a worktree Git still lists.
+///  A landing keeps the pool of a worktree Git still lists.
 /// Why:
 ///   Git's own list still names a linked worktree whose checkout is gone until `git worktree prune` runs,
 ///  and it names every worktree Git is adding before its checkout exists.
 ///  Its pool is the pool of a worktree that is there,
-///  so a sweep of a command that runs while the worktree stands removes nothing.
+///  so a sweep of a landing while the worktree stands removes nothing.
 #[test]
-fn a_wrapped_command_keeps_the_pool_of_a_worktree_git_lists() {
+fn a_landing_keeps_the_pool_of_a_worktree_git_lists() {
     let fixture: Fixture = fixture("pool-of-a-listed-worktree");
     let repo: PathBuf = crate::support_running_a_command_and_reading_the_answer::repository(
         &fixture,
@@ -178,13 +244,7 @@ fn a_wrapped_command_keeps_the_pool_of_a_worktree_git_lists() {
         &["worktree", "add", "../linked", "--quiet", "-b", "topic"],
     );
     let listed: PathBuf = a_pool_folder(common.as_path(), "worktree-linked");
-    let observed: Observed = run_wrapped(&fixture, repo.as_path(), &["status", "--short"]);
-    assert_eq!(
-        observed.code,
-        Some(0),
-        "the command the person asked for still runs: {}",
-        stderr_of(&observed)
-    );
+    land_one_commit(&fixture, repo.as_path());
     assert!(
         listed.join("member-a-finished-shadow").is_dir(),
         "the pool of a worktree Git lists stays"

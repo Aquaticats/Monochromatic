@@ -360,15 +360,25 @@ fn waiting_records(common: &Path) -> usize {
     };
 }
 
-/// A command in another worktree that is no `git worktree` command takes no claim,
-/// asks the service once and says nothing about it;
+/// A command elsewhere that is no `git worktree` command reads no unfinished add and asks nothing;
+/// a `git worktree` command elsewhere takes no claim,
+/// asks the service once and says so;
 /// nothing is asked twice.
 #[test]
-fn a_command_elsewhere_asks_the_service_once_says_nothing_and_takes_no_claim() {
+fn an_ordinary_command_elsewhere_asks_nothing_and_a_worktree_command_asks_once() {
     let (root, common, _slot) =
         a_repository_beside_an_add_that_cannot_finish("unfinished-add-asks-once");
     let home: PathBuf = home_folder(common.as_path());
     assert_eq!(what_a_command_says(root.as_path(), false), "");
+    assert_eq!(claims_taken(home.as_path()), 0, "no claim is taken");
+    assert_eq!(
+        waiting_records(common.as_path()),
+        0,
+        "an ordinary command elsewhere asks nothing"
+    );
+    let said: String = what_a_command_says(root.as_path(), true);
+    assert_eq!(said.lines().count(), 1, "{said}");
+    assert!(said.contains("asked the commit service"), "{said}");
     assert_eq!(claims_taken(home.as_path()), 0, "no claim is taken");
     assert_eq!(waiting_records(common.as_path()), 1, "one record waits");
     assert_eq!(what_a_command_says(root.as_path(), false), "");
