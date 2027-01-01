@@ -155,7 +155,8 @@ fn default_font_weight_is_refused_by_name_and_line() {
     // Write the fixture.
     std::fs::write(&fixture, source).expect("writing the fixture");
     // Ask the generator for it.
-    let refusal = window_to_kotlin(&options_for(fixture)).expect_err("default-font-weight must be refused");
+    let refusal =
+        window_to_kotlin(&options_for(fixture)).expect_err("default-font-weight must be refused");
     // The refusal names the property and its line.
     assert!(
         refusal.contains("default-font-weight"),
