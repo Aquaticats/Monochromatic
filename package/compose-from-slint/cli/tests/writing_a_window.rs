@@ -319,10 +319,10 @@ fn unsupported_elements_are_refused_by_name_and_line() {
     refused_fixture("GridLayout { Rectangle { } }", "GridLayout");
 }
 
-// What: a ListView becomes a keyed SlintListViewElement list with live content-y, visible-height, viewport and policy bindings.
+// What: a ListView becomes a SlintListViewElement list with live content-y, visible-height, viewport and policy bindings.
 // Why: a listener scrolls the song list and TalkBack hears its rows in model order without a model-sized object list.
 #[test]
-fn a_list_view_is_written_as_a_keyed_list_of_its_model() {
+fn a_list_view_is_written_as_a_list_of_its_model() {
     // Generated window text.
     let (text, _support, _name) = generate("list_view.slint");
     // The list field is a ListViewElementState with the runtime state attached before its bindings read it.
@@ -338,15 +338,16 @@ fn a_list_view_is_written_as_a_keyed_list_of_its_model() {
         text.contains("state.results.attach(listStateResults)"),
         "text: {text}"
     );
-    // One list snapshot serves the count, the keys and the rows, so a shrinking model stays in bounds.
+    // One list snapshot serves the count and the rows, so a shrinking model stays in bounds.
     assert!(text.contains("element = state.results"), "text: {text}");
     assert!(text.contains("val rowList"), "text: {text}");
     assert!(text.contains("count = rowList"), "text: {text}");
-    assert!(text.contains("key = { rowIndex"), "text: {text}");
-    assert!(
-        text.contains("-> rowList") && text.contains(".hashCode()"),
-        "text: {text}"
-    );
+    // Slint rows carry no keys, so no key or value hash is written for equal or colliding rows.
+    assert!(!text.contains("key = "), "text: {text}");
+    assert!(!text.contains("hashCode()"), "text: {text}");
+    // The row updates its item and index at its place when the model changes.
+    assert!(text.contains(".song.set(rowItem"), "text: {text}");
+    assert!(text.contains(".place.set(rowIndex"), "text: {text}");
     // Each row is its own remembered scope with the model item and its index.
     assert!(text.contains("val rowItem"), "text: {text}");
     assert!(
@@ -449,10 +450,10 @@ fn a_conditional_row_is_written_under_its_condition() {
     );
 }
 
-// What: a `for` loop writes a keyed row state with the model item and index as ordinary state.
-// Why: rows keep their state across moves and a changed row alone gets new state, with no stale index.
+// What: a `for` loop writes a row state at each place with the model item and index as ordinary state.
+// Why: a row keeps its state at its place in the model and a changed row updates that place, with no stale index.
 #[test]
-fn repeated_rows_are_written_with_keys_and_row_state() {
+fn repeated_rows_are_written_with_row_state_at_their_place() {
     // Generated window text.
     let (text, _support, _name) = generate("repeated_rows.slint");
     // The array property is a Kotlin List the loop walks with its index and item.
@@ -460,9 +461,9 @@ fn repeated_rows_are_written_with_keys_and_row_state() {
         text.contains("state.rows.value).forEachIndexed"),
         "text: {text}"
     );
-    // Each row is keyed by its model item.
-    assert!(text.contains("key("), "text: {text}");
-    // A row has its own generated state class, remembered under its key.
+    // Slint rows carry no keys, so the generated loop writes none.
+    assert!(!text.contains("key("), "text: {text}");
+    // A row has its own generated state class, remembered at its place.
     assert!(
         text.contains("remember { Scope_RepeatedRows_"),
         "text: {text}"
@@ -487,8 +488,10 @@ fn repeated_rows_are_written_with_keys_and_row_state() {
         text.contains("private fun Scope_RepeatedRows_"),
         "text: {text}"
     );
-    // A moved row has its index updated outside composition.
+    // The row's item and index update outside composition when the model changes.
     assert!(text.contains("SideEffect"), "text: {text}");
+    assert!(text.contains(".row.set(rowItem"), "text: {text}");
+    assert!(text.contains(".index.set(rowIndex"), "text: {text}");
 }
 
 // What: an `if` inside a `for` and a `for` inside an `if` are both written.
@@ -506,6 +509,7 @@ fn nested_conditionals_and_repeaters_are_written() {
         if_in_for.contains("line.value).note != \"\""),
         "text: {if_in_for}"
     );
+    assert!(!if_in_for.contains("key("), "text: {if_in_for}");
     // The `for` inside the conditional lives in the conditional scope's composable.
     let (for_in_if, _support_for, _name_for) = generate("for_in_if.slint");
     assert!(for_in_if.contains("if ("), "text: {for_in_if}");
@@ -513,7 +517,7 @@ fn nested_conditionals_and_repeaters_are_written() {
         for_in_if.contains("state.outer.names.value).forEachIndexed"),
         "text: {for_in_if}"
     );
-    assert!(for_in_if.contains("key("), "text: {for_in_if}");
+    assert!(!for_in_if.contains("key("), "text: {for_in_if}");
 }
 
 // What: loops over a number, an array literal and an array model property all write rows.

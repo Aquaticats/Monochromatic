@@ -1,6 +1,6 @@
-// What: the Compose list that maps Slint's vertical ListView: a keyed LazyColumn with Slint's content-y,
-// content-height and content-width projections, ensure-row-visible and kept row keys.
-// Why: Slint's ListView measures rows as they draw and keeps only the visible window, and the Compose list must
+// What: the Compose list that maps Slint's vertical ListView: a LazyColumn with Slint's content-y,
+// content-height and content-width projections and ensure-row-visible.
+// Why: Slint's ListView measures rows as it draws and keeps only the visible window, and the Compose list must
 // do the same without building a model-sized list or moving the top row when a new row height is measured.
 package screensonce.runtime
 
@@ -694,7 +694,7 @@ fun rememberSlintListViewState(
     return state
 }
 
-// What: `SlintListView` draws a keyed LazyColumn with Slint's list semantics and layout recording.
+// What: `SlintListView` draws a LazyColumn with Slint's list semantics and layout recording.
 // Why: the generator maps each Slint ListView to this composable and its row template to the row lambda.
 //
 // In TS you'd write (pseudocode):
@@ -709,7 +709,8 @@ fun SlintListView(
     count: Int,
     // The written geometry and semantics of the list node.
     modifier: Modifier = Modifier,
-    // The stable key of each row, or null to key rows by index for a fixed list.
+    // The stable key of each row, or null to key rows by index as Slint's keyless rows do.
+    // Gotcha: when a caller passes keys, they must differ across rows; Compose ends the app when two rows share one.
     key: ((Int) -> Any)? = null,
     // The row content type, or null to give every row the same type.
     contentType: ((Int) -> Any)? = null,

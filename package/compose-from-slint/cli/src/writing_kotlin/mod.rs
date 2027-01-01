@@ -251,7 +251,6 @@ pub fn write(
         "import androidx.compose.runtime.Composable\n\
          import androidx.compose.runtime.SideEffect\n\
          import androidx.compose.runtime.Stable\n\
-         import androidx.compose.runtime.key\n\
          import androidx.compose.runtime.remember\n\
          import androidx.compose.ui.Modifier\n\
          import androidx.compose.ui.graphics.Brush\n\

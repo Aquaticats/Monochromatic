@@ -127,7 +127,7 @@ pub(super) struct ElementField {
 
 // What: `pub(super) enum ScopeKind` says why a scope state class exists.
 // Why: a component root scope is always there, while an `if` creates its scope only while true and a
-// `for` creates one scope per keyed row.
+// `for` creates one scope per row place.
 //
 // In TS you'd write (pseudocode):
 // ```ts

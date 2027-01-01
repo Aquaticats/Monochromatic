@@ -49,9 +49,9 @@ The supported subset of this piece:
   and a false condition contributes no layout cell or spacing;
   a `for` element walks a number,
   an array or a model,
-  keys each row by its model item,
-  holds its item and index as ordinary state properties,
-  and draws each row as its own composable so a moved row keeps its state and a changed row alone is drawn again
+  gives each row its state at its place in the model,
+  holds its item and index as ordinary state properties that update when the model changes,
+  and draws each row as its own composable so a changed model row updates its place
 - layouts:
   `HorizontalLayout` and `VerticalLayout`,
   emitted as `SlintHorizontalLayout` and `SlintVerticalLayout` calls with `Cell` children;
@@ -59,7 +59,7 @@ The supported subset of this piece:
   (`package/compose-from-slint/compose-support`),
   and `compile-test` uses a small stand-in for them
 - `ListView`:
-  one keyed `for` row model becomes `SlintListViewElement` over `SlintListView`,
+  one `for` row model becomes `SlintListViewElement` over `SlintListView`,
   with live content-y,
   content-height,
   content-width,
@@ -225,12 +225,16 @@ no reviewer from another vendor has read it.
 
 ## List views
 
-A `ListView` is written as one `SlintListViewElement` call with a keyed row for every item of its model.
+A `ListView` is written as one `SlintListViewElement` call with one row at each place in its model.
 The row count is the model size as a number and each row reads its item at the row index,
 so a list of a million rows never becomes a million objects.
-Each row becomes its own remembered scope keyed by the model item,
-with the item and its index as ordinary properties and a `SideEffect` that keeps a moved row's index current.
-This is the keyed form the song-list audit names as fast as the handwritten list.
+Each row becomes its own remembered scope at its place in the model,
+with the item and its index as ordinary properties and a `SideEffect` that updates both when the model changes.
+Slint rows carry no keys,
+so equal rows,
+two headings and different rows with the same hash all draw,
+and a row's state belongs to its place in the model as it does in Slint.
+This is the lazy form the song-list audit names as fast as the handwritten list.
 
 The generated scope creates the runtime list state with `rememberSlintListViewState` and attaches it
 before any binding in that scope reads the list.

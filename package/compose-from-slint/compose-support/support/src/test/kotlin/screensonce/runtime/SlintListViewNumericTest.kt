@@ -120,12 +120,14 @@ import androidx.compose.ui.semantics.semantics
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { assertIsFocused, captureToImage, onNodeWithTag, performTouchInput, swipeUp } from '@compose/ui-test';
+// import { assertCountEquals, assertIsFocused, captureToImage, onAllNodesWithContentDescription, onNodeWithTag, performTouchInput, swipeUp } from '@compose/ui-test';
 // ```
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
@@ -1001,4 +1003,164 @@ class SlintListViewNumericTest {
         }
     }
 
+    // What: `keylessListDrawsEqualRowsAndRowsWhoseHashesAreEqual` draws two equal rows and two hash-colliding rows.
+    // Why: Slint rows carry no keys, so equal rows and different rows with equal hashes both stay visible.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test('equal rows and hash collision rows draw', () => { ... });
+    // ```
+    @Test
+    fun keylessListDrawsEqualRowsAndRowsWhoseHashesAreEqual() {
+        // The row labels the list draws; both equal rows come first.
+        val rows = mutableStateOf(listOf("Same Song", "Same Song"))
+        rule.setContent {
+            MaterialTheme {
+                Box(
+                    Modifier
+                        .requiredSize(200.dp, 200.dp)
+                        .testTag("equal-viewport"),
+                ) {
+                    // The current labels captured by this composition.
+                    val currentRows = rows.value
+                    val listState = rememberSlintListViewState()
+                    SlintListView(
+                        state = listState,
+                        count = currentRows.size,
+                        modifier = Modifier.fillMaxSize().testTag("equal-list"),
+                    ) { index ->
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .height(40.dp)
+                                .testTag("equal-row-$index")
+                                .semantics(mergeDescendants = true) {
+                                    contentDescription = currentRows[index]
+                                },
+                        )
+                    }
+                }
+            }
+        }
+        rule.waitForIdle()
+        // Both equal rows draw and both speak their own label.
+        rule.onAllNodesWithContentDescription("Same Song").assertCountEquals(2)
+        // "Aa" and "BB" hash alike but are different rows; both draw too.
+        rule.runOnIdle { rows.value = listOf("Aa", "BB") }
+        rule.waitForIdle()
+        rule.onAllNodesWithContentDescription("Aa").assertCountEquals(1)
+        rule.onAllNodesWithContentDescription("BB").assertCountEquals(1)
+    }
+
+    // What: `keylessListKeepsTheOffsetFocusAndTalkBackPlaceWhenRowsAreInsertedAbove` inserts one row at the top.
+    // Why: Slint keeps the scroll offset, not the row; it measures focus, TalkBack's place and recomposition too.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test('keyless list keeps offset, focus and TalkBack place on insert', () => { ... });
+    // ```
+    @Test
+    fun keylessListKeepsTheOffsetFocusAndTalkBackPlaceWhenRowsAreInsertedAbove() {
+        // The row labels the list draws, uniform 20 px rows with item-00040 at the scrolled top.
+        val rows = mutableStateOf((0 until 100).map { index -> "item-%05d".format(index) })
+        // The focus requesters of the first hundred rows.
+        val requesters = ArrayList<FocusRequester>()
+        for (index in 0 until 100) requesters.add(FocusRequester())
+        // The state created by the composition under test.
+        lateinit var listState: SlintListViewState
+        // Whether row bodies are counted after the insertion.
+        var countingCompositions = false
+        // How many row bodies composed while the insertion was applied.
+        var rowCompositions = 0
+        rule.setContent {
+            MaterialTheme {
+                Box(
+                    Modifier
+                        .requiredSize(200.dp, 200.dp)
+                        .testTag("insert-viewport"),
+                ) {
+                    listState = rememberSlintListViewState()
+                    // The current labels captured by this composition.
+                    val currentRows = rows.value
+                    SlintListView(
+                        state = listState,
+                        count = currentRows.size,
+                        modifier = Modifier.fillMaxSize().testTag("insert-list"),
+                    ) { index ->
+                        if (countingCompositions) rowCompositions += 1
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .height(20.dp)
+                                .background(Color.LightGray)
+                                .testTag("insert-row-$index")
+                                .focusRequester(requesters[index])
+                                .focusable()
+                                .semantics(mergeDescendants = true) {
+                                    contentDescription = "Item ${currentRows[index]}"
+                                    role = Role.Button
+                                    collectionItemInfo = CollectionItemInfo(index, 1, 0, 1)
+                                },
+                        )
+                    }
+                }
+            }
+        }
+        rule.waitForIdle()
+        // Scroll row 40 to the top and give it keyboard focus.
+        rule.runOnIdle { listState.contentY = -(40f * 20f) }
+        rule.waitForIdle()
+        rule.runOnIdle { requesters[40].requestFocus() }
+        rule.waitForIdle()
+        val beforeRow = rule.onNodeWithTag("insert-row-40", useUnmergedTree = true).fetchSemanticsNode()
+        val beforeDescription = beforeRow.config.getOrNull(SemanticsProperties.ContentDescription)
+        println(
+            "MEASURE keyless-before contentY=${listState.contentY} firstIndex=${listState.firstVisibleItemIndex} " +
+                "offset=${listState.firstVisibleItemScrollOffset} row40=$beforeDescription",
+        )
+        if (beforeDescription != listOf("Item item-00040")) {
+            throw AssertionError("row 40 should show item-00040 before insertion, was $beforeDescription")
+        }
+        rowCompositions = 0
+        countingCompositions = true
+        // Insert one new row above the row in view.
+        rule.runOnIdle { rows.value = listOf("new-00000") + rows.value }
+        rule.waitForIdle()
+        countingCompositions = false
+        val afterRow = rule.onNodeWithTag("insert-row-40", useUnmergedTree = true).fetchSemanticsNode()
+        val afterDescription = afterRow.config.getOrNull(SemanticsProperties.ContentDescription)
+        val itemInfo = afterRow.config.getOrNull(SemanticsProperties.CollectionItemInfo)
+        val listNode = rule.onNodeWithTag("insert-list", useUnmergedTree = true).fetchSemanticsNode()
+        val collection = listNode.config.getOrNull(SemanticsProperties.CollectionInfo)
+        println(
+            "MEASURE keyless-after contentY=${listState.contentY} firstIndex=${listState.firstVisibleItemIndex} " +
+                "offset=${listState.firstVisibleItemScrollOffset} row40=$afterDescription " +
+                "itemIndex=${itemInfo?.rowIndex} rowCount=${collection?.rowCount} " +
+                "visible=${listState.visibleRowCount} compositions=$rowCompositions",
+        )
+        // The viewport keeps its pixel offset while the row that was there moves down one place.
+        assertClose("insert offset kept", listState.contentY, -800f, 1.5f)
+        if (listState.firstVisibleItemIndex != 40 || listState.firstVisibleItemScrollOffset != 0) {
+            throw AssertionError(
+                "the list should keep index 40 at offset 0, was index ${listState.firstVisibleItemIndex} " +
+                    "offset ${listState.firstVisibleItemScrollOffset}",
+            )
+        }
+        // The focused node stays at place 40 and now shows the item that moved into that place.
+        rule.onNodeWithTag("insert-row-40", useUnmergedTree = true).assertIsFocused()
+        if (afterDescription != listOf("Item item-00039")) {
+            throw AssertionError("row 40 should show item-00039 after one insertion, was $afterDescription")
+        }
+        // TalkBack still hears the same place index 40 and the new row count of 101 rows.
+        if (itemInfo == null || itemInfo.rowIndex != 40) {
+            throw AssertionError("the focused row should announce item index 40, was $itemInfo")
+        }
+        if (collection != CollectionInfo(101, 1)) {
+            throw AssertionError("the list should announce 101 rows in one column, was $collection")
+        }
+        // Every row drawn again by the insertion is a composed row at its place, not only the new top row.
+        if (rowCompositions <= 1) {
+            throw AssertionError("expected the rows in view to compose again, got $rowCompositions")
+        }
+    }
 }

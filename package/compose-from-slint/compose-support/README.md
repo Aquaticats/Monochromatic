@@ -6,7 +6,7 @@ the flexbox layout,
 the pure layout-info functions for texts,
 rectangles,
 boxes and flexboxes,
-Slint's vertical `ListView` as a keyed Compose `LazyColumn` with a scroll bar,
+Slint's vertical `ListView` as a Compose `LazyColumn` with a scroll bar,
 and a state-based Compose text field matching Slint's `TextInput`.
 
 Unapproved and non-final (rule `SGO`).
@@ -98,12 +98,16 @@ All public names live in package `screensonce.runtime`.
   `visibleHeight` and `visibleWidth` are the viewport's own sizes,
   and `viewportWidth` reads the content width as Slint's deprecated alias does.
 - `SlintListView(state, count, modifier, key, contentType, verticalScrollbarPolicy,
-  horizontalScrollbarPolicy, row)` draws the keyed `LazyColumn`.
+  horizontalScrollbarPolicy, row)` draws the `LazyColumn`.
   It takes a row count,
   never a list of rows,
   and adds the list's `CollectionInfo(rowCount, 1)` semantics.
-  A generated screen passes the row key for every row;
-  a fixed list may key by index.
+  A generated screen passes no row key,
+  as Slint rows have none,
+  so a row's state belongs to its place in the model and equal rows draw;
+  without a key rows are keyed by index.
+  A hand-written screen may pass row keys,
+  and they must differ across rows.
   Its own vertical scroll bar is drawn at the end edge when the policy is
   `ScrollBarPolicy.AlwaysOn`,
   or `AsNeeded` while the measured rows overflow;
@@ -135,8 +139,8 @@ the Compose list is right and not equal:
 
 - Slint's large random seek discards the within-row offset
   and its average-height estimate moves `content-y` while rows of other heights come into view.
-  This list keeps the first row by its stable key,
-  index and offset,
+  This list keeps the first row by its index and offset,
+  or by its stable key when a hand-written screen passes one,
   and it uses one frozen estimate for unmeasured rows,
   so a newly measured row never moves the viewport or rewrites `content-y` for the same top row.
   The Slint fault is described in [the Slint list offset report][slint-list-offset].
@@ -158,7 +162,7 @@ the page,
 Home and End steps,
 the three `ensureRowVisible` cases,
 rotation and text-size changes keeping row 40,
-rows prepended above the top key,
+rows prepended above the top key of a hand-written keyed list,
 opening at row 5000 of 10000,
 a drawn-pixel check,
 the two-way scroll bar over a million rows,

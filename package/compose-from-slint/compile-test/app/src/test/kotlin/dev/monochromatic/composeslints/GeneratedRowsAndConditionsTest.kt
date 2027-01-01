@@ -211,7 +211,7 @@ class GeneratedRowsAndConditionsTest {
         composeTestRule.onNodeWithText("three").assertExists()
         composeTestRule.onNodeWithText("first note").assertExists()
         composeTestRule.onNodeWithText("third note").assertExists()
-        // Give the second line a note; its row is replaced and the note now draws.
+        // Give the second line a note; the item at its place updates and the note now draws.
         composeTestRule.runOnIdle {
             state.lines.set(
                 listOf(

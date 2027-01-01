@@ -297,13 +297,13 @@ open class ListViewElementState : ItemState() {
 }
 
 // What: `@Composable fun SlintListViewElement` draws one generated Slint ListView element.
-// Why: generated screens call it with the element's state, its row count, row keys and row composable.
+// Why: generated screens call it with the element's state, its row count and its row composable.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// @Composable function SlintListViewElement(element, count, modifier, key, row) {
+// @Composable function SlintListViewElement(element, count, modifier, verticalScrollbarPolicy, horizontalScrollbarPolicy, row) {
 //   if (!element.visible.value) return;
-//   SlintListView(state = element.runtimeState, count, modifier, key, element.policies, row);
+//   SlintListView(state = element.runtimeState, count, modifier, verticalScrollbarPolicy, horizontalScrollbarPolicy, row);
 // }
 // ```
 @Composable
@@ -332,14 +332,6 @@ fun SlintListViewElement(
     // modifier: Modifier = Modifier
     // ```
     modifier: Modifier = Modifier,
-    // What: `key` gives each row its stable key from the model item.
-    // Why: rows keep their state and unchanged rows stay untouched across moves.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // key: ((index: number) => unknown)? = null
-    // ```
-    key: ((Int) -> Any)? = null,
     // What: `verticalScrollbarPolicy` is the written vertical-scrollbar-policy value.
     // Why: generated screens pass the bound policy so the list shows or hides its bar as Slint does.
     //
@@ -382,12 +374,11 @@ fun SlintListViewElement(
     } else {
         sizedModifier.slintSemantics(element)
     }
-    // Draw the keyed lazy list with the written scroll bar policies.
+    // Draw the lazy list with the written scroll bar policies and no row keys, as Slint rows have none.
     SlintListView(
         state = runtime,
         count = count,
         modifier = semanticsModifier,
-        key = key,
         verticalScrollbarPolicy = verticalScrollbarPolicy,
         horizontalScrollbarPolicy = horizontalScrollbarPolicy,
     ) { index ->
