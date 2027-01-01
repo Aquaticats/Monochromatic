@@ -98,6 +98,12 @@ const SETTINGS_OF_THE_OTHER_PODMAN = [
 ] as const;
 
 /**
+ The setting with which Google's Ubuntu asks for packages built for newer processors. The source of the newer Git has none
+ of those, so Git would stay as old as Ubuntu's own.
+ */
+const SETTING_FOR_NEWER_PROCESSORS = '/etc/apt/apt.conf.d/90arch-variant';
+
+/**
  The system's own folders of programs. They come first, as on a machine of GitHub, because tests name programs such as
  `/usr/bin/git`; the folders `mvm` adds bring a Git and a Podman of their own.
  */
@@ -368,6 +374,7 @@ async function keepOnlyUbuntusPrograms(): Promise<void> {
       'rm',
       '--force',
       '/usr/bin/git',
+      SETTING_FOR_NEWER_PROCESSORS,
       ...PROGRAMS_THAT_ARE_THERE_TWICE.map(function linkOf(program,) {
         return `/usr/local/bin/${program}`;
       },),
