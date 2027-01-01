@@ -281,7 +281,10 @@ fn a_landed_worktree_with_its_branch(name: &str) -> ALandedWorktree {
             "feature.txt",
         ],
     );
-    git(main.as_path(), &["merge", "--quiet", "--ff-only", "feature"]);
+    git(
+        main.as_path(),
+        &["merge", "--quiet", "--ff-only", "feature"],
+    );
     let common: PathBuf =
         std::fs::canonicalize(main.join(".git")).expect("the common Git directory");
     let admin: PathBuf = common.join("worktrees").join("linked");
@@ -353,12 +356,8 @@ fn a_branch_deleted_before_the_reflog_expiry_question_is_listed_and_asked_again(
     let made: ALandedWorktree = a_landed_worktree_with_its_branch("ref-gone-reflog-expiry");
     let log: PathBuf = made.root.join("git-starts.log");
     let program: PathBuf = made.root.join("git-deleting-before-expiry");
-    let context: GitContext = a_git_deleting_the_branch_before(
-        &made,
-        "expire",
-        log.as_path(),
-        program.as_path(),
-    );
+    let context: GitContext =
+        a_git_deleting_the_branch_before(&made, "expire", log.as_path(), program.as_path());
     let said: Option<String> = git_work_it_would_destroy(
         &context,
         made.common.as_path(),
@@ -390,12 +389,8 @@ fn a_branch_deleted_before_the_reachability_question_is_listed_and_asked_again()
     let made: ALandedWorktree = a_landed_worktree_with_its_branch("ref-gone-reachability");
     let log: PathBuf = made.root.join("git-starts.log");
     let program: PathBuf = made.root.join("git-deleting-before-rev-list");
-    let context: GitContext = a_git_deleting_the_branch_before(
-        &made,
-        "rev-list",
-        log.as_path(),
-        program.as_path(),
-    );
+    let context: GitContext =
+        a_git_deleting_the_branch_before(&made, "rev-list", log.as_path(), program.as_path());
     let said: Option<String> = git_work_it_would_destroy(
         &context,
         made.common.as_path(),
