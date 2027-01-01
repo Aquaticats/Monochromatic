@@ -18,19 +18,31 @@ use crate::support_observation::{
     Observed,
     observe,
 };
+use crate::support_observation_bound::{
+    line_bound_of,
+    wait_under_bound,
+};
 use crate::support_running_a_command_and_reading_the_answer::{
     git,
     repository,
     stderr_of,
 };
 use git_policy_cli::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::words_and_limits_of_a_reconcile::MAX_RECONCILE_ATTEMPTS;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 use std::ffi::OsString;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{
     Path,
     PathBuf,
 };
-use std::process::Command;
+use std::process::{
+    Command,
+    Stdio,
+};
+use std::time::{
+    Duration,
+    Instant,
+};
 
 /// The remote-tracking reference the first fetch meets another fetch having written.
 const TOPIC_REF: &str = "refs/remotes/origin/topic";
@@ -59,6 +71,8 @@ struct Stage {
 struct FirstAnswer<'a> {
     /// The lines the child prints on standard error.
     lines: &'a [String],
+    /// The lines the child prints on standard output.
+    stdout_lines: &'a [String],
     /// The status the first fetch exits with.
     status: i32,
     /// Whether the stand-in writes the new value into the tracking reference.
@@ -67,6 +81,9 @@ struct FirstAnswer<'a> {
     always: bool,
     /// Whether the refusal's reference name carries the attempt number.
     numbered: bool,
+    /// Progress written before the stand-in waits for the release file,
+    /// with the marker it writes first.
+    progress_gate: Option<(&'a Path, &'a Path)>,
 }
 
 /// The commit `name` names in `repo`.
@@ -170,6 +187,30 @@ fn stage(name: &str) -> Stage {
         repo.as_path(),
         &["update-ref", "-d", "refs/remotes/origin/later"],
     );
+    let ssh_command: PathBuf = fixture.root.join("ssh-command");
+    write_executable(
+        ssh_command.as_path(),
+        "#!/bin/sh\nfor last; do :; done\nexec /bin/sh -c \"/usr/bin/git-upload-pack ${last#git-upload-pack }\"\n",
+    );
+    git(
+        &fixture,
+        repo.as_path(),
+        &[
+            "remote",
+            "set-url",
+            "origin",
+            format!("ssh://git@example.invalid{}", origin.display()).as_str(),
+        ],
+    );
+    git(
+        &fixture,
+        repo.as_path(),
+        &[
+            "config",
+            "core.sshCommand",
+            ssh_command.to_str().expect("utf-8 ssh command"),
+        ],
+    );
     return Stage {
         fixture,
         repo,
@@ -212,6 +253,19 @@ fn install_shim(
         "#!/bin/sh\nfor argument in \"$@\"; do\n  if [ \"$argument\" = fetch ]; then\n    count=0\n    if [ -e '{count}' ]; then IFS= read -r count < '{count}'; fi\n    count=$((count + 1))\n    printf '%s\\n' \"$count\" > '{count}'\n    if {condition}; then\n",
         count = count.display(),
     );
+    if let Some((written, release)) = answer.progress_gate {
+        script.push_str(
+            format!(
+                "      printf 'Receiving objects: 1%%\\r' >&2\n      : > '{written}'\n      n=0\n      while [ ! -e '{release}' ] && [ \"$n\" -lt 1200 ]; do /usr/bin/sleep 0.05; n=$((n + 1)); done\n",
+                written = written.display(),
+                release = release.display(),
+            )
+            .as_str(),
+        );
+    }
+    for line in answer.stdout_lines {
+        script.push_str(format!("      printf '%s\\n' \"{}\"\n", double_quoted(line)).as_str());
+    }
     if answer.moves_reference {
         script.push_str(
             format!(
@@ -318,10 +372,12 @@ fn a_fetch_overtaken_by_another_fetch_asks_again_and_ends_well() {
         &stage,
         &FirstAnswer {
             lines: lines.as_slice(),
+            stdout_lines: &[],
             status: 1,
             moves_reference: true,
             always: false,
             numbered: false,
+            progress_gate: None,
         },
     );
     let seen: Observed = run_with_shim(&stage, &["fetch", "origin"]);
@@ -349,38 +405,34 @@ fn a_fetch_overtaken_by_another_fetch_asks_again_and_ends_well() {
     remove(&stage.fixture);
 }
 
-/// A porcelain fetch whose first try was overtaken reads only the successful try's report.
+/// A porcelain fetch is not asked again and keeps Git's own output and status.
 #[test]
-fn a_porcelain_fetch_overtaken_by_another_fetch_prints_only_the_successful_attempt() {
+fn a_porcelain_fetch_is_not_asked_again_and_keeps_gits_own_answer() {
     let stage: Stage = stage("fetch-overtaken-porcelain");
     let lines: Vec<String> = the_moved_reference_lines(&stage);
+    let stdout_line: String = format!(
+        "! {} {} refs/remotes/origin/topic",
+        stage.old_topic, stage.new_topic
+    );
     let count: PathBuf = install_shim(
         &stage,
         &FirstAnswer {
             lines: lines.as_slice(),
+            stdout_lines: &[stdout_line.clone()],
             status: 1,
-            moves_reference: true,
+            moves_reference: false,
             always: false,
             numbered: false,
+            progress_gate: None,
         },
     );
     let seen: Observed = run_with_shim(&stage, &["fetch", "--porcelain", "origin"]);
     let stdout: String = String::from_utf8_lossy(seen.stdout.as_slice()).into_owned();
     let stderr: String = stderr_of(&seen);
-    assert_eq!(seen.code, Some(0), "{stderr}");
-    assert_eq!(fetch_runs(count.as_path()), 2, "{stderr}");
-    assert!(
-        stdout.contains("refs/remotes/origin/later"),
-        "the successful porcelain report is there: {stdout}"
-    );
-    assert!(
-        !stdout.lines().any(|line| return line.starts_with('!')),
-        "the first attempt's porcelain failure is not printed: {stdout}"
-    );
-    assert!(
-        !stderr.contains("cannot lock ref"),
-        "the first attempt's error is not printed: {stderr}"
-    );
+    assert_eq!(seen.code, Some(1), "{stderr}");
+    assert_eq!(fetch_runs(count.as_path()), 1, "{stderr}");
+    assert_eq!(stdout, format!("{stdout_line}\n"), "{stdout}");
+    assert_eq!(stderr, format!("{}\n", lines.join("\n")), "{stderr}");
     remove(&stage.fixture);
 }
 
@@ -393,10 +445,12 @@ fn a_verbose_fetch_overtaken_by_another_fetch_prints_only_the_successful_attempt
         &stage,
         &FirstAnswer {
             lines: lines.as_slice(),
+            stdout_lines: &[],
             status: 1,
             moves_reference: true,
             always: false,
             numbered: false,
+            progress_gate: None,
         },
     );
     let seen: Observed = run_with_shim(&stage, &["fetch", "--verbose", "origin"]);
@@ -423,10 +477,12 @@ fn a_fetch_meeting_another_fetch_s_lock_asks_again_and_ends_well() {
         &stage,
         &FirstAnswer {
             lines: lines.as_slice(),
+            stdout_lines: &[],
             status: 1,
             moves_reference: false,
             always: false,
             numbered: false,
+            progress_gate: None,
         },
     );
     let seen: Observed = run_with_shim(&stage, &["fetch", "origin"]);
@@ -456,10 +512,12 @@ fn a_fetch_with_another_failure_keeps_gits_own_answer_and_is_not_asked_again() {
         &stage,
         &FirstAnswer {
             lines: lines.as_slice(),
+            stdout_lines: &[],
             status: 5,
             moves_reference: false,
             always: false,
             numbered: false,
+            progress_gate: None,
         },
     );
     let seen: Observed = run_with_shim(&stage, &["fetch", "origin"]);
@@ -479,10 +537,12 @@ fn a_fetch_that_keeps_meeting_the_race_stops_at_the_push_s_bound() {
         &stage,
         &FirstAnswer {
             lines: &[],
+            stdout_lines: &[],
             status: 1,
             moves_reference: false,
             always: true,
             numbered: true,
+            progress_gate: None,
         },
     );
     let seen: Observed = run_with_shim(&stage, &["fetch", "origin"]);
@@ -505,5 +565,67 @@ fn a_fetch_that_keeps_meeting_the_race_stops_at_the_push_s_bound() {
         !stderr.contains("refs/remotes/origin/topic-1':"),
         "an earlier answer is not printed: {stderr}"
     );
+    remove(&stage.fixture);
+}
+
+/// A stand-in's progress is on the screen before the stand-in ends.
+#[test]
+fn a_fetch_s_progress_arrives_before_the_child_ends() {
+    let stage: Stage = stage("fetch-overtaken-progress");
+    let lines: Vec<String> = the_moved_reference_lines(&stage);
+    let written: PathBuf = stage.fixture.root.join("progress-written");
+    let release: PathBuf = stage.fixture.root.join("progress-release");
+    let count: PathBuf = install_shim(
+        &stage,
+        &FirstAnswer {
+            lines: lines.as_slice(),
+            stdout_lines: &[],
+            status: 1,
+            moves_reference: true,
+            always: false,
+            numbered: false,
+            progress_gate: Some((written.as_path(), release.as_path())),
+        },
+    );
+    let error_file_path: PathBuf = stage.fixture.root.join("progress-stderr");
+    let error_file: std::fs::File =
+        std::fs::File::create(error_file_path.as_path()).expect("stderr file");
+    let mut path: OsString = stage.fixture.root.join("bin").into_os_string();
+    path.push(":");
+    path.push(stage.fixture.root.join("shim"));
+    let mut command: Command = bounded_for(
+        &stage.fixture,
+        stage.fixture.root.join("bin/git").as_path(),
+        path.as_os_str(),
+        crate::support_program_names_and_time_bound::TIME_BOUND_SECONDS,
+    );
+    command
+        .current_dir(stage.repo.as_path())
+        .args(["fetch", "origin"])
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::from(error_file));
+    let child = spawn_owned(&mut command).expect("the wrapped fetch starts");
+    let group: libc::pid_t = libc::pid_t::try_from(child.id()).expect("a pid fits the pid type");
+    let started: Instant = Instant::now();
+    let mut seen_progress: bool = false;
+    while started.elapsed() < Duration::from_secs(30) {
+        let text: String = std::fs::read_to_string(error_file_path.as_path()).unwrap_or_default();
+        if text.contains("Receiving objects: 1%") {
+            seen_progress = true;
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    std::fs::write(release.as_path(), b"").expect("release file");
+    let answer = wait_under_bound(child, Some(group), line_bound_of(&command), b"");
+    let text: String = std::fs::read_to_string(error_file_path.as_path()).unwrap_or_default();
+    assert!(
+        seen_progress,
+        "the stand-in's progress was not shown before it ended: {text}"
+    );
+    assert_eq!(answer.status.code(), Some(0), "{text}");
+    assert_eq!(fetch_runs(count.as_path()), 2, "{text}");
+    assert!(!text.contains("cannot lock ref"), "{text}");
     remove(&stage.fixture);
 }
