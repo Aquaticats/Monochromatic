@@ -495,6 +495,68 @@ mod ssh_to_a_host;
 mod hyper_v_list_answer;
 
 /// What:
+///     Answers a host backend's `list` and its `ls` alias from the hosts file and the printed rows.
+/// Why:
+///     Hyper-V and Windows Sandbox share the same listing flow.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { printListing } from './list-command.ts';
+/// ```
+#[cfg(unix)]
+mod host_list_answering;
+
+/// What:
+///     Reads the notes a host backend keeps and holds the host paths and PowerShell helpers.
+/// Why:
+///     Hyper-V and Windows Sandbox note their machines on the same computer in the same folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readHostNotes } from './backend/hosts/host-note.ts';
+/// ```
+#[cfg(unix)]
+mod notes_on_a_host;
+
+/// What:
+///     Answers `mvm --backend hyper-v destroy <name>` from notes read over SSH
+///     and today's host destroy script.
+/// Why:
+///     One named Hyper-V machine ends without starting Node,
+///     and every other case is handed over before a changing command goes out.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { destroyHyperVMachine } from './backend/hyper-v/destroy.ts';
+/// ```
+#[cfg(unix)]
+mod hyper_v_destroy_answer;
+
+/// What:
+///     Builds the PowerShell that removes one machine's deadline task on a Windows host.
+/// Why:
+///     The Hyper-V listing's clean-up and its destroy both end a machine's task along with it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { removeDeadlineTaskScript } from './backend/hyper-v/scheduled-task.ts';
+/// ```
+#[cfg(unix)]
+mod hyper_v_deadline_task_script;
+
+/// What:
+///     Answers `mvm --backend windows-sandbox list` from the notes and open sandboxes read over SSH.
+/// Why:
+///     The listing prints today's rows without starting Node.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { windowsSandboxBackend } from './backend/windows-sandbox/index.ts';
+/// ```
+#[cfg(unix)]
+mod windows_sandbox_list_answer;
+
+/// What:
 ///     Answers `mvm --backend libvirt destroy <name>` and `rm` from today's virsh steps.
 /// Why:
 ///     One named libvirt machine is removed without starting Node,
@@ -760,6 +822,93 @@ mod gcloud_logger_warning;
 /// ```
 #[cfg(unix)]
 mod gcloud_list_answer;
+
+/// What:
+///     Sends the Compute Engine writes a destroy needs over HTTPS.
+/// Why:
+///     A delete waits for its operation and retries only where today's program retries.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { writeGcloudOverHttps } from './backend/gcloud/gcloud-https-writes.ts';
+/// ```
+#[cfg(unix)]
+mod gcloud_https_writes;
+
+/// What:
+///     Sends one Compute Engine delete request and waits for its operation.
+/// Why:
+///     A delete and an operation wait share the read client's sign-in and deadlines.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { sendStep } from './backend/gcloud/gcloud-https-write-steps.ts';
+/// ```
+#[cfg(unix)]
+mod gcloud_https_write_requests;
+
+/// What:
+///     Reads sixteen random bytes from the operating system for request ids and launch markers.
+/// Why:
+///     Both the Google Cloud request id and the libvirt exec marker need unpredictable bytes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { randomBytes } from 'node:crypto';
+/// ```
+#[cfg(unix)]
+mod os_random_bytes;
+
+/// What:
+///     Reads Google Cloud disk records and lists disks over HTTPS.
+/// Why:
+///     The destroy waits until its boot disk leaves the listing and scans kept templates.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { listGcloudDisks } from './backend/gcloud/machine-presence.ts';
+/// ```
+#[cfg(unix)]
+mod gcloud_disk_reading;
+
+/// What:
+///     Builds the sentences a Google Cloud destroy prints when its delete fails or the listing does not confirm it gone.
+/// Why:
+///     Today's program masks a failed delete's words and names both commands in one sentence.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { destroyNotConfirmedMessage } from './backend/gcloud/wait-until-a-gcloud-machine-is-gone.ts';
+/// ```
+#[cfg(unix)]
+mod gcloud_destroy_text;
+
+/// What:
+///     Waits until two listing reads in a row find a Google Cloud machine and its boot disk gone,
+///     and checks whether a kept SSH connection socket stands for it.
+/// Why:
+///     A destroy answers done only after Google Cloud's listings let the machine go,
+///     and a kept connection socket needs today's SSH client,
+///     so that call is handed over.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { waitUntilGcloudGone } from './backend/gcloud/wait-until-a-gcloud-machine-is-gone.ts';
+/// ```
+#[cfg(unix)]
+mod gcloud_destroy_waiting_and_kept_connections;
+
+/// What:
+///     Answers `mvm --backend gcloud destroy <name>` from Compute Engine's HTTPS writes.
+/// Why:
+///     The command ends a Google Cloud machine and removes its record without starting Node.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { gcloudDestroy } from './backend/gcloud/destroy-and-list.ts';
+/// ```
+#[cfg(unix)]
+mod gcloud_destroy_answer;
 
 /// What:
 ///     Answers `mvm --backend aws list` from Amazon EC2's signed HTTPS reads.

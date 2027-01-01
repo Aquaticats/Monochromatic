@@ -124,14 +124,51 @@ use std::time::{
     UNIX_EPOCH,
 };
 
-/// Write one today's logger info line for one destroy tag and flush it.
+/// Write one today's logger info line with the given tags and flush it.
 /// What:
-///     `pub(crate) fn say_info_line(tag: &str, message: String)` writes the line with the ISO moment,
-///     the `mvm` tag and the caller's tag to standard output,
+///     `fn write_info_line(tags: &str, message: String)` writes one line with the ISO moment and the tags
+///     to standard output,
 ///     flushes it,
 /// and ignores a failed write or flush.
-///     Its sibling is the logger's `rl.info` call,
-/// which prints the line when it is said.
+///     Its siblings are `say_info_line` and `say_mvm_info_line`,
+/// which build the tags.
+/// Why:
+///     Today's logger writes the same shape for root-tagged and command-tagged lines.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function writeInfoLine(tags: string, message: string): void { process.stdout.write(`[info] [${new Date().toISOString()}] ${tags} ${message}\n`); }
+/// ```
+fn write_info_line(
+    tags: &str,
+    message: String,
+) {
+    // What: milliseconds since the Unix epoch now, or zero on a clock before it.
+    // Why:  today's logger formats its record's timestamp the same way.
+    let millis: i64 = match SystemTime::now().duration_since(UNIX_EPOCH) {
+        Ok(span) => i64::try_from(span.as_millis()).unwrap_or(i64::MAX),
+        Err(_) => 0,
+    };
+    // What: the line's text with the moment in `toISOString`'s shape.
+    // Why:  every other byte matches today's logged line.
+    let line: String = format!("[info] [{}] {tags} {message}\n", format_iso_millis(millis));
+    // What: stdout's locked handle, written and flushed now.
+    // Why:  a line held in a buffer would not reach the person while the delete runs.
+    let mut out = std::io::stdout().lock();
+    // What: the write's result, discarded.
+    // Why:  a closed output stops no destroy.
+    let _ = out.write_all(line.as_bytes());
+    // What: the flush's result, discarded.
+    // Why:  a closed output stops no destroy.
+    let _ = out.flush();
+}
+
+/// Write one today's logger info line with the `mvm` root tag and a caller's tag.
+/// What:
+///     `pub(crate) fn say_info_line(tag: &str, message: String)` writes the line with the ISO moment,
+///     the `mvm` tag and the caller's tag to standard output.
+///     Its sibling is `say_mvm_info_line`,
+/// for a line carrying only the root tag.
 /// Why:
 ///     Today's destroy prints each line when it becomes true,
 ///     and a reader whose pipe is closed still leaves the machine to be ended.
@@ -144,27 +181,24 @@ pub(crate) fn say_info_line(
     tag: &str,
     message: String,
 ) {
-    // What: milliseconds since the Unix epoch now, or zero on a clock before it.
-    // Why:  today's logger formats its record's timestamp the same way.
-    let millis: i64 = match SystemTime::now().duration_since(UNIX_EPOCH) {
-        Ok(span) => i64::try_from(span.as_millis()).unwrap_or(i64::MAX),
-        Err(_) => 0,
-    };
-    // What: the line's text with the moment in `toISOString`'s shape.
-    // Why:  every other byte matches today's logged line.
-    let line: String = format!(
-        "[info] [{}] [mvm] [{tag}] {message}\n",
-        format_iso_millis(millis)
-    );
-    // What: stdout's locked handle, written and flushed now.
-    // Why:  a line held in a buffer would not reach the person while the delete runs.
-    let mut out = std::io::stdout().lock();
-    // What: the write's result, discarded.
-    // Why:  a closed output stops no destroy.
-    let _ = out.write_all(line.as_bytes());
-    // What: the flush's result, discarded.
-    // Why:  a closed output stops no destroy.
-    let _ = out.flush();
+    return write_info_line(format!("[mvm] [{tag}]").as_str(), message);
+}
+
+/// Write one today's logger info line carrying only the `mvm` root tag.
+/// What:
+///     `pub(crate) fn say_mvm_info_line(message: String)` writes the line with the ISO moment
+///     and `[mvm]` to standard output.
+///     Its sibling is `say_info_line`,
+/// for a command-tagged line.
+/// Why:
+///     Today's HTTPS write logs its success line through the root logger.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function sayMvmInfoLine(message: string): void { process.stdout.write(`[info] [${new Date().toISOString()}] [mvm] ${message}\n`); }
+/// ```
+pub(crate) fn say_mvm_info_line(message: String) {
+    return write_info_line("[mvm]", message);
 }
 
 /// Build today's answer for a failure message.

@@ -47,7 +47,20 @@ use monochromatic_javascript_text::trim_javascript;
 /// ```ts
 /// const powerShellSingleQuoted = (text) => `'${text.replaceAll("'", "''")}'`;
 /// ```
-use super::host_files::{
+use crate::hyper_v_deadline_task_script::remove_deadline_task_script;
+/// Import the note file path the destroy also removes.
+/// What:
+///     `note_file_path` names one attempt's note file under the host root.
+///     Its sibling is today's `hostNotePath`.
+/// Why:
+///     Only the ended attempt's own note is removed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// hostNotePath({ attempt, os: 'windows' });
+/// ```
+use crate::notes_on_a_host::{
+    note_file_path,
     power_shell_quote,
     remove_host_file,
 };
@@ -71,6 +84,18 @@ use crate::ssh_to_a_host::{
     run_on_host_power_shell,
 };
 
+/// Import the state answer type and state lookup.
+/// What:
+///     `StateAnswer` holds one attempt's state.
+///     Its sibling is today's `HostMachineStateAnswer`.
+/// Why:
+///     A ready note is cleared only when its state is `ended`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import type { HostMachineStateAnswer } from '../hosts/host-machine.ts';
+/// ```
+use crate::notes_on_a_host::StateAnswer;
 /// Import the note type and its state.
 /// What:
 ///     `HostNote` holds the folder and machine identifier,
@@ -83,22 +108,10 @@ use crate::ssh_to_a_host::{
 /// ```ts
 /// import type { HostNote } from './host-note-json.ts';
 /// ```
-use super::note_json::{
+use crate::notes_on_a_host::{
     HostNote,
     NoteState,
 };
-/// Import the state answer type and state lookup.
-/// What:
-///     `StateAnswer` holds one attempt's state.
-///     Its sibling is today's `HostMachineStateAnswer`.
-/// Why:
-///     A ready note is cleared only when its state is `ended`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // import type { HostMachineStateAnswer } from '../hosts/host-machine.ts';
-/// ```
-use super::states::StateAnswer;
 
 /// Milliseconds clean-up waits for the maker process to end by default,
 /// copied from `DEFAULT_MAKER_WAIT_MILLISECONDS` in `package/mvm/cli/src/backend/hyper-v/cut-off-create.ts:35`.
@@ -185,24 +198,6 @@ fn end_maker_process_script(
         String::from("Write-Output 'MAKER_GONE'"),
     ]
     .join("\n");
-}
-
-/// PowerShell that removes one machine's deadline task.
-/// What:
-///     `fn remove_deadline_task_script(machine_id: &str) -> String` unregisters `mvm-deadline-<id>` quietly.
-///     Its sibling is today's `removeDeadlineTaskScript`.
-/// Why:
-///     Ending a machine takes its scheduled deadline task along.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const removeDeadlineTaskScript = ({ machineId }) => `Unregister-ScheduledTask -TaskName 'mvm-deadline-${machineId}' ...`;
-/// ```
-fn remove_deadline_task_script(machine_id: &str) -> String {
-    let task_name: String = power_shell_quote(format!("mvm-deadline-{machine_id}").as_str());
-    return format!(
-        "Unregister-ScheduledTask -TaskName {task_name} -Confirm:$false -ErrorAction SilentlyContinue | Out-Null"
-    );
 }
 
 /// PowerShell that ends what a cut-off create left and removes its folder.
@@ -299,6 +294,20 @@ struct CleanUpOutcome {
     machines: Vec<String>,
 }
 
+/// Whether one clean-up answer line is the maker-gone marker.
+/// What:
+///     `fn is_maker_gone_line(line: &String) -> bool` answers whether the line says `MAKER_GONE`.
+/// Why:
+///     Only that word proves the maker process ended.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isMakerGoneLine = (line: string) => line === 'MAKER_GONE';
+/// ```
+fn is_maker_gone_line(line: &String) -> bool {
+    return line == "MAKER_GONE";
+}
+
 /// Parse what the clean-up script printed.
 /// What:
 ///     `fn parse_clean_up_outcome(stdout: &str) -> CleanUpOutcome` reads trimmed non-empty lines for `MAKER_GONE`,
@@ -319,7 +328,7 @@ fn parse_clean_up_outcome(stdout: &str) -> CleanUpOutcome {
             lines.push(trimmed);
         }
     }
-    let maker_gone: bool = lines.iter().any(|line| return line == "MAKER_GONE");
+    let maker_gone: bool = lines.iter().any(is_maker_gone_line);
     let mut machines: Vec<String> = Vec::new();
     for line in lines.iter() {
         if line.starts_with("MACHINE ") {
@@ -410,7 +419,7 @@ pub(super) fn clear_gone_notes(
         if !gone {
             continue;
         }
-        let path: String = note_path_for_remove(note.attempt.as_str());
+        let path: String = note_file_path(note.attempt.as_str());
         remove_host_file(host, alias, path.as_str())?;
         removed.push(note.attempt.clone());
     }
@@ -421,21 +430,4 @@ pub(super) fn clear_gone_notes(
         }
     }
     return Ok(kept);
-}
-
-/// Path of one note file to remove after clean-up proved its machine gone.
-/// What:
-///     `fn note_path_for_remove(attempt: &str) -> String` joins the attempt's file onto today's notes folder.
-///     Its sibling is today's `hostNotePath`.
-/// Why:
-///     Only the ended attempt's own file is removed.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// hostNotePath({ attempt, os: 'windows' });
-/// ```
-fn note_path_for_remove(attempt: &str) -> String {
-    let root: String = super::host_files::host_root_folder();
-    let folder: String = super::host_files::notes_folder_path(root.as_str());
-    return super::host_files::note_path(folder.as_str(), attempt);
 }

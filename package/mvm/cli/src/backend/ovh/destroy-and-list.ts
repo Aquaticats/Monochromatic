@@ -29,6 +29,7 @@ import {
   removeCloudMachineFolder,
   sweepCloudMachineFolders,
 } from '../cloud-machine-folder.ts';
+import { refuseRunNameReading, } from '../refuse-run-name-reading.ts';
 import type { DestroyTarget, } from '../types.ts';
 import {
   deleteInstance,
@@ -112,6 +113,8 @@ export async function ovhDestroy({
   by,
   word,
 }: DestroyTarget,): Promise<void> {
+  if (by === 'run-name')
+    refuseRunNameReading({ kind: 'ovh', },);
   /**
    Logger scoped to this destroy so steps are namespaced.
    */

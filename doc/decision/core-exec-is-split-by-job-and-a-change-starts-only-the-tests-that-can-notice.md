@@ -101,6 +101,21 @@ in every part.
 
 ## What was not chosen
 
+- To follow single names through a file that only hands on names of others,
+  so that a test which takes one function out of a package's index reaches only what stands behind it.
+  Measured on 2027-01-01 before building anything,
+  over the landings of the 14 days before:
+  it would save 4.7% of the test seconds the rules still start,
+  15% in `package/monorepo-task/core-exec`,
+  21% in `package/pi-shared/subagent-driver` and 0.4% in `package/mvm/cli`,
+  which has two thirds of all test time.
+  Only 121 of 223 index files do nothing but hand names on.
+  **Written by Claude**,
+  and the owner has not accepted or rejected it.
+  The replay behind these numbers judges every landing by the files of that day,
+  so a changed file that is gone since counts as starting everything,
+  and what the rules really save is more than the 16% it shows.
+
 - Only the choice of test files:
   the package with the wrong name would stay and go on growing.
 - Only the split:

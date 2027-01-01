@@ -219,7 +219,7 @@ pub(crate) fn destroy_command() -> Command {
     // return command('destroy', ...);
     // ```
     return subcommand("destroy")
-        .about("Stop and delete the machines one word names: on OVHcloud --by name ends every machine the listing holds under the name and --by id ends the one machine with that identifier; --all ends every managed VM")
+        .about("Stop and delete the machines one word names: on OVHcloud --by name ends every machine the listing holds under the name and --by id ends the one machine with that identifier; on Google Cloud --by run-name ends every machine a run-commit of that name made; --all ends every managed VM")
         .arg(all_option())
         .arg(by_option())
         .arg(optional_argument("name", "NAME"))

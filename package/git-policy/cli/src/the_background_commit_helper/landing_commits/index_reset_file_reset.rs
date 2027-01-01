@@ -91,8 +91,13 @@ fn reset_file(
     let around: Surroundings = surroundings(git, repository)?;
     let (mut index, stamp) = read_index(built, around.layout.object_format)?;
     let new_tree: Vec<u8> = root_tree(&around.database, new, around.layout.object_format)?;
-    let names: Vec<Vec<u8>> =
-        names_of(&around.database, &around.layout, new_tree.as_slice(), paths)?;
+    let names: Vec<Vec<u8>> = names_of(
+        &around.database,
+        &around.layout,
+        new_tree.as_slice(),
+        paths,
+        &index,
+    )?;
     // An empty list resets nothing; `reset` with no path would reset the whole index, so the caller never asks it.
     //  Refreshed stat data is still written where there is some.
     if names.is_empty() && refreshed.is_empty() {

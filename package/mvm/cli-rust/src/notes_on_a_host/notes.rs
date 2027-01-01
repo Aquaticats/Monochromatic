@@ -280,7 +280,7 @@ fn warn_legacy_damage(
 
 /// Read every note standing on one host.
 /// What:
-///     `pub(super) fn read_host_notes` reads the sources,
+///     `pub(crate) fn read_host_notes` reads the sources,
 ///     parses each file's note,
 ///     moves old notes into their own files and removes the old file when all moves succeeded.
 ///     Its sibling is today's `readHostNotes`.
@@ -291,7 +291,7 @@ fn warn_legacy_damage(
 /// ```ts
 /// async function readHostNotes({ alias, os }) { ... }
 /// ```
-pub(super) fn read_host_notes(
+pub(crate) fn read_host_notes(
     host: &mut HostSsh,
     alias: &str,
 ) -> Result<Vec<HostNote>, String> {
