@@ -14,103 +14,135 @@
 //! export function read(options: GeneratorOptions): RawSlint
 //! ```
 
-// What: `use i_slint_compiler as slint_compiler;` imports Slint's compiler crate under a short local name.
-// Why: every compiler item below comes from this one namespace.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import * as slintCompiler from 'i-slint-compiler';
-// ```
+/// What:
+/// `use i_slint_compiler as slint_compiler;` imports Slint's compiler crate under a short local name.
+/// Why:
+/// every compiler item below comes from this one namespace.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as slintCompiler from 'i-slint-compiler';
+/// ```
 use i_slint_compiler as slint_compiler;
 
-// What: `use crate::GeneratorOptions;` imports the record the command line filled in.
-// Why: reading needs the file path, the component choice and the Material 3 folder from it.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import type { GeneratorOptions } from './lib';
-// ```
+/// What:
+/// `use crate::GeneratorOptions;` imports the record the command line filled in.
+/// Why:
+/// reading needs the file path,
+/// the component choice and the Material 3 folder from it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GeneratorOptions } from './lib';
+/// ```
 use crate::GeneratorOptions;
 
-// What: `CompilerConfiguration` holds every switch the compiler takes for one run.
-// Why: the style and include folders decide which `.slint` files resolve; the switches stay in one place.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const config = new CompilerConfiguration();
-// ```
+/// What:
+/// `CompilerConfiguration` holds every switch the compiler takes for one run.
+/// Why:
+/// the style and include folders decide which `.slint` files resolve;
+/// the switches stay in one place.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const config = new CompilerConfiguration();
+/// ```
 use slint_compiler::CompilerConfiguration;
 
-// What: `SourcePath` names the file the compiler reads, in the form diagnostics print.
-// Why: the compiler resolves imports and diagnostics relative to this value.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const source = new SourcePath(filePath);
-// ```
+/// What:
+/// `SourcePath` names the file the compiler reads,
+/// in the form diagnostics print.
+/// Why:
+/// the compiler resolves imports and diagnostics relative to this value.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const source = new SourcePath(filePath);
+/// ```
 use slint_compiler::source_path::SourcePath;
 
-// What: `DiagnosticLevel` is the severity of one compiler message.
-// Why: only errors stop the generator; warnings stay out of its output.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// type DiagnosticLevel = 'error' | 'warning' | 'note' | 'info';
-// ```
+/// What:
+/// `DiagnosticLevel` is the severity of one compiler message.
+/// Why:
+/// only errors stop the generator;
+/// warnings stay out of its output.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type DiagnosticLevel = 'error' | 'warning' | 'note' | 'info';
+/// ```
 use slint_compiler::diagnostics::DiagnosticLevel;
 
-// What: `Document` is one `.slint` file's early document: its inner components and their written elements.
-// Why: the writer reads component names, properties, elements and bindings from it.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// type Document = { innerComponents: Component[] };
-// ```
+/// What:
+/// `Document` is one `.slint` file's early document:
+/// its inner components and their written elements.
+/// Why:
+/// the writer reads component names,
+/// properties,
+/// elements and bindings from it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Document = { innerComponents: Component[] };
+/// ```
 use slint_compiler::object_tree::Document;
 
-// What: `ReadSlint` holds the raw `TypeLoader` and the root path, the one owner of every read document.
-// Why: the loader must stay alive while the writer borrows its documents.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// type ReadSlint = { loader: TypeLoader; rootPath: SourcePath };
-// ```
+/// What:
+/// `ReadSlint` holds the raw `TypeLoader` and the root path,
+/// the one owner of every read document.
+/// Why:
+/// the loader must stay alive while the writer borrows its documents.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ReadSlint = { loader: TypeLoader; rootPath: SourcePath };
+/// ```
 pub struct ReadSlint {
-    // The compiler's raw loader, holding the early documents of the root file and its imports.
+    /// The compiler's raw loader,
+    /// holding the early documents of the root file and its imports.
     pub loader: slint_compiler::typeloader::TypeLoader,
-    // The root `.slint` file the generator was asked to read.
+    /// The root `.slint` file the generator was asked to read.
     pub root_path: SourcePath,
-    // The compiler's lowered loader kept alive because the raw document's repeater references point at its elements.
+    /// The compiler's lowered loader kept alive because the raw document's repeater references point at its elements.
     pub keep_alive: slint_compiler::typeloader::TypeLoader,
 }
 
-// What: `impl ReadSlint` gives the writer one borrowed entry point for the root document.
-// Why: the document lives inside the loader, so the borrow is tied to the loader's lifetime.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// class ReadSlint { rootDocument(): Document | undefined }
-// ```
+/// What:
+/// `impl ReadSlint` gives the writer one borrowed entry point for the root document.
+/// Why:
+/// the document lives inside the loader,
+/// so the borrow is tied to the loader's lifetime.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class ReadSlint { rootDocument(): Document | undefined }
+/// ```
 impl ReadSlint {
-    // What: `root_document` returns the early document of the root file, or `None`.
-    // Why: the writer starts its reachable-component walk from the exported roots in this document.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // rootDocument(): Document | undefined { return this.loader.getDocument(this.rootPath); }
-    // ```
+    /// What:
+    /// `root_document` returns the early document of the root file,
+    /// or `None`.
+    /// Why:
+    /// the writer starts its reachable-component walk from the exported roots in this document.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// rootDocument(): Document | undefined { return this.loader.getDocument(this.rootPath); }
+    /// ```
     pub fn root_document(&self) -> Option<&Document> {
         // Ask the raw loader for the document registered under the root path.
         return self.loader.get_document(&self.root_path);
     }
 
-    // What: `all_documents` yields every early document the raw loader holds, with its path.
-    // Why: a component imported from another file is found in that file's document.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // *allDocuments(): Iterable<[SourcePath, Document]> { for (const p of this.loader.allFiles()) yield [p, this.loader.getDocument(p)]; }
-    // ```
+    /// What:
+    /// `all_documents` yields every early document the raw loader holds,
+    /// with its path.
+    /// Why:
+    /// a component imported from another file is found in that file's document.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// *allDocuments(): Iterable<[SourcePath, Document]> { for (const p of this.loader.allFiles()) yield [p, this.loader.getDocument(p)]; }
+    /// ```
     pub fn all_documents(&self) -> Vec<(SourcePath, &Document)> {
         // One pair per loaded file that holds an early document.
         let mut out: Vec<(SourcePath, &Document)> = Vec::new();
@@ -127,18 +159,22 @@ impl ReadSlint {
     }
 }
 
-// What: `pub fn read(options: &GeneratorOptions) -> Result<ReadSlint, String>` compiles the root file into
-// the raw `TypeLoader` with the early document, or returns the compiler errors as `file:line:column` lines.
-// Why: the command line and tests share this one entry point, and the diagnostics already name the place.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// export function read(options: GeneratorOptions): ReadSlint {
-//   const [diagnostics, loader, raw] = loadRootFileWithRawTypeLoader(source, text, {}, config);
-//   if (diagnostics.hasErrors) throw joinedErrors;
-//   return { loader: raw, rootPath: source };
-// }
-// ```
+/// What:
+/// `pub fn read(options: &GeneratorOptions) -> Result<ReadSlint, String>` compiles the root file into
+/// the raw `TypeLoader` with the early document,
+/// or returns the compiler errors as `file:line:column` lines.
+/// Why:
+/// the command line and tests share this one entry point,
+/// and the diagnostics already name the place.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function read(options: GeneratorOptions): ReadSlint {
+///   const [diagnostics, loader, raw] = loadRootFileWithRawTypeLoader(source, text, {}, config);
+///   if (diagnostics.hasErrors) throw joinedErrors;
+///   return { loader: raw, rootPath: source };
+/// }
+/// ```
 pub fn read(options: &GeneratorOptions) -> Result<ReadSlint, String> {
     // What: `configuration` is the compiler's switch board for this run.
     // Why: style, include paths and experimental features decide which `.slint` files resolve.

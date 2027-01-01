@@ -12,13 +12,15 @@
 //! export function select(read: ReadSlint, options: GeneratorOptions): Rc<Component>[]
 //! ```
 
-// What: `use i_slint_compiler::object_tree::{Component, ElementType};` imports component and base-kind records.
-// Why: selection walks element trees and component references by their compiler records.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import type { Component, ElementType } from 'i-slint-compiler/object_tree';
-// ```
+/// What:
+/// `use i_slint_compiler::object_tree::{Component, ElementType};` imports component and base-kind records.
+/// Why:
+/// selection walks element trees and component references by their compiler records.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Component, ElementType } from 'i-slint-compiler/object_tree';
+/// ```
 use i_slint_compiler::element_type::ElementType;
 use i_slint_compiler::expression_tree::{
     Callable,
@@ -26,41 +28,50 @@ use i_slint_compiler::expression_tree::{
 };
 use i_slint_compiler::object_tree::Component;
 
-// What: `use std::rc::Rc;` imports the reference-counted pointer every compiler component lives in.
-// Why: selected components are shared between the selection list and the writer.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// // Objects are garbage collected; no reference-count type is needed.
-// ```
+/// What:
+/// `use std::rc::Rc;` imports the reference-counted pointer every compiler component lives in.
+/// Why:
+/// selected components are shared between the selection list and the writer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Objects are garbage collected; no reference-count type is needed.
+/// ```
 use std::rc::Rc;
 
-// What: `use crate::GeneratorOptions;` imports the command line's option record.
-// Why: selection needs the requested component name.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import type { GeneratorOptions } from './lib';
-// ```
+/// What:
+/// `use crate::GeneratorOptions;` imports the command line's option record.
+/// Why:
+/// selection needs the requested component name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GeneratorOptions } from './lib';
+/// ```
 use crate::GeneratorOptions;
 
-// What: `use crate::reading_a_slint_file::ReadSlint;` imports the raw loader wrapper.
-// Why: components are looked up in the early documents of the root file and its imports.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import type { ReadSlint } from './reading_a_slint_file';
-// ```
+/// What:
+/// `use crate::reading_a_slint_file::ReadSlint;` imports the raw loader wrapper.
+/// Why:
+/// components are looked up in the early documents of the root file and its imports.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { ReadSlint } from './reading_a_slint_file';
+/// ```
 use crate::reading_a_slint_file::ReadSlint;
 
-// What: `pub fn select(read, options) -> Result<Vec<Rc<Component>>, String>` returns the root components,
-// every user component they instantiate and every global they reference.
-// Why: the checker and the writer both walk exactly this set, so they never disagree about the output.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// export function select(read: ReadSlint, options: GeneratorOptions): Rc<Component>[]
-// ```
+/// What:
+/// `pub fn select(read, options) -> Result<Vec<Rc<Component>>, String>` returns the root components,
+/// every user component they instantiate and every global they reference.
+/// Why:
+/// the checker and the writer both walk exactly this set,
+/// so they never disagree about the output.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function select(read: ReadSlint, options: GeneratorOptions): Rc<Component>[]
+/// ```
 pub fn select(
     read: &ReadSlint,
     options: &GeneratorOptions,
@@ -182,13 +193,15 @@ pub fn select(
     return Ok(selected);
 }
 
-// What: `scan_element(element, library, selected, queue)` walks an element and its children.
-// Why: every `Component(...)` base is a component instance or a base component the writer needs.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function scanElement(element, library, selected, queue): void
-// ```
+/// What:
+/// `scan_element(element, library, selected, queue)` walks an element and its children.
+/// Why:
+/// every `Component(...)` base is a component instance or a base component the writer needs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function scanElement(element, library, selected, queue): void
+/// ```
 fn scan_element(
     element: &Rc<std::cell::RefCell<i_slint_compiler::object_tree::Element>>,
     library: &[Rc<Component>],
@@ -222,14 +235,17 @@ fn scan_element(
     }
 }
 
-// What: `scan_element_expressions(element, library, selected, queue)` walks every binding expression on an element
-// and its children, adding globals or component types those expressions name.
-// Why: a global property read in a binding needs its Kotlin object generated in the same file.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function scanElementExpressions(element, library, selected, queue): void
-// ```
+/// What:
+/// `scan_element_expressions(element, library, selected, queue)` walks every binding expression on an element
+/// and its children,
+/// adding globals or component types those expressions name.
+/// Why:
+/// a global property read in a binding needs its Kotlin object generated in the same file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function scanElementExpressions(element, library, selected, queue): void
+/// ```
 fn scan_element_expressions(
     element: &Rc<std::cell::RefCell<i_slint_compiler::object_tree::Element>>,
     library: &[Rc<Component>],
@@ -289,13 +305,15 @@ fn scan_element_expressions(
     }
 }
 
-// What: `add_global_of_reference(reference, library, selected, queue)` adds the global a member reference names.
-// Why: a global callback or function called by a component needs its object emitted in the same file.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function addGlobalOfReference(nr, library, selected, queue): void { const c = ownerComponent(nr.element()); if (c?.isGlobal) addOnce(c, selected, queue); }
-// ```
+/// What:
+/// `add_global_of_reference(reference, library, selected, queue)` adds the global a member reference names.
+/// Why:
+/// a global callback or function called by a component needs its object emitted in the same file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function addGlobalOfReference(nr, library, selected, queue): void { const c = ownerComponent(nr.element()); if (c?.isGlobal) addOnce(c, selected, queue); }
+/// ```
 fn add_global_of_reference(
     reference: &i_slint_compiler::namedreference::NamedReference,
     library: &[Rc<Component>],
@@ -317,13 +335,15 @@ fn add_global_of_reference(
     }
 }
 
-// What: `add_once(component, selected, queue)` adds a component when it is not yet selected.
-// Why: cycles between components must terminate without duplicates.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function addOnce(component, selected, queue): void { if (!selected.includes(component)) { selected.push(component); queue.push(component); } }
-// ```
+/// What:
+/// `add_once(component, selected, queue)` adds a component when it is not yet selected.
+/// Why:
+/// cycles between components must terminate without duplicates.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function addOnce(component, selected, queue): void { if (!selected.includes(component)) { selected.push(component); queue.push(component); } }
+/// ```
 fn add_once(
     component: &Rc<Component>,
     selected: &mut Vec<Rc<Component>>,

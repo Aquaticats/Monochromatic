@@ -14,39 +14,47 @@
 //! // methods on Writer emitting scope holders, sync methods and layout cell lists
 //! ```
 
-// What: `use super::element::{ComponentCtx, ScopeKind, is_popup_window};` imports the component's scope table and scope kinds.
-// Why: holder fields and sync methods are emitted per scope, with one shape for `for` and one for `if`,
-// while a popup state is not an item state and carries no child metrics field.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { ComponentCtx, ScopeKind, isPopupWindow } from './element';
-// ```
+/// What:
+/// `use super::element::{ComponentCtx, ScopeKind, is_popup_window};` imports the component's scope table and scope kinds.
+/// Why:
+/// holder fields and sync methods are emitted per scope,
+/// with one shape for `for` and one for `if`,
+/// while a popup state is not an item state and carries no child metrics field.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ComponentCtx, ScopeKind, isPopupWindow } from './element';
+/// ```
 use super::element::{
     ComponentCtx,
     ScopeKind,
     is_popup_window,
 };
 
-// What: `use super::tree::{ModelLoop, model_loop};` imports the model-shape classifier shared with the tree writer.
-// Why: the sync method walks a count model by count and a list model by its list, as the view loop does.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { ModelLoop, modelLoop } from './tree';
-// ```
+/// What:
+/// `use super::tree::{ModelLoop, model_loop};` imports the model-shape classifier shared with the tree writer.
+/// Why:
+/// the sync method walks a count model by count and a list model by its list,
+/// as the view loop does.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ModelLoop, modelLoop } from './tree';
+/// ```
 use super::tree::{
     ModelLoop,
     model_loop,
 };
 
-// What: `use super::{Writer, cell_constraint_arguments, element_ptr, layout_cell, names};` imports writer helpers.
-// Why: the generated cells and row state constructors use the same constraints and field names as the view tree.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { Writer, cellConstraintArguments, elementPtr, layoutCell, names } from './mod';
-// ```
+/// What:
+/// `use super::{Writer, cell_constraint_arguments, element_ptr, layout_cell, names};` imports writer helpers.
+/// Why:
+/// the generated cells and row state constructors use the same constraints and field names as the view tree.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Writer, cellConstraintArguments, elementPtr, layoutCell, names } from './mod';
+/// ```
 use super::{
     Writer,
     cell_constraint_arguments,
@@ -55,32 +63,38 @@ use super::{
     names,
 };
 
-// What: `use i_slint_compiler::object_tree::ElementRc;` imports the compiler's shared element cell.
-// Why: a layout's children are walked by their compiler element records.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import type { ElementRc } from 'i-slint-compiler/object_tree';
-// ```
+/// What:
+/// `use i_slint_compiler::object_tree::ElementRc;` imports the compiler's shared element cell.
+/// Why:
+/// a layout's children are walked by their compiler element records.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { ElementRc } from 'i-slint-compiler/object_tree';
+/// ```
 use i_slint_compiler::object_tree::ElementRc;
 
-// What: `use std::fmt::Write;` brings `writeln!` for appending generated Kotlin lines.
-// Why: holder declarations and sync methods are written straight into the state class text.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// // template literals
-// ```
+/// What:
+/// `use std::fmt::Write;` brings `writeln!` for appending generated Kotlin lines.
+/// Why:
+/// holder declarations and sync methods are written straight into the state class text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // template literals
+/// ```
 use std::fmt::Write;
 
 impl Writer {
-    // What: `scope_has_text(ctx, scope_index)` says whether a scope or a nested scope below it draws text.
-    // Why: only that composable needs a text measurer installed on its state and row states.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // scopeHasText(ctx: ComponentCtx, scopeIndex: number): boolean
-    // ```
+    /// What:
+    /// `scope_has_text(ctx, scope_index)` says whether a scope or a nested scope below it draws text.
+    /// Why:
+    /// only that composable needs a text measurer installed on its state and row states.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// scopeHasText(ctx: ComponentCtx, scopeIndex: number): boolean
+    /// ```
     pub(super) fn scope_has_text(
         &self,
         ctx: &ComponentCtx,
@@ -105,13 +119,15 @@ impl Writer {
         return false;
     }
 
-    // What: `emit_scope_instance_members(ctx, scope_index, out, indent)` declares holders and writes sync and metrics methods.
-    // Why: a state class owns the row and conditional instances its layouts measure and its view draws.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // emitScopeInstanceMembers(ctx, scopeIndex, out, indent): void
-    // ```
+    /// What:
+    /// `emit_scope_instance_members(ctx, scope_index, out, indent)` declares holders and writes sync and metrics methods.
+    /// Why:
+    /// a state class owns the row and conditional instances its layouts measure and its view draws.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// emitScopeInstanceMembers(ctx, scopeIndex, out, indent): void
+    /// ```
     pub(super) fn emit_scope_instance_members(
         &mut self,
         ctx: &ComponentCtx,
@@ -342,13 +358,15 @@ impl Writer {
         self.in_composable = old_in_composable;
     }
 
-    // What: `emit_scope_composable_metrics_and_sync(ctx, scope_index, out, indent)` writes the top lines of a scope composable.
-    // Why: metrics reach every row state and the nested instances match their models before any binding or layout reads them.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // emitScopeComposableMetricsAndSync(ctx, scopeIndex, out, indent): void
-    // ```
+    /// What:
+    /// `emit_scope_composable_metrics_and_sync(ctx, scope_index, out, indent)` writes the top lines of a scope composable.
+    /// Why:
+    /// metrics reach every row state and the nested instances match their models before any binding or layout reads them.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// emitScopeComposableMetricsAndSync(ctx, scopeIndex, out, indent): void
+    /// ```
     pub(super) fn emit_scope_composable_metrics_and_sync(
         &mut self,
         ctx: &ComponentCtx,
@@ -389,14 +407,17 @@ impl Writer {
             .expect("writing into a String cannot fail");
     }
 
-    // What: `layout_cells_lambda_body(ctx, scope_index, children, slot_insertion)` builds the `.cells` lambda body.
-    // Why: a layout's pure info and its drawn cells must count static children, repeated rows and present conditionals
-    // in declaration order.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // layoutCellsLambdaBody(ctx, scopeIndex, children, slotInsertion): string
-    // ```
+    /// What:
+    /// `layout_cells_lambda_body(ctx, scope_index, children, slot_insertion)` builds the `.cells` lambda body.
+    /// Why:
+    /// a layout's pure info and its drawn cells must count static children,
+    /// repeated rows and present conditionals
+    /// in declaration order.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// layoutCellsLambdaBody(ctx, scopeIndex, children, slotInsertion): string
+    /// ```
     pub(super) fn layout_cells_lambda_body(
         &self,
         ctx: &ComponentCtx,

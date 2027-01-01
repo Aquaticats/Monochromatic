@@ -16,251 +16,302 @@
 //! export function collectScopes(component: Component): ComponentCtx
 //! ```
 
-// What: `use i_slint_compiler::element_type::{ElementType, PropertyLookupMode};` imports the base-kind enum of elements.
-// Why: the walk distinguishes builtin elements, user component instances and globals.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import type { ElementType } from 'i-slint-compiler/element_type';
-// ```
+/// What:
+/// `use i_slint_compiler::element_type::{ElementType, PropertyLookupMode};` imports the base-kind enum of elements.
+/// Why:
+/// the walk distinguishes builtin elements,
+/// user component instances and globals.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { ElementType } from 'i-slint-compiler/element_type';
+/// ```
 use i_slint_compiler::element_type::{
     ElementType,
     PropertyLookupMode,
 };
 
-// What: `use i_slint_compiler::expression_tree::Expression;` imports the resolved expression enum.
-// Why: the model expression of a repeated element gives the type of its row item.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import type { Expression } from 'i-slint-compiler/expression_tree';
-// ```
+/// What:
+/// `use i_slint_compiler::expression_tree::Expression;` imports the resolved expression enum.
+/// Why:
+/// the model expression of a repeated element gives the type of its row item.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Expression } from 'i-slint-compiler/expression_tree';
+/// ```
 use i_slint_compiler::expression_tree::Expression;
 
-// What: `use i_slint_compiler::langtype::{Function, Type};` imports callback signatures and property types.
-// Why: a binding is written as a callback handler when its target property declares a callback type,
-// and a repeated row's item is typed from its model.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import type { Function, Type } from 'i-slint-compiler/langtype';
-// ```
+/// What:
+/// `use i_slint_compiler::langtype::{Function, Type};` imports callback signatures and property types.
+/// Why:
+/// a binding is written as a callback handler when its target property declares a callback type,
+/// and a repeated row's item is typed from its model.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Function, Type } from 'i-slint-compiler/langtype';
+/// ```
 use i_slint_compiler::langtype::{
     Function,
     Type,
 };
 
-// What: `use i_slint_compiler::object_tree::{Component, ElementRc};` imports component and element records.
-// Why: fields and scopes are collected from a component's root element and its children.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import type { Component, ElementRc } from 'i-slint-compiler/object_tree';
-// ```
+/// What:
+/// `use i_slint_compiler::object_tree::{Component, ElementRc};` imports component and element records.
+/// Why:
+/// fields and scopes are collected from a component's root element and its children.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Component, ElementRc } from 'i-slint-compiler/object_tree';
+/// ```
 use i_slint_compiler::object_tree::{
     Component,
     ElementRc,
 };
 
-// What: `use std::collections::{BTreeMap, BTreeSet};` imports sorted maps and sets.
-// Why: field and scope names are made unique in declaration order and looked up by element address.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// // Map and Set, deterministic in output order.
-// ```
+/// What:
+/// `use std::collections::{BTreeMap, BTreeSet};` imports sorted maps and sets.
+/// Why:
+/// field and scope names are made unique in declaration order and looked up by element address.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Map and Set, deterministic in output order.
+/// ```
 use std::collections::{
     BTreeMap,
     BTreeSet,
 };
 
-// What: `use std::rc::Rc;` imports the shared pointer of a compiler component.
-// Why: a component context keeps the component it belongs to.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// // Objects are garbage collected; no reference-count type is needed.
-// ```
+/// What:
+/// `use std::rc::Rc;` imports the shared pointer of a compiler component.
+/// Why:
+/// a component context keeps the component it belongs to.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Objects are garbage collected; no reference-count type is needed.
+/// ```
 use std::rc::Rc;
 
-// What: `use super::{element_ptr, names};` imports the address helper and naming helpers.
-// Why: field names and state classes use the writer's naming rules.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { elementPtr, names } from './mod';
-// ```
+/// What:
+/// `use super::{element_ptr, names};` imports the address helper and naming helpers.
+/// Why:
+/// field names and state classes use the writer's naming rules.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { elementPtr, names } from './mod';
+/// ```
 use super::{
     element_ptr,
     names,
 };
 
-// What: `use crate::checking_what_can_be_written::list_view_delegate;` imports the ListView delegate lookup.
-// Why: a ListView's repeated child starts a scope of its own and owns the row state.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { listViewDelegate } from '../checking_what_can_be_written';
-// ```
+/// What:
+/// `use crate::checking_what_can_be_written::list_view_delegate;` imports the ListView delegate lookup.
+/// Why:
+/// a ListView's repeated child starts a scope of its own and owns the row state.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { listViewDelegate } from '../checking_what_can_be_written';
+/// ```
 use crate::checking_what_can_be_written::list_view_delegate;
 
-// What: `pub(super) struct ElementField` is one element's Kotlin state field inside a scope.
-// Why: expressions, bindings and the tree all reach an element through its written name.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// type ElementField = { element: ElementRc; field: string; stateClass: string; isRoot: boolean };
-// ```
+/// What:
+/// `pub(super) struct ElementField` is one element's Kotlin state field inside a scope.
+/// Why:
+/// expressions,
+/// bindings and the tree all reach an element through its written name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ElementField = { element: ElementRc; field: string; stateClass: string; isRoot: boolean };
+/// ```
 #[derive(Clone)]
 pub(super) struct ElementField {
-    // The compiler element record.
+    /// The compiler element record.
     pub(super) element: ElementRc,
-    // The Kotlin field name; empty for the scope's root element, whose properties sit on the scope class.
+    /// The Kotlin field name;
+    /// empty for the scope's root element,
+    /// whose properties sit on the scope class.
     pub(super) field: String,
-    // The Kotlin state class of this element.
+    /// The Kotlin state class of this element.
     pub(super) state_class: String,
-    // Whether this is the scope's root element.
+    /// Whether this is the scope's root element.
     pub(super) is_root: bool,
-    // Distance from the scope's root element, so init callbacks can run children before parents.
+    /// Distance from the scope's root element,
+    /// so init callbacks can run children before parents.
     pub(super) depth: usize,
 }
 
-// What: `pub(super) enum ScopeKind` says why a scope state class exists.
-// Why: a component root scope is always there, while an `if` creates its scope only while true and a
-// `for` creates one scope per row place.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// type ScopeKind = 'component' | 'conditional' | 'repeater';
-// ```
+/// What:
+/// `pub(super) enum ScopeKind` says why a scope state class exists.
+/// Why:
+/// a component root scope is always there,
+/// while an `if` creates its scope only while true and a
+/// `for` creates one scope per row place.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ScopeKind = 'component' | 'conditional' | 'repeater';
+/// ```
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum ScopeKind {
-    // The selected component's own state class.
+    /// The selected component's own state class.
     Component,
-    // The state class of one element written under `if`.
+    /// The state class of one element written under `if`.
     Conditional,
-    // The state class of one row written under `for`.
+    /// The state class of one row written under `for`.
     Repeater,
-    // The state class of a popup's children, made only while the popup is open.
+    /// The state class of a popup's children,
+    /// made only while the popup is open.
     PopupContent,
-    // The state class of a tooltip's child, made only while the tip is visible.
+    /// The state class of a tooltip's child,
+    /// made only while the tip is visible.
     TooltipContent,
 }
 
-// What: `pub(super) struct ScopeDef` describes one generated state class and its element fields.
-// Why: the writer emits one state class per scope, and expressions resolve element addresses through the
-// scope chain up to the component root.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// type ScopeDef = {
-//   ownerElement: ElementRc; kind: ScopeKind; stateClass: string; viewName: string;
-//   baseClass: string; parent?: number; outerField: string;
-//   fields: ElementField[]; byPtr: Map<number, number>; nested: number[];
-//   stateVar: string; modelField: string; indexField: string; itemType?: Type;
-// };
-// ```
+/// What:
+/// `pub(super) struct ScopeDef` describes one generated state class and its element fields.
+/// Why:
+/// the writer emits one state class per scope,
+/// and expressions resolve element addresses through the
+/// scope chain up to the component root.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ScopeDef = {
+///   ownerElement: ElementRc; kind: ScopeKind; stateClass: string; viewName: string;
+///   baseClass: string; parent?: number; outerField: string;
+///   fields: ElementField[]; byPtr: Map<number, number>; nested: number[];
+///   stateVar: string; modelField: string; indexField: string; itemType?: Type;
+/// };
+/// ```
 pub(super) struct ScopeDef {
-    // The element whose properties are this scope class's own root properties.
+    /// The element whose properties are this scope class's own root properties.
     pub(super) owner_element: ElementRc,
-    // Whether this scope is the component root, an `if` element or a `for` row.
+    /// Whether this scope is the component root,
+    /// an `if` element or a `for` row.
     pub(super) kind: ScopeKind,
-    // The generated Kotlin state class name.
+    /// The generated Kotlin state class name.
     pub(super) state_class: String,
-    // The generated Kotlin composable name that draws this scope's root view and children.
+    /// The generated Kotlin composable name that draws this scope's root view and children.
     pub(super) view_name: String,
-    // The Kotlin class this state class extends.
+    /// The Kotlin class this state class extends.
     pub(super) base_class: String,
-    // The index of the enclosing scope, or `None` for the component root scope.
+    /// The index of the enclosing scope,
+    /// or `None` for the component root scope.
     pub(super) parent: Option<usize>,
-    // The Kotlin property name holding the enclosing scope's state instance.
+    /// The Kotlin property name holding the enclosing scope's state instance.
     pub(super) outer_field: String,
-    // The root element and every element directly owned by this scope, root first.
+    /// The root element and every element directly owned by this scope,
+    /// root first.
     pub(super) fields: Vec<ElementField>,
-    // Element address to index in `fields`.
+    /// Element address to index in `fields`.
     pub(super) by_ptr: BTreeMap<usize, usize>,
-    // Nested `if` and `for` scopes in declaration order.
+    /// Nested `if` and `for` scopes in declaration order.
     pub(super) nested: Vec<usize>,
-    // The local Kotlin variable holding this scope's state in its parent composable.
+    /// The local Kotlin variable holding this scope's state in its parent composable.
     pub(super) state_var: String,
-    // The Kotlin Prop field holding a repeated row's model item, empty for other scopes.
+    /// The Kotlin Prop field holding a repeated row's model item,
+    /// empty for other scopes.
     pub(super) model_field: String,
-    // The Kotlin Prop field holding a repeated row's index, empty for other scopes.
+    /// The Kotlin Prop field holding a repeated row's index,
+    /// empty for other scopes.
     pub(super) index_field: String,
-    // The Slint type of a repeated row's item, when the model gives one.
+    /// The Slint type of a repeated row's item,
+    /// when the model gives one.
     pub(super) item_type: Option<Type>,
-    // Whether this scope is a ListView's lazy row delegate, whose rows the list runtime builds.
+    /// Whether this scope is a ListView's lazy row delegate,
+    /// whose rows the list runtime builds.
     pub(super) is_list_view_delegate: bool,
 }
 
-// What: `pub(super) struct ResolvedElement` is one element found from some scope, with the access chain.
-// Why: bindings in a nested scope read the enclosing component's properties through the stored outer state.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// type ResolvedElement = { outerChain: string[]; field: string; isRoot: boolean };
-// ```
+/// What:
+/// `pub(super) struct ResolvedElement` is one element found from some scope,
+/// with the access chain.
+/// Why:
+/// bindings in a nested scope read the enclosing component's properties through the stored outer state.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ResolvedElement = { outerChain: string[]; field: string; isRoot: boolean };
+/// ```
 pub(super) struct ResolvedElement {
-    // The `outer` property names walked from the reading scope up to the element's scope.
+    /// The `outer` property names walked from the reading scope up to the element's scope.
     pub(super) outer_chain: Vec<String>,
-    // The element's field name inside its own scope; empty for that scope's root.
+    /// The element's field name inside its own scope;
+    /// empty for that scope's root.
     pub(super) field: String,
-    // Whether the element is its scope's root element.
+    /// Whether the element is its scope's root element.
     pub(super) is_root: bool,
 }
 
-// What: `pub(super) struct ComponentCtx` is one component's scope tree and element lookup.
-// Why: every expression and binding in that component resolves elements against this table.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// class ComponentCtx { componentType; scopes; scopeOfOwner; }
-// ```
-// What: `pub(super) struct InlineElementState` is one generated subclass for a child element with inline properties.
-// Why: a builtin's shared support state class cannot hold properties written on one instance,
-// so that instance needs a generated state class with those fields.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// type InlineElementState = { stateClass: string; baseClass: string; element: ElementRc };
-// ```
+/// What:
+/// `pub(super) struct ComponentCtx` is one component's scope tree and element lookup.
+/// Why:
+/// every expression and binding in that component resolves elements against this table.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class ComponentCtx { componentType; scopes; scopeOfOwner; }
+/// ```
+/// What:
+/// `pub(super) struct InlineElementState` is one generated subclass for a child element with inline properties.
+/// Why:
+/// a builtin's shared support state class cannot hold properties written on one instance,
+/// so that instance needs a generated state class with those fields.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type InlineElementState = { stateClass: string; baseClass: string; element: ElementRc };
+/// ```
 pub(super) struct InlineElementState {
-    // The generated Kotlin state class name of the child element.
+    /// The generated Kotlin state class name of the child element.
     pub(super) state_class: String,
-    // The support or component state class it extends.
+    /// The support or component state class it extends.
     pub(super) base_class: String,
-    // The child element whose inline declarations become fields.
+    /// The child element whose inline declarations become fields.
     pub(super) element: ElementRc,
 }
 
-// What: `pub(super) struct ComponentCtx` is one component's scope tree and element lookup.
-// Why: every expression and binding in that component resolves elements against this table.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// class ComponentCtx { componentType; scopes; scopeOfOwner; }
-// ```
+/// What:
+/// `pub(super) struct ComponentCtx` is one component's scope tree and element lookup.
+/// Why:
+/// every expression and binding in that component resolves elements against this table.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class ComponentCtx { componentType; scopes; scopeOfOwner; }
+/// ```
 pub(super) struct ComponentCtx {
-    // Every scope of this component, the root scope at index zero.
+    /// Every scope of this component,
+    /// the root scope at index zero.
     pub(super) scopes: Vec<ScopeDef>,
-    // Repeated or conditional element address to the scope it owns.
+    /// Repeated or conditional element address to the scope it owns.
     pub(super) scope_of_owner: BTreeMap<usize, usize>,
-    // PopupWindow element address to the content scope its children live in.
+    /// PopupWindow element address to the content scope its children live in.
     pub(super) popup_content_of: BTreeMap<usize, usize>,
-    // Tooltip element address to the content scope its child lives in.
+    /// Tooltip element address to the content scope its child lives in.
     pub(super) tooltip_content_of: BTreeMap<usize, usize>,
-    // Generated subclasses for child elements that declare their own properties.
+    /// Generated subclasses for child elements that declare their own properties.
     pub(super) inline_states: Vec<InlineElementState>,
 }
 
 impl ComponentCtx {
-    // What: `new(component)` builds the component root scope and every nested `if` and `for` scope.
-    // Why: the writer needs one stable field name per written element before emitting bindings and views.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // static new(component: Component): ComponentCtx
-    // ```
+    /// What:
+    /// `new(component)` builds the component root scope and every nested `if` and `for` scope.
+    /// Why:
+    /// the writer needs one stable field name per written element before emitting bindings and views.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// static new(component: Component): ComponentCtx
+    /// ```
     pub(super) fn new(component: &Rc<Component>) -> ComponentCtx {
         // Whether this component is a global singleton.
         let is_global = component.is_global();
@@ -344,13 +395,15 @@ impl ComponentCtx {
         return ctx;
     }
 
-    // What: `lookup(element)` finds an element's field in any scope of this component.
-    // Why: the tree walk and layout cell list name a child's state field without knowing its scope index.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // lookup(element: ElementRc): ElementField | undefined { return this.scopes.flatMap(s => s.fields).find(...); }
-    // ```
+    /// What:
+    /// `lookup(element)` finds an element's field in any scope of this component.
+    /// Why:
+    /// the tree walk and layout cell list name a child's state field without knowing its scope index.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// lookup(element: ElementRc): ElementField | undefined { return this.scopes.flatMap(s => s.fields).find(...); }
+    /// ```
     pub(super) fn lookup(
         &self,
         element: &ElementRc,
@@ -365,14 +418,17 @@ impl ComponentCtx {
         return None;
     }
 
-    // What: `resolve_element(from_scope, element)` finds an element from one scope or an enclosing scope.
-    // Why: expressions in a repeated row read both the row's own elements and the component's properties;
-    // change-callback expressions can point at a pre-snapshot copy, so a source location finds it then.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // resolveElement(fromScope: number, element: ElementRc): ResolvedElement | undefined
-    // ```
+    /// What:
+    /// `resolve_element(from_scope, element)` finds an element from one scope or an enclosing scope.
+    /// Why:
+    /// expressions in a repeated row read both the row's own elements and the component's properties;
+    /// change-callback expressions can point at a pre-snapshot copy,
+    /// so a source location finds it then.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// resolveElement(fromScope: number, element: ElementRc): ResolvedElement | undefined
+    /// ```
     pub(super) fn resolve_element(
         &self,
         from_scope: usize,
@@ -419,14 +475,17 @@ impl ComponentCtx {
         }
     }
 
-    // What: `scope_for_repeater_element(element)` finds the scope of a `for` element a model reference names.
-    // Why: the compiler's raw snapshot leaves `RepeaterModelReference` and `RepeaterIndexReference`
-    // pointing at the pre-snapshot element, so the address lookup fails and the source location identifies it.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // scopeForRepeaterElement(element: ElementRc): number | undefined
-    // ```
+    /// What:
+    /// `scope_for_repeater_element(element)` finds the scope of a `for` element a model reference names.
+    /// Why:
+    /// the compiler's raw snapshot leaves `RepeaterModelReference` and `RepeaterIndexReference`
+    /// pointing at the pre-snapshot element,
+    /// so the address lookup fails and the source location identifies it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// scopeForRepeaterElement(element: ElementRc): number | undefined
+    /// ```
     pub(super) fn scope_for_repeater_element(
         &self,
         element: &ElementRc,
@@ -451,13 +510,15 @@ impl ComponentCtx {
         return None;
     }
 
-    // What: `resolve_scope_chain(from_scope, target_scope)` gives the outer property names up to an ancestor.
-    // Why: a nested `if` reads the row item and index of the `for` scope that encloses it.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // resolveScopeChain(fromScope: number, targetScope: number): string[] | undefined
-    // ```
+    /// What:
+    /// `resolve_scope_chain(from_scope, target_scope)` gives the outer property names up to an ancestor.
+    /// Why:
+    /// a nested `if` reads the row item and index of the `for` scope that encloses it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// resolveScopeChain(fromScope: number, targetScope: number): string[] | undefined
+    /// ```
     pub(super) fn resolve_scope_chain(
         &self,
         from_scope: usize,
@@ -480,14 +541,16 @@ impl ComponentCtx {
     }
 }
 
-// What: `collect_child_or_scope` adds one child element as a field or starts a nested scope for it.
-// Why: a repeated or conditional child owns its own state class while every other child is a field of
-// the scope that contains it.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function collectChildOrScope(element, scopeIndex, componentType, ctx, usedScopes, used): void
-// ```
+/// What:
+/// `collect_child_or_scope` adds one child element as a field or starts a nested scope for it.
+/// Why:
+/// a repeated or conditional child owns its own state class while every other child is a field of
+/// the scope that contains it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function collectChildOrScope(element, scopeIndex, componentType, ctx, usedScopes, used): void
+/// ```
 fn collect_child_or_scope(
     element: &ElementRc,
     scope_index: usize,
@@ -530,13 +593,16 @@ fn collect_child_or_scope(
     );
 }
 
-// What: `add_nested_scope` creates the state scope of an `if` or `for` element under an enclosing scope.
-// Why: the element's state, its children's state and its bindings exist only while that element exists.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function addNestedScope(element, parentScope, componentType, ctx, usedScopes): void
-// ```
+/// What:
+/// `add_nested_scope` creates the state scope of an `if` or `for` element under an enclosing scope.
+/// Why:
+/// the element's state,
+/// its children's state and its bindings exist only while that element exists.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function addNestedScope(element, parentScope, componentType, ctx, usedScopes): void
+/// ```
 fn add_nested_scope(
     element: &ElementRc,
     parent_scope: usize,
@@ -722,13 +788,16 @@ fn add_nested_scope(
     }
 }
 
-// What: `collect_field` adds one child element field to a scope and recurses into builtin containers.
-// Why: a user component instance is one field; its own tree belongs to that component's state class.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function collectField(element, scopeIndex, componentType, ctx, usedScopes, used): void
-// ```
+/// What:
+/// `collect_field` adds one child element field to a scope and recurses into builtin containers.
+/// Why:
+/// a user component instance is one field;
+/// its own tree belongs to that component's state class.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function collectField(element, scopeIndex, componentType, ctx, usedScopes, used): void
+/// ```
 fn collect_field(
     element: &ElementRc,
     scope_index: usize,
@@ -842,13 +911,15 @@ fn collect_field(
     }
 }
 
-// What: `add_content_scope` creates the lazy content scope of a PopupWindow or Tooltip.
-// Why: a popup's children exist only while it is open and a tip's child only while the tip is visible.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function addContentScope(element, parentScope, kind, componentType, ctx, usedScopes): void
-// ```
+/// What:
+/// `add_content_scope` creates the lazy content scope of a PopupWindow or Tooltip.
+/// Why:
+/// a popup's children exist only while it is open and a tip's child only while the tip is visible.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function addContentScope(element, parentScope, kind, componentType, ctx, usedScopes): void
+/// ```
 fn add_content_scope(
     element: &ElementRc,
     parent_scope: usize,
@@ -930,13 +1001,16 @@ fn add_content_scope(
     }
 }
 
-// What: `model_item_type(model)` returns the Slint type of one row item from a `for` model expression.
-// Why: the generated row state declares a Prop for the item with that type, and a count model supplies Ints.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function modelItemType(model: Expression): Type | undefined
-// ```
+/// What:
+/// `model_item_type(model)` returns the Slint type of one row item from a `for` model expression.
+/// Why:
+/// the generated row state declares a Prop for the item with that type,
+/// and a count model supplies Ints.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function modelItemType(model: Expression): Type | undefined
+/// ```
 fn model_item_type(model: &Expression) -> Option<Type> {
     // A cast to the model type carries the real source expression inside it.
     if let Expression::Cast {
@@ -962,13 +1036,15 @@ fn model_item_type(model: &Expression) -> Option<Type> {
     }
 }
 
-// What: `is_popup_window(element)` says whether an element is Slint's builtin PopupWindow.
-// Why: popup children are collected into a content scope and the popup is drawn by SlintPopupWindow.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function isPopupWindow(element: ElementRc): boolean { return element.baseType === 'PopupWindow'; }
-// ```
+/// What:
+/// `is_popup_window(element)` says whether an element is Slint's builtin PopupWindow.
+/// Why:
+/// popup children are collected into a content scope and the popup is drawn by SlintPopupWindow.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isPopupWindow(element: ElementRc): boolean { return element.baseType === 'PopupWindow'; }
+/// ```
 pub(super) fn is_popup_window(element: &ElementRc) -> bool {
     return matches!(
         &element.borrow().base_type,
@@ -976,13 +1052,16 @@ pub(super) fn is_popup_window(element: &ElementRc) -> bool {
     );
 }
 
-// What: `is_tooltip(element)` says whether an element is Slint's builtin Tooltip.
-// Why: a tooltip wraps its owner instead of taking a layout field, and its child is lazy tip content.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function isTooltip(element: ElementRc): boolean { return element.baseType === 'Tooltip'; }
-// ```
+/// What:
+/// `is_tooltip(element)` says whether an element is Slint's builtin Tooltip.
+/// Why:
+/// a tooltip wraps its owner instead of taking a layout field,
+/// and its child is lazy tip content.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isTooltip(element: ElementRc): boolean { return element.baseType === 'Tooltip'; }
+/// ```
 pub(super) fn is_tooltip(element: &ElementRc) -> bool {
     return matches!(
         &element.borrow().base_type,
@@ -990,13 +1069,15 @@ pub(super) fn is_tooltip(element: &ElementRc) -> bool {
     );
 }
 
-// What: `lower_first(text)` lower-cases the first character of a Kotlin identifier.
-// Why: an unnamed element of type `Text` becomes the field `text`.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function lowerFirst(text: string): string { return text[0].toLowerCase() + text.slice(1); }
-// ```
+/// What:
+/// `lower_first(text)` lower-cases the first character of a Kotlin identifier.
+/// Why:
+/// an unnamed element of type `Text` becomes the field `text`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function lowerFirst(text: string): string { return text[0].toLowerCase() + text.slice(1); }
+/// ```
 pub(super) fn lower_first(text: &str) -> String {
     // Lower-case the first character and keep the rest.
     let mut characters = text.chars();
@@ -1009,13 +1090,15 @@ pub(super) fn lower_first(text: &str) -> String {
     return out;
 }
 
-// What: `item_state_class(builtin_name)` maps a builtin element class to its Kotlin support state class.
-// Why: each supported element kind has one state class holding its properties.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function itemStateClass(name: string): string | undefined
-// ```
+/// What:
+/// `item_state_class(builtin_name)` maps a builtin element class to its Kotlin support state class.
+/// Why:
+/// each supported element kind has one state class holding its properties.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function itemStateClass(name: string): string | undefined
+/// ```
 pub(super) fn item_state_class(builtin_name: &str) -> Option<&'static str> {
     // Match each supported builtin element kind.
     match builtin_name {
@@ -1057,13 +1140,20 @@ pub(super) fn item_state_class(builtin_name: &str) -> Option<&'static str> {
     }
 }
 
-// What: `is_path_command_element(element)` says whether an element is a Path's geometry child command.
-// Why: MoveTo, LineTo, ArcTo, CubicTo, QuadraticTo and Close carry path geometry, not drawn item fields.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function isPathCommandElement(element: ElementRc): boolean { return element is MoveTo | LineTo | ArcTo | CubicTo | QuadraticTo | Close; }
-// ```
+/// What:
+/// `is_path_command_element(element)` says whether an element is a Path's geometry child command.
+/// Why:
+/// MoveTo,
+/// LineTo,
+/// ArcTo,
+/// CubicTo,
+/// QuadraticTo and Close carry path geometry,
+/// not drawn item fields.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isPathCommandElement(element: ElementRc): boolean { return element is MoveTo | LineTo | ArcTo | CubicTo | QuadraticTo | Close; }
+/// ```
 pub(super) fn is_path_command_element(element: &ElementRc) -> bool {
     // Read the element's builtin class name, if it is a builtin.
     let borrowed = element.borrow();
@@ -1077,13 +1167,16 @@ pub(super) fn is_path_command_element(element: &ElementRc) -> bool {
     );
 }
 
-// What: `callback_signature(ctx, element, name)` returns the declared callback signature when a binding targets one.
-// Why: a callback binding is written as a lambda assigned to the handler field, not as a property binding.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function callbackSignature(element: ElementRc, name: string): Function | undefined
-// ```
+/// What:
+/// `callback_signature(ctx, element, name)` returns the declared callback signature when a binding targets one.
+/// Why:
+/// a callback binding is written as a lambda assigned to the handler field,
+/// not as a property binding.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function callbackSignature(element: ElementRc, name: string): Function | undefined
+/// ```
 pub(super) fn callback_signature(
     element: &ElementRc,
     name: &str,
@@ -1121,13 +1214,15 @@ pub(super) fn callback_signature(
     return None;
 }
 
-// What: `component_state_class(component)` maps a component instance to the support state class it uses.
-// Why: Slint's std-widget ScrollView is mapped to the support ScrollView state instead of its own Kotlin class.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function componentStateClass(component: Component): string { return component.id === 'ScrollView' ? 'ScrollViewElementState' : stateClass(component.id); }
-// ```
+/// What:
+/// `component_state_class(component)` maps a component instance to the support state class it uses.
+/// Why:
+/// Slint's std-widget ScrollView is mapped to the support ScrollView state instead of its own Kotlin class.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function componentStateClass(component: Component): string { return component.id === 'ScrollView' ? 'ScrollViewElementState' : stateClass(component.id); }
+/// ```
 fn component_state_class(component: &Rc<Component>) -> String {
     // The mapped ScrollView component uses the support scroll view state.
     if component.id == "ScrollView" {
@@ -1141,15 +1236,17 @@ fn component_state_class(component: &Rc<Component>) -> String {
     return names::state_class(&component.id);
 }
 
-// What: `has_written_property_declarations(element)` says whether a child element declares properties of its own.
-// Why: only such a child needs a generated state class extending its support state class.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function hasWrittenPropertyDeclarations(element: ElementRc): boolean {
-//   return [...element.propertyDeclarations.keys()].some(n => !n.includes('layoutinfo') && !n.includes('layout-info'));
-// }
-// ```
+/// What:
+/// `has_written_property_declarations(element)` says whether a child element declares properties of its own.
+/// Why:
+/// only such a child needs a generated state class extending its support state class.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function hasWrittenPropertyDeclarations(element: ElementRc): boolean {
+///   return [...element.propertyDeclarations.keys()].some(n => !n.includes('layoutinfo') && !n.includes('layout-info'));
+/// }
+/// ```
 fn has_written_property_declarations(element: &ElementRc) -> bool {
     // Any non-internal written declaration needs a field on the element's state class.
     return element.borrow().property_declarations.keys().any(|name| {
@@ -1157,15 +1254,17 @@ fn has_written_property_declarations(element: &ElementRc) -> bool {
     });
 }
 
-// What: `add_inherited_property_fields(element, used)` reserves property names inherited from a component base.
-// Why: a repeated row's item or index field must not hide a property inherited by its state class.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function addInheritedPropertyFields(element: ElementRc, used: Set<string>): void {
-//   let base = element.baseType; while (base is Component) { for (n of base.root.propertyDeclarations.keys()) used.add(camel(n)); base = base.root.baseType; }
-// }
-// ```
+/// What:
+/// `add_inherited_property_fields(element, used)` reserves property names inherited from a component base.
+/// Why:
+/// a repeated row's item or index field must not hide a property inherited by its state class.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function addInheritedPropertyFields(element: ElementRc, used: Set<string>): void {
+///   let base = element.baseType; while (base is Component) { for (n of base.root.propertyDeclarations.keys()) used.add(camel(n)); base = base.root.baseType; }
+/// }
+/// ```
 fn add_inherited_property_fields(
     element: &ElementRc,
     used: &mut BTreeSet<String>,

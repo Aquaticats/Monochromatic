@@ -15,13 +15,15 @@
 //! // methods on Writer emitting a component and a global object
 //! ```
 
-// What: `use super::element::{ComponentCtx, ScopeKind, callback_signature};` imports the scope table and callback lookup.
-// Why: fields and bindings need each scope's element state classes and declared callback signatures.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { ComponentCtx, ScopeKind, callbackSignature } from './element';
-// ```
+/// What:
+/// `use super::element::{ComponentCtx, ScopeKind, callback_signature};` imports the scope table and callback lookup.
+/// Why:
+/// fields and bindings need each scope's element state classes and declared callback signatures.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ComponentCtx, ScopeKind, callbackSignature } from './element';
+/// ```
 use super::element::{
     ComponentCtx,
     ScopeKind,
@@ -29,13 +31,16 @@ use super::element::{
     is_popup_window,
 };
 
-// What: `use super::{Writer, names};` imports the writer state and naming helpers.
-// Why: class, composable and property names follow one naming rule.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { Writer, names } from './mod';
-// ```
+/// What:
+/// `use super::{Writer, names};` imports the writer state and naming helpers.
+/// Why:
+/// class,
+/// composable and property names follow one naming rule.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Writer, names } from './mod';
+/// ```
 use super::{
     Writer,
     cell_constraint_arguments,
@@ -45,72 +50,88 @@ use super::{
     source_binding_is_percent,
 };
 
-// What: `use crate::checking_what_can_be_written::{location_of_binding, location_of_element};` imports location text.
-// Why: a refusal inside a component or binding names the `.slint` file and line.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { locationOfBinding, locationOfElement } from '../checking_what_can_be_written';
-// ```
+/// What:
+/// `use crate::checking_what_can_be_written::{location_of_binding, location_of_element};` imports location text.
+/// Why:
+/// a refusal inside a component or binding names the `.slint` file and line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { locationOfBinding, locationOfElement } from '../checking_what_can_be_written';
+/// ```
 use crate::checking_what_can_be_written::{
     location_of_binding,
     location_of_element,
     location_of_property_declaration,
 };
 
-// What: `use i_slint_compiler::element_type::ElementType;` imports the base-kind enum.
-// Why: a component extending a builtin inherits the root state class; one extending a component extends its class.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import type { ElementType } from 'i-slint-compiler/element_type';
-// ```
+/// What:
+/// `use i_slint_compiler::element_type::ElementType;` imports the base-kind enum.
+/// Why:
+/// a component extending a builtin inherits the root state class;
+/// one extending a component extends its class.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { ElementType } from 'i-slint-compiler/element_type';
+/// ```
 use i_slint_compiler::element_type::ElementType;
 
-// What: `use i_slint_compiler::langtype::Type;` imports Slint's type enum.
-// Why: declared properties and callbacks are told apart by their type.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import type { Type } from 'i-slint-compiler/langtype';
-// ```
+/// What:
+/// `use i_slint_compiler::langtype::Type;` imports Slint's type enum.
+/// Why:
+/// declared properties and callbacks are told apart by their type.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Type } from 'i-slint-compiler/langtype';
+/// ```
 use i_slint_compiler::langtype::Type;
 
-// What: `use i_slint_compiler::object_tree::Component;` imports one written component's early record.
-// Why: emitting a component reads its root element, declarations and bindings.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import type { Component } from 'i-slint-compiler/object_tree';
-// ```
+/// What:
+/// `use i_slint_compiler::object_tree::Component;` imports one written component's early record.
+/// Why:
+/// emitting a component reads its root element,
+/// declarations and bindings.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Component } from 'i-slint-compiler/object_tree';
+/// ```
 use i_slint_compiler::object_tree::Component;
 
-// What: `use std::fmt::Write;` brings `writeln!` for building strings.
-// Why: the writer appends Kotlin lines into `String` buffers with formatting.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// // template literals
-// ```
+/// What:
+/// `use std::fmt::Write;` brings `writeln!` for building strings.
+/// Why:
+/// the writer appends Kotlin lines into `String` buffers with formatting.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // template literals
+/// ```
 use std::fmt::Write;
 
-// What: `use std::rc::Rc;` imports the shared pointer of a compiler component.
-// Why: component records are passed around as `Rc<Component>`.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// // Objects are garbage collected; no reference-count type is needed.
-// ```
+/// What:
+/// `use std::rc::Rc;` imports the shared pointer of a compiler component.
+/// Why:
+/// component records are passed around as `Rc<Component>`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Objects are garbage collected; no reference-count type is needed.
+/// ```
 use std::rc::Rc;
 
 impl Writer {
-    // What: `emit_global(component, out)` writes one global component as a Kotlin object with `Prop` fields.
-    // Why: `Theme.labelLarge` in generated expressions reads this object's property.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // emitGlobal(component: Component, out: string): void
-    // ```
+    /// What:
+    /// `emit_global(component, out)` writes one global component as a Kotlin object with `Prop` fields.
+    /// Why:
+    /// `Theme.labelLarge` in generated expressions reads this object's property.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// emitGlobal(component: Component, out: string): void
+    /// ```
     pub(super) fn emit_global(
         &mut self,
         component: &Rc<Component>,
@@ -147,13 +168,15 @@ impl Writer {
         out.push_str("}\n\n");
     }
 
-    // What: `emit_component(component, out)` writes one drawn component's state class and composable.
-    // Why: every written component gets one state class under its name and one composable of the same name.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // emitComponent(component: Component, out: string): void
-    // ```
+    /// What:
+    /// `emit_component(component, out)` writes one drawn component's state class and composable.
+    /// Why:
+    /// every written component gets one state class under its name and one composable of the same name.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// emitComponent(component: Component, out: string): void
+    /// ```
     pub(super) fn emit_component(
         &mut self,
         component: &Rc<Component>,
@@ -378,13 +401,15 @@ impl Writer {
         self.in_composable = false;
     }
 
-    // What: `emit_inline_element_states(ctx, out)` writes the state class of each child with inline properties.
-    // Why: a builtin's shared support state class cannot hold properties written on one instance.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // emitInlineElementStates(ctx: ComponentCtx, out: string): void
-    // ```
+    /// What:
+    /// `emit_inline_element_states(ctx, out)` writes the state class of each child with inline properties.
+    /// Why:
+    /// a builtin's shared support state class cannot hold properties written on one instance.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// emitInlineElementStates(ctx: ComponentCtx, out: string): void
+    /// ```
     fn emit_inline_element_states(
         &mut self,
         ctx: &ComponentCtx,
@@ -413,13 +438,15 @@ impl Writer {
         }
     }
 
-    // What: `emit_content_scope(ctx, scope_index, out)` writes a popup's or tip's lazy content state and view.
-    // Why: popup children exist only while the popup is open and tip children only while the tip shows.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // emitContentScope(ctx: ComponentCtx, scopeIndex: number, out: string): void
-    // ```
+    /// What:
+    /// `emit_content_scope(ctx, scope_index, out)` writes a popup's or tip's lazy content state and view.
+    /// Why:
+    /// popup children exist only while the popup is open and tip children only while the tip shows.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// emitContentScope(ctx: ComponentCtx, scopeIndex: number, out: string): void
+    /// ```
     fn emit_content_scope(
         &mut self,
         ctx: &ComponentCtx,
@@ -510,13 +537,16 @@ impl Writer {
         self.current_scope = 0;
     }
 
-    // What: `emit_popup_element_bindings(element, ctx, out, indent)` writes a PopupWindow's own bindings.
-    // Why: its place, size and close policy bind on the open state the parent holds while the content state exists.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // emitPopupElementBindings(element, ctx, out, indent): void
-    // ```
+    /// What:
+    /// `emit_popup_element_bindings(element, ctx, out, indent)` writes a PopupWindow's own bindings.
+    /// Why:
+    /// its place,
+    /// size and close policy bind on the open state the parent holds while the content state exists.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// emitPopupElementBindings(element, ctx, out, indent): void
+    /// ```
     fn emit_popup_element_bindings(
         &mut self,
         element: &i_slint_compiler::object_tree::ElementRc,
@@ -593,13 +623,16 @@ impl Writer {
         }
     }
 
-    // What: `emit_popup_element_init_callback(element, ctx, out, indent)` runs a PopupWindow's own init on open.
-    // Why: Slint's popup component is made when shown, so its init runs with its children each opening.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // emitPopupElementInitCallback(element, ctx, out, indent): void
-    // ```
+    /// What:
+    /// `emit_popup_element_init_callback(element, ctx, out, indent)` runs a PopupWindow's own init on open.
+    /// Why:
+    /// Slint's popup component is made when shown,
+    /// so its init runs with its children each opening.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// emitPopupElementInitCallback(element, ctx, out, indent): void
+    /// ```
     fn emit_popup_element_init_callback(
         &mut self,
         element: &i_slint_compiler::object_tree::ElementRc,
@@ -634,13 +667,15 @@ impl Writer {
         }
     }
 
-    // What: `emit_scope(ctx, scope_index, out)` writes one nested scope's state class and view composable.
-    // Why: an `if` or `for` element owns its state and its view separately from the component that uses it.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // emitScope(ctx: ComponentCtx, scopeIndex: number, out: string): void
-    // ```
+    /// What:
+    /// `emit_scope(ctx, scope_index, out)` writes one nested scope's state class and view composable.
+    /// Why:
+    /// an `if` or `for` element owns its state and its view separately from the component that uses it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// emitScope(ctx: ComponentCtx, scopeIndex: number, out: string): void
+    /// ```
     fn emit_scope(
         &mut self,
         ctx: &ComponentCtx,
@@ -775,15 +810,18 @@ impl Writer {
         self.current_scope = 0;
     }
 
-    // What: `scope_attachments(ctx, scope_index)` writes the list and scroll runtime lines of one scope.
-    // Why: a ListView, Flickable or ScrollView needs its live Compose state before any binding in the scope reads it.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // scopeAttachments(ctx: ComponentCtx, scopeIndex: number): string {
-    //   return [listViewAttachments(ctx, scopeIndex), flickableAttachments(ctx, scopeIndex)].filter(Boolean).join('\n');
-    // }
-    // ```
+    /// What:
+    /// `scope_attachments(ctx, scope_index)` writes the list and scroll runtime lines of one scope.
+    /// Why:
+    /// a ListView,
+    /// Flickable or ScrollView needs its live Compose state before any binding in the scope reads it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// scopeAttachments(ctx: ComponentCtx, scopeIndex: number): string {
+    ///   return [listViewAttachments(ctx, scopeIndex), flickableAttachments(ctx, scopeIndex)].filter(Boolean).join('\n');
+    /// }
+    /// ```
     fn scope_attachments(
         &self,
         ctx: &ComponentCtx,
@@ -802,15 +840,17 @@ impl Writer {
         return lines.join("\n");
     }
 
-    // What: `list_view_attachments(ctx, scope_index)` writes the `rememberSlintListViewState` and `attach` lines of one scope.
-    // Why: a listed element needs its live Compose list state before any binding in the scope reads it.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // listViewAttachments(ctx: ComponentCtx, scopeIndex: number): string {
-    //   return ctx.scopes[scopeIndex].fields.filter(isListView).map(f => `val s = rememberSlintListViewState()\nstate.${f.field}.attach(s)`).join('\n');
-    // }
-    // ```
+    /// What:
+    /// `list_view_attachments(ctx, scope_index)` writes the `rememberSlintListViewState` and `attach` lines of one scope.
+    /// Why:
+    /// a listed element needs its live Compose list state before any binding in the scope reads it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// listViewAttachments(ctx: ComponentCtx, scopeIndex: number): string {
+    ///   return ctx.scopes[scopeIndex].fields.filter(isListView).map(f => `val s = rememberSlintListViewState()\nstate.${f.field}.attach(s)`).join('\n');
+    /// }
+    /// ```
     fn list_view_attachments(
         &self,
         ctx: &ComponentCtx,
@@ -839,15 +879,17 @@ impl Writer {
         return lines.join("\n");
     }
 
-    // What: `flickable_attachments(ctx, scope_index)` writes the remembered scroll runtime and attach lines of one scope.
-    // Why: a Flickable or ScrollView element needs its live Compose scroll state before any binding or child reads it.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // flickableAttachments(ctx, scopeIndex): string {
-    //   return ctx.scopes[scopeIndex].fields.filter(isFlickable).map(f => `val s = rememberSlintFlickableState()\nstate.${f.field}.attach(s)`).join('\n');
-    // }
-    // ```
+    /// What:
+    /// `flickable_attachments(ctx, scope_index)` writes the remembered scroll runtime and attach lines of one scope.
+    /// Why:
+    /// a Flickable or ScrollView element needs its live Compose scroll state before any binding or child reads it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// flickableAttachments(ctx, scopeIndex): string {
+    ///   return ctx.scopes[scopeIndex].fields.filter(isFlickable).map(f => `val s = rememberSlintFlickableState()\nstate.${f.field}.attach(s)`).join('\n');
+    /// }
+    /// ```
     fn flickable_attachments(
         &self,
         ctx: &ComponentCtx,
@@ -877,13 +919,15 @@ impl Writer {
         return lines.join("\n");
     }
 
-    // What: `emit_declared_fields(component, out, indent)` writes one `Prop` or `Cb` field per written member.
-    // Why: properties and callbacks declared in the `.slint` file become fields under their written names.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // emitDeclaredFields(component: Component, out: string, indent: string): void
-    // ```
+    /// What:
+    /// `emit_declared_fields(component, out, indent)` writes one `Prop` or `Cb` field per written member.
+    /// Why:
+    /// properties and callbacks declared in the `.slint` file become fields under their written names.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// emitDeclaredFields(component: Component, out: string, indent: string): void
+    /// ```
     fn emit_declared_fields(
         &mut self,
         element: &i_slint_compiler::object_tree::Element,
@@ -921,13 +965,15 @@ impl Writer {
         }
     }
 
-    // What: `emit_bindings_for_field(ctx, index, out, indent)` writes every source binding of one element.
-    // Why: a binding becomes a `Prop.bind { ... }` or a callback handler assignment on the target state.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // emitBindingsForField(ctx: ComponentCtx, index: number, out: string, indent: string): void
-    // ```
+    /// What:
+    /// `emit_bindings_for_field(ctx, index, out, indent)` writes every source binding of one element.
+    /// Why:
+    /// a binding becomes a `Prop.bind { ... }` or a callback handler assignment on the target state.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// emitBindingsForField(ctx: ComponentCtx, index: number, out: string, indent: string): void
+    /// ```
     fn emit_bindings_for_field(
         &mut self,
         ctx: &ComponentCtx,
@@ -1167,16 +1213,21 @@ impl Writer {
 }
 
 impl Writer {
-    // What: `emit_path_elements_binding(element, target, ctx, out, indent)` writes a Path's child commands as a list.
-    // Why: MoveTo, LineTo, ArcTo, CubicTo and Close are geometry children of Path and bind into its elements Prop.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // emitPathElementsBinding(element, target, ctx, out, indent): void {
-    //   const commands = element.children.filter(isPathCommand).map(child => `Path${childType}(${args})`);
-    //   if (commands.length) out += `${indent}${target}.elements.bind { listOf(${commands.join(', ')}) }\n`;
-    // }
-    // ```
+    /// What:
+    /// `emit_path_elements_binding(element, target, ctx, out, indent)` writes a Path's child commands as a list.
+    /// Why:
+    /// MoveTo,
+    /// LineTo,
+    /// ArcTo,
+    /// CubicTo and Close are geometry children of Path and bind into its elements Prop.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// emitPathElementsBinding(element, target, ctx, out, indent): void {
+    ///   const commands = element.children.filter(isPathCommand).map(child => `Path${childType}(${args})`);
+    ///   if (commands.length) out += `${indent}${target}.elements.bind { listOf(${commands.join(', ')}) }\n`;
+    /// }
+    /// ```
     fn emit_path_elements_binding(
         &mut self,
         element: &i_slint_compiler::object_tree::ElementRc,
@@ -1283,21 +1334,26 @@ impl Writer {
     }
 }
 
-// What: `binding_field_name(name)` names the Kotlin handler field of a written callback binding.
-// Why: a callback such as `clicked` or `open-requested` lives under its camelCase field name.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function bindingFieldName(name: string): string { return ({ 'pressed': 'pressedCallback', 'released': 'releasedCallback' })[name] ?? camel(name); }
-// ```
-// What: `component_reaches_focus_scope(element, visited)` says whether an element or a component inside it has a
-// FocusScope in its tree.
-// Why: only a screen with a focus scope needs a shared host, so other screens keep their simple root layout.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function componentReachesFocusScope(element: ElementRc, visited: Set<number>): boolean { ... }
-// ```
+/// What:
+/// `binding_field_name(name)` names the Kotlin handler field of a written callback binding.
+/// Why:
+/// a callback such as `clicked` or `open-requested` lives under its camelCase field name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function bindingFieldName(name: string): string { return ({ 'pressed': 'pressedCallback', 'released': 'releasedCallback' })[name] ?? camel(name); }
+/// ```
+/// What:
+/// `component_reaches_focus_scope(element, visited)` says whether an element or a component inside it has a
+/// FocusScope in its tree.
+/// Why:
+/// only a screen with a focus scope needs a shared host,
+/// so other screens keep their simple root layout.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function componentReachesFocusScope(element: ElementRc, visited: Set<number>): boolean { ... }
+/// ```
 fn component_reaches_focus_scope(
     element: &i_slint_compiler::object_tree::ElementRc,
     visited: &mut std::collections::BTreeSet<usize>,
@@ -1333,13 +1389,15 @@ fn component_reaches_focus_scope(
     return false;
 }
 
-// What: `binding_field_name(name)` names the Kotlin handler field of a written callback binding.
-// Why: a callback such as `clicked` or `open-requested` lives under its camelCase field name.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function bindingFieldName(name: string): string { return ({ 'pressed': 'pressedCallback', 'released': 'releasedCallback' })[name] ?? camel(name); }
-// ```
+/// What:
+/// `binding_field_name(name)` names the Kotlin handler field of a written callback binding.
+/// Why:
+/// a callback such as `clicked` or `open-requested` lives under its camelCase field name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function bindingFieldName(name: string): string { return ({ 'pressed': 'pressedCallback', 'released': 'releasedCallback' })[name] ?? camel(name); }
+/// ```
 fn binding_field_name(name: &str) -> String {
     // Built-in accessible actions and touch callbacks use their support field names.
     return match name {
