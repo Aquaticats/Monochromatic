@@ -35,7 +35,7 @@
 /// ```ts
 /// const FIXTURE_GIT_BOUND = DISPOSABLE_TEST_FOLDERS.FIXTURE_GIT_BOUND;
 /// ```
-pub(crate) const FIXTURE_GIT_BOUND: std::time::Duration =
+pub const FIXTURE_GIT_BOUND: std::time::Duration =
     monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_ceiling_a_control_gives_a_child_or_a_command::FIXTURE_GIT_BOUND;
 
 /// How long the answer gives one of the query's pipes to reach its end once the query is gone,
@@ -52,7 +52,7 @@ pub(crate) const FIXTURE_GIT_BOUND: std::time::Duration =
 /// the thread that read a query's standard output handed it over up to 110.4 ms after the pipe's end,
 /// 2.3 times inside this window,
 /// which is how close that window came to failing for a reason that was never about the query.
-pub(crate) const PIPE_GRACE: std::time::Duration = std::time::Duration::from_millis(250);
+pub const PIPE_GRACE: std::time::Duration = std::time::Duration::from_millis(250);
 
 /// How long the reader of one of the query's pipes may take to hand over what it read,
 /// once the kernel says that pipe has no writing end left.
@@ -66,7 +66,7 @@ pub(crate) const PIPE_GRACE: std::time::Duration = std::time::Duration::from_mil
 /// and the same figure this crate's run watchdog allows a working run to show nothing at all
 /// (`STILL_WORKING_WINDOW`,
 /// which rests on a measured 8.0 s of silence).
-pub(crate) const REPORTING_THE_END: std::time::Duration = std::time::Duration::from_secs(60);
+pub const REPORTING_THE_END: std::time::Duration = std::time::Duration::from_secs(60);
 
 /// How often the wait looks whether the query ended.
 /// Why one millisecond:
@@ -78,7 +78,7 @@ pub(crate) const REPORTING_THE_END: std::time::Duration = std::time::Duration::f
 ///  The typed-value sweep,
 /// which makes thousands of these calls,
 /// measured 143 s with a ten-millisecond look and 25 s with a wait in another thread that this replaces.
-pub(crate) const LOOK_EVERY: std::time::Duration = std::time::Duration::from_millis(1);
+pub const LOOK_EVERY: std::time::Duration = std::time::Duration::from_millis(1);
 
 /// How long a query this helper has killed may take to be reaped.
 /// Why five seconds:
@@ -86,4 +86,4 @@ pub(crate) const LOOK_EVERY: std::time::Duration = std::time::Duration::from_mil
 /// so this window only covers the kernel and the scheduler;
 /// a query that still has not been reaped in it is a defect of this helper,
 /// not a slow host.
-pub(crate) const REAPING: std::time::Duration = std::time::Duration::from_secs(5);
+pub const REAPING: std::time::Duration = std::time::Duration::from_secs(5);
