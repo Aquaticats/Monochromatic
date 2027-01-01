@@ -39,9 +39,10 @@ export type LostMachine = {
 export const LOSSES_BEFORE_NO_SPOT = 2;
 
 /**
- Whether the provider said it ended the machine without the command having a
- part in it. A machine that shut itself down, that somebody ended, or whose
- reason is unknown does not count.
+ Whether the provider may have ended the machine without the command having a
+ part in it. An unknown reason counts, because the caller asked not to lose the
+ work and the question to the provider can fail; a machine that shut itself
+ down, or that somebody ended, does not.
 
  @param reason - provider's reason for the end, or nothing when the machine was not reported gone
 
@@ -55,9 +56,7 @@ export const LOSSES_BEFORE_NO_SPOT = 2;
 export function providerTookTheMachine(reason?: RunCommitMachineGoneReason,): boolean {
   if (reason === undefined)
     return false;
-  if (reason.kind === 'spot-taken-back')
-    return true;
-  return (reason.kind === 'because') && (reason.byProvider === true);
+  return (reason.kind !== 'because') || (reason.byProvider === true);
 }
 
 /**

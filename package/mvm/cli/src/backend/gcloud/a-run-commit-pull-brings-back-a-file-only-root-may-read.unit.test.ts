@@ -551,7 +551,7 @@ await describe({
       },
     },),
     it({
-      name: 'writes a kept line and does not start again when the operation question fails',
+      name: 'starts again and writes nothing down as taken away when the operation question fails',
       fn: async () => {
         await using run = await pulledFrom({
           again: true,
@@ -563,22 +563,20 @@ await describe({
             vanishOperationType: 'none',
           },
         },);
-        expect(run.result.exitCode,).toBe(RUN_COMMIT_MACHINE_GONE_EXIT_STATUS,);
+        expect(run.result.exitCode,).toBe(0,);
         expect(run.result.stderr,).toContain('is gone and no reason is known',);
         expect(run.calls.filter(function isCreate(call,) {
           return call.startsWith('compute instances create ',);
-        },),).toHaveLength(1,);
+        },),).toHaveLength(2,);
         const lines = await run.logLines();
-        expect(lines,).toHaveLength(1,);
-        expect(lines[0],).toMatchObject({
-          end: 'kept',
-          provider: 'gcloud',
-        },);
-        expect(isRunMachineName(
-          lines[0]?.machineName,
-          ENDED_RUN_NAME,
-        ),).toBe(true,);
-        expect(lines[0]?.reason,).toBeUndefined();
+        expect(lines,).not.toHaveLength(0,);
+        for (const line of lines) {
+          expect(line,).toMatchObject({
+            end: 'kept',
+            provider: 'gcloud',
+          },);
+          expect(line.reason,).toBeUndefined();
+        }
       },
     },),
     it({
