@@ -47,16 +47,17 @@ import androidx.compose.foundation.layout.size
 // import { Modifier } from '@compose/ui';
 // ```
 import androidx.compose.ui.Modifier
-// What: `androidx.compose.ui.focus` supplies the requester, properties and requester modifier of the hidden sink.
-// Why: the host asks the sink to take Compose focus when a scope calls clear-focus or refuses focus.
+// What: `androidx.compose.ui.focus` supplies the requester, properties, focus change observer and requester modifier of the hidden sink.
+// Why: the host asks the sink to take Compose focus when a scope calls clear-focus or refuses focus, and keeps the sink out of Compose's Tab walk while no scope is clearing focus.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { FocusRequester, focusProperties, focusRequester } from '@compose/ui/focus';
+// import { FocusRequester, focusProperties, focusRequester, onFocusChanged } from '@compose/ui/focus';
 // ```
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 // What: `androidx.compose.ui.semantics.clearAndSetSemantics` hides the sink from accessibility services.
 // Why: a zero-size hidden focus target must not appear as an empty stop to TalkBack.
 //
@@ -106,6 +107,15 @@ val LocalSlintFocusHost = compositionLocalOf<SlintFocusHostState?> { null }
 // ```
 val LocalSlintFocusParent = compositionLocalOf<SlintFocusScopeState?> { null }
 
+// What: `LocalSlintFocusWholeWindow` says whether the generated focus host is the whole window, true by default.
+// Why: the app that places a generated screen beside hand-written controls sets it false so Tab leaves the area at its edges; a generated screen alone in its window keeps Slint's wrapping.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const LocalSlintFocusWholeWindow = createContext(true);
+// ```
+val LocalSlintFocusWholeWindow = compositionLocalOf { true }
+
 // What: `class SlintFocusHostState` keeps the host's scopes, their order, the focused one and the last focus reason.
 // Why: Tab order, key capture and key bubbling are decided from these records.
 //
@@ -125,8 +135,14 @@ class SlintFocusHostState {
     private var nextOrder: Int = 0
     // The requester attached to the hidden focus sink that takes Compose focus when no Slint scope holds it.
     internal val focusSinkRequester: FocusRequester = FocusRequester()
+    // Whether the hidden sink currently accepts Compose focus, true only while clear-focus or a refused focus holds it.
+    internal var sinkTakesFocus: Boolean = false
+    // Whether this host fills the whole window and wraps Tab at its edges instead of handing it to Compose's window order.
+    internal var wholeWindow: Boolean = true
     // The scope that currently holds focus, or null.
     internal var focused: SlintFocusScopeState? = null
+    // The last Slint scope that held focus, kept as the declaration-order place of a field inside the host that is not a scope.
+    internal var lastFocused: SlintFocusScopeState? = null
     // The reason of the last focus request, used by focus-gained and focus-lost callbacks.
     internal var currentReason: SlintFocusReason = SlintFocusReason.WindowActivation
 
@@ -168,6 +184,9 @@ class SlintFocusHostState {
         if (focused === scope) {
             focused = null
         }
+        if (lastFocused === scope) {
+            lastFocused = null
+        }
     }
 
     // What: `noteFocused(scope)` records that a scope gained focus.
@@ -179,6 +198,7 @@ class SlintFocusHostState {
     // ```
     internal fun noteFocused(scope: SlintFocusScopeState) {
         focused = scope
+        lastFocused = scope
     }
 
     // What: `noteLost(scope)` clears the focused scope when it was the one losing focus.
@@ -206,13 +226,14 @@ class SlintFocusHostState {
     }
 
     // What: `clearComposeFocus()` moves Compose focus from the current scope to the host's hidden sink.
-    // Why: `FocusManager.clearFocus` clears the Android view focus too, so Compose then focuses the first stop again; the sink keeps focus in the tree with no Slint scope focused.
+    // Why: `FocusManager.clearFocus` clears the Android view focus too, so Compose then focuses the first stop again; the sink keeps focus in the tree with no Slint scope focused while staying out of Tab search otherwise.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // clearComposeFocus() { this.focusSinkRequester.requestFocus(); }
+    // clearComposeFocus() { this.sinkTakesFocus = true; this.focusSinkRequester.requestFocus(); }
     // ```
     internal fun clearComposeFocus() {
+        sinkTakesFocus = true
         focusSinkRequester.requestFocus()
     }
 
@@ -267,8 +288,7 @@ class SlintFocusHostState {
             }
             // Tab and Shift+Tab walk the tab-eligible scopes when no key handler accepted the press.
             if (event.key == Key.Tab) {
-                walkTab(backward = event.isShiftPressed)
-                return true
+                return walkTab(backward = event.isShiftPressed)
             }
             return false
         }
@@ -358,35 +378,52 @@ class SlintFocusHostState {
         return eligible.firstOrNull { candidate -> compareOrderKeys(orderKey(candidate), key) > 0 } ?: eligible.first()
     }
 
-    // What: `walkTab(backward)` moves focus to the next or previous tab-eligible scope in declaration order.
-    // Why: Slint's Tab traversal skips disabled scopes, scopes refusing Tab focus and forward-focus scopes, and wraps.
+    // What: `walkTab(backward)` moves focus inside the host and hands Tab on at either edge.
+    // Why: Slint's Tab traversal skips disabled scopes, scopes refusing Tab focus and forward-focus scopes; when no
+    //      stop lies further inside the host, the key press goes on to Compose's own window order so an embedded area
+    //      does not trap the keyboard, while a screen alone in its window wraps by Compose's own wrapping.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // walkTab(backward) { ... sort eligible by order, pick next/previous after focused.order, wrap ... }
+    // walkTab(backward): boolean { ... if no current or no candidate return false; target.focus(TabNavigation); return true; }
     // ```
-    private fun walkTab(backward: Boolean) {
+    private fun walkTab(backward: Boolean): Boolean {
         // The scopes Tab may visit, in declaration order.
         val eligible = tabEligibleScopes()
         if (eligible.isEmpty()) {
-            return
+            return false
         }
-        // The scope focus is on now, if any.
-        val current = focused
+        // The scope whose declaration-order place anchors the walk: the focused scope, or the last Slint scope before a
+        // non-scope field inside the host took focus; null while the hidden clear-focus sink holds focus.
+        val anchor: SlintFocusScopeState? = focused ?: if (sinkTakesFocus) null else lastFocused
         // The scope that receives focus next.
-        val target: SlintFocusScopeState = if (current == null) {
-            if (backward) eligible.last() else eligible.first()
-        } else if (backward) {
-            // The current scope's place in declaration order.
-            val currentKey = orderKey(current)
-            eligible.lastOrNull { scope -> compareOrderKeys(orderKey(scope), currentKey) < 0 } ?: eligible.last()
+        val target: SlintFocusScopeState
+        if (anchor == null) {
+            target = if (backward) eligible.last() else eligible.first()
         } else {
-            // The current scope's place in declaration order.
-            val currentKey = orderKey(current)
-            eligible.firstOrNull { scope -> compareOrderKeys(orderKey(scope), currentKey) > 0 } ?: eligible.first()
+            // The anchor scope's place in declaration order.
+            val anchorKey = orderKey(anchor)
+            // The next tab-eligible scope in the pressed direction, or null at the host's edge.
+            val candidate: SlintFocusScopeState? = if (backward) {
+                eligible.lastOrNull { scope -> compareOrderKeys(orderKey(scope), anchorKey) < 0 }
+            } else {
+                eligible.firstOrNull { scope -> compareOrderKeys(orderKey(scope), anchorKey) > 0 }
+            }
+            if (candidate == null) {
+                if (!wholeWindow) {
+                    // No tab stop lies further inside the area, so Compose handles this Tab in the window's own order.
+                    setFocusReason(SlintFocusReason.TabNavigation)
+                    return false
+                }
+                // A generated screen alone in its window wraps to its own first or last tab stop as Slint does.
+                target = if (backward) eligible.last() else eligible.first()
+            } else {
+                target = candidate
+            }
         }
         // A forward-focus scope is not in the eligible list; walk its target with the same reason.
         target.focus(SlintFocusReason.TabNavigation)
+        return true
     }
 }
 
@@ -401,12 +438,14 @@ class SlintFocusHostState {
 fun rememberSlintFocusHost(): SlintFocusHostState = remember { SlintFocusHostState() }
 
 // What: `SlintFocusSink(state)` is the hidden zero-size focus target that holds Compose focus while no Slint scope does.
-// Why: a clear-focus or refused focus moves focus here instead of clearing the Android view focus, which would make Compose focus the first stop again.
+// Why: a clear-focus or refused focus moves focus here instead of clearing the Android view focus, which would make Compose focus the first stop again; it accepts Compose focus only while it holds or is asked for that role, so Compose's own Tab and Shift+Tab walk skips it.
 //
 // In TS you'd write (pseudocode):
 // ```ts
 // @Composable fun SlintFocusSink(state) {
-//   Box(Modifier.size(0.dp).focusRequester(state.focusSinkRequester).focusProperties{canFocus = true}.clearAndSetSemantics{}.focusable()) {}
+//   Box(Modifier.size(0.dp).focusRequester(state.focusSinkRequester).focusProperties{
+//     canFocus = state.sinkTakesFocus
+//   }.onFocusChanged{ if (!it.isFocused) state.sinkTakesFocus = false }.clearAndSetSemantics{}.focusable()) {}
 // }
 // ```
 @Composable
@@ -415,7 +454,12 @@ internal fun SlintFocusSink(state: SlintFocusHostState) {
         modifier = Modifier
             .size(0.dp)
             .focusRequester(state.focusSinkRequester)
-            .focusProperties { canFocus = true }
+            .focusProperties { canFocus = state.sinkTakesFocus }
+            .onFocusChanged { focusState ->
+                if (!focusState.isFocused) {
+                    state.sinkTakesFocus = false
+                }
+            }
             .clearAndSetSemantics { }
             .focusable(),
     ) { }
@@ -441,6 +485,8 @@ fun SlintFocusHost(
     // The screen content with its FocusScopes.
     content: @Composable () -> Unit,
 ) {
+    // Whether the app placing this host says it fills the whole window.
+    state.wholeWindow = LocalSlintFocusWholeWindow.current
     CompositionLocalProvider(
         LocalSlintFocusHost provides state,
         LocalSlintFocusParent provides null,
@@ -450,8 +496,9 @@ fun SlintFocusHost(
                 state.handleKeyEvent(event)
             },
         ) {
-            SlintFocusSink(state)
             content()
+            // The hidden sink comes last, so Compose's own Tab walk from outside the host reaches a real scope first.
+            SlintFocusSink(state)
         }
     }
 }
