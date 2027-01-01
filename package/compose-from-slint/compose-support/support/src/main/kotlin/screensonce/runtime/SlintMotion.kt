@@ -3,8 +3,8 @@
 // recomposing a running animation, and must stop cleanly when the screen leaves composition.
 package screensonce.runtime
 
-// What: `Composable`, `CompositionLocalProvider`, `DisposableEffect`, `LaunchedEffect`, `MutableState`,
-// `mutableStateOf` and `remember` let the runtime drive one frame loop per screen and remember its state.
+// What: `Composable`, `CompositionLocalProvider`, `DisposableEffect`, `LaunchedEffect`, `MutableState` and
+// `mutableStateOf` let the runtime drive one frame loop per screen and hold its state.
 // Why: a screen's animations and timers need a frame clock tied to the composition, which cancels on leave.
 //
 // In TS you'd write (pseudocode):
@@ -19,7 +19,6 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 // What: `Brush`, `Color` and `SolidColor` are Compose's paint values, so animated brushes and colours interpolate
@@ -568,6 +567,9 @@ object SlintMotionRuntime {
     // Whether any expression asked for `animation-tick()`, which keeps frames coming while composed.
     private var tickRequested: Boolean = false
 
+    // Top-level hosts sharing this runtime; the clock resets only when the last one leaves composition.
+    private var activeHostCount: Int = 0
+
     // What: `val nowNanosState` gives animated values the current frame time as Compose state.
     // Why: reading it inside placement or drawing invalidates only that phase when the clock ticks.
     //
@@ -608,6 +610,38 @@ object SlintMotionRuntime {
     fun release(listener: SlintFrameListener) {
         listeners.remove(listener)
         hasActiveFrameUsers.value = listeners.isNotEmpty() || tickRequested
+    }
+
+    // What: `fun listensTo(listener)` says whether a listener is still registered for frames.
+    // Why: a track whose listener was cleared with a gone host re-registers when its screen is shown again.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function listensTo(listener: SlintFrameListener): boolean { return listeners.has(listener); }
+    // ```
+    internal fun listensTo(listener: SlintFrameListener): Boolean = listeners.contains(listener)
+
+    // What: `fun hostEntered()` counts a top-level host joining this shared runtime.
+    // Why: a host that composes beside another must not clear the other's running animations.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function hostEntered(): void { activeHostCount += 1; }
+    // ```
+    internal fun hostEntered() {
+        activeHostCount += 1
+    }
+
+    // What: `fun hostLeft()` counts a top-level host leaving and clears the clock when none remain.
+    // Why: an earlier gone host's listeners must not keep frames going, while a live host beside it keeps its own.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function hostLeft(): void { activeHostCount = Math.max(0, activeHostCount - 1); if (activeHostCount === 0) reset(); }
+    // ```
+    internal fun hostLeft() {
+        if (activeHostCount > 0) activeHostCount -= 1
+        if (activeHostCount == 0) reset()
     }
 
     // What: `fun observeFrame(nanos)` records a frame time for timers without invalidating Compose state.
@@ -656,8 +690,8 @@ object SlintMotionRuntime {
         return (nowNanos / 1_000_000L).toFloat()
     }
 
-    // What: `fun reset()` clears the clock when a screen leaves composition.
-    // Why: tests and screens each start at time zero with no stale active listeners.
+    // What: `fun reset()` clears the clock when the last top-level host leaves composition.
+    // Why: a later screen starts at time zero with no stale active listeners.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -702,9 +736,6 @@ fun SlintMotionHost(
     // Remember the previous setting to restore it on disposal.
     val previousReducedMotion = SlintMotionRuntime.reducedMotion
     SlintMotionRuntime.reducedMotion = reducedMotion
-    // Start the screen at time zero before composing content, so a request made during this composition keeps
-    // the frame loop running.
-    remember { SlintMotionRuntime.reset() }
     CompositionLocalProvider(LocalSlintMotionHost provides true) {
         content()
     }
@@ -719,9 +750,10 @@ fun SlintMotionHost(
         }
     }
     DisposableEffect(Unit) {
+        SlintMotionRuntime.hostEntered()
         onDispose {
             SlintMotionRuntime.reducedMotion = previousReducedMotion
-            SlintMotionRuntime.reset()
+            SlintMotionRuntime.hostLeft()
         }
     }
 }
@@ -790,8 +822,6 @@ class SlintAnimatedValue<T>(
     private var animation: SlintAnimationState<T>? = null
     // Last value the animation showed, used as the next animation's start.
     private var lastValue: T? = null
-    // Whether this track is registered with the frame loop.
-    private var acquired: Boolean = false
     // Whether the target is being recomputed, guarding a dependency cycle.
     private var evaluating: Boolean = false
 
@@ -831,6 +861,8 @@ class SlintAnimatedValue<T>(
         } else if (tracked.value != oldTarget) {
             startAnimation(tracked.value, SlintMotionRuntime.nowNanos)
         }
+        // A running animation whose listener a gone host cleared registers again when its screen returns.
+        if (animation != null) acquire()
         return valueAt(SlintMotionRuntime.nowNanos)
     }
 
@@ -947,29 +979,27 @@ class SlintAnimatedValue<T>(
         return sample.value
     }
 
-    // What: `fun acquire()` adds this track to the frame clock.
-    // Why: an active animation needs frames until it finishes.
+    // What: `fun acquire()` adds this track to the frame clock when it is not already registered.
+    // Why: an active animation needs frames until it finishes, and a reset clears the runtime's registration.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // acquire(): void { if (!acquired) { acquired = true; SlintMotionRuntime.acquire(this); } }
+    // acquire(): void { if (SlintMotionRuntime.listensTo(this)) return; SlintMotionRuntime.acquire(this); }
     // ```
     private fun acquire() {
-        if (acquired) return
-        acquired = true
+        if (SlintMotionRuntime.listensTo(this)) return
         SlintMotionRuntime.acquire(this)
     }
 
-    // What: `fun release()` removes this track from the frame clock.
+    // What: `fun release()` removes this track from the frame clock when it is registered.
     // Why: finished animations must leave the screen idle.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // release(): void { if (acquired) { acquired = false; SlintMotionRuntime.release(this); } }
+    // release(): void { if (!SlintMotionRuntime.listensTo(this)) return; SlintMotionRuntime.release(this); }
     // ```
     private fun release() {
-        if (!acquired) return
-        acquired = false
+        if (!SlintMotionRuntime.listensTo(this)) return
         SlintMotionRuntime.release(this)
     }
 }
