@@ -152,10 +152,9 @@ export function runCommitScriptOf({
     'export GIT_TERMINAL_PROMPT=0',
     'export GIT_CONFIG_GLOBAL=/dev/null',
     'export GIT_CONFIG_NOSYSTEM=1',
-    'export GIT_CONFIG_COUNT=1',
-    'export GIT_CONFIG_KEY_0=safe.directory',
-    `export GIT_CONFIG_VALUE_0=${dir}`,
     'export GIT_LFS_SKIP_SMUDGE=1',
+    // A kept disk may hold a checkout an earlier run gave to the normal account, and Git refuses a checkout of another owner.
+    `chown --recursive "$(id --user):$(id --group)" ${dir} 2>/dev/null || true`,
     `if ! test -d ${dir}/.git; then`,
     `  rm --recursive --force ${dir}`,
     `  mkdir --parents ${dir}`,
