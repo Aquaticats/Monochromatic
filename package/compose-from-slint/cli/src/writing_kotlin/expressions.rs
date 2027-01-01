@@ -101,8 +101,13 @@ impl Writer {
         match expression {
             // A string literal becomes a Kotlin string literal with escapes.
             Expression::StringLiteral(text) => return kotlin_string(text),
-            // A number literal becomes a Float literal; casts convert it to Int where needed.
-            Expression::NumberLiteral(value, _unit) => return float_literal(*value),
+            // An Int number literal becomes a Kotlin Int literal; any other number becomes a Float literal.
+            Expression::NumberLiteral(value, _unit) => {
+                if matches!(expression.ty(), i_slint_compiler::langtype::Type::Int32) {
+                    return format!("{}", *value as i64);
+                }
+                return float_literal(*value);
+            }
             // A boolean literal becomes a Kotlin boolean.
             Expression::BoolLiteral(value) => {
                 if *value {
