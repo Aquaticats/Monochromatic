@@ -193,7 +193,7 @@ impl Writer {
     }
 
     /// What:
-    /// `layout_cells_lambda_body(ctx, scope_index, children, slot_insertion)` builds the `.cells` lambda body.
+    /// `layout_cells_lambda_body(ctx, scope_index, parent, children, slot_insertion)` builds the `.cells` lambda body.
     /// Why:
     /// a layout's pure info and its drawn cells must count static children,
     /// repeated rows and present conditionals
@@ -207,6 +207,7 @@ impl Writer {
         &self,
         ctx: &ComponentCtx,
         scope_index: usize,
+        parent: &ElementRc,
         children: &[ElementRc],
         slot_insertion: Option<usize>,
     ) -> String {
@@ -237,7 +238,7 @@ impl Writer {
                 if child_scope.kind == ScopeKind::Conditional {
                     let field = format!("{}State", child_scope.state_var);
                     let local = format!("slintConditional{child_index}");
-                    let cell = layout_cell(&local, &child_scope.owner_element);
+                    let cell = layout_cell(&local, &child_scope.owner_element, Some(parent));
                     statements.push(format!("val {local} = {field}"));
                     statements.push(format!(
                         "if ({local} != null) {{\n        add({cell})\n    }}"
@@ -245,11 +246,14 @@ impl Writer {
                 } else {
                     let field = format!("{}Rows", child_scope.state_var);
                     // Reuse one cell per row and refresh its constraints, so a size read allocates no row cells.
-                    let constraint_assignments: Vec<String> =
-                        cell_constraint_arguments("slintRow", &child_scope.owner_element)
-                            .split(", ")
-                            .map(|part| return format!("slintRowCell.{part}"))
-                            .collect();
+                    let constraint_assignments: Vec<String> = cell_constraint_arguments(
+                        "slintRow",
+                        &child_scope.owner_element,
+                        Some(parent),
+                    )
+                    .split(", ")
+                    .map(|part| return format!("slintRowCell.{part}"))
+                    .collect();
                     statements.push(format!(
                         "addAll({field}.cells(\n        create = {{ slintRow -> SlintBoxCell(source = slintRow) }},\n        update = {{ slintRowCell, slintRow ->\n            {}\n        }},\n    ))",
                         constraint_assignments.join("\n            ")
@@ -267,7 +271,7 @@ impl Writer {
             if field.field.is_empty() {
                 continue;
             }
-            let cell = layout_cell(&field.field, &field.element);
+            let cell = layout_cell(&field.field, &field.element, Some(parent));
             statements.push(format!("add({cell})"));
         }
         // A slot at the end of the children comes after them all.

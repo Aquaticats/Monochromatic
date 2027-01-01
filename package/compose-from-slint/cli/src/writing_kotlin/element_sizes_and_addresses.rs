@@ -152,22 +152,55 @@ pub(crate) fn source_binding_is_length(
 }
 
 /// What:
-/// `fills_parent_cross_axis(element, property)` says whether a layout child only fills its parent on the cross axis.
+/// `is_cross_layout_base(base_type, property)` says whether a layout base is the cross axis for that property.
 /// Why:
-/// a child written `width: parent.width` in a vertical layout reads the parent size the layout is still solving;
+/// a width fills the cross axis of a vertical layout and a height fills the cross axis of a horizontal one,
+/// and a component whose root is a layout has the same axis.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isCrossLayoutBase(baseType: ElementType, property: string): boolean { ... }
+/// ```
+fn is_cross_layout_base(
+    base_type: &ElementType,
+    property: &str,
+) -> bool {
+    match base_type {
+        ElementType::Builtin(builtin)
+            if builtin.name == "VerticalLayout" && property == "width" =>
+        {
+            return true;
+        }
+        ElementType::Builtin(builtin)
+            if builtin.name == "HorizontalLayout" && property == "height" =>
+        {
+            return true;
+        }
+        ElementType::Component(component) => {
+            return is_cross_layout_base(&component.root_element.borrow().base_type, property);
+        }
+        _ => return false,
+    }
+}
+
+/// What:
+/// `fills_parent_cross_axis(element, property, parent_layout)` says whether a layout child only fills its parent
+/// on the cross axis.
+/// Why:
+/// a child written `width: parent.width`,
+/// or `width: root.width` inside a layout slot,
+/// reads the parent size the
+/// layout is still solving;
 /// passing that as a fixed Cell width makes the child's zero first reading cap the parent at zero.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function fillsParentCrossAxis(element: ElementRc, property: string): boolean {
-///   const root = element.enclosingComponent.rootElement;
-///   const cross = root.baseType === "VerticalLayout" ? "width" : root.baseType === "HorizontalLayout" ? "height" : "";
-///   return property === cross && bindingIsRootProperty(element, property);
-/// }
+/// function fillsParentCrossAxis(element: ElementRc, property: string, parentLayout?: ElementRc): boolean { ... }
 /// ```
 fn fills_parent_cross_axis(
     element: &ElementRc,
     property: &str,
+    parent_layout: Option<&ElementRc>,
 ) -> bool {
     // The property name each parent layout owns on its cross axis.
     let borrowed = element.borrow();
@@ -203,23 +236,26 @@ fn fills_parent_cross_axis(
                 }
                 _ => None,
             };
-            let is_cross_layout = |base: &i_slint_compiler::element_type::ElementType| match base {
-                i_slint_compiler::element_type::ElementType::Builtin(builtin)
-                    if builtin.name == "VerticalLayout" && property == "width" =>
-                {
-                    return true;
-                }
-                i_slint_compiler::element_type::ElementType::Builtin(builtin)
-                    if builtin.name == "HorizontalLayout" && property == "height" =>
-                {
-                    return true;
-                }
-                _ => return false,
-            };
-            if is_cross_layout(&target_base)
-                || target_root_base.as_ref().is_some_and(is_cross_layout)
+            if is_cross_layout_base(&target_base, property)
+                || target_root_base
+                    .as_ref()
+                    .is_some_and(|base| return is_cross_layout_base(base, property))
             {
                 return true;
+            }
+            // A child of a layout slot writing the enclosing component root's cross size fills the layout too.
+            if let Some(parent_layout) = parent_layout {
+                let parent_base = parent_layout.borrow().base_type.clone();
+                if is_cross_layout_base(&parent_base, property) {
+                    let enclosing_root = element
+                        .borrow()
+                        .enclosing_component
+                        .upgrade()
+                        .map(|component| return component.root_element.clone());
+                    if enclosing_root.is_some_and(|root| return Rc::ptr_eq(&target, &root)) {
+                        return true;
+                    }
+                }
             }
         }
     }
@@ -240,9 +276,10 @@ fn fills_parent_cross_axis(
 pub(crate) fn layout_cell(
     field: &str,
     element: &ElementRc,
+    parent_layout: Option<&ElementRc>,
 ) -> String {
     // The sizes, stretch and self alignment the child wrote.
-    let constraints = cell_constraint_arguments(field, element);
+    let constraints = cell_constraint_arguments(field, element, parent_layout);
     return format!("SlintBoxCell(source = {field}, {constraints})");
 }
 
@@ -265,14 +302,19 @@ pub(crate) fn layout_cell(
 pub(crate) fn cell_constraint_arguments(
     receiver: &str,
     element: &ElementRc,
+    parent_layout: Option<&ElementRc>,
 ) -> String {
     // One named argument per written constraint, read from the child's state.
     let mut arguments: Vec<String> = Vec::new();
     // A written fixed width or height is an explicit override, never a zero default.
-    if source_binding_is_length(element, "width") && !fills_parent_cross_axis(element, "width") {
+    if source_binding_is_length(element, "width")
+        && !fills_parent_cross_axis(element, "width", parent_layout)
+    {
         arguments.push(format!("width = {receiver}.width.value"))
     }
-    if source_binding_is_length(element, "height") && !fills_parent_cross_axis(element, "height") {
+    if source_binding_is_length(element, "height")
+        && !fills_parent_cross_axis(element, "height", parent_layout)
+    {
         arguments.push(format!("height = {receiver}.height.value"))
     }
     // Every stretch, bound and alignment property reaches the cell from its state.

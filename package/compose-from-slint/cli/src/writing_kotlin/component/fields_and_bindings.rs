@@ -434,7 +434,8 @@ impl Writer {
             );
             let children = element.borrow().children.clone();
             if slot_in_layout && !children.is_empty() {
-                let body = self.layout_cells_lambda_body(ctx, scope_index, &children, None);
+                let body =
+                    self.layout_cells_lambda_body(ctx, scope_index, &element, &children, None);
                 let content_prefix = if field.is_root {
                     String::new()
                 } else {
@@ -463,7 +464,13 @@ impl Writer {
                 .as_ref()
                 .filter(|slot| return slot.parent_ptr == element_ptr(&element))
                 .map(|slot| return slot.insertion_index);
-            let body = self.layout_cells_lambda_body(ctx, scope_index, &children, slot_insertion);
+            let body = self.layout_cells_lambda_body(
+                ctx,
+                scope_index,
+                &element,
+                &children,
+                slot_insertion,
+            );
             let target = if field.is_root {
                 "cells".to_string()
             } else {
