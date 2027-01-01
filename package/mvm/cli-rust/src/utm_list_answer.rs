@@ -23,10 +23,6 @@ mod mac_states;
 mod utm_end;
 /// Declare the UTM list call and its row parser.
 mod utm_list;
-/// Declare the UTM settings reader.
-mod utm_settings;
-/// Declare one bounded `utmctl` call.
-mod utmctl;
 
 /// Import clap's parsed option values of the `list` command.
 /// What:
@@ -86,8 +82,11 @@ use crate::ssh_to_a_host::{
     socket_folder,
 };
 
-/// Import the starter-note check.
-use mac_process::is_mac_starter_note;
+/// Import the shared UTM settings reader and starter-note check.
+use crate::utm_on_a_mac::{
+    UtmSettings,
+    is_mac_starter_note,
+};
 /// Import the Mac state question and gone-note clearing.
 use mac_states::{
     ask_utm_and_mac_machine_states,
@@ -100,8 +99,6 @@ use utm_end::{
 };
 /// Import the UTM machine list call.
 use utm_list::utm_list;
-/// Import the UTM settings reader.
-use utm_settings::UtmSettings;
 
 /// Provider word this listing's sweep belongs to,
 /// the backend kind word `utm` in `package/mvm/cli/src/backend/background-sweeps-for-a-command.ts:117`.

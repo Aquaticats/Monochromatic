@@ -381,6 +381,30 @@ several hosts offer the backend,
 an SSH or `utmctl` setting is malformed,
 or the socket folder is unusable.
 
+### `utm exec`
+
+`--backend utm exec <name> -- <command…>` is answered here for a Linux guest of the one Mac offering the backend:
+the hosts file's host is chosen,
+the Mac's note naming the machine is read,
+UTM's `ip-address` question names the guest address,
+and one `ssh` call through the Mac's alias with the machine's key runs the words as today's line,
+its captured standard output,
+standard error and exit status printed apart and unchanged,
+with today's failure words when no note matches the name,
+the note has no identifier,
+or the Mac's kept connection breaks.
+The call is handed over whole before the host is asked for `--stdin`,
+an empty command,
+`--verbose`,
+another logger level or destination,
+a malformed `MVM_HOST_SSH_COMMAND`,
+`MVM_UTMCTL_COMMAND` or `MVM_UTM_SSH_COMMAND`,
+several hosts offering the backend,
+or an unusable socket folder;
+and before the guest is asked for a macOS or Windows starter note,
+or a guest UTM reports no address for.
+`--host` is ignored on exec as today's program ignores it.
+
 ### `gcloud list`
 
 `--backend gcloud list` and its `ls` alias are answered here from Compute Engine's HTTPS API,
@@ -623,7 +647,9 @@ and `mvm --backend podman list`,
 `mvm --backend libvirt destroy`,
 `mvm --backend libvirt exec`,
 `mvm --backend hyper-v list`,
-`mvm --backend hyper-v exec`
+`mvm --backend hyper-v exec`,
+`mvm --backend utm list`,
+`mvm --backend utm exec`
 and `mvm --backend aws list`
 and `mvm --backend aws destroy` with the same calls to `node package/mvm/cli/src/cli.ts` directly,
 in turns,

@@ -181,3 +181,51 @@ fn without_a_workspace_file_only_the_root_dependencies_are_copied() {
     assert!(destination.join("node_modules/root.txt").is_file());
     assert!(!destination.join("apps/one").exists());
 }
+
+#[test]
+fn a_merge_build_folder_builds_its_conflicted_file_with_the_package_links_it_gets() {
+    let fixture: Fixture = Fixture::new();
+    fixture.workspace(&["plugin/*"]);
+    fixture.mkdir_source("plugin/demo");
+    fixture.write_source("plugin/demo/package.json", b"{}\n");
+    fixture.write_source(
+        "node_modules/dep/value.txt",
+        b"from chromapm package-links\n",
+    );
+    fixture.write_source("node_modules/.monochromatic/log", b"log\n");
+    fixture.write_source("plugin/demo/node_modules/entry.txt", b"demo entry\n");
+    let destination: PathBuf = fixture.destination();
+    fs::create_dir_all(destination.join("plugin/demo")).expect("merged plugin folder");
+    fs::write(
+        destination.join("plugin/demo/source.txt"),
+        b"merged source\n",
+    )
+    .expect("merged source");
+
+    let output: Output = fixture.run(&["--leave-out", "node_modules/.monochromatic"]);
+    assert_eq!(
+        output.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(output.stderr.as_slice())
+    );
+    assert!(!destination.join("node_modules/.monochromatic").exists());
+    assert!(
+        destination
+            .join("plugin/demo/node_modules/entry.txt")
+            .is_file()
+    );
+
+    let mut built: Vec<u8> =
+        fs::read(destination.join("plugin/demo/source.txt")).expect("merged source");
+    built.extend_from_slice(
+        fs::read(destination.join("node_modules/dep/value.txt"))
+            .expect("linked package")
+            .as_slice(),
+    );
+    fs::write(destination.join("plugin/demo/built.txt"), built.as_slice()).expect("built file");
+    assert_eq!(
+        fs::read(destination.join("plugin/demo/built.txt")).expect("built file"),
+        b"merged source\nfrom chromapm package-links\n"
+    );
+}

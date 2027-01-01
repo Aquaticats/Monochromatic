@@ -67,7 +67,8 @@ serial console and guest agent.
    names the option it asks next or says none is left in the pass,
    waits for room when a pass makes no machine and at least one option was refused for a quota,
    and refuses at once at `--quota-wait-seconds 0` or when no option refused for a quota,
-   runs an IAP tunnel with Cloud NAT by default and spends real money.
+   runs an IAP tunnel,
+   gives each machine an address of its own for its downloads and spends real money.
 - gcloud-run:
    Google Cloud Run jobs driven through the `gcloud` command.
    Runs on any platform;
