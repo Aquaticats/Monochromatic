@@ -18,6 +18,15 @@ package dev.monochromatic.musicplayer
 // ```
 import android.content.res.Configuration
 
+// What:     `import androidx.activity.compose.BackHandler` registers the menu's system Back dismissal.
+// Why:      Back while the popup stands closes it before the activity sees the press.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { BackHandler } from "androidx/activity/compose";
+// ```
+import androidx.activity.compose.BackHandler
+
 // What:     Imports from `androidx.compose.runtime` bring in the composable marker, snapshot state and side effects.
 // Why:      The host remembers the ringed row, the popup's placed origin and the generated state, and writes the
 //           generated properties after composition.
@@ -404,6 +413,9 @@ fun trackMenuPopup(
         onDismissRequest = onDismiss,
         properties = PopupProperties(focusable = true, dismissOnBackPress = true, dismissOnClickOutside = true),
     ) {
+        BackHandler(enabled = true) {
+            onDismiss()
+        }
         generatedScreenHost(fold = crease) {
             TrackMenu(state, modifier)
         }

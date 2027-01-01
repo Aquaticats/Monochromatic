@@ -81,6 +81,9 @@ private const val SONG_COUNT: Int = 6
 /** File name the menu heading shows for [CHOSEN], with the extension the app's file name shows. */
 private val MENU_TITLE: String = titleOf(CHOSEN) + ".mp3"
 
+/** File name the keyboard-opened menu shows for the first ringed row. */
+private val KEYBOARD_MENU_TITLE: String = titleOf(0) + ".mp3"
+
 /** Every row label in display order, as the app words them. */
 private val ROW_LABELS: List<String> = TrackMenuAction.entries.map { action -> label(action) }
 
@@ -196,12 +199,16 @@ class TrackMenuWiringTest {
 
     private fun popupRoot(): SemanticsNodeInteraction = composeTestRule.onAllNodes(isRoot()).onLast()
 
-    private fun rows(): List<SemanticsNodeInteraction> = ROW_LABELS.map { word ->
-        composeTestRule.onNode(hasContentDescription(word, substring = true) and hasClickAction())
-    }
+    private fun rows(): List<SemanticsNodeInteraction> = ROW_LABELS.map { word -> menuRowWith(word) }
 
-    private fun rowDescription(label: String): List<String> =
-        composeTestRule.onNode(hasContentDescription(label, substring = true) and hasClickAction())
+    private fun menuRowWith(label: String, title: String = MENU_TITLE): SemanticsNodeInteraction =
+        composeTestRule.onNode(
+            hasContentDescription(label, substring = true) and hasClickAction() and
+                hasAnyAncestor(hasContentDescription(title)),
+        )
+
+    private fun rowDescription(label: String, title: String = MENU_TITLE): List<String> =
+        menuRowWith(label, title)
             .fetchSemanticsNode().config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
 
     private fun density(): Float = context.resources.displayMetrics.density
@@ -280,7 +287,7 @@ class TrackMenuWiringTest {
                     .fetchSemanticsNodes().isEmpty(),
             )
         }
-        assertEquals(listOf("Play"), rowDescription(ROW_LABELS[0]))
+        assertEquals(listOf("Play"), rowDescription(ROW_LABELS[0], title = KEYBOARD_MENU_TITLE))
         val widthDp = popupView().width / density()
         assertTrue(
             "card width $widthDp dp is at least $LEAST_CARD_WIDTH_DP dp",
@@ -294,12 +301,12 @@ class TrackMenuWiringTest {
     fun withAKeyboardEachRowShowsAndSaysItsShortcut() {
         showHost()
         openByLongPress()
-        assertEquals(listOf("Play", "Enter"), rowDescription(ROW_LABELS[0]))
-        assertEquals(listOf(ROW_LABELS[1]), rowDescription(ROW_LABELS[1]))
-        assertEquals(listOf("File details, $DETAILS_VALUE"), rowDescription(ROW_LABELS[2]))
-        assertEquals(listOf("Show in file manager", "Ctrl+Shift+E"), rowDescription(ROW_LABELS[3]))
-        assertEquals(listOf("Copy filename", "Ctrl+Shift+C"), rowDescription(ROW_LABELS[4]))
-        assertEquals(listOf("Move to trash", "Delete"), rowDescription(ROW_LABELS[5]))
+        assertEquals(listOf("Play", "Enter"), rowDescription(ROW_LABELS[0], title = KEYBOARD_MENU_TITLE))
+        assertEquals(listOf(ROW_LABELS[1]), rowDescription(ROW_LABELS[1], title = KEYBOARD_MENU_TITLE))
+        assertEquals(listOf("File details, $DETAILS_VALUE"), rowDescription(ROW_LABELS[2], title = KEYBOARD_MENU_TITLE))
+        assertEquals(listOf("Show in file manager", "Ctrl+Shift+E"), rowDescription(ROW_LABELS[3], title = KEYBOARD_MENU_TITLE))
+        assertEquals(listOf("Copy filename", "Ctrl+Shift+C"), rowDescription(ROW_LABELS[4], title = KEYBOARD_MENU_TITLE))
+        assertEquals(listOf("Move to trash", "Delete"), rowDescription(ROW_LABELS[5], title = KEYBOARD_MENU_TITLE))
         val widthDp = popupView().width / density()
         assertTrue(
             "card width $widthDp dp grows with the shortcut column",
@@ -437,12 +444,12 @@ class TrackMenuWiringTest {
     fun escapeClosesTheMenuAndReturnsFocusToTheTrackList() {
         showHost()
         openByKeyboardMenuKey()
-        composeTestRule.onNodeWithContentDescription(MENU_TITLE).assertExists()
+        composeTestRule.onNodeWithContentDescription(KEYBOARD_MENU_TITLE).assertExists()
         popupRoot().performKeyInput { pressKey(Key.Escape) }
         composeTestRule.waitForIdle()
         assertTrue(
             "Escape closed the menu",
-            composeTestRule.onAllNodes(hasContentDescription(MENU_TITLE)).fetchSemanticsNodes().isEmpty(),
+            composeTestRule.onAllNodes(hasContentDescription(KEYBOARD_MENU_TITLE)).fetchSemanticsNodes().isEmpty(),
         )
         composeTestRule.onNodeWithTag(TRACK_LIST_TAG).assertIsFocused()
         composeTestRule.onRoot().performKeyInput { pressKey(Key.Enter) }
@@ -455,7 +462,7 @@ class TrackMenuWiringTest {
     fun theMenuKeyOpensAndDownAndEnterChooseARow() {
         showHost()
         openByKeyboardMenuKey()
-        composeTestRule.onNodeWithContentDescription(MENU_TITLE).assertExists()
+        composeTestRule.onNodeWithContentDescription(KEYBOARD_MENU_TITLE).assertExists()
         popupRoot().performKeyInput { pressKey(Key.DirectionDown) }
         composeTestRule.waitForIdle()
         popupRoot().performKeyInput { pressKey(Key.Enter) }
@@ -463,7 +470,7 @@ class TrackMenuWiringTest {
         assertEquals(songs[0].uri to true, engine.loads.lastOrNull())
         assertTrue(
             "choosing a row closes the menu",
-            composeTestRule.onAllNodes(hasContentDescription(MENU_TITLE)).fetchSemanticsNodes().isEmpty(),
+            composeTestRule.onAllNodes(hasContentDescription(KEYBOARD_MENU_TITLE)).fetchSemanticsNodes().isEmpty(),
         )
     }
 
@@ -556,7 +563,7 @@ class TrackMenuWiringTest {
         showHost()
         openByLongPress()
         val pixels = popupPixels()
-        val inside = pixels.getPixel(pixels.width - 8, 16)
+        val inside = pixels.getPixel(pixels.width - (16f * density()).toInt(), pixels.height / 2)
         assertEquals("the light card is the canvas white", 0xFFFFFFFF.toInt(), inside)
     }
 
@@ -567,7 +574,7 @@ class TrackMenuWiringTest {
         showHost()
         openByLongPress()
         val pixels = popupPixels()
-        val inside = pixels.getPixel(pixels.width - 8, 16)
+        val inside = pixels.getPixel(pixels.width - (16f * density()).toInt(), pixels.height / 2)
         assertEquals("the dark card is pure black", 0xFF000000.toInt(), inside)
     }
 
