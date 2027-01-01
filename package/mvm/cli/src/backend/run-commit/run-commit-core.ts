@@ -23,6 +23,7 @@ import {
   setupScriptForPortOf,
 } from './run-commit-plan.ts';
 import { runCommitNoOfferMessage, } from './run-commit-refusal-message.ts';
+import { attemptsThatCanRunAsNormalUser, } from './normal-user.ts';
 import type { RunCommitOutcome, } from './run-commit-outcome.ts';
 import { runOnChosenPort, } from './run-commit-on-chosen-port.ts';
 import {
@@ -146,6 +147,17 @@ export async function runCommitWithPorts({
     );
   }
   /**
+   Attempts that may run a command as the normal account, refusing the others.
+   */
+  const allowedAttempts = attemptsThatCanRunAsNormalUser({
+    asNormalUser: args.asNormalUser === true,
+    attempts,
+    notePassover: function notePassoverForNormalUser(reason: string,): void {
+      passovers.push(reason,);
+    },
+    rl,
+  },);
+  /**
    Start of the host's machine-create measurement.
    */
   const createStartedAt = performance.now();
@@ -153,7 +165,7 @@ export async function runCommitWithPorts({
    Attempts whose ports record the machine a run makes for itself before making
    it, unless the port already writes that record.
    */
-  const recordedAttempts = attempts.map(function withRunOwnedRecord(attempt,) {
+  const recordedAttempts = allowedAttempts.map(function withRunOwnedRecord(attempt,) {
     /**
      Port of one attempt, which may already write its own run-owned record.
      */

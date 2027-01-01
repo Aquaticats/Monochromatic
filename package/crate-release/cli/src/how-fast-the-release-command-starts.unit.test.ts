@@ -22,17 +22,45 @@ import {
   commandStartEnvironment,
   expectCommandWithinTimesOfAnEmptyNode,
 } from '@monochromatic-dev/test-harness-core/ts/time-a-program-run-of-a-command.ts';
+import { spawnSync, } from 'node:child_process';
 import {
   mkdir,
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
-import { fileURLToPath, } from 'node:url';
+import {
+  fileURLToPath,
+  pathToFileURL,
+} from 'node:url';
 
 /**
  Release command the package's manifest starts from its TypeScript source.
  */
 const COMMAND_PATH = fileURLToPath(new URL('../bin/release.ts', import.meta.url,),);
+
+/**
+ Modules another command needs, which the release command's start must not load.
+ */
+const NOT_LOADED_AT_START: readonly string[] = [
+  'crate-publish-speed-tasks.ts',
+  'last-checks-runtime.ts',
+];
+
+/**
+ Preload module that refuses a module named in `NOT_LOADED_AT_START`, printing its name.
+ */
+const REFUSE_PRELOAD_SOURCE = `import { registerHooks } from 'node:module';
+const forbidden = new Set(${JSON.stringify(NOT_LOADED_AT_START,)});
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    const resolved = nextResolve(specifier, context);
+    for (const name of forbidden) {
+      if (resolved.url.endsWith('/' + name)) throw new Error('loaded ' + name + ' while starting the release command');
+    }
+    return resolved;
+  },
+});
+`;
 
 /**
  Package folder of the fixture crate, relative to the fixture repository root.
@@ -160,6 +188,38 @@ await describe({
         },);
       },
       timeout: 300_000,
+    },),
+    it({
+      name: 'starts without loading the speed task list or the last-checks report',
+      fn: async () => {
+        await using folder = await usingTempDirectory({ prefix: 'start-of-the-release-command-', },);
+        /**
+         Preload module that records and refuses the modules another command needs.
+         */
+        const preload = join(folder.path, 'refuse-modules-another-command-needs.mjs',);
+        await writeFile(preload, REFUSE_PRELOAD_SOURCE, 'utf8',);
+        /**
+         Complete environment of the child.
+         */
+        const env = await commandStartEnvironment({ folder: folder.path, },);
+        /**
+         The release command run for its help, which starts it without doing any release work.
+         */
+        const child = spawnSync(process.execPath, [
+          `--import=${pathToFileURL(preload,).href}`,
+          COMMAND_PATH,
+          '--help',
+        ], {
+          env,
+          cwd: folder.path,
+          encoding: 'utf8',
+          timeout: 30_000,
+        },);
+        if (child.status !== 0)
+          throw new Error(`the release command failed to start: ${child.stderr}`,);
+        expect(child.stdout,).toContain('Usage: crate-release',);
+      },
+      timeout: 60_000,
     },),
   ],
 },);

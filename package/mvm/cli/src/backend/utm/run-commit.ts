@@ -54,6 +54,7 @@ import { createUtmRunCommitPort, } from './run-commit-port.ts';
  ```
  */
 export async function utmRunCommit({
+  asNormalUser,
   commit,
   host,
   memoryGiB,
@@ -65,6 +66,7 @@ export async function utmRunCommit({
   vcpus,
   words,
 }: {
+  readonly asNormalUser?: boolean;
   readonly commit?: string;
   readonly host?: string;
   readonly memoryGiB?: number;
@@ -85,6 +87,7 @@ export async function utmRunCommit({
   const outcome = await runCommitWithPorts({
     architecture: 'arm64',
     args: {
+      ...(asNormalUser === undefined ? {} : { asNormalUser, }),
       ...(commit === undefined ? {} : { commit, }),
       ...(memoryGiB === undefined ? {} : { memoryGiB, }),
       ...(name === undefined ? {} : { name, }),

@@ -267,10 +267,12 @@ pub(crate) fn publish_new(
     return sync_directory(directory);
 }
 
-/// The claim file's record,
+/// The claim file's record and the exact bytes it was read from,
 /// or nothing when the file is gone,
 /// or an error when it is not a claim of this command.
-pub(crate) fn read_record(path: &Path) -> Result<Option<ClaimRecord>, MigrateError> {
+pub(crate) fn read_record_snapshot(
+    path: &Path
+) -> Result<Option<(ClaimRecord, Vec<u8>)>, MigrateError> {
     let bytes: Vec<u8> =
         match crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file(path, SMALL_RECORD_LIMIT) {
             Ok(found) => found,
@@ -280,12 +282,110 @@ pub(crate) fn read_record(path: &Path) -> Result<Option<ClaimRecord>, MigrateErr
     return match crate::converting_the_main_checkout::single_owner_claim_record::decode(
         String::from_utf8_lossy(bytes.as_slice()).as_ref(),
     ) {
-        Some(record) => Ok(Some(record)),
+        Some(record) => Ok(Some((record, bytes))),
         None => Err(MigrateError::Journal(format!(
             "{} is not a claim file this command wrote, so it cannot tell whether another command is working here; nothing was changed. Look at the file: if no monochromatic-git-policy-cli command is running on this item, remove it and run the command again",
             path.display()
         ))),
     };
+}
+
+/// What:
+///  One claim file as a taker read it:
+///  its number,
+///  its record,
+///  and the exact bytes it held.
+/// Why:
+///  The bytes tell a file that still stands from one that was deleted and written again under the same number.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ClaimAsRead = { generation: number; record: ClaimRecord; bytes: Uint8Array };
+/// ```
+pub(crate) struct ClaimAsRead {
+    /// The number in the file's name.
+    pub(crate) generation: u64,
+    /// Who the file names as owner.
+    pub(crate) record: ClaimRecord,
+    /// What the file held.
+    bytes: Vec<u8>,
+}
+
+/// The claim files `existing` names,
+/// in that order,
+/// or nothing when one of them went since it was listed.
+pub(crate) fn claims_as_read(
+    directory: &Path,
+    prefix: &OsStr,
+    existing: &[u64],
+) -> Result<Option<Vec<ClaimAsRead>>, MigrateError> {
+    let mut read: Vec<ClaimAsRead> = Vec::with_capacity(existing.len());
+    for generation in existing {
+        let Some((record, bytes)) =
+            read_record_snapshot(path_of(directory, prefix, *generation).as_path())?
+        else {
+            return Ok(None);
+        };
+        read.push(ClaimAsRead {
+            generation: *generation,
+            record,
+            bytes,
+        });
+    }
+    return Ok(Some(read));
+}
+
+/// What:
+///  Whether the claim `target` stands,
+///  every file of `read` still holds what was read,
+///  and no other generation of `prefix` came.
+/// Why:
+///  `target` is one above the highest number read,
+///  so a newer claim is among the others that came,
+///  and so is a taker that began again at the first number after a collection.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function nothingElseChangedSince(directory, prefix, target, read): boolean;
+/// ```
+pub(crate) fn nothing_else_changed_since(
+    directory: &Path,
+    prefix: &OsStr,
+    target: u64,
+    read: &[ClaimAsRead],
+) -> Result<bool, MigrateError> {
+    let current: Vec<u64> = generations(directory, prefix)?;
+    let another_came: bool = current.iter().any(|generation| {
+        return *generation != target
+            && !read
+                .iter()
+                .any(|known| return known.generation == *generation);
+    });
+    if another_came || !current.contains(&target) {
+        return Ok(false);
+    }
+    for known in read {
+        let path: PathBuf = path_of(directory, prefix, known.generation);
+        match read_record_snapshot(path.as_path())? {
+            Some((_record, bytes)) if bytes == known.bytes => {}
+            _ => return Ok(false),
+        }
+    }
+    return Ok(true);
+}
+
+/// Removes one claim file and the note beside it;
+/// a file that is gone or stays changes no owner.
+pub(crate) fn remove_generation(path: &Path) {
+    let _removed: std::io::Result<()> = std::fs::remove_file(path);
+    let _note: std::io::Result<()> = remove_purpose_note(path);
+}
+
+/// The claim file's record,
+/// or nothing when the file is gone,
+/// or an error when it is not a claim of this command.
+pub(crate) fn read_record(path: &Path) -> Result<Option<ClaimRecord>, MigrateError> {
+    return Ok(read_record_snapshot(path)?.map(|(record, _bytes)| return record));
 }
 
 /// What:

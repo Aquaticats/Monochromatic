@@ -57,6 +57,7 @@ const l = tagged({ tag: 'mvm', },);
 export function createAwsRunCommitPort(): RunCommitPort {
   return {
     kind: 'aws',
+    runsCommandsAsRoot: true,
     async createMachine(request,): Promise<CreatedMachine> {
       /**
        Region the machine stood in and whether it booted a stored dev-tools image.
@@ -74,6 +75,7 @@ export function createAwsRunCommitPort(): RunCommitPort {
         ...((request.memoryGiB === undefined) ? {} : { memoryGiB: request.memoryGiB, }),
         name: request.name,
         ...((request.needs === undefined) ? {} : { needs: request.needs, }),
+        ...((request.rental === undefined) ? {} : { rental: request.rental, }),
         ...((request.serverType === undefined) ? {} : { serverType: request.serverType, }),
         onStoredImageChoice: function rememberChoice(stored,) {
           choice.used = stored.used;

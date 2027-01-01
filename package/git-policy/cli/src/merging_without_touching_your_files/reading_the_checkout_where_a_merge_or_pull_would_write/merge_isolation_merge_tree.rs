@@ -313,7 +313,9 @@ pub(crate) async fn merge_tree_awaiting(
             let why: WhyNotStopped = if checkout.open_merge {
                 WhyNotStopped::AnotherMergeIsOpen
             } else {
-                WhyNotStopped::WorkInTheWay(work_in_the_way(session, checkout.in_the_way).await?)
+                WhyNotStopped::WorkInTheWay(
+                    work_in_the_way(session, root, repository, checkout.in_the_way).await?,
+                )
             };
             return Err(refused(
                 2,

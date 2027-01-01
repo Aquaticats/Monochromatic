@@ -492,6 +492,7 @@ async function buildWorld({
     },
     records,
     runCommitPorts: runCommitPorts ?? portsOfStandIns(providers,),
+    spotProviderVerdicts: () => Promise.resolve(new Map(),),
     toolchain: async function vmToolchain(): Promise<LocalToolchainCheck> {
       return USABLE_VM_TOOLCHAIN;
     },

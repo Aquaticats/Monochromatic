@@ -37,6 +37,10 @@ import type {
 } from './types.ts';
 import type { VirtualMachineNeed, } from './machine-kind.ts';
 import {
+  refuseRentalBesideSource,
+  type RentalKind,
+} from './rental-kind.ts';
+import {
   cloneKeepingSourceSize,
   detachSignals,
   generateEphemeralName,
@@ -162,6 +166,7 @@ export async function ephemeralRun(
     ops,
     providerSizesOf,
     quotaWaitSeconds,
+    rental,
     screen,
     vcpus,
     words,
@@ -175,6 +180,7 @@ export async function ephemeralRun(
     readonly ops: EphemeralOps;
     readonly providerSizesOf?: () => Promise<readonly ProviderSize[]>;
     readonly quotaWaitSeconds?: number;
+    readonly rental?: RentalKind;
     readonly screen?: ScreenMode;
     readonly vcpus?: number;
     readonly words: readonly string[];
@@ -187,6 +193,11 @@ export async function ephemeralRun(
     memoryGiB: memoryGiB ?? NO_NUMBER,
     vcpus: vcpus ?? NO_NUMBER,
   },);
+  if ((from !== undefined) && (rental !== undefined))
+    refuseRentalBesideSource({
+      rental,
+      source: from,
+    },);
   if ((from !== undefined) && (!isEmptySizeRequest({ request, },))) {
     // A clone boots its source's own size, so a floor cannot be honoured by one.
     // Dropping it quietly would give the caller a machine smaller than it asked for,
@@ -412,6 +423,7 @@ export async function ephemeralRun(
         owner: 'run',
         provider: kind,
         providerName: `${VM_PREFIX}${name}`,
+        ...(rental === undefined ? {} : { rental, }),
         state: 'creating',
       },);
       await store.writeCreating(record,);
@@ -431,6 +443,7 @@ export async function ephemeralRun(
         ...((effectiveMemoryGiB === undefined) ? {} : { memoryGiB: effectiveMemoryGiB, }),
         ...((needs === undefined) ? {} : { needs, }),
         ...(network === undefined ? {} : { network, }),
+        ...((rental === undefined) ? {} : { rental, }),
         ...((screen === undefined) ? {} : { screen, }),
         ...((quotaWaitSeconds === undefined) ? {} : { quotaWaitSeconds, }),
         ...((effectiveVcpus === undefined) ? {} : { vcpus: effectiveVcpus, }),
@@ -441,7 +454,10 @@ export async function ephemeralRun(
         source: from,
       },);
     if ((owned.store !== undefined) && (owned.record !== undefined)) {
-      owned.record = readyProviderRecordOf({ creating: owned.record, },);
+      owned.record = readyProviderRecordOf({
+        creating: owned.record,
+        ...((made.rental ?? rental) === undefined ? {} : { rental: made.rental ?? rental, }),
+      },);
       await owned
         .store
         .writeReplacing(owned.record,);

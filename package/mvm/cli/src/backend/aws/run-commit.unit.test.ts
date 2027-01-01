@@ -604,7 +604,7 @@ await describe({
         expect(result.exitCode,).toBe(7,);
         expect(result.stdout.trim(),).toBe(made.commit.slice(0, 7,),);
         expect(await readFile(join(made.work, 'report.txt',), 'utf8',),).toBe('the report\n',);
-        expect(result.stderr,).toContain('ran on aws: virtual-machine, 8 vCPUs, 32.00 GiB, m7i.2xlarge',);
+        expect(result.stderr,).toContain('ran on aws: virtual-machine, rented as spot, 8 vCPUs, 32.00 GiB, m7i.2xlarge',);
         expect(result.stderr,).toContain('cost ',);
         expect(result.stderr,).not.toContain('cost unknown',);
         expect(result.stderr,).toContain(' USD;');

@@ -274,11 +274,15 @@ pub struct StepRequest<'a> {
     pub start_dir: &'a Path,
     /// Fail on a stale lockfile instead of updating it.
     pub frozen: bool,
-    /// Keep every cargo call offline;
+    /// Keep the update and verification cargo calls offline;
     /// false in CI,
     /// where no registry index is cached yet,
     /// unless the user's own command or `CARGO_NET_OFFLINE` asked cargo to stay offline.
     pub offline: bool,
+    /// Keep the lockfile check offline;
+    /// true only when the user's own command or `CARGO_NET_OFFLINE` asked cargo to stay offline,
+    /// so a check otherwise fetches what a satisfied lockfile names and the cache lacks.
+    pub check_offline: bool,
     /// The current time in milliseconds.
     pub now: i64,
     /// The cargo to run.
@@ -540,6 +544,7 @@ pub fn run_install_step(request: &StepRequest) -> StepOutcome {
                         crate_dirs: &crate_dirs,
                         frozen: request.frozen,
                         offline: request.offline,
+                        check_offline: request.check_offline,
                         dry_run: false,
                         now: request.now,
                         // Borrow `&document.settings`: lends the value without copying or giving it away.
@@ -573,6 +578,7 @@ pub fn run_install_step(request: &StepRequest) -> StepOutcome {
             crate_dirs: &crate_dirs,
             frozen: request.frozen,
             offline: request.offline,
+            check_offline: request.check_offline,
             dry_run: false,
             now: request.now,
             // Borrow `&document.settings`: lends the value without copying or giving it away.
@@ -621,7 +627,7 @@ pub fn run_install_step(request: &StepRequest) -> StepOutcome {
             "Settings live in rust-catalog.toml; see doc/decision/rust-dependency-catalog.md."
                 .to_string(),
         );
-        if request.offline {
+        if request.check_offline {
             lines.push(
                 "The command asked cargo to stay offline: if the local index holds no older allowed release, run `cargo fetch` without `--offline` (or wait until the release is old enough) and run the command again."
                     .to_string(),

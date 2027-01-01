@@ -317,6 +317,8 @@ export function buildRunSummaryLine({
         },)
       } s`;
   return `mvm: ran on ${provider}: ${kind}${
+    (created.rental === undefined) ? '' : `, rented as ${created.rental}`
+  }${
     (sizeWords === '') ? '' : `, ${sizeWords}`
   }; setup ${fixed({
     decimals: SECOND_DECIMALS,
