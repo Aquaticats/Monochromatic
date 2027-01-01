@@ -20,7 +20,8 @@ The whole-file test includes reading through the end.
 The WAVE reader returns more frames in its first buffer than the old reader.
 
 The PCM,
-FLAC and Opus fixture comparison checks every audible sample before timing.
+FLAC and Opus fixture comparison checks every audible sample in the ordinary test,
+while `test.speed` measures the timed turns separately.
 PCM and FLAC must match exactly.
 Opus may differ by one signed 16-bit step.
 For `seek.webm`,
@@ -59,6 +60,11 @@ pants --no-pantsd run //package/music-player/desktop-app:test -- \
 
 ## Reading the measurements
 
+The speed task runs its tests one at a time,
+so no comparison shares the machine with another test.
+The Matroska turn check measured control medians within 1.4% of each other,
+with the closest candidate median at 0.904 over turns of about 8 ms,
+so its turns stay distinguishable from noise alone.
 Each case rotates the new path and two copies of the old path through one warm-up and nine measured rounds.
 The [sampling rule](src/compare_playback_cost.rs) keeps all original turns.
 If the middle halves of the two timing distributions overlap,
