@@ -157,12 +157,10 @@ await describe({
           expect(lines.includes('PASS open_pill text-130-dark-rtl',),).toBe(true,);
           expect(lines.includes('PASS open_pill_icon text-200-light-rtl',),).toBe(true,);
           expect(lines.includes('PASS animated text-100-light-ltr',),).toBe(true,);
-          expect(lines.includes('PASS never_rests text-100-light-ltr',),).toBe(true,);
           expect(lines.includes('PASS variants text-100-light-ltr',),).toBe(true,);
           expect(lines.includes('PASS variants text-200-light-ltr',),).toBe(true,);
           expect(lines.includes('PASS variants text-100-dark-ltr',),).toBe(true,);
           expect(lines.includes('PASS variants text-200-dark-ltr',),).toBe(true,);
-          expect(lines.indexOf('PASS never_rests text-100-light-ltr',),).toBeLessThan(lines.indexOf('PASS right text-100-light-ltr',),);
           /**
            The failure line the listener reads: file, element, both places, both sizes, and the variant.
            */
@@ -337,5 +335,36 @@ await describe({
         await rm(work, { recursive: true, force: true, },);
       },
     },),
+    it({
+      name: 'draws the example after one that never rests, so a never-idle screen blocks no later case',
+      timeout: 1_200_000,
+      fn: async function runBlockingCheck() {
+        /**
+         Scratch folder holding the never-resting example's bench output.
+         */
+        const work = await mkdtemp(join(scratchRoot(), 'compose-conformance-blocking-',),);
+        try {
+          /**
+           Output folder of this run's pictures and report.
+           */
+          const output = join(work, 'out',);
+          /** What the bench command printed and how it ended. */
+          const result = await runBench([
+            '--examples',
+            join(PACKAGE_ROOT, 'examples-blocking',),
+            '--output',
+            output,
+          ],);
+          expect(result.stdout,).toContain('PASS never_rests text-100-light-ltr',);
+          expect(result.stdout,).toContain('PASS after text-100-light-ltr',);
+          expect(result.code,).toBe(0,);
+        } catch (error) {
+          await rm(work, { recursive: true, force: true, },);
+          throw error;
+        }
+        await rm(work, { recursive: true, force: true, },);
+      },
+    },),
   ],
+  concurrency: 1,
 },);
