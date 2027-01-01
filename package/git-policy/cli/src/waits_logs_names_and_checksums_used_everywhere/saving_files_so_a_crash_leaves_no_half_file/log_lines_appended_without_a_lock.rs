@@ -539,9 +539,3 @@ mod tests;
 #[cfg(test)]
 #[path = "log_generations_kept_to_a_bound_tests.rs"]
 mod generation_tests;
-
-/// What a rotation costs on the path that appends a line,
-/// measured for the record and not run as a control.
-#[cfg(test)]
-#[path = "log_rotation_cost_measurement_tests.rs"]
-mod rotation_cost_measurement_tests;
