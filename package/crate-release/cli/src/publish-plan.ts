@@ -275,44 +275,48 @@ export async function planPublish({
    Whether each crate needs the record of a speed job of its own: it has a speed task and no speed check job of its
    own.
    */
-  const requiresSpeedPassOf = new Map<string, boolean>(jobs.map(function speedPassOf(one): readonly [
-    string,
-    boolean,
-  ] {
-    /**
-     Speed tasks the crate's `BUILD` file declares.
-     */
-    /**
-     The crate's registry entry.
-     */
-    const { entry, } = one;
-    /**
-     The crate's package folder.
-     */
-    const { crateDirectory, } = entry;
-    /**
-     Speed tasks the crate's `BUILD` file declares.
-     */
-    const speedTasks = repositoryFiles.speedTasksOf === undefined
-      ? []
-      : repositoryFiles.speedTasksOf({ crateDirectory, },);
-    /**
-     What the crate's registry entry says of publishing.
-     */
-    const settings = entry.publishSettings;
-    /**
-     Speed check job of its own, empty for none.
-     */
-    const release = settings.githubRelease;
-    /**
-     The speed check job that runs its speed tasks itself.
-     */
-    const speedCheck = release === undefined ? '' : release.speedCheck;
-    return [
-      one.crate,
-      (speedTasks.length > 0) && (speedCheck === ''),
-    ];
-  },),);
+  const speedPassEntries = await Array.fromAsync(
+    jobs,
+    async function speedPassOf(one): Promise<readonly [
+      string,
+      boolean,
+    ]> {
+      /**
+       The crate's registry entry.
+       */
+      const { entry, } = one;
+      /**
+       The crate's package folder.
+       */
+      const { crateDirectory, } = entry;
+      /**
+       Speed tasks the crate's `BUILD` file declares.
+       */
+      const speedTasks = repositoryFiles.speedTasksOf === undefined
+        ? []
+        : await repositoryFiles.speedTasksOf({ crateDirectory, },);
+      /**
+       What the crate's registry entry says of publishing.
+       */
+      const settings = entry.publishSettings;
+      /**
+       Speed check job of its own, empty for none.
+       */
+      const release = settings.githubRelease;
+      /**
+       The speed check job that runs its speed tasks itself.
+       */
+      const speedCheck = release === undefined ? '' : release.speedCheck;
+      return [
+        one.crate,
+        (speedTasks.length > 0) && (speedCheck === ''),
+      ];
+    },
+  );
+  /**
+   Whether each crate needs the record of a speed job of its own, by crate name.
+   */
+  const requiresSpeedPassOf = new Map<string, boolean>(speedPassEntries,);
   /**
    Every publish job, of an alpha and of any other version.
    */
