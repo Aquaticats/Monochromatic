@@ -372,42 +372,33 @@ export component TrackMenu inherits Rectangle {
                                 // The shortcut stands beside the label in a row or under it in a column.
                                 flex-direction: row-card.shortcut-below ? FlexboxLayoutDirection.column : FlexboxLayoutDirection.row;
                                 flex-wrap: no-wrap;
-                                // A row stretches its spacer so the shortcut sits at the row's end; a column keeps its lines at their own heights.
-                                alignment: row-card.shortcut-below ? start : stretch;
+                                // A row stretches its spacer so the shortcut sits at the row's end; other rows keep their texts at their own widths.
+                                alignment: row-card.shortcut-below || item.shortcut == "" ? start : stretch;
                                 // Label and inline value sit tight together and the spacer makes the old label-to-shortcut distance.
                                 spacing-horizontal: 0px;
                                 // A wrapped shortcut stands one small gap below the label's last line.
                                 spacing-vertical: row-card.shortcut-below ? 4px : 0px;
 
-                                // Label and inline value stay together: label first, then the value right beside it.
-                                line-group := FlexboxLayout {
+                                // The label with its access letter underlined (D114).
+                                row-label := StyledText {
+                                    default-font-variations: Theme.variations(Theme.label-large, 0);
                                     horizontal-stretch: 0;
-                                    flex-direction: FlexboxLayoutDirection.row;
-                                    flex-wrap: no-wrap;
-                                    alignment: start;
-                                    spacing-horizontal: 0px;
+                                    text: @markdown("\{item.label-before}<u>\{item.access}</u>\{item.label-after}");
+                                    default-color: row-card.foreground;
+                                    default-font-size: Theme.label-large;
+                                    vertical-alignment: center;
+                                }
 
-                                    // The label with its access letter underlined (D114).
-                                    row-label := StyledText {
-                                        default-font-variations: Theme.variations(Theme.label-large, 0);
-                                        horizontal-stretch: 0;
-                                        text: @markdown("\{item.label-before}<u>\{item.access}</u>\{item.label-after}");
-                                        default-color: row-card.foreground;
-                                        default-font-size: Theme.label-large;
-                                        vertical-alignment: center;
-                                    }
-
-                                    // Inline value, in the secondary role, separated by a middle dot.
-                                    // The row's button already speaks the label with this value, so the drawn value adds no accessible text.
-                                    if item.value != "" : row-value := Text {
-                                        font-variations: Theme.variations(self.font-size, 0);
-                                        horizontal-stretch: 0;
-                                        text: " · " + item.value;
-                                        accessible-role: none;
-                                        color: Theme.on-surface-variant;
-                                        font-size: Theme.label-large;
-                                        vertical-alignment: center;
-                                    }
+                                // Inline value, in the secondary role, separated by a middle dot.
+                                // The row's button already speaks the label with this value, so the drawn value adds no accessible text.
+                                if item.value != "" : row-value := Text {
+                                    font-variations: Theme.variations(self.font-size, 0);
+                                    horizontal-stretch: 0;
+                                    text: " · " + item.value;
+                                    accessible-role: none;
+                                    color: Theme.on-surface-variant;
+                                    font-size: Theme.label-large;
+                                    vertical-alignment: center;
                                 }
 
                                 // The room between the label and the shortcut while they share a line: the old spacer's
