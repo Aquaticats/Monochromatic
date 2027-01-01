@@ -41,11 +41,6 @@ export type BuildTarget = {
    */
   readonly args: readonly string[];
   /**
-   Whether the target's script runs the TypeScript compiler through the `tsrs-filter` wrapper, as almost every type
-   check does.
-   */
-  readonly runsCompilerWrapper: boolean;
-  /**
    The targets the target starts through a Pants goal of its own.
    */
   readonly invokes: readonly string[];
@@ -149,11 +144,6 @@ function wordOfArgument({
     rest.indexOf('"',),
   );
 }
-
-/**
- The word a target's script names the TypeScript compiler's wrapper by.
- */
-const COMPILER_WRAPPER_WORD = "'tsrs-filter'";
 
 /**
  The runnable of a target that runs Pants.
@@ -295,7 +285,6 @@ function readTargetsIn(text: string,): ReadonlyMap<string, BuildTarget> {
           block,
           argument: 'runnable_dependencies',
         },),
-        runsCompilerWrapper: block.includes(COMPILER_WRAPPER_WORD,),
         invokes: invokedBy({
           block,
           runnable,

@@ -290,7 +290,7 @@ fn prepare_relink(
 /// ```ts
 /// type PnpmNeed = 'nothing' | 'needed' | { missing: Finding };
 /// ```
-pub(crate) enum PnpmNeed {
+pub enum PnpmNeed {
     /// There is no lockfile or no `node_modules`,
     /// so no relink is needed.
     Nothing,
@@ -313,7 +313,7 @@ pub(crate) enum PnpmNeed {
 /// ```ts
 /// const needOf = (destination, environment) => decide(prepareRelink(destination, environment));
 /// ```
-pub(crate) fn need_of(
+pub fn need_of(
     destination: &Path,
     environment: &RepairEnvironment,
 ) -> PnpmNeed {

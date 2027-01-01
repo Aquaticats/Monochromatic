@@ -81,6 +81,8 @@ use super::what_every_verb_prints::{
     warn_older_locks,
 };
 
+/// Imports the copied folder relink question from `super::super::background_package_relink`.
+use super::super::background_package_relink::the_folder_needs_relinking;
 /// Imports the folder record writer.
 use super::super::installed_folders::record_this_scope;
 /// Imports the plan reader,
@@ -318,16 +320,26 @@ pub(super) fn install_verb(
                 shown_in_a_sentence(&scope.exposure_dir)
             ));
             crate::notices::report(&format_sync_report(&sync_report));
-            if !missing.is_empty() {
+            let relink: bool = background
+                && the_folder_needs_relinking(scope.root.as_path(), scope.home.as_path(), env);
+            if !missing.is_empty() || relink {
                 let digest = match super::super::load::load_agreeing(scope) {
                     Ok((_plan, lock)) => super::super::lock::lock_digest(&lock),
                     Err(error) => return report(&error),
                 };
-                match super::super::fetch_scheduling::schedule_fetches(scope, &digest, &missing) {
+                match super::super::fetch_scheduling::schedule_fetches(
+                    scope, &digest, &missing, relink,
+                ) {
                     Ok(()) => {
                         for (id, version) in &missing {
                             crate::notices::report_line(&format!(
                                 "chromapm install: fetching {id} {version} in the background; status: chromapm fetch status --folder {}",
+                                shown_in_a_sentence(&scope.root)
+                            ));
+                        }
+                        if relink {
+                            crate::notices::report_line(&format!(
+                                "chromapm install: relinking packages in the background; status: chromapm fetch status --folder {}",
                                 shown_in_a_sentence(&scope.root)
                             ));
                         }
