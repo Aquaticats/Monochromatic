@@ -244,17 +244,18 @@ pub fn held_records_for_retirement(
 }
 
 /// What:
-/// Every record file a run reads when it has a candidate to judge:
-/// its own scope's and the record of each recorded folder that exists for a repository scope.
+/// Every record file `list` and `prune` read:
+/// their own scope's and the record of each recorded folder that exists for a repository scope.
 /// Why:
-/// `list` and `prune` read the same records as an install with a candidate.
+/// whoever types one of them asks about all installs,
+/// so an entry only another folder holds is judged also when this folder has nothing to judge.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// export function heldRecords(ctx: Context): HeldRecord[]  // throws
 /// ```
 pub fn held_records(ctx: &Context) -> Result<Vec<HeldRecord>, ToolchainError> {
-    return Ok(held_records_for_retirement(ctx, None)?.0);
+    return Ok(held_records_and_evidence(ctx)?.0);
 }
 
 /// What:

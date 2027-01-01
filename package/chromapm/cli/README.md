@@ -5642,9 +5642,10 @@ beside `.postinstall-links.json`.
   and that folder's next `install` puts back what it made look unwanted.
   The locks are read only when a recorded install is one no row of this scope's lock asks for.
   The records of other folders are read only then too:
-  a full `install` and a `list` first judge their own record and the programs their exposure folder links,
-  and read the record of every recorded folder that exists only when that own step has a candidate to judge,
+  a full `install` first judges its own record and the programs its exposure folder links,
+  and reads the record of every recorded folder that exists only when that own step has a candidate to judge,
   because a folder may hold the only entry that says this tool made the install a checkout wants to remove.
+  `list` and `prune` read all of them every time.
   An install with nothing to remove opens no file in another folder,
   and when another folder must be asked,
   its record and lock are read side by side with the others.
@@ -5793,10 +5794,11 @@ beside `.postinstall-links.json`.
   the tool writes every name it records from a lock,
   so such a name can only come from an edited file,
   and it would reach a manager's command line as an option.
-- A run reads the record of every recorded folder that exists once its own folder has a candidate to judge,
-  not only its own,
-  and acts on an entry of any of them.
-  A run whose own folder has no candidate opens no file in another folder.
+- `list`,
+  `prune` and an install whose own folder has a candidate to judge read the record of every recorded folder that exists,
+  not only their own,
+  and act on an entry of any of them.
+  An install whose own folder has no candidate opens no file in another folder.
   A folder whose record exists and cannot be read is left out of that list with no line,
   which stays open (F10 of the second-pass read of `0.2.7-alpha.29`):
   leaving it out keeps every install it names,
