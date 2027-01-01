@@ -139,7 +139,11 @@ use tracing_subscriber::EnvFilter;
 
 /// What a person reads when no window can be opened.
 const NO_WINDOW: &str = "Monochromatic System Monitor could not open a window. \
-It needs a desktop that runs Wayland or X11 and a graphics card with a Vulkan driver";
+It needs a Wayland desktop and a graphics card with a Vulkan driver";
+
+/// What a person reads when no Wayland desktop is offered.
+const NO_WAYLAND: &str = "Monochromatic System Monitor needs a Wayland desktop. \
+It cannot open its window on X11 or without one.";
 
 /// What:
 ///     The longest the window waits for the first look at the readings.
@@ -234,6 +238,30 @@ fn start_reading(
 /// const run = async (): Promise<void> => { ... };
 /// ```
 pub fn run() -> anyhow::Result<()> {
+    // What: `var_os` reads one environment variable as an owned OS string, or `None` when it is unset.
+    //     `is_some_and` with that closure treats an empty value as unset too.
+    // Why: A Wayland desktop offers its display through `WAYLAND_DISPLAY` or `WAYLAND_SOCKET`,
+    //     and winit treats neither an absent nor an empty one as a display.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const hasWayland =
+    //   (process.env.WAYLAND_DISPLAY ?? '') !== '' || (process.env.WAYLAND_SOCKET ?? '') !== '';
+    // ```
+    let has_wayland_display: bool =
+        std::env::var_os("WAYLAND_DISPLAY").is_some_and(|value| !value.is_empty());
+    let has_wayland_socket: bool =
+        std::env::var_os("WAYLAND_SOCKET").is_some_and(|value| !value.is_empty());
+    if !has_wayland_display && !has_wayland_socket {
+        // What: `bail!` ends this function at once with the error message.
+        // Why: The window speaks Wayland alone, so a start without it must say what it needs and end.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // throw new Error('Monochromatic System Monitor needs a Wayland desktop. ...');
+        // ```
+        anyhow::bail!(NO_WAYLAND);
+    }
     let began: Instant = Instant::now();
     let filter: EnvFilter = match EnvFilter::try_from_default_env() {
         Ok(asked_for) => asked_for,
