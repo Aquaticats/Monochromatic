@@ -21,6 +21,12 @@ import {
 } from '../dist/final/node/ci-push-checks-package-testing.mjs';
 import { manifestGraphOf, } from '../dist/final/node/ci-push-checks-testing.mjs';
 import {
+  CHECK_CATALOGUE,
+  CRATE_TEST_EXEMPTIONS,
+  selectTestedCrates,
+  testedCratesOf,
+} from '../dist/final/node/ci-push-checks-rust-tests-testing.mjs';
+import {
   checkoutTreeOf,
   FOREIGN_READ_EXEMPTIONS,
   foreignReadFindingsOf,
@@ -51,6 +57,16 @@ const ZFS_GUEST_INSTALL = 'package/zfs/request-to-openzfs-kernel-device/e2e/prep
  The crate-release chooser source the step tests start by a relative folder URL.
  */
 const CRATE_RELEASE_PLANNER_SOURCE = 'package/crate-release/cli/src/publish-plan.ts';
+
+/**
+ The chromapm verb grammar whose change the quicker-exempt crate's test reads.
+ */
+const VERB_GRAMMAR_SOURCE = 'package/chromapm/cli/src/toolchain/verb_grammar.rs';
+
+/**
+ The Git wrapper's add-suite tests whose change the ZFS crate's test reads.
+ */
+const GIT_POLICY_ADD_SUITE_TESTS = 'package/git-policy/cli/src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_zfs_add_guest_tests.rs';
 
 /**
  A commit the stand-in range starts at.
@@ -561,12 +577,16 @@ await describe({
              */
             const tsconfigTexts = new Map(tsconfigEntries,);
             /**
+             The root `BUILD` file's text.
+             */
+            const rootBuildText = await REPOSITORY_TREE.textOf('BUILD',);
+            /**
              What can be tested, with no job files needed for a path outside them.
              */
             const declared = testedPackagesOf({
               buildFiles,
               tsconfigTexts,
-              rootBuildText: await REPOSITORY_TREE.textOf('BUILD',),
+              rootBuildText,
               otherChecksTasks: OTHER_CHECKS_TASKS,
               exemptions: PACKAGE_TEST_EXEMPTIONS,
             },);
@@ -583,6 +603,28 @@ await describe({
              The dependency graph of the manifests.
              */
             const graph = manifestGraphOf(manifestTexts,);
+            /**
+             The manifests of the crates.
+             */
+            const cargoManifests = manifestTexts.filter(function isCargo(manifest,) {
+              return manifest.path
+                .endsWith('/Cargo.toml',);
+            },);
+            /**
+             What the Rust tests check can test.
+             */
+            const crates = testedCratesOf({
+              buildFiles,
+              rootBuildText,
+              cargoFolders: new Set(cargoManifests.map(function folderOf(manifest,) {
+                return manifest.path
+                  .slice(0, -'/Cargo.toml'.length,);
+              },),),
+              cargoGraph: manifestGraphOf(cargoManifests,),
+              graph,
+              otherChecks: CHECK_CATALOGUE,
+              exemptions: CRATE_TEST_EXEMPTIONS,
+            },);
             /**
              What a change of the ZFS guest install file alone selects.
              */
@@ -625,6 +667,40 @@ await describe({
             },);
             expect(chooserSelection.all,).toBe(false,);
             expect(chooserSelection.packages,).toContain('package/monorepo-task/core-exec',);
+            /**
+             What a change of the chromapm verb grammar alone selects for the Rust tests check.
+             */
+            const verbGrammarSelection = await selectTestedCrates({
+              changed: {
+                start: BASE,
+                paths: new Set([VERB_GRAMMAR_SOURCE,],),
+              },
+              redPackages: [],
+              testable: crates,
+              headCommit: HEAD,
+              textAt: async function nothingVerbGrammar() {
+                return '';
+              },
+            },);
+            expect(verbGrammarSelection.all,).toBe(false,);
+            expect(verbGrammarSelection.packages,).toContain('package/wg/cli-quicker-exempt',);
+            /**
+             What a change of the Git wrapper's add-suite tests alone selects for the Rust tests check.
+             */
+            const addSuiteSelection = await selectTestedCrates({
+              changed: {
+                start: BASE,
+                paths: new Set([GIT_POLICY_ADD_SUITE_TESTS,],),
+              },
+              redPackages: [],
+              testable: crates,
+              headCommit: HEAD,
+              textAt: async function nothingAddSuite() {
+                return '';
+              },
+            },);
+            expect(addSuiteSelection.all,).toBe(false,);
+            expect(addSuiteSelection.packages,).toContain('package/zfs/request-to-openzfs-kernel-device',);
           },
           timeout: 120_000,
         },),
