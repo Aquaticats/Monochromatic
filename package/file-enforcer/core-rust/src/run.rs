@@ -430,13 +430,16 @@ pub(crate) fn run_with_cache(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type WatchPaths = { files: string[]; directories: string[]; unsettledSources: string[]; writtenStates: Map<string, Observed> };
+/// type WatchPaths = { files: string[]; sources: string[]; directories: string[]; unsettledSources: string[]; writtenStates: Map<string, Observed> };
 /// ```
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct WatchPaths {
     /// Files read,
     /// planned or observed (absent ones included).
     pub files: Vec<String>,
+    /// Files rules read through the view,
+    /// the sources a write to may hold a round back.
+    pub sources: Vec<String>,
     /// Directories listed (absent ones included).
     pub directories: Vec<String>,
     /// Files read whose text holds unresolved Git conflict markers.
@@ -539,6 +542,7 @@ fn run_detailed_with_cache(
         };
     let (read_files, read_directories) = report.view.read_paths();
     paths.files = read_files;
+    paths.sources = report.view.source_files();
     paths.directories = read_directories;
     paths.unsettled_sources = report.view.unsettled_sources();
     emit_warnings(sink, &report);
