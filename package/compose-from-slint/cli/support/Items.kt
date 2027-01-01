@@ -807,7 +807,9 @@ open class RectangleState : ItemState() {
 open class TextState : ItemState() {
     // What: `var metrics: SlintTextMetrics?` is the measurer the drawn text uses, installed by the composable.
     // Why: text layout info must measure the same font and density Compose draws with.
-    var metrics: SlintTextMetrics? = null
+    // It is observed: a layout keeps the sizes it worked out until something they read changes,
+    // and a measurer that arrives late, or a new one after the text size changed, must make them be worked out again.
+    var metrics: SlintTextMetrics? by mutableStateOf(null)
 
     // What: `override fun applyTextMetrics` installs the measurer on this text state.
     // Why: a text inside a conditional or repeated row measured before its composable still measures with real metrics.
@@ -831,8 +833,8 @@ open class TextState : ItemState() {
     val fontFamily = Prop("")
     // The written OpenType variation settings, empty to use the enclosing window's default.
     val fontVariations = Prop<List<String>>(emptyList())
-    // The host-resolved family with its variation axes, installed by the text composable.
-    var resolvedFontFamily: FontFamily? = null
+    // The host-resolved family with its variation axes, installed by the text composable and observed for the same reason.
+    var resolvedFontFamily: FontFamily? by mutableStateOf(null)
     // Horizontal alignment inside the text's box.
     val horizontalAlignment = Prop(HorizontalAlignment.Left)
     // Vertical alignment inside the text's box.

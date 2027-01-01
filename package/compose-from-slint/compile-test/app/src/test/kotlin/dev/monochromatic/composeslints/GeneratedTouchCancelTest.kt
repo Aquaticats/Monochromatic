@@ -33,6 +33,7 @@ import androidx.compose.foundation.layout.requiredSize
 // import { MaterialTheme } from '@compose/material3';
 // ```
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -168,6 +169,8 @@ private class TouchCancelProbe(
     val to: Offset,
     // A later point the drag continues to after the cancel.
     val further: Offset,
+    // The pointer kinds this container can pan with, since Compose's LazyColumn has no mouse-drag scroll.
+    val kinds: List<PointerKind> = PointerKind.entries,
 )
 
 // What: `dragTo` sends the moves of one pressed pointer from `from` to `to` in slow steps and leaves it down.
@@ -213,7 +216,22 @@ private fun dragTo(
             }
         }
     }
-    rule.waitForIdle()
+    flushChangedFrames(rule)
+}
+
+// What: `flushChangedFrames(rule)` runs two short frames while the manual clock is paused.
+// Why: a generated `changed pressed` callback settles through the change queue and a recomposition after a pointer edge.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function flushChangedFrames(rule) { for (let i = 0; i < 2; i++) { rule.mainClock.advanceTimeBy(16, { ignoreFrameDuration: true }); rule.waitForIdle(); } }
+// ```
+private fun flushChangedFrames(rule: ComposeContentTestRule) {
+    // Two 16 ms frames run the pointer change and the queued changed callback's recomposition.
+    repeat(2) {
+        rule.mainClock.advanceTimeBy(16L, ignoreFrameDuration = true)
+        rule.waitForIdle()
+    }
 }
 
 // What: `pressAt` sends the pointer down at `point` and leaves it down.
@@ -247,7 +265,7 @@ private fun pressAt(
             dispatchStylus(rule, node, MotionEvent.ACTION_DOWN, point, downTime, downTime, MotionEvent.BUTTON_PRIMARY)
         }
     }
-    rule.waitForIdle()
+    flushChangedFrames(rule)
 }
 
 // What: `liftAt` releases the pressed pointer at `point`.
@@ -279,7 +297,7 @@ private fun liftAt(
             dispatchStylus(rule, node, MotionEvent.ACTION_UP, point, downTime, eventTime, 0)
         }
     }
-    rule.waitForIdle()
+    flushChangedFrames(rule)
 }
 
 // What: `midpoint(from, to, step, steps)` returns the point a fraction of the way from `from` to `to`.
@@ -463,7 +481,7 @@ private fun checkWithinSlopKeepsPressAndTimer(
             dispatchStylus(rule, node, MotionEvent.ACTION_MOVE, slight, downTime, downTime + 20L, MotionEvent.BUTTON_PRIMARY)
         }
     }
-    rule.waitForIdle()
+    flushChangedFrames(rule)
     // The small move did not scroll or cancel the press.
     assertTrue("$kind press stays inside slop", probe.pressed())
     assertEquals("$kind no cancel inside slop", 0, probe.cancels())
@@ -524,8 +542,8 @@ class GeneratedTouchCancelTest {
     // function checkEveryPointer(probe: TouchCancelProbe) { for (const kind of PointerKind) { checkScrollCancelsPress(...); checkWithinSlopKeepsPressAndTimer(...); checkLiftClicks(...); } }
     // ```
     private fun checkEveryPointer(probe: TouchCancelProbe) {
-        // Every pointer kind takes its turn on a fresh screen.
-        for (kind in PointerKind.entries) {
+        // Every pointer kind this container scrolls with takes its turn on a fresh screen.
+        for (kind in probe.kinds) {
             checkScrollCancelsPress(rule, probe, kind)
             checkWithinSlopKeepsPressAndTimer(rule, probe, kind)
             checkLiftClicks(rule, probe, kind)
@@ -540,10 +558,14 @@ class GeneratedTouchCancelTest {
         var state: TouchCancelListState? = null
         // The screen to draw; replacing it gives each scenario fresh state.
         val screen = mutableStateOf<(@Composable () -> Unit)?>(null)
+        // A changing key gives every scenario its own remembered states.
+        val generation = mutableStateOf(0)
         rule.mainClock.autoAdvance = false
         rule.setContent {
             MaterialTheme {
-                screen.value?.invoke()
+                key(generation.value) {
+                    screen.value?.invoke()
+                }
             }
         }
         // The probe over the generated list window.
@@ -552,7 +574,10 @@ class GeneratedTouchCancelTest {
                 val next = TouchCancelListState()
                 state = next
                 rule.mainClock.autoAdvance = true
-                rule.runOnIdle { screen.value = { TouchCancelList(next) } }
+                rule.runOnIdle {
+                    generation.value += 1
+                    screen.value = { TouchCancelList(next) }
+                }
                 rule.waitForIdle()
                 rule.mainClock.autoAdvance = false
             },
@@ -567,6 +592,7 @@ class GeneratedTouchCancelTest {
             from = Offset(120f, 64f),
             to = Offset(120f, 24f),
             further = Offset(120f, 4f),
+            kinds = listOf(PointerKind.Finger, PointerKind.SecondFinger, PointerKind.Stylus),
         )
         checkEveryPointer(probe)
     }
@@ -579,10 +605,14 @@ class GeneratedTouchCancelTest {
         var state: TouchCancelFlickableState? = null
         // The screen to draw; replacing it gives each scenario fresh state.
         val screen = mutableStateOf<(@Composable () -> Unit)?>(null)
+        // A changing key gives every scenario its own remembered states.
+        val generation = mutableStateOf(0)
         rule.mainClock.autoAdvance = false
         rule.setContent {
             MaterialTheme {
-                screen.value?.invoke()
+                key(generation.value) {
+                    screen.value?.invoke()
+                }
             }
         }
         // The probe over the generated vertical Flickable window.
@@ -591,7 +621,10 @@ class GeneratedTouchCancelTest {
                 val next = TouchCancelFlickableState()
                 state = next
                 rule.mainClock.autoAdvance = true
-                rule.runOnIdle { screen.value = { TouchCancelFlickable(next) } }
+                rule.runOnIdle {
+                    generation.value += 1
+                    screen.value = { TouchCancelFlickable(next) }
+                }
                 rule.waitForIdle()
                 rule.mainClock.autoAdvance = false
             },
@@ -618,10 +651,14 @@ class GeneratedTouchCancelTest {
         var state: TouchCancelHorizontalState? = null
         // The screen to draw; replacing it gives each scenario fresh state.
         val screen = mutableStateOf<(@Composable () -> Unit)?>(null)
+        // A changing key gives every scenario its own remembered states.
+        val generation = mutableStateOf(0)
         rule.mainClock.autoAdvance = false
         rule.setContent {
             MaterialTheme {
-                screen.value?.invoke()
+                key(generation.value) {
+                    screen.value?.invoke()
+                }
             }
         }
         // The probe over the generated sideways Flickable window.
@@ -630,7 +667,10 @@ class GeneratedTouchCancelTest {
                 val next = TouchCancelHorizontalState()
                 state = next
                 rule.mainClock.autoAdvance = true
-                rule.runOnIdle { screen.value = { TouchCancelHorizontal(next) } }
+                rule.runOnIdle {
+                    generation.value += 1
+                    screen.value = { TouchCancelHorizontal(next) }
+                }
                 rule.waitForIdle()
                 rule.mainClock.autoAdvance = false
             },
@@ -657,12 +697,18 @@ class GeneratedTouchCancelTest {
         var rows: List<TouchCancelRowState>? = null
         // The recorder the current row callbacks report into.
         var recorder: TouchCancelRecorder? = null
+        // The current hand-written list's scroll state, for its real offset.
+        var listState: LazyListState? = null
         // The screen to draw; replacing it gives each scenario fresh state.
         val screen = mutableStateOf<(@Composable () -> Unit)?>(null)
+        // A changing key gives every scenario its own remembered states.
+        val generation = mutableStateOf(0)
         rule.mainClock.autoAdvance = false
         rule.setContent {
             MaterialTheme {
-                screen.value?.invoke()
+                key(generation.value) {
+                    screen.value?.invoke()
+                }
             }
         }
         // The probe over the hand-written LazyColumn and its generated row.
@@ -684,11 +730,14 @@ class GeneratedTouchCancelTest {
                 rows = nextRows
                 rule.mainClock.autoAdvance = true
                 rule.runOnIdle {
+                    generation.value += 1
                     screen.value = {
                         key(nextRows) {
+                            val currentListState = rememberLazyListState()
+                            listState = currentListState
                             LazyColumn(
                                 modifier = Modifier.requiredSize(240.dp, 240.dp),
-                                state = rememberLazyListState(),
+                                state = currentListState,
                             ) {
                                 items(count = nextRows.size) { index ->
                                     TouchCancelRow(nextRows[index], Modifier.fillMaxWidth())
@@ -707,10 +756,15 @@ class GeneratedTouchCancelTest {
             clicks = { recorder?.clicks ?: 0 },
             opens = { recorder?.opens ?: 0 },
             pressed = { recorder?.pressed ?: false },
-            scrollOffset = { 1f },
+            scrollOffset = {
+                listState?.let { state ->
+                    state.firstVisibleItemIndex * 72f + state.firstVisibleItemScrollOffset / rule.density.density
+                } ?: 0f
+            },
             from = Offset(120f, 64f),
             to = Offset(120f, 24f),
             further = Offset(120f, 4f),
+            kinds = listOf(PointerKind.Finger, PointerKind.SecondFinger, PointerKind.Stylus),
         )
         checkEveryPointer(probe)
     }

@@ -32,10 +32,10 @@ import {
   type buildingOnce,
   type PackageNeedsReader,
 } from './ci-push-checks-package-tests-builds.ts';
-import {
-  buildRefusalOf,
-  type PackageTargetsReader,
-  type PackageTestOutcome,
+import { buildRefusalOf, } from './ci-push-checks-package-tests-build-refusal.ts';
+import type {
+  PackageTargetsReader,
+  PackageTestOutcome,
 } from './ci-push-checks-package-tests-one-package.ts';
 import {
   failingLinesOf,

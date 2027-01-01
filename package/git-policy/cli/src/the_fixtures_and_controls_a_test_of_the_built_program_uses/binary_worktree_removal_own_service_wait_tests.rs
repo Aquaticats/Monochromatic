@@ -266,7 +266,7 @@ fn a_removal_waits_for_the_own_service_relink_that_ends_and_goes_through() {
     let fixture: Fixture = fixture("removal-waits-own-service-relink");
     let repo: PathBuf = repository_with_node_modules(&fixture);
     let fifo: PathBuf = fixture.root.join("pnpm-release");
-    git_policy_cli::converting_the_main_checkout::subvolume_sync_attrs_fifo::make_fifo(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::make_fifo(
         fifo.as_path(),
         0o600,
     )
@@ -338,7 +338,7 @@ fn a_removal_refuses_when_the_own_service_relink_never_ends() {
     let fixture: Fixture = fixture("removal-waits-own-service-forever");
     let repo: PathBuf = repository_with_node_modules(&fixture);
     let fifo: PathBuf = fixture.root.join("pnpm-release");
-    git_policy_cli::converting_the_main_checkout::subvolume_sync_attrs_fifo::make_fifo(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::make_fifo(
         fifo.as_path(),
         0o600,
     )
@@ -409,7 +409,7 @@ fn a_removal_refuses_at_once_with_a_foreign_program_beside_the_own_service() {
     let fixture: Fixture = fixture("removal-own-service-and-foreign");
     let repo: PathBuf = repository_with_node_modules(&fixture);
     let fifo: PathBuf = fixture.root.join("pnpm-release");
-    git_policy_cli::converting_the_main_checkout::subvolume_sync_attrs_fifo::make_fifo(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::make_fifo(
         fifo.as_path(),
         0o600,
     )

@@ -22,8 +22,8 @@ use super::{
     append_line,
     move_aside_between,
 };
-use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_test_support::fixture;
-use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_timing::TIMING_FILE;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture;
+use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::COMMIT_TIMING_LOG;
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::log_generations_kept_to_a_bound::{
     LOG_HISTORY_BYTES,
     UNPINNED_LOG,
@@ -32,7 +32,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the
     pass_ended,
     trim_generations,
 };
-use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::log_of_push_trigger_decisions::TRIGGER_FILE;
+use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::PUSH_TRIGGER_LOG;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::where_worktree_add_spent_its_time::ADD_TIMING_FILE;
 use std::path::{
@@ -413,7 +413,11 @@ fn a_rotation_that_fails_does_not_drop_the_record() {
 /// the timing logs and the push trigger log keep the first rotation after the third.
 #[test]
 fn every_log_keeps_every_rotation_as_a_generation() {
-    for file in [TIMING_FILE, ADD_TIMING_FILE, TRIGGER_FILE] {
+    for file in [
+        COMMIT_TIMING_LOG.current,
+        ADD_TIMING_FILE,
+        PUSH_TRIGGER_LOG.current,
+    ] {
         let root: PathBuf = fixture(&format!("generations-every-timing-{file}"));
         let target: PathBuf = root.join(file);
         for name in ["first", "second", "third"] {
@@ -443,7 +447,7 @@ fn every_log_keeps_every_rotation_as_a_generation() {
 #[test]
 fn a_timing_log_keeps_generations_up_to_the_bound() {
     let root: PathBuf = fixture("generations-timing-bound");
-    let target: PathBuf = root.join(TIMING_FILE);
+    let target: PathBuf = root.join(COMMIT_TIMING_LOG.current);
     let extra: u64 = 2;
     for number in 1..=kept_generations() + extra - 1 {
         write_generation(target.as_path(), number, &[marker(&format!("g{number}"))]);

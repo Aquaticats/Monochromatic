@@ -168,6 +168,7 @@ abstract class GenerateKotlinTask @Inject constructor(
             "nested_header_share.slint" to "*",
             "cross_fill_line.slint" to "*",
             "label_break_patch.slint" to "*",
+            "opacity.slint" to "*",
             "focus_row.slint" to "*",
             "focus_list.slint" to "*",
             "root_key_scope.slint" to "*",

@@ -1144,7 +1144,7 @@ fn the_ceiling_stands_aside_for_a_step_the_kernel_holds() {
         std::sync::MutexGuard<'static, ()>,
         std::sync::MutexGuard<'static, ()>,
     ) = take_the_windows_a_notice_control_reads();
-    the_controls_window::plant_the_stall_ceiling(A_STALL_BOUND);
+    crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::the_stall_ceiling_control::plant_the_stall_ceiling(A_STALL_BOUND);
     let mut step: std::process::Child = sleeping_step();
     let sink: Buffer = Buffer::default();
     let cadence: Cadence = Cadence {
@@ -1214,7 +1214,7 @@ fn the_ceiling_that_stood_aside_prints_no_line_of_its_own() {
         std::sync::MutexGuard<'static, ()>,
         std::sync::MutexGuard<'static, ()>,
     ) = take_the_windows_a_notice_control_reads();
-    the_controls_window::plant_the_stall_ceiling(A_STALL_BOUND);
+    crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::the_stall_ceiling_control::plant_the_stall_ceiling(A_STALL_BOUND);
     let mut step: std::process::Child = sleeping_step();
     let sink: Buffer = Buffer::default();
     let cadence: Cadence = Cadence {

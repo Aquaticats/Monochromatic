@@ -285,6 +285,10 @@ private class SlintTouchGesture {
     var cancelledByParent: Boolean = false
     // Slint's touch finger id for this press, or zero for a mouse.
     var touchFingerId: Int = 0
+    // The press's horizontal place inside the target in logical pixels.
+    var downX: Float = 0f
+    // The press's vertical place inside the target in logical pixels.
+    var downY: Float = 0f
 
     // What: `reset()` clears this press's state after a release or cancel.
     // Why: the next press starts fresh with no old pointer or cancellation.
@@ -301,6 +305,8 @@ private class SlintTouchGesture {
         clickCandidate = false
         cancelledByParent = false
         touchFingerId = 0
+        downX = 0f
+        downY = 0f
     }
 }
 
@@ -478,6 +484,8 @@ fun SlintTouchArea(
                                     gesture.pointerId = change.id.value
                                     gesture.button = button
                                     gesture.touchFingerId = fingerId
+                                    gesture.downX = x
+                                    gesture.downY = y
                                     gesture.primary = button == SlintPointerEventButton.Left
                                     gesture.clickCandidate = gesture.primary
                                     if (gesture.primary) {
@@ -599,18 +607,26 @@ fun SlintTouchArea(
                     }
                 }
                 .pointerInput(state.enabled) {
-                    // Watch the Final pass for a parent scrollable consuming movement during a press.
+                    // Watch the Final pass for a parent scrollable consuming movement past the touch slop.
                     awaitPointerEventScope {
+                        // The touch slop in logical pixels, used to leave a press inside it alone.
+                        val touchSlop = viewConfiguration.touchSlop / scale
                         while (true) {
                             // The pointer event after all Main handlers ran.
                             val event = awaitPointerEvent(PointerEventPass.Final)
                             if (gesture.active && !gesture.cancelledByParent &&
                                 event.type == PointerEventType.Move &&
                                 event.changes.any { consumedChange ->
-                                    consumedChange.id.value == gesture.pointerId && consumedChange.isConsumed
+                                    if (consumedChange.id.value != gesture.pointerId || !consumedChange.isConsumed) {
+                                        return@any false
+                                    }
+                                    // The pointer's distance from where the press began.
+                                    val dx = consumedChange.position.x / scale - gesture.downX
+                                    val dy = consumedChange.position.y / scale - gesture.downY
+                                    return@any dx * dx + dy * dy > touchSlop * touchSlop
                                 }
                             ) {
-                                // A scrolling parent took this press: report Slint's Cancel once and keep ignoring it.
+                                // A scrolling parent took this press past the slop: report Slint's Cancel once.
                                 gesture.cancelledByParent = true
                                 endActivePressAsCancelled(state)
                             }
