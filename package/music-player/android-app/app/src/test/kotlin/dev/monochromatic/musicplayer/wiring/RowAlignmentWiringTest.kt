@@ -222,22 +222,22 @@ class RowAlignmentWiringTest {
         composeTestRule.waitForIdle()
     }
 
-    /** Layout result the drawn text node for [text] reports, for a failure message. */
-    private fun layoutOf(text: String): TextLayoutResult {
-        val node = composeTestRule.onAllNodes(hasText(text), useUnmergedTree = true).fetchSemanticsNodes()
-            .first { candidate -> candidate.config.getOrNull(SemanticsProperties.Text)?.any { it.text == text } == true && candidate.config.getOrNull(SemanticsActions.GetTextLayoutResult) != null }
-        val results: MutableList<TextLayoutResult> = mutableListOf()
-        node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(results)
-        return results.single()
-    }
+    /** Layout result the drawn row title [text] reports, for a failure message. */
+    private fun layoutOf(text: String): TextLayoutResult =
+        composeTestRule.drawnTextLayout("title-text", text)
 
-    /** Bounds in the root of the text node with exactly [text], read from the unmerged tree. */
-    private fun textBounds(text: String): DpRect =
-        composeTestRule.onNode(hasText(text), useUnmergedTree = true).getUnclippedBoundsInRoot()
+    /** Bounds in the root of the drawn text [text], read from its Slint id inside the row or heading. */
+    private fun textBounds(text: String): DpRect = when {
+        text == "1 track" -> composeTestRule.boundsInDp(composeTestRule.drawnTextNode("header-count"))
+        text == LONG_HEADING -> composeTestRule.boundsInDp(composeTestRule.drawnTextNode("header-text"))
+        composeTestRule.rowsTitled(text) > 0 ->
+            composeTestRule.boundsInDp(composeTestRule.drawnTextNode("title-text", text))
+        else -> composeTestRule.onNode(hasText(text), useUnmergedTree = true).getUnclippedBoundsInRoot()
+    }
 
     /** The clickable row that holds [title], whose bounds are the row's box. */
     private fun rowBox(title: String): SemanticsNodeInteraction =
-        composeTestRule.onNode(hasClickAction().and(hasText(title)))
+        composeTestRule.onNode(hasClickAction().and(rowNamed(title)))
 
     /** Moves keyboard focus into the list, which starts the ring on the playing row. */
     private fun focusListByKeyboard() {

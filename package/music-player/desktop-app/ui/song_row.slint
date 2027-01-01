@@ -131,6 +131,13 @@ export component SongRow inherits Rectangle {
         accessible-item-selectable: root.expose-selection ? root.selected : false;
         accessible-item-selected: root.expose-selection ? root.selected : false;
         accessible-action-default => { root.activated(); }
+        // A screen reader's secondary action opens the row's menu at its top, as a long press does.
+        accessible-action-expand => {
+            root.open-menu(
+                row-touch.absolute-position.x + 32px,
+                row-touch.absolute-position.y + 40px,
+            );
+        }
 
         // Milliseconds between the press and the menu request.
         hold := Timer {

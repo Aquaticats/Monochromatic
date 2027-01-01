@@ -4,9 +4,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.test.hasAnyAncestor
-import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -18,7 +15,6 @@ import dev.monochromatic.musicplayer.PlayerController
 import dev.monochromatic.musicplayer.ReportingAudioEngine
 import dev.monochromatic.musicplayer.SessionStore
 import dev.monochromatic.musicplayer.SweepProgress
-import dev.monochromatic.musicplayer.TRACK_LIST_TAG
 import dev.monochromatic.musicplayer.playerHost
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -66,7 +62,7 @@ class RowTapWiringTest {
 
     /** The list row titled for [track], found inside the track list rather than among the deck's controls. */
     private fun row(track: Int): SemanticsNodeInteraction =
-        composeTestRule.onNode(hasText(titleOf(track)) and hasAnyAncestor(hasTestTag(TRACK_LIST_TAG)))
+        composeTestRule.onNode(rowNamed(titleOf(track)))
 
     /** Taps the row of [track] and waits for the frames the tap causes. */
     private fun tap(track: Int) {

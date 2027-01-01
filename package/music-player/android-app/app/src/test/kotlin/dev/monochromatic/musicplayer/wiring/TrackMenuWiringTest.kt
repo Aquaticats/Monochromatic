@@ -9,6 +9,7 @@ import android.graphics.Canvas
 import android.graphics.Rect as AndroidRect
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.input.InputModeManager
@@ -25,10 +26,8 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -157,12 +156,16 @@ class TrackMenuWiringTest {
     }
 
     private fun trackRow(track: Int = CHOSEN): SemanticsNodeInteraction =
-        composeTestRule.onNode(
-            hasText(titleOf(track)) and hasAnyAncestor(hasTestTag(TRACK_LIST_TAG)),
-        )
+        composeTestRule.onNode(rowNamed(titleOf(track)) and hasClickAction())
 
     private fun openByLongPress(track: Int = CHOSEN) {
-        trackRow(track).performTouchInput { longClick() }
+        /** Row node the finger rests on. */
+        val row = trackRow(track)
+        row.performTouchInput { down(center) }
+        composeTestRule.waitForIdle()
+        composeTestRule.mainClock.advanceTimeBy(ViewConfiguration.getLongPressTimeout().toLong() + 100L)
+        composeTestRule.waitForIdle()
+        row.performTouchInput { up() }
         composeTestRule.waitForIdle()
     }
 
@@ -235,8 +238,12 @@ class TrackMenuWiringTest {
         showHost()
         assertTrue(
             "the generated menu is not built before it opens",
-            composeTestRule.onAllNodes(hasTestTag("row-touch"), useUnmergedTree = true)
+            composeTestRule.onAllNodes(hasTestTag("row-touch") and hasAnyAncestor(hasContentDescription(MENU_TITLE)))
                 .fetchSemanticsNodes().isEmpty(),
+        )
+        assertTrue(
+            "no menu row exists before the menu opens",
+            composeTestRule.onAllNodes(hasContentDescription(MENU_TITLE)).fetchSemanticsNodes().isEmpty(),
         )
         openByLongPress()
         composeTestRule.onNodeWithContentDescription(MENU_TITLE).assertExists()
@@ -433,7 +440,7 @@ class TrackMenuWiringTest {
         )
         assertTrue(
             "the player is still shown",
-            composeTestRule.onAllNodes(hasText(titleOf(CHOSEN))).fetchSemanticsNodes().isNotEmpty(),
+            composeTestRule.rowsNamed(titleOf(CHOSEN)) == 1,
         )
     }
 

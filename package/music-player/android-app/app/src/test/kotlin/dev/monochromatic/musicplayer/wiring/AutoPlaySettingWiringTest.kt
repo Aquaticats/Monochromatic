@@ -160,7 +160,7 @@ class AutoPlaySettingWiringTest {
 
     /** The list row titled for [track], found inside the track list rather than among the deck's controls. */
     private fun trackRow(track: Int): SemanticsNodeInteraction =
-        composeTestRule.onNode(hasText(titleOf(track)) and hasAnyAncestor(hasTestTag(TRACK_LIST_TAG)))
+        composeTestRule.onNode(rowNamed(titleOf(track)))
 
     /** Taps the row of [track] and waits for the frames the tap causes. */
     private fun tap(track: Int) {

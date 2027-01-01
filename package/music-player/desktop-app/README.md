@@ -1705,7 +1705,8 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    A row measures its height from the lines it draws and keeps 12 px above and below its text,
    as Android's track rows do,
    so wrapped names grow the row instead of overlapping.
-   The full name is the tooltip while the name is cut and always the row's accessible label for a screen reader.
+   The full name is the tooltip while the name is cut and always the row's accessible label for a screen reader,
+   and the row's expand action opens its track menu for a screen reader.
    The highlighted row is the currently selected track,
   playing or paused,
    and the transport deck names it (folder and title).

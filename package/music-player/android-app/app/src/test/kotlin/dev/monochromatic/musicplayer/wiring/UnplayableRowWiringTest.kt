@@ -9,8 +9,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasAnyAncestor
-import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.test.core.app.ApplicationProvider
@@ -124,9 +123,9 @@ class UnplayableRowWiringTest {
         composeTestRule.waitForIdle()
     }
 
-    /** Count of nodes whose text list holds exactly [text]. */
+    /** Count of rows whose one spoken name contains [text]. */
     private fun countNodesWithText(text: String): Int =
-        composeTestRule.onAllNodes(hasText(text)).fetchSemanticsNodes().size
+        composeTestRule.rowsNamed(text)
 
     /** Shows the real host over [controller]. */
     private fun showHost() {
@@ -156,15 +155,17 @@ class UnplayableRowWiringTest {
             countNodesWithText(UNPLAYABLE_LINE) == 1
         }
         composeTestRule.onAllNodes(
-            hasText(titleOf(1)) and hasText(UNPLAYABLE_LINE) and hasAnyAncestor(hasTestTag(TRACK_LIST_TAG)),
+            rowNamed(titleOf(1)) and hasContentDescription(UNPLAYABLE_LINE, substring = true),
         ).assertCountEquals(1)
         assertEquals("only the damaged row loses its old line", 3, countNodesWithText("mp3"))
         val tree = nodesOf(rootView())
-        val rowWithMark = tree.filter { node -> node.info.isClickable && textsUnder(tree, node).contains(titleOf(1)) }
+        val rowWithMark = tree.filter { node ->
+            node.info.isClickable && textsUnder(tree, node).any { words -> words.contains(titleOf(1)) }
+        }
         assertEquals("one clickable row carries the damaged title", 1, rowWithMark.size)
         assertTrue(
             "the mark reaches TalkBack with the row's title: ${textsUnder(tree, rowWithMark.single())}",
-            textsUnder(tree, rowWithMark.single()).contains(UNPLAYABLE_LINE),
+            textsUnder(tree, rowWithMark.single()).any { words -> words.contains(UNPLAYABLE_LINE) },
         )
     }
 
@@ -202,7 +203,7 @@ class UnplayableRowWiringTest {
             countNodesWithText(UNPLAYABLE_LINE) == 1
         }
         composeTestRule.onAllNodes(
-            hasText(titleOf(1)) and hasText(UNPLAYABLE_LINE) and hasAnyAncestor(hasTestTag(TRACK_LIST_TAG)),
+            rowNamed(titleOf(1)) and hasContentDescription(UNPLAYABLE_LINE, substring = true),
         ).assertCountEquals(1)
     }
 
@@ -217,7 +218,7 @@ class UnplayableRowWiringTest {
             countNodesWithText(UNPLAYABLE_LINE) == 1
         }
         composeTestRule.onAllNodes(
-            hasText(titleOf(1)) and hasText(UNPLAYABLE_LINE) and hasAnyAncestor(hasTestTag(TRACK_LIST_TAG)),
+            rowNamed(titleOf(1)) and hasContentDescription(UNPLAYABLE_LINE, substring = true),
         ).assertCountEquals(1)
         change {
             controller.mergeMeasures(

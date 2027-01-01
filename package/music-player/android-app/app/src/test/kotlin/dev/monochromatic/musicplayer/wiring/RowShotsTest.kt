@@ -130,8 +130,7 @@ class RowShotsTest {
             )
         }
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
-            composeTestRule.onAllNodes(hasText(SHOT_LINE), useUnmergedTree = true)
-                .fetchSemanticsNodes().isNotEmpty()
+            composeTestRule.rowsNamed(SHOT_LINE) > 0
         }
         composeTestRule.waitForIdle()
         /** Folder the picture goes to. */

@@ -1,5 +1,5 @@
 // The Android accessibility nodes of the track list's current row: it says the song is the current track as its
-// state, keeps the visible title and supporting line as descendants, and never says selected or checked.
+// state, gives its title and supporting line once as its one spoken name, and never says selected or checked.
 
 package dev.monochromatic.musicplayer.wiring
 
@@ -128,7 +128,7 @@ class CurrentTrackSpeechWiringTest {
         return (root.root as ViewRootForTest).view
     }
 
-    /** The current row says `Current track` as its state and keeps its title and supporting line as descendants. */
+    /** The current row says `Current track` as its state and gives its title and supporting line once as its one name. */
     @Test(timeout = CASE_LIMIT_MS)
     fun theCurrentRowSaysItIsTheCurrentTrackAndKeepsItsVisibleText() {
         val entries = listOf(speechRow(0), speechRow(1), speechRow(2))
@@ -144,10 +144,12 @@ class CurrentTrackSpeechWiringTest {
             "the current row is not reported selected or checkable" + describe(current),
             current.info.isSelected || current.info.isCheckable,
         )
-        assertNull("the row is not one hand-composed description" + describe(current), current.info.contentDescription)
         val texts: List<String> = subtreeTexts(tree, current)
-        assertTrue("the current row keeps its title: $texts", texts.contains(titleOf(1)))
-        assertTrue("the current row keeps its supporting line: $texts", texts.contains(SUPPORTING_LINE))
+        assertEquals(
+            "the current row gives its title and supporting line once as one name: $texts",
+            listOf(titleOf(1) + ", " + SUPPORTING_LINE),
+            texts,
+        )
         assertTrue(
             "no other node says a state" + describeTree(tree),
             tree.all { node -> node.id == current.id || node.info.stateDescription == null },
@@ -171,9 +173,10 @@ class CurrentTrackSpeechWiringTest {
         )
         val opening: TalkBackNode = openingNodes.single()
         val texts: List<String> = subtreeTexts(tree, opening)
-        assertTrue(
-            "the opening row still carries its title: $texts" + describeTree(tree),
-            texts.contains(titleOf(1)),
+        assertEquals(
+            "the opening row still gives its title and supporting line once as one name: $texts" + describeTree(tree),
+            listOf(titleOf(1) + ", " + SUPPORTING_LINE),
+            texts,
         )
     }
 }

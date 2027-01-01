@@ -490,8 +490,12 @@ class PlayerWithoutTracksWiringTest {
             message = null
             controller.openLibrary(tracks())
         }
-        val title: DpRect = composeTestRule.onNodeWithText("Track 1", useUnmergedTree = true)
-            .getUnclippedBoundsInRoot()
+        /** Drawn bounds in root pixels of the first track's title. */
+        val titlePx: Rect = composeTestRule.drawnTextNode("title-text", "Track 1").boundsInRoot
+        /** Drawn bounds in dp of the first track's title. */
+        val title: DpRect = with(composeTestRule.density) {
+            DpRect(titlePx.left.toDp(), titlePx.top.toDp(), titlePx.right.toDp(), titlePx.bottom.toDp())
+        }
         assertEquals("left edge", title.left.value, headline.left.value, 0.5f)
         // Line heights of the title style (28 sp) and the track-title style (24 sp) at font scale 1.
         assertEquals("first line's middle", title.top.value + 12f, headline.top.value + 14f, 1f)

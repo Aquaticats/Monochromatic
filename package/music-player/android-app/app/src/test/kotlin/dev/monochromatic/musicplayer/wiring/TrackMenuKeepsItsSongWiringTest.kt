@@ -15,9 +15,7 @@ import android.view.ViewConfiguration
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
@@ -96,7 +94,7 @@ class TrackMenuKeepsItsSongWiringTest {
     /** Holds [title] for the platform long-press time, as a listener holds a row to open its menu. */
     private fun longPressRow(title: String) {
         /** Row node the finger rests on. */
-        val row = composeTestRule.onNodeWithText(title)
+        val row = composeTestRule.onNode(rowNamed(title) and hasClickAction())
         row.performTouchInput { down(center) }
         composeTestRule.waitForIdle()
         composeTestRule.mainClock.advanceTimeBy(ViewConfiguration.getLongPressTimeout().toLong() + 100L)

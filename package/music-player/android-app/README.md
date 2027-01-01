@@ -2925,11 +2925,13 @@ The desktop app follows the same rule.
 `PlayerControllerRowFailureTest` and `wiring/RowTapWiringTest` pin it.
 
 The current song's row tells a screen reader `Current track` as its state (D40),
-so TalkBack reads that state,
-the visible title,
-the line below it and the button role in that order.
+and every song row gives TalkBack one name of its title and the line below it,
+so TalkBack reads that name once with the state and the button role.
+A row's long-press action opens its track menu,
+which reaches TalkBack as the `Open menu` action.
 The other rows say no state,
-and a row being opened says `Opening` instead.
+a row being opened says `Opening` instead,
+and no row reports a selected or checked state.
 `wiring/CurrentTrackSpeechWiringTest` checks the Android accessibility nodes for it.
 
 ## How the heading fits
@@ -3381,6 +3383,9 @@ which passes the playback snapshot and actions,
 seeds the root width before the first frame,
 moves the deck by a lying fold's strip,
 and answers the deck's heading and Shuffle-cut callbacks through `DeckLabelsHost.kt`.
+The shared `SongRow` and `HeadingRow` take their drawn font sizes through the same `Sp` table
+and keep each Material role's line-to-size ratio,
+so the rows and their letters scale as one.
 The generated Permissions page mirrors its rows when the reading direction changes while it stands,
 and its title stands level with the Back arrow at 100,
 130 and 200 percent text.

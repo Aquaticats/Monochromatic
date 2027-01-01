@@ -207,6 +207,15 @@ class ChosenTextSizesFollowSystemScaleWiringTest {
         return with(input.density) { input.style.fontSize.toDp().value }
     }
 
+    /** Reads the drawn logical size of the title text inside the row whose one spoken name starts with [title]. */
+    private fun drawnSizeOfTitle(title: String): Float {
+        /** Measured layout of the drawn title text under that row. */
+        val layout: TextLayoutResult = composeTestRule.drawnTextLayout("title-text", title)
+        /** Drawn style and density of that title. */
+        val input = layout.layoutInput
+        return with(input.density) { input.style.fontSize.toDp().value }
+    }
+
     /** Clears stored sizes so the chosen sizes are the app's defaults. */
     private fun clearStoredSizes() {
         // Application context whose settings file holds the four sizes.
@@ -234,7 +243,7 @@ class ChosenTextSizesFollowSystemScaleWiringTest {
         }
         composeTestRule.waitForIdle()
         composeTestRule.waitUntil(timeoutMillis = 5000) {
-            composeTestRule.onAllNodesWithText(titleOf(0)).fetchSemanticsNodes().size == 1
+            composeTestRule.rowsTitled(titleOf(0)) == 1
         }
         // Failures gathered over the three scales.
         val failures = mutableListOf<String>()
@@ -247,7 +256,7 @@ class ChosenTextSizesFollowSystemScaleWiringTest {
             // Expected logical size of the chosen track-title size at this scale.
             val expected = scaled(densityAt(nextScale), LIST_NAME_BASE_SP)
             // Drawn logical size of the first track's title.
-            val drawn = drawnSizeOf(androidx.compose.ui.test.hasText(titleOf(0)))
+            val drawn = drawnSizeOfTitle(titleOf(0))
             if (abs(drawn - expected) > TOLERANCE_DP) {
                 failures.add("track title at $nextScale: expected $expected dp, drew $drawn dp")
             }

@@ -65,6 +65,14 @@ import androidx.compose.ui.semantics.hintText
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.onClick
+// What: `import androidx.compose.ui.semantics.onLongClick` attaches the long-press action TalkBack reaches with double tap and hold.
+// Why: a row's menu opens on a long press, so its accessible action must be the long-click action.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { onLongClick } from '@compose/ui/semantics';
+// ```
+import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selectableGroup
@@ -454,18 +462,27 @@ internal fun SemanticsPropertyReceiver.applySlintAccessibility(
     }
     // Attach the custom actions when there are any.
     if (custom.isNotEmpty()) customActions = custom
-    // The expand action opens or closes an expandable element.
+    // An expand action opens or closes an expandable element; without an open state it is the element's secondary long press.
     val expandAction = state.actionExpand.f
-    // Attach expand or collapse according to the authored expanded state.
+    // Attach expand, collapse or the long press according to what the source authored.
     if (expandAction != null) {
-        // An open element offers collapse; a closed one offers expand.
-        if (expanded == true) {
-            collapse(label = label ?: "Collapse") {
-                expandAction()
-                true
+        // A source with an expanded state or an expandable flag means Expand or Collapse.
+        if (expandable || expanded != null) {
+            // An open element offers collapse; a closed one offers expand.
+            if (expanded == true) {
+                collapse(label = label ?: "Collapse") {
+                    expandAction()
+                    true
+                }
+            } else {
+                expand(label = label ?: "Expand") {
+                    expandAction()
+                    true
+                }
             }
         } else {
-            expand(label = label ?: "Expand") {
+            // A secondary action with no open state opens the row's menu on TalkBack's double tap and hold.
+            onLongClick(label = "Open menu") {
                 expandAction()
                 true
             }
@@ -527,7 +544,16 @@ fun Modifier.slintMeasuredTextSemantics(
         // The written element id stays a test tag even when the measured text clears its semantics.
         val testId = state.slintTestId.value
         return this.clearAndSetSemantics {
-            if (testId.isNotEmpty()) this[SemanticsProperties.TestTag] = testId
+            if (testId.isNotEmpty()) {
+                this[SemanticsProperties.TestTag] = testId
+                // Keep the drawn layout queryable by its test tag without speaking the drawn words.
+                getTextLayoutResult(
+                    action = { results ->
+                        results.add(textLayout())
+                        true
+                    },
+                )
+            }
         }
     }
     // An authored label replaces the drawn characters as the spoken name.
