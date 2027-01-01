@@ -197,7 +197,7 @@ fn one_read_of_a_unit_answers_four_states() {
 #[test]
 fn a_bus_nothing_listens_on_answers_the_manager_did_not_answer() {
     let folder: std::path::PathBuf =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("a_service_unit_stopped_no_bus");
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("a_service_unit_stopped_no_bus");
     let socket: std::path::PathBuf = folder.join("bus");
     let after: TheUnitsStateAfterTheLastSignal = the_units_state_after_the_last_signal(
         socket.as_path(),

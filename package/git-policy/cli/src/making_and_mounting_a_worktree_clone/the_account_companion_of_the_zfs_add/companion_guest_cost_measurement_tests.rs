@@ -1047,7 +1047,7 @@ fn the_idle_arm_times_the_shipped_probe_and_it_answers_a_pass() {
     // ```ts
     // const root = fixtureWithPrefix('account-companion', 'guest-idle-arm');
     // ```
-    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_with_prefix(
+    let root: PathBuf = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_with_prefix(
         "account-companion",
         "guest-idle-arm",
     );

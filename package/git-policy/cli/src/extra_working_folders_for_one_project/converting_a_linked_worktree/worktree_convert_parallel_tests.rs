@@ -12,10 +12,8 @@ use crate::converting_the_main_checkout::subvolume_test_support_fixtures::{
     make_checkout,
 };
 use crate::converting_the_main_checkout::subvolume_test_support_plain_platform::PlainPlatform;
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
-    remove,
-};
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::parallel_test_support::{
     ONE_PLACE,
     PATIENCE,
@@ -23,7 +21,7 @@ use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_b
     hold_the_only_place,
     room_for,
 };
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::wait_until;
 use crate::extra_working_folders_for_one_project::converting_a_linked_worktree::worktree_convert_arguments::RISK_NOTICE;
 use crate::extra_working_folders_for_one_project::converting_a_linked_worktree::worktree_convert_budget::CONVERSION_MEMORY;

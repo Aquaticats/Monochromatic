@@ -3,7 +3,7 @@
 //! (issue 1809).
 
 use super::support::give_service_environment;
-use crate::support_fixture_directories::the_statements_of_the_run::FIXTURE_ROOT_VARIABLE;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::the_statements_of_the_run::FIXTURE_ROOT_VARIABLE;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets::{
     missing_fixture_root_report,
     remove_patiently,

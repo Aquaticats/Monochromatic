@@ -271,6 +271,8 @@ Configuration files are `.jsonc` files directly in `${XDG_CONFIG_HOME:-~/.config
 and in `%APPDATA%\monochromatic-dev\async-prompt` on Windows.
 On Windows an absolute `XDG_CONFIG_HOME` wins over `%APPDATA%`,
 as on Linux.
+A relative one is ignored everywhere,
+as [the XDG specification](https://specifications.freedesktop.org/basedir/latest/) asks.
 Hidden files and folders are skipped,
 and files apply in byte order of their names.
 Each file is merged onto the shipped default,

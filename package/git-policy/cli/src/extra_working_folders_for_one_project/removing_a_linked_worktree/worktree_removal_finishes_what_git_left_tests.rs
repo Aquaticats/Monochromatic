@@ -30,7 +30,7 @@ use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::
 /// ```ts
 /// import { fixture } from './gitFixtures';
 /// ```
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture;
 /// The removal of that folder.
 ///
 /// In TS you'd write (pseudocode):

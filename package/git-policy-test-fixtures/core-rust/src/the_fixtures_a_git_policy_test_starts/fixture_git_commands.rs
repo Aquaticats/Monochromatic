@@ -49,7 +49,7 @@
 /// // import { FIXTURE_GIT_BOUND, PIPE_GRACE } from './fixture_git_query_bounds'
 /// ```
 #[path = "fixture_git_query_bounds.rs"]
-pub(crate) mod query_bounds;
+pub mod query_bounds;
 
 /// What:
 ///  The two ways a fixture starts real Git:
@@ -62,7 +62,7 @@ pub(crate) mod query_bounds;
 /// // import { git, gitOutput } from './fixture_git_commands_with_no_account_setting'
 /// ```
 #[path = "fixture_git_commands_with_no_account_setting.rs"]
-pub(crate) mod with_no_account_setting;
+pub mod with_no_account_setting;
 
 /// What:
 ///  What ended one bounded query,
@@ -76,7 +76,7 @@ pub(crate) mod with_no_account_setting;
 /// // import { QueryEnding, armTheEndingSeam } from './fixture_git_query_ending'
 /// ```
 #[path = "fixture_git_query_ending.rs"]
-pub(crate) mod query_ending;
+pub mod query_ending;
 
 /// What:
 ///  What one bounded query answered:
@@ -91,7 +91,7 @@ pub(crate) mod query_ending;
 /// // import { QueryAnswer } from './fixture_git_query_answer'
 /// ```
 #[path = "fixture_git_query_answer.rs"]
-pub(crate) mod query_answer;
+pub mod query_answer;
 
 /// What:
 ///  One pipe of a query,
@@ -121,13 +121,7 @@ mod pipes_read_beside_the_query;
 /// // import { realGitWithin } from './fixture_git_bounded_query'
 /// ```
 #[path = "fixture_git_bounded_query.rs"]
-pub(crate) mod bounded_query;
-/// What:
-///  How long a query this helper killed may take to be reaped.
-/// Why:
-///  The controls that place an ending inside the bound's window read it.
-#[cfg(test)]
-use query_bounds::REAPING;
+pub mod bounded_query;
 
 /// The controls of the bounded query above.
 #[cfg(test)]

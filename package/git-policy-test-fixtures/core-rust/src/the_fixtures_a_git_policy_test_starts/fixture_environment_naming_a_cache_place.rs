@@ -47,12 +47,12 @@ use std::path::PathBuf;
 /// ```ts
 /// const overlay = [['GIT_CONFIG_NOSYSTEM', '1'], ['GIT_CONFIG_GLOBAL', FIXTURE_GLOBAL_CONFIG], ..., ['XDG_CACHE_HOME', cacheHome()], ['XDG_CONFIG_HOME', configHome()]];
 /// ```
-pub(crate) fn isolated_overlay() -> Vec<(std::ffi::OsString, std::ffi::OsString)> {
+pub fn isolated_overlay() -> Vec<(std::ffi::OsString, std::ffi::OsString)> {
     // `mut` allows collecting the pairs one at a time.
     let mut pairs: Vec<(std::ffi::OsString, std::ffi::OsString)> = Vec::new();
     for (name, value) in [
         ("GIT_CONFIG_NOSYSTEM", "1"),
-        ("GIT_CONFIG_GLOBAL", crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::FIXTURE_GLOBAL_CONFIG),
+        ("GIT_CONFIG_GLOBAL", crate::the_fixtures_a_git_policy_test_starts::the_real_git_and_the_global_configuration_a_fixture_reads::FIXTURE_GLOBAL_CONFIG),
         ("GIT_AUTHOR_NAME", "Fixture"),
         ("GIT_AUTHOR_EMAIL", "fixture@example.invalid"),
         ("GIT_COMMITTER_NAME", "Fixture"),
@@ -102,12 +102,12 @@ thread_local! {
 /// ```ts
 /// const cacheHome = () => (threadCacheHome ??= fixture('cache-home'));
 /// ```
-pub(crate) fn cache_home() -> PathBuf {
+pub fn cache_home() -> PathBuf {
     return CACHE_HOME.with(|cell| {
         let mut place = cell.borrow_mut();
         return place
             .get_or_insert_with(|| {
-                return crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("cache-home");
+                return crate::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("cache-home");
             })
             .clone();
     });
@@ -129,12 +129,12 @@ pub(crate) fn cache_home() -> PathBuf {
 /// ```ts
 /// const configHome = () => (threadConfigHome ??= fixture('config-home'));
 /// ```
-pub(crate) fn config_home() -> PathBuf {
+pub fn config_home() -> PathBuf {
     return CONFIG_HOME.with(|cell| {
         let mut place = cell.borrow_mut();
         return place
             .get_or_insert_with(|| {
-                return crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("config-home");
+                return crate::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("config-home");
             })
             .clone();
     });
