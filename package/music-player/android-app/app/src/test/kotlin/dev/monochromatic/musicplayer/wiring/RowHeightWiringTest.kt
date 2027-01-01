@@ -15,6 +15,7 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
@@ -212,8 +213,9 @@ class RowHeightWiringTest {
     /** Bounds in root pixels of the subfolder heading row whose one spoken name holds [name]. */
     private fun headingRowBounds(name: String): Rect =
         composeTestRule.onNode(
-            SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading) and hasContentDescription(name, substring = true) and
-                inTrackList(),
+            SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading) and
+                hasAnyDescendant(hasContentDescription(name, substring = true)) and inTrackList(),
+            useUnmergedTree = true,
         ).fetchSemanticsNode().boundsInRoot
 
     /** Layout result of the drawn text whose words are [text], read from the real Compose layout. */

@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
@@ -386,7 +387,7 @@ class TrackListPaneWiringTest {
         change { inputs.playing.value = libraryIndexOf(50) }
         change { inputs.folderReveal.value += 1 }
         awaitRow("Beta")
-        composeTestRule.onNode(hasContentDescription("Beta")).assertIsDisplayed()
+        composeTestRule.onNode(hasContentDescription("Beta"), useUnmergedTree = true).assertIsDisplayed()
         composeTestRule.onNode(rowNamed(titleOf(0))).assertDoesNotExist()
     }
 
@@ -442,7 +443,9 @@ class TrackListPaneWiringTest {
             measureOf = { TrackMeasure(durationSec = 1.0) },
         )
         show(flatPage(count = 8), HostInputs(), lines)
-        assertEquals(1, countNodesWithText("mp3"))
+        composeTestRule.onAllNodes(rowNamed(titleOf(3)) and hasContentDescription("mp3", substring = true))
+            .assertCountEquals(1)
+        assertEquals(1, composeTestRule.rowsNamed("mp3"))
     }
 
     /** Unclipped bounds in root dp of the clickable row whose merged text includes [title]. */

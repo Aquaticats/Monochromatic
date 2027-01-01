@@ -148,11 +148,12 @@ internal fun rowTitled(title: String): SemanticsMatcher = SemanticsMatcher("row 
 
 /** Count of rows in the track list whose one spoken name is [title] or starts with it and its second line. */
 internal fun ComposeContentTestRule.rowsTitled(title: String): Int =
-    onAllNodes(rowTitled(title)).fetchSemanticsNodes().size
+    onAllNodes(rowTitled(title), useUnmergedTree = true).fetchSemanticsNodes().size
 
 /** Count of rows in the track list whose one spoken name contains [text]. */
 internal fun ComposeContentTestRule.rowsNamed(text: String): Int =
-    onAllNodes(hasContentDescription(text, substring = true) and inTrackList()).fetchSemanticsNodes().size
+    onAllNodes(hasContentDescription(text, substring = true) and inTrackList(), useUnmergedTree = true)
+        .fetchSemanticsNodes().size
 
 /** Returns the drawn text node with [tag] in the track list, inside the row whose spoken name holds [rowName] when given. */
 internal fun ComposeContentTestRule.drawnTextNode(tag: String, rowName: String? = null): SemanticsNode {
