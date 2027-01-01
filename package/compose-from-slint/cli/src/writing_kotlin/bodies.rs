@@ -101,8 +101,7 @@ impl Writer {
                 let binding = cell.borrow();
                 // Slint's forward-focus pass writes a generated focus or clear-focus body on a component root without
                 // marking it from source; that body becomes the state class's own override method.
-                return binding.from_source
-                    || matches!(name.as_str(), "focus" | "clear-focus");
+                return binding.from_source || matches!(name.as_str(), "focus" | "clear-focus");
             })
             .map(|(name, cell)| return (name.to_string(), cell.borrow().expression.clone()))
             .collect();

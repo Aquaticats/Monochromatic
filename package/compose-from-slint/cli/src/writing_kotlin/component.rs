@@ -304,7 +304,8 @@ impl Writer {
                 } else {
                     format!("{attachments}\n{children}")
                 };
-                writeln!(out, "    FlushSlintChanges()").expect("writing into a String cannot fail");
+                writeln!(out, "    FlushSlintChanges()")
+                    .expect("writing into a String cannot fail");
                 writeln!(
                     out,
                     "    SlintFocusScopeElement(state = state, orderPath = focusOrder, modifier = modifier) {{\n{body}\n    }}"
@@ -322,7 +323,8 @@ impl Writer {
                 } else {
                     format!("{attachments}\n{children}")
                 };
-                writeln!(out, "    FlushSlintChanges()").expect("writing into a String cannot fail");
+                writeln!(out, "    FlushSlintChanges()")
+                    .expect("writing into a String cannot fail");
                 writeln!(
                     out,
                     "    SlintTouchAreaElement(state = state, modifier = modifier) {{\n{body}\n    }}"
@@ -963,7 +965,8 @@ fn component_reaches_focus_scope(
     // A component used as an element may hold a FocusScope inside its own definition.
     if let ElementType::Component(component) = &base_type {
         let address = Rc::as_ptr(component) as usize;
-        if visited.insert(address) && component_reaches_focus_scope(&component.root_element, visited)
+        if visited.insert(address)
+            && component_reaches_focus_scope(&component.root_element, visited)
         {
             return true;
         }
