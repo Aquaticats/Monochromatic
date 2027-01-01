@@ -213,7 +213,8 @@ fn app_drawn_component_body_is_not_checked() {
     };
     assert!(refusal.contains("GridLayout"), "refusal: {refusal}");
     // The listing mode is also clean when the component is app-drawn.
-    let options = self::options_for(example_folder().join("app_drawn.slint"));
-    let missing = list_what_is_missing(&options).expect("the app-drawn example lists no gaps");
+    let listed_options = options_for(example_folder().join("app_drawn.slint"));
+    let missing =
+        list_what_is_missing(&listed_options).expect("the app-drawn example lists no gaps");
     assert!(missing.is_empty(), "missing: {missing:?}");
 }
