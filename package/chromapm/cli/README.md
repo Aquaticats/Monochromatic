@@ -2743,7 +2743,8 @@ and prints one line per missing tool:
 
 Without `--background` an install is unchanged and downloads missing tools itself.
 
-When the folder has a `pnpm-lock.yaml` file and a `node_modules` directory,
+On Linux,
+when the folder has a `pnpm-lock.yaml` file and a `node_modules` directory,
 and a symbolic link directly under `node_modules` leads outside the folder unless it points into pnpm's store
 (`$PNPM_HOME` or `$HOME/.local/share/pnpm`),
 the same background worker also relinks the copied folder's pnpm links.
