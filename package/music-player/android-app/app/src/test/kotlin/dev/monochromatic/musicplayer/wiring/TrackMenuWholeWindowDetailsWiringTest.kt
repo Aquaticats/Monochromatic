@@ -3,6 +3,7 @@
 package dev.monochromatic.musicplayer.wiring
 
 import android.content.Context
+import android.view.ViewConfiguration
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.input.key.Key
@@ -11,14 +12,15 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.down
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.up
 import androidx.test.core.app.ApplicationProvider
 import dev.monochromatic.musicplayer.FeedbackHostState
 import dev.monochromatic.musicplayer.PlayerController
@@ -97,9 +99,15 @@ class TrackMenuWholeWindowDetailsWiringTest {
 
     /** Holds the row of song [track] to open its menu, as a listener does. */
     private fun openByLongPress(track: Int = CHOSEN) {
-        composeTestRule.onNode(
+        /** Row node the finger rests on, found by the name TalkBack says for it. */
+        val row = composeTestRule.onNode(
             hasContentDescription(titleOf(track), substring = true) and hasAnyAncestor(hasTestTag(TRACK_LIST_TAG)),
-        ).performTouchInput { longClick() }
+        )
+        row.performTouchInput { down(center) }
+        composeTestRule.waitForIdle()
+        composeTestRule.mainClock.advanceTimeBy(ViewConfiguration.getLongPressTimeout().toLong() + 100L)
+        composeTestRule.waitForIdle()
+        row.performTouchInput { up() }
         composeTestRule.waitForIdle()
     }
 
