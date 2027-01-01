@@ -143,13 +143,12 @@ pub(crate) fn forget_the_removed_folder(
     if !first_ask(common_dir, folder) {
         return;
     }
-    let start_directory: Result<PathBuf, String> = StartDirectory::read_from_the_process().into_outcome();
+    let start_directory: Result<PathBuf, String> =
+        StartDirectory::read_from_the_process().into_outcome();
     let search_path: Option<std::ffi::OsString> = std::env::var_os("PATH");
-    let Some(program): Option<PathBuf> = find_chromapm_for_folder(
-        folder,
-        search_path.as_deref(),
-        &start_directory,
-    ) else {
+    let Some(program): Option<PathBuf> =
+        find_chromapm_for_folder(folder, search_path.as_deref(), &start_directory)
+    else {
         warn(format!("chromapm was not found; the removed worktree {} was not forgotten in chromapm's record", folder.display()).as_str());
         return;
     };

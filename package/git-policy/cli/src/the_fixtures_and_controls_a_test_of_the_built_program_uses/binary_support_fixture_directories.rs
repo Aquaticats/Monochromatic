@@ -314,7 +314,6 @@ pub fn record_chromapm_leaves_out(
     .expect("recorded leaves-out answer");
 }
 
-
 /// What:
 ///  The worktree folders the fixture's stand-in `chromapm` was asked to forget,
 ///  in the order it recorded them.
