@@ -323,6 +323,8 @@ class GeneratedTextRoomTest {
                 }
             }
         }
+        // Every geometry failure across the three scales, reported together.
+        val failures = ArrayList<String>()
         for (percent in listOf(100, 130, 200)) {
             // Switch the device text scale, as a system setting change does.
             scale.value = percent
@@ -339,10 +341,14 @@ class GeneratedTextRoomTest {
                 // The rectangle's actual place and size from Compose.
                 val actual = rectangleBounds(name)
                 val label = "$percent $name"
-                assertLogicalClose("$label x", expected.getDouble("x"), actual[0].toDouble(), slintTolerance)
-                assertLogicalClose("$label y", expected.getDouble("y"), actual[1].toDouble(), slintTolerance)
-                assertLogicalClose("$label width", expected.getDouble("width"), actual[2].toDouble(), 1.0)
-                assertLogicalClose("$label height", expected.getDouble("height"), actual[3].toDouble(), 1.0)
+                try {
+                    assertLogicalClose("$label x", expected.getDouble("x"), actual[0].toDouble(), slintTolerance)
+                    assertLogicalClose("$label y", expected.getDouble("y"), actual[1].toDouble(), slintTolerance)
+                    assertLogicalClose("$label width", expected.getDouble("width"), actual[2].toDouble(), 1.0)
+                    assertLogicalClose("$label height", expected.getDouble("height"), actual[3].toDouble(), 1.0)
+                } catch (error: AssertionError) {
+                    failures.add(error.message ?: "assertion failed")
+                }
             }
             // Every text kind draws the height the column reserved for it.
             for (name in elements.keys()) {
@@ -353,8 +359,15 @@ class GeneratedTextRoomTest {
                 val bottom = rectangleBounds("${column}Bottom")
                 val reserved = (bottom[1] - (top[1] + top[3])).toDouble()
                 val drawn = layoutHeight(name)
-                assertLogicalClose("$percent $name drawn height", reserved, drawn, 1.0)
+                try {
+                    assertLogicalClose("$percent $name drawn height", reserved, drawn, 1.0)
+                } catch (error: AssertionError) {
+                    failures.add(error.message ?: "assertion failed")
+                }
             }
+        }
+        if (failures.isNotEmpty()) {
+            throw AssertionError(failures.joinToString(separator = "\n"))
         }
         // At 100 percent, Slint's preferred and least heights at several widths match the generated text's info.
         scale.value = 100
