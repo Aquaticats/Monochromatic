@@ -12,11 +12,14 @@ and fails with one line naming the file,
 the element,
 both places and both sizes while keeping both pictures and
 their difference beside the failure.
-A case whose side throws while drawing,
-leaves a picture of one solid colour,
+A case whose side throws while drawing
+is reported as not drawn with one line naming the missing picture and the reason,
+adds no differing lines to the report,
+and still ends the command nonzero;
+the other cases still draw.
+A drawn case whose side leaves a picture of one solid colour
 or takes more than thirty seconds to draw
-fails with one line naming that side and the reason,
-and the other cases still draw.
+fails with one line naming that side and the reason.
 Both sides wait for each example's animations to end before they measure and capture it,
 so a screen that never comes to rest does not hold up the cases after it.
 
@@ -62,11 +65,15 @@ node package/compose-from-slint/cli.conformance/src/cli.ts \
 `--generator FILE` names the built `compose-from-slint` program that writes a generated example's Kotlin;
 it defaults to `package/compose-from-slint/cli/target/release/compose-from-slint`.
 
-It prints one `PASS` or `FAIL` line per example and variant,
+It prints one `PASS`,
+`FAIL` or `NOT DRAWN` line per example and variant,
 one `TIME` line per example,
 one `TIME gradle` line for the single Gradle build,
 and a `SUMMARY` line.
-It ends nonzero when any variant has a failure line.
+A variant whose side did not draw has `notDrawn` with the reason and an empty `failures` list in `report.json`,
+so a sum of differing lines leaves that screen out.
+It ends nonzero when any variant failed,
+whether by a differing line or a missing picture.
 The single Gradle invocation compiles and draws every example under Robolectric native graphics.
 
 ## How each side is measured

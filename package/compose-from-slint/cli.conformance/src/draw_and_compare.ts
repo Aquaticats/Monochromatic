@@ -87,6 +87,10 @@ export type ExampleComparison = {
    Why Compose did not draw this variant, when it threw.
    */
   readonly composeError?: string;
+  /**
+   The not-drawn line naming a side whose picture is missing, when a side did not draw.
+   */
+  readonly notDrawn?: string;
 };
 
 /**
@@ -324,6 +328,10 @@ export async function drawAndCompareExample({
      */
     const failures: string[] = [];
     /**
+     The not-drawn line for a missing picture of this variant.
+     */
+    let notDrawn: string | undefined;
+    /**
      Empty measurements standing in when one side did not draw.
      */
     const empty = {
@@ -343,7 +351,7 @@ export async function drawAndCompareExample({
       ? empty
       : slintAnswer ?? empty;
     if ((typeof slintAnswer) === 'string') {
-      failures.push(`FAIL ${example.slintDisplayPath} element=window variant=${variant.name}: Slint did not draw: ${slintAnswer}`);
+      notDrawn = `Slint picture not drawn: ${slintAnswer}`;
     }
     if (composeResult === undefined) {
       throw new Error(`Compose gave no answer for ${example.name} ${variant.name}`,);
@@ -355,8 +363,13 @@ export async function drawAndCompareExample({
      */
     const composeError = composeResult.error;
     if (composeError !== undefined) {
-      failures.push(`FAIL ${example.slintDisplayPath} element=window variant=${variant.name}: Compose did not draw: ${composeError
-        .split('\n',)[0]}`);
+      /**
+       The Compose side's reason, on the first line of its message.
+       */
+      const reason = composeError.split('\n',)[0] ?? '';
+      notDrawn = notDrawn === undefined
+        ? `Compose picture not drawn: ${reason}`
+        : `${notDrawn}; Compose picture not drawn: ${reason}`;
     }
     /**
      Comparison of both sides with its failure lines.
@@ -441,9 +454,10 @@ export async function drawAndCompareExample({
     comparisons.push({
       ...comparison,
       failures,
-      passed: failures.length === 0,
+      passed: failures.length === 0 && notDrawn === undefined,
       ...(slintError === undefined ? {} : { slintError, }),
       ...(composeError === undefined ? {} : { composeError, }),
+      ...(notDrawn === undefined ? {} : { notDrawn, }),
     },);
   }
   /* oxlint-enable eslint/no-await-in-loop */
@@ -471,7 +485,10 @@ export async function drawAndCompareExample({
       ...comparison.failures,
       ...(extraFailures.get(comparison.variant,) ?? []),
     ];
-    if (failures.length === 0) {
+    if (comparison.notDrawn !== undefined) {
+      console.log(`NOT DRAWN ${comparison.slintFile} variant=${comparison.variant}: ${comparison.notDrawn}`,);
+    }
+    if (failures.length === 0 && comparison.notDrawn === undefined) {
       console.log(`PASS ${example.name} ${comparison.variant}`,);
     } else {
       for (const line of failures) console.log(line,);
@@ -499,7 +516,7 @@ export async function drawAndCompareExample({
     comparisons[index] = {
       ...comparison,
       failures,
-      passed: failures.length === 0,
+      passed: failures.length === 0 && comparison.notDrawn === undefined,
     };
   }
   /* oxlint-enable eslint/no-await-in-loop */
