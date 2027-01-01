@@ -50,6 +50,27 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
+// What:     `const val SETTLE_STEP_MS` is how far the manual test clock jumps in one settling step.
+// Why:      the player's longest written animation is DeckAsAButton's 50 ms delay plus 383 ms travel
+//           (`package/music-player/desktop-app/ui/deck_as_a_button.slint`), so one 1,000 ms step ends it, and a
+//           second step ends an animation a timer starts on the first step's frame.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const SETTLE_STEP_MS = 1_000L;
+// ```
+private const val SETTLE_STEP_MS = 1_000L
+
+// What:     `const val SETTLE_STEPS` is how many settling steps one case takes before capture.
+// Why:      the first step composes a screen and ends its initial animation, the second ends an animation a Timer
+//           starts, and the third ends one a Timer started by the second step's frame starts.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const SETTLE_STEPS = 3;
+// ```
+private const val SETTLE_STEPS = 3
+
 // What:     `data class BenchCase` holds one case the TS command asked the bench to draw.
 // Why:      One Gradle run draws every example and variant, so the case list arrives as JSON and each
 //           case names its example, variant and settings.
@@ -76,6 +97,28 @@ data class BenchCase(
 class ComposeBenchTest {
     @get:Rule
     val composeTestRule = createComposeRule()
+
+    // What:     `settleAnimations` advances the manual Compose clock past the end of every finite animation.
+    // Why:      the test rule's automatic clock does not advance the generated SlintMotionHost's withFrameNanos
+    //           loop before capture, so pictures would show the first frame; a fixed manual advance also returns
+    //           for a screen that never rests, so it cannot block the cases after it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function settleAnimations(): void {
+    //   for (let step = 0; step < SETTLE_STEPS; step += 1) {
+    //     composeTestRule.mainClock.advanceTimeBy(SETTLE_STEP_MS, ignoreFrameDuration = true);
+    //     composeTestRule.waitForIdle();
+    //   }
+    // }
+    // ```
+    private fun settleAnimations() {
+        // Advance the manual clock one fixed step, then compose the values it settled.
+        repeat(SETTLE_STEPS) {
+            composeTestRule.mainClock.advanceTimeBy(SETTLE_STEP_MS, ignoreFrameDuration = true)
+            composeTestRule.waitForIdle()
+        }
+    }
 
     private fun readCases(workDir: File): List<BenchCase> {
         val array = JSONArray(File(workDir, "cases.json").readText())
@@ -174,6 +217,15 @@ class ComposeBenchTest {
             },
         )
         val current = mutableStateOf<BenchCase?>(null)
+        // What:     `composeTestRule.mainClock.autoAdvance = false` makes the test clock advance only when asked.
+        // Why:      an infinitely animating screen would otherwise keep the automatic clock busy forever and time
+        //           the case out, and the cases after it with it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // composeTestRule.mainClock.autoAdvance = false;
+        // ```
+        composeTestRule.mainClock.autoAdvance = false
         composeTestRule.setContent {
             MaterialTheme {
                 CompositionLocalProvider(
@@ -227,6 +279,7 @@ class ComposeBenchTest {
                     }
                     composeTestRule.waitForIdle()
                 }
+                settleAnimations()
                 val rootNode = composeTestRule.onNodeWithTag("bench-root", useUnmergedTree = true).fetchSemanticsNode()
                 val capture = try {
                     composeTestRule.onNodeWithTag("bench-root", useUnmergedTree = true).captureToImage()

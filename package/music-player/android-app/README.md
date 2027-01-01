@@ -162,6 +162,7 @@ Ties keep the rail's first-seen order and the folder index's code point order.
 The [search loader setting](../search-core/uniffi.toml),
 [theme loader setting](../theme-roles/uniffi.toml),
 [folder rail loader setting](../folder-rail/uniffi.toml),
+[license notice blocks loader setting](../license-notice-blocks/uniffi.toml),
 [play queue loader setting](../play-queue/uniffi.toml) and
 [play session loader setting](../play-session/uniffi.toml)
 select the application loader for every build.
@@ -170,6 +171,7 @@ search,
 file-facts,
 theme,
 folder rail,
+license notice blocks,
 play queue and playback session bindings in release APKs.
 `:app:generateUniffiKotlin` and `:app:buildHeadingHost` are cacheable Gradle tasks.
 `:app:buildComposeFromSlint` and `:app:generateComposeFromSlintKotlin` are cacheable too,
@@ -1618,16 +1620,20 @@ the file from `pants --no-pantsd export-codegen //package/music-player/android-a
 else a short note,
 so `build` and the instrumented tests work without cargo-about.
 With `MUSIC_PLAYER_REQUIRE_THIRD_PARTY_LICENSES=true` (the release workflow) a missing file fails the build.
-[`LicensesPage.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/LicensesPage.kt) reads the asset on the IO
+[`LicensesAccess.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/LicensesAccess.kt) reads the asset on the IO
 dispatcher,
-[`LicenseNoticeBlocks.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/LicenseNoticeBlocks.kt)
-cuts it into blocks (section and subsection titles,
-wrapped prose,
-preformatted lines;
-at most 40 lines each) on the default dispatcher,
-and a `LazyColumn` draws them.
-The preformatted lines keep a monospace face.
-The list is one keyboard stop:
+the shared [`license-notice-blocks`](../license-notice-blocks/README.md) crate cuts it into bounded blocks on the
+default dispatcher through its UniFFI bindings,
+and the page generated from the desktop's [`licenses.slint`](../desktop-app/ui/licenses.slint)
+([Screens generated from the desktop's Slint files](#screens-generated-from-the-desktops-slint-files))
+draws only the blocks in view in a `ListView`.
+Section and subsection titles are `HeadingText` headings in the title-medium on-surface and label-large primary roles,
+wrapped prose is one body-medium on-surface paragraph,
+and preformatted lines keep body-small on-surface-variant and their line breaks.
+Android sets `shows-about-slint` to false,
+so the "Made with Slint" mark and the band it took are left out and the Notices heading closes up under the header;
+the page shows Loading licenses while the asset is read and the failure message when it cannot be read.
+The list is one keyboard stop and takes the keyboard when the page opens:
 Up,
 Down,
 Page Up,
@@ -1825,9 +1831,7 @@ whose headings,
 preview rows,
 notes,
 field,
-field rows and reset button are numbered the same way),
-and `theLicensesListHopsTheBlockTheBandCuts` for the Licenses list
-([`LicensesPage.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/LicensesPage.kt)).
+field rows and reset button are numbered the same way).
 `theTemplateEditorFieldDividerFollowsItsRow` and `theTemplateEditorPreviewDividerFollowsItsRow`
 pin the editor's row dividers to their rows,
 and the track menu's group dividers and the alphabet rail's section hairlines take the same row offset.
@@ -1838,16 +1842,14 @@ and the track menu
 ([`TrackMenuPopup.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/TrackMenuPopup.kt)),
 move their text out of the band too,
 but no case renders either of them in a band:
-the class holds eight cases,
-and none of them draws the overlay or the menu.
+none of the cases draws the overlay or the menu.
 The menu draws in a popup window of its own,
 so the band is first said in that window's pixels
 (`tabletopBandInPopup`),
 or its rows would be placed against another window's zero.
 A surface that draws one block and has no rows to move one by one
 (the search status block,
-the feedback overlay's message,
-the Licenses page's failure notice) takes `tabletopHoppedBlock`,
+the feedback overlay's message) takes `tabletopHoppedBlock`,
 which moves the block whole.
 A container whose children change forgets the ones it no longer draws
 (`TabletopChildHop.retain`),
@@ -2159,8 +2161,11 @@ and it stands open until the owner checks it.
 ## File details
 
 Long press a track and choose **File details**.
-The [dialog](app/src/main/kotlin/dev/monochromatic/musicplayer/FileDetailsDialog.kt)
-shows the name and folder within the library,
+The dialog is the generated `FileDetailsDialog` from the desktop's
+[`file_details.slint`](../desktop-app/ui/file_details.slint),
+wrapped in Android's dialog window by
+[`FileDetailsDialog.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/FileDetailsDialog.kt).
+It shows the name and folder within the library,
 then every tag and every sound fact in the order D188 gives,
 from the shared [`audio-file-facts` package](../../audio-file-facts/core-rust/README.md).
 The rows come finished from the shared package through its UniFFI object,
@@ -2186,13 +2191,17 @@ both start aligned.
 Cells fill equal-width columns left to right then down in D188 order,
 with one to five columns counted from how many fit the width of `Encoder settings` at the current text size;
 long values and long texts take a full-width row and wrap,
-and long texts are split at line breaks into separate rows so only visible rows are laid out.
+and long texts over 2,000 characters are cut into bounded pieces at line breaks,
+blank lines and spaces so only visible rows are laid out;
+each piece is its own text for a screen reader,
+with the label on the first piece only.
 The width is the window or half of it minus 16 dp each side,
 at most 840 dp;
 with a vertical fold the dialog sits in the right half clear of the crease,
 and with a horizontal hinge band it covers both halves while its title,
 rows and Close leave the band free.
 A fold change moves the dialog and keeps the scroll place.
+The keyboard rests on Close when the dialog opens.
 Use **Close**,
 Back or a tap outside to dismiss it.
 
@@ -3181,8 +3190,11 @@ in [`app/build.gradle.kts`](app/build.gradle.kts).
 It holds `QuarterMark`,
 which no person sees,
 `PermissionsPage`
+and `LicensesPage`
 and `TextSizePage`,
 which the app's Settings page shows,
+`FileDetailsDialog`,
+which the track menu shows,
 and `SongRow` and `HeadingRow`,
 which stand as the items of the track list's `LazyColumn` in `TrackListPane.kt`.
 One generator run receives every name in that list;
@@ -3217,6 +3229,10 @@ the reading direction and the text size.
 The generated Permissions page mirrors its rows when the reading direction changes while it stands,
 and its title stands level with the Back arrow at 100,
 130 and 200 percent text.
+The generated Licenses page lists the notice blocks lazily,
+shows Loading licenses while the asset is read and its failure message when it cannot be read,
+and leaves the "Made with Slint" band out because Android sets `shows-about-slint` false;
+its section and subsection titles are TalkBack headings.
 The generated Text size page reads its four values from the generated `TextSize` global,
 which [`TextSizeAccess.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/TextSizeAccess.kt) fills from the saved
 settings and updates after every stepper press,
@@ -3229,6 +3245,18 @@ Back,
 the change of its state words,
 the keyboard,
 TalkBack's words and roles,
+a lying and an upright fold,
+right to left,
+reduced motion,
+and 100 and 200 percent text.
+[`LicensesWiringTest`](app/src/test/kotlin/dev/monochromatic/musicplayer/wiring/LicensesWiringTest.kt)
+does the same for the generated Licenses page:
+its row and Back,
+the lazy notice blocks,
+the section and subsection headings and the joined prose paragraph,
+the loading and failure words,
+the keyboard scroll,
+the Notices heading and the absent Slint band,
 a lying and an upright fold,
 right to left,
 reduced motion,

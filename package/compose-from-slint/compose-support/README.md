@@ -72,8 +72,18 @@ other support files into.
   its `visible` flag,
   `layoutOrder`,
   self cross alignment,
-  and optional min/max/preferred/fixed/percent
-  sizes and stretches.
+  optional min/max/preferred/fixed/percent
+  sizes and stretches,
+  and an optional `onPlaced` callback.
+  Both the box and flexbox layouts call `onPlaced` with each cell's solved logical x and y,
+  relative to the layout
+  and including its padding,
+  before measuring any child;
+  a hidden cell still receives its place and a right-to-left
+  layout passes its mirrored x.
+  Generated cells pass that callback only for an element whose bindings read `x` or `y`,
+  so an unread place writes
+  nothing.
 - `SlintTextMetrics` (from `rememberSlintTextMetrics()`),
   `SlintText`,
   `SlintRectangle`,
@@ -83,6 +93,10 @@ other support files into.
   `rectangleInfoH`/`rectangleInfoV`,
   `boxInfoH`/`boxInfoV` and `flexboxInfoH`/`flexboxInfoV` are the pure
   functions behind those classes.
+  `boxInfoH` and `boxInfoV` take a box's cross-axis preferred size from its cells' preferred sizes
+  without lifting it to the largest minimum size,
+  so a height-for-width cell keeps its one-line preferred height when its minimum height is taller.
+
 
 ## The list API
 
@@ -293,6 +307,10 @@ Compose's frame clock.
 and `SlintMotionRuntime`
 carries the current frame time as Compose state so a value read in a placement or draw lambda invalidates only
 that phase.
+A host counts itself while composed and clears the shared clock only when the last host leaves,
+so a screen that made its state before composing its host keeps an animation started in `init`,
+and two hosts at once keep each other's animations;
+a retained screen registers its unfinished animation again when it is shown after leaving.
 `SlintAnimationState` evaluates duration,
 delay,
 easing,
@@ -806,6 +824,20 @@ so a wrapped text's height and the layout height it gives its row follow the fac
 bounds for natural,
 tall and tight text beside probe rectangles,
 and `GeneratedLineHeightTest` holds each drawn bound against them and checks the taller factor at 200 percent text.
+`textInfoV` also ceils the natural line height times the laid-out line count,
+as Slint ceils its line box,
+so a 12 px Roboto Flex notice line is 15 dp high instead of Compose's whole-pixel 14,
+and a 16 px Inter line is 20 dp as measured from Slint.
+Compose still rounds each drawn line to a whole pixel,
+so a wrapped paragraph's drawn height can fall below the ceiled layout height by up to one pixel per line.
+Slint gives an empty `Text` and an empty `TextInput` the width of one space,
+a wrapped minimum of zero and one line's height,
+while an empty `StyledText` is 0 by 0;
+the support follows those for `TextState`,
+`textInputInfoH`/`textInputInfoV` and `StyledTextState`.
+`fixtures/empty_text.slint`,
+`fixtures/slint_empty_text_measurements.json` and `GeneratedEmptyTextTest` hold the Slint 1.19.1 boxes,
+preferred sizes and following lines for both wrapped and unwrapped empty text.
 
 ## Path drawings and drop shadows
 

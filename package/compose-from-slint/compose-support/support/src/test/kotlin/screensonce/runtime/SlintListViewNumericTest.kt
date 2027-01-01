@@ -450,6 +450,46 @@ class SlintListViewNumericTest {
         assertClose("End last row bottom", last.bottom - root.top, 100f)
     }
 
+    // What: `endShowsTheLastRowOfAMixedHeightList` checks End puts the last row's bottom at the viewport bottom
+    // when the rows differ in height from the rows first seen.
+    // Why: the Licenses page lists wrapped prose lines and blank gaps, and End must reach the last notice line there too.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test('End shows the last row of a mixed-height list', () => { ... });
+    // ```
+    @Test
+    fun endShowsTheLastRowOfAMixedHeightList() {
+        // The state created by the composition under test.
+        lateinit var listState: SlintListViewState
+        rule.setContent {
+            MaterialTheme {
+                Box(
+                    Modifier
+                        .requiredSize(200.dp, 100.dp)
+                        .testTag("list-viewport"),
+                ) {
+                    listState = rememberSlintListViewState()
+                    SlintListView(
+                        state = listState,
+                        count = 200,
+                        modifier = Modifier.fillMaxSize().testTag("list"),
+                        key = { index -> index },
+                    ) { index ->
+                        FixedRow(index, if (index < 10) 20 else 60)
+                    }
+                }
+            }
+        }
+        rule.waitForIdle()
+        // The viewport first sees only the short rows, so its row-height estimate starts low.
+        rule.runOnIdle { listState.contentY = minOf(0f, listState.viewportHeight - listState.contentHeight) }
+        rule.waitForIdle()
+        val root = rule.onNodeWithTag("list-viewport", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val last = rule.onNodeWithTag("row-199", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        assertClose("End last row bottom", last.bottom - root.top, 100f)
+    }
+
     // What: `ensureRowVisibleLeavesAVisibleRowAndAlignsOthersToTheTop` checks the three ensure-row-visible cases.
     // Why: an off-screen row comes to the top, a fully visible row is left alone, and a tall row aligns to its top.
     //

@@ -222,7 +222,7 @@ impl Writer {
         } else {
             format!("state.{field_name}")
         };
-        if self.deferred_places {
+        if self.use_deferred_place(element) {
             return format!(
                 "SlintPlaced({{ {state_path}.x.value }}, {{ {state_path}.y.value }}, {{ {state_path}.width.value }}, {{ {state_path}.height.value }}) {{\n{call}\n}}"
             );

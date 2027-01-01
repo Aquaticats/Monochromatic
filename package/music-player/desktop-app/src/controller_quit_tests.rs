@@ -617,7 +617,10 @@ fn holding_the_place(gate: &Arc<Gate>) -> Arc<DesktopTestHooks> {
     let held_append = Arc::clone(gate);
     let wait_for_a_place = |held: Arc<Gate>| {
         return move |path: &Path| {
-            if path.to_string_lossy().contains("listening") {
+            let is_listening: bool = path
+                .file_name()
+                .is_some_and(|name| return name.to_string_lossy().starts_with("listening-"));
+            if is_listening {
                 held.wait();
             }
             return Ok(());

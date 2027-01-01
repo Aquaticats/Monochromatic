@@ -13,10 +13,12 @@ import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
 import { devToolsLockRoot, } from '../../dev-tools-image.ts';
 import { NO_LOCK_ROOT, } from '../run-commit/run-commit-work-needs.ts';
+import { NO_RECIPE_DIGEST, } from '../stored-cloud-images/index.ts';
 import type { BeamLog, } from './machine-presence.ts';
 import { startBeamDevToolsImageBake, } from './stored-image-bake-start.ts';
 import {
   beamBootImageOf,
+  beamUbuntuDevToolsDigestOf,
   lookUpBeamStoredImages,
 } from './stored-image-choice.ts';
 import type { BeamBootTemplateState, } from './stored-image-fallback.ts';
@@ -111,17 +113,21 @@ export async function beamCreateStoredTemplateOf({
     return state;
   try {
     /**
-     Stored templates read once before the machine is made; the read sweeps
-     expired dev-tools templates it meets.
+     Stored templates and this checkout's recipe digest, read together before
+     the machine is made; the read sweeps expired dev-tools templates it meets.
      */
-    const listing = await lookUpBeamStoredImages({
-      nowMs,
-      rl,
-    },);
+    const [listing, digest,] = await Promise.all([
+      lookUpBeamStoredImages({
+        nowMs,
+        rl,
+      },),
+      beamUbuntuDevToolsDigestOf({ rl, },),
+    ],);
     /**
      Which template or plain image this create boots and whether a bake starts.
      */
     const choice = beamBootImageOf({
+      ...((digest === NO_RECIPE_DIGEST) ? {} : { digest, }),
       ...((image === undefined) ? {} : { image, }),
       listing,
       nowMs,

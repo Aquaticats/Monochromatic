@@ -15,6 +15,7 @@
  */
 
 
+import { deleteTheLandedBranchAtTheOrigin, } from './land-a-branch-deleting-it-at-the-origin.ts';
 import { landBranch, } from './land-a-branch-landing.ts';
 import type { QuickChecksRunner, } from './land-a-branch-red-findings-on-main.ts';
 import { runQuickChecksBeforeMain, } from './land-a-branch-running-the-checks.ts';
@@ -155,6 +156,13 @@ export async function runLandingCommand({
       quickChecks,
       environment,
       report,
+    },);
+    // The landing lock is free again by now, so nobody waits for this.
+    await deleteTheLandedBranchAtTheOrigin({
+      worktree: options.worktree,
+      environment,
+      report,
+      ...(deadlineSeconds === undefined ? {} : { deadlineSeconds, }),
     },);
     return 0;
   }

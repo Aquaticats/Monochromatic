@@ -87,8 +87,6 @@ async function runFailedArchiveSuite({
       name,
       '--log-dir',
       logs,
-      '--suite-guests',
-      '1',
     ],
   },);
   return {

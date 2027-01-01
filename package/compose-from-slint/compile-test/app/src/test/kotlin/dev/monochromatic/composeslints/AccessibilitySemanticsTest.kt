@@ -508,6 +508,15 @@ class AccessibilitySemanticsTest {
         assertNull(row.config.getOrNull(SemanticsProperties.Selected))
     }
 
+    // What: `aLayoutCarriesItsSpokenLabel` checks the semantics of a box layout.
+    // Why: a fact cell written as a VerticalLayout with accessible-role and accessible-label must reach TalkBack.
+    @Test
+    fun aLayoutCarriesItsSpokenLabel() {
+        show()
+        val layout = nodeWithLabel("Fact, 42")
+        assertEquals(listOf("Fact, 42"), layout.config.getOrNull(SemanticsProperties.ContentDescription))
+    }
+
     // What: `semanticsHoldAtTwoHundredPercentTextAndRightToLeft` draws the screen at double text and mirrored direction.
     // Why: a listener using large text or a right-to-left language still hears the same roles, names, states and list places.
     //

@@ -4,6 +4,16 @@
 // folders, deck, number_stepper, search, first_run and overlays files, and a button whose child words
 // belong to its own screen-reader node and a list item that says nothing about selection.
 
+// A component whose root is a layout, as the File details fact cell is.
+export component FactCellSample inherits VerticalLayout {
+    accessible-role: text;
+    accessible-label: "Fact, 42";
+    Text {
+        text: "Format";
+        accessible-role: none;
+    }
+}
+
 export component AccessibilitySample inherits Window {
     in-out property <bool> play-on-select: false;
     in-out property <bool> shuffle-all: false;
@@ -18,7 +28,7 @@ export component AccessibilitySample inherits Window {
     callback row-picked(int);
 
     width: 360px;
-    height: 516px;
+    height: 556px;
     background: white;
 
     piece-group := Rectangle {
@@ -282,5 +292,11 @@ export component AccessibilitySample inherits Window {
         accessible-item-selected: false;
         accessible-action-default => { root.row-picked(0); }
         clicked => { root.row-picked(0); }
+    }
+    fact-cell := FactCellSample {
+        x: 0px;
+        y: 516px;
+        width: 360px;
+        height: 40px;
     }
 }

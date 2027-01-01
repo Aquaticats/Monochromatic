@@ -341,7 +341,7 @@ impl Writer {
         let kind = scope.kind;
         let state_var = scope.state_var.clone();
         let view_name = scope.view_name.clone();
-        let deferred = self.deferred_places;
+        let deferred = self.use_deferred_place(&owner);
         // The condition or model expression lives on the repeated element record.
         let (is_conditional, _model) = {
             let borrowed = owner.borrow();

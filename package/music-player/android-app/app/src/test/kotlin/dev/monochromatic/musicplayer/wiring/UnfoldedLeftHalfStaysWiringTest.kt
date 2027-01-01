@@ -144,6 +144,7 @@ import androidx.compose.ui.test.hasTestTag
 // ```ts
 // import { hasText } from "compose/ui/test";
 // ```
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 
 // What:     `import androidx.compose.ui.test.longClick` performs a long press on a node.
@@ -161,7 +162,6 @@ import androidx.compose.ui.test.hasText
 // ```ts
 // import { onAllNodesWithText } from "compose/ui/test";
 // ```
-import androidx.compose.ui.test.onAllNodesWithText
 
 // What:     `import androidx.compose.ui.test.onNodeWithText` finds one node by its text.
 // Why:      The Settings row and the File details menu entry are pressed by their labels.
@@ -563,7 +563,8 @@ class UnfoldedLeftHalfStaysWiringTest {
         composeTestRule.waitForIdle()
         composeTestRule.onNode(hasText("File details", substring = true)).performClick()
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
-            composeTestRule.onAllNodesWithText("Close").fetchSemanticsNodes().isNotEmpty()
+            // The shared dialog gives its button's words to TalkBack as its description.
+            composeTestRule.onAllNodes(hasContentDescription("Close file details")).fetchSemanticsNodes().isNotEmpty()
         }
         /** Left-half nodes of the player page after the File details dialog opened over it. */
         val after: List<LeftHalfNode> = leftHalfNodesFrom(root = pageRoot(), controlsOnly = false)
