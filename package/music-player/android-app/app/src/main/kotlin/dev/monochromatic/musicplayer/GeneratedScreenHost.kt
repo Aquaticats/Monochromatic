@@ -536,6 +536,8 @@ internal fun generatedScreenHost(
 ) {
     /** Device density and system text scale of this window. */
     val density: Density = LocalDensity.current
+    /** Material text roles drawn in Roboto Flex at the size each is drawn in. */
+    val typography = remember(density) { playerTypography(density) }
     /** Reading direction of this window. */
     val direction: LayoutDirection = LocalLayoutDirection.current
     /** Size of this window in dp, which Slint calls logical pixels. */
@@ -604,32 +606,32 @@ internal fun generatedScreenHost(
         }
         // Each text kind's line-height factor from its Material role, so generated text keeps Android's line spacing.
         /** The body large role's line-height factor. */
-        val bodyLargeLineFactor = lineHeightFactor(playerTypography.bodyLarge)
+        val bodyLargeLineFactor = lineHeightFactor(typography.bodyLarge)
         if (Theme.bodyLargeLineFactor.value != bodyLargeLineFactor) {
             Theme.bodyLargeLineFactor.value = bodyLargeLineFactor
         }
         /** The body medium role's line-height factor. */
-        val bodyMediumLineFactor = lineHeightFactor(playerTypography.bodyMedium)
+        val bodyMediumLineFactor = lineHeightFactor(typography.bodyMedium)
         if (Theme.bodyMediumLineFactor.value != bodyMediumLineFactor) {
             Theme.bodyMediumLineFactor.value = bodyMediumLineFactor
         }
         /** The body small role's line-height factor. */
-        val bodySmallLineFactor = lineHeightFactor(playerTypography.bodySmall)
+        val bodySmallLineFactor = lineHeightFactor(typography.bodySmall)
         if (Theme.bodySmallLineFactor.value != bodySmallLineFactor) {
             Theme.bodySmallLineFactor.value = bodySmallLineFactor
         }
         /** The title large role's line-height factor. */
-        val titleLargeLineFactor = lineHeightFactor(playerTypography.titleLarge)
+        val titleLargeLineFactor = lineHeightFactor(typography.titleLarge)
         if (Theme.titleLargeLineFactor.value != titleLargeLineFactor) {
             Theme.titleLargeLineFactor.value = titleLargeLineFactor
         }
         /** The title medium role's line-height factor. */
-        val titleMediumLineFactor = lineHeightFactor(playerTypography.titleMedium)
+        val titleMediumLineFactor = lineHeightFactor(typography.titleMedium)
         if (Theme.titleMediumLineFactor.value != titleMediumLineFactor) {
             Theme.titleMediumLineFactor.value = titleMediumLineFactor
         }
         /** The label large role's line-height factor. */
-        val labelLargeLineFactor = lineHeightFactor(playerTypography.labelLarge)
+        val labelLargeLineFactor = lineHeightFactor(typography.labelLarge)
         if (Theme.labelLargeLineFactor.value != labelLargeLineFactor) {
             Theme.labelLargeLineFactor.value = labelLargeLineFactor
         }

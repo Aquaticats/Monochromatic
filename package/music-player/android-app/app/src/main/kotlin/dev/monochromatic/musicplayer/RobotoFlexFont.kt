@@ -85,6 +85,15 @@ import androidx.compose.ui.text.font.FontWeight
 // ```
 import androidx.compose.ui.text.style.TextMotion
 
+// What:     `import androidx.compose.ui.unit.Density` is the density a text size resolves to its drawn size with.
+// Why:      the optical size axis must carry the resolved drawn size so Compose's font cache separates text sizes.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { Density } from "compose/ui/unit";
+// ```
+import androidx.compose.ui.unit.Density
+
 // What:     `import androidx.compose.ui.unit.TextUnit` is the size unit a text style carries.
 // Why:      The optical size axis takes the role's text size in sp, as Compose states its roles.
 //
@@ -119,26 +128,44 @@ private val ROBOTO_FLEX_WEIGHTS: List<FontWeight> = listOf(
     FontWeight.Bold,
 )
 
-// What:     `robotoFlexFamily(fontSize, grade)` builds the Roboto Flex family for one text size and grade.
-// Why:      Compose cannot set the optical size axis per text style, so each size gets the family whose axis equals it;
-//           a grade above zero draws emphasis without moving any letter's width.
+// What:     `robotoFlexFamily(fontSize, density, grade)` builds the Roboto Flex family for one text size and grade.
+// Why:      Compose cannot set the optical size axis per text style, so each size gets the family whose axis equals its
+//           drawn size; a grade above zero draws emphasis without moving any letter's width.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function robotoFlexFamily(fontSize: TextUnit, grade: number = 0): FontFamily {
+// function robotoFlexFamily(fontSize: TextUnit, density: Density, grade: number = 0): FontFamily {
 //   return FontFamily(ROBOTO_FLEX_WEIGHTS.map((weight) => new Font(R.font.roboto_flex, weight, normal, {
-//     axes: { wght: weight, opsz: fontSize, GRAD: grade },
+//     axes: { wght: weight, opsz: density.toDp(fontSize), GRAD: grade },
 //   })));
 // }
 // ```
 /**
- * Returns the shared Roboto Flex family for text of [fontSize], with [grade] applied to every weight.
+ * Returns the shared Roboto Flex family for text of [fontSize] drawn at [density], with [grade] applied to every
+ * weight.
  *
- * @param fontSize text size in sp, which also sets the optical size axis
+ * @param fontSize text size in sp, resolved through [density] to the optical size axis
+ * @param density device density and text scale that resolve the optical size axis
  * @param grade grade axis value, zero for plain text and 150 for emphasis (D218)
  */
-internal fun robotoFlexFamily(fontSize: TextUnit, grade: Int = 0): FontFamily =
-    FontFamily(
+internal fun robotoFlexFamily(fontSize: TextUnit, density: Density, grade: Int = 0): FontFamily {
+    // What:     `opticalSize` is the drawn size of [fontSize] in logical pixels at [density].
+    // Why:      Compose's font cache is keyed by the font's axis values before density resolves them, so a bald sp
+    //           value would reuse a typeface made at another text scale.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const opticalSize: number = density.toDp(fontSize);
+    // ```
+    val opticalSize: Float = with(density) { fontSize.toDp().value }
+    // What:     `FontFamily(...)` holds one [Font] per weight with the resolved optical size and [grade].
+    // Why:      each weight selects its own entry and passes the axis settings to the bundled variable font.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return FontFamily(ROBOTO_FLEX_WEIGHTS.map((weight) => new Font(..., { wght: weight, opsz: opticalSize, GRAD: grade })));
+    // ```
+    return FontFamily(
         ROBOTO_FLEX_WEIGHTS.map { weight ->
             Font(
                 resId = R.font.roboto_flex,
@@ -146,12 +173,13 @@ internal fun robotoFlexFamily(fontSize: TextUnit, grade: Int = 0): FontFamily =
                 style = FontStyle.Normal,
                 variationSettings = FontVariation.Settings(
                     FontVariation.weight(weight.weight),
-                    FontVariation.opticalSizing(fontSize),
+                    FontVariation.Setting("opsz", opticalSize),
                     FontVariation.grade(grade),
                 ),
             )
         },
     )
+}
 
 // What:     `robotoFlexFamily(axes)` builds the Roboto Flex family from a generated screen's requested axes.
 // Why:      generated Slint texts name an optical size and a grade as axis values, not a Compose text size, so the
@@ -205,66 +233,66 @@ internal fun robotoFlexFamily(axes: List<Pair<String, Float>>): FontFamily {
     )
 }
 
-// What:     `drawInRobotoFlex()` copies one text style with its role's size used as the optical size axis, no letter
-//           spacing and fractional letter positions.
+// What:     `drawInRobotoFlex(density)` copies one text style with its role's size used as the optical size axis, no
+//           letter spacing and fractional letter positions.
 // Why:      Every Material role keeps its own size, line height and weight, draws with Roboto Flex, and drops the
 //           tracking Material adds so the text is as wide as the desktop's.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// const drawInRobotoFlex = (style: TextStyle): TextStyle =>
-//   ({ ...style, fontFamily: robotoFlexFamily(style.fontSize), letterSpacing: 0, textMotion: "Animated" });
+// const drawInRobotoFlex = (style: TextStyle, density: Density): TextStyle =>
+//   ({ ...style, fontFamily: robotoFlexFamily(style.fontSize, density), letterSpacing: 0, textMotion: "Animated" });
 // ```
-/** Returns [this] style with Roboto Flex, zero letter spacing and fractional letter positions. */
-private fun TextStyle.drawInRobotoFlex(): TextStyle =
+/** Returns [this] style with Roboto Flex at [density], zero letter spacing and fractional letter positions. */
+private fun TextStyle.drawInRobotoFlex(density: Density): TextStyle =
     copy(
-        fontFamily = robotoFlexFamily(fontSize),
+        fontFamily = robotoFlexFamily(fontSize, density),
         letterSpacing = 0.sp,
         textMotion = TextMotion.Animated,
     )
 
-// What:     `playerTypography` is the Material type ramp with every role drawing in Roboto Flex.
+// What:     `playerTypography(density)` is the Material type ramp with every role drawing in Roboto Flex.
 // Why:      Material 3's own roles name the platform font; replacing their families in one place makes every
-//           component that reads MaterialTheme.typography draw the bundled font.
+//           component that reads MaterialTheme.typography draw the bundled font at the current text scale.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// const playerTypography = Object.fromEntries(
-//   Object.entries(new Typography()).map(([role, style]) => [role, drawInRobotoFlex(style)]),
+// const playerTypography = (density: Density) => Object.fromEntries(
+//   Object.entries(new Typography()).map(([role, style]) => [role, drawInRobotoFlex(style, density)]),
 // );
 // ```
 /** Material 3's text roles, each drawn in Roboto Flex at the optical size of its own text size. */
-internal val playerTypography: Typography = Typography().let { plain ->
+internal fun playerTypography(density: Density): Typography = Typography().let { plain ->
     plain.copy(
-        displayLarge = plain.displayLarge.drawInRobotoFlex(),
-        displayMedium = plain.displayMedium.drawInRobotoFlex(),
-        displaySmall = plain.displaySmall.drawInRobotoFlex(),
-        headlineLarge = plain.headlineLarge.drawInRobotoFlex(),
-        headlineMedium = plain.headlineMedium.drawInRobotoFlex(),
-        headlineSmall = plain.headlineSmall.drawInRobotoFlex(),
-        titleLarge = plain.titleLarge.drawInRobotoFlex(),
-        titleMedium = plain.titleMedium.drawInRobotoFlex(),
-        titleSmall = plain.titleSmall.drawInRobotoFlex(),
-        bodyLarge = plain.bodyLarge.drawInRobotoFlex(),
-        bodyMedium = plain.bodyMedium.drawInRobotoFlex(),
-        bodySmall = plain.bodySmall.drawInRobotoFlex(),
-        labelLarge = plain.labelLarge.drawInRobotoFlex(),
-        labelMedium = plain.labelMedium.drawInRobotoFlex(),
-        labelSmall = plain.labelSmall.drawInRobotoFlex(),
-        displayLargeEmphasized = plain.displayLargeEmphasized.drawInRobotoFlex(),
-        displayMediumEmphasized = plain.displayMediumEmphasized.drawInRobotoFlex(),
-        displaySmallEmphasized = plain.displaySmallEmphasized.drawInRobotoFlex(),
-        headlineLargeEmphasized = plain.headlineLargeEmphasized.drawInRobotoFlex(),
-        headlineMediumEmphasized = plain.headlineMediumEmphasized.drawInRobotoFlex(),
-        headlineSmallEmphasized = plain.headlineSmallEmphasized.drawInRobotoFlex(),
-        titleLargeEmphasized = plain.titleLargeEmphasized.drawInRobotoFlex(),
-        titleMediumEmphasized = plain.titleMediumEmphasized.drawInRobotoFlex(),
-        titleSmallEmphasized = plain.titleSmallEmphasized.drawInRobotoFlex(),
-        bodyLargeEmphasized = plain.bodyLargeEmphasized.drawInRobotoFlex(),
-        bodyMediumEmphasized = plain.bodyMediumEmphasized.drawInRobotoFlex(),
-        bodySmallEmphasized = plain.bodySmallEmphasized.drawInRobotoFlex(),
-        labelLargeEmphasized = plain.labelLargeEmphasized.drawInRobotoFlex(),
-        labelMediumEmphasized = plain.labelMediumEmphasized.drawInRobotoFlex(),
-        labelSmallEmphasized = plain.labelSmallEmphasized.drawInRobotoFlex(),
+        displayLarge = plain.displayLarge.drawInRobotoFlex(density),
+        displayMedium = plain.displayMedium.drawInRobotoFlex(density),
+        displaySmall = plain.displaySmall.drawInRobotoFlex(density),
+        headlineLarge = plain.headlineLarge.drawInRobotoFlex(density),
+        headlineMedium = plain.headlineMedium.drawInRobotoFlex(density),
+        headlineSmall = plain.headlineSmall.drawInRobotoFlex(density),
+        titleLarge = plain.titleLarge.drawInRobotoFlex(density),
+        titleMedium = plain.titleMedium.drawInRobotoFlex(density),
+        titleSmall = plain.titleSmall.drawInRobotoFlex(density),
+        bodyLarge = plain.bodyLarge.drawInRobotoFlex(density),
+        bodyMedium = plain.bodyMedium.drawInRobotoFlex(density),
+        bodySmall = plain.bodySmall.drawInRobotoFlex(density),
+        labelLarge = plain.labelLarge.drawInRobotoFlex(density),
+        labelMedium = plain.labelMedium.drawInRobotoFlex(density),
+        labelSmall = plain.labelSmall.drawInRobotoFlex(density),
+        displayLargeEmphasized = plain.displayLargeEmphasized.drawInRobotoFlex(density),
+        displayMediumEmphasized = plain.displayMediumEmphasized.drawInRobotoFlex(density),
+        displaySmallEmphasized = plain.displaySmallEmphasized.drawInRobotoFlex(density),
+        headlineLargeEmphasized = plain.headlineLargeEmphasized.drawInRobotoFlex(density),
+        headlineMediumEmphasized = plain.headlineMediumEmphasized.drawInRobotoFlex(density),
+        headlineSmallEmphasized = plain.headlineSmallEmphasized.drawInRobotoFlex(density),
+        titleLargeEmphasized = plain.titleLargeEmphasized.drawInRobotoFlex(density),
+        titleMediumEmphasized = plain.titleMediumEmphasized.drawInRobotoFlex(density),
+        titleSmallEmphasized = plain.titleSmallEmphasized.drawInRobotoFlex(density),
+        bodyLargeEmphasized = plain.bodyLargeEmphasized.drawInRobotoFlex(density),
+        bodyMediumEmphasized = plain.bodyMediumEmphasized.drawInRobotoFlex(density),
+        bodySmallEmphasized = plain.bodySmallEmphasized.drawInRobotoFlex(density),
+        labelLargeEmphasized = plain.labelLargeEmphasized.drawInRobotoFlex(density),
+        labelMediumEmphasized = plain.labelMediumEmphasized.drawInRobotoFlex(density),
+        labelSmallEmphasized = plain.labelSmallEmphasized.drawInRobotoFlex(density),
     )
 }
