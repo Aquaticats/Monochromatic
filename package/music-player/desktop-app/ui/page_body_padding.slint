@@ -1,7 +1,8 @@
-// The side padding shared by the Settings pages: a 16 px page margin, and an upright fold's clearance from the page's
-// start edge (E2). The rows inside keep their own 16 px inner start padding, so the outer padding gives way to the fold
-// clearance once that is the larger of the two. The end padding defaults to the side margin, and a page whose rows stop
-// before a scrollbar or a hiding hinge passes its larger end inset.
+// The side padding shared by the Settings pages: the page margin, and an upright fold's clearance from the page's
+// start edge (E2). The rows inside keep their own start padding, so the outer padding gives way to the fold clearance
+// once that is the larger of the two. An embedded page passes the header's shared text start as the rows' own start
+// padding and no side margin, so its rows span the pane and start where the title starts. The end padding defaults to
+// the side margin, and a page whose rows stop before a scrollbar or a hiding hinge passes its larger end inset.
 import { Theme } from "theme.slint";
 
 // A vertical page body whose content keeps the page's side margins and the fold clearance.

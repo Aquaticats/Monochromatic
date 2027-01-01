@@ -18,6 +18,10 @@ import { RowClearOfLyingFold } from "row_clear_of_lying_fold.slint";
 component MemoryRow inherits Rectangle {
     // Name of the setting, such as Memory for track levels.
     in property <string> label: "";
+    // True when the row sits in Settings' right pane: its label then starts at the page title's shared edge.
+    in property <bool> embedded: false;
+    // Start padding of the row's content when embedded: the shared text start the page header also uses.
+    in property <length> embedded-start-padding: 24px;
     // Whole MB the control shows.
     in property <int> value: 0;
     // Smallest and largest whole MB the field and the buttons allow.
@@ -83,7 +87,7 @@ component MemoryRow inherits Rectangle {
         flex-wrap: wrap;
         alignment: stretch;
         cross-axis-alignment: center;
-        padding-left: 8px;
+        padding-left: root.embedded ? root.embedded-start-padding : 8px;
         padding-right: 8px;
         padding-top: 8px;
         padding-bottom: 8px;
@@ -97,7 +101,7 @@ component MemoryRow inherits Rectangle {
                 - row-content.spacing-horizontal - controls.preferred-width);
             // A label wider than the row wraps inside it, so the row's preferred height counts every wrapped line.
             max-width: root.width - row-content.padding-left - row-content.padding-right;
-            padding-left: 8px;
+            padding-left: root.embedded ? 0px : 8px;
             padding-right: 8px;
             padding-top: root.stacked ? 4px : 0px;
             // The number stepper speaks the setting's name and value, so the drawn label adds no accessible text.
@@ -260,8 +264,11 @@ export component MemoryPage inherits Rectangle {
             y: 0px;
             width: root.width;
             start-inset: root.start-inset;
-            // The rows keep 8 px of their own start padding inside the page padding, so the controls clear a fold.
-            inner-start-padding: 8px;
+            // Embedded, the page body stands at the pane's start edge and each row keeps the heading's shared text
+            // start; narrow, the page keeps the 16 px margin and the rows their own 8 px start padding.
+            side-margin: root.embedded ? 0px : 16px;
+            end-padding: 16px;
+            inner-start-padding: root.embedded ? header.embedded-start-inset : 8px;
             spacing: root.row-gap;
             padding-top: 16px;
             padding-bottom: 18px;
@@ -277,6 +284,8 @@ export component MemoryPage inherits Rectangle {
 
                 memory-row := MemoryRow {
                     label: root.label;
+                    embedded: root.embedded;
+                    embedded-start-padding: header.embedded-start-inset;
                     value: root.value;
                     minimum: root.minimum;
                     maximum: root.maximum;
@@ -341,10 +350,11 @@ export component MemoryPage inherits Rectangle {
                         }
                     }
                     FocusRing {
-                        // The ring lies around the whole row.
+                        // The ring lies around the whole row, inside its edge when the row reaches the pane's start.
                         width: parent.width;
                         height: parent.height;
                         active: reset-stop.ring;
+                        inside: root.embedded;
                         radius-tl: root.joint-radius;
                         radius-tr: root.joint-radius;
                         radius-bl: root.group-radius;
@@ -355,7 +365,7 @@ export component MemoryPage inherits Rectangle {
                         x: 0px;
                         y: 0px;
                         width: parent.width;
-                        padding-left: 16px;
+                        padding-left: root.embedded ? header.embedded-start-inset : 16px;
                         padding-right: 16px;
                         padding-top: 14px;
                         padding-bottom: 14px;
