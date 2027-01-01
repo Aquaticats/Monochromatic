@@ -484,7 +484,9 @@ private fun RoleSet.toSlintRoleSet(): S_RoleSet = S_RoleSet(
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function toSlintRoleSet(scheme: ColorScheme): S_RoleSet { return new S_RoleSet({ canvas: scheme.background, currentRow: scheme.surfaceContainerLow, ... }); }
+// function toSlintRoleSet(scheme: ColorScheme): S_RoleSet {
+//   return new S_RoleSet({ canvas: scheme.background, currentRow: scheme.surfaceContainerLow, ... });
+// }
 // ```
 /** Returns the generated role record whose fields carry [this] Material scheme's colours. */
 private fun androidx.compose.material3.ColorScheme.toSlintRoleSet(): S_RoleSet = S_RoleSet(
