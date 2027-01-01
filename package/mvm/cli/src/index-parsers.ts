@@ -21,11 +21,13 @@ import type { DestroyReading, } from './backend/types.ts';
 import type { DevToolsSystem, } from './dev-tools-recipe-systems.ts';
 import {
   createCmd,
-  execCmd,
   runCmd,
-  shellCmd,
   sizesCmd,
 } from './index-parsers-cmds.ts';
+import {
+  execCmd,
+  shellCmd,
+} from './index-parsers-shell-and-exec.ts';
 import {
   listCmd,
   lsCmd,
@@ -132,6 +134,14 @@ export type MvmArgs =
        Which reading the one word takes, absent when the caller named none.
        */
       by?: DestroyReading;
+      /**
+       Whether `--all` ends every machine on purpose without a prefix.
+       */
+      noEnforceOneRound?: boolean;
+      /**
+       Round whose machines `--all` ends, as yd- or mvm-yd-.
+       */
+      prefix?: string;
     }
     | {
       cmd: 'exec';
@@ -168,6 +178,7 @@ export type MvmArgs =
     }
     | {
       cmd: 'runCommit';
+      addedNeeds?: readonly string[];
       againWhenTakenAway?: boolean;
       asNormalUser?: boolean;
       commit?: string;

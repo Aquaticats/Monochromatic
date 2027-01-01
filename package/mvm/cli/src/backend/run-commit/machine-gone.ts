@@ -81,6 +81,7 @@ export type RunCommitMachineGoneReason =
 const SPOT_PROVIDER_NAMES: Readonly<Record<string, string>> = {
   aws: 'Amazon',
   beam: 'Beam',
+  gcloud: 'Google',
 };
 
 /**

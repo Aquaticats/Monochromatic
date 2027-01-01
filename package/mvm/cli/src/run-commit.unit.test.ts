@@ -1452,6 +1452,7 @@ await describe({
               needsCCompiler: true,
               needsToolchain: true,
               needsWorkspace: false,
+              reasons: { android: [], npm: [], pinnedTools: ['pants',], rust: ['package/rust-crate',], },
             },);
             const jsNeeds = await runCommitNeedsOf({
               root,
@@ -1463,6 +1464,7 @@ await describe({
               needsCCompiler: false,
               needsToolchain: true,
               needsWorkspace: true,
+              reasons: { android: [], npm: ['package/js-package',], pinnedTools: ['pants',], rust: [], },
             },);
             await mkdir(join(root, 'package', 'rust-crate-with-typescript'), { recursive: true, },);
             await writeFile(join(root, 'package', 'rust-crate-with-typescript', 'Cargo.toml',), '',);
@@ -1480,6 +1482,7 @@ await describe({
               needsCCompiler: true,
               needsToolchain: true,
               needsWorkspace: true,
+              reasons: { android: [], npm: ['package/rust-crate-with-typescript',], pinnedTools: ['pants',], rust: ['package/rust-crate-with-typescript',], },
             },);
             const plainPackageNeeds = await runCommitNeedsOf({
               root,
@@ -1491,6 +1494,7 @@ await describe({
               needsCCompiler: false,
               needsToolchain: true,
               needsWorkspace: false,
+              reasons: { android: [], npm: [], pinnedTools: ['pants',], rust: [], },
             },);
             const plain = await runCommitNeedsOf({
               root,
@@ -1502,6 +1506,7 @@ await describe({
               needsCCompiler: false,
               needsToolchain: false,
               needsWorkspace: false,
+              reasons: { android: [], npm: [], pinnedTools: [], rust: [], },
             },);
             const tsrsNeeds = await runCommitNeedsOf({
               root,
@@ -1513,6 +1518,7 @@ await describe({
               needsCCompiler: false,
               needsToolchain: true,
               needsWorkspace: true,
+              reasons: { android: [], npm: ['tsrs',], pinnedTools: [], rust: [], },
             },);
             const noLock = await runCommitNeedsOf({
               root: sandbox.home,
@@ -1523,6 +1529,7 @@ await describe({
               needsCCompiler: false,
               needsToolchain: false,
               needsWorkspace: false,
+              reasons: { android: [], npm: [], pinnedTools: [], rust: [], },
             },);
           },
         },),
@@ -1727,6 +1734,74 @@ await describe({
             },);
             expect(result.exitCode,).toBe(1,);
             expect(result.stderr,).toContain('changes that are not committed',);
+            expect(await beamCalls({ state, }),).toEqual([],);
+          },
+        },),
+        it({
+          name: 'says on standard error what the machine carries and names an added need',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            const state = await prepareBeamWorld({
+              machines: {},
+              sandbox,
+              scenario: {
+                execReply: {
+                  exit_code: 0,
+                  stderr: '',
+                  stdout: 'ok\n',
+                },
+              },
+            },);
+            const fixture = await gitFixture({ sandbox, },);
+            await writeFile(join(fixture.work, 'chromapm.lock.json',), toolchainLockTextOf(),);
+            gitIn({ args: ['add', 'chromapm.lock.json',], sandbox, work: fixture.work, },);
+            gitIn({ args: ['commit', '--quiet', '--message', 'lock', '--', 'chromapm.lock.json',], sandbox, work: fixture.work, },);
+            gitIn({ args: ['push', '--quiet', 'origin', 'main',], sandbox, work: fixture.work, },);
+            const result = await runCli({
+              args: [
+                'run-commit',
+                '--name',
+                'needs-cli-test',
+                '--needs',
+                'android',
+                '--',
+                'printf %s Y2FyZ28gdGVzdA== | base64 --decode | bash',
+              ],
+              backendWords: ['--backend', 'beam',],
+              env: cliEnv({ sandbox, state, },),
+              sandbox: { ...sandbox, },
+              cwd: fixture.work,
+            },);
+            expect(result.exitCode,).toBe(0,);
+            expect(result.stdout,).toBe('ok',);
+            expect(result.stderr,).toContain('the Android SDK and Java',);
+            expect(result.stderr,).toContain('--needs android',);
+            expect(result.stderr,).not.toContain('no tool name in the command was recognized',);
+          },
+        },),
+        it({
+          name: 'refuses an unknown named need before asking any provider',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            const state = await prepareBeamWorld({ machines: {}, sandbox, },);
+            const fixture = await gitFixture({ sandbox, },);
+            await writeFile(join(fixture.work, 'chromapm.lock.json',), toolchainLockTextOf(),);
+            gitIn({ args: ['add', 'chromapm.lock.json',], sandbox, work: fixture.work, },);
+            gitIn({ args: ['commit', '--quiet', '--message', 'lock', '--', 'chromapm.lock.json',], sandbox, work: fixture.work, },);
+            gitIn({ args: ['push', '--quiet', 'origin', 'main',], sandbox, work: fixture.work, },);
+            const result = await runCli({
+              args: ['run-commit', '--needs', 'not-a-need', '--', 'true',],
+              backendWords: ['--backend', 'beam',],
+              env: cliEnv({ sandbox, state, },),
+              sandbox: { ...sandbox, },
+              cwd: fixture.work,
+            },);
+            expect(result.exitCode,).toBe(1,);
+            expect(result.stderr,).toContain('not-a-need',);
+            expect(result.stderr,).toContain('rust',);
+            expect(result.stderr,).toContain('npm',);
+            expect(result.stderr,).toContain('android',);
+            expect(result.stderr,).toContain('pinned-tools',);
             expect(await beamCalls({ state, }),).toEqual([],);
           },
         },),

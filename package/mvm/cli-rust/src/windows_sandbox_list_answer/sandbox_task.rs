@@ -1,9 +1,8 @@
 //! What:
-//!     Runs one Windows Sandbox `wsb list --raw` task in the signed-in session of the Windows host,
-//!     reads its streams and exit status back,
-//!     stops a failed task's process and parses the open sandbox identifiers.
+//!     Runs one Windows Sandbox list or stop task in the signed-in session of the Windows host
+//!     and reads its streams and exit status back.
 //! Why:
-//!     The listing asks the host once which sandboxes are open through the same temporary scheduled task today's program makes.
+//!     The listing asks which sandboxes are open and the destroy stops and lists them through the same temporary scheduled task today's program makes.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -101,6 +100,7 @@ use super::sandbox_task_scripts::{
     SANDBOX_REQUEST_MARKER,
     SANDBOX_TASK_NAME_PREFIX,
     SANDBOX_TASK_WAIT_MS,
+    SandboxOperation,
     TASK_CALL_EXTRA_MS,
     TASK_STATUS_PREFIX,
     TASK_STDERR_PREFIX,
@@ -112,9 +112,9 @@ use super::sandbox_task_scripts::{
     task_answer_script,
 };
 
-/// What one list task answered.
+/// What one sandbox task answered.
 /// What:
-///     `ListTaskAnswer` holds the exit status and both streams of `wsb list --raw`.
+///     `SandboxTaskAnswer` holds the exit status and both streams of one list or stop task.
 ///     Its sibling is today's `SandboxTaskResult`.
 /// Why:
 ///     The listing reads the identifiers from standard output and words a failed status from both streams.
@@ -123,13 +123,13 @@ use super::sandbox_task_scripts::{
 /// ```ts
 /// type SandboxTaskResult = { status?: number; stderr: string; stdout: string };
 /// ```
-pub(super) struct ListTaskAnswer {
+pub(crate) struct SandboxTaskAnswer {
     /// Exit status of the sandbox program.
-    pub(super) status: i32,
+    pub(crate) status: i32,
     /// Standard error text.
-    pub(super) stderr: String,
+    pub(crate) stderr: String,
     /// Standard output text.
-    pub(super) stdout: String,
+    pub(crate) stdout: String,
 }
 
 /// Short random identifier from a unique token,
@@ -160,13 +160,13 @@ pub(super) fn short_random_id() -> String {
 ///     `pub(super) fn winapp_path(root: &str) -> String` joins `winapp.exe` under `winapp` under the root.
 ///     Its sibling is today's `winappPath`.
 /// Why:
-///     The list task names winapp's path in the host request.
+///     The task names winapp's path in the host request.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const winappPath = (root) => hostPathJoin({ child: 'winapp.exe', folder: hostPathJoin({ child: 'winapp', folder: root }) });
 /// ```
-pub(super) fn winapp_path(root: &str) -> String {
+pub(crate) fn winapp_path(root: &str) -> String {
     let winapp_folder: String = host_folder_child_path("winapp", root);
     return host_folder_child_path("winapp.exe", winapp_folder.as_str());
 }
@@ -200,6 +200,21 @@ pub(super) fn state_task_name() -> String {
     return format!("{SANDBOX_TASK_NAME_PREFIX}state-{}", short_random_id());
 }
 
+/// Temporary task name for one create attempt's task.
+/// What:
+///     `pub(crate) fn sandbox_task_name(attempt: &str) -> String` joins `mvm-sbx-` and the attempt identifier.
+///     Its sibling is today's `sandboxTaskName` in `power-shell.ts:223`.
+/// Why:
+///     Ending one note's sandbox stops the task of its own attempt by this name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const sandboxTaskName = (attempt) => `${SANDBOX_TASK_NAME_PREFIX}${attempt}`;
+/// ```
+pub(crate) fn sandbox_task_name(attempt: &str) -> String {
+    return format!("{SANDBOX_TASK_NAME_PREFIX}{attempt}");
+}
+
 /// Stop one task and its children when its process still matches its identity.
 /// What:
 ///     `fn stop_task` runs the stop script and answers whether the host ended the task's programs.
@@ -211,7 +226,7 @@ pub(super) fn state_task_name() -> String {
 /// ```ts
 /// async function stopTask({ alias, identityPath }) { try { return (await runHostPowerShell({ alias, deadlineMs: 30_000, script: stopTaskScript(identityPath) })).status === 0; } catch { return false; } }
 /// ```
-fn stop_task(
+pub(crate) fn stop_task(
     host: &mut HostSsh,
     alias: &str,
     identity_path: &str,
@@ -280,14 +295,7 @@ fn remove_task_files(
 /// const machine = folder.slice(Math.max(folder.lastIndexOf('/'), folder.lastIndexOf('\\')) + 1);
 /// ```
 fn machine_of(folder: &str) -> String {
-    let slash: Option<usize> = folder.rfind('/');
-    let backslash: Option<usize> = folder.rfind('\\');
-    let cut: Option<usize> = match (slash, backslash) {
-        (Some(left), Some(right)) => Some(left.max(right)),
-        (Some(only), None) | (None, Some(only)) => Some(only),
-        (None, None) => Option::None,
-    };
-    return match cut {
+    return match folder.rfind(['/', '\\']) {
         Some(index) => folder[index + 1..].to_owned(),
         None => folder.to_owned(),
     };
@@ -295,7 +303,8 @@ fn machine_of(folder: &str) -> String {
 
 /// Build the stand-in request payload line the host script carries.
 /// What:
-///     `fn list_request_payload` serializes today's `{ folder, operation, paths, scriptPath, taskName, winapp }` object as base64 JSON.
+///     `fn request_payload` serializes today's `{ folder, operation, paths, scriptPath, taskName, winapp }` object as base64 JSON
+///     with the operation's own kind.
 /// Why:
 ///     The stand-in connection models the task from the line,
 /// as today's program sends it.
@@ -304,15 +313,26 @@ fn machine_of(folder: &str) -> String {
 /// ```ts
 /// const payload = Buffer.from(JSON.stringify({ folder, operation, paths, scriptPath, taskName, winapp })).toString('base64');
 /// ```
-fn list_request_payload(
+fn request_payload(
+    operation: &SandboxOperation,
     folder: &str,
     paths: &TaskOutputPaths,
     script_path: &str,
     task_name: &str,
     winapp: &str,
 ) -> String {
-    let mut operation: Map<String, Value> = Map::new();
-    operation.insert(String::from("kind"), Value::from("list"));
+    let mut operation_value: Map<String, Value> = Map::new();
+    match operation {
+        SandboxOperation::List => {
+            operation_value.insert(String::from("kind"), Value::from("list"));
+        }
+        SandboxOperation::Stop {
+            sandbox_id,
+        } => {
+            operation_value.insert(String::from("kind"), Value::from("stop"));
+            operation_value.insert(String::from("sandboxId"), Value::from(sandbox_id.as_str()));
+        }
+    }
     let mut paths_value: Map<String, Value> = Map::new();
     paths_value.insert(
         String::from("identityPath"),
@@ -332,7 +352,7 @@ fn list_request_payload(
     );
     let mut payload: Map<String, Value> = Map::new();
     payload.insert(String::from("folder"), Value::from(folder));
-    payload.insert(String::from("operation"), Value::Object(operation));
+    payload.insert(String::from("operation"), Value::Object(operation_value));
     payload.insert(String::from("paths"), Value::Object(paths_value));
     payload.insert(String::from("scriptPath"), Value::from(script_path));
     payload.insert(String::from("taskName"), Value::from(task_name));
@@ -370,6 +390,7 @@ fn answer_value(
     lines: &[String],
     machine: &str,
     alias: &str,
+    kind: &str,
 ) -> Result<String, String> {
     for line in lines {
         if let Some(rest) = line.strip_prefix(prefix) {
@@ -378,31 +399,38 @@ fn answer_value(
     }
     let label: &str = trim_javascript(prefix);
     return Err(format!(
-        "the host answered no {label} line for the list task of Windows Sandbox {machine} on host {alias}"
+        "the host answered no {label} line for the {kind} task of Windows Sandbox {machine} on host {alias}"
     ));
 }
 
-/// Run one `wsb list --raw` task of the Windows Sandbox backend in the signed-in session.
+/// Run one Windows Sandbox list or stop task in the signed-in session.
 /// What:
-///     `pub(super) fn run_list_task` writes the task's script and request payload,
+///     `pub(crate) fn run_sandbox_task` writes the task's script and request payload,
 ///     runs today's registration and wait,
 ///     stops a failed task's programs and removes its files,
 /// and answers the status and both streams.
-///     Its sibling is today's `runSandboxTask` for the list operation.
+///     Its sibling is today's `runSandboxTask`.
 /// Why:
-///     The listing asks the host which sandboxes are open through this one call.
+///     The listing asks which sandboxes are open and the destroy stops one and lists them through this one call.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function runSandboxTask({ alias, folder, operation: { kind: 'list' }, taskName, winapp }) { ... }
+/// async function runSandboxTask({ alias, folder, operation, taskName, winapp }) { ... }
 /// ```
-pub(super) fn run_list_task(
+pub(crate) fn run_sandbox_task(
     host: &mut HostSsh,
     alias: &str,
     folder: &str,
+    operation: &SandboxOperation,
     task_name: &str,
     winapp: &str,
-) -> Result<ListTaskAnswer, String> {
+) -> Result<SandboxTaskAnswer, String> {
+    let kind: &str = match operation {
+        SandboxOperation::List => "list",
+        SandboxOperation::Stop {
+            sandbox_id: _sandbox_id,
+        } => "stop",
+    };
     let call_id: String = short_random_id();
     let identity_path: String =
         host_folder_child_path(format!("task-{call_id}.json").as_str(), folder);
@@ -414,10 +442,22 @@ pub(super) fn run_list_task(
     };
     let script_path: String =
         host_folder_child_path(format!("task-{call_id}.ps1").as_str(), folder);
-    let task_script: String = sandbox_task_script(&paths);
+    let program_arguments: Vec<&str> = match operation {
+        SandboxOperation::List => vec!["list", "--raw"],
+        SandboxOperation::Stop {
+            sandbox_id,
+        } => vec!["stop", "--id", sandbox_id.as_str(), "--raw"],
+    };
+    let task_script: String = sandbox_task_script(&paths, program_arguments.as_slice());
     let task_script_base64: String = base64_encode(task_script.as_bytes());
-    let payload: String =
-        list_request_payload(folder, &paths, script_path.as_str(), task_name, winapp);
+    let payload: String = request_payload(
+        operation,
+        folder,
+        &paths,
+        script_path.as_str(),
+        task_name,
+        winapp,
+    );
     let host_script: String = [
         format!("{SANDBOX_REQUEST_MARKER}{payload}"),
         format!(
@@ -454,7 +494,7 @@ pub(super) fn run_list_task(
         }
         let stderr_trimmed: String = trim_javascript(registered.stderr.as_str()).to_owned();
         return Err(format!(
-            "running the list task on host {alias} failed with status {}: {stderr_trimmed}",
+            "running the {kind} task on host {alias} failed with status {}: {stderr_trimmed}",
             registered.status
         ));
     }
@@ -483,11 +523,11 @@ pub(super) fn run_list_task(
             remove_task_files(host, alias, &paths, script_path.as_str());
         }
         return Err(format!(
-            "the wait for the list task of Windows Sandbox {machine} on host {alias} ended without an exit status (timed out, or the sandbox is gone)"
+            "the wait for the {kind} task of Windows Sandbox {machine} on host {alias} ended without an exit status (timed out, or the sandbox is gone)"
         ));
     };
     let stderr_value: String =
-        match answer_value(TASK_STDERR_PREFIX, &lines, machine.as_str(), alias) {
+        match answer_value(TASK_STDERR_PREFIX, &lines, machine.as_str(), alias, kind) {
             Ok(text) => text,
             Err(message) => {
                 remove_task_files(host, alias, &paths, script_path.as_str());
@@ -495,7 +535,7 @@ pub(super) fn run_list_task(
             }
         };
     let stdout_value: String =
-        match answer_value(TASK_STDOUT_PREFIX, &lines, machine.as_str(), alias) {
+        match answer_value(TASK_STDOUT_PREFIX, &lines, machine.as_str(), alias, kind) {
             Ok(text) => text,
             Err(message) => {
                 remove_task_files(host, alias, &paths, script_path.as_str());
@@ -511,7 +551,7 @@ pub(super) fn run_list_task(
     } else {
         status_text.parse::<i32>().unwrap_or(0)
     };
-    return Ok(ListTaskAnswer {
+    return Ok(SandboxTaskAnswer {
         status,
         stderr: String::from_utf8_lossy(stderr_bytes.as_slice()).into_owned(),
         stdout: String::from_utf8_lossy(stdout_bytes.as_slice()).into_owned(),

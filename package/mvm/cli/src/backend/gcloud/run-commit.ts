@@ -119,6 +119,7 @@ export async function gcloudRunCommit({
   diskGiB,
   keepNoDisk,
   memoryGiB,
+  addedNeeds,
   name,
   needs,
   prefix,
@@ -135,6 +136,7 @@ export async function gcloudRunCommit({
   readonly diskGiB?: number;
   readonly keepNoDisk?: boolean;
   readonly memoryGiB?: number;
+  readonly addedNeeds?: readonly string[];
   readonly name?: string;
   readonly needs?: readonly VirtualMachineNeed[];
   readonly prefix?: string;
@@ -159,6 +161,7 @@ export async function gcloudRunCommit({
       ...(diskGiB === undefined ? {} : { diskGiB, }),
       ...(keepNoDisk === undefined ? {} : { keepNoDisk, }),
       ...(memoryGiB === undefined ? {} : { memoryGiB, }),
+      ...(addedNeeds === undefined ? {} : { addedNeeds, }),
       ...(name === undefined ? {} : { name, }),
       ...(needs === undefined ? {} : { needs, }),
       ...(prefix === undefined ? {} : { prefix, }),
