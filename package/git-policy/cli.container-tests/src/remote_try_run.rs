@@ -6,6 +6,11 @@
 
 /// Import the reading of every Rust package a changed file belongs to.
 use crate::remote_try_changed_source_files::changed_packages_of;
+/// Import the questions about the commit before a machine is rented.
+use crate::remote_try_commit_to_test::{
+    check_request,
+    wait_for_origin,
+};
 /// Import the reading of a log into its steps,
 /// red tests and their messages.
 use crate::remote_try_log::{
@@ -37,11 +42,8 @@ use crate::remote_try_reds::{
     RedEntry,
     TryStep,
     entry_of,
-    name_refusal,
     red_entries_of,
     try_step_of,
-    uncommitted_names_of,
-    uncommitted_refusal,
 };
 /// Import the selection of the tests a tests try adds for changed source files,
 /// and its short printed lines.
@@ -55,38 +57,15 @@ use crate::remote_try_verdict::{
     TryVerdict,
     try_verdict_of,
 };
-/// Import the Git questions the rented gate asks too.
-use crate::rented_commit_address::is_full_commit_hash_of;
-use crate::rented_commit_git_query::{
-    GitQueries,
-    PlainGit,
-};
-/// Import the check that origin already has the commit,
-/// because the machine fetches it from there.
-use crate::rented_commit_published::{
-    RemoteRefsAnswer,
-    head_commit_of,
-    is_published_at_remote_of,
-    remote_refs_of,
-};
+/// Import the plain Git the package and test questions go through.
+use crate::rented_commit_git_query::PlainGit;
 /// Import the borrowed path of the log folder.
 use std::path::Path;
-/// Import the clock:
-/// the deadline of the wait for origin,
-/// and the seconds in a log's name.
+/// Import the clock for the seconds in a log's name.
 use std::time::{
-    Duration,
-    Instant,
     SystemTime,
     UNIX_EPOCH,
 };
-
-/// Seconds the call waits for the pushed commit to reach origin;
-/// the scratch script waited ten minutes for the push.
-const ORIGIN_WAIT_SECONDS: u64 = 600;
-/// Seconds between two origin questions;
-/// the scratch script asked every four seconds.
-const ORIGIN_POLL_SECONDS: u64 = 4;
 
 /// The step word and filters,
 /// printed as the request.
@@ -128,87 +107,6 @@ fn log_path_of(
         .join(format!("try-{step_word}-{seconds}-{process_id}.log"))
         .to_string_lossy()
         .into_owned();
-}
-
-/// Refuse an unclean worktree or a too-long name before any provider is asked.
-fn check_request(
-    worktree: &str,
-    name: &str,
-    commit_revision: Option<&str>,
-) -> Result<(), String> {
-    if let Some(refusal) = name_refusal(name) {
-        return Err(refusal);
-    }
-    if commit_revision.is_some() {
-        return Ok(());
-    }
-    let git: PlainGit = PlainGit::new();
-    let status = git.query(
-        worktree,
-        &["status", "--porcelain=v1", "--untracked-files=normal"],
-    );
-    if status.status != 0 {
-        return Err(format!(
-            "could not read the worktree status of {worktree}: git status exited {}",
-            status.status
-        ));
-    }
-    let clean_names: Vec<String> = uncommitted_names_of(status.stdout.as_str());
-    if let Some(refusal) = uncommitted_refusal(clean_names.as_slice()) {
-        return Err(refusal);
-    }
-    return Ok(());
-}
-
-/// Wait until origin lists the worktree's commit,
-/// or refuse at the deadline.
-fn wait_for_origin(
-    worktree: &str,
-    revision: Option<&str>,
-) -> Result<String, String> {
-    let git: PlainGit = PlainGit::new();
-    let text: String = worktree.to_owned();
-    let commit: String = match revision {
-        Some(named) => {
-            let spec: String = format!("{named}^{{commit}}");
-            let outcome = git.query(
-                text.as_str(),
-                &["rev-parse", "--verify", "--end-of-options", spec.as_str()],
-            );
-            if outcome.status != 0 {
-                return Err(format!(
-                    "the revision '{named}' names no commit in the worktree at '{worktree}': git rev-parse exited {}",
-                    outcome.status
-                ));
-            }
-            let resolved: String = outcome.stdout.trim().to_owned();
-            if !is_full_commit_hash_of(resolved.as_str()) {
-                return Err(format!(
-                    "the revision '{named}' answered '{resolved}', which is not a full hash"
-                ));
-            }
-            resolved
-        }
-        None => head_commit_of(&git, text.as_str())
-            .map_err(|error| return error.message().to_owned())?,
-    };
-    let deadline: Instant = Instant::now() + Duration::from_secs(ORIGIN_WAIT_SECONDS);
-    loop {
-        let refs: RemoteRefsAnswer = remote_refs_of(&git, text.as_str(), "origin");
-        if let RemoteRefsAnswer::Read {
-            shas,
-        } = &refs
-            && is_published_at_remote_of(&git, text.as_str(), "origin", commit.as_str(), shas)
-        {
-            return Ok(commit);
-        }
-        if Instant::now() >= deadline {
-            return Err(format!(
-                "origin did not list the commit {commit} within {ORIGIN_WAIT_SECONDS} seconds; push the branch and run this call again"
-            ));
-        }
-        std::thread::sleep(Duration::from_secs(ORIGIN_POLL_SECONDS));
-    }
 }
 
 /// Print one step line from the log,
@@ -362,10 +260,7 @@ pub fn run_try(
     if let Some(ref notice) = log_notice {
         println!("notice: {}", mask_line(notice.as_str()));
     }
-    let commit_option: Option<&str> = match commit_revision {
-        Some(_revision) => Some(commit.as_str()),
-        None => None,
-    };
+    let commit_option: Option<&str> = commit_revision.map(|_revision| return commit.as_str());
     let outcome: ProviderOutcome = rent_through_providers(
         &step,
         package_checks.as_slice(),

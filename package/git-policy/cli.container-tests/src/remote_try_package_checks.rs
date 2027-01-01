@@ -4,16 +4,17 @@
 //!  GitHub's Rust lint job runs each crate's `format.rust.check` and `lint.clippy` targets,
 //!  and a try that checks only the wrapper misses findings in the library and test packages it touches.
 
+/// Import the Git questions a `BUILD` file of the named commit is read through.
+use crate::rented_commit_git_query::{
+    GitQueries,
+    GitQueryOutcome,
+};
 /// Import the sorted maps and sets of target names and commands.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // const targets = new Map<string, BuildTarget>();
 /// ```
-use crate::rented_commit_git_query::{
-    GitQueries,
-    GitQueryOutcome,
-};
 use std::collections::{
     BTreeMap,
     BTreeSet,
