@@ -296,13 +296,13 @@ impl std::io::Write for HeldBack {
                 }
             }
             if matched {
-                self.held.extend(self.pending.drain(..));
+                self.held.append(&mut self.pending);
                 self.holding = true;
             } else if byte == b'\n' || byte == b'\r' {
-                live.extend(self.pending.drain(..));
+                live.append(&mut self.pending);
                 self.at_line_start = true;
             } else if !prefix {
-                live.extend(self.pending.drain(..));
+                live.append(&mut self.pending);
             }
         }
         if !live.is_empty() {
