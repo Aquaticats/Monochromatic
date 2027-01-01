@@ -696,13 +696,11 @@ fn filled_record(
             .expect("a fixture identity"),
         slot: slot.as_os_str().as_encoded_bytes().to_vec(),
         slot_identity: Some(
-            FolderIdentity::decode("131074:1763750400:123456789")
-                .expect("a fixture identity"),
+            FolderIdentity::decode("131074:1763750400:123456789").expect("a fixture identity"),
         ),
         registration: Some(registration.as_os_str().as_encoded_bytes().to_vec()),
         registration_identity: Some(
-            FolderIdentity::decode("131074:1763750400:123456789")
-                .expect("a fixture identity"),
+            FolderIdentity::decode("131074:1763750400:123456789").expect("a fixture identity"),
         ),
         pool: String::from("tank"),
         pool_guid: guid("17293822569102704641"),
@@ -763,9 +761,7 @@ fn plant_worktree_records_and_drawn_trees(
         // The folder of one worktree's drawn shadows.
         let folder: PathBuf = drawn_root.join(format!("worktree-{folder_number}"));
         // One drawn tree, named as a draw names it.
-        let tree: PathBuf = folder.join(format!(
-            "drawn-{number:08x}-0000-4000-8000-000000000000"
-        ));
+        let tree: PathBuf = folder.join(format!("drawn-{number:08x}-0000-4000-8000-000000000000"));
         std::fs::create_dir_all(tree.as_path()).expect("a planted drawn tree");
         std::fs::write(tree.join("HEAD"), b"ref: refs/heads/main\n")
             .expect("a file in the drawn tree");
@@ -1075,15 +1071,14 @@ fn a_start_that_takes_a_lock_still_runs_the_pass() {
 #[test]
 fn an_ordinary_command_opens_no_more_with_many_worktree_records_and_drawn_trees() {
     // The label a run without `strace` is known by, which names this control's own meaning.
-    let label: &str = "an_ordinary_command_opens_no_more_with_many_worktree_records_and_drawn_trees";
+    let label: &str =
+        "an_ordinary_command_opens_no_more_with_many_worktree_records_and_drawn_trees";
     if !strace_available_or_acknowledged(label) {
         return;
     }
     // The two fixtures, each with a repository of one commit and no filler lock-holder records.
-    let (small_fixture, small_repo): (Fixture, PathBuf) = fixture_holding_records_and_a_rerere_cache(
-        "worktree-records-small",
-        NO_FILLER_RECORDS,
-    );
+    let (small_fixture, small_repo): (Fixture, PathBuf) =
+        fixture_holding_records_and_a_rerere_cache("worktree-records-small", NO_FILLER_RECORDS);
     let (large_fixture, large_repo): (Fixture, PathBuf) =
         fixture_holding_records_and_a_rerere_cache(label, NO_FILLER_RECORDS);
     // Plant the few and the many worktree records and drawn trees.
@@ -1105,10 +1100,7 @@ fn an_ordinary_command_opens_no_more_with_many_worktree_records_and_drawn_trees(
         "the large fixture holds many worktree records"
     );
     assert!(
-        large_repo
-            .join(".git")
-            .join(SHADOW_DRAWN_FOLDER)
-            .exists(),
+        large_repo.join(".git").join(SHADOW_DRAWN_FOLDER).exists(),
         "the large fixture holds drawn trees"
     );
     // One ordinary read-only command in each repository, traced the way every arm of this file is.

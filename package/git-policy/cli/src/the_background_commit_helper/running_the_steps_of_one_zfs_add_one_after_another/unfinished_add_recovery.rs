@@ -136,29 +136,23 @@ pub(crate) fn recover_unfinished_adds_before_a_command(
     // Slots whose running add typed this command: the add holds their claim, so nothing here settles them.
     let mut own: Vec<PathBuf> = Vec::new();
     for directory in &common_dirs {
-        // What: the slots an ordinary command asks about: the one it stands in and the registration it selects.
+        // What: the slots an ordinary command asks about: only the one it stands in.
         // Why:  An ordinary command elsewhere needs no other worktree's record, so its reads cannot grow with the
-        //       repository's worktrees; a `git worktree` command keeps asking about all of them.
+        //       repository's worktrees; a `git worktree` command keeps asking about all of them,
+        //       and so does a command that selects a registration,
+        //       because Git may call a registration `foo1` whose record stands under the slot `foo`.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const named = aWorktreeCommand ? undefined : slotsOf(targeted, registrations, directory);
+        // const named = aWorktreeCommand || registrations.length > 0 ? undefined : slotsOf(targeted, directory);
         // ```
-        let named_slots: Option<Vec<String>> = if a_worktree_command {
+        let named_slots: Option<Vec<String>> = if a_worktree_command || !registrations.is_empty() {
             None
         } else {
             let mut named: Vec<String> = Vec::new();
             for (checkout, selected) in &targeted {
                 if Some(checkout.as_path()) == directory.parent()
                     && let Some(name) = selected.file_name().and_then(|word| word.to_str())
-                    && !named.contains(&String::from(name))
-                {
-                    named.push(String::from(name));
-                }
-            }
-            for registration in &registrations {
-                if registration.parent() == Some(directory.join("worktrees").as_path())
-                    && let Some(name) = registration.file_name().and_then(|word| word.to_str())
                     && !named.contains(&String::from(name))
                 {
                     named.push(String::from(name));
