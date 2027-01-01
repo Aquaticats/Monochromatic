@@ -3266,8 +3266,11 @@ which the app's Settings page shows,
 which the track menu shows,
 `FirstRunPane`,
 which the player without tracks shows,
-and `FeedbackOverlay`,
-the transient messages.
+`FeedbackOverlay`,
+the transient messages,
+and `AppWindow`,
+the whole window with the panes,
+the fold and the routes.
 One generator run receives every name in that list;
 the generator writes one Kotlin file for each reached `.slint` component,
 global,
@@ -3280,6 +3283,37 @@ Gradle tracks the list and every output file as the task's inputs and output fol
 the app draws the list itself with the shared row in it,
 so a whole-window generation names it with the generator's `--app-drawn` option.
 It still compiles in the compile-test check below so nothing in its file is lost unseen.
+The app's own generation now names `AppWindow` and passes `--app-drawn TrackListPane`,
+so the whole window of the desktop is generated around Android's own `LazyColumn` for the songs.
+The generated window is drawn by
+[`wholeWindowFromSlint`](app/src/main/kotlin/dev/monochromatic/musicplayer/WholeWindowFromSlint.kt),
+which maps the app's `PlayerController`,
+route,
+saved settings and lazy song list onto the shared properties
+and callbacks.
+`WHOLE_WINDOW_FROM_SLINT_ENABLED` in that file is the one switch,
+off by default,
+so the hand-written host stays on screen until the switch is turned over.
+The window owns what no single screen owns:
+the open route and how Back leaves it (player,
+Search,
+Settings and their pages),
+whether the window is one folded column or two panes at 600 dp,
+with the fold shared from `Fold`,
+the reading and Tab order across the panes,
+and the state that must survive a turn (route,
+Search query,
+folder picker flag) in saved state.
+Android pads only the window's edge with `WindowInsets.safeDrawing` today,
+because the shared `app_window.slint` has no inset property of its own;
+the full ownership table and the joins still open are in the branch report.
+[`WholeWindowWiringTest`](app/src/test/kotlin/dev/monochromatic/musicplayer/wiring/WholeWindowWiringTest.kt)
+and its `WholeWindowAndroidBackWiringTest` class
+render the generated window over the real controller and check that the library shows,
+a tap plays a song and the panel names it,
+Settings opens and both its Back arrow and Android's Back return,
+a turn and a fold keep the open folder,
+and TalkBack walks the two-pane layout in the shared order.
 Every generated screen is wrapped in
 [`generatedScreenHost`](app/src/main/kotlin/dev/monochromatic/musicplayer/GeneratedScreenHost.kt),
 the one place that answers what it asks its host for:
