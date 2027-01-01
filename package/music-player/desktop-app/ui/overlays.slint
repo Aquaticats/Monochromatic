@@ -121,7 +121,7 @@ export component FeedbackOverlay inherits Rectangle {
             // Width of the warning glyph, which stands beside an error's text.
             property <length> warning-glyph-size: 24px;
             // Room the warning glyph and the gap after it take from an error card's row.
-            property <length> warning-room: item.kind == 0 ? card.warning-glyph-size + message-row.spacing-horizontal : 0px;
+            property <length> warning-room: item.kind == 0 ? card.warning-glyph-size + 12px : 0px;
             // Width the message text would have beside the controls at the caller's width.
             property <length> beside-text-width: max(0px, root.available-width - message-row.padding-left - message-row.padding-right
                 - card.warning-room - message-row.spacing-horizontal - controls.preferred-width);
@@ -222,6 +222,8 @@ export component FeedbackOverlay inherits Rectangle {
                 // Warning glyph, 24px with 12px gap after it, on errors. Its column stretches to
                 // the row height and centres the glyph on the text block, as the Settings notice card does.
                 if item.kind == 0 : VerticalLayout {
+                    // Keep the 12 px gap after the warning glyph whatever the row's control gap is.
+                    padding-right: max(0px, 12px - root.message-control-gap);
                     alignment: center;
                     warning-glyph := Rectangle {
                         width: card.warning-glyph-size;
