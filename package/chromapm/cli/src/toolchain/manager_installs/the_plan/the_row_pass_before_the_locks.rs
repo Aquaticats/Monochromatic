@@ -92,10 +92,10 @@ fn entry_belongs_to_another_scope(
     roots: &[PathBuf],
     index: usize,
 ) -> bool {
-    if let Some(found) = naming {
-        if roots[found] == roots[index] {
-            return false;
-        }
+    if let Some(found) = naming
+        && roots[found] == roots[index]
+    {
+        return false;
     }
     if naming.is_some() {
         return true;
