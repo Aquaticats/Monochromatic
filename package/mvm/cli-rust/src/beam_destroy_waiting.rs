@@ -26,7 +26,6 @@ use monochromatic_javascript_text::trim_javascript;
 /// Import the Beam runner helpers shared with the listing and destroy commands.
 /// What:
 ///     `run_with` runs one Beam call with a chosen deadline,
-///     `BeamAnswer` carries its streams and status,
 ///     `BeamCommand` carries the executable and leading words,
 ///     and `LIST_TIMEOUT_MS` is today's listing bound.
 ///     Their sibling is the delete deadline this module never reads.
@@ -38,11 +37,24 @@ use monochromatic_javascript_text::trim_javascript;
 /// import { runBeam } from './backend/beam/runner.ts';
 /// ```
 use crate::beam_list_command::{
-    BeamAnswer,
     BeamCommand,
     LIST_TIMEOUT_MS,
     run_with,
 };
+
+/// Import one Beam call's streams and status.
+/// What:
+///     `ProgramAnswer` carries a call's exit status,
+/// streams and deadline flag.
+///     Its sibling is the machine list this module reads from it.
+/// Why:
+///     Each poll parses one Beam answer into the machines it lists.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { BeamAnswer } from './backend/beam-command-runner.ts';
+/// ```
+use crate::running_a_program_with_a_deadline::ProgramAnswer;
 
 /// Import the machine listing reader shared with the listing command.
 /// What:
@@ -213,7 +225,7 @@ fn destroy_poll_ms() -> u64 {
 fn read_listing(command: &BeamCommand) -> Result<Vec<Machine>, String> {
     // What: the listing command's answer, or the missing-program sentence.
     // Why:  a command that cannot start is today's caught error detail, which `?` returns as this function's error.
-    let answer: BeamAnswer = run_with(command, &["vm", "list"], LIST_TIMEOUT_MS)?;
+    let answer: ProgramAnswer = run_with(command, &["vm", "list"], LIST_TIMEOUT_MS)?;
     // What: the readable machines or the failure detail.
     // Why:  an incomplete listing's message is its safe summary, as today's caught error text is.
     return match machines_from_list_answer(&answer) {

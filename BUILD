@@ -6386,6 +6386,7 @@ files(
     sources=[
         "package/mvm/cli/src/backend/beam/fixture.beam-cli-stand-in.ts",
         "package/mvm/cli/src/cli.ts",
+        "package/mvm/cli/src/fixture.fake-virsh.ts",
         "package/mvm/cli/src/fixture.fake-podman.ts",
     ],
 )
