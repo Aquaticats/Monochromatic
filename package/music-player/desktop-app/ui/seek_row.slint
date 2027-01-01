@@ -76,6 +76,10 @@ export component SeekRow inherits HorizontalLayout {
     property <float> spoken-duration: 0;
     // Numeric position the TalkBack slider range exposes; it stays clear of both ends so both steps are offered.
     property <float> range-position: 0;
+    // Length the TalkBack slider range exposes. It holds still while the reader rests on the bar, like the spoken
+    // time, so a new song does not change the range in an earlier composition than the time and make TalkBack hear it
+    // twice. The step action still moves by a twentieth of the actual song length.
+    property <float> range-duration: 0;
     // Position before the last change, which tells a jump from a song that plays on.
     property <float> earlier-position: 0;
     // Least number of seconds between two positions that is a jump. A playing song moves on by a tenth of a second from one
@@ -93,6 +97,7 @@ export component SeekRow inherits HorizontalLayout {
     changed position-seconds => {
         if (!seek-stop.has-focus && !root.reader-on-slider) {
             root.spoken-duration = root.duration-seconds;
+            root.range-duration = root.duration-seconds;
         }
         if ((!seek-stop.has-focus && !root.reader-on-slider)
             || (!root.finger-held
@@ -116,15 +121,20 @@ export component SeekRow inherits HorizontalLayout {
             root.spoken-position = root.position-seconds;
             root.time-withheld = true;
             withheld-time.restart();
+        } else {
+            root.range-duration = root.duration-seconds;
+            root.range-position = root.range-position-for(root.position-seconds);
         }
     }
     // Arriving on or leaving the bar keeps the numeric range at the current place.
     changed reader-on-slider => {
         root.spoken-duration = root.duration-seconds;
         if (root.reader-on-slider) {
+            root.range-duration = root.duration-seconds;
             root.range-position = root.range-position-for(root.position-seconds);
         } else if (!seek-stop.has-focus) {
             root.spoken-position = root.position-seconds;
+            root.range-duration = root.duration-seconds;
             root.range-position = root.range-position-for(root.position-seconds);
         }
     }
@@ -354,15 +364,17 @@ export component SeekRow inherits HorizontalLayout {
             accessible-value-minimum: 0;
             // The maximum follows the spoken duration, so a new song's range end lands with its spoken time and
             // TalkBack is told once instead of once for the range and once for the time.
-            accessible-value-maximum: root.spoken-duration;
+            accessible-value-maximum: root.range-duration;
             accessible-action-set-value(value) => {
                 if (root.talkback-steps && value.is-float()) {
                     let asked = value.to-float();
                     let step = root.duration-seconds / 20;
-                    let tolerance = root.duration-seconds / 1000;
+                    let range-step = root.range-duration / 20;
+                    let tolerance = root.range-duration / 1000;
                     let difference = asked - root.range-position;
-                    if (step > 0 && abs(abs(difference) - step) <= tolerance) {
-                        root.seek-to(max(0, min(root.duration-seconds, root.position-seconds + difference)));
+                    if (range-step > 0 && abs(abs(difference) - range-step) <= tolerance) {
+                        let direction = difference >= 0 ? 1 : -1;
+                        root.seek-to(max(0, min(root.duration-seconds, root.position-seconds + direction * step)));
                     } else {
                         root.seek-to(max(0, min(root.duration-seconds, asked)));
                     }
@@ -381,11 +393,13 @@ export component SeekRow inherits HorizontalLayout {
             gained => {
                 root.spoken-position = root.position-seconds;
                 root.spoken-duration = root.duration-seconds;
+                root.range-duration = root.duration-seconds;
                 root.range-position = root.range-position-for(root.position-seconds);
             }
             lost => {
                 root.spoken-position = root.position-seconds;
                 root.spoken-duration = root.duration-seconds;
+                root.range-duration = root.duration-seconds;
                 root.range-position = root.range-position-for(root.position-seconds);
             }
             extra-key(event) => {
