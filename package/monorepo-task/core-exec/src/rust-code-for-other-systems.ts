@@ -301,7 +301,7 @@ export function otherSystemPlacesOf({ sourceText, }: { readonly sourceText: stri
       const opensAttribute = (token.text === '#') && (tokens[openAt]
         ?.text
         === '[');
-      state.atFileStart = state.atFileStart && opensAttribute && (openAt === (state.at + 2));
+      state.atFileStart &&= opensAttribute && (openAt === (state.at + 2));
       if (opensAttribute) {
         state.depth = 1;
         state.at = openAt + 1;
@@ -336,9 +336,11 @@ export function otherSystemPlacesOf({ sourceText, }: { readonly sourceText: stri
       /**
        Whether this `cfg` stands by itself in an inner attribute the file begins with.
        */
-      const ofWholeFile = state.atFileStart && (token.text === 'cfg') && (tokens[state.at - 1]
-        ?.text
-        === '[');
+      const ofWholeFile = state.atFileStart
+        && (token.text === 'cfg')
+        && (tokens[state.at - 1]
+          ?.text
+          === '[');
       if (ofWholeFile) {
         for (const [index, system,] of OTHER_SYSTEMS.entries()) {
           if (others[index] === 'no') leftOut.add(system.id,);

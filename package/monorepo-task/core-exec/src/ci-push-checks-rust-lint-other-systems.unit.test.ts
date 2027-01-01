@@ -535,7 +535,7 @@ await describe({
           ],
           [
             '#![cfg_attr(windows, cfg(target_os = "linux"))]\n#[cfg(target_os = "macos")]\nfn a() {}',
-            'macos',
+            'windows,macos',
           ],
           [
             '#[cfg(any(windows, test))]\nfn a() {}',
