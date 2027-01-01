@@ -159,6 +159,47 @@ use crate::reading_the_google_cloud_account_and_region::resolving_account_and_re
 /// ```
 use crate::reading_what_is_known_at_once::the_machine_the_prompt_runs_on::MachineThePromptRunsOn;
 
+/// Import the search for the Git folder.
+/// What:
+/// `find_gits_folder` finds the folder that holds `HEAD` the way Git does,
+/// without starting Git.
+/// Why:
+/// The branch `git status` names is compared with the one `HEAD` gave the prompt.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { findGitsFolder } from '../reading_what_is_known_at_once/finding_gits_folder.ts';
+/// ```
+use crate::reading_what_is_known_at_once::finding_gits_folder::find_gits_folder;
+
+/// Import the reader of `HEAD`.
+/// What:
+/// `read_branch_from_head` gives the branch or short commit id `HEAD` holds,
+/// as a `BranchFromHead`.
+/// Why:
+/// It is the same reading the prompt was drawn from.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { type BranchFromHead, readBranchFromHead } from '../reading_what_is_known_at_once/reading_the_branch_from_head.ts';
+/// ```
+use crate::reading_what_is_known_at_once::reading_the_branch_from_head::{
+    BranchFromHead,
+    read_branch_from_head,
+};
+
+/// Import the name of the branch segment.
+/// What:
+/// `GIT_BRANCH_SEGMENT` is the name a configuration line gives that segment.
+/// Why:
+/// The result must be stored under the name the look reads it by.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { GIT_BRANCH_SEGMENT } from '../rendering_the_prompt/starships_look_of_each_segment.ts';
+/// ```
+use crate::rendering_the_prompt::starships_look_of_each_segment::GIT_BRANCH_SEGMENT;
+
 /// Import the entry switch decision.
 /// What:
 /// `entry_is_switched_on` checks a tool-version entry's file,
@@ -229,6 +270,7 @@ use crate::making_text_safe_for_a_shell_and_a_terminal::visible_text_for_a_termi
 
 /// Import the result text builders for Git status and Google Cloud.
 /// What:
+/// `branch_text_where_status_differs_from_head`,
 /// `git_status_text`,
 /// `gcloud_text` and `text_after_rewrite` turn finished values into written result text.
 /// Why:
@@ -236,9 +278,10 @@ use crate::making_text_safe_for_a_shell_and_a_terminal::visible_text_for_a_termi
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { gitStatusText, gcloudText, textAfterRewrite } from './a_segment_result_after_its_rewrites.ts';
+/// import { branchTextWhereStatusDiffersFromHead, gitStatusText, gcloudText, textAfterRewrite } from './a_segment_result_after_its_rewrites.ts';
 /// ```
 use crate::running_a_prompt_worker::a_segment_result_after_its_rewrites::{
+    branch_text_where_status_differs_from_head,
     gcloud_text,
     git_status_text,
     text_after_rewrite,
@@ -340,17 +383,32 @@ pub(super) fn start_every_slow_segment(
     // const gitStatusSettings = configuration.segments.get('git-status');
     // ```
     let git_status_settings = configuration.segments.get("git-status");
+    // `git_status_is_shown` says whether any configured line names the status marks.
+    let git_status_is_shown: bool = configuration.is_named_by_any_line("git-status");
+    // `branch_is_shown` says whether any configured line names the branch.
+    let branch_is_shown: bool = configuration.is_named_by_any_line(GIT_BRANCH_SEGMENT);
+    // `git_folder` is the folder that holds `HEAD`, looked for only when the branch is shown.
+    let git_folder: Option<PathBuf> = if branch_is_shown {
+        find_gits_folder(working_folder, machine)
+    } else {
+        None
+    };
+    // `branch_from_head` is what the prompt already shows; `.and_then` reads `HEAD` only when a folder was found.
+    let branch_from_head: Option<BranchFromHead> =
+        git_folder.as_deref().and_then(read_branch_from_head);
+    // A repository whose `HEAD` names no branch keeps its references in reftable, so only Git can name it.
+    let only_git_can_name_the_branch: bool = git_folder.is_some() && branch_from_head.is_none();
     // What:
-    // `if configuration.is_named_by_any_line("git-status")` checks whether any configured line names this built-in segment.
+    // The condition starts Git for the status marks, or for a branch only Git can name.
     // Why:
     // A segment that no line names must start no process,
-    // so Git runs only when a line would show its value.
+    // so Git runs only when a line would show one of its answers.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (configuration.isNamedByAnyLine('git-status')) { ... }
+    // if (gitStatusIsShown || onlyGitCanNameTheBranch) { ... }
     // ```
-    if configuration.is_named_by_any_line("git-status") {
+    if git_status_is_shown || only_git_can_name_the_branch {
         // What:
         // `start_git_status(working_folder)` starts the child and returns `Result<RunningGitStatus, io::Error>`.
         // `match` handles a started child and a spawn failure; the failure gives no result.
@@ -363,8 +421,8 @@ pub(super) fn start_every_slow_segment(
         // ```
         match start_git_status(working_folder) {
             Ok(mut running_git_status) => {
-                // `remaining += 1` adds this segment to the count of awaited results.
-                remaining += 1;
+                // `usize::from(...)` counts `true` as one awaited result and `false` as none.
+                remaining += usize::from(git_status_is_shown) + usize::from(branch_is_shown);
                 // What:
                 // `String::from("git-status")` copies the segment name into an owned `String`.
                 // Why:
@@ -413,6 +471,35 @@ pub(super) fn start_every_slow_segment(
                     // const status = running.finish();
                     // ```
                     let status: Option<GitStatus> = running_git_status.finish();
+                    // The branch goes first, so the prompt never shows the marks of a branch it does not name yet.
+                    if branch_is_shown {
+                        // What:
+                        // `status.as_ref()` lends the finished status, and `.and_then` asks for the branch only when there is one.
+                        // `None` leaves the branch the prompt shows as it is.
+                        // Why:
+                        // An ordinary repository gets no result here, and so no extra repaint.
+                        //
+                        // In TS you'd write (pseudocode):
+                        // ```ts
+                        // const branchText = status && branchTextWhereStatusDiffersFromHead(status, branchFromHead);
+                        // ```
+                        let branch_text: Option<String> = status.as_ref().and_then(|finished| {
+                            return branch_text_where_status_differs_from_head(
+                                finished,
+                                branch_from_head.as_ref(),
+                            );
+                        });
+                        // The event counts the branch as done whether or not it holds a text.
+                        let _branch_send_result =
+                            segment_sender.send(WorkerEvent::SegmentFinished {
+                                segment_name: String::from(GIT_BRANCH_SEGMENT),
+                                text: branch_text,
+                            });
+                    }
+                    // A branch that only Git can name can be shown without the status marks.
+                    if !git_status_is_shown {
+                        return;
+                    }
                     // What:
                     // `match status` builds the result text for a finished status and `None` for no status.
                     // Why:
