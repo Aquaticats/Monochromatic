@@ -279,8 +279,8 @@ fun SlintPlaced(
         // Report a size inside the parent's bounds while the element keeps its written size and overflows as Slint does;
         // a placed node wider than its parent is otherwise shifted by half its overflow.
         layout(
-            constraints.constrainWidth(placeable.width),
-            constraints.constrainHeight(placeable.height),
+            placeable.width.coerceIn(constraints.minWidth, constraints.maxWidth),
+            placeable.height.coerceIn(constraints.minHeight, constraints.maxHeight),
         ) {
             placeable.place((x() * density).roundToInt(), (y() * density).roundToInt())
         }
