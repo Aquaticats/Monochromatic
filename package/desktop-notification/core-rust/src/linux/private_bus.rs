@@ -119,7 +119,7 @@ impl PrivateBus {
         let reader = std::thread::spawn(move || {
             let mut printed = String::new();
             let read = BufReader::new(stdout).read_line(&mut printed);
-            let _ = sender.send(read.map(|_| printed));
+            let _ = sender.send(read.map(|_| return printed));
         });
         let printed = match receiver.recv_timeout(address_wait) {
             Ok(Ok(printed)) => printed,
