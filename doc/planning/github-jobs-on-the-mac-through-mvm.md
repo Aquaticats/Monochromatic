@@ -65,12 +65,12 @@ What shapes every way:
 
 ## What the owner answered on 2027-01-01
 
-- **How the program signs in**:
+- How the program signs in:
   an app of its own.
-- **When jobs may use the Mac**:
+- When jobs may use the Mac:
   whenever memory is free,
   one job at a time.
-- **Which way a job takes**:
+- Which way a job takes:
   not chosen yet.
   The owner first:
   "I don't really understand?
@@ -835,6 +835,24 @@ E (an existing autoscaler for macOS virtual machines) > F (a tunnel from GitHub'
 The owner answered two of the three questions on 2027-01-01,
 and asked for a trial of each way before the third
 ([their words](#what-the-owner-answered-on-2027-01-01)).
+
+What the first draft of this page asked beside them is settled for now,
+each the narrower choice,
+which the owner can widen:
+
+- Somebody else's pull request runs on neither computer;
+  only branches of this repository do.
+  Chosen by Claude.
+- The Windows machines take the GNU jobs only,
+  because [the dev tools leave MSVC out](../decision/windows-dev-tools-leave-msvc-out.md).
+- No job starts on either computer while this computer is off.
+  It follows from the recommended way,
+  and the question to the owner says so.
+- The Mac takes these jobs first,
+  and GitHub's Mac is the way out,
+  as the owner's words in "What this is for" say.
+- Which SDK the release's disk image needs is left for later:
+  the tests do not depend on it.
 
 ## What to measure first
 

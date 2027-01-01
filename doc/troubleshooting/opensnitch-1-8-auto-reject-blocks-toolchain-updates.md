@@ -434,8 +434,7 @@ and the firewall reloads on a write or a removal only
 ([why](#live-reload-handles-only-write-and-remove)).
 Written in place with `cp`,
 it logged `Ruleset changed due to 000-allow-monochromatic-programs-at-paths-that-change.json, reloading ...`.
-**A changed rule is written in place,
-never moved there.**
+So a changed rule is **written in place** and never moved there.
 The new program then listed the machines at Google and at Beam.
 
 In between the owner allowed the one path `package/mvm/cli-rust/target/debug/mvm` of the checkout in a prompt.
