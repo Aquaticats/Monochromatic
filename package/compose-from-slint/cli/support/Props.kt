@@ -852,6 +852,50 @@ class Prop<T>(
         return storedValue
     }
 
+    // What: `private fun peekValue()` reads this property's current value without subscribing a reader.
+    // Why: a changed callback's baseline and a support comparison read a value before any screen reader does.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function peekValue(): T { const o = root(); if (!o.hasBinding && !o.hasAnimatedTrack && o.externalRead == null) return o.storedState ? o.storedState.value : o.storedValue; if (o.externalRead) return o.externalRead(); if (o.animatedTrack) return o.animatedTrack.read(); if (o.binding) return o.binding(); return o.storedState ? o.storedState.value : o.storedValue; }
+    // ```
+    private fun peekValue(): T {
+        // Follow a two-way link only when this side has one.
+        val owner = if (delegate == null) this else root()
+        // A plain stored property needs no external, animation or binding lookup.
+        if (!owner.hasBinding && !owner.hasAnimatedTrack && owner.externalRead == null) {
+            val state = owner.storedState
+            if (state != null) {
+                return state.value
+            }
+            return owner.storedValue
+        }
+        // A link to a property outside Prop reads that property's live value.
+        val externalRead = owner.externalRead
+        if (externalRead != null) {
+            return externalRead.invoke()
+        }
+        // An animated binding reads through its track.
+        if (owner.hasAnimatedTrack) {
+            val animated = owner.animatedTrack
+            if (animated != null) {
+                return animated.read()
+            }
+        }
+        // A binding evaluates its expression without subscribing this read.
+        if (owner.hasBinding) {
+            val bound = owner.binding
+            if (bound != null) {
+                return bound.invoke()
+            }
+        }
+        val state = owner.storedState
+        if (state != null) {
+            return state.value
+        }
+        return owner.storedValue
+    }
+
     // What: `private fun storeValue(newValue, forceLate)` stores one value and says whether the shared late-write state must wake readers.
     // Why: a live property writes only its own Compose state, while a plain property written after a read needs a cell and one shared wake.
     //
@@ -1226,7 +1270,7 @@ class Prop<T>(
         // The written handler becomes the property's one changed callback.
         changeHandler = handler
         // The initial bound value is the baseline, so installing the callback fires nothing.
-        lastChangeValue = value
+        lastChangeValue = peekValue()
         // The baseline now exists for later comparisons.
         hasChangeBaseline = true
     }
