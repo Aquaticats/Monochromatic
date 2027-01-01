@@ -54,9 +54,10 @@ use crate::ssh_to_a_host::{
 /// ```ts
 /// import type { HostNote } from './host-note-json.ts';
 /// ```
-use super::note_json::{
+use crate::notes_on_a_host::{
     HostNote,
     NoteState,
+    StateAnswer,
 };
 
 /// Import the PowerShell string quoting helper.
@@ -70,26 +71,7 @@ use super::note_json::{
 /// ```ts
 /// const powerShellSingleQuoted = (text) => `'${text.replaceAll("'", "''")}'`;
 /// ```
-use super::host_files::power_shell_quote;
-
-/// One machine's state answer matched to its note's attempt.
-/// What:
-///     `StateAnswer` holds the attempt identifier and one of `ended`,
-/// `running` or `stopped`.
-///     Its sibling is today's `HostMachineStateAnswer`.
-/// Why:
-///     The listing prints the answer for a note by its attempt and clears ended ready notes.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type HostMachineStateAnswer = { attempt: string; state: 'running' | 'stopped' | 'ended' };
-/// ```
-pub(super) struct StateAnswer {
-    /// Attempt identifier the answer belongs to.
-    pub(super) attempt: String,
-    /// State word today's backend reports.
-    pub(super) state: String,
-}
+use crate::notes_on_a_host::power_shell_quote;
 
 /// Build the PowerShell that asks every noted machine's state.
 /// What:

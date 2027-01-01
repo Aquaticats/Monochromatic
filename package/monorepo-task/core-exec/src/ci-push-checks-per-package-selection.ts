@@ -6,6 +6,7 @@
  */
 
 import type { DependencyGraph, } from './ci-push-checks-manifests.ts';
+import type { PackageTestFileSelections, } from './ci-push-checks-package-tests-file-selection.ts';
 import {
   isPackageFolder,
   PACKAGE_FILE_PATH_MIN_PARTS,
@@ -255,6 +256,10 @@ export type PackageSelection = {
    A sentence a reason line adds for a selection less than every package.
    */
   readonly note?: string;
+  /**
+   The unit test files each selected package runs, when a check narrows them.
+   */
+  readonly testFiles?: PackageTestFileSelections;
 };
 
 /**

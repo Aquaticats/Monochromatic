@@ -39,3 +39,9 @@ export const ANDROID_APP_TASK_DEPENDENCIES: Readonly<Record<string, readonly str
  The measured time of the Kotlin linter's test, which shares the linter's Gradle build output with `lint.detekt`.
  */
 export const ANDROID_APP_LINTER_KOTLIN_MILLISECONDS: number = 96_000;
+
+/**
+ The measured time of the compose-from-slint Kotlin suites, which run as one step of one matrix leg: the Compose support
+ and compile-test suites took 56 s and 5 m 5 s on a rented 8-vCPU machine on 2027-01-01.
+ */
+export const ANDROID_APP_COMPOSE_FROM_SLINT_MILLISECONDS: number = 361_000;

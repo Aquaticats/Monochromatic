@@ -289,6 +289,24 @@ several hosts offer the backend,
 an SSH setting is malformed,
 or the socket folder is unusable.
 
+### `windows-sandbox list`
+
+`--backend windows-sandbox list` and its `ls` alias are answered here from the hosts file's entries,
+the host's notes and one PowerShell question for the open sandboxes over the kept SSH connection,
+with the same socket name and `ssh` words today's program uses:
+the same rows,
+owner,
+provider and region,
+prefix filter and count,
+note migration,
+failure words and exit status are printed without Node,
+and the call is handed over before any host is asked when the call is verbose,
+the provider records need today's program,
+the hosts file is damaged in a way this reader does not word,
+several hosts offer the backend,
+an SSH setting is malformed,
+or the socket folder is unusable.
+
 ### `gcloud list`
 
 `--backend gcloud list` and its `ls` alias are answered here from Compute Engine's HTTPS API,

@@ -418,7 +418,7 @@ await describe({
                 selects: true,
               },);
             }
-            expect(selectsEveryPackage('package/monorepo-task/core-exec/src/oxlint-wrapper.ts', ['package/monorepo-task/core-exec/src/oxlint-wrapper.ts',],),).toBe(false,);
+            expect(selectsEveryPackage('package/monorepo-task/core-exec/src/oxlint-fix-until-stable.ts', ['package/monorepo-task/core-exec/src/oxlint-fix-until-stable.ts',],),).toBe(false,);
           },
         },),
         it({
@@ -474,7 +474,7 @@ await describe({
                 changed: rangeOf([path,],),
                 graph: GRAPH,
                 redPackages: [],
-                jobFiles: ['package/monorepo-task/core-exec/src/oxlint-wrapper.ts',],
+                jobFiles: ['package/monorepo-task/core-exec/src/oxlint-fix-until-stable.ts',],
               },);
               expect({ path, selection, },).toStrictEqual({
                 path,

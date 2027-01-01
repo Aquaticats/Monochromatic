@@ -23,7 +23,10 @@ use std::time::{
     Instant,
 };
 
-use i_slint_backend_testing::ElementHandle;
+use i_slint_backend_testing::{
+    ElementHandle,
+    ElementQuery,
+};
 use slint::platform::{
     PointerEventButton,
     WindowEvent,
@@ -1489,6 +1492,267 @@ fn long_text_rows_are_regular_and_short_values_stay_bold() {
         rows.iter()
             .any(|row| return row.kind == CELLS && cell_value(row, 0) == "short")
     );
+}
+
+/// Gives every visible text inside the File details card as `(x, y, width, height)` in window pixels.
+fn file_details_text_boxes(
+    app: &AppWindow,
+    card_id: &str,
+) -> Vec<(f32, f32, f32, f32)> {
+    let card = ElementHandle::find_by_element_id(app, card_id)
+        .next()
+        .expect("the File details card");
+    return card
+        .query_descendants()
+        .match_inherits("Text")
+        .find_all()
+        .into_iter()
+        .filter_map(|element| {
+            let position = element.absolute_position();
+            let size = element.size();
+            if size.width <= 0.0 || size.height <= 0.0 || element.computed_opacity() <= 0.05 {
+                return None;
+            }
+            return Some((position.x, position.y, size.width, size.height));
+        })
+        .collect();
+}
+
+/// Opens File details on the invented Matroska fixture at `width` and `height` with the system text scale at
+/// `scale`.
+fn details_at(
+    width: f32,
+    height: f32,
+    scale: f32,
+) -> (
+    AppWindow,
+    std::rc::Rc<crate::ui_test_support::RecordingHost>,
+) {
+    let (app, host) = fresh_window_at(width, height);
+    crate::ui_text_scale::set_text_scale(&app, scale);
+    settle();
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("fixture")
+        .join("invented-matroska.mka");
+    show_details(&app, host.as_ref(), "invented-matroska.mka", &path);
+    deliver_until_shown(&app);
+    return (app, host);
+}
+
+/// One card is built whether or not a lying fold crosses the window:
+/// one header,
+/// one Close and one fact row per row of the dialog's model.
+#[test]
+fn file_details_builds_one_card_with_and_without_a_lying_fold() {
+    const WINDOW_HEIGHT: f32 = 1200.0;
+    for lying in [false, true] {
+        let (app, _host) = details_at(850.0, WINDOW_HEIGHT, 1.0);
+        let rows = file_details_rows(&app).len();
+        if lying {
+            let mut before = file_details_text_boxes(&app, "FileDetailsDialog::card");
+            before.sort_by(|left, right| return left.1.total_cmp(&right.1));
+            let middle = before[before.len() / 2];
+            let fold = lying_fold(middle.1 + middle.3 / 2.0, 40.0, 850.0);
+            crate::ui_fold::apply_answer(&app, &fold);
+            settle();
+            advance(200);
+        }
+        for id in [
+            "FileDetailsDialog::header",
+            "FileDetailsDialog::close-touch",
+            "FileDetailsDialog::close-stop",
+        ] {
+            let found = ElementHandle::find_by_element_id(&app, id).count();
+            assert_eq!(found, 1, "lying {lying}: exactly one {id}, found {found}");
+        }
+        let facts = ElementHandle::find_by_element_type_name(&app, "FactLine").count();
+        assert_eq!(
+            facts, rows,
+            "lying {lying}: one fact row per visible fact row of the model"
+        );
+        let lying_named: Vec<String> = ElementQuery::from_root(&app)
+            .match_descendants()
+            .find_all()
+            .into_iter()
+            .filter_map(|element| return element.id().map(|id| return id.to_string()))
+            .filter(|id| return id.contains("-lying"))
+            .collect();
+        assert!(
+            lying_named.is_empty(),
+            "lying {lying}: no part has a -lying id: {lying_named:?}"
+        );
+    }
+}
+
+/// A made-up lying fold across the whole window width at `centre_y`.
+fn lying_fold(
+    centre_y: f32,
+    height: f32,
+    width: f32,
+) -> music_player::fold::FoldAnswer {
+    return music_player::fold::FoldAnswer::Fold(music_player::fold::Fold {
+        bounds: music_player::fold::FoldBounds {
+            left: 0.0,
+            top: centre_y - height / 2.0,
+            right: width,
+            bottom: centre_y + height / 2.0,
+        },
+        orientation: music_player::fold::FoldOrientation::Lying,
+        separating: true,
+        occlusion: music_player::fold::FoldOcclusion::Hides,
+    });
+}
+
+/// A made-up upright fold centred at `centre_x` and running the whole window height.
+fn upright_fold(
+    centre_x: f32,
+    width: f32,
+    height: f32,
+) -> music_player::fold::FoldAnswer {
+    return music_player::fold::FoldAnswer::Fold(music_player::fold::Fold {
+        bounds: music_player::fold::FoldBounds {
+            left: centre_x - width / 2.0,
+            top: 0.0,
+            right: centre_x + width / 2.0,
+            bottom: height,
+        },
+        orientation: music_player::fold::FoldOrientation::Upright,
+        separating: true,
+        occlusion: music_player::fold::FoldOcclusion::Hides,
+    });
+}
+
+/// A lying fold across File details moves every text of the dialog off its band at every width and text size.
+#[test]
+fn a_lying_fold_keeps_every_text_of_file_details_off_its_band() {
+    const WINDOW_HEIGHT: f32 = 1200.0;
+    const FOLD_HEIGHT: f32 = 40.0;
+    for width in [443.0_f32, 850.0, 1100.0] {
+        for scale in [1.0_f32, 2.0_f32] {
+            let (app, _host) = details_at(width, WINDOW_HEIGHT, scale);
+            let mut before = file_details_text_boxes(&app, "FileDetailsDialog::card");
+            before.sort_by(|left, right| return left.1.total_cmp(&right.1));
+            let middle = before
+                .get(before.len() / 2)
+                .copied()
+                .expect("the dialog draws its texts");
+            let centre = middle.1 + middle.3 / 2.0;
+            let fold = lying_fold(centre, FOLD_HEIGHT, width);
+            let band = music_player::fold::lying_band(&fold, width, WINDOW_HEIGHT)
+                .expect("the lying fold crosses the window");
+            crate::ui_fold::apply_answer(&app, &fold);
+            settle();
+            advance(200);
+            let after = file_details_text_boxes(&app, "FileDetailsDialog::card");
+            for (x, y, text_width, text_height) in &after {
+                let top = *y;
+                let bottom = *y + *text_height;
+                let touches = bottom > band.0 + 0.5 && top < band.1 - 0.5;
+                assert!(
+                    !touches,
+                    "at {width} px and {scale} scale a text box at x {x}, y {top}..{bottom} (width {text_width}) sits on the lying fold band {band:?}"
+                );
+            }
+            assert!(
+                after
+                    .iter()
+                    .any(|(_x, y, _width, _height)| return *y >= band.1 - 0.5),
+                "at {width} px and {scale} scale the dialog moved text below the band {band:?}"
+            );
+        }
+    }
+}
+
+/// An upright fold keeps the whole File details dialog,
+/// texts and Close,
+/// in the right half clear of the crease.
+#[test]
+fn an_upright_fold_keeps_file_details_clear_of_its_band() {
+    const WINDOW_HEIGHT: f32 = 1000.0;
+    for width in [850.0_f32, 1100.0] {
+        let centre = width * 0.43;
+        let fold = upright_fold(centre, 100.0, WINDOW_HEIGHT);
+        let split_x = centre.round();
+        let clearance = 50.0;
+        for scale in [1.0_f32, 2.0_f32] {
+            let (app, _host) = details_at(width, WINDOW_HEIGHT, scale);
+            crate::ui_fold::apply_answer(&app, &fold);
+            settle();
+            advance(200);
+            let (card_x, card_y, card_w, card_h) = box_of(&app, "FileDetailsDialog::card");
+            assert!(
+                card_x >= split_x + clearance - 0.5,
+                "at {width} px and {scale} scale the card starts at {card_x} before the fold clearance {}",
+                split_x + clearance
+            );
+            assert!(
+                card_x + card_w <= width + 0.5
+                    && card_y >= 0.0
+                    && card_y + card_h <= WINDOW_HEIGHT + 0.5,
+                "at {width} px and {scale} scale the card stays inside the window: ({card_x}, {card_y}, {card_w}, {card_h})"
+            );
+            for (x, y, text_width, text_height) in
+                file_details_text_boxes(&app, "FileDetailsDialog::card")
+            {
+                assert!(
+                    x >= split_x + clearance - 0.5,
+                    "at {width} px and {scale} scale a text box at x {x}, y {y}..{} (width {text_width}, height {text_height}) starts left of the fold clearance {}",
+                    y + text_height,
+                    split_x + clearance
+                );
+            }
+            let (close_x, _, close_w, _) = box_of(&app, "FileDetailsDialog::close-touch");
+            assert!(
+                close_x >= split_x + clearance - 0.5,
+                "at {width} px and {scale} scale Close starts at {close_x} before the fold clearance {}",
+                split_x + clearance
+            );
+            assert!(close_w >= 48.0);
+        }
+    }
+}
+
+/// File details rows and Close grow with the system text size,
+/// and every Close target is at least 48 by 48.
+#[test]
+fn file_details_rows_and_close_grow_with_the_text_and_keep_the_48_px_target() {
+    for width in [443.0_f32, 850.0, 1100.0] {
+        let (small, _small_host) = details_at(width, 1200.0, 1.0);
+        let (large, _large_host) = details_at(width, 1200.0, 2.0);
+        let small_card = box_of(&small, "FileDetailsDialog::card");
+        let large_card = box_of(&large, "FileDetailsDialog::card");
+        assert!(
+            large_card.3 > small_card.3 + 1.0,
+            "at {width} px the card is {} px tall at 100 percent and {} px at 200 percent",
+            small_card.3,
+            large_card.3
+        );
+        let small_close = box_of(&small, "FileDetailsDialog::close-touch");
+        let large_close = box_of(&large, "FileDetailsDialog::close-touch");
+        assert!(
+            large_close.2 > small_close.2 + 1.0,
+            "at {width} px Close is {} px wide at 100 percent and {} px at 200 percent",
+            small_close.2,
+            large_close.2
+        );
+        for (id, (_, _, close_width, close_height)) in [
+            ("FileDetailsDialog::close-touch", small_close),
+            ("FileDetailsDialog::close-touch", large_close),
+            (
+                "FileDetailsDialog::close-stop",
+                box_of(&small, "FileDetailsDialog::close-stop"),
+            ),
+            (
+                "FileDetailsDialog::close-stop",
+                box_of(&large, "FileDetailsDialog::close-stop"),
+            ),
+        ] {
+            assert!(
+                close_width >= 48.0 && close_height >= 48.0,
+                "at {width} px {id} is {close_width} by {close_height} px"
+            );
+        }
+    }
 }
 
 /// File details of the invented Matroska fixture shows the cells its facts give.

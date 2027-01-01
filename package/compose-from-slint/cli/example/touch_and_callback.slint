@@ -1,0 +1,31 @@
+// Shows a touch area that counts its clicks in a text and tells a screen reader its role and action.
+export component TouchAndCallback inherits Window {
+    width: 120px;
+    height: 60px;
+    background: white;
+    in-out property <int> clicks: 0;
+    callback chosen(int);
+
+    Rectangle {
+        x: 0px;
+        y: 0px;
+        width: 120px;
+        height: 60px;
+        background: transparent;
+
+        ta := TouchArea {
+            clicked => {
+                root.clicks = root.clicks + 1;
+                root.chosen(root.clicks);
+            }
+            accessible-role: button;
+            accessible-label: "Count me";
+        }
+    }
+
+    Text {
+        x: 8px;
+        y: 8px;
+        text: "clicks: " + root.clicks;
+    }
+}

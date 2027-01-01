@@ -1,0 +1,17 @@
+// Numeric case: a popup larger than the window fills it from the top-left corner.
+export component PopupOversize inherits Window {
+    width: 400px;
+    height: 300px;
+    background: white;
+    popup := PopupWindow {
+        x: 150px;
+        y: 80px;
+        width: 500px;
+        height: 400px;
+        card := Rectangle {
+            background: #ffff00;
+            label := Text { text: "Song menu"; color: #000000; }
+        }
+    }
+    init => { popup.show(); }
+}

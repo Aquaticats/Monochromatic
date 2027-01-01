@@ -1,6 +1,6 @@
 //! The commands the playback engine sends to its worker thread:
 //! loading a track,
-//! playing,
+//! playing and pausing,
 //! setting the late normalization gain,
 //! seeking and quitting.
 //! They live in their own file so each engine file stays within the code-line budget.
@@ -13,10 +13,10 @@
 ///           (`Name(types...)`),
 ///  wrapping inner data.
 ///  These are the worker inputs that need the worker's OWNED state (the open file and the output stream);
-///  the fast play/pause/volume knobs deliberately skip this enum and write atomics instead.
+///  the volume knob deliberately skips this enum and writes an atomic instead.
 /// Why:
 ///       Only commands that touch state the worker exclusively owns travel down the channel;
-///  everything cheap stays lock-free.
+///  play and pause also wake a worker that waits for commands while the output rests.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -84,8 +84,12 @@ pub(crate) enum Command {
     ),
     /// Playing was asked for.
     /// The wish itself is already written;
-    /// this wakes an output that would not open.
+    /// this wakes the worker to start a resting stream or open one that would not open.
     Play,
+    /// Pausing was asked for.
+    /// The wish itself is already written;
+    /// this wakes the worker to pause the stream on its own thread.
+    Pause,
     /// What:
     ///      `SetNormalizationGain(f32)`.
     ///  A tuple variant wrapping one `f32` gain,
