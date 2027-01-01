@@ -223,8 +223,7 @@ No tracked file of the repository is called `dist`,
 
 `.*/` keeps its `/`,
 because hidden files such as `.gitignore` and `.browserslistrc` are inputs of many tasks.
-A build that makes a hidden folder of another name in its package's own folder
-therefore still restarts the others.
+A build that makes a hidden folder of another name in its package's own folder therefore still restarts the others.
 
 `package/monorepo-task/pants-build/src/pants-hears-nothing-of-a-folder-a-build-makes.unit.test.ts` fails
 when a pattern for such a folder gets its `/` back,
@@ -236,8 +235,7 @@ or when builds collect in a folder of a name the patterns do not cover.
   Pants then never starts a build again,
   also not when somebody saves a file it is reading,
   and the command ends with a lost digest:
-  7 of 9 tries in
-  [the record of that fault](pants-loses-a-digest-when-a-file-changes-while-a-task-starts.md).
+  7 of 9 tries in [the record of that fault](pants-loses-a-digest-when-a-file-changes-while-a-task-starts.md).
   Several agents write in one checkout at any time here.
 - `pants_ignore_use_gitignore = true`.
   The root `.gitignore` ends such patterns in `/` too,
@@ -254,7 +252,7 @@ The same lines stand on `main` of `pantsbuild/pants` at commit `a8e32526ce3262c0
 
 ### The six questions
 
-1. **Is it really upstream's fault?**
+- Is it really upstream's fault?
    Yes.
    The watcher asks the ignore rules with `/* is_dir */ false` at
    [`src/rust/watch/src/lib.rs`, lines 206 to 220][watch-ignore],
@@ -263,24 +261,22 @@ The same lines stand on `main` of `pantsbuild/pants` at commit `a8e32526ce3262c0
    passes that argument to `matched_path_or_any_parents`.
    This is Pants's own watcher behavior,
    not wording or an architectural limit.
-2. **Can upstream fix it?**
+- Can upstream fix it?
    Yes.
    The `pantsbuild/notify` inotify backend already reports folder events:
-   create sets `CreateKind::Folder` from `ISDIR` at
-   [notify `src/inotify.rs`, lines 274 to 291][notify-create],
+   create sets `CreateKind::Folder` from `ISDIR` at [notify `src/inotify.rs`, lines 274 to 291][notify-create],
    and remove sets `RemoveKind::Folder` at [lines 337 to 341][notify-remove].
    [The prototype patch](pants-starts-its-builds-again-when-an-ignored-folder-is-made.patch)
    changes one boolean and adds three tests in `src/rust/watch/src/tests.rs`.
    Renames are not covered by the prototype:
-   the inotify backend emits
-   `Modify(ModifyKind::Name(...))` at [lines 244 to 265][notify-rename]
+   the inotify backend emits `Modify(ModifyKind::Name(...))` at [lines 244 to 265][notify-rename],
    without a folder flag,
    and backends that report only `CreateKind::Any`
    or `RemoveKind::Any` do not say either.
    Those need a stat,
    tracking or more event data,
    not an architectural change.
-3. **Are they supporting this use case?**
+- Are they supporting this use case?
    Yes.
    Their docs say `pants_ignore` uses the same syntax as `.gitignore`
    and mention ignoring `dist/` by default
@@ -292,7 +288,7 @@ The same lines stand on `main` of `pantsbuild/pants` at commit `a8e32526ce3262c0
    A maintainer called watcher over-invalidation "one of our most reported issues"
    and "good low hanging fruit" on [issue #17642][issue-17642],
    which is open.
-4. **Would the repo welcome our contribution?**
+- Would the repo welcome our contribution?
    No,
    for a filing by this agent.
    AI/LLM assisted code contributions are welcome if the PR description discloses
@@ -305,12 +301,11 @@ The same lines stand on `main` of `pantsbuild/pants` at commit `a8e32526ce3262c0
    discussion,
    issues,
    PR titles,
-   and descriptions *must be composed by a human*"
-   ([line 48][human-composed]).
+   and descriptions *must be composed by a human*" ([line 48][human-composed]).
    Their guide also asks contributors to discuss the plan first by opening a GitHub issue
    ([lines 14 to 18][discuss-first]).
    An issue or comment written by this agent cannot truthfully meet that rule,
-   so the draft below is a reference for a human to rewrite,
+   so the draft in the `Draft issue (do not file as-is)` section is a reference for a human to rewrite,
    not a fileable body.
    The bug report form asks for description,
    Pants version,
@@ -319,7 +314,7 @@ The same lines stand on `main` of `pantsbuild/pants` at commit `a8e32526ce3262c0
    blank issues are enabled ([`config.yml`, lines 1 to 8][issue-config]).
    No rule bans AI-assisted code with disclosure;
    the ban is on program-composed text.
-5. **Will they likely fix it?**
+- Will they likely fix it?
    Likely yes.
    No documented won't-fix appeared and no open or merged PR on these lines appeared.
    The last commits touching `src/rust/watch/src/lib.rs` are old
@@ -329,7 +324,7 @@ The same lines stand on `main` of `pantsbuild/pants` at commit `a8e32526ce3262c0
    and no upstream branch name matches.
    The maintainer comment on #17642 shows interest in reducing watcher invalidation.
    No maintainer has seen this specific report.
-6. **Have we prototyped a minimal fix compatible with their architecture?**
+- Have we prototyped a minimal fix compatible with their architecture?
    Yes.
    The patch changes only the `is_dir` argument to the existing matcher and adds tests.
    It was tested on a rented Google Cloud spot machine with 16 vCPUs and Ubuntu 26.04,
@@ -358,15 +353,14 @@ The same lines stand on `main` of `pantsbuild/pants` at commit `a8e32526ce3262c0
    and a file named `foo/dist` still invalidating itself.
 
    Folder renames,
-   and any backend whose event kind
-   does not distinguish folders,
+   and any backend whose event kind does not distinguish folders,
    still pass `false` and keep the old extra invalidation.
 
 ### Searches on 2027-01-01
 
 The earlier empty results came from `gh` 2.108.0 handling one query argument with several qualifiers.
-`gh search issues --repo pantsbuild/pants 'is:issue label:bug' --limit 3 --json number,title`
-printed `[]`,
+With one argument,
+`gh search issues --repo pantsbuild/pants 'is:issue label:bug' --limit 3 --json number,title` printed `[]`,
 while the same qualifiers as two arguments returned issues #23854,
 #23832 and #23822,
 and the query `pants` returned #23836,
@@ -381,7 +375,7 @@ issues (open and closed):
   21 hits.
   Nearest were #17116 (panic),
   #14466 (fmt edits),
-  #18888 (goal depends on changed file)
+  #18888 (goal depends on changed file),
   and #19748 (missing digest);
   none names a directory-only ignore pattern.
 - `is:issue "Filesystem changed"`:
@@ -441,7 +435,7 @@ pull requests (open and closed):
   top results unrelated.
 
 Read near-miss issues #17116, #14466, #19170, #17642, #18888 and PRs #11734, #12648,
-#18654 and #9741 in full: none reports this symptom or claims or assigns this fix.
+#18654 and #9741: none reports this symptom or claims or assigns this fix.
 
 Work on the same lines:
 
@@ -458,19 +452,16 @@ Work on the same lines:
   none.
 - `main` head commit `a8e32526ce3262c0a274f726428e9c53242ea640` still has the same lines 206 to 236.
 
-Trust or blocklist systems in `pantsbuild/pants` at commit
-`a174b8e950d2ca828c353f5353a6dd75129815de`:
+Trust or blocklist systems in `pantsbuild/pants` at commit `a174b8e950d2ca828c353f5353a6dd75129815de`:
 
 - File names matching `vouch|blocklist|block-list|denounc|trust|ban|allowlist`:
   only `bandit` files.
-- Text matching `vouch|blocklist|block.list|denounc|trust.?system|banned user|blacklist`
-  in `.github`,
-  `docs/docs/contributions`,
-  `CONTRIBUTING.md`,
+- The pattern `vouch|blocklist|block.list|denounc|trust.?system|banned user|blacklist`
+  found no match in the files under `.github` and `docs/docs/contributions`,
+  nor in `CONTRIBUTING.md`,
   `README.md`,
-  `CODE_OF_CONDUCT.md`,
-  `MAINTAINERS.md`:
-  no matches.
+  `CODE_OF_CONDUCT.md` and
+  `MAINTAINERS.md`.
 - `gh api --method GET search/code -f q='org:pantsbuild vouch OR VOUCHED'`:
   0 hits.
 - `gh api repos/pantsbuild/.github/contents`:
@@ -492,10 +483,10 @@ A human may use this draft as reference and write the issue in their own words.
 If a human later opens a PR with the patch,
 the PR description must disclose the LLM generation.
 
-**Title:**
+Title:
 Pants 2.34.0 restarts running builds when an ignored folder is created or removed
 
-**Labels:**
+Labels:
 bug
 
 ~~~markdown
