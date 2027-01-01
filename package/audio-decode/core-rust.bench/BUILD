@@ -620,6 +620,7 @@ adhoc_tool(
 
 # task //package/audio-decode/core-rust.bench:test:speed
 # The speed tests on the optimised program a user gets, for the builds that are handed out.
+# They run one at a time so no comparison shares the machine with another test.
 # Workspace: Cargo reads and writes its target folder and records it in the checkout
 adhoc_tool(
     name="test.speed",
@@ -629,6 +630,8 @@ adhoc_tool(
         "run",
         "--release",
         "--lib",
+        "--test-threads",
+        "1",
         "--success-output",
         "immediate",
         "-E",

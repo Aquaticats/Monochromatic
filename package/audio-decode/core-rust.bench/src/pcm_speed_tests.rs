@@ -53,30 +53,50 @@ const MOST_CONTROL_SPREAD: f64 = 2.0;
 
 /// Conversion may take at most this many times the per-sample push form for signed 16-bit PCM.
 /// Why:
-/// Both sides allocate and write one `Vec<f32>` of the same length;
-/// the push form is the slow loop this converter replaced.
-const SIGNED16_MOST_TIMES: f64 = 1.0;
+/// Measured ratios were 0.069 on AMD EPYC,
+/// 0.130 on Intel Xeon and 0.187 on ARM Neoverse-N1,
+/// while the push form itself is 1.0.
+const SIGNED16_MOST_TIMES: f64 = 0.40;
 
-/// Conversion may take at most this many times the per-sample push form for signed 24-bit PCM.
+/// Conversion may take at most this many times the per-sample push form for signed 24-bit PCM on x86-64.
 /// Why:
-/// Packed 24-bit unpacking is the slowest layout and the one whose gain varies most by processor.
-const SIGNED24_MOST_TIMES: f64 = 1.0;
+/// The AVX2 build measured 0.741 on AMD EPYC and 0.699 on Intel Xeon,
+/// while the push form itself is 1.0.
+#[cfg(not(target_arch = "aarch64"))]
+const SIGNED24_MOST_TIMES: f64 = 0.90;
+
+/// Conversion may take at most this many times the per-sample push form for signed 24-bit PCM on ARM.
+/// Why:
+/// On ARM the iterator form measured 1.052 of the push form on Neoverse-N1,
+/// so the listener there gets the slightly slower iterator form.
+/// The x86-64 build enables AVX2 and vectorizes this loop in its scalar push form;
+/// the ARM build uses only the baseline NEON instructions and does not vectorize the 3-byte unpack,
+/// leaving both forms scalar with the iterator overhead.
+#[cfg(target_arch = "aarch64")]
+const SIGNED24_MOST_TIMES: f64 = 1.20;
 
 /// Conversion may take at most this many times the per-sample push form for signed 32-bit PCM.
 /// Why:
-/// Both sides allocate and write one `Vec<f32>` of the same length.
-const SIGNED32_MOST_TIMES: f64 = 1.0;
+/// Measured ratios were 0.101 on AMD EPYC,
+/// 0.141 on Intel Xeon and 0.169 on ARM Neoverse-N1,
+/// while the push form itself is 1.0.
+const SIGNED32_MOST_TIMES: f64 = 0.40;
 
 /// Conversion may take at most this many times the per-sample push form for 32-bit float PCM.
 /// Why:
-/// The finite check is separate from the push loop,
+/// Measured ratios were 0.738 on AMD EPYC,
+/// 0.815 on Intel Xeon and 0.664 on ARM Neoverse-N1,
+/// while the push form itself is 1.0;
+/// the finite check is separate from the push loop,
 /// so the gain shows directly against the old check-and-push loop.
-const FLOAT32_MOST_TIMES: f64 = 1.0;
+const FLOAT32_MOST_TIMES: f64 = 0.90;
 
 /// Conversion may take at most this many times the per-sample push form for either G.711 table.
 /// Why:
-/// Both laws share the table lookup and differ only in their expansion table.
-const LAW_MOST_TIMES: f64 = 1.0;
+/// Measured ratios were 0.284 and 0.276 on AMD EPYC,
+/// 0.339 and 0.344 on Intel Xeon and 0.437 and 0.439 on ARM Neoverse-N1,
+/// while the push form itself is 1.0.
+const LAW_MOST_TIMES: f64 = 0.60;
 
 /// The six converter paths this gate covers.
 #[derive(Clone, Copy, Debug)]

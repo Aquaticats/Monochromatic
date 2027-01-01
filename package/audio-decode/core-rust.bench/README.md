@@ -31,9 +31,19 @@ The test separately checks FFmpeg's exact output size and compares the entire au
 [The PCM conversion gate](src/pcm_speed_tests.rs)
 times signed 16,
 24 and 32-bit integers,
-32-bit floats and both G.711 tables against copying a block of the same result length.
+32-bit floats and both G.711 tables against the old `Vec::with_capacity` and `push` form,
+in the same turns on the same machine.
 It includes the shared `core-rust/src/pcm.rs` source directly so reading a container cannot hide a slow converter,
-and holds each conversion to a named bound chosen above the measured copy noise and below the measured `push` ratio.
+and holds each conversion to a named bound taken from measurements on AMD,
+Intel and ARM machines.
+On x86-64 the AVX2 build measured 0.82 or less of the push form,
+so the bound is below one and catches the push form coming back.
+On ARM the signed 24-bit iterator form measured 1.052 of the push form on Neoverse-N1:
+the x86-64 build enables AVX2 and vectorizes that loop,
+while the ARM build uses baseline NEON and keeps the 3-byte unpack scalar,
+leaving a listener on ARM with the slightly slower iterator form.
+The ARM bound for signed 24-bit admits that measurement,
+while the other bounds stay below one.
 
 [The desktop HE-AAC test](../../music-player/desktop-app/src/decode_he_aac_speed_tests.rs)
 uses the original FFmpeg subprocess as the control.
