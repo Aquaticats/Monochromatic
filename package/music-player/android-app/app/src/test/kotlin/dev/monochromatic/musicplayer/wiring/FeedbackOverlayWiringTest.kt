@@ -15,6 +15,7 @@ package dev.monochromatic.musicplayer.wiring
 // import { Box, fillMaxSize, background } from 'compose/foundation';
 // ```
 import androidx.compose.foundation.background
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 
@@ -28,6 +29,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 // ```
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -194,13 +196,14 @@ import androidx.compose.ui.test.onNodeWithTag
 // ```
 import androidx.compose.ui.test.onRoot
 
-// What:     `import androidx.compose.ui.test.performKeyInput` delivers key presses to a node.
-// Why:      The focus walk presses Tab the way a person does.
+// What:     `import androidx.compose.ui.test.performClick` presses a node, and `performKeyInput` delivers key presses.
+// Why:      The focus walk presses Tab and the action cases press the message's controls the way a person does.
 //
 // In TS you'd write (pseudocode):
 // ```ts
 // import { userEvent } from "@testing-library/user-event";
 // ```
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 
 // What:     `import androidx.compose.ui.test.performTouchInput` delivers finger touches to a node.
@@ -229,6 +232,7 @@ import androidx.compose.ui.test.pressKey
 // import type { Density } from 'compose/ui/unit';
 // ```
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 
 // What:     `import androidx.compose.ui.unit.DpRect` is one node's placed box in dp.
 // Why:      The card height is compared as a dp rectangle.
@@ -696,8 +700,8 @@ class FeedbackOverlayWiringTest {
         }
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithContentDescription(TRASH_UNDO_ACTION_LABEL, useUnmergedTree = true)
-            .assertWidthIsAtLeast(androidx.compose.ui.unit.dp(48f))
-            .assertHeightIsAtLeast(androidx.compose.ui.unit.dp(48f))
+            .assertWidthIsAtLeast(48.dp)
+            .assertHeightIsAtLeast(48.dp)
             .performClick()
         composeTestRule.waitForIdle()
         assertEquals("the Undo press reports its message", undo.id, acted)
@@ -705,8 +709,8 @@ class FeedbackOverlayWiringTest {
             feedbackDismissDescription(FeedbackKind.ERROR),
             useUnmergedTree = true,
         )
-            .assertWidthIsAtLeast(androidx.compose.ui.unit.dp(48f))
-            .assertHeightIsAtLeast(androidx.compose.ui.unit.dp(48f))
+            .assertWidthIsAtLeast(48.dp)
+            .assertHeightIsAtLeast(48.dp)
             .performClick()
         composeTestRule.waitForIdle()
         assertEquals("the dismiss press reports the error message", error.id, dismissed)
@@ -859,5 +863,84 @@ class FeedbackOverlayWiringTest {
             "the card is painted, not left transparent over the backdrop: ${painted.toUInt().toString(16)}",
             painted != Color.Magenta.toArgb(),
         )
+    }
+
+    // What:     `private fun assertCardFills()` captures the Undo and error cards of a direct overlay.
+    // Why:      The pill takes the inverse surface and the error its error container in the real app, and both are
+    //           compared as painted pixels.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const assertCardFills = () => { /* read card pixels against the theme roles */ };
+    // ```
+    /** Confirms the pill and error card fills are the theme roles the shared overlay names. */
+    private fun assertCardFills() {
+        /** Expected inset surface colour read from the real theme inside composition. */
+        var expectedPill: Int = 0
+        /** Expected error container colour read from the real theme inside composition. */
+        var expectedError: Int = 0
+        /** The Undo message drawn in the pill. */
+        val undo = trashUndoMessage(inventedTrashRecord())
+        /** The error message drawn in the error container. */
+        val error = feedbackFolderOpenFailed()
+        composeTestRule.setContent {
+            playerTheme {
+                SideEffect {
+                    expectedPill = MaterialTheme.colorScheme.inverseSurface.toArgb()
+                    expectedError = MaterialTheme.colorScheme.errorContainer.toArgb()
+                }
+                Box(modifier = Modifier.fillMaxSize()) {
+                    feedbackOverlay(
+                        messages = listOf(undo, error),
+                        onDismiss = { },
+                        onAction = { },
+                    )
+                }
+            }
+        }
+        composeTestRule.waitForIdle()
+        composeTestRule.mainClock.advanceTimeBy(500L)
+        composeTestRule.waitForIdle()
+        /** Card nodes in display order, Undo first and the error second. */
+        val cards = composeTestRule
+            .onAllNodesWithTag(FEEDBACK_MESSAGE_TAG, useUnmergedTree = true)
+            .fetchSemanticsNodes()
+            .sortedBy { node -> node.boundsInRoot.top }
+        assertEquals("both message cards are drawn", 2, cards.size)
+        /** Painted pixels of the Undo card. */
+        val pillPixels = composeTestRule
+            .onAllNodesWithTag(FEEDBACK_MESSAGE_TAG, useUnmergedTree = true)[0]
+            .captureToImage()
+            .toPixelMap()
+        /** Painted pixels of the error card. */
+        val errorPixels = composeTestRule
+            .onAllNodesWithTag(FEEDBACK_MESSAGE_TAG, useUnmergedTree = true)[1]
+            .captureToImage()
+            .toPixelMap()
+        /** A fill pixel inside the rounded Undo pill. */
+        val pillFill: Int = pillPixels[
+            (4f * composeTestRule.density.density).toInt(),
+            pillPixels.height / 2,
+        ].toArgb()
+        /** A fill pixel inside the rounded error card. */
+        val errorFill: Int = errorPixels[
+            (4f * composeTestRule.density.density).toInt(),
+            errorPixels.height / 2,
+        ].toArgb()
+        assertEquals("the Undo pill takes the inverse surface", expectedPill, pillFill)
+        assertEquals("the error card takes the error container", expectedError, errorFill)
+    }
+
+    /** Confirms the pill and error card fills in the light scheme. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun thePillAndErrorCardsTakeTheirThemeRolesInLight() {
+        assertCardFills()
+    }
+
+    /** Confirms the pill and error card fills in the dark scheme. */
+    @Test(timeout = CASE_LIMIT_MS)
+    @Config(qualifiers = "w411dp-h891dp-night-xxhdpi")
+    fun thePillAndErrorCardsTakeTheirThemeRolesInDark() {
+        assertCardFills()
     }
 }
