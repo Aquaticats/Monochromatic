@@ -116,6 +116,23 @@ fn recording_session(parent: &Path) -> (Session, PathBuf) {
 }
 
 /// What:
+///  The answer of `dirty_paths` for a test,
+///  or a panic naming the read that failed.
+/// Why:
+///  `Bail` does not implement `Debug`,
+///  so a test matches on the result instead of calling `expect`.
+fn dirty_read(
+    session: &Session,
+    root: &Path,
+    touched: &[Vec<u8>],
+) -> Vec<Vec<u8>> {
+    return match dirty_paths(session, root, touched, &[]) {
+        Ok(found) => found,
+        Err(_) => panic!("the read answers"),
+    };
+}
+
+/// What:
 ///  A staged edit at a merge path is found,
 /// an edit outside the merge's paths is not,
 /// and Git was asked only for the merge's path.
@@ -132,7 +149,7 @@ fn a_staged_edit_at_a_merge_path_is_found_and_an_edit_elsewhere_is_not() {
     let (session, log): (Session, PathBuf) = recording_session(parent.as_path());
     let touched: Vec<Vec<u8>> = vec![b"staged.txt".to_vec()];
     let dirty: Vec<Vec<u8>> =
-        dirty_paths(&session, repo.as_path(), touched.as_slice(), &[]).expect("the read answers");
+        dirty_read(&session, repo.as_path(), touched.as_slice());
     assert!(
         dirty.contains(&b"staged.txt".to_vec()),
         "the staged edit is found: {dirty:?}"
@@ -159,14 +176,14 @@ fn a_staged_rename_at_a_merge_path_is_found_by_either_name() {
     let (session, log): (Session, PathBuf) = recording_session(parent.as_path());
     let source: Vec<Vec<u8>> = vec![b"old.txt".to_vec()];
     let dirty_source: Vec<Vec<u8>> =
-        dirty_paths(&session, repo.as_path(), source.as_slice(), &[]).expect("the read answers");
+        dirty_read(&session, repo.as_path(), source.as_slice());
     assert!(
         dirty_source.contains(&b"old.txt".to_vec()),
         "the rename's source is found: {dirty_source:?}"
     );
     let destination: Vec<Vec<u8>> = vec![b"new.txt".to_vec()];
     let dirty_destination: Vec<Vec<u8>> =
-        dirty_paths(&session, repo.as_path(), destination.as_slice(), &[]).expect("the read answers");
+        dirty_read(&session, repo.as_path(), destination.as_slice());
     assert!(
         dirty_destination.contains(&b"new.txt".to_vec()),
         "the rename's destination is found: {dirty_destination:?}"
@@ -208,7 +225,7 @@ fn a_case_only_staged_rename_at_a_merge_path_is_found() {
     let (session, log): (Session, PathBuf) = recording_session(parent.as_path());
     let touched: Vec<Vec<u8>> = vec![b"readme.txt".to_vec()];
     let dirty: Vec<Vec<u8>> =
-        dirty_paths(&session, repo.as_path(), touched.as_slice(), &[]).expect("the read answers");
+        dirty_read(&session, repo.as_path(), touched.as_slice());
     assert!(
         dirty.contains(&b"readme.txt".to_vec()),
         "the case-only rename's source is found: {dirty:?}"
@@ -243,7 +260,7 @@ fn a_file_under_a_new_parent_folder_is_found_untracked_and_ignored() {
         b"ignored-dir/file.txt".to_vec(),
     ];
     let dirty: Vec<Vec<u8>> =
-        dirty_paths(&session, repo.as_path(), touched.as_slice(), &[]).expect("the read answers");
+        dirty_read(&session, repo.as_path(), touched.as_slice());
     assert!(
         dirty.contains(&b"fresh/untracked.txt".to_vec()),
         "the untracked file under a new parent folder is found: {dirty:?}"
@@ -275,7 +292,7 @@ fn a_directory_at_a_merge_path_has_its_entries_found() {
     let (session, log): (Session, PathBuf) = recording_session(parent.as_path());
     let touched: Vec<Vec<u8>> = vec![b"added.txt".to_vec()];
     let dirty: Vec<Vec<u8>> =
-        dirty_paths(&session, repo.as_path(), touched.as_slice(), &[]).expect("the read answers");
+        dirty_read(&session, repo.as_path(), touched.as_slice());
     assert!(
         dirty.contains(&b"added.txt/nested/file.txt".to_vec()),
         "the person's file below the directory is found: {dirty:?}"
@@ -297,7 +314,7 @@ fn a_file_where_the_merge_needs_a_parent_folder_is_found() {
     let (session, log): (Session, PathBuf) = recording_session(parent.as_path());
     let touched: Vec<Vec<u8>> = vec![b"newdir/child.txt".to_vec()];
     let dirty: Vec<Vec<u8>> =
-        dirty_paths(&session, repo.as_path(), touched.as_slice(), &[]).expect("the read answers");
+        dirty_read(&session, repo.as_path(), touched.as_slice());
     assert!(
         dirty.contains(&b"newdir".to_vec()),
         "the file standing at the parent path is found: {dirty:?}"
@@ -325,7 +342,7 @@ fn an_ignored_file_where_the_merge_needs_a_parent_folder_is_found() {
     let (session, log): (Session, PathBuf) = recording_session(parent.as_path());
     let touched: Vec<Vec<u8>> = vec![b"newdir/child.txt".to_vec()];
     let dirty: Vec<Vec<u8>> =
-        dirty_paths(&session, repo.as_path(), touched.as_slice(), &[]).expect("the read answers");
+        dirty_read(&session, repo.as_path(), touched.as_slice());
     assert!(
         dirty.contains(&b"newdir".to_vec()),
         "the ignored file standing at the parent path is found: {dirty:?}"
@@ -368,7 +385,7 @@ fn a_dirty_submodule_at_a_merge_path_is_found() {
     let (session, log): (Session, PathBuf) = recording_session(parent.as_path());
     let touched: Vec<Vec<u8>> = vec![b"sub".to_vec()];
     let dirty: Vec<Vec<u8>> =
-        dirty_paths(&session, repo.as_path(), touched.as_slice(), &[]).expect("the read answers");
+        dirty_read(&session, repo.as_path(), touched.as_slice());
     assert!(
         dirty.contains(&b"sub".to_vec()),
         "the dirty submodule is found: {dirty:?}"
