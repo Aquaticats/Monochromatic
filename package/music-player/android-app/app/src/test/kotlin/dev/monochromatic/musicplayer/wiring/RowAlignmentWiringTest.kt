@@ -33,13 +33,18 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.unit.DpRect
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.LayoutDirection
 import dev.monochromatic.musicplayer.LocalPlayingIndex
+import dev.monochromatic.musicplayer.LocalThemePalette
 import dev.monochromatic.musicplayer.core.PaneClearance
 import dev.monochromatic.musicplayer.core.TrackListEntry
 import dev.monochromatic.musicplayer.core.TrackRowModel
@@ -48,6 +53,10 @@ import dev.monochromatic.musicplayer.core.rightPaneClearance
 import dev.monochromatic.musicplayer.paneClearanceProvider
 import dev.monochromatic.musicplayer.trackListPane
 import dev.monochromatic.musicplayer.unfoldedTrackHeader
+import dev.monochromatic.musicplayer.theme.RoleSet
+import dev.monochromatic.musicplayer.theme.Srgb8
+import dev.monochromatic.musicplayer.theme.fromRgbInt
+import dev.monochromatic.musicplayer.theme.ThemePalette
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -115,6 +124,8 @@ class RowAlignmentWiringTest {
     /** Compose test rule that hosts each case's content in an empty activity. */
     @get:Rule
     val composeTestRule = createComposeRule()
+    /** Font scale the content actually saw, for a failure message. */
+    private var seenFontScale: Float = 0f
 
     /** Input mode manager of the composition, which the ring case switches to keyboard mode. */
     private lateinit var inputModes: InputModeManager
@@ -126,6 +137,33 @@ class RowAlignmentWiringTest {
         surface = Color(0xFFFFFFFF),
         surfaceContainerLow = Color(0xFF00FF00),
         onSurface = Color(0xFF000000),
+    )
+    /** Shared palette whose roles match [scheme], so the generated rows draw the same loud pixels. */
+    private val palette: ThemePalette = ThemePalette(
+        dark = testRoles(),
+        light = testRoles(),
+    )
+
+    /** Loud role set the generated rows read from [palette]. */
+    private fun testRoles(): RoleSet = RoleSet(
+        canvas = Srgb8.fromRgbInt(0xFFFFFFFF.toInt()),
+        deck = Srgb8.fromRgbInt(0xFFFFFFFF.toInt()),
+        currentRow = Srgb8.fromRgbInt(0xFF00FF00.toInt()),
+        surfaceHigh = Srgb8.fromRgbInt(0xFFFFFFFF.toInt()),
+        onSurface = Srgb8.fromRgbInt(0xFF000000.toInt()),
+        onSurfaceVariant = Srgb8.fromRgbInt(0xFF444444.toInt()),
+        outline = Srgb8.fromRgbInt(0xFF000000.toInt()),
+        outlineVariant = Srgb8.fromRgbInt(0xFF000000.toInt()),
+        primary = Srgb8.fromRgbInt(0xFFFF0000.toInt()),
+        onPrimary = Srgb8.fromRgbInt(0xFF0000FF.toInt()),
+        secondaryContainer = Srgb8.fromRgbInt(0xFF00FF00.toInt()),
+        secondaryContainerHovered = Srgb8.fromRgbInt(0xFF00FF00.toInt()),
+        secondaryContainerPressed = Srgb8.fromRgbInt(0xFF00FF00.toInt()),
+        onSecondaryContainer = Srgb8.fromRgbInt(0xFF000000.toInt()),
+        matchFill = Srgb8.fromRgbInt(0xFFFFFFFF.toInt()),
+        error = Srgb8.fromRgbInt(0xFFFF0000.toInt()),
+        errorContainer = Srgb8.fromRgbInt(0xFFFF0000.toInt()),
+        onErrorContainer = Srgb8.fromRgbInt(0xFF000000.toInt()),
     )
 
     /** Row model of the invented track [number], titled [title], with no supporting line. */
@@ -162,9 +200,11 @@ class RowAlignmentWiringTest {
             MaterialTheme(colorScheme = scheme) {
                 CompositionLocalProvider(
                     LocalPlayingIndex provides PLAYING_INDEX,
+                    LocalThemePalette provides palette,
                     LocalDensity provides Density(LocalDensity.current.density, fontScale),
                     LocalLayoutDirection provides direction,
                 ) {
+                    seenFontScale = LocalDensity.current.fontScale
                     paneClearanceProvider(clearance = clearance) {
                         Column(modifier = Modifier.fillMaxSize()) {
                             unfoldedTrackHeader(folderTitle = PANE_TITLE, onSettings = { }, onSearch = { })
@@ -180,6 +220,15 @@ class RowAlignmentWiringTest {
             }
         }
         composeTestRule.waitForIdle()
+    }
+
+    /** Layout result the drawn text node for [text] reports, for a failure message. */
+    private fun layoutOf(text: String): TextLayoutResult {
+        val node = composeTestRule.onAllNodes(hasText(text), useUnmergedTree = true).fetchSemanticsNodes()
+            .first { candidate -> candidate.config.getOrNull(SemanticsProperties.Text)?.any { it.text == text } == true && candidate.config.getOrNull(SemanticsActions.GetTextLayoutResult) != null }
+        val results: MutableList<TextLayoutResult> = mutableListOf()
+        node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(results)
+        return results.single()
     }
 
     /** Bounds in the root of the text node with exactly [text], read from the unmerged tree. */
@@ -502,7 +551,7 @@ class RowAlignmentWiringTest {
         /** Bounds of the taller playing row in the root. */
         val bounds: DpRect = rowBox(titleOf(1)).getUnclippedBoundsInRoot()
         assertTrue(
-            "row grows at 200% text",
+            "row grows at 200% text: seen $seenFontScale height ${bounds.bottom.value - bounds.top.value}, title ${textBounds(titleOf(1)).bottom.value - textBounds(titleOf(1)).top.value}, style ${layoutOf(titleOf(1)).layoutInput.style}, layoutDensity ${layoutOf(titleOf(1)).layoutInput.density}, size ${layoutOf(titleOf(1)).size}, lines ${layoutOf(titleOf(1)).lineCount}",
             bounds.bottom.value - bounds.top.value > ROW_HEIGHT_DP_FOR_GROWTH,
         )
         assertEquals(

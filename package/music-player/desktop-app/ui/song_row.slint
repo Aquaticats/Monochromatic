@@ -55,6 +55,20 @@ export component SongRow inherits Rectangle {
     in property <float> small-factor: 1.0;
     // Hold time before a press opens the row's menu.
     in property <duration> long-press-time: 500ms;
+    // Least height of a row with a second line. Android keeps its own 48 px floor so its row stays as tall as before.
+    in property <length> supporting-least-height: 72px;
+    // Distance from the row's start edge to its playing mark. Android keeps its mark 4 px inside the edge.
+    in property <length> mark-inset: 0px;
+    // True while the row's song is opening and the list shows its waiting circle.
+    in property <bool> opening: false;
+    // True when the current track is spoken as the row's state rather than as its description, as Android's rows do.
+    in property <bool> state-as-value: false;
+    // True when the visible title and second line are spoken by themselves and the row carries the Android button role.
+    in property <bool> structured-speech: false;
+    // True when the row keeps the selected state its list gives it. Android's rows say their state only as words.
+    in property <bool> expose-selection: true;
+    // True when the device reads right to left, so the text inset and the mark follow the start edge.
+    in property <bool> right-to-left: false;
 
     // Fires on a pointer click, when the list then plays the row and takes the keyboard focus.
     callback clicked();
@@ -76,7 +90,7 @@ export component SongRow inherits Rectangle {
     // target of a row with a supporting line.
     property <length> least-height: root.supporting == ""
         ? max(48px, root.title-line + 24px)
-        : 72px;
+        : root.supporting-least-height;
     // The height the inside layout asks for, which must equal the height Rust measured for the row (D214).
     @testable out property <length> content-preferred-height: row-content.preferred-height;
 
@@ -105,14 +119,19 @@ export component SongRow inherits Rectangle {
         height: parent.height;
         mouse-cursor: pointer;
         // A track row is a list item that plays it; the label is the visible title and second line, the playing row
-        // says "Current track" in its description, and no row is a toggle button.
-        accessible-role: list-item;
-        accessible-label: root.supporting == "" ? root.title : root.title + ", " + root.supporting;
-        accessible-description: root.playing ? "Current track" : "";
+        // says "Current track" in its description, and no row is a toggle button. Android keeps its own button role
+        // and its structured speech through the row's properties above.
+        accessible-role: root.structured-speech ? button : list-item;
+        accessible-label: root.structured-speech ? "" : root.supporting == "" ? root.title : root.title + ", " + root.supporting;
+        accessible-description: root.structured-speech ? "" : root.playing ? "Current track" : "";
+        accessible-value: root.state-as-value
+            ? (root.opening ? "Opening" : root.playing ? "Current track" : "")
+            : "";
+        accessible-live-region: root.opening ? AccessibleLiveness.polite : AccessibleLiveness.off;
         accessible-item-index: root.item-index;
         accessible-item-count: root.item-count;
-        accessible-item-selectable: root.selected;
-        accessible-item-selected: root.selected;
+        accessible-item-selectable: root.expose-selection ? root.selected : false;
+        accessible-item-selected: root.expose-selection ? root.selected : false;
         accessible-action-default => { root.activated(); }
 
         // Milliseconds between the press and the menu request.
@@ -155,10 +174,9 @@ export component SongRow inherits Rectangle {
                 root.clicked();
             }
         }
-    }
 
     // Track content: the playing mark and the title column sit side by side; the layouts place them and the mark
-    // takes no title width.
+    // takes no title width. It lives inside the tap target so a screen reader's row node holds the visible texts.
     row-content := HorizontalLayout {
         // The content starts at the row's start edge.
         x: 0px;
@@ -168,9 +186,10 @@ export component SongRow inherits Rectangle {
         width: parent.width;
         // The content spans the row's measured height.
         height: parent.height;
+        padding-left: root.playing ? root.mark-inset : 0px;
         padding-right: root.text-end;
         spacing: 0px;
-        alignment: start;
+        alignment: stretch;
         cross-axis-alignment: stretch;
 
         // Playing-track marker (D36, VD6): a 4 px bar in the primary role on the row's left edge, inside the text
@@ -191,7 +210,8 @@ export component SongRow inherits Rectangle {
             min-height: root.least-height;
             // On the playing row the mark takes the first 4 px, and this padding keeps the title at the same text
             // start as every other row.
-            padding-left: root.playing ? max(0px, root.text-start - root.mark-width) : root.text-start;
+            padding-left: root.right-to-left ? 0px : root.playing ? max(0px, root.text-start - root.mark-width - root.mark-inset) : root.text-start;
+            padding-right: root.right-to-left ? (root.playing ? max(0px, root.text-start - root.mark-width - root.mark-inset) : root.text-start) : 0px;
             // 12 px above the text, as Android's track rows.
             padding-top: 12px;
             // 12 px below the text, so a wrapped name keeps room below its last line.
@@ -205,7 +225,9 @@ export component SongRow inherits Rectangle {
             title-text := Text {
                 font-variations: Theme.variations(self.font-size, root.playing ? 150 : 0);
                 text: root.title;
-                accessible-role: none;
+                horizontal-alignment: start;
+                min-width: 0px;
+                accessible-role: root.structured-speech ? text : none;
                 // 24 px at the default size, and a line that grows with a larger title size (Text size setting).
                 min-height: root.title-line;
                 font-size: root.title-font;
@@ -225,7 +247,9 @@ export component SongRow inherits Rectangle {
             if root.supporting != "" : supporting-text := Text {
                 font-variations: Theme.variations(self.font-size, 0);
                 text: root.supporting;
-                accessible-role: none;
+                horizontal-alignment: start;
+                min-width: 0px;
+                accessible-role: root.structured-speech ? text : none;
                 // The supporting line's own line height, so a taller line grows the row.
                 min-height: root.small-line;
                 font-size: root.small-font;
@@ -243,12 +267,16 @@ export component SongRow inherits Rectangle {
             }
         }
     }
+    }
 
     // Keyboard ring around the row under the ring. A track row is as wide as the pane, and the pane ends at the
     // window's edge (the folded pane is as wide as the window, the unfolded one ends at its right edge), so there
     // is no room outside the row for the 3 px of the two rings: this is the one ring drawn on the element's own
     // edge, inside it. Focus adds no fill to the row.
     FocusRing {
+        // The ring fills the row so an inside ring follows the row's whole edge.
+        width: parent.width;
+        height: parent.height;
         inside: true;
         active: root.ringed;
     }

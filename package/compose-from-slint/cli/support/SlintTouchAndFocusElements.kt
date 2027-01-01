@@ -212,8 +212,9 @@ fun SlintTouchAreaElement(
         }
     }
     // Authored semantics when the source gave this touch area a role, name, state or action.
+    // A touch area is one stop for TalkBack, so its children's words merge into its own node as Compose's clickable does.
     val semantics = if (state.hasAccessibleSemantics()) {
-        Modifier.slintSemantics(state, fallbackAction = { state.clicked.f?.invoke() })
+        Modifier.slintSemantics(state, fallbackAction = { state.clicked.f?.invoke() }, mergesDescendants = true)
     } else {
         Modifier
     }

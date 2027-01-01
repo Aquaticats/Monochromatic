@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.LayoutDirection
 // ```ts
 // // JUnit 4 with Robolectric native graphics
 // ```
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -349,6 +350,36 @@ class SlintTouchInputNumericTest {
         if (state.plays != 0) {
             throw AssertionError("a right click must not play the row, plays were ${state.plays}")
         }
+    }
+
+    // What: `aTouchTargetKeepsTheHeightOfTallerContent` checks a touch area holding content taller than 48 dp.
+    // Why: in an unbounded list item the target must keep the content's height instead of locking it to 48 dp.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test('touch target keeps taller content height', () => { ... });
+    // ```
+    @Test
+    fun aTouchTargetKeepsTheHeightOfTallerContent() {
+        // The touch area's state.
+        val state = SlintTouchAreaState()
+        // Draw the tall content inside its touch area in a lazy list.
+        rule.setContent {
+            TouchContentHeightScreen(state)
+        }
+        // Wait for the first layout pass.
+        rule.waitForIdle()
+        // The content's drawn bounds.
+        val content = rule.onNodeWithTag("tall-content", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        // The touch target's drawn bounds.
+        val target = rule.onNodeWithTag("tall-touch", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        // The content is taller than the 48 dp touch target.
+        assertTrue("tall content height was ${content.height}, expected more than 48", content.height > 48f)
+        // The target is at least as tall as the content it holds.
+        assertTrue(
+            "touch target height ${target.height} should keep content height ${content.height}",
+            target.height >= content.height - 0.5f,
+        )
     }
 
     // What: `theTouchTargetIsAtLeast48DpAt200PercentTextAndRightToLeft` checks the target and picture at the device edges.

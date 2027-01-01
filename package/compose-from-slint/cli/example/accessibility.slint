@@ -1,7 +1,8 @@
 // Shows the accessibility properties and actions the player's screens use, with invented words:
 // a folder trigger, a switch, a folder list, a volume slider, a number stepper, a template field,
 // a playback mode group and live regions. The shapes come from the player's bars, settings,
-// folders, deck, number_stepper, search, first_run and overlays files.
+// folders, deck, number_stepper, search, first_run and overlays files, and a button whose child words
+// belong to its own screen-reader node and a list item that says nothing about selection.
 
 // A component whose root is a layout, as the File details fact cell is.
 export component FactCellSample inherits VerticalLayout {
@@ -27,7 +28,7 @@ export component AccessibilitySample inherits Window {
     callback row-picked(int);
 
     width: 360px;
-    height: 460px;
+    height: 556px;
     background: white;
 
     piece-group := Rectangle {
@@ -260,9 +261,41 @@ export component AccessibilitySample inherits Window {
         accessible-label: "Quiet";
         accessible-live-region: AccessibleLiveness.off;
     }
+    // A button holding visible words: TalkBack reads the words as part of the button's one node.
+    words-button := TouchArea {
+        x: 0px;
+        y: 420px;
+        width: 360px;
+        height: 48px;
+        accessible-role: button;
+        accessible-label: "Button with words";
+        accessible-action-default => { root.opened(); }
+        clicked => { root.opened(); }
+        words-text := Text {
+            x: 8px;
+            y: 12px;
+            text: "Visible words";
+            accessible-role: text;
+        }
+    }
+    // A list item with both selection flags false: TalkBack must hear no selection state at all.
+    unselectable-row := TouchArea {
+        x: 0px;
+        y: 468px;
+        width: 360px;
+        height: 48px;
+        accessible-role: list-item;
+        accessible-label: "Unselectable row";
+        accessible-item-index: 0;
+        accessible-item-count: 1;
+        accessible-item-selectable: false;
+        accessible-item-selected: false;
+        accessible-action-default => { root.row-picked(0); }
+        clicked => { root.row-picked(0); }
+    }
     fact-cell := FactCellSample {
         x: 0px;
-        y: 408px;
+        y: 516px;
         width: 360px;
         height: 40px;
     }

@@ -269,10 +269,13 @@ open class ItemState : SlintLayoutInfoSource {
     val actionSetValue = Cb<(String) -> Unit>()
     // What opening an expandable element does.
     val actionExpand = Cb<() -> Unit>()
-    // Width Compose actually assigned to this element, in logical pixels.
-    var assignedWidth: Float by mutableStateOf(0f)
-    // Height Compose actually assigned to this element, in logical pixels.
-    var assignedHeight: Float by mutableStateOf(0f)
+    // What: `assignedWidth` is Compose's width for this element in logical pixels, NaN before its first measure.
+    // Why: a child bound to a component root's width reads this; NaN lets it fill the first layout's constraints instead
+    // of locking the root to zero in an unbounded parent such as a lazy list.
+    var assignedWidth: Float by mutableStateOf(Float.NaN)
+    // What: `assignedHeight` is Compose's height for this element in logical pixels, NaN before its first measure.
+    // Why: a child bound to a root's height reads this; NaN lets the content set the first measure's height.
+    var assignedHeight: Float by mutableStateOf(Float.NaN)
     // What: `private var layoutPlace` holds the place state once a layout places this element, or null while none
     // has.
     // Why: one nullable reference costs an unread element no state allocation, and a read element gets one shared

@@ -832,12 +832,15 @@ recorded with `am start-activity --start-profiler` and `am profile start` and ma
 Run `pants --no-pantsd export-codegen //package/music-player/android-app:profile` on a connected,
 unfolded device that holds an
 indexed library to record them again.
+It clears the app's data first;
+`node bin/record-baseline-profile.ts --keep-app-data` keeps it,
+for a library behind a chosen folder.
 AGP packs them with the library profiles through `androidx.profileinstaller:profileinstaller` into `assets/dexopt/`,
 so the profile reaches a phone that installed the APK outside a store;
 ProfileInstaller writes it on the first launch and Android's background dexopt compiles with it.
 The release build's `verifyReleaseBaselineProfile` task fails when the built profile names none of the functions that
 draw a row:
-`trackRow` in `TrackListPane.kt`
+the generated `SongRow`
 and `folderNameLine` in `FolderNameList.kt`,
 through [`bin/verify-built-baseline-profile.ts`](bin/verify-built-baseline-profile.ts).
 On the Pixel 9 Pro Fold emulator image (`android-37.2`) on 2026-12-31,
@@ -3254,8 +3257,10 @@ which draws the track menu itself,
 which the player without tracks shows,
 `FeedbackOverlay`,
 the transient messages,
-and `SearchPage`,
-which the player's Search destination shows.
+`SearchPage`,
+which the player's Search destination shows,
+and `SongRow` and `HeadingRow`,
+which stand as the items of the track list's `LazyColumn` in `TrackListPane.kt`.
 One generator run receives every name in that list;
 the generator writes one Kotlin file for each reached `.slint` component,
 global,
@@ -3265,8 +3270,9 @@ The run also passes `--heading HeadingText`,
 so every title the `.slint` files wrap in that shared component is a heading for TalkBack.
 Gradle tracks the list and every output file as the task's inputs and output folder.
 `TrackListPane` does not become an Android screen:
-the app draws the list itself with the shared row in it,
-so a whole-window generation names it with the generator's `--app-drawn` option.
+the app keeps the `LazyColumn` with its keys,
+scroll and keyboard handling and draws each item with the shared `SongRow` and `HeadingRow`,
+so a whole-window generation names `TrackListPane` with the generator's `--app-drawn` option.
 It still compiles in the compile-test check below so nothing in its file is lost unseen.
 Every generated screen is wrapped in
 [`generatedScreenHost`](app/src/main/kotlin/dev/monochromatic/musicplayer/GeneratedScreenHost.kt),

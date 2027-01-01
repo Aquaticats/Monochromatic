@@ -109,35 +109,54 @@ pub(crate) fn source_binding_is_percent(
 }
 
 /// What:
-/// `source_binding_is_length(element, property)` says whether the element writes a non-percent binding.
+/// `source_binding_is_length(element, property)` says whether the element or a component root it inherits writes a
+/// non-percent binding.
 /// Why:
-/// only an authored fixed length is passed as a Cell width or height override.
+/// a component instance reads the length its root wrote before its first measure,
+/// while a Cell override and a placed size still need only authored fixed lengths.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function sourceBindingIsLength(element: ElementRc, property: string): boolean {
-///   return realBindings.some(([name, cell]) => name === property && cell.fromSource && cell.expression.ty() !== Type.Percent);
+///   let current = element;
+///   while (current) {
+///     for (const [name, cell] of current.realBindings) {
+///       if (name === property && cell.fromSource && cell.expression.ty() !== Type.Percent) return true;
+///     }
+///     current = current.baseType.kind === 'component' ? current.baseType.component.rootElement : undefined;
+///   }
+///   return false;
 /// }
 /// ```
 pub(crate) fn source_binding_is_length(
     element: &ElementRc,
     property: &str,
 ) -> bool {
-    // Inspect every source-written binding of this element.
-    let borrowed = element.borrow();
-    for (name, cell) in borrowed.real_bindings() {
-        // Only a source binding of the named property decides.
-        if name.as_str() != property {
-            continue;
+    // Walk this element and every component root it inherits.
+    let mut current = element.clone();
+    loop {
+        let borrowed = current.borrow();
+        // Inspect every source-written binding of this element.
+        for (name, cell) in borrowed.real_bindings() {
+            // Only a source binding of the named property decides.
+            if name.as_str() != property {
+                continue;
+            }
+            // Borrow the binding record for this check.
+            let binding = cell.borrow();
+            // A non-percent source binding is a length.
+            if binding.from_source && binding.expression.ty() != Type::Percent {
+                return true;
+            }
         }
-        // Borrow the binding record for this check.
-        let binding = cell.borrow();
-        // A non-percent source binding is a length.
-        if binding.from_source && binding.expression.ty() != Type::Percent {
-            return true;
+        let base = borrowed.base_type.clone();
+        drop(borrowed);
+        // A component instance inherits its root element's written size.
+        match base {
+            ElementType::Component(component) => current = component.root_element.clone(),
+            _ => return false,
         }
     }
-    return false;
 }
 
 /// What:
@@ -173,24 +192,89 @@ fn is_cross_layout_base(
 }
 
 /// What:
-/// `fills_parent_cross_axis(element, property, parent_layout)` says whether a layout child only fills its parent
-/// on the cross axis.
+/// `parent_element_of(element)` returns the element whose children list holds `element`.
 /// Why:
-/// a child written `width: parent.width`,
-/// or `width: root.width` inside a layout slot,
-/// reads the parent size the
-/// layout is still solving;
-/// passing that as a fixed Cell width makes the child's zero first reading cap the parent at zero.
+/// `width: parent.width` and `height: parent.height` fill the parent only when the reference names that parent,
+/// and a child that fills its parent must not fix its own size from the parent's previous assigned size.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function fillsParentCrossAxis(element: ElementRc, property: string, parentLayout?: ElementRc): boolean { ... }
+/// function parentElementOf(element: ElementRc): ElementRc | undefined { ... }
 /// ```
-pub(crate) fn fills_parent_cross_axis(
+fn parent_element_of(element: &ElementRc) -> Option<ElementRc> {
+    // The component root holds the tree below it.
+    let component = element.borrow().enclosing_component.upgrade()?;
+    let root = component.root_element.clone();
+    return find_parent_in(&root, element);
+}
+
+/// `parent_carries_fill_size(element, parent)` says whether a parent's size is one its child fills.
+/// Why:
+/// a component root and a touch area size from their children and a list of them;
+/// filling every inner rectangle
+/// from a sibling's assigned size would change layouts that already size themselves.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function parentCarriesFillSize(element: ElementRc, parent: ElementRc): boolean { ... }
+/// ```
+fn parent_carries_fill_size(
+    element: &ElementRc,
+    parent: &ElementRc,
+) -> bool {
+    // The component root is the box whose content sets the row or heading height.
+    let component = element.borrow().enclosing_component.upgrade();
+    if component.is_some_and(|enclosing| return Rc::ptr_eq(&enclosing.root_element, parent)) {
+        return true;
+    }
+    // A touch area is the tap target whose content layout sizes the row.
+    let base = parent.borrow().base_type.clone();
+    return matches!(&base, ElementType::Builtin(builtin) if builtin.name == "TouchArea");
+}
+
+/// `find_parent_in(parent, target)` searches `parent`'s children for `target`.
+/// Why:
+/// the element tree keeps only child links,
+/// so the enclosing parent is found by walking down from the component root.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function findParentIn(parent: ElementRc, target: ElementRc): ElementRc | undefined { ... }
+/// ```
+fn find_parent_in(
+    parent: &ElementRc,
+    target: &ElementRc,
+) -> Option<ElementRc> {
+    // Walk each direct child before descending, so the nearest parent answers first.
+    let children = parent.borrow().children.clone();
+    for child in &children {
+        if Rc::ptr_eq(child, target) {
+            return Some(parent.clone());
+        }
+        if let Some(found) = find_parent_in(child, target) {
+            return Some(found);
+        }
+    }
+    return None;
+}
+
+/// `fills_parent_size(element, property, parent_layout)` says whether an element fills its parent on one axis.
+/// Why:
+/// a child written `width: parent.width` or `height: parent.height` takes the parent's final size by filling it,
+/// so a content-driven parent in a list grows with its content instead of being fixed to its first assigned height;
+/// the layout-slot rule also keeps such a child from capping a layout's first solve at zero.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function fillsParentSize(element: ElementRc, property: string, parentLayout?: ElementRc): boolean { ... }
+/// ```
+pub(crate) fn fills_parent_size(
     element: &ElementRc,
     property: &str,
     parent_layout: Option<&ElementRc>,
 ) -> bool {
+    // The parent element whose assigned size the written `parent.width` or `parent.height` follows.
+    let parent = parent_element_of(element);
     // The property name each parent layout owns on its cross axis.
     let borrowed = element.borrow();
     for (name, cell) in borrowed.real_bindings() {
@@ -217,6 +301,12 @@ pub(crate) fn fills_parent_cross_axis(
             let target = reference.element();
             if std::rc::Rc::ptr_eq(&target, element) {
                 continue;
+            }
+            // A child whose written size follows the component root or its touch parent fills that parent's box.
+            if parent.as_ref().is_some_and(|found| {
+                return Rc::ptr_eq(found, &target) && parent_carries_fill_size(element, found);
+            }) {
+                return true;
             }
             let target_base = target.borrow().base_type.clone();
             let target_root_base = match &target_base {
@@ -252,6 +342,54 @@ pub(crate) fn fills_parent_cross_axis(
 }
 
 /// What:
+/// `element_has_content_size(element)` says whether an element or something under it draws content that sizes a box.
+/// Why:
+/// a full-parent child with content keeps its content height when its parent is unbounded,
+/// while a full-parent child without content is an overlay that must fill the parent's final box instead of zero.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function elementHasContentSize(element: ElementRc): boolean { ... }
+/// ```
+pub(crate) fn element_has_content_size(element: &ElementRc) -> bool {
+    // The base kind decides whether this element itself draws content with a height.
+    let base_type = element.borrow().base_type.clone();
+    match &base_type {
+        i_slint_compiler::element_type::ElementType::Builtin(builtin)
+            if matches!(
+                builtin.name.as_str(),
+                "HorizontalLayout"
+                    | "VerticalLayout"
+                    | "FlexboxLayout"
+                    | "Text"
+                    | "SimpleText"
+                    | "ComplexText"
+                    | "StyledText"
+                    | "TextInput"
+                    | "Image"
+                    | "ImageItem"
+            ) =>
+        {
+            return true;
+        }
+        i_slint_compiler::element_type::ElementType::Component(component) => {
+            // A component instance sizes from the content its own root draws.
+            if element_has_content_size(&component.root_element) {
+                return true;
+            }
+        }
+        _ => {}
+    }
+    // A child that draws content sizes the box its parent is in.
+    let children = element.borrow().children.clone();
+    for child in &children {
+        if element_has_content_size(child) {
+            return true;
+        }
+    }
+    return false;
+}
+
 /// `layout_cell(field, element)` spells one child of a layout as the cell its pure info functions read.
 /// Why:
 /// a layout's own children and the contents a caller hands to its slot carry the same sizes.
@@ -297,8 +435,8 @@ pub(crate) fn cell_constraint_arguments(
     let mut arguments: Vec<String> = Vec::new();
     // A written fixed width or height is an explicit override, never a zero default.
     // One that only follows its parent's cross size is left to the parent to solve.
-    let width_fills = fills_parent_cross_axis(element, "width", parent_layout);
-    let height_fills = fills_parent_cross_axis(element, "height", parent_layout);
+    let width_fills = fills_parent_size(element, "width", parent_layout);
+    let height_fills = fills_parent_size(element, "height", parent_layout);
     if source_binding_is_length(element, "width") && !width_fills {
         arguments.push(format!("width = {receiver}.width.value"))
     }

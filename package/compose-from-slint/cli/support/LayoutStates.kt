@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -289,18 +288,19 @@ private fun layoutModifier(
     val heightPercent = state.heightPercent.value
     if (!widthPercent.isNaN()) {
         result = result.then(Modifier.fillMaxWidth(widthPercent / 100f))
+    } else if (state.widthFillsParent) {
+        // A layout whose width follows its parent fills the parent's final box instead of pinning an old width.
+        result = result.then(Modifier.fillMaxWidth())
+    } else if (widthValue > 0f) {
+        result = result.then(Modifier.width(widthValue.dp))
     }
     if (!heightPercent.isNaN()) {
         result = result.then(Modifier.fillMaxHeight(heightPercent / 100f))
-    }
-    if (widthPercent.isNaN() && heightPercent.isNaN()) {
-        if (widthValue > 0f && heightValue > 0f) {
-            result = result.then(Modifier.size(widthValue.dp, heightValue.dp))
-        } else if (widthValue > 0f) {
-            result = result.then(Modifier.width(widthValue.dp))
-        } else if (heightValue > 0f) {
-            result = result.then(Modifier.height(heightValue.dp))
-        }
+    } else if (state.heightFillsParent) {
+        // A layout whose height follows its parent fills the parent's final box instead of pinning an old height.
+        result = result.then(Modifier.fillMaxHeight())
+    } else if (heightValue > 0f) {
+        result = result.then(Modifier.height(heightValue.dp))
     }
     // Apply the written physical place; Slint's x/y is relative to the parent and ignores reading direction.
     if (state.x.value != 0f || state.y.value != 0f) {

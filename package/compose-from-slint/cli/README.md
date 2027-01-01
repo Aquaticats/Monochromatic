@@ -730,11 +730,22 @@ so a row whose height follows its content wraps at the width its parent gives it
 An element's `width` or `height` read by a child resolves to the length Compose assigned
 when no fixed binding is written,
 so a `parent.width` or `parent.height` expression follows the solved cell.
-A layout child whose width or height binding follows its parent layout's cross size is marked
-`widthFillsParent` or `heightFillsParent`,
-so the parent layout solves that axis without reading the binding back as the child's fixed size;
+A read of another component's `width` or `height` follows a length that component wrote on its root,
+so it is known before the component's first measure and while its parent layout hides it.
+A component root takes its written length,
+or the bounded size its parent offers,
+before its children compose,
+so bindings that read the root's width or height see a number on the first drawing.
+A child whose width or height binding names its parent's own size is marked
+`widthFillsParent` or `heightFillsParent`:
+a layout solves that axis without reading the binding back as the child's fixed size,
 its cell is stretched there whatever the layout's own alignment says,
-because nothing else gives it a size.
+and a placed child fills the parent's final box,
+measured at its content size first.
+A component root that draws its children sizes its box from their content,
+then fills each child that follows the parent to that final box;
+a root in a lazy list therefore grows and shrinks with its lines
+instead of pinning the height it was first assigned.
 A non-layout element with unplaced children merges its layout info into its own,
 as Slint does:
 its minimum and preferred size take the largest child values,
@@ -763,6 +774,8 @@ while that content fills the row's height without a binding loop.
 with the numbers `slint-viewer` 1.19.1 drew in the repository's nested session,
 then checks double text and right-to-left placement and the screen-reader names.
 `GeneratedPreferredHeightTest` draws the preferred-height row.
+`example/component_height_read.slint` shows a placed marker reading a hidden component's written height,
+and `GeneratedComponentHeightReadTest` draws it on the first drawing.
 
 ## Text input
 

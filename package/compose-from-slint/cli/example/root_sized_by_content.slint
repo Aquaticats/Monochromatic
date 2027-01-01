@@ -1,0 +1,18 @@
+// A component whose content fills its root, so a root in an unbounded parent must size from its content.
+export component RootSizedByContent inherits Rectangle {
+    content := Rectangle {
+        x: 0px;
+        y: 0px;
+        width: parent.width;
+        height: parent.height;
+        background: #EEEEEE;
+        word := Text {
+            x: 8px;
+            y: 8px;
+            text: "Lantern";
+            font-size: 16px;
+            accessible-role: text;
+            accessible-label: "Sized word";
+        }
+    }
+}

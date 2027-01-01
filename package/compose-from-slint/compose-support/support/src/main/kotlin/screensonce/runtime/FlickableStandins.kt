@@ -25,6 +25,14 @@ package screensonce.runtime
 // ```
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+// What: `compositionLocalOf` makes a value that a composable hands to everything below it.
+// Why: the stand-in for the focus order is such a value.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { createContext } from 'react';
+// ```
+import androidx.compose.runtime.compositionLocalOf
 // What: `mutableStateOf` creates Compose state.
 // Why: a changed property notifies its readers.
 //
@@ -220,3 +228,12 @@ fun Modifier.slintSemantics(state: ItemState): Modifier {
         state.accessibleLabel.value?.let { contentDescription = it }
     }
 }
+
+// What: `LocalSlintFocusOrder` stands in for the value of the same name in the generator's `SlintFocusOrder.kt`.
+// Why: `SlintTextInput.kt` takes its place in the focus order from it, and this module builds without generated files.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const LocalSlintFocusOrder = createContext<number[]>([]);
+// ```
+val LocalSlintFocusOrder = compositionLocalOf<List<Int>> { emptyList() }

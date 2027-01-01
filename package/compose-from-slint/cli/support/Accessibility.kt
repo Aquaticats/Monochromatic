@@ -307,8 +307,8 @@ private fun SemanticsPropertyReceiver.applySlintAccessibility(
     val itemSelected = state.accessibleItemSelected.value
     // Whether the source says the item can be selected.
     val itemSelectable = state.accessibleItemSelectable.value
-    // Emit Selected when the source names either selection property.
-    if (itemSelected != null || itemSelectable == true) {
+    // Emit Selected only when the source says the item is selectable or selected; two false flags mean no selection at all.
+    if (itemSelected == true || itemSelectable == true) {
         // A selected property of true says selected; false or absent says not selected.
         selected = itemSelected == true
     }
@@ -437,16 +437,18 @@ private fun SemanticsPropertyReceiver.applySlintAccessibility(
     }
 }
 
-// What: `fun Modifier.slintSemantics(state, fallbackAction)` attaches one element's written semantics to a node.
+// What: `fun Modifier.slintSemantics(state, fallbackAction, mergesDescendants)` attaches one element's written semantics to a node.
 // Why: every drawn builtin and component calls this one place so TalkBack hears the same meaning everywhere.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function slintSemantics(modifier: Modifier, state: ItemState, fallbackAction?: () => void): Modifier
+// function slintSemantics(modifier: Modifier, state: ItemState, fallbackAction?: () => void, mergesDescendants = false): Modifier
 // ```
 fun Modifier.slintSemantics(
     state: ItemState,
     fallbackAction: (() -> Unit)? = null,
+    // True when the element's children's words belong to this one accessible node, as a button merges its texts.
+    mergesDescendants: Boolean = false,
 ): Modifier {
     // An explicit none gives the element no accessibility node of its own, while its children keep theirs, as
     // Slint's `accessible-role: none` does on a container such as a list or the box around a query field.
@@ -457,8 +459,8 @@ fun Modifier.slintSemantics(
     if (!state.hasAccessibleSemantics() && fallbackAction == null) {
         return this
     }
-    // Attach the authored semantics in one node.
-    return this.semantics {
+    // Attach the authored semantics in one node, merging its children's words when the caller asks.
+    return this.semantics(mergeDescendants = mergesDescendants) {
         applySlintAccessibility(state, fallbackAction)
     }
 }

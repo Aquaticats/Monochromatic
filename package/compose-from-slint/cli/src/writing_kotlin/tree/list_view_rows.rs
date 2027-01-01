@@ -136,9 +136,9 @@ impl Writer {
         let row_path = format!("{element_path} + listOf({delegate_index}) + listOf({row_index})");
         let row_view = format!("{view_name}({state_var}, {row_path})");
         let placed_row = if has_place_bindings(delegate) {
-            let (width, height) = slint_place_size_arguments(&state_var, delegate);
+            let (width, height, fill_arguments) = slint_place_size_arguments(&state_var, delegate);
             format!(
-                "SlintPlace({state_var}.x.value, {state_var}.y.value, {width}, {height}) {{\n{row_view}\n}}"
+                "SlintPlace({state_var}.x.value, {state_var}.y.value, {width}, {height}{fill_arguments}) {{\n{row_view}\n}}"
             )
         } else {
             row_view

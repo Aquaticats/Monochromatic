@@ -642,6 +642,35 @@ internal fun TouchTargetScreen(state: TouchInputScreenState) {
     }
 }
 
+// What: `TouchContentHeightScreen` draws a touch area holding content taller than the 48 dp target inside a lazy list.
+// Why: a list item leaves the height unbounded, so the target must keep the height of the content it holds.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// @Composable function TouchContentHeightScreen(state) { <LazyColumn><SlintTouchArea><Box height={72}/></SlintTouchArea></LazyColumn> }
+// ```
+@Composable
+internal fun TouchContentHeightScreen(state: SlintTouchAreaState) {
+    // The fixed window holding the lazy list.
+    Box(modifier = Modifier.requiredSize(200.dp, 200.dp).background(Color.White)) {
+        // A lazy list measures its items with an unbounded height.
+        LazyColumn(modifier = Modifier.requiredSize(200.dp, 200.dp)) {
+            item {
+                // The touch area around the taller content.
+                SlintTouchArea(state, modifier = Modifier.testTag("tall-touch")) {
+                    // The content with the height the target must keep.
+                    Box(
+                        modifier = Modifier
+                            .requiredSize(200.dp, 72.dp)
+                            .background(Color.Red)
+                            .testTag("tall-content"),
+                    )
+                }
+            }
+        }
+    }
+}
+
 // What: `LongPressScreenState` holds one row's menu opening and click outcomes.
 // Why: a long press opens what a right click opens, and releasing must not play the row.
 //
