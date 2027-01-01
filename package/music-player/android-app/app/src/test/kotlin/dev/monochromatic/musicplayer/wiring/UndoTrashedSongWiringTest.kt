@@ -855,6 +855,13 @@ class UndoTrashedSongWiringTest {
                 hasText(TRASHED_TITLE) and hasAnyAncestor(hasTestTag(TRACK_LIST_TAG)),
             ).fetchSemanticsNodes().size,
         )
+    }
+
+    /** A folder read still in the host's background when the case ends keeps the host-test stand-ins until it stops. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun aFolderReadStillRunningWhenTheHostStopsNeverCallsTheNativeCache() {
+        controller.openLibrary(library())
+        showHost()
         // What:     The receiver holds the next trash's folder read until after the stand-ins are put back.
         // Why:      The read still runs in the host's background when the case's tear-down runs.
         //
@@ -862,7 +869,7 @@ class UndoTrashedSongWiringTest {
         // ```ts
         // const entered = latch(); const release = latch();
         // ChosenFolderWalks.receiver = () => { entered.countDown(); release.await(); };
-        // openMenuFor(OTHER_TITLE);
+        // openMenuFor(TRASHED_TITLE);
         // composeTestRule.onNodeWithText(MOVE_TO_TRASH_LABEL).performClick();
         // assertTrue(entered.await());
         // ```
@@ -873,7 +880,7 @@ class UndoTrashedSongWiringTest {
             releaseRead.await(WAIT_LIMIT_MS, TimeUnit.MILLISECONDS)
         }
         heldFolderWalk = releaseRead
-        openMenuFor(OTHER_TITLE)
+        openMenuFor(TRASHED_TITLE)
         composeTestRule.onNodeWithText(MOVE_TO_TRASH_LABEL).performClick()
         assertTrue("the folder read reached the receiver", readEntered.await(WAIT_LIMIT_MS, TimeUnit.MILLISECONDS))
     }
