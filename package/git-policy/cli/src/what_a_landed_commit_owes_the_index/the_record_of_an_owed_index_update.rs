@@ -11,7 +11,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const owed = owedOf(intent); // { seq, repository, gitDir, index, ref, old, new, paths, derived }
+//! const owed = owedOf(intent); // { seq, repository, gitDir, index, ref, old, new, paths, derived, cleanup }
 //! ```
 
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::WORK_DIRECTORY;
@@ -36,7 +36,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_o
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Owed = { seq; repository; gitDir; index; ref; old; new; paths; derived };
+/// type Owed = { seq; repository; gitDir; index; ref; old; new; paths; derived; cleanup };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Owed {
@@ -63,6 +63,10 @@ pub struct Owed {
     pub paths: Vec<Vec<u8>>,
     /// Whether the paths are every path that differs between `old` and `new`.
     pub derived: bool,
+    /// Whether the commit concluded a merge,
+    /// cherry-pick or revert,
+    /// whose unmerged entries it may clear once its state is gone.
+    pub cleanup: bool,
     /// The corrections this landing still owes the files on disk:
     /// each path,
     /// the object name of the bytes read there
@@ -92,6 +96,7 @@ pub fn of_intent(intent: &Intent) -> Owed {
         new: intent.new.clone(),
         paths: intent.paths.clone(),
         derived: intent.derived,
+        cleanup: intent.cleanup.is_some(),
         corrections: intent.corrections.clone(),
     };
 }
@@ -152,6 +157,7 @@ pub(crate) fn encode(owed: &Owed) -> String {
     }
     fields.insert(String::from("pathsHex"), Value::from(paths_as_bytes));
     fields.insert(String::from("derived"), Value::from(owed.derived));
+    fields.insert(String::from("cleanup"), Value::from(owed.cleanup));
     fields.insert(String::from("corrections"), Value::from(crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal::correction_debts_json(owed.corrections.as_slice())));
     return format!("{}\n", Value::Object(fields));
 }
@@ -204,6 +210,11 @@ fn decode(text: &str) -> Result<Owed, String> {
         paths,
         derived: value
             .get("derived")
+            .and_then(Value::as_bool)
+            .unwrap_or(false),
+        // A record written before the cleanup word names no concluded operation.
+        cleanup: value
+            .get("cleanup")
             .and_then(Value::as_bool)
             .unwrap_or(false),
         corrections: crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal::correction_debts_of_json(
