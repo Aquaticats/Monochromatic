@@ -669,7 +669,8 @@ await describe({
               return (leg.primary ?? '').includes('aarch64-apple-darwin',);
             },);
             expect(mac?.runner,).toBe('macos-15',);
-            expect(JSON.parse(mac?.primary ?? '{}',).runner,).toBe('macos-15',);
+            const macPrimary = JSON.parse(mac?.primary ?? '{}',) as Readonly<Record<string, string>>;
+            expect(macPrimary.runner,).toBe('macos-15',);
             expect(JSON.stringify(legs,),).not.toContain('nscloud-',);
             expect(run.outputs.desktop_matrix,).not.toContain('nscloud-',);
           },

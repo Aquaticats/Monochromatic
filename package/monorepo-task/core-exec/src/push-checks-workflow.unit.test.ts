@@ -1755,14 +1755,14 @@ await describe({
               return (step.fields.get('name',) ?? '') === 'Say why the desktop player tests did not run';
             },);
             expect(notice?.fields.get('if',),)
-              .toBe("\${{ vars.PUSH_CHECKS_ON_GITHUB_MACHINES == 'true' && github.event_name == 'schedule' }}",);
+              .toBe(`\${{ vars.PUSH_CHECKS_ON_GITHUB_MACHINES == 'true' && github.event_name == 'schedule' }}`,);
             expect((notice?.fields.get('run',) ?? ''),).toContain('no pass is recorded');
             /**
              The record step of this check.
              */
             const record = recordStepsOf({ job, },)
-              .find(function isThisCheck(record,) {
-                return record.check.id === 'music-player-desktop-tests';
+              .find(function isThisCheck(candidate,) {
+                return candidate.check.id === 'music-player-desktop-tests';
               },);
             expect(record?.step.fields.get('if',) ?? '',)
               .toContain("!(vars.PUSH_CHECKS_ON_GITHUB_MACHINES == 'true' && github.event_name == 'schedule')",);

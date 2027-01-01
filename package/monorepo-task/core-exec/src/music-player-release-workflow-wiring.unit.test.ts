@@ -350,7 +350,7 @@ await describe({
           name: 'hands the way back to GitHub\'s machines to the plan, so the Mac leg changes machine with it',
           fn: async function readsTheWayBack() {
             expect(flattened('detect',),)
-              .toContain('PUSH_CHECKS_ON_GITHUB_MACHINES: \${{ vars.PUSH_CHECKS_ON_GITHUB_MACHINES }}',);
+              .toContain(`PUSH_CHECKS_ON_GITHUB_MACHINES: \${{ vars.PUSH_CHECKS_ON_GITHUB_MACHINES }}`,);
           },
         },),
       ],

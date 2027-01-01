@@ -527,9 +527,24 @@ export function decide(
    */
   const chosen = platformsOf(selected,);
   /**
+   The platforms with the runner each build job claims on this run: GitHub's arm64 Mac while the way back is on.
+   */
+  const chosenForRun = onGitHubMachines
+    ? chosen.map(function withGitHubRunner(platform: Platform,): Platform {
+      if ((platform.family !== 'desktop') || (platform.githubRunner === undefined)) return platform;
+      return {
+        ...platform,
+        leg: {
+          ...platform.leg,
+          runner: platform.githubRunner,
+        },
+      };
+    },)
+    : chosen;
+  /**
    The Linux x64 glibc leg from the platform table.
    */
-  const [linuxX64Leg,] = desktopLegs({ platforms: platformsOf([LINUX_X64_PLATFORM_ID,],), onGitHubMachines, },);
+  const [linuxX64Leg,] = desktopLegs(platformsOf([LINUX_X64_PLATFORM_ID,],),);
   if (linuxX64Leg === undefined)
     throw new Error('the platform table holds no linux-x64 leg for the desktop end-to-end job.',);
   return {
@@ -545,7 +560,7 @@ export function decide(
       },),
     unclaimed: changedPaths.filter(unclaimedPath,),
     matrices: {
-      desktop: legsOrPlaceholder(desktopHosts({ platforms: chosen, onGitHubMachines, },),),
+      desktop: legsOrPlaceholder(desktopHosts(chosenForRun,),),
       linuxX64: linuxX64Leg,
     },
     jobs: Object.fromEntries(RELEASE_JOBS.map(function runsOf(job: ReleaseJob,) {
