@@ -17,7 +17,6 @@ import { machinesOfTheSuite, } from './ci-rented-machine-rules.ts';
 import {
   requiredEnvironment,
   runProgram,
-  runProgramOrEnd,
   runStep,
   say,
   StepExitError,
@@ -62,9 +61,12 @@ async function endTheMachinesOfTheSuite(): Promise<void> {
     cwd: process.cwd(),
   },);
   /**
-   What still stands of this suite.
+   What still stands of this suite, and whether `mvm` could say so.
    */
-  const { stdout: listing, } = await runProgramOrEnd({
+  const {
+    status: listed,
+    stdout: listing,
+  } = await runProgram({
     file: process.execPath,
     args: [
       ...MVM_AT_GOOGLE,
@@ -99,12 +101,16 @@ async function endTheMachinesOfTheSuite(): Promise<void> {
       cwd: process.cwd(),
     },);
   },),);
-  if ([
+  /**
+   Whether every call ended well, so none of the suite's machines stands any more.
+   */
+  const isAllGone = (listed === 0) && [
     archive,
     ...ended,
-  ].some(function mayStillStand({ status, },): boolean {
-    return status !== 0;
-  },)) throw new StepExitError(1,);
+  ].every(function endedWell({ status, },): boolean {
+    return status === 0;
+  },);
+  if (!isAllGone) throw new StepExitError(1,);
 }
 
 await runStep(endTheMachinesOfTheSuite,);
