@@ -39,7 +39,13 @@ an image lives for 24 hours"),
 `storedImagesAt({ images, nowMs })` and `storedImageAgeWords({ image, nowMs })`.
 An image made by mvm is usable while it is under 24 hours old;
 at exactly 24 hours it counts as expired and no create uses it.
-Of two fresh images the newest is chosen.
+Of the fresh images the newest of this checkout's recipe digest is chosen when one stands,
+else the newest fresh image of any recipe.
+Booting an image whose digest differs from this checkout's recipe starts one bake beside the create,
+and a create with no `chromapm.lock.json` boots the newest fresh image and starts no bake.
+The digest compared is the one the bake writes:
+the recipe from the lock on `main` when one stands,
+with the virtualization tools added.
 Every rule takes `nowMs` as an argument,
 so a test moves time.
 An image without mvm's label is never chosen,
@@ -82,7 +88,9 @@ which is why the made-at time in the label is milliseconds and not an ISO timest
    (none stored,
    every one 24 hours old or older,
    or the listing unreadable),
-   boots the plain `ubuntu-2604-lts-amd64` family,
+   or finds the newest fresh image of another recipe than this checkout's:
+   it boots the plain `ubuntu-2604-lts-amd64` family when none is usable,
+   or that newest stored image when one stands,
    prints one line saying why,
    and starts a bake once its machine is made,
    in that machine's zone.
@@ -113,7 +121,7 @@ which is why the made-at time in the label is milliseconds and not an ISO timest
    The Ubuntu bake takes the releases from the `chromapm.lock.json`
    that the local branch `main` holds when it runs,
    not from the file of the checkout that started it,
-   because every checkout's creates boot the newest stored image.
+   because every checkout's creates compare that digest.
    Where the folder has no `main` to read,
    it reads the folder's own file and says so.
    The CachyOS bake reads the checkout's own file,
@@ -269,6 +277,15 @@ Compute Engine deletes both at the end.
   the create prints one line saying why,
   starts the bake (a detached spawn that returns at once),
   and boots the plain family as before.
+- When the newest fresh image of this checkout's recipe stands,
+  the create passes it to `--image=` and starts no bake.
+- When only another recipe's fresh image stands,
+  the create boots that newest one,
+  prints one line saying it was made from another recipe,
+  and starts one bake beside itself.
+  A fresh image of another recipe is never removed by the sweep,
+  so two checkouts with different recipes each keep their own image and start one bake between them,
+  not one per turn.
 - An unreadable listing or a create that Google Cloud refuses on the stored
   image falls back to the plain family with a line naming the reason;
   a refused stored image is cleaned up and the same priced option is retried on the plain family.
@@ -287,7 +304,8 @@ Compute Engine deletes both at the end.
   plus `mvm-template` once saved,
   so an image label such as `mvm-image-made-at` never stands on the disk.
   A refused stored image falls back to the plain family with one line and starts one bake;
-  no image starts the detached `mvm-gcloud-stored-image-bake` unit.
+  no image starts the detached `mvm-gcloud-stored-image-bake` unit,
+  and an image of another recipe starts one bake with a line saying why.
   In its own zone a kept template disk still wins over any image.
   When that zone has no machine to rent,
   the machine in another zone starts from the stored image and builds no tools again.
@@ -438,10 +456,11 @@ with these differences:
 It does what the default Ubuntu create does:
 boots the newest fresh image,
 or a plain one while a bake runs beside it.
-It differs in the recipe digest,
-which the Ubuntu create does not read:
+Its Ubuntu rule and its CachyOS rule are the same:
 of two fresh images the one of this checkout's recipe wins,
 and booting another one starts a bake.
+Its CachyOS recipe digest is the CachyOS one,
+with the virtualization tools added.
 
 ### What the clearing step takes on CachyOS
 
@@ -505,8 +524,9 @@ and about US$0.008 for 5.5 GB.
 
 ## Using the image
 
-`mvm --backend gcloud create <name>` boots the newest stored dev-tools image
-when the rules allow it;
+`mvm --backend gcloud create <name>` boots the newest stored dev-tools image of this checkout's recipe
+when the rules allow it,
+else the newest of any recipe with a bake started beside it;
 `mvm --backend gcloud create <name> --image ubuntu-plain` asks for the plain family by name and starts no bake.
 `mvm --backend gcloud leftovers` names stored images with their age and the
 `mvm --backend gcloud remove-image <name>` command.

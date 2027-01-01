@@ -119,6 +119,22 @@
       },
     },
   },
+  {
+    "name": "layout-git-policy-test-fixtures",
+    "files": [
+      "package/git-policy-test-fixtures/core-rust/**/*.rs",
+    ],
+    "rules": {
+      "rust/folder-uses-links": {
+        "severity": "error",
+        "allow": "package/git-policy-test-fixtures/core-rust/layout-allow-list/folder-rule.txt",
+      },
+      "rust/file-order-in-folder": {
+        "severity": "error",
+        "allow": "package/git-policy-test-fixtures/core-rust/layout-allow-list/file-rule.txt",
+      },
+    },
+  },
   // The git wrapper switched the same two layout rules on for the whole crate on 2026-11-25, with the
   // loops it has and the rest of that day's findings on two allow lists that may only shrink
   // (doc/decision/cli-git-layout-rules-on-with-a-shrinking-allow-list.md). Every line of either list is

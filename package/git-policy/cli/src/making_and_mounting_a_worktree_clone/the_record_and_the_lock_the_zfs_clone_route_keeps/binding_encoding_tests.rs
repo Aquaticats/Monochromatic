@@ -4,7 +4,7 @@
 //!  a request as a form and an argument,
 //!  and the pointer's bytes.
 
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::control_home;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_encoding::*;
 use std::path::PathBuf;
@@ -74,7 +74,7 @@ fn a_request_round_trips_and_the_empty_argument_is_detached_only() {
 /// The identity of a real folder names its own inode and no device.
 #[test]
 fn a_folders_identity_names_its_inode_and_no_device() {
-    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("identity");
+    let root: PathBuf = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("identity");
     std::fs::create_dir(root.join("slot")).expect("the slot folder is made");
     let identity: FolderIdentity = FolderIdentity::of_folder(root.join("slot").as_path())
         .expect("the folder's identity reads");

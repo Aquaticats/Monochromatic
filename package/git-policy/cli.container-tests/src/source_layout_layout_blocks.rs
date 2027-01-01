@@ -39,6 +39,7 @@ pub const COVERED_PACKAGES: &[&str] = &[
     "dependent-version-bump-check",
     "disposable-test-folders",
     "fix-packages-after-copying-a-folder",
+    "git-policy-test-fixtures",
     "parallel-work-within-a-budget",
     "starting-and-watching-programs",
 ];

@@ -61,7 +61,7 @@ const RECORDED_CLONE: &str = "pool/clones/one";
 
 /// A cache fixture with a staging folder and one record of this boot.
 fn fixture(name: &str) -> (std::path::PathBuf, std::fs::File, UserCachePin) {
-    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_root().join(name);
+    let root: PathBuf = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_root().join(name);
     std::fs::create_dir_all(root.as_path()).expect("the fixture cache is made");
     let folder_path: PathBuf = root.join(staging_folder_name(guid()));
     std::fs::create_dir_all(folder_path.as_path()).expect("the fixture folder is made");
@@ -96,7 +96,7 @@ fn fixture(name: &str) -> (std::path::PathBuf, std::fs::File, UserCachePin) {
 /// An absent record is reported and nothing is unmounted.
 #[test]
 fn an_absent_record_is_reported() {
-    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_root().join("sweep-absent");
+    let root: PathBuf = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_root().join("sweep-absent");
     std::fs::create_dir_all(root.as_path()).expect("the fixture cache is made");
     let cache: std::fs::File =
         std::fs::File::open(root.as_path()).expect("the fixture cache opens");
@@ -230,7 +230,7 @@ fn a_holder_makes_the_staged_unmount_busy_then_it_succeeds() {
     if !in_a_mount_namespace("STAGED_UNMOUNT_BUSY_INSIDE", test) {
         return;
     }
-    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_root().join("staged-unmount-busy");
+    let root: PathBuf = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_root().join("staged-unmount-busy");
     let cache_path: PathBuf = root.join("cache");
     let staging: PathBuf = cache_path.join(staging_folder_name(guid()));
     let clone_path: PathBuf = root.join("clone");

@@ -84,6 +84,34 @@ an existing host folder,
 `--host`,
 another logger level or destination,
 or a malformed Beam command variable.
+`--backend beam exec <name> -- <command…>` is answered here for a command without `--stdin` in a valid Beam machine,
+whose name fits today's rule:
+Beam's streaming `vm exec` runs the command inside the guest through its shell,
+its bytes pass to standard output and standard error as they arrive,
+and the program exits with the guest command's status.
+The guest script carries the end marker that keeps a command printing Beam's client-gone words apart from the client itself;
+when the marker arrives the command's own output is not judged,
+and only without it is standard error checked for Beam's output-too-large refusal.
+Each stream keeps only a bounded tail in memory,
+and bytes held back while a possible refusal awaits the marker print when the marker arrives;
+once more than that bound is held,
+the text is the command's own and is printed from then on.
+A slow reader of standard output or error gets every byte while a reader still writes,
+and the pipe wait ends only while a reader has waited on Beam's pipe past its bound.
+A failed standard-output write other than a closed reader ends Beam,
+names its reason in one line and exits 1.
+A gone machine ends with today's status and sentence after one listing call,
+an output larger than Beam passes on prints today's masked sentence,
+a command stopped at the deadline prints today's sentence,
+and a gone standard-output reader ends Beam and exits 1.
+Before Beam is asked,
+the call is handed over for `--stdin`,
+an invalid name,
+an empty command,
+`--verbose`,
+`--host`,
+another logger level or destination,
+or a malformed Beam command variable.
 `--backend podman list` and its `ls` alias are answered here from one `podman ps` call with the same words,
 environment and sixty-second deadline today's program uses:
 the same rows,
@@ -96,6 +124,26 @@ when the provider-record folder or one record is not the plain case,
 when the call is verbose,
 when the call named a host alias,
 or when the configured Podman command variable is malformed.
+`--backend libvirt list` and its `ls` alias are answered here from one `virsh list --all` call after the daemon question,
+with the same words,
+environment,
+and 120-second listing deadline today's program uses,
+and with the machine sizes recorded in each `meta.json`:
+the same rows,
+prefix filter and count,
+failed-command words,
+unresponsive words,
+and exit status are printed without Node,
+including the worktree a provider record names beside its machine,
+and the call is handed over when the configured virsh or qemu-img variable is malformed,
+when a sweep line waits for this provider,
+when a run-owned record of this computer names an owner that ended,
+when the provider-record folder or one record is not the plain case,
+when the call is verbose,
+when the call named a host alias,
+when no session daemon answers the daemon question,
+or when the daemon leaves between that question and the listing;
+today's program starts the daemon in its own user unit in those last two cases.
 One sentence differs from the TypeScript program:
 an answer that is not JSON prints `mvm: podman ps printed no JSON: <excerpt>` instead of Node's `JSON.parse` message.
 The reading of the provider records stands in its own module for other commands to use,
@@ -137,8 +185,15 @@ prints the worktree each record names and hands over when a sweep line waits or 
 template listing,
 delete and gone reads without Node for the plain case,
 and hands over every other form before starting Beam.
+`--backend beam exec <name> -- <command…>` streams the guest command's output and exit status without Node,
+and hands over every other form before starting Beam.
 `--backend podman list` runs one `podman ps` call with today's words and deadline without Node,
 prints the worktree each record names and hands over when a sweep line waits or a run-owned owner ended.
+`--backend libvirt list` asks whether libvirt's session daemon answers and runs `virsh list --all`,
+prints each machine's recorded sizes and the worktree each record names,
+and hands over when no daemon answers,
+when a sweep line waits,
+or when a run-owned owner ended.
 Every other call replaces itself with Node running `package/mvm/cli/src/cli.ts` in the checkout that holds it,
 including a call whose words after `--` belong to the machine's command.
 
@@ -211,6 +266,8 @@ which the branch scan's own parser refuses),
 `mvm --backend beam sizes`,
 `mvm --backend beam list`,
 `mvm --backend beam destroy` over the Beam stand-in,
-and `mvm --backend podman list` with the same calls to `node package/mvm/cli/src/cli.ts` directly,
+`mvm --backend beam exec` over the Beam stand-in,
+and `mvm --backend podman list`
+and `mvm --backend libvirt list` with the same calls to `node package/mvm/cli/src/cli.ts` directly,
 in turns,
 and hold the program to at most `1.25` times the direct program's time.
