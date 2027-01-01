@@ -95,6 +95,29 @@ fn lines_over_the_budget_are_reported_once() {
     assert!(found[0].message.contains("4 code lines"));
 }
 
+/// Every finding asks whether the step is needed before it names a program as the way out,
+///  because its reader does what it says at once.
+#[test]
+fn a_finding_asks_first_whether_the_step_is_needed() {
+    let too_long: Vec<Diagnostic> =
+        check_bounded("ci.yml/0.sh", "a\nb\nc\n", ShellDialect::Posix, &lines(2));
+    let composed: Vec<Diagnostic> = check_bounded(
+        "ci.yml/0.sh",
+        "a | b",
+        ShellDialect::Posix,
+        &construct(Construct::Pipe, 0, Severity::Error),
+    );
+    for found in [&too_long, &composed] {
+        let message: &str = found[0].message.as_str();
+        let asks: Option<usize> = message.find("what a user loses without this step");
+        let writes: Option<usize> = message.find("becomes a TypeScript program");
+        assert!(
+            asks.is_some() && writes.is_some() && asks < writes,
+            "{message}"
+        );
+    }
+}
+
 /// Blank lines and comment lines are free,
 ///  and a body at the limit is clean.
 #[test]

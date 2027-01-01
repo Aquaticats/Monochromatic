@@ -118,7 +118,7 @@ What works on `windows-sandbox`:
 `list`,
 `destroy`,
 and the clean-up of a create cut off in the middle;
-`destroy --all` ends only sandboxes whose note names this checkout.
+`destroy --all --no-enforce-one-round` ends only sandboxes whose note names this checkout.
 An `exec` command in Windows Sandbox is waited for until it ends without any time limit.
 Every other Windows Sandbox operation keeps its 120-second bound.
 The real run on 2026-12-25 and what stayed on the host are in

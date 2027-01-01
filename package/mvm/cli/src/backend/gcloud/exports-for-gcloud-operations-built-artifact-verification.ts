@@ -69,6 +69,12 @@ export {
   readGcloudPublicKey,
 } from './ssh-key.ts';
 export {
+  GCLOUD_GONE_OPERATION_WAIT_ENV,
+  gcloudGoneOperationWaitMs,
+} from './gcloud-gone-operation-reason.ts';
+export { gcloudMachineGoneReasonOf, } from './target-of-a-gcloud-command-stream.ts';
+export { MACHINE_STILL_STANDS, } from '../run-commit/machine-gone.ts';
+export {
   gcloudOpenSshOptionTokens,
   gcloudRouteArgs,
   gcloudScpBaseArgs,
