@@ -171,22 +171,10 @@ fn launcher_after_an_add(
 /// ```
 pub(super) fn the_launcher_arm(fixture: &Fixture) {
     fixture.forget(
-        &[
-            "Cargo.toml",
-            "Cargo.lock",
-            "crates/one/Cargo.toml",
-            "crates/two/Cargo.toml",
-            "crates/one/src/lib.rs",
-            "crates/two/src/lib.rs",
-        ],
-        "the cargo workspace goes, so one add runs one tool",
+        &[],
+        "no tracked state of another arm is left",
     );
-    fixture.remove_ignored(&[
-        "target",
-        "target.monochromatic-prewarm",
-        "crates",
-        ".step21",
-    ]);
+    fixture.remove_ignored(&[".step21"]);
     the_launcher_state(fixture);
     fixture.assert_clean();
     let mut controls: Vec<u128> = Vec::new();

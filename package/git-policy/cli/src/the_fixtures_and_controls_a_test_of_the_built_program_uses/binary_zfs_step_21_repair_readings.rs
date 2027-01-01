@@ -82,8 +82,7 @@ fn the_tools_credited(line: &str) -> Vec<TimedTool> {
     }) else {
         return credited;
     };
-    // A detail may hold a semicolon of its own, which the Cargo repair's does when a clean displaced a lock, so the
-    // chunks are joined until one ends with a time.
+    // A detail may hold a semicolon of its own, so the chunks are joined until one ends with a time.
     let mut held: String = String::new();
     for chunk in rest.split("; ") {
         if !held.is_empty() {

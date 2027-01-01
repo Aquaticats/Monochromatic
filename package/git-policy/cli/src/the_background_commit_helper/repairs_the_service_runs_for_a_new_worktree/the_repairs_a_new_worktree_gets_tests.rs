@@ -42,7 +42,6 @@ use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packa
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairEnvironment;
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairRequest;
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairSwitch;
-use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::workers_for;
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::fixture_notice_sinks::SharedSink;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context;
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture;
@@ -226,14 +225,11 @@ const TWO_TOOLS_TOGETHER_LAST_UNDER_THIS: Duration = Duration::from_millis(1_700
 
 /// What:
 ///  A destination holding a lockfile and a `node_modules`,
-/// a source beside it,
 /// and a search path of one fixture directory.
 pub(crate) struct Scene {
     /// The fixture root,
     /// removed at the end.
     pub(crate) root: PathBuf,
-    /// The source checkout.
-    pub(crate) source: PathBuf,
     /// The new worktree.
     pub(crate) destination: PathBuf,
     /// The directory of fixture tools.
@@ -248,10 +244,9 @@ pub(crate) struct Scene {
 /// Build a scene whose destination has pnpm state and no Cargo manifest.
 pub(crate) fn scene(name: &str) -> Scene {
     let root: PathBuf = fixture(name);
-    let source: PathBuf = root.join("source");
     let destination: PathBuf = root.join("destination");
     let bin: PathBuf = root.join("bin");
-    for directory in [&source, &destination.join("node_modules"), &bin] {
+    for directory in [&destination.join("node_modules"), &bin] {
         std::fs::create_dir_all(directory).expect("directory");
     }
     std::fs::write(
@@ -269,14 +264,10 @@ pub(crate) fn scene(name: &str) -> Scene {
         notice_after: NO_NOTICE_INSIDE_A_CONTROL,
         start_ceiling: A_START_NO_CONTROL_REACHES,
         notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
-        workers: 2,
-        cargo_build_environment_is_set: false,
-        last_folder_searched_for_a_manifest_above: None,
         start_directory: Ok(root.to_path_buf()),
     };
     return Scene {
         root,
-        source,
         destination,
         bin,
         record,
@@ -387,27 +378,15 @@ pub(crate) fn the_repair_of_with(
     >,
 ) -> WhatTheRepairDid {
     let context = git_context();
-    let manifest_directories: Option<Result<Vec<PathBuf>, String>> = Some(
-        crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::the_git_facts_a_package_repair_is_given::manifest_directories(
-            &context,
-            scene.destination.as_path(),
-        ),
-    );
     let common_directory: CommonDirectoryAskedAtMostOnce = CommonDirectoryAskedAtMostOnce::of(
         the_common_directory_ask(&context, scene.destination.as_path()),
     );
     let request: RepairRequest<'_> = RepairRequest {
-        manifest_directories: monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::lent_manifest_directories(
-            &manifest_directories,
-        ),
         common_directory: &common_directory,
         git_program: context.real_git.as_path(),
-        source: scene.source.as_path(),
         destination: scene.destination.as_path(),
         switch,
         environment: &scene.environment,
-        exclusive_write: crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_exclusive_synced,
-        encoded_name_of_a_path: crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::hex_of_path,
     };
     return repair_copied_folder(&request, sink, the_program);
 }
@@ -691,21 +670,6 @@ fn nothing_to_repair_prints_nothing() {
         work.display()
     );
     remove(&scene.root);
-}
-
-/// The repairs may use as many threads as the host offers,
-/// not a fixed few:
-/// the work is independent per workspace and per tool.
-#[test]
-fn the_workers_are_what_the_host_offers() {
-    let large_host: usize = 64;
-    assert_eq!(workers_for(large_host), large_host);
-    assert_eq!(workers_for(1), 1);
-    assert_eq!(
-        workers_for(0),
-        1,
-        "a host that reports nothing still runs one worker"
-    );
 }
 
 /// Make the scene's destination a Git repository,
