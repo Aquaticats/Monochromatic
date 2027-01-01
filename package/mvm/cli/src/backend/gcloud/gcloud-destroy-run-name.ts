@@ -85,11 +85,17 @@ function placeKeyOf({
  What one look at Google Cloud showed of a run name.
  */
 type RunMachinesSeen = {
-  /** Whether a zone did not answer, so a machine may stand that no list here names. */
+  /**
+   Whether a zone did not answer, so a machine may stand that no list here names.
+   */
   readonly incomplete: boolean;
-  /** Listed machines whose label carries the run name. */
+  /**
+   Listed machines whose label carries the run name.
+   */
   readonly machines: readonly GcloudMachine[];
-  /** Creates still on their way whose machine is not listed. */
+  /**
+   Creates still on their way whose machine is not listed.
+   */
   readonly pending: readonly PendingCreate[];
 };
 
@@ -160,7 +166,10 @@ async function lookForRunMachines({
   /**
    Every listed place, whoever owns the machine there.
    */
-  const listed = new Set(read.machines.map(placeKeyOf,),);
+  const listed = new Set(
+    read.machines
+      .map(placeKeyOf,),
+  );
   return {
     incomplete: read.onlyZonesUnread,
     machines,
@@ -168,6 +177,31 @@ async function lookForRunMachines({
       return !listed.has(placeKeyOf(target,),);
     },),
   };
+}
+
+/**
+ Whether another look can still show more: a create is on its way and time is left.
+
+ @param deadline - moment the wait gives up, in epoch milliseconds
+
+ @param pending - creates on their way at the last look
+
+ @returns whether to look again
+
+ @example
+ ```ts
+ isWorthAnotherLook({ deadline: Date.now(), pending: [] }); // false
+ ```
+ */
+function isWorthAnotherLook({
+  deadline,
+  pending,
+}: {
+  readonly deadline: number;
+  readonly pending: readonly PendingCreate[];
+},): boolean {
+  return (pending.length > 0)
+    && (Date.now() < deadline);
 }
 
 /**
@@ -203,9 +237,11 @@ async function waitForRunMachines({
    What the last look showed.
    */
   const last = { seen: await look(), };
-  while ((last.seen
-    .pending
-    .length > 0) && (Date.now() < deadline)) {
+  while (isWorthAnotherLook({
+    deadline,
+    pending: last.seen
+      .pending,
+  },)) {
     // oxlint-disable-next-line no-await-in-loop -- deliberate poll interval between two looks
     await wait(pollMs,);
     // oxlint-disable-next-line no-await-in-loop -- one bounded look per poll interval
