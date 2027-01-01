@@ -1,5 +1,7 @@
-// What:     `package dev.monochromatic.musicplayer` places the track menu popup beside the other player composables.
-// Why:      The popup is a stateless composable that the track list imports without reaching into MainActivity.
+// The track menu popup hosts the generated TrackMenu from the desktop's menu.slint in Android's own popup window.
+// What:     `package dev.monochromatic.musicplayer` places the host beside the other player composables.
+// Why:      The generated screen is drawn by the build, so this file only feeds it the song's rows and places its
+//           window; the track list imports it without reaching into MainActivity.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -7,107 +9,41 @@
 // ```
 package dev.monochromatic.musicplayer
 
-// What:     Imports from `dev.monochromatic.musicplayer.core` bring in the action type, its wording, and the placement.
-// Why:      The popup renders the closed action list and the accepted labels without owning either, and it places
-//           itself with the pure placement rule.
+// What:     `import android.content.res.Configuration` names the keyboard kinds a window can report.
+// Why:      Shortcut hints show only with a hardware keyboard attached, and the configuration says whether one is.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { TrackMenuAction, label } from "core/TrackMenuAction";
-// import { MenuAnchorRect, menuAnchorOffset } from "core/MenuAnchor";
+// import type { Configuration } from "android/content/res";
 // ```
-import androidx.compose.ui.input.key.key
-import dev.monochromatic.musicplayer.core.menuRowAfter
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.graphics.Color
-import androidx.compose.material3.ColorScheme
-import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.foundation.BorderStroke
-import dev.monochromatic.musicplayer.core.MenuAnchorOffset
-import dev.monochromatic.musicplayer.core.MenuAnchorRect
-import dev.monochromatic.musicplayer.core.MenuAnchorRequest
-import dev.monochromatic.musicplayer.core.TabletopBand
-import dev.monochromatic.musicplayer.core.TabletopRowHop
-import dev.monochromatic.musicplayer.core.TrackMenuAction
-import dev.monochromatic.musicplayer.core.tabletopBandInPopup
-import dev.monochromatic.musicplayer.core.accessKey
-import dev.monochromatic.musicplayer.core.label
-import dev.monochromatic.musicplayer.core.menuAnchorOffset
-import dev.monochromatic.musicplayer.core.menuRowActionFor
-import dev.monochromatic.musicplayer.core.trackMenuActionForAccessKey
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.type
+import android.content.res.Configuration
 
-// What:     Imports from `androidx.compose.foundation` bring in layout size, shape, scrolling, and the layout column.
-// Why:      The popup caps its width, gives each row a 48dp target, scrolls long lists, and rounds the container.
+// What:     Imports from `androidx.compose.runtime` bring in the composable marker, snapshot state and side effects.
+// Why:      The host remembers the ringed row, the popup's placed origin and the generated state, and writes the
+//           generated properties after composition.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { widthIn, heightIn, padding, roundedCorners, verticalScroll } from "compose/foundation";
+// import { Composable, SideEffect, mutableState, useState, useMemo } from "compose/runtime";
 // ```
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-
-// What:     Imports from `androidx.compose.foundation.layout` bring in the row content padding type.
-// Why:      Each row reads its content with the 16dp side and 8dp vertical insets of the accepted study.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { PaddingValues } from "compose/foundation/layout";
-// ```
-import androidx.compose.foundation.layout.PaddingValues
-
-// What:     Imports from `androidx.compose.material3` bring in the surface, dividers, items, icons, and text.
-// Why:      The menu container is a tonal surface, and each row is a menu item that takes the theme's colors.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { Surface, DropdownMenuItem, HorizontalDivider, Icon, Text } from "material3";
-// ```
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MenuDefaults
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-
-// What:     Imports from `androidx.compose.runtime` bring in the composable marker and the remembered provider.
-// Why:      The popup emits UI, and it keeps one position provider for each row anchor and inset.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// // Composable functions are plain functions in pseudocode.
-// ```
-import androidx.compose.foundation.focusable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 
-// What:     Imports from `androidx.compose.ui` bring in the modifier, the density, and the geometry and unit types.
-// Why:      The popup accepts a caller modifier, reads the density for the inset, and returns its window offset.
+// What:     Imports from `androidx.compose.ui` bring in the modifier, the configuration, density and window size.
+// Why:      The host reads the keyboard, the density for pixel conversions and the host window's height.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { Modifier, Dp, IntOffset } from "compose/ui";
+// import { Modifier, Dp, IntOffset, IntRect, IntSize, LayoutDirection } from "compose/ui";
 // ```
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
@@ -115,7 +51,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 
-// What:     Imports from `androidx.compose.ui.window` bring in the popup, its position provider, and its properties.
+// What:     Imports from `androidx.compose.ui.window` bring in the popup, its position provider and its properties.
 // Why:      The menu is its own popup window positioned at its row, and it states its focus and dismissal flags.
 //
 // In TS you'd write (pseudocode):
@@ -126,227 +62,134 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 
-// What:     Imports from `androidx.compose.ui.text` bring in annotated text, a color span, and ellipsis overflow.
-// Why:      The File details row draws its dB value in the secondary role; the heading ends in one ellipsized line.
+// What:     Imports from `dev.monochromatic.musicplayer.core` bring in the action table, the access keys, the
+//           placement rule and the keyboard rules.
+// Why:      The host builds every row from the one action table, places the window by the pure rule, and answers
+//           keys with the same chord and access-letter rules the hand-written popup used.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { buildAnnotatedString, withStyle, SpanStyle, TextOverflow } from "compose/ui/text";
+// import { TrackMenuAction, accessKey, label, menuRowAfter, menuRowActionFor } from "core/TrackMenuAction";
 // ```
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
+import dev.monochromatic.musicplayer.core.CREASE_FLOOR_WIDTH_PX
+import dev.monochromatic.musicplayer.core.HostKeyInput
+import dev.monochromatic.musicplayer.core.MenuAnchorRect
+import dev.monochromatic.musicplayer.core.MenuAnchorRequest
+import dev.monochromatic.musicplayer.core.TabletopBand
+import dev.monochromatic.musicplayer.core.TrackMenuAction
+import dev.monochromatic.musicplayer.core.accessKey
+import dev.monochromatic.musicplayer.core.label
+import dev.monochromatic.musicplayer.core.menuAnchorOffset
+import dev.monochromatic.musicplayer.core.menuRowActionFor
+import dev.monochromatic.musicplayer.core.menuRowAfter
+import dev.monochromatic.musicplayer.core.tabletopBandInPopup
+import dev.monochromatic.musicplayer.core.trackMenuActionForAccessKey
 
-// What:     `private val MENU_MAX_WIDTH: Dp = 280.dp` caps the menu width.
-// Why:      The accepted candidate keeps the menu narrower than the full panel.
+// What:     Imports from `dev.monochromatic.musicplayer.generated` bring in the generated TrackMenu and its state.
+// Why:      The build writes them from menu.slint, so this host only fills the state and draws the component.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// const MENU_MAX_WIDTH = 280;
+// import { TrackMenu, TrackMenuState, TrackMenuItem } from "./generated/TrackMenu";
 // ```
-/** Maximum width of the popup container in density-independent units. */
-private val MENU_MAX_WIDTH: Dp = 280.dp
+import dev.monochromatic.musicplayer.generated.S_TrackMenuItem
+import dev.monochromatic.musicplayer.generated.TrackMenu
+import dev.monochromatic.musicplayer.generated.TrackMenuState
+import dev.monochromatic.musicplayer.generated.support.SlintKey
 
-// What:     `private val MENU_CORNER_RADIUS: Dp = 12.dp` rounds the menu container.
-// Why:      The accepted candidate uses a 12dp container radius.
+// What:     `private val MENU_EDGE_MARGIN: Dp = 8.dp` is the room the card keeps above and below itself in the window.
+// Why:      The shared menu bounds its height by the window less this margin twice (D214's edge-margin), so the
+//           placement keeps the same margin around the card.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// const MENU_CORNER_RADIUS = 12;
+// const MENU_EDGE_MARGIN = 8;
 // ```
-/** Corner radius of the popup container. */
-private val MENU_CORNER_RADIUS: Dp = 12.dp
+/** Room the menu card keeps above and below itself in the window, in density-independent units. */
+private val MENU_EDGE_MARGIN: Dp = 8.dp
 
-// What:     `private const val MENU_HEADING_CHILD: Int = 0` numbers the menu's heading among its own lines (E3).
-// Why:      The hinge strip is inserted before a child of the menu, and the heading that names the track comes first.
+// What:     `private fun shortcutTextOf(action, keyboardAttached)` is the chord a menu row shows and says.
+// Why:      D106 shows each row's chord only with a keyboard attached; the chords are the desktop table's
+//           (Play is Enter, shuffle and details have none).
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// const MENU_HEADING_CHILD = 0;
+// const shortcutTextOf = (action, keyboardAttached) =>
+//   !keyboardAttached ? "" : ({ play: "Enter", show: "Ctrl+Shift+E", copy: "Ctrl+Shift+C", trash: "Delete" }[action] ?? "");
 // ```
-/** Index of the track-name heading among the menu's own lines. */
-private const val MENU_HEADING_CHILD: Int = 0
-
-// What:     `private val MENU_ELEVATION: Dp = 3.dp` lifts the menu container above the rows behind it.
-// Why:      The menu is a floating surface, so it casts a shadow the way the platform menus do.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const MENU_ELEVATION = 3;
-// ```
-/** Shadow elevation of the popup container. */
-private val MENU_ELEVATION: Dp = 3.dp
-
-// What:     `private val MENU_OUTLINE_WIDTH: Dp = 1.dp` is the thickness of the menu's outline.
-// Why:      D119 puts the menu on the canvas color, so a black menu over a black page needs an edge besides its
-//           shadow; the outline-variant role at 1 dp is that edge in both appearances.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const MENU_OUTLINE_WIDTH = "1dp";
-// ```
-/** Thickness of the outline that marks the menu's edge. */
-private val MENU_OUTLINE_WIDTH: Dp = 1.dp
-
-// What:     `internal fun trackMenuContainerColor(scheme)` names the color the menu is filled with.
-// Why:      D119 puts the menu on the pure canvas color (white in light, black in dark) with no tint; naming the choice
-//           lets a test pin it to the canvas slot, which the theme tests already pin to pure white and pure black.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const trackMenuContainerColor = (scheme: ColorScheme) => scheme.surface;
-// ```
-/** Returns the fill of the track menu: the scheme's canvas slot, untinted. */
-internal fun trackMenuContainerColor(scheme: ColorScheme): Color = scheme.surface
-
-// What:     `private val ITEM_MIN_TARGET: Dp = 48.dp` is the minimum touch target of one action row.
-// Why:      Every action keeps a 48dp minimum target, matching the touch-target rule of the design study.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const ITEM_MIN_TARGET = 48;
-// ```
-/** Minimum width and height of one action row. */
-private val ITEM_MIN_TARGET: Dp = 48.dp
-
-// What:     `private val ROW_HORIZONTAL_PADDING: Dp = 16.dp` insets the row content from both sides.
-// Why:      The accepted study uses 16dp on the start and end of each action row.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const ROW_HORIZONTAL_PADDING = 16;
-// ```
-/** Start and end inset of the content of one action row. */
-private val ROW_HORIZONTAL_PADDING: Dp = 16.dp
-
-// What:     `private val ROW_VERTICAL_PADDING: Dp = 8.dp` insets the row content from top and bottom.
-// Why:      The accepted study uses 8dp above and below the content of each action row.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const ROW_VERTICAL_PADDING = 8;
-// ```
-/** Top and bottom inset of the content of one action row. */
-private val ROW_VERTICAL_PADDING: Dp = 8.dp
-
-// What:     `private val DIVIDER_HORIZONTAL_INSET: Dp = 8.dp` insets a divider from the container edges.
-// Why:      The accepted candidate keeps dividers short of the menu edges.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const DIVIDER_HORIZONTAL_INSET = 8;
-// ```
-/** Horizontal inset of a group divider from the container edges. */
-private val DIVIDER_HORIZONTAL_INSET: Dp = 8.dp
-
-// What:     `private val DIVIDER_VERTICAL_INSET: Dp = 5.dp` spaces a divider between action rows.
-// Why:      The accepted candidate separates groups with a small vertical margin around the rule.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const DIVIDER_VERTICAL_INSET = 5;
-// ```
-/** Vertical margin above and below a group divider. */
-private val DIVIDER_VERTICAL_INSET: Dp = 5.dp
-
-// What:     `internal fun trackMenuDividerFlags(actions: List<TrackMenuAction>): List<Boolean>` marks group starts.
-// Why:      A divider belongs before an action whose group differs from the one before it, never before the first.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function trackMenuDividerFlags(actions: readonly TrackMenuAction[]): boolean[] {
-//   return actions.map((action, index) => index > 0 && action.group !== actions[index - 1].group);
-// }
-// ```
-/** Returns for each action whether a divider is drawn immediately before it. */
-internal fun trackMenuDividerFlags(actions: List<TrackMenuAction>): List<Boolean> =
-    actions.mapIndexed { index, action -> index > 0 && action.group != actions[index - 1].group }
-
-// What:     `internal fun trackMenuDetailsSuffix(detailsValue: String?): String` builds the text after File details.
-// Why:      The dB value joins the label with a middle dot, and an absent or blank value adds no text at all.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function trackMenuDetailsSuffix(detailsValue: string | null): string {
-//   return detailsValue === null || detailsValue.trim() === "" ? "" : ` · ${detailsValue}`;
-// }
-// ```
-/** Returns the separator and value appended to File details, or an empty string when no value is present. */
-internal fun trackMenuDetailsSuffix(detailsValue: String?): String =
-    if (detailsValue.isNullOrBlank()) "" else " · $detailsValue"
-
-// What:     `internal fun trackMenuPositionProvider(...)` returns the provider that places the menu at its row.
-// Why:      The popup window is placed by this provider, which feeds the measured menu size to the placement rule.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const trackMenuPositionProvider = (anchor, startInsetPx) => (popupSize, window) =>
-//   menuAnchorOffset({ anchor, popupWidth: popupSize.w, popupHeight: popupSize.h, windowWidth: window.w,
-//     windowHeight: window.h, startInset: startInsetPx });
-// ```
-/**
- * Returns a provider that places the menu below its row, above it when it would overflow, and inside the window.
- *
- * The provider takes the row bounds from [anchor] and ignores the parent bounds that the popup reports, because the
- * popup is composed in the host and not inside the row. Both are in window pixels.
- */
-internal fun trackMenuPositionProvider(anchor: MenuAnchorRect, startInsetPx: Int): PopupPositionProvider =
-    object : PopupPositionProvider {
-        // What:     `override fun calculatePosition(...)` returns the window offset of the menu for this measurement.
-        // Why:      The popup asks for its position after measuring its content, so the menu size is known here.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // calculatePosition(parent, window, dir, popupSize): Offset { return menuAnchorOffset(...); }
-        // ```
-        /** Window offset of the menu's top-left corner for the measured container size. */
-        override fun calculatePosition(
-            anchorBounds: IntRect,
-            windowSize: IntSize,
-            layoutDirection: LayoutDirection,
-            popupContentSize: IntSize,
-        ): IntOffset {
-            /** Placement of the menu computed from the row, the measured menu, and the window. */
-            val placed: MenuAnchorOffset = menuAnchorOffset(
-                MenuAnchorRequest(
-                    anchor = anchor,
-                    popupWidth = popupContentSize.width,
-                    popupHeight = popupContentSize.height,
-                    windowWidth = windowSize.width,
-                    windowHeight = windowSize.height,
-                    startInset = startInsetPx,
-                ),
-            )
-            return IntOffset(x = placed.x, y = placed.y)
-        }
+/** Returns the shortcut text of one menu row, or an empty string when no keyboard is attached or the row has none. */
+private fun shortcutTextOf(action: TrackMenuAction, keyboardAttached: Boolean): String {
+    if (!keyboardAttached) {
+        return ""
     }
+    return when (action) {
+        TrackMenuAction.PLAY -> "Enter"
+        TrackMenuAction.SHUFFLE_FROM_HERE -> ""
+        TrackMenuAction.DETAILS -> ""
+        TrackMenuAction.SHOW_IN_FILE_MANAGER -> "Ctrl+Shift+E"
+        TrackMenuAction.COPY_FILENAME -> "Ctrl+Shift+C"
+        TrackMenuAction.MOVE_TO_TRASH -> "Delete"
+    }
+}
 
-// What:     `fun trackMenuPopup(...)` draws the stateless track menu anchored at its row.
-// Why:      The caller decides when the menu is open and where its row sits; this composable only renders and reports.
+// What:     `private fun iconIndexOf(action)` is the glyph index menu.slint draws for one action.
+// Why:      The shared file indexes its glyph paths 0 to 5 in the same order as the action table.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const ICON_INDEX: Record<TrackMenuAction, number> = { play: 0, shuffle: 1, details: 2, show: 3, copy: 4, trash: 5 };
+// ```
+/** Returns the glyph index of one menu action in the shared menu file. */
+private fun iconIndexOf(action: TrackMenuAction): Int = when (action) {
+    TrackMenuAction.PLAY -> 0
+    TrackMenuAction.SHUFFLE_FROM_HERE -> 1
+    TrackMenuAction.DETAILS -> 2
+    TrackMenuAction.SHOW_IN_FILE_MANAGER -> 3
+    TrackMenuAction.COPY_FILENAME -> 4
+    TrackMenuAction.MOVE_TO_TRASH -> 5
+}
+
+// What:     `private fun hostKeyNameOf(text)` turns one Slint key text into the host classifier's key name.
+// Why:      The generated menu reports keys in Slint's spelling (private-use arrows, a delete character), while
+//           the chord table reads DOM-style names, so the one differing name is translated here.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const hostKeyName = (text: string) => text === "\u007F" ? "Delete" : /^[a-z0-9 ]$/.test(text) ? text : "";
+// ```
+/** Returns the host key name for one Slint key text, or an empty string when no chord uses it. */
+private fun hostKeyNameOf(text: String): String = when (text) {
+    SlintKey.Delete -> "Delete"
+    else -> if (text.length == 1 && (text[0] in 'a'..'z' || text[0] in '0'..'9')) text else ""
+}
+
+// What:     `fun trackMenuPopup(...)` hosts the generated track menu in its own popup window at its row.
+// Why:      The caller decides when the menu is open and where its row sits; this host only feeds the generated
+//           screen, places the window and reports choices and dismissal.
 //
 // In TS you'd write (pseudocode):
 // ```ts
 // function trackMenuPopup(input: {
 //   actions: readonly TrackMenuAction[];
+//   title: string;
+//   detailsValue: string | null;
 //   anchor: MenuAnchorRect;
 //   onSelect: (action: TrackMenuAction) => void;
 //   onDismiss: () => void;
 // }): UIElement;
 // ```
 /**
- * Draws the track context menu in its own popup window, placed against the row bounds in [anchor].
+ * Draws the generated track menu in its own popup window, placed against the row bounds in [anchor].
  *
- * Escape and Back dismiss through the popup window, which calls `onDismiss` when `dismissOnBackPress` is true, as set
- * here. Outside taps dismiss through `dismissOnClickOutside`. Selecting an action only reports it.
+ * The generated state exists only while this composable stands expanded, so no generated menu class is loaded
+ * before the first open. Escape and Back dismiss through the popup window; outside taps dismiss through
+ * `dismissOnClickOutside`. Selecting an action only reports it.
  *
  * @param title Track name shown as the one-line heading; longer text ends in an ellipsis.
- * @param detailsValue Peak value drawn after File details in the secondary role; null draws nothing.
+ * @param detailsValue Peak value drawn after File details; null or blank draws nothing.
  * @param anchor Window-space bounds of the row that opened the menu, which the menu sits under or over.
- * @param startInset Extra start inset for the heading, rows, dividers, and the leftmost edge of the menu;
- *     12dp on the inner panel, 0 on the cover.
- * @param expanded Opens or closes the menu; a closed menu draws nothing.
+ * @param startInset Extra start inset for the heading, rows and dividers; 12dp on the inner panel, 0 on the cover.
+ * @param expanded Opens or closes the menu; a closed menu draws nothing and builds no state.
  */
 @Composable
 fun trackMenuPopup(
@@ -363,13 +206,57 @@ fun trackMenuPopup(
     if (!expanded) {
         return
     }
-    /** Density used to turn the start inset from density-independent units into pixels. */
+    /** Density used to turn lengths between density-independent units and window pixels. */
     val density = LocalDensity.current
     /** Start inset in window pixels, which the placement rule uses as the menu's leftmost edge. */
     val startInsetPx: Int = with(density) { startInset.roundToPx() }
-    // What:     `val popupOrigin` holds where the popup window was placed inside the host window (E3).
-    // Why:      The menu's rows report their own bounds inside the popup's window, so the hinge band has to be said in
-    //           that window's pixels before the two can be compared.
+    /** Edge margin in window pixels, which keeps the card inside the window above and below. */
+    val edgeMarginPx: Int = with(density) { MENU_EDGE_MARGIN.roundToPx() }
+    /** Height of the host window in logical pixels, which bounds the card. */
+    val windowHeightDp: Float = LocalWindowInfo.current.containerDpSize.height.value
+    /** Whether a hardware keyboard is attached, which decides whether rows show their shortcuts. */
+    val keyboardAttached: Boolean = LocalConfiguration.current.keyboard.let { kind ->
+        kind != Configuration.KEYBOARD_NOKEYS && kind != Configuration.KEYBOARD_UNDEFINED
+    }
+    /** Crease of the host window, which moves the card clear of an upright fold and says the lying band. */
+    val crease = rememberCrease()
+    /** Left limit past an upright fold's clearance in window pixels, or null when no upright fold crosses. */
+    val foldLeftPx: Int? = crease.fold?.let { fold ->
+        val centrePx = (fold.leftPx + fold.rightPx) / 2f
+        val clearanceHalfPx = maxOf(CREASE_FLOOR_WIDTH_PX, (fold.rightPx - fold.leftPx).toFloat()) / 2f
+        (centrePx + clearanceHalfPx).toInt()
+    }
+    // What:     `val items` builds one generated row per action.
+    // Why:      The label splits around its access letter from the one table, a divider stands before each new
+    //           group, and only File details carries its value.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const items = actions.map((action, index) => buildItem(action, index > 0 && action.group !== actions[index - 1].group));
+    // ```
+    /** Generated rows in display order, one per action. */
+    val items: List<S_TrackMenuItem> = remember(actions, detailsValue, keyboardAttached) {
+        actions.mapIndexed { index, action ->
+            /** Access letter of this row and where it sits in its label. */
+            val access = accessKey(action)
+            /** Label of this row from the one wording table. */
+            val word: String = label(action)
+            S_TrackMenuItem(
+                label = word,
+                labelBefore = word.substring(0, access.labelIndex),
+                access = word.substring(access.labelIndex, access.labelIndex + 1),
+                labelAfter = word.substring(access.labelIndex + 1),
+                icon = iconIndexOf(action),
+                destructive = action.destructive,
+                dividerBefore = index > 0 && action.group != actions[index - 1].group,
+                value = if (action == TrackMenuAction.DETAILS) detailsValue?.takeIf { value -> value.isNotBlank() } ?: "" else "",
+                shortcut = shortcutTextOf(action = action, keyboardAttached = keyboardAttached),
+            )
+        }
+    }
+    // What:     `var popupOrigin` holds where the popup window was placed inside the host window.
+    // Why:      The generated rows report their bounds inside the popup's window, so the hinge band has to be said
+    //           in that window's pixels before the two can be compared.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -378,16 +265,14 @@ fun trackMenuPopup(
     /** Where the popup window sits in the host window's pixels, or null before its first placement. */
     var popupOrigin: IntOffset? by remember { mutableStateOf<IntOffset?>(null) }
     /**
-     * Position provider that places the menu at its row and records where it placed it, rebuilt when the row
-     * changes.
+     * Position provider that places the menu at its row, clear of an upright fold when the whole card fits beside
+     * it, and inside the window's edge margins above and below.
      */
-    val positionProvider: PopupPositionProvider = remember(anchor, startInsetPx) {
-        /** The placement rule of D114, which answers where the menu goes. */
-        val placed: PopupPositionProvider = trackMenuPositionProvider(anchor = anchor, startInsetPx = startInsetPx)
+    val positionProvider: PopupPositionProvider = remember(anchor, startInsetPx, edgeMarginPx, foldLeftPx) {
         object : PopupPositionProvider {
             /**
-             * Window offset this menu is placed at, recorded so the hinge band can be said in the popup's own
-             * pixels (E3).
+             * Window offset of the menu for this measurement, recorded so the hinge band can be said in the
+             * popup's own pixels.
              */
             override fun calculatePosition(
                 anchorBounds: IntRect,
@@ -395,235 +280,132 @@ fun trackMenuPopup(
                 layoutDirection: LayoutDirection,
                 popupContentSize: IntSize,
             ): IntOffset {
-                /** Where the rule puts this menu, in the host window's pixels. */
-                val at: IntOffset = placed.calculatePosition(
-                    anchorBounds = anchorBounds,
-                    windowSize = windowSize,
-                    layoutDirection = layoutDirection,
-                    popupContentSize = popupContentSize,
+                /** Placement of the menu computed from the row, the measured menu and the window. */
+                val placed = menuAnchorOffset(
+                    MenuAnchorRequest(
+                        anchor = anchor,
+                        popupWidth = popupContentSize.width,
+                        popupHeight = popupContentSize.height,
+                        windowWidth = windowSize.width,
+                        windowHeight = windowSize.height,
+                        startInset = startInsetPx,
+                    ),
                 )
+                /** Left edge after the upright fold's clearance, when the whole card fits on its right. */
+                val leftEdge: Int = foldLeftPx
+                    ?.takeIf { limit -> windowSize.width - limit >= popupContentSize.width }
+                    ?.let { limit -> maxOf(placed.x, limit) }
+                    ?: placed.x
+                /** Lowest top edge that keeps the card inside the bottom edge margin. */
+                val lowestTop: Int = maxOf(edgeMarginPx, windowSize.height - edgeMarginPx - popupContentSize.height)
+                /** Offset after both clamps, recorded for the band translation. */
+                val at = IntOffset(x = leftEdge, y = placed.y.coerceIn(edgeMarginPx, lowestTop))
                 popupOrigin = at
                 return at
             }
         }
     }
-    // What:     `val bandHere` is the hinge band in the popup window's own pixels (E3).
+    // What:     `val bandHere` is the hinge band in the popup window's own logical pixels.
     // Why:      Without the translation the band would be compared with bounds measured from another window's zero,
-    //           and the menu would hop at the wrong place or not at all.
+    //           and the rows and heading would hop at the wrong place or not at all.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const bandHere = band && popupOrigin ? tabletopBandInPopup(band, popupOrigin.y) : null;
+    // const bandHere = band && popupOrigin ? inPopup(band, popupOrigin.y) : null;
     // ```
-    /** The hinge band in this popup's pixels, or null when the window is not half-opened or the menu is not placed. */
+    /** The hinge band in this popup's logical pixels, or null when no lying fold crosses or it is not placed yet. */
     val bandHere: TabletopBand? = LocalTabletopBand.current?.let { band ->
         popupOrigin?.let { origin -> tabletopBandInPopup(band = band, originY = origin.y) }
     }
-    /** Where the menu's own texts laid out, and the strip it opens at the hinge band (E3). */
-    val textHop = remember { TabletopChildHop() }
-    /** The strip this menu opens, from the text of its heading and its rows. */
-    val hop: TabletopRowHop by remember(textHop, bandHere) { derivedStateOf { textHop.hop(band = bandHere) } }
-    SideEffect { textHop.retain(children = (0..actions.size).toSet()) }
-    // What:     `val dividers` holds one divider flag per action for this render pass.
-    // Why:      Each row reads its own flag, so the divider decision is computed once.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const dividers = trackMenuDividerFlags(actions);
-    // ```
-    /** Divider flags aligned with the action list, computed once per composition. */
-    val dividers = trackMenuDividerFlags(actions)
-    // What:     `val secondary` is the role for the File details value.
-    // Why:      The peak reads as secondary text so the action label stays primary.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const secondary = scheme.onSurfaceVariant;
-    // ```
-    /** Secondary text color used for the dB value on the File details row. */
-    val secondary = MaterialTheme.colorScheme.onSurfaceVariant
-    /** Row that holds the keyboard ring, or null until the first Down or Up (D114). */
+    /** Row that holds the keyboard ring, or null until the first Down or Up. */
     var activeRow: Int? by remember { mutableStateOf<Int?>(null) }
-    /** Focus target of the popup, so the menu's own key handler receives the keys of a hardware keyboard. */
-    val menuFocus: FocusRequester = remember { FocusRequester() }
-    LaunchedEffect(Unit) {
-        menuFocus.requestFocus()
+    // What:     `val state` is the generated menu's state, built only while the menu stands open.
+    // Why:      A closed menu must not load the generated screen, so the state is remembered inside this branch.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const state = useMemo(() => new TrackMenuState(), []);
+    // ```
+    /** Generated menu state, created when the menu opens and forgotten when it closes. */
+    val state: TrackMenuState = remember { TrackMenuState() }
+    // What:     `SideEffect` writes the generated properties and callbacks after composition.
+    // Why:      The generated properties are snapshot state read during the generated screen's composition, so
+    //           they are written outside it, with each callback reading the newest host values.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // useEffect(() => { state.title = title; state.items = items; state.ring = activeRow ?? -1; });
+    // ```
+    SideEffect {
+        if (state.title.value != title) state.title.value = title
+        if (state.items.value != items) state.items.value = items
+        if (state.startInset.value != startInset.value) state.startInset.value = startInset.value
+        if (state.windowHeight.value != windowHeightDp) state.windowHeight.value = windowHeightDp
+        /** Top edge of the hinge band in logical pixels for this frame. */
+        val bandTop: Float = (bandHere?.topPx ?: 0).toFloat() / density.density
+        /** Bottom edge of the hinge band in logical pixels for this frame. */
+        val bandBottom: Float = (bandHere?.bottomPx ?: 0).toFloat() / density.density
+        if (state.bandTop.value != bandTop) state.bandTop.value = bandTop
+        if (state.bandBottom.value != bandBottom) state.bandBottom.value = bandBottom
+        if (!state.headingClearsFold.value) state.headingClearsFold.value = true
+        /** Ringed row for the generated screen, -1 while no key has moved it. */
+        val ring: Int = activeRow ?: -1
+        if (state.ring.value != ring) state.ring.value = ring
+        state.select.f = { index -> actions.getOrNull(index)?.let { action -> onSelect(action) } }
+        state.dismiss.f = { onDismiss() }
+        state.keyDown.f = { text, ctrl, meta, alt, shift, repeat ->
+            when (text) {
+                SlintKey.DownArrow -> {
+                    activeRow = menuRowAfter(current = activeRow, count = actions.size, step = 1)
+                    true
+                }
+                SlintKey.UpArrow -> {
+                    activeRow = menuRowAfter(current = activeRow, count = actions.size, step = -1)
+                    true
+                }
+                SlintKey.Return -> {
+                    val ringed: Int? = activeRow
+                    if (ringed == null) {
+                        false
+                    } else {
+                        onSelect(actions[ringed])
+                        true
+                    }
+                }
+                SlintKey.Escape -> {
+                    onDismiss()
+                    true
+                }
+                else -> {
+                    /** Host-shaped key input for the chord and access-letter tables. */
+                    val input = HostKeyInput(
+                        keyName = hostKeyNameOf(text),
+                        ctrl = ctrl,
+                        meta = meta,
+                        alt = alt,
+                        shift = shift,
+                        repeat = repeat,
+                    )
+                    /** Row action of the chord or access letter this key presses, or null when it presses neither. */
+                    val action: TrackMenuAction? =
+                        menuRowActionFor(input) ?: trackMenuActionForAccessKey(input)
+                    if (action == null) {
+                        false
+                    } else {
+                        onSelect(action)
+                        true
+                    }
+                }
+            }
+        }
     }
     Popup(
         popupPositionProvider = positionProvider,
         onDismissRequest = onDismiss,
         properties = PopupProperties(focusable = true, dismissOnBackPress = true, dismissOnClickOutside = true),
     ) {
-        Surface(
-            modifier = modifier
-                .widthIn(max = MENU_MAX_WIDTH)
-                // The row chords of D106 (Delete, Alt+Enter and the Ctrl+Shift chords) act on the row the menu is
-                // open on, so the popup window, which receives its own keys, asks the key table about them.
-                .onPreviewKeyEvent { event ->
-                    if (event.type == KeyEventType.KeyDown) {
-                        when (event.key) {
-                            Key.DirectionDown, Key.DirectionUp -> {
-                                activeRow = menuRowAfter(
-                                    current = activeRow,
-                                    count = actions.size,
-                                    step = if (event.key == Key.DirectionDown) 1 else -1,
-                                )
-                                return@onPreviewKeyEvent true
-                            }
-                            Key.Enter, Key.NumPadEnter -> {
-                                /** Row that holds the ring, which Enter runs. */
-                                val ringed: Int? = activeRow
-                                if (ringed != null) {
-                                    onSelect(actions[ringed])
-                                    return@onPreviewKeyEvent true
-                                }
-                            }
-                            else -> Unit
-                        }
-                    }
-                    /**
-                     * Menu action of the row chord or the access letter (D114) that this key-down presses, or null
-                     * when it presses neither.
-                     */
-                    val chord: TrackMenuAction? = if (event.type == KeyEventType.KeyDown) {
-                        hostKeyInputOf(event).let { input ->
-                            menuRowActionFor(input) ?: trackMenuActionForAccessKey(input)
-                        }
-                    } else {
-                        null
-                    }
-                    if (chord != null) {
-                        onSelect(chord)
-                    }
-                    chord != null
-                }
-                .focusRequester(menuFocus)
-                .focusable(),
-            shape = RoundedCornerShape(MENU_CORNER_RADIUS),
-            // D119: the menu sits on the pure canvas color, white in light and black in dark, with no tint; its edge
-            // is the shadow and a 1 dp outline-variant outline, because a black menu over a black page has no shadow.
-            color = trackMenuContainerColor(MaterialTheme.colorScheme),
-            border = BorderStroke(width = MENU_OUTLINE_WIDTH, color = MaterialTheme.colorScheme.outlineVariant),
-            shadowElevation = MENU_ELEVATION,
-        ) {
-            Column(
-                modifier = Modifier
-                    .verticalScroll(rememberScrollState())
-                    .padding(bottom = FOCUS_RING_OUTSET),
-            ) {
-                // What:     `Text` draws the track name as the heading above the action rows.
-                // Why:      D7 headed the menu with the track name, kept to one line with an ellipsis.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // heading({ text: title, maxLines: 1, overflow: "ellipsis" });
-                // ```
-                Box(modifier = Modifier.fillMaxWidth().tabletopRowOffset(child = MENU_HEADING_CHILD, hop = hop)) {
-                    Text(
-                        text = title,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        // What:     The heading reports its own glyph box, before the space around it (E3).
-                        // Why:      Only text may not sit on the band, and the heading's padding is not text (D130).
-                        //
-                        // In TS you'd write (pseudocode):
-                        // ```ts
-                        // <div ref={measure(MENU_HEADING_CHILD)} style={{ padding: '8px 16px' }}>{title}</div>
-                        // ```
-                        modifier = Modifier.tabletopChildBounds(
-                            child = MENU_HEADING_CHILD,
-                            hop = textHop,
-                            drawnUnder = hop,
-                        ).fillMaxWidth().padding(
-                            start = ROW_HORIZONTAL_PADDING + startInset,
-                            end = ROW_HORIZONTAL_PADDING,
-                            top = ROW_VERTICAL_PADDING,
-                            bottom = ROW_VERTICAL_PADDING,
-                        ),
-                    )
-                }
-                for ((index, action) in actions.withIndex()) {
-                    /** Child index of this action's row among the menu's own lines (E3). */
-                    val rowChild: Int = MENU_HEADING_CHILD + 1 + index
-                    if (dividers[index]) {
-                        // What:     The group divider moves with the action row it precedes (E3).
-                        // Why:      The row's box, text and divider must stay together past the hinge band.
-                        HorizontalDivider(
-                            modifier = Modifier
-                                .tabletopRowOffset(child = rowChild, hop = hop)
-                                .padding(
-                                    start = DIVIDER_HORIZONTAL_INSET + startInset,
-                                    end = DIVIDER_HORIZONTAL_INSET,
-                                    top = DIVIDER_VERTICAL_INSET,
-                                    bottom = DIVIDER_VERTICAL_INSET,
-                                ),
-                        )
-                    }
-                    // What:     `val foreground` selects the text and icon role for one row.
-                    // Why:      The destructive row uses the error role in addition to its label and trash glyph.
-                    //
-                    // In TS you'd write (pseudocode):
-                    // ```ts
-                    // const foreground = action.destructive ? scheme.error : scheme.onSurface;
-                    // ```
-                    /** Text and icon color role of this row; the error role marks the destructive action. */
-                    val foreground = if (action.destructive) {
-                        MaterialTheme.colorScheme.error
-                    } else {
-                        MaterialTheme.colorScheme.onSurface
-                    }
-                    // What:     `val rowText` appends the dB value to File details in the secondary role.
-                    // Why:      Other rows have a single plain label, so only the details row builds a span.
-                    //
-                    // In TS you'd write (pseudocode):
-                    // ```ts
-                    // const rowText = [label(action), action === "details" ? span(secondary, suffix) : null];
-                    // ```
-                    /** Visible text of this row: access letter underlined, File details value in the secondary role. */
-                    val rowText = buildAnnotatedString {
-                        append(label(action))
-                        addStyle(
-                            SpanStyle(textDecoration = TextDecoration.Underline),
-                            accessKey(action).labelIndex,
-                            accessKey(action).labelIndex + 1,
-                        )
-                        if (action == TrackMenuAction.DETAILS) {
-                            withStyle(SpanStyle(color = secondary)) {
-                                append(trackMenuDetailsSuffix(detailsValue))
-                            }
-                        }
-                    }
-                    DropdownMenuItem(
-                        text = {
-                            Text(
-                                text = rowText,
-                                modifier = Modifier.tabletopChildBounds(
-                                    child = rowChild,
-                                    hop = textHop,
-                                    drawnUnder = hop,
-                                ),
-                            )
-                        },
-                        onClick = { onSelect(action) },
-                        leadingIcon = { Icon(imageVector = trackMenuIcon(action), contentDescription = null) },
-                        colors = MenuDefaults.itemColors(textColor = foreground, leadingIconColor = foreground),
-                        contentPadding = PaddingValues(
-                            start = ROW_HORIZONTAL_PADDING + startInset,
-                            end = ROW_HORIZONTAL_PADDING,
-                            top = ROW_VERTICAL_PADDING,
-                            bottom = ROW_VERTICAL_PADDING,
-                        ),
-                        modifier = Modifier
-                            .tabletopRowOffset(child = rowChild, hop = hop)
-                            .padding(horizontal = FOCUS_RING_OUTSET)
-                            .widthIn(min = ITEM_MIN_TARGET)
-                            .heightIn(min = ITEM_MIN_TARGET)
-                            .keyboardFocusRing(visible = activeRow == index, shape = RectangleShape),
-                    )
-                }
-            }
+        generatedScreenHost(fold = crease) {
+            TrackMenu(state, modifier)
         }
     }
 }
