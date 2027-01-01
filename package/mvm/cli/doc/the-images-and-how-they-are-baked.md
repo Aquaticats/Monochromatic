@@ -303,6 +303,8 @@ Rust through rustup,
 `age` with `age-keygen`,
 `file-enforcer`,
 `slint-viewer`,
+`sops`,
+`ripgrep` with its `rg` program,
 static Podman,
 PowerShell 7,
 git-lfs,
@@ -317,6 +319,9 @@ which name both a `linux-x64` and a `linux-arm64` archive.
 `slint-viewer` comes from the lock's `cargo:slint-viewer` row through the locked `cargo-binstall` install;
 its own row names no archive for either architecture,
 so the recipe installs it with the locked cargo-binstall at the version the lock names.
+`sops` and `ripgrep` come from their rows in the same lock and name both a `linux-x64` and a `linux-arm64` artifact:
+`sops` downloads as one executable program and no archive,
+and `ripgrep` unpacks from a gzip tar archive with one top folder and provides `rg`.
 The recipe also installs the shared libraries `slint-viewer` links at run time
 (`libfontconfig1`,
 `libfreetype6`,
@@ -342,6 +347,8 @@ the linter,
 `age` with `age-keygen`,
 `file-enforcer`,
 `slint-viewer`,
+`sops`,
+`ripgrep` with its `rg` program,
 `cargo-shadow`,
 `cargo-nextest`,
 static Podman,

@@ -92,11 +92,15 @@ export function devToolsReleaseRowsOf(pins: DevToolsRecipePins,): DevToolsReleas
       .release,
     'pwsh': pins.pwsh
       .release,
+    'ripgrep': pins.ripgrep
+      .release,
     'rust': pins.rust
       .release,
     'rustup-init': pins.rustupInit
       .release,
     'slint-viewer': pins.slintViewer
+      .release,
+    'sops': pins.sops
       .release,
   };
 }

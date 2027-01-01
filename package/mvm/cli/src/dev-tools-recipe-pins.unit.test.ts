@@ -171,6 +171,56 @@ const CARGO_BINSTALL_ARM64_URL = 'https://example.invalid/cargo-binstall-arm64.t
 const SLINT_VIEWER_LOCK_RELEASE = '1.19.100';
 
 /**
+ Release word the stand-in lock records for `ripgrep`.
+ */
+const RIPGREP_LOCK_RELEASE = '16.100.0';
+
+/**
+ Sha256 the stand-in lock records for the x64 ripgrep archive.
+ */
+const RIPGREP_X64_SHA256 = 'a2'.repeat(32,);
+
+/**
+ Address the stand-in lock records for the x64 ripgrep archive.
+ */
+const RIPGREP_X64_URL = 'https://example.invalid/ripgrep-x64.tar.gz';
+
+/**
+ Sha256 the stand-in lock records for the Arm ripgrep archive.
+ */
+const RIPGREP_ARM64_SHA256 = 'a3'.repeat(32,);
+
+/**
+ Address the stand-in lock records for the Arm ripgrep archive.
+ */
+const RIPGREP_ARM64_URL = 'https://example.invalid/ripgrep-arm64.tar.gz';
+
+/**
+ Release word the stand-in lock records for `sops`.
+ */
+const SOPS_LOCK_RELEASE = '3.100.0';
+
+/**
+ Sha256 the stand-in lock records for the x64 sops program.
+ */
+const SOPS_X64_SHA256 = 'a4'.repeat(32,);
+
+/**
+ Address the stand-in lock records for the x64 sops program.
+ */
+const SOPS_X64_URL = 'https://example.invalid/sops-x64';
+
+/**
+ Sha256 the stand-in lock records for the Arm sops program.
+ */
+const SOPS_ARM64_SHA256 = 'a5'.repeat(32,);
+
+/**
+ Address the stand-in lock records for the Arm sops program.
+ */
+const SOPS_ARM64_URL = 'https://example.invalid/sops-arm64';
+
+/**
  Writes a temporary lock root whose `cargo-nextest` row records distinct
  digests and addresses for x64 and Arm.
 
@@ -271,6 +321,32 @@ async function rootWithNextestArtifacts(): Promise<string> {
       'cargo:slint-viewer': {
         artifacts: {},
         version: SLINT_VIEWER_LOCK_RELEASE,
+      },
+      'ripgrep': {
+        artifacts: {
+          'linux-arm64': {
+            sha256: RIPGREP_ARM64_SHA256,
+            url: RIPGREP_ARM64_URL,
+          },
+          'linux-x64': {
+            sha256: RIPGREP_X64_SHA256,
+            url: RIPGREP_X64_URL,
+          },
+        },
+        version: RIPGREP_LOCK_RELEASE,
+      },
+      'sops': {
+        artifacts: {
+          'linux-arm64': {
+            sha256: SOPS_ARM64_SHA256,
+            url: SOPS_ARM64_URL,
+          },
+          'linux-x64': {
+            sha256: SOPS_X64_SHA256,
+            url: SOPS_X64_URL,
+          },
+        },
+        version: SOPS_LOCK_RELEASE,
       },
       java: {
         artifacts: { 'linux-x64': { sha256: '55'.repeat(32,), url: 'https://example.invalid/java.tar.gz', }, },
@@ -667,6 +743,33 @@ await describe({
         expect(arm64.cargoBinstall.url,).toBe(CARGO_BINSTALL_ARM64_URL,);
         expect(x64.slintViewer.release,).toBe(SLINT_VIEWER_LOCK_RELEASE,);
         expect(arm64.slintViewer.release,).toBe(SLINT_VIEWER_LOCK_RELEASE,);
+      },
+    },),
+    it({
+      name: 'reads the ripgrep and sops lock rows of each architecture',
+      fn: async () => {
+        /**
+         Folder holding the fixture lock.
+         */
+        const root = await rootWithNextestArtifacts();
+        /**
+         x64 pins read from the fixture lock.
+         */
+        const x64 = await devToolsPinsOf({ architecture: 'x64', root, },);
+        /**
+         Arm pins read from the same fixture lock.
+         */
+        const arm64 = await devToolsPinsOf({ architecture: 'arm64', root, },);
+        expect(x64.ripgrep.release,).toBe(RIPGREP_LOCK_RELEASE,);
+        expect(x64.ripgrep.sha256,).toBe(RIPGREP_X64_SHA256,);
+        expect(x64.ripgrep.url,).toBe(RIPGREP_X64_URL,);
+        expect(arm64.ripgrep.sha256,).toBe(RIPGREP_ARM64_SHA256,);
+        expect(arm64.ripgrep.url,).toBe(RIPGREP_ARM64_URL,);
+        expect(x64.sops.release,).toBe(SOPS_LOCK_RELEASE,);
+        expect(x64.sops.sha256,).toBe(SOPS_X64_SHA256,);
+        expect(x64.sops.url,).toBe(SOPS_X64_URL,);
+        expect(arm64.sops.sha256,).toBe(SOPS_ARM64_SHA256,);
+        expect(arm64.sops.url,).toBe(SOPS_ARM64_URL,);
       },
     },),
     it({

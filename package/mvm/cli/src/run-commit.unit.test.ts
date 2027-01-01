@@ -526,6 +526,24 @@ function toolchainLockTextOf(): string {
         artifacts: {},
         version: '1.19.1',
       },
+      'ripgrep': {
+        artifacts: {
+          'linux-x64': {
+            sha256: '9f'.repeat(32,),
+            url: 'https://example.invalid/ripgrep.tar.gz',
+          },
+        },
+        version: '16.0.0',
+      },
+      'sops': {
+        artifacts: {
+          'linux-x64': {
+            sha256: 'a1'.repeat(32,),
+            url: 'https://example.invalid/sops-amd64',
+          },
+        },
+        version: '3.13.3',
+      },
       'android-sdk': {
         artifacts: {
           'linux-x64': {

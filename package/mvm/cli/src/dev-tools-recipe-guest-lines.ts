@@ -153,6 +153,10 @@ export function manifestLinesOf({
       .release,
     'slint-viewer': pins.slintViewer
       .release,
+    'sops': pins.sops
+      .release,
+    'ripgrep': pins.ripgrep
+      .release,
     'packages': devToolsPackagesOf(system,)
       .join(' ',),
   };

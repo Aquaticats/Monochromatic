@@ -129,6 +129,16 @@ export const DEV_TOOLS_FILE_ENFORCER_DIR: string = `${DEV_TOOLS_ROOT}/file-enfor
 export const DEV_TOOLS_SLINT_VIEWER_DIR: string = `${DEV_TOOLS_ROOT}/slint-viewer`;
 
 /**
+ Folder holding the ripgrep archive contents, with the `rg` program.
+ */
+export const DEV_TOOLS_RIPGREP_DIR: string = `${DEV_TOOLS_ROOT}/ripgrep`;
+
+/**
+ Folder holding the single `sops` program, which the lock names as no archive.
+ */
+export const DEV_TOOLS_SOPS_DIR: string = `${DEV_TOOLS_ROOT}/sops`;
+
+/**
  Temporary folder holding the cargo-binstall archive and cache while
  slint-viewer is installed.
  */

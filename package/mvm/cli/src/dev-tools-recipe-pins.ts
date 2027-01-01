@@ -231,6 +231,8 @@ export type DevToolsRecipePins = {
   readonly fileEnforcer: DevToolsRelease;
   readonly cargoBinstall: DevToolsRelease;
   readonly slintViewer: DevToolsReleaseVersion;
+  readonly ripgrep: DevToolsRelease;
+  readonly sops: DevToolsRelease;
   readonly rust: {
     readonly release: string;
     readonly components: readonly string[];
@@ -372,6 +374,16 @@ export async function devToolsPinsOf({
       what: 'the cargo:slint-viewer version',
     },),
   };
+  /**
+   ripgrep release and archive of the chosen architecture, from the lock's
+   `ripgrep` row, whose archive holds the `rg` program.
+   */
+  const ripgrep = lockReleaseOf('ripgrep',);
+  /**
+   sops release and single program of the chosen architecture, from the lock's
+   `sops` row, which names an executable program rather than an archive.
+   */
+  const sops = lockReleaseOf('sops',);
   return {
     age,
     architecture,
@@ -409,6 +421,7 @@ export async function devToolsPinsOf({
     },
     pnpm,
     pwsh,
+    ripgrep,
     rust: {
       components: pins.rust
         .components,
@@ -422,6 +435,7 @@ export async function devToolsPinsOf({
       url: (architecture === 'arm64') ? RUSTUP_INIT_ARM64_URL : RUSTUP_INIT_URL,
     },
     slintViewer,
+    sops,
   };
 }
 

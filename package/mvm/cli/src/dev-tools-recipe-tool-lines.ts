@@ -25,11 +25,13 @@ import {
   DEV_TOOLS_PANTS_DIR,
   DEV_TOOLS_PNPM_DIR,
   DEV_TOOLS_PWSH_DIR,
+  DEV_TOOLS_RIPGREP_DIR,
   DEV_TOOLS_ROOT,
   DEV_TOOLS_RUSTUP_CARGO_HOME,
   DEV_TOOLS_RUSTUP_HOME,
   DEV_TOOLS_RUSTUP_INIT_PATH,
   DEV_TOOLS_SLINT_VIEWER_DIR,
+  DEV_TOOLS_SOPS_DIR,
   devToolsPodmanArchiveOf,
 } from './dev-tools-recipe-paths.ts';
 import type { DevToolsRecipePins, } from './dev-tools-recipe-pins.ts';
@@ -337,6 +339,8 @@ export function linksLinesOf(pins: DevToolsRecipePins,): readonly string[] {
     `link_tool ${DEV_TOOLS_AGE_DIR}/age-keygen /usr/local/bin/age-keygen`,
     `link_tool ${DEV_TOOLS_FILE_ENFORCER_DIR}/file-enforcer /usr/local/bin/file-enforcer`,
     `link_tool ${DEV_TOOLS_SLINT_VIEWER_DIR}/bin/slint-viewer /usr/local/bin/slint-viewer`,
+    `link_tool ${DEV_TOOLS_SOPS_DIR}/sops /usr/local/bin/sops`,
+    `link_tool ${DEV_TOOLS_RIPGREP_DIR}/rg /usr/local/bin/rg`,
     `link_tool ${DEV_TOOLS_NEXTEST_DIR}/cargo-nextest /usr/local/bin/cargo-nextest`,
     `link_tool ${DEV_TOOLS_GIT_PREFIX}/bin/git /usr/local/bin/git`,
     `link_tool ${DEV_TOOLS_GIT_LFS_PREFIX}/git-lfs /usr/local/bin/git-lfs`,

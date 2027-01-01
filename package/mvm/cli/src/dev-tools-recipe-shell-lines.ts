@@ -30,11 +30,13 @@ import {
   DEV_TOOLS_PNPM_DIR,
   DEV_TOOLS_PODMAN_DIR,
   DEV_TOOLS_PWSH_DIR,
+  DEV_TOOLS_RIPGREP_DIR,
   DEV_TOOLS_ROOT,
   DEV_TOOLS_RUSTUP_CARGO_HOME,
   DEV_TOOLS_RUSTUP_HOME,
   DEV_TOOLS_RUSTUP_INIT_PATH,
   DEV_TOOLS_SLINT_VIEWER_DIR,
+  DEV_TOOLS_SOPS_DIR,
 } from './dev-tools-recipe-paths.ts';
 import type { CompiledProgramRecipeEntries, } from './dev-tools-compiled-programs.ts';
 import { cargoShadowInstallLinesOf, } from './dev-tools-recipe-cargo-shadow.ts';
@@ -280,6 +282,37 @@ export function devToolsRecipeTemplateOf({
       entries: { 'slint-viewer': pins.slintViewer
         .release, },
       remove: [DEV_TOOLS_SLINT_VIEWER_DIR, DEV_TOOLS_CARGO_BINSTALL_TEMP_DIR,],
+      values: componentValues,
+    },),
+    ...componentLinesOf({
+      body: [
+        ...binaryInstallLinesOf({
+          archivePath: DEV_TOOLS_DOWNLOAD_PATH,
+          destination: `${DEV_TOOLS_SOPS_DIR}/sops`,
+          release: pins.sops,
+        },),
+        `${DEV_TOOLS_SOPS_DIR}/sops --version >/dev/null`,
+      ],
+      entries: { 'sops': pins.sops
+        .release, },
+      remove: [DEV_TOOLS_SOPS_DIR,],
+      values: componentValues,
+    },),
+    ...componentLinesOf({
+      body: [
+        ...archiveInstallLinesOf({
+          archivePath: DEV_TOOLS_DOWNLOAD_PATH,
+          compressFlag: '--gzip',
+          destination: DEV_TOOLS_RIPGREP_DIR,
+          release: pins.ripgrep,
+          stripComponents: 1,
+        },),
+        `chmod 0755 ${DEV_TOOLS_RIPGREP_DIR}/rg`,
+        `${DEV_TOOLS_RIPGREP_DIR}/rg --version >/dev/null`,
+      ],
+      entries: { 'ripgrep': pins.ripgrep
+        .release, },
+      remove: [DEV_TOOLS_RIPGREP_DIR,],
       values: componentValues,
     },),
     ...componentLinesOf({
