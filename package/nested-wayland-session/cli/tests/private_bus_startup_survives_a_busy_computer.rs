@@ -103,8 +103,8 @@ fn find_program(name: &str) -> Result<PathBuf> {
 /// Makes a folder holding an executable copy of the Python stand-in named `dbus-daemon`.
 fn write_slow_daemon(directory: &Path) -> Result<()> {
     fs::create_dir_all(directory).context("making the stand-in folder")?;
-    let fixture = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("tests/fixtures/slow_dbus_daemon.py");
+    let fixture =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/slow_dbus_daemon.py");
     let wrapper = directory.join("dbus-daemon");
     fs::copy(&fixture, &wrapper).context("copying the slow dbus-daemon stand-in")?;
     fs::set_permissions(&wrapper, fs::Permissions::from_mode(0o755))
@@ -112,17 +112,31 @@ fn write_slow_daemon(directory: &Path) -> Result<()> {
     return Ok(());
 }
 
+/// Picks the shortest available per-user runtime folder,
+/// where the private bus socket fits.
+fn short_runtime_base() -> Result<PathBuf> {
+    let uid = unsafe { libc::getuid() };
+    let desktop_runtime = PathBuf::from(format!("/run/user/{uid}"));
+    if desktop_runtime.is_dir() {
+        return Ok(desktop_runtime);
+    }
+    let configured = std::env::var_os("XDG_RUNTIME_DIR").context("XDG_RUNTIME_DIR is not set")?;
+    return Ok(PathBuf::from(configured));
+}
+
 /// Starts the session with the slow `dbus-daemon` first on PATH.
 fn start(real_daemon: &Path) -> Result<Session> {
-    let runtime_base = std::env::var_os("XDG_RUNTIME_DIR").context("XDG_RUNTIME_DIR is not set")?;
+    let runtime_base = short_runtime_base()?;
     let sequence = TEST_SEQUENCE.fetch_add(1, Ordering::Relaxed);
-    let runtime = PathBuf::from(runtime_base).join(format!("sb{sequence}"));
+    let runtime = runtime_base.join(format!("nws-sb{sequence}"));
     let _ = fs::remove_dir_all(&runtime);
     fs::create_dir_all(&runtime).context("making the test runtime directory")?;
     let wrapper_directory = runtime.join("bin");
     write_slow_daemon(&wrapper_directory)?;
-    let home = PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
-        .join(format!("nws-slow-bus-home-{}-{sequence}", std::process::id()));
+    let home = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!(
+        "nws-slow-bus-home-{}-{sequence}",
+        std::process::id()
+    ));
     let _ = fs::remove_dir_all(&home);
     for sub in ["home", "config", "data", "cache"] {
         fs::create_dir_all(home.join(sub)).context("making the test home")?;
@@ -226,9 +240,7 @@ fn a_private_bus_that_answers_late_still_starts_the_session() -> Result<()> {
         }
         if Instant::now() >= deadline {
             let log = session_log(&session);
-            bail!(
-                "timed out waiting for the session's private bus; session log:\n{log}"
-            );
+            bail!("timed out waiting for the session's private bus; session log:\n{log}");
         }
         std::thread::sleep(LOOK_AGAIN);
     }

@@ -1151,7 +1151,7 @@ fn killing_the_session_leaves_none_of_its_tree_running() -> Result<()> {
         .context("killing the session with SIGKILL")?;
     let _ = session.compositor.borrow_mut().wait();
     let deadline = Instant::now() + Duration::from_secs(10);
-    let mut alive;
+    let mut alive: Vec<TreeProcess>;
     loop {
         alive = tree
             .iter()
