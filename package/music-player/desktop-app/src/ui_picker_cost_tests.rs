@@ -83,7 +83,7 @@ fn tagged_library(folders: usize) -> Vec<PathBuf> {
 fn wait_for_the_picker(app: &AppWindow) {
     advance(16);
     crate::ui_picker::finish_building(app);
-    advance(64);
+    advance(16);
 }
 
 /// Shows a list and waits for the picker.
@@ -124,54 +124,48 @@ fn assert_shows_names_of(
     );
 }
 
+/// The two numbers of folders the drawn cost is compared between.
+/// Why:
+/// a hundred times as many folders makes a cost of one allocation per folder stand out over the fixed cost of a frame,
+/// and ten thousand is small enough for a test to build in a few seconds on any machine.
+const FEW_FOLDERS: usize = 100;
+const MANY_FOLDERS: usize = 10_000;
+
+/// What the four steps of a person cost on the window's thread,
+/// and how many name rows each drew.
+#[derive(Clone, Copy, Debug)]
+struct Drawn {
+    allocations: [u64; 4],
+    built: [usize; 4],
+}
+
 /// What the four steps of a person ask of the allocator on this thread,
 /// each with the frame it makes and the wait for the picker:
 /// opening the folded picker,
 /// a new list on two panes,
 /// a change of track,
 /// and a typed letter.
-fn drawn_costs(folders: usize) -> [u64; 4] {
-    let start = std::time::Instant::now();
+fn drawn_costs(folders: usize) -> Drawn {
+    let list: [Update; 2] = tagged_updates(folders);
     let (folded, _host) = fresh_window_at(400.0, 800.0);
-    let fresh_folded = start.elapsed();
-    let t = std::time::Instant::now();
-    let folded_updates = tagged_updates(folders);
-    let tagged_folded = t.elapsed();
-    let t = std::time::Instant::now();
-    show_list(&folded, &folded_updates);
-    let show_folded = t.elapsed();
-    let t = std::time::Instant::now();
+    show_list(&folded, &list);
+    let mut built: [usize; 4] = [0; 4];
     let open: Cost = cost_of(|| {
         folded.invoke_toggle_picker(false);
         settle();
         wait_for_the_picker(&folded);
-        let _built: usize = names_built(&folded);
+        built[0] = names_built(&folded);
     });
-    let open_time = t.elapsed();
-    let t = std::time::Instant::now();
     assert_shows_names_of(&folded, folders);
-    let assert_folded = t.elapsed();
-    let t = std::time::Instant::now();
     drop(folded);
-    let drop_folded = t.elapsed();
     let (wide, host) = fresh_window_at(1280.0, 800.0);
     // A small list before it, so the step is the new list's and the test makes each large one once.
-    let t = std::time::Instant::now();
     show_list(&wide, &tagged_updates(50));
-    let show_small_wide = t.elapsed();
-    let t = std::time::Instant::now();
-    let list: [Update; 2] = tagged_updates(folders);
-    let tagged_wide = t.elapsed();
-    let t = std::time::Instant::now();
     let new_list: Cost = cost_of(|| {
         show_list(&wide, &list);
-        let _built: usize = names_built(&wide);
+        built[1] = names_built(&wide);
     });
-    let new_list_time = t.elapsed();
-    let t = std::time::Instant::now();
     assert_shows_names_of(&wide, folders);
-    let assert_wide = t.elapsed();
-    let t = std::time::Instant::now();
     let change: Cost = cost_of(|| {
         apply_update(
             &wide,
@@ -182,11 +176,9 @@ fn drawn_costs(folders: usize) -> [u64; 4] {
             },
         );
         settle();
-        advance(64);
-        let _built: usize = names_built(&wide);
+        advance(16);
+        built[2] = names_built(&wide);
     });
-    let change_time = t.elapsed();
-    let t = std::time::Instant::now();
     let letter: Cost = cost_of(|| {
         let _taken: bool = crate::ui_lists::apply(
             &wide,
@@ -195,43 +187,52 @@ fn drawn_costs(folders: usize) -> [u64; 4] {
             ShortcutAction::ListLetter('m'),
         );
         settle();
-        advance(64);
-        let _built: usize = names_built(&wide);
+        advance(16);
+        built[3] = names_built(&wide);
     });
-    let letter_time = t.elapsed();
-    eprintln!(
-        "DRAWN {folders}: fresh_folded={fresh_folded:?} tagged_folded={tagged_folded:?} show_folded={show_folded:?} open={open_time:?} assert_folded={assert_folded:?} drop_folded={drop_folded:?} show_small_wide={show_small_wide:?} tagged_wide={tagged_wide:?} new_list={new_list_time:?} assert_wide={assert_wide:?} change={change_time:?} letter={letter_time:?} total={:?}",
-        start.elapsed()
-    );
-    return [
-        open.allocations,
-        new_list.allocations,
-        change.allocations,
-        letter.allocations,
-    ];
+    return Drawn {
+        allocations: [
+            open.allocations,
+            new_list.allocations,
+            change.allocations,
+            letter.allocations,
+        ],
+        built,
+    };
 }
 
 #[test]
 fn the_drawn_picker_costs_the_same_at_any_number_of_folders() {
-    let _first: [u64; 4] = drawn_costs(100);
-    let few: [u64; 4] = drawn_costs(100);
+    // What: the test builds ten thousand names and counts allocations on the window's thread.
+    // Why:  shaping ten thousand names on the picker's own thread took minutes in a debug test and is not counted here.
+    crate::ui_picker::measure_names_by_length_for_test();
+    let _first: Drawn = drawn_costs(FEW_FOLDERS);
+    let few: Drawn = drawn_costs(FEW_FOLDERS);
+    let many: Drawn = drawn_costs(MANY_FOLDERS);
     let steps: [&str; 4] = [
         "opening the picker",
         "a new list",
         "a track change",
         "a typed letter",
     ];
-    for folders in [1_000, 100_000] {
-        let many: [u64; 4] = drawn_costs(folders);
-        println!("100: {few:?}, {folders}: {many:?}");
-        for (at, step) in steps.iter().enumerate() {
-            assert!(
-                many[at] < few[at] * 2 + 64,
-                "{step}: {} allocations at 100 folders, {} at {folders}",
-                few[at],
-                many[at]
-            );
-        }
+    println!("{FEW_FOLDERS}: {few:?}, {MANY_FOLDERS}: {many:?}");
+    for (at, step) in steps.iter().enumerate() {
+        assert!(
+            many.allocations[at] < few.allocations[at] * 2 + 64,
+            "{step}: {} allocations at {FEW_FOLDERS} folders, {} at {MANY_FOLDERS}",
+            few.allocations[at],
+            many.allocations[at]
+        );
+        assert!(
+            few.built[at] > 0 && many.built[at] > 0,
+            "{step}: the picker draws names at both sizes"
+        );
+        assert!(
+            many.built[at] < few.built[at] * 2 + 64,
+            "{step}: {} names built at {FEW_FOLDERS} folders, {} at {MANY_FOLDERS}",
+            few.built[at],
+            many.built[at]
+        );
     }
 }
 

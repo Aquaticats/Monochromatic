@@ -71,14 +71,11 @@ impl PickerData {
         pages: &PageIndex,
         widths: &mut dyn Measure,
     ) -> Self {
-        let started = std::time::Instant::now();
         let mut labels: Vec<&str> = Vec::with_capacity(pages.page_count());
         for page in pages.pages() {
             labels.push(page.label.as_str());
         }
-        let labels_time = started.elapsed();
         let built = picker(&rail_for(&labels), "");
-        let rail_time = started.elapsed() - labels_time;
         let mut data = Self {
             cells: built.cells,
             rows: built.names,
@@ -108,14 +105,6 @@ impl PickerData {
             }
             data.widths.push(widths.width(&row.name));
         }
-        eprintln!(
-            "PICKERDATA rows={} labels={:?} rail={:?} widths={:?} total={:?}",
-            data.rows.len(),
-            labels_time,
-            rail_time,
-            started.elapsed() - labels_time - rail_time,
-            started.elapsed()
-        );
         return data;
     }
 
