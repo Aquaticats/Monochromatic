@@ -53,7 +53,7 @@ fn editor_view_splits_the_help_signature_around_the_argument() {
                 emphasized: true,
             },
             EditorHelpSegment {
-                text: "]".to_string(),
+                text: "])".to_string(),
                 emphasized: false,
             },
         ]
