@@ -3,6 +3,14 @@
 //      screen alone in its window keeps Slint's wrapping order.
 package screensonce.runtime
 
+// What: `androidx.activity.ComponentActivity` hosts the Compose window so Android's own Tab handling runs.
+// Why: a generated area among hand-written controls needs the real window focus system, not only the host's walk.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { ComponentActivity } from '@androidx/activity';
+// ```
+import androidx.activity.ComponentActivity
 // What: `androidx.compose.foundation.background` paints the hand-written button boxes.
 // Why: a control drawn plainly is still the focus target a keyboard tabs onto.
 //
@@ -92,11 +100,11 @@ import androidx.compose.ui.semantics.semantics
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { assertIsFocused, createComposeRule, isFocused, onAllNodes, onNodeWithTag, onRoot, performKeyInput, pressKey, requestFocus, withKeyDown } from '@compose/ui-test';
+// import { assertIsFocused, createAndroidComposeRule, isFocused, onAllNodes, onNodeWithTag, onRoot, performKeyInput, pressKey, requestFocus, withKeyDown } from '@compose/ui-test';
 // ```
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.isFocused
-import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
@@ -245,10 +253,10 @@ class SlintFocusHostTabTest {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const rule = createComposeRule();
+    // const rule = createAndroidComposeRule<ComponentActivity>();
     // ```
     @get:Rule
-    val rule = createComposeRule()
+    val rule = createAndroidComposeRule<ComponentActivity>()
 
     // What: `pressTab()` presses and releases Tab at the window root.
     // Why: that is how a keyboard user walks focus forward.
