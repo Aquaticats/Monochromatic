@@ -24,8 +24,10 @@ import {
 } from '@monochromatic-dev/type-guard-core/ts';
 
 import { DATA_DIR, } from '../../config.ts';
-import type { RunCommitMachineGoneReason, } from '../run-commit/machine-gone.ts';
-import { RUN_COMMIT_MACHINE_GONE_EXIT_STATUS, } from '../run-commit/machine-gone.ts';
+import {
+  RUN_COMMIT_MACHINE_GONE_EXIT_STATUS,
+  type RunCommitMachineGoneReason,
+} from '../run-commit/machine-gone.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -168,7 +170,13 @@ function isSpotMachineEndLine(value: unknown,): value is SpotMachineEndLine {
 
  @returns the parsed value, or that the line was torn
  */
-function parseLine(line: string, path: string,): ParsedLine {
+function parseLine({
+  line,
+  path,
+}: {
+  readonly line: string;
+  readonly path: string;
+},): ParsedLine {
   try {
     /**
      Parsed JSON value.
@@ -237,7 +245,10 @@ async function readEndsFrom(path: string,): Promise<readonly SpotMachineEndLine[
     /**
      Parsed value of this line, or that it was torn.
      */
-    const parsed = parseLine(line, path,);
+    const parsed = parseLine({
+      line,
+      path,
+    },);
     if (parsed.torn)
       continue;
     if (!isSpotMachineEndLine(parsed.value,)) {
@@ -270,7 +281,10 @@ function newestEndOf({
   readonly provider: string;
 },): SpotMachineEndLine | typeof NO_END {
   return ends.reduce<SpotMachineEndLine | typeof NO_END>(
-    function keepNewest(best, end,) {
+    function keepNewest(
+      best,
+      end,
+    ) {
       if (end.provider !== provider)
         return best;
       if ((best === NO_END) || (Date.parse(end.endedAt,) >= Date.parse(best.endedAt,)))

@@ -8,6 +8,7 @@
  @module
  */
 
+import { existsSync, } from 'node:fs';
 import {
   mkdir,
   mkdtemp,
@@ -788,24 +789,12 @@ await describe({
             },);
             expect(outcome.exitCode,).toBe(0,);
             expect(outcome.machineGone,).toBe(true,);
-            /**
-             Lines of the log folder, empty when no file was made.
-             */
-            const lines: string = await (async function readIfMade(): Promise<string> {
-              try {
-                return await readFile(
-                  join(
-                    dir,
-                    SPOT_MACHINE_LOG_FILE_NAME,
-                  ),
-                  'utf8',
-                );
-              }
-              catch {
-                return '';
-              }
-            })();
-            expect(lines,).toBe('',);
+            expect(
+              existsSync(join(
+                dir,
+                SPOT_MACHINE_LOG_FILE_NAME,
+              ),),
+            ).toBe(false,);
           },
         },),
         it({

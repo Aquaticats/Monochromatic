@@ -22,8 +22,8 @@ import {
 import { runCommitCommandWasLost, } from '../run-commit/command-was-lost.ts';
 import {
   RUN_COMMIT_MACHINE_GONE_EXIT_STATUS,
+  type RunCommitMachineGoneReason,
 } from '../run-commit/machine-gone.ts';
-import type { RunCommitMachineGoneReason, } from '../run-commit/machine-gone.ts';
 import { fullBeamNameOf, } from '../run-commit/commit-source.ts';
 import {
   validateBeamName,

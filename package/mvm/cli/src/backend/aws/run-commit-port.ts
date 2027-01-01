@@ -22,8 +22,8 @@ import type {
 import type { GuestCommandOutcome, } from '../run-commit/connection-lost.ts';
 import {
   RUN_COMMIT_MACHINE_GONE_EXIT_STATUS,
+  type RunCommitMachineGoneReason,
 } from '../run-commit/machine-gone.ts';
-import type { RunCommitMachineGoneReason, } from '../run-commit/machine-gone.ts';
 import { runCommitCommandWasLost, } from '../run-commit/command-was-lost.ts';
 import type { CreatedMachine, } from '../types.ts';
 import { awsCreate, } from './create.ts';
