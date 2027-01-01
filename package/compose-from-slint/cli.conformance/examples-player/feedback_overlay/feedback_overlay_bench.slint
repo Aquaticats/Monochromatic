@@ -1,0 +1,30 @@
+// Draws the player's FeedbackOverlay for the conformance bench with invented content, inside a window of 411 by
+// 891 logical pixels.
+import "../../../../font/roboto-flex/android-res/font/roboto_flex.ttf";
+import { Theme } from "../../../../music-player/desktop-app/ui/theme.slint";
+import { FeedbackOverlay, FeedbackItem } from "../../../../music-player/desktop-app/ui/overlays.slint";
+
+export component FeedbackOverlayBench inherits Window {
+    in property <bool> bench-dark: false;
+    in property <float> bench-text-scale: 1.0;
+    in property <bool> bench-rtl: false;
+    default-font-family: "Roboto Flex";
+    width: 411px;
+    height: 891px;
+    background: Theme.canvas;
+    init => {
+        Theme.scheme-override = root.bench-dark ? 2 : 1;
+    }
+    FeedbackOverlay {
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: root.height;
+        available-width: 411px;
+        animate-enter: false;
+        items: [
+        { id: "notice-1", text: "Moved Silver Tide to trash", kind: 1, action-label: "Undo", dismissible: true },
+        { id: "notice-2", text: "That folder can't be kept open. Choose it again, or pick another folder.", kind: 0, action-label: "", dismissible: true },
+    ];
+    }
+}

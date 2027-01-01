@@ -206,6 +206,8 @@ export async function drawAndCompareExample({
           variant,
           workDir: options.output,
           picturePath,
+          ...(example.caseFile.edition === undefined ? {} : { edition: example.caseFile.edition, }),
+          ...(example.caseFile.experimentalFeatures === undefined ? {} : { experimentalFeatures: example.caseFile.experimentalFeatures, }),
           ...(example.caseFile
             .state
             === undefined ? {} : { state: example.caseFile

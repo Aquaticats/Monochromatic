@@ -8,6 +8,9 @@ import {
   spawn,
 } from 'node:child_process';
 import {
+  randomUUID,
+} from 'node:crypto';
+import {
   once,
 } from 'node:events';
 import {
@@ -104,6 +107,8 @@ export async function measureSlint({
   workDir,
   picturePath,
   state,
+  edition,
+  experimentalFeatures,
 }: {
   readonly example: string;
   readonly slintFile: string;
@@ -113,6 +118,8 @@ export async function measureSlint({
   readonly variant: Variant;
   readonly workDir: string;
   readonly picturePath: string;
+  readonly edition?: string;
+  readonly experimentalFeatures?: readonly string[];
   readonly state?: {
     readonly kind: 'pressed' | 'hovered' | 'focused';
     readonly element: string
@@ -156,11 +163,22 @@ export async function measureSlint({
    */
   const port = await freePort();
   /**
-   Control socket path inside the compositor's scratch folder.
+   Short folder holding the control socket, whose path must fit the Unix socket path limit.
+   */
+  const socketDir = join(
+    workDir,
+    's',
+  );
+  await mkdir(
+    socketDir,
+    { recursive: true, },
+  );
+  /**
+   Control socket path with a short unique name.
    */
   const socketPath = join(
-    folder,
-    'control.sock',
+    socketDir,
+    `${randomUUID().slice(0, 8)}.sock`,
   );
   /**
    What the compositor and viewer printed, kept for an error message.
@@ -184,7 +202,9 @@ export async function measureSlint({
       'SLINT_BACKEND=winit-femtovg',
       'SLINT_EMIT_DEBUG_INFO=1',
       `SLINT_MCP_PORT=${String(port)}`,
+      ...(experimentalFeatures === undefined ? [] : [`SLINT_ENABLE_EXPERIMENTAL_FEATURES=${experimentalFeatures.join(',',)}`,]),
       'slint-viewer',
+      ...(edition === undefined ? [] : ['--edition', edition,]),
       '--component',
       component,
       '--load-data',

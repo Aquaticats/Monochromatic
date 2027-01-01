@@ -1,0 +1,35 @@
+// Draws the player's MemoryPage for the conformance bench with invented content, inside a window of 411 by
+// 891 logical pixels.
+import "../../../../font/roboto-flex/android-res/font/roboto_flex.ttf";
+import { Theme } from "../../../../music-player/desktop-app/ui/theme.slint";
+import { MemoryPage } from "../../../../music-player/desktop-app/ui/memory_page.slint";
+
+export component MemoryPageBench inherits Window {
+    in property <bool> bench-dark: false;
+    in property <float> bench-text-scale: 1.0;
+    in property <bool> bench-rtl: false;
+    default-font-family: "Roboto Flex";
+    width: 411px;
+    height: 891px;
+    background: Theme.canvas;
+    init => {
+        Theme.scheme-override = root.bench-dark ? 2 : 1;
+    }
+    MemoryPage {
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: root.height;
+        label: "Memory for track levels";
+        value: 32;
+        minimum: 1;
+        maximum: 100;
+        step: 16;
+        decrease-description: "Decrease memory for track levels";
+        increase-description: "Increase memory for track levels";
+        can-decrease: true;
+        can-increase: true;
+        memory-chosen: true;
+        reset-line: "Reset to Automatic";
+    }
+}

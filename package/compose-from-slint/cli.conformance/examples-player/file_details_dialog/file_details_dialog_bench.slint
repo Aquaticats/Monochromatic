@@ -1,0 +1,35 @@
+// Draws the player's FileDetailsDialog for the conformance bench with invented content, inside a window of 411 by
+// 891 logical pixels.
+import "../../../../font/roboto-flex/android-res/font/roboto_flex.ttf";
+import { Theme } from "../../../../music-player/desktop-app/ui/theme.slint";
+import { FileDetailsDialog, FileDetails, FileFact, FactCell } from "../../../../music-player/desktop-app/ui/file_details.slint";
+
+export component FileDetailsDialogBench inherits Window {
+    in property <bool> bench-dark: false;
+    in property <float> bench-text-scale: 1.0;
+    in property <bool> bench-rtl: false;
+    default-font-family: "Roboto Flex";
+    width: 411px;
+    height: 891px;
+    background: Theme.canvas;
+    init => {
+        Theme.scheme-override = root.bench-dark ? 2 : 1;
+    }
+    FileDetailsDialog {
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: root.height;
+        details: { name: "Bright Tide.flac", folder: "Lantern Harbour", reading: false, tall: false };
+        facts: [
+        { kind: 0, heading: "File", cells: [], label: "", value: "", label-width: 0px },
+        { kind: 3, heading: "", cells: [], label: "", value: "Bright Tide.flac", label-width: 0px },
+        { kind: 4, heading: "", cells: [], label: "", value: "Lantern Harbour", label-width: 0px },
+        { kind: 5, heading: "", cells: [], label: "", value: "", label-width: 0px },
+        { kind: 0, heading: "Audio", cells: [], label: "", value: "", label-width: 0px },
+        { kind: 1, heading: "", cells: [{ label: "Duration", value: "3:35" }, { label: "True peak", value: "−1.0 dBTP" }], label: "", value: "", label-width: 0px },
+        { kind: 2, heading: "", cells: [], label: "Codec", value: "FLAC", label-width: 120px },
+    ];
+        cell-width: 160px;
+    }
+}

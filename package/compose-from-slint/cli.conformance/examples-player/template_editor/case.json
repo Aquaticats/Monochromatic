@@ -1,0 +1,17 @@
+{
+  "component": "TemplateEditorBench",
+  "width": 411,
+  "height": 891,
+  "entry": "examples.player.TemplateEditorExample",
+  "slint": "template_editor_bench.slint",
+  "generateSlint": "../../../../music-player/desktop-app/ui/app_window.slint",
+  "generateComponent": "TemplateEditor",
+  "generated": true,
+  "variants": [
+    "text-100-light-ltr"
+  ],
+  "edition": "1.20",
+  "experimentalFeatures": [
+    "internal-types"
+  ]
+}

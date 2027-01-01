@@ -1,0 +1,17 @@
+{
+  "component": "FolderPickerPaneBench",
+  "width": 411,
+  "height": 891,
+  "entry": "examples.player.FolderPickerPaneExample",
+  "slint": "folder_picker_pane_bench.slint",
+  "generateSlint": "../../../../music-player/desktop-app/ui/app_window.slint",
+  "generateComponent": "FolderPickerPane",
+  "generated": true,
+  "variants": [
+    "text-100-light-ltr"
+  ],
+  "edition": "1.20",
+  "experimentalFeatures": [
+    "internal-types"
+  ]
+}

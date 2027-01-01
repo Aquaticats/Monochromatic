@@ -1,0 +1,17 @@
+{
+  "component": "CoverTopRowBench",
+  "width": 411,
+  "height": 891,
+  "entry": "examples.player.CoverTopRowExample",
+  "slint": "cover_top_row_bench.slint",
+  "generateSlint": "../../../../music-player/desktop-app/ui/app_window.slint",
+  "generateComponent": "CoverTopRow",
+  "generated": true,
+  "variants": [
+    "text-100-light-ltr"
+  ],
+  "edition": "1.20",
+  "experimentalFeatures": [
+    "internal-types"
+  ]
+}

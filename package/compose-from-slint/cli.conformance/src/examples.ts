@@ -105,6 +105,14 @@ type CaseFileFields = {
    */
   readonly variants?: readonly string[];
   /**
+   Slint language edition the viewer uses, or undefined for its default.
+   */
+  readonly edition?: string;
+  /**
+   Experimental Slint features this case enables, or undefined for none.
+   */
+  readonly experimentalFeatures?: readonly string[];
+  /**
    Compose file, relative to the case file.
    */
   readonly kotlin?: string;
@@ -307,6 +315,8 @@ export async function readExample({
       ...(caseFields.state === undefined ? {} : { state: caseFields.state, }),
       ...(caseFields.generated === true ? { generated: true, } : {}),
       ...(caseFields.variants === undefined ? {} : { variants: caseFields.variants, }),
+      ...(caseFields.edition === undefined ? {} : { edition: caseFields.edition, }),
+      ...(caseFields.experimentalFeatures === undefined ? {} : { experimentalFeatures: caseFields.experimentalFeatures, }),
       ...(caseFields.generateSlint === undefined ? {} : { generateSlint: caseFields.generateSlint, }),
       ...(caseFields.generateComponent === undefined ? {} : { generateComponent: caseFields.generateComponent, }),
     },
