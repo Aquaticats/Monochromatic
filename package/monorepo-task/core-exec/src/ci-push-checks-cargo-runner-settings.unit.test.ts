@@ -123,22 +123,14 @@ await describe({
           fn: async () => {
             expect(parallelFrontendBuildLinesOf({
               githubActions: 'true',
-              runnerName: 'GitHub Actions 1',
               processors: 4,
             },),).toEqual(['rustflags = ["-Zunstable-options", "--jobs-frontend=4"]',],);
             expect(parallelFrontendBuildLinesOf({
               githubActions: 'true',
-              runnerName: 'nsc-ubuntu',
-              processors: 16,
-            },),).toEqual(['rustflags = ["-Zunstable-options", "--jobs-frontend=8"]',],);
-            expect(parallelFrontendBuildLinesOf({
-              githubActions: 'true',
-              runnerName: '',
               processors: 16,
             },),).toEqual(['rustflags = ["-Zunstable-options", "--jobs-frontend=8"]',],);
             expect(parallelFrontendBuildLinesOf({
               githubActions: '',
-              runnerName: 'GitHub Actions 1',
               processors: 4,
             },),).toEqual([],);
           },

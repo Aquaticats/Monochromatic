@@ -56,13 +56,11 @@ const MOST_PARALLEL_FRONTEND_THREADS = 8;
 
 /**
  The `[build]` line that lets each compiler use parallel front-end threads: the machine's processors, at most
- {@link MOST_PARALLEL_FRONTEND_THREADS}, and no line on a personal computer or a rented machine. `--jobs-frontend`
- replaces `-Zthreads` and needs `-Zunstable-options`. `GITHUB_ACTIONS` is true on the rented machine leg
- (`ci-rented-machine-leg.ts`), which sets no `RUNNER_NAME`; GitHub's own runners set it.
+ {@link MOST_PARALLEL_FRONTEND_THREADS}, and no line on a personal computer. `--jobs-frontend` replaces `-Zthreads`
+ and needs `-Zunstable-options`. `GITHUB_ACTIONS` is true on every build machine: GitHub's runners, Namespace
+ machines and the rented machine leg (`ci-rented-machine-leg.ts`).
 
  @param githubActions - the `GITHUB_ACTIONS` value
-
- @param runnerName - the `RUNNER_NAME` value, empty outside GitHub's runners
 
  @param processors - whole processors the machine has, read at run time
 
@@ -70,20 +68,18 @@ const MOST_PARALLEL_FRONTEND_THREADS = 8;
 
  @example
  ```ts
- parallelFrontendBuildLinesOf({ githubActions: 'true', runnerName: 'GitHub Actions 1', processors: 4 });
+ parallelFrontendBuildLinesOf({ githubActions: 'true', processors: 4 });
  // ['rustflags = ["-Zunstable-options", "--jobs-frontend=4"]']
  ```
  */
 export function parallelFrontendBuildLinesOf({
   githubActions,
-  runnerName,
   processors,
 }: {
   readonly githubActions: string;
-  readonly runnerName: string;
   readonly processors: number;
 },): readonly string[] {
-  if ((githubActions !== 'true') || (runnerName === '')) return [];
+  if (githubActions !== 'true') return [];
   const threads = Math.min(processors, MOST_PARALLEL_FRONTEND_THREADS,);
   return [`rustflags = ["-Zunstable-options", "--jobs-frontend=${String(threads,)}"]`,];
 }
