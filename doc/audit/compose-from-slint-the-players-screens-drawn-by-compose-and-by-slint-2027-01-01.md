@@ -1428,7 +1428,8 @@ The shared heading and name texts now carry the Material line-height factors the
 the rows are measured at the window's text scale as the hand-written list measured them,
 and two Android-only properties with the desktop's defaults carry the boundary inset and the rail's end edge.
 After the mends the names,
-headings and rail letters match the old drawing in place and size within rounding at 100 percent text in every condition,
+headings and rail letters match the old drawing in place and size within rounding
+at 100 percent text in every condition,
 and at 200 percent text their places,
 lines and grouping match within 2 dp.
 
