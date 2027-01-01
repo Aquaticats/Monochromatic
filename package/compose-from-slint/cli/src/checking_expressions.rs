@@ -155,7 +155,7 @@ pub(crate) fn check_expression(
                         if structure
                             .name
                             .slint_name()
-                            .is_some_and(|struct_name| struct_name == "PointerEvent")
+                            .is_some_and(|struct_name| return struct_name == "PointerEvent")
                 );
                 if pointer_event && name.as_str() == "modifiers" {
                     refusals.push(format!(
