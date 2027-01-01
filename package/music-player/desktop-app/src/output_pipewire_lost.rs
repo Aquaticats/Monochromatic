@@ -34,7 +34,7 @@ const FLOWING: u8 = 1;
 const WAITING: u8 = 2;
 /// The stream was set inactive by the player while paused;
 /// it stands well.
-const RESTING: u8 = 3;
+pub(super) const RESTING: u8 = 3;
 /// The stream was made active again and has not been seen to play.
 const WAKING: u8 = 4;
 /// A woken stream took no sample within the allowance,
