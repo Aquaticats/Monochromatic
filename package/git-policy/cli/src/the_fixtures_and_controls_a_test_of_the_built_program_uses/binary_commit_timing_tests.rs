@@ -3197,10 +3197,14 @@ fn git_stand_in(
 }
 
 /// What:
-///  Starts a service on the socket of `places` with a full pipe nobody drains as its standard error,
-///  and answers the service and the pipe.
+///  Starts a service on the socket of `places`,
+///  waits until it greets,
+///  and makes its standard error a full pipe nobody drains.
 /// Why:
-///   A line the service writes on its standard error then has no room,
+///   The service binds its socket before it writes its start lines,
+///  so a pipe filled at the bind would hold the service before it serves;
+///  a greeting proves it is serving,
+///  and a line the service writes after that has no room,
 ///  so a landing whose line waits for a reader stands still instead of answering its commit.
 fn service_on_a_full_pipe(
     fixture: &Fixture,
@@ -3221,6 +3225,15 @@ fn service_on_a_full_pipe(
         environment,
         Stdio::from(service_end),
     );
+    let stream: UnixStream =
+        UnixStream::connect(&places.socket).expect("a connection to the started service");
+    let mut greeting: String = String::new();
+    let _read = std::io::BufReader::new(&stream).read_line(&mut greeting);
+    assert!(
+        greeting.contains("welcome"),
+        "the service greeted before the pipe filled: {greeting:?}"
+    );
+    drop(stream);
     pipe.fill();
     return (service, pipe);
 }
