@@ -64,15 +64,15 @@ class FolderListLineHeightsWiringTest {
         return Density(configured)
     }
 
-    /** Draws the picker at [scale] percent text with one invented folder under its heading. */
-    private fun showPicker(scale: Float) {
+    /** Draws the picker at [scale] percent text with [names] as its invented folders. */
+    private fun showPicker(scale: Float, names: List<String> = listOf("Aster Vale")) {
         composeTestRule.setContent {
             CompositionLocalProvider(LocalDensity provides densityAt(scale)) {
                 playerTheme {
                     Surface {
                         Box(modifier = Modifier.size(PANE_WIDTH_DP.dp, PANE_HEIGHT_DP.dp)) {
                             folderPickerPane(
-                                sections = railFor(listOf("Aster Vale")),
+                                sections = railFor(names),
                                 currentFolder = null,
                                 onSelectFolder = { },
                             )
@@ -91,6 +91,13 @@ class FolderListLineHeightsWiringTest {
         return node.boundsInRoot.height / composeTestRule.density.density
     }
 
+    /** Drawn top in dp of the first node matching [matcher]. */
+    private fun drawnTopDp(matcher: SemanticsMatcher): Float {
+        /** Drawn node the matcher finds. */
+        val node = composeTestRule.onNode(matcher, useUnmergedTree = true).fetchSemanticsNode()
+        return node.boundsInRoot.top / composeTestRule.density.density
+    }
+
     /** The heading letter and the folder name keep their Material line heights at 100 percent text. */
     @Test
     fun headingAndNameKeepTheirLineHeightsAt100() {
@@ -105,5 +112,19 @@ class FolderListLineHeightsWiringTest {
         val name: Float = drawnHeightDp(hasText("Aster Vale"))
         assertTrue("heading line is $heading dp, expected $HEADING_LINE_DP", abs(heading - HEADING_LINE_DP) <= TOLERANCE_DP)
         assertTrue("folder name line is $name dp, expected $NAME_LINE_DP", abs(name - NAME_LINE_DP) <= TOLERANCE_DP)
+    }
+
+    /** Two names the hand-written picker put on one line at 200 percent text stay on one line, as the text measures. */
+    @Test
+    fun namesKeepTheirLineAt200() {
+        showPicker(
+            2f,
+            listOf("Aster Vale", "Amber Hall", "Alder Garden", "Ash Grove", "Arcade Room"),
+        )
+        /** Top of the first name of the second line, in dp. */
+        val alder: Float = drawnTopDp(hasText("Alder Garden"))
+        /** Top of the second name of the second line, which shares that line when wrapping measures the drawn size. */
+        val ash: Float = drawnTopDp(hasText("Ash Grove"))
+        assertTrue("Alder Garden top $alder dp and Ash Grove top $ash dp differ", abs(alder - ash) <= TOLERANCE_DP)
     }
 }
