@@ -90,6 +90,8 @@ import dev.monochromatic.composeslints.player.S_SettingsTemplateRow
 import dev.monochromatic.composeslints.player.S_TrackListRow
 import dev.monochromatic.composeslints.player.SettingsPage
 import dev.monochromatic.composeslints.player.SettingsPageState
+import dev.monochromatic.composeslints.player.FolderNamesApp
+import dev.monochromatic.composeslints.player.FolderNamesState
 import dev.monochromatic.composeslints.player.TrackListPaneApp
 import dev.monochromatic.composeslints.player.TrackListPaneState
 import dev.monochromatic.composeslints.player.support.LocalSlintContext
@@ -188,10 +190,22 @@ class GeneratedPlayerPropsPerformanceTest {
 
     // What: `emptyTrackListPaneApp` draws nothing where Android's own song list stands.
     // Why: AppWindowState asks its app for that pane and this measurement needs no rows of it.
-    private val emptyTrackListPaneApp = object : TrackListPaneApp {
+    private val emptyTrackListPaneApp: TrackListPaneApp = object : TrackListPaneApp {
         @Composable
         override fun TrackListPane(
             state: TrackListPaneState,
+            modifier: Modifier,
+        ) {
+            Box(modifier)
+        }
+    }
+
+    // What: `emptyFolderNamesApp` draws nothing where Android's own folder names stand.
+    // Why: see `emptyTrackListPaneApp`.
+    private val emptyFolderNamesApp: FolderNamesApp = object : FolderNamesApp {
+        @Composable
+        override fun FolderNames(
+            state: FolderNamesState,
             modifier: Modifier,
         ) {
             Box(modifier)
@@ -233,7 +247,7 @@ class GeneratedPlayerPropsPerformanceTest {
     // function newWindowState(): AppWindowState { ... }
     // ```
     private fun newWindowState(): AppWindowState {
-        val state = AppWindowState(emptyTrackListPaneApp)
+        val state = AppWindowState(folderNamesApp = emptyFolderNamesApp, trackListPaneApp = emptyTrackListPaneApp)
         state.folderTitle.set("Lantern Harbour")
         state.foldedTitle.set("Lantern Harbour")
         state.libraryName.set("Folders")
