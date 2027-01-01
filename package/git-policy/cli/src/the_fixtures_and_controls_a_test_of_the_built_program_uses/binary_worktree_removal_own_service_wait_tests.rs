@@ -19,6 +19,17 @@ use crate::support_fixture_directories::{
     remove,
 };
 use crate::support_fixture_service::Fixture;
+/// What:
+///  `give_repository_a_chromapm_plan` commits the plan file a chromapm folder holds,
+///  so the add queues the new worktree's install.
+/// Why:
+///  A folder without `chromapm.plan.jsonc` queues nothing and the add's relink never starts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { giveRepositoryAChromapmPlan } from './binary_package_repair_tests';
+/// ```
+use super::package_repair::give_repository_a_chromapm_plan;
 use crate::support_observation::{
     Observed,
     observe_without_waiting_for_the_after_commit_work,
@@ -265,6 +276,7 @@ fn start_foreign(worktree: &Path) -> Child {
 fn a_removal_waits_for_the_own_service_relink_that_ends_and_goes_through() {
     let fixture: Fixture = fixture("removal-waits-own-service-relink");
     let repo: PathBuf = repository_with_node_modules(&fixture);
+    give_repository_a_chromapm_plan(&fixture, repo.as_path());
     let fifo: PathBuf = fixture.root.join("pnpm-release");
     monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::make_fifo(
         fifo.as_path(),
@@ -337,6 +349,7 @@ fn a_removal_waits_for_the_own_service_relink_that_ends_and_goes_through() {
 fn a_removal_refuses_when_the_own_service_relink_never_ends() {
     let fixture: Fixture = fixture("removal-waits-own-service-forever");
     let repo: PathBuf = repository_with_node_modules(&fixture);
+    give_repository_a_chromapm_plan(&fixture, repo.as_path());
     let fifo: PathBuf = fixture.root.join("pnpm-release");
     monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::make_fifo(
         fifo.as_path(),
@@ -408,6 +421,7 @@ fn a_removal_refuses_when_the_own_service_relink_never_ends() {
 fn a_removal_refuses_at_once_with_a_foreign_program_beside_the_own_service() {
     let fixture: Fixture = fixture("removal-own-service-and-foreign");
     let repo: PathBuf = repository_with_node_modules(&fixture);
+    give_repository_a_chromapm_plan(&fixture, repo.as_path());
     let fifo: PathBuf = fixture.root.join("pnpm-release");
     monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::make_fifo(
         fifo.as_path(),

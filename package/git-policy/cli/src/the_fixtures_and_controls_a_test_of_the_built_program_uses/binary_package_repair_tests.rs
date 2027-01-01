@@ -238,7 +238,7 @@ fn repository_with_launcher_records(fixture: &Fixture) -> PathBuf {
 /// Why:
 ///  An add in a repository without `chromapm.plan.jsonc` queues nothing and says nothing about packages;
 ///  a control whose subject is the add's chromapm call needs the plan a chromapm repository has.
-fn give_repository_a_chromapm_plan(
+pub(super) fn give_repository_a_chromapm_plan(
     fixture: &Fixture,
     repo: &Path,
 ) {
@@ -1915,11 +1915,8 @@ fn an_old_chromapm_never_fails_the_add() {
     // Stand-in for the real chromapm 0.3.0-alpha.19 answer (release `monochromatic-chromapm-v0.3.0-alpha.19`,
     // measured 2026-12-31): `error: unexpected argument '--folder' found`, exit 2;
     // a later old release that knows `--folder` says the same of `--background`.
-    let record: PathBuf = recording_chromapm_for_an_add_answering(
-        &fixture,
-        2,
-        "error: unexpected argument '--folder' found",
-    );
+    let answer: &str = "error: unexpected argument '--folder' found\n\n  tip: to pass '--folder' as a value, use '-- --folder'\n\nUsage: chromapm install --frozen-lockfile [TOOL]...\n\nFor more information, try '--help'.\n";
+    let record: PathBuf = recording_chromapm_for_an_add_answering(&fixture, 2, answer);
     let created: Observed = add(&fixture, repo.as_path(), &[], "one", "../one");
     assert_eq!(created.code, Some(0), "{}", stderr_of(&created));
     settle_service_work(repo.as_path());
@@ -3018,6 +3015,13 @@ fn recording_chromapm_for_an_add_answering(
     words: &str,
 ) -> PathBuf {
     let record: PathBuf = fixture.root.join("chromapm-record");
+    // What: the words with each single quote closed, escaped and reopened for the shell.
+    // Why:  clap's answer quotes the option, and a bare '{words}' loses those quotes.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const quoted = words.replaceAll("'", "'\\''");
+    // ```
+    let quoted: String = words.replace('\'', "'\\''");
     let script: String = format!(
         "#!/bin/sh\n\
          if [ \"$1\" = \"leaves-out\" ]; then exit 0; fi\n\
@@ -3032,10 +3036,9 @@ fn recording_chromapm_for_an_add_answering(
          if [ -f \"$root/chromapm.lock.json\" ]; then filled=present; fi\n\
          printf '%s | %s | %s\\n' \"$*\" \"$root\" \"$filled\" >> '{record}'\n\
          if [ -d \"$root/.cache/chromapm-launchers\" ]; then printf '{{\"lockFile\":\"%s/chromapm.lock.json\"}}\\n' \"$root\" > \"$root/.cache/chromapm-launchers/own.launch\"; fi\n\
-         printf '%s\\n' '{words}' >&2\n\
+         printf '%s\\n' '{quoted}' >&2\n\
          exit {status}\n",
         record = record.display(),
-        words = words
     );
     executable(bin(fixture).join("chromapm").as_path(), script.as_bytes());
     return record;

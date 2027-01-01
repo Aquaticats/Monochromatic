@@ -1361,10 +1361,17 @@ fn recording_chromapm(
     words: &str,
 ) -> PathBuf {
     let record: PathBuf = scene.root.join("chromapm-record");
+    // What: the words with each single quote closed, escaped and reopened for the shell.
+    // Why:  clap's answer quotes the option, and a bare '{words}' loses those quotes.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const quoted = words.replaceAll("'", "'\\''");
+    // ```
+    let quoted: String = words.replace('\'', "'\\''");
     executable(
         scene.bin.join("chromapm").as_path(),
         format!(
-            "#!/bin/sh\nprintf '%s\\n' \"$*\" >> '{record}'\nprintf '%s\\n' '{words}' >&2\nexit {status}\n",
+            "#!/bin/sh\nprintf '%s\\n' \"$*\" >> '{record}'\nprintf '%s\\n' '{quoted}' >&2\nexit {status}\n",
             record = record.display(),
         )
         .as_bytes(),
@@ -1510,13 +1517,13 @@ fn a_new_worktrees_record_with_an_old_chromapm_tells_the_person_once() {
     let scene: Scene = scene("relink-job-new-worktree-old");
     let source: PathBuf = scene.root.join("source-checkout");
     std::fs::create_dir_all(source.as_path()).expect("the source folder");
-    // Value copied from the real chromapm 0.3.0-alpha.19 answer to
+    // Copied from the real chromapm 0.3.0-alpha.19 answer to
     // `chromapm install --frozen-lockfile --folder <folder> --same-allowance-as <source> --background`
     // (release `monochromatic-chromapm-v0.3.0-alpha.19`, measured 2026-12-31):
     // `error: unexpected argument '--folder' found`, exit 2; that release names the first unknown
     // option it meets, and a later old release meeting `--folder` names `--background` the same way.
-    let record: PathBuf =
-        recording_chromapm(&scene, 2, "error: unexpected argument '--folder' found");
+    let answer: &str = "error: unexpected argument '--folder' found\n\n  tip: to pass '--folder' as a value, use '-- --folder'\n\nUsage: chromapm install --frozen-lockfile [TOOL]...\n\nFor more information, try '--help'.\n";
+    let record: PathBuf = recording_chromapm(&scene, 2, answer);
     let item: WorkItem = new_worktree_item(&scene, source.as_path());
     let verdict: Verdict = relink(&scene, &item);
     let Verdict::Failed(reason) = &verdict else {

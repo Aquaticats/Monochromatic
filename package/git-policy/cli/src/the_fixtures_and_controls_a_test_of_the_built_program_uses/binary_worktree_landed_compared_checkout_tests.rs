@@ -65,6 +65,17 @@ use crate::support_fixture_directories::{
 /// ```
 use crate::support_fixture_service::Fixture;
 /// What:
+///  `give_repository_a_chromapm_plan` commits the plan file a chromapm folder holds,
+///  so the add queues the new worktree's install.
+/// Why:
+///  A folder without `chromapm.plan.jsonc` queues nothing and the add's relink never starts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { giveRepositoryAChromapmPlan } from './binary_package_repair_tests';
+/// ```
+use super::package_repair::give_repository_a_chromapm_plan;
+/// What:
 ///  `observe` runs a command to its end after the service's work settled,
 ///  and `Observed` is its exit code and output.
 /// Why:
@@ -1089,6 +1100,7 @@ fn relinked_package_files_keep_no_landed_worktree() {
         repo.as_path(),
         &["commit", "--quiet", "--message=package locks"],
     );
+    give_repository_a_chromapm_plan(&fixture, repo.as_path());
     std::fs::create_dir_all(repo.join("node_modules/dep").as_path()).expect("node_modules");
     std::fs::write(
         repo.join("node_modules/dep/index.js").as_path(),
