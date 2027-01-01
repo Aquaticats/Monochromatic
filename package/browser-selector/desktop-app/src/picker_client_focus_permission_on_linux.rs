@@ -20,20 +20,17 @@
 use std::ffi::OsString;
 
 /// What:
-///     The variables that can hold the permission,
-///     the one to use first at the front:
-///     Wayland's activation token,
-///     then the startup identifier of the older way.
-///     `[&str; 2]` is a list of exactly two borrowed texts.
+///     The variable that holds Wayland's activation token.
+///     `&str` is borrowed text.
 /// Why:
-///     A desktop sets one of them,
-///     or both for programs of either kind.
+///     The window speaks Wayland alone,
+///     and a desktop hands the permission in this variable.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const VARIABLES = ['XDG_ACTIVATION_TOKEN', 'DESKTOP_STARTUP_ID'] as const;
+/// const ACTIVATION_TOKEN_VARIABLE = 'XDG_ACTIVATION_TOKEN';
 /// ```
-pub(crate) const VARIABLES: [&str; 2] = ["XDG_ACTIVATION_TOKEN", "DESKTOP_STARTUP_ID"];
+pub(crate) const ACTIVATION_TOKEN_VARIABLE: &str = "XDG_ACTIVATION_TOKEN";
 
 /// What:
 ///     The permission this process was started with,
@@ -47,48 +44,42 @@ pub(crate) const VARIABLES: [&str; 2] = ["XDG_ACTIVATION_TOKEN", "DESKTOP_STARTU
 /// export function focusPermissionOfThisProcess(): string;
 /// ```
 pub(crate) fn of_this_process() -> OsString {
-    // What:     `first_set` is given `std::env::var_os`, the function that reads one variable as an `Option`, Rust's
-    //           "a value or nothing". A function's name without `()` passes the function itself.
+    // What:     `permission_named_by` is given `std::env::var_os`, the function that reads one variable as an
+    //           `Option`, Rust's "a value or nothing". A function's name without `()` passes the function itself.
     // Why:      A test hands in values of its own in that place, so no test changes the environment.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return firstSet((name) => process.env[name]);
+    // return permissionNamedBy((name) => process.env[name]);
     // ```
-    return first_set(|name| return std::env::var_os(name));
+    return permission_named_by(|name| return std::env::var_os(name));
 }
 
 /// What:
-///     The value of the first of `VARIABLES` that `read` answers with a text that is not empty,
+///     The value `read` answers for Wayland's activation token when it is not empty,
 ///     or empty text.
 ///     `impl Fn(&str) -> Option<OsString>` is any function or closure that takes a name and answers
 ///     "a value or nothing".
 /// Why:
-///     A variable set to nothing gives no permission,
-///     so the next one is asked.
+///     A variable set to nothing gives no permission.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function firstSet(read: (name: string) => string | undefined): string;
+/// function permissionNamedBy(read: (name: string) => string | undefined): string;
 /// ```
-fn first_set(read: impl Fn(&str) -> Option<OsString>) -> OsString {
-    // `for name in VARIABLES` walks the two names in their order.
-    for name in VARIABLES {
-        // What:     `if let Some(value) = ...` runs the block when there is a value, naming it `value`.
-        //           `.filter(|value| ...)` keeps a value only when the test holds; `|value| ...` is an arrow function
-        //           with its parameter between the bars, and `!` is "not".
-        // Why:      See the function's own comment.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const value = read(name); if (value !== undefined && value !== '') return value;
-        // ```
-        if let Some(value) = read(name).filter(|value| return !value.is_empty()) {
-            return value;
-        }
-    }
-    // `OsString::new()` is empty text; `::` walks a path of names, as `.` walks an object.
-    return OsString::new();
+fn permission_named_by(read: impl Fn(&str) -> Option<OsString>) -> OsString {
+    // What:     `.filter(|value| ...)` keeps a value only when the test holds; `|value| ...` is an arrow function
+    //           with its parameter between the bars, and `!` is "not". `.unwrap_or_default()` is `.unwrap()` with
+    //           the empty text for "nothing".
+    // Why:      An empty variable gives no permission.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return read('XDG_ACTIVATION_TOKEN') || '';
+    // ```
+    return read(ACTIVATION_TOKEN_VARIABLE)
+        .filter(|value| return !value.is_empty())
+        .unwrap_or_default();
 }
 
 /// What:
