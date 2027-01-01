@@ -231,14 +231,13 @@ fun SlintTouchAreaElement(
         modifier = modifier
             .fillMaxSize()
             .slintAssignedSize(state)
+            .then(semantics)
             .slintTestTag(state),
     ) {
-        // Draw the real touch target over the authored box with opacity and the authored semantics.
+        // Draw the real touch target over the authored box with opacity; the semantics stay on the authored box.
         SlintTouchArea(
             state = state.runtime,
-            modifier = Modifier
-                .graphicsLayer { alpha = state.opacity.value }
-                .then(semantics),
+            modifier = Modifier.graphicsLayer { alpha = state.opacity.value },
             content = content,
         )
     }
