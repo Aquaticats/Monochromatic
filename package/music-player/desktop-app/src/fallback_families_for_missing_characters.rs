@@ -263,10 +263,10 @@ pub fn put_remembered_families_first() {
     for name in &wanted_names {
         // What:     `family_id` is the installed family's identifier, if the collection has it.
         // Why:      only installed families can be put into the generic list.
-        if let Some(family_id) = collection.family_id(name) {
-            if !ids.contains(&family_id) {
-                ids.push(family_id);
-            }
+        if let Some(family_id) = collection.family_id(name)
+            && !ids.contains(&family_id)
+        {
+            ids.push(family_id);
         }
     }
     collection.set_generic_families(GenericFamily::SystemUi, ids.clone().into_iter());
@@ -341,7 +341,7 @@ fn remember_in_font_context<'a>(
     };
     // What:     `bundled_font` is the first font of the bundled family.
     // Why:      its character map stays alive after the query ends.
-    let bundled_font: Option<fontique::QueryFont> = {
+    let found_bundled_font: Option<fontique::QueryFont> = {
         // What:     `query` searches only the bundled family.
         // Why:      the bundled family is the one the window draws first.
         let mut query = collection.query(source_cache);
@@ -355,7 +355,7 @@ fn remember_in_font_context<'a>(
     };
     // What:     `bundled_font` is the bundled face, or the function ends when it is absent.
     // Why:      a missing bundled font means nothing can be classified as missing.
-    let Some(bundled_font) = bundled_font else {
+    let Some(bundled_font) = found_bundled_font else {
         return;
     };
     // What:     `bundled_charmap` maps characters the bundled font can draw.

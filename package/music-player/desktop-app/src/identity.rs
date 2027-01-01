@@ -364,17 +364,17 @@ pub fn profile_folder() -> Option<PathBuf> {
     return config_dir();
 }
 
-/// What:
-///     `CACHE_FOLDER_FOR_TESTS` is this thread's cache folder when a test named one.
-///     Its sibling is the process-wide `FOLDER_FOR_TESTS` that names the configuration folder.
-/// Why:
-///     tests run on threads of one process and each needs its own cache file,
-///     while the program itself never fills the slot.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// let cacheFolderForTests: string | undefined;
-/// ```
+// What:
+//     `CACHE_FOLDER_FOR_TESTS` is this thread's cache folder when a test named one.
+//     Its sibling is the process-wide `FOLDER_FOR_TESTS` that names the configuration folder.
+// Why:
+//     tests run on threads of one process and each needs its own cache file,
+//     while the program itself never fills the slot.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// let cacheFolderForTests: string | undefined;
+// ```
 thread_local! {
     /// The cache folder a test named for this thread.
     static CACHE_FOLDER_FOR_TESTS: std::cell::RefCell<Option<PathBuf>> =
@@ -417,12 +417,12 @@ pub fn keep_cache_in(folder: PathBuf) {
 pub fn cache_folder() -> Option<PathBuf> {
     // What:     `CACHE_FOLDER_FOR_TESTS.with` reads this thread's cell and clones its optional path.
     // Why:      a test names its folder, and the program sees no such name.
-    if let Some(folder) = CACHE_FOLDER_FOR_TESTS.with(|slot| slot.borrow().clone()) {
+    if let Some(folder) = CACHE_FOLDER_FOR_TESTS.with(|slot| return slot.borrow().clone()) {
         return Some(folder);
     }
     #[cfg(test)]
     {
-        return config_dir().map(|config| config.join("cache"));
+        return config_dir().map(|config| return config.join("cache"));
     }
     #[cfg(not(test))]
     {

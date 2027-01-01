@@ -237,7 +237,7 @@ pub(crate) fn keep_records_in_scratch() {
     music_player::identity::keep_records_in(folder);
     // What:     `cache_folder` is this thread's cache folder, numbered when first read.
     // Why:      the cache file of one test must not be another test's.
-    let cache_folder = CACHE_FOLDER.with(|folder| return folder.borrow().as_ref().clone());
+    let cache_folder = CACHE_FOLDER.with(|folder| return folder.borrow().as_path().to_path_buf());
     music_player::identity::keep_cache_in(cache_folder);
 }
 
