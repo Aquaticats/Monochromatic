@@ -417,6 +417,7 @@ class GeneratedTextRoomTest {
                     val metrics = rememberSlintTextMetrics()
                     plain.metrics = metrics
                     limited.metrics = metrics
+                    styled.metrics = metrics
                     Box(Modifier.requiredSize(300.dp, 500.dp).testTag("column")) {
                         SlintVerticalLayout(alignment = BoxAlignment.Start) {
                             Cell(

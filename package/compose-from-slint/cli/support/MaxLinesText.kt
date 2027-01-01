@@ -202,14 +202,16 @@ fun MaxLinesText(
     BoxWithConstraints(modifier = Modifier.alpha(state.opacity.value)) {
         // The current density converts pixels and Compose units.
         val density = LocalDensity.current
-        // The measurer caches shaping data across frames.
-        val measurer = rememberTextMeasurer()
+        // The fallback measurer when no composable installed the text's metrics yet.
+        val fallbackMeasurer = rememberTextMeasurer()
+        // The text's shared measurer, so its layout cache holds the text measured once by the layout info.
+        val measurer = state.metrics?.measurer ?: fallbackMeasurer
         // The largest pixel width this text may take.
         val measureWidthPx = if (constraints.hasBoundedWidth) constraints.maxWidth else Constraints.Infinity
         // The largest pixel height this text may take.
         val measureHeightPx = if (constraints.hasBoundedHeight) constraints.maxHeight else Constraints.Infinity
         // Measure the whole text once at its assigned width, with every line laid out normally.
-        val layoutResult = remember(text, style, measureWidthPx, measureHeightPx, softWrap) {
+        val layoutResult = remember(measurer, text, style, measureWidthPx, measureHeightPx, softWrap) {
             measurer.measure(
                 text = AnnotatedString(text),
                 style = style,
@@ -285,7 +287,8 @@ fun MaxLinesText(
                             }
                         },
                     ),
-                ),
+                )
+                .slintTestTag(state),
         ) {
             if (!plan.elided) {
                 // The whole layout fits within max-lines and is drawn as measured.

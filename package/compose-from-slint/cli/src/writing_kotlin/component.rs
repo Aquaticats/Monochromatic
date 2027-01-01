@@ -200,11 +200,13 @@ impl Writer {
             "@Composable\nfun {compose_name}(state: {state_class}, modifier: Modifier = Modifier) {{"
         )
         .expect("writing into a String cannot fail");
-        // Text states measure with the same font and density the composable draws with.
+        // Text and styled-text states measure with the same font and density the composable draws with.
         let text_fields: Vec<String> = ctx.scopes[0]
             .fields
             .iter()
-            .filter(|field| return field.state_class == "TextState")
+            .filter(|field| {
+                return field.state_class == "TextState" || field.state_class == "StyledTextState";
+            })
             .map(|field| {
                 if field.is_root {
                     return "state".to_string();
@@ -355,11 +357,13 @@ impl Writer {
             "@Composable\nprivate fun {view_name}(state: {state_class}) {{"
         )
         .expect("writing into a String cannot fail");
-        // Text states in a nested scope also measure with the font and density they draw with.
+        // Text and styled-text states in a nested scope also measure with the font and density they draw with.
         let text_fields: Vec<String> = ctx.scopes[scope_index]
             .fields
             .iter()
-            .filter(|field| return field.state_class == "TextState")
+            .filter(|field| {
+                return field.state_class == "TextState" || field.state_class == "StyledTextState";
+            })
             .map(|field| {
                 if field.is_root {
                     return "state".to_string();
