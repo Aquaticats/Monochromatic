@@ -484,6 +484,306 @@ fn rust_track_row_heights_match_the_drawn_rows_at_each_scale() {
     );
 }
 
+/// What:
+/// `layout_preferred_heights` lists every visible element of component type `type_name` as its window left and
+/// top edges and the preferred height its inside layout asks for.
+/// Why:
+/// the layout inside a track or heading row has to ask for exactly the height Rust measured for that row,
+/// and only the row component reports that preferred height.
+fn layout_preferred_heights(
+    app: &AppWindow,
+    type_name: &str,
+) -> Vec<(f32, f32, f32)> {
+    let mut found: Vec<(f32, f32, f32)> = Vec::new();
+    for element in ElementHandle::find_by_element_type_name(app, type_name) {
+        let size = element.size();
+        if size.width <= 0.0 || size.height <= 0.0 {
+            continue;
+        }
+        let Some(value) = element.testable_property_value("content-preferred-height") else {
+            continue;
+        };
+        let Ok(preferred) = value.as_str().trim().parse::<f32>() else {
+            continue;
+        };
+        let position = element.absolute_position();
+        found.push((position.x, position.y, preferred));
+    }
+    found.sort_by(|left, right| return left.1.total_cmp(&right.1));
+    return found;
+}
+
+/// What:
+/// `layout_heights` gives the window height,
+/// the names with one,
+/// two and three text lines,
+/// and the long title
+/// and folder name the row layout test uses.
+/// Why:
+/// every width and text scale must lay out a one-line row,
+/// a two-line row,
+/// a three-line row and heading rows
+/// of both two and three lines at the height Rust measured.
+fn layout_heights() -> (f32, Vec<String>, String, String) {
+    let window_height: f32 = 1200.0;
+    let long_title: String = "Moonlight".repeat(20);
+    let long_folder: String = "Nightingale".repeat(10);
+    let names: Vec<String> = vec![
+        "Aster Vale/Quiet Morning.flac".to_owned(),
+        "Aster Vale/Still Water.flac".to_owned(),
+        format!("Aster Vale/{long_title}.flac"),
+        "Aster Vale/Live/First Song.flac".to_owned(),
+        format!("Aster Vale/{long_folder}/Second Song.flac"),
+    ];
+    return (window_height, names, long_title, long_folder);
+}
+
+/// What:
+/// `load_layout_cases` gives the window the rows of the layout height test with a supporting line only on
+/// its two-line and three-line tracks,
+/// and makes the one-line track play.
+/// Why:
+/// a row without a supporting line is one text line,
+/// one with a short supporting line is two,
+/// and one whose
+/// title wraps on two lines plus its supporting line is three.
+fn load_layout_cases(
+    app: &AppWindow,
+    names: &[String],
+) {
+    let paths: Vec<std::path::PathBuf> = names
+        .iter()
+        .map(|name| return std::path::PathBuf::from("/nonexistent-library").join(name))
+        .collect();
+    crate::ui_screen::apply_update(
+        app,
+        &music_player::command::Update::Library(paths.clone().into()),
+    );
+    crate::ui_screen::apply_update(
+        app,
+        &music_player::command::Update::Queue(names.to_vec().into()),
+    );
+    crate::ui_screen::update_state(|state| {
+        for index in [1_usize, 2] {
+            state.measures.insert(
+                paths[index].as_path(),
+                music_player::track_measure::TrackMeasure {
+                    duration_secs: Some(200.0),
+                    peak_dbtp: Some(-1.0),
+                    peak_exact: true,
+                },
+            );
+        }
+    });
+    crate::ui_screen::apply_update(
+        app,
+        &music_player::command::Update::NowPlaying {
+            index: Some(0),
+            name: names[0].clone(),
+            duration: 200.0,
+        },
+    );
+    settle();
+}
+
+/// What:
+/// `row_layout_faults` compares each visible row layout's preferred height with the height Rust stored for
+/// that row at one width and text scale.
+/// Why:
+/// the layout inside a row must ask for the row's measured height to the pixel,
+/// so a listener's row never
+/// shrinks below its touch target or leaves its text out.
+fn row_layout_faults(
+    app: &AppWindow,
+    width: f32,
+    factor: f32,
+) -> Vec<String> {
+    let pane_left: f32 = if width >= 600.0 { width / 2.0 } else { 0.0 };
+    let rows: Vec<ListRow> = crate::ui_screen::read_state(|state| return state.shown_rows.clone());
+    let tops: Vec<f32> = crate::ui_lists::published_tops();
+    let heights: Vec<f32> = crate::ui_lists::published_heights();
+    let scroll: f32 = (-app.global::<crate::TrackLayout>().get_scroll_y()).max(0.0);
+    let first: usize = row_at_px(&tops, scroll);
+    let mut layouts: Vec<(bool, f32, f32)> = Vec::new();
+    for (x, y, preferred) in layout_preferred_heights(app, "SongRow") {
+        if x >= pane_left - 0.5 {
+            layouts.push((false, y, preferred));
+        }
+    }
+    for (x, y, preferred) in layout_preferred_heights(app, "HeadingRow") {
+        if x >= pane_left - 0.5 {
+            layouts.push((true, y, preferred));
+        }
+    }
+    layouts.sort_by(|left, right| return left.1.total_cmp(&right.1));
+    let mut faults: Vec<String> = Vec::new();
+    let expected_rows: usize = rows.len().saturating_sub(first);
+    if layouts.len() != expected_rows {
+        faults.push(format!(
+            "width {width}, factor {factor}: {} row layouts for {expected_rows} rows",
+            layouts.len()
+        ));
+        return faults;
+    }
+    for (slot, (header, _y, preferred)) in layouts.iter().enumerate() {
+        let row = &rows[first + slot];
+        if *header != (row.kind == 1) {
+            faults.push(format!(
+                "width {width}, factor {factor}, row {slot}: layout kind {header} does not match row kind {}",
+                row.kind
+            ));
+        }
+        let expected: f32 = heights.get(first + slot).copied().unwrap_or(0.0);
+        if (*preferred - expected).abs() > 0.5 {
+            faults.push(format!(
+                "width {width}, factor {factor}, row {slot} (kind {}, title {:?}, supporting {:?}): layout asks {preferred:.2} px, Rust gives {expected:.2} px",
+                row.kind, row.title, row.supporting
+            ));
+        }
+    }
+    return faults;
+}
+
+/// What:
+/// `the_layout_inside_each_row_asks_for_the_height_rust_gives` checks the layout inside every one,
+/// two and
+/// three line track and heading row at 443,
+/// 850 and 1100 px and at 100,
+/// 130 and 200 percent text.
+/// Why:
+/// Rust places each row and measures its height before it is drawn (D214),
+/// so the layout inside must agree
+/// with that height to a pixel;
+/// before the two-line rows' least height was given to the layout,
+/// two-line rows
+/// at 100 percent asked for 66 px while Rust gave the 72 px touch target.
+#[test]
+fn the_layout_inside_each_row_asks_for_the_height_rust_gives() {
+    let (window_height, names, long_title, long_folder) = layout_heights();
+    let mut faults: Vec<String> = Vec::new();
+    for width in [NARROW_WIDTH, 850.0, 1100.0] {
+        for factor in FACTORS {
+            let (app, _host) = fresh_window_at(width, window_height);
+            load_layout_cases(&app, &names);
+            set_text_scale(&app, factor);
+            crate::ui_screen::project(&app);
+            advance(64);
+            let rows: Vec<ListRow> =
+                crate::ui_screen::read_state(|state| return state.shown_rows.clone());
+            for title in ["Quiet Morning", "Still Water", "Live"] {
+                if !rows.iter().any(|row| return row.title == title) {
+                    faults.push(format!(
+                        "width {width}, factor {factor}: test data is missing row {title:?}"
+                    ));
+                }
+            }
+            if !rows.iter().any(|row| return row.title == long_title) {
+                faults.push(format!(
+                    "width {width}, factor {factor}: test data is missing the long title row"
+                ));
+            }
+            if !rows.iter().any(|row| return row.title == long_folder) {
+                faults.push(format!(
+                    "width {width}, factor {factor}: test data is missing the long heading row"
+                ));
+            }
+            faults.extend(row_layout_faults(&app, width, factor));
+        }
+    }
+    assert!(
+        faults.is_empty(),
+        "a row layout disagrees with the height Rust gives it:\n{}",
+        faults.join("\n")
+    );
+}
+
+/// What:
+/// `track_rows_keep_their_targets_and_spoken_names` checks that every track row's touch target is at least
+/// 48 by 48 px and that its spoken name and description match the row at every width and text scale.
+/// Why:
+/// the layout places the row's text but the whole row stays one touch target and one named list item for
+/// assistive technology,
+/// whatever the system text size.
+#[test]
+fn track_rows_keep_their_targets_and_spoken_names() {
+    let (window_height, names, _long_title, _long_folder) = layout_heights();
+    let mut faults: Vec<String> = Vec::new();
+    for width in [NARROW_WIDTH, 850.0, 1100.0] {
+        let pane_left: f32 = if width >= 600.0 { width / 2.0 } else { 0.0 };
+        for factor in FACTORS {
+            let (app, _host) = fresh_window_at(width, window_height);
+            load_layout_cases(&app, &names);
+            set_text_scale(&app, factor);
+            crate::ui_screen::project(&app);
+            advance(64);
+            let rows: Vec<ListRow> =
+                crate::ui_screen::read_state(|state| return state.shown_rows.clone());
+            let track_rows: Vec<&ListRow> =
+                rows.iter().filter(|row| return row.kind == 0).collect();
+            let mut targets: Vec<ElementHandle> =
+                ElementHandle::find_by_element_id(&app, "SongRow::row-touch")
+                    .filter(|element| {
+                        let position = element.absolute_position();
+                        let size = element.size();
+                        return size.width > 0.0
+                            && size.height > 0.0
+                            && position.x >= pane_left - 0.5;
+                    })
+                    .collect();
+            targets.sort_by(|left, right| {
+                return left
+                    .absolute_position()
+                    .y
+                    .total_cmp(&right.absolute_position().y);
+            });
+            if targets.len() != track_rows.len() {
+                faults.push(format!(
+                    "width {width}, factor {factor}: {} row targets for {} track rows",
+                    targets.len(),
+                    track_rows.len()
+                ));
+                continue;
+            }
+            for (target, row) in targets.iter().zip(track_rows.iter()) {
+                let size = target.size();
+                if size.width < 48.0 || size.height < 48.0 {
+                    faults.push(format!(
+                        "width {width}, factor {factor}, row {:?}: target is {} by {} px",
+                        row.title, size.width, size.height
+                    ));
+                }
+                let expected_label: String = if row.supporting.is_empty() {
+                    row.title.clone()
+                } else {
+                    format!("{}, {}", row.title, row.supporting)
+                };
+                let expected_description: &str = if row.current { "Current track" } else { "" };
+                if target.accessible_label().as_deref() != Some(expected_label.as_str()) {
+                    faults.push(format!(
+                        "width {width}, factor {factor}, row {:?}: spoken label is {:?}, expected {:?}",
+                        row.title,
+                        target.accessible_label(),
+                        expected_label
+                    ));
+                }
+                if target.accessible_description().as_deref() != Some(expected_description) {
+                    faults.push(format!(
+                        "width {width}, factor {factor}, row {:?}: spoken description is {:?}, expected {:?}",
+                        row.title,
+                        target.accessible_description(),
+                        expected_description
+                    ));
+                }
+            }
+        }
+    }
+    assert!(
+        faults.is_empty(),
+        "a track row lost its 48 px target or its spoken name:\n{}",
+        faults.join("\n")
+    );
+}
+
 /// The row at the top of the song list stays at the top when the system text scale changes while the player
 /// runs.
 #[test]

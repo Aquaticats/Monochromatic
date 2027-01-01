@@ -109,6 +109,8 @@ impl ProcessesUsingCopies {
         let Some(table) = the_table_to_read() else {
             return ProcessesUsingCopies::default();
         };
+        #[cfg(test)]
+        super::the_calls_a_run_makes::one_process_table_read();
         return Self::from_table(&table);
     }
 

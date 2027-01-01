@@ -1,0 +1,8 @@
+// A colour interpolating linearly from blue to red.
+export component MotionColor inherits Window {
+    width: 200px;
+    height: 100px;
+    in property <bool> moved: false;
+    out property <color> value: root.moved ? #FF0000 : #0000FF;
+    animate value { duration: 1000ms; easing: linear; }
+}

@@ -7,6 +7,7 @@
 //! `audio-file-facts`,
 //! `theme-roles`,
 //! `folder-rail`,
+//! `license-notice-blocks`,
 //! `play-queue` and `play-session`,
 //! all behind their `uniffi` feature) and writes
 //! `uniffi_bindgen_kotlin_jni.uniffi.rs` into `OUT_DIR` for every target,

@@ -480,13 +480,12 @@ Tradeoffs:
    we'd need to make sure that only diagnostics from the last round are output.
   "
 
-### F. task-oxlint fix-until-stable wrapper (current state for the command path)
+### F. oxlint-fix-until-stable program (current state for the command path)
 
-`task-oxlint` (the `oxlint` wrapper at
-`package/monorepo-task/core-exec/src/oxlint-wrapper.ts`) loops `oxlint --fix` to a
-fixpoint when the caller passes `--fix`,
-so a single `task-oxlint --fix` (and the
-`format:oxlint` task that calls it) applies the overlapping and fix-induced fixes
+`oxlint-fix-until-stable`
+(`package/monorepo-task/core-exec/src/oxlint-fix-until-stable.ts`) loops `oxlint --fix` to a
+fixpoint,
+so a single `format:oxlint` task run applies the overlapping and fix-induced fixes
 that previously needed a manual second run.
 Verified on `oxlint@1.67.0`.
 
@@ -547,11 +546,9 @@ so this cannot bite the real task.
 
 The two-runs-per-pass cost is the price of correctness given oxlint exposes no fix-applied signal;
 workaround (A) already treats running `--fix` twice as the baseline.
-`--fix` alone triggers the loop:
-`--fix-suggestions` or `--fix-dangerously` passed without `--fix` stay single-pass,
-because the plain-lint oracle is not verified to track suggestion-applied changes.
-The loop lives in `package/monorepo-task/core-exec/src/oxlint-fix-loop.ts` with unit tests
-in `oxlint-fix-loop.unit.test.ts`.
+The program supplies `--fix` for its fix pass and drops a repeated forwarded `--fix`.
+The loop lives in `package/monorepo-task/core-exec/src/oxlint-fix-until-stable.ts` with unit tests
+in `oxlint-fix-until-stable.unit.test.ts`.
 
 This workspace has a real autofix oscillation that the loop surfaces.
 `package-paused/webapp-forge/server/src/data/db.ts` flips between two states on every `--fix`:

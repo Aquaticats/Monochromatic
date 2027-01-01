@@ -1,0 +1,20 @@
+// Numeric case: a wrapping column with enough height makes columns side by side.
+export component FlexColumnWrap inherits Window {
+    width: 160px;
+    height: 120px;
+    background: white;
+    FlexboxLayout {
+        width: 100%;
+        height: 100%;
+        flex-direction: column;
+        flex-wrap: wrap;
+        alignment: start;
+        cross-axis-alignment: start;
+        cross-axis-line-alignment: start;
+        spacing-horizontal: 10px;
+        spacing-vertical: 8px;
+        a := Rectangle { width: 60px; height: 40px; background: #FF0000; }
+        b := Rectangle { width: 60px; height: 40px; background: #00FF00; }
+        c := Rectangle { width: 60px; height: 40px; background: #0000FF; }
+    }
+}

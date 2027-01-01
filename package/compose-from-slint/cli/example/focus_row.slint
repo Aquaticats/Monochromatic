@@ -1,0 +1,210 @@
+// Shows focusable stops in a row with invented names: Tab walks them, Shift+Tab walks back, a function and a
+// handler move focus, a handler clears focus, and forward-focus on a component used as an element sends focus inward.
+// The shapes come from the player's focus.slint and the FocusStop and PlayerStop components it uses.
+
+component RowStop inherits FocusScope {
+    in property <string> label: "";
+    in property <bool> activates: true;
+    callback activated();
+    callback gained(FocusReason);
+    callback lost(FocusReason);
+    callback focus-changed();
+
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-action-default => { root.activated(); }
+    focus-on-click: false;
+    focus-gained(reason) => { root.gained(reason); }
+    focus-lost(reason) => { root.lost(reason); }
+    changed has-focus => { root.focus-changed(); }
+    key-pressed(event) => {
+        if (root.activates && (event.text == Key.Return || event.text == " ")) {
+            root.activated();
+            return accept;
+        }
+        return reject;
+    }
+}
+
+component RowPanel inherits Rectangle {
+    width: 72px;
+    height: 48px;
+    background: inner.has-focus ? #BBD4FF : #E6E6E6;
+    forward-focus: inner;
+    callback picked();
+    callback gained(FocusReason);
+    callback lost(FocusReason);
+    callback focus-changed();
+    inner := RowStop {
+        label: "Panel";
+        activated => { root.picked(); }
+        gained(reason) => { root.gained(reason); }
+        lost(reason) => { root.lost(reason); }
+        focus-changed => { root.focus-changed(); }
+    }
+}
+
+export component FocusRow inherits Window {
+    width: 260px;
+    height: 148px;
+    background: white;
+
+    @testable in-out property <string> log: "";
+    @testable in-out property <string> owner: "";
+    @testable in-out property <string> last-reason: "";
+    @testable in-out property <int> accepted: 0;
+    @testable in-out property <int> changes: 0;
+    @testable in-out property <int> chosen-count: 0;
+    callback chosen(string);
+
+    pure function reason-name(reason: FocusReason) -> string {
+        if (reason == FocusReason.programmatic) { return "programmatic"; }
+        if (reason == FocusReason.tab-navigation) { return "tab"; }
+        if (reason == FocusReason.pointer-click) { return "pointer"; }
+        if (reason == FocusReason.popup-activation) { return "popup"; }
+        return "window";
+    }
+
+    public function focus-gamma() {
+        gamma.focus();
+    }
+
+    Rectangle {
+        x: 8px;
+        y: 8px;
+        width: 72px;
+        height: 48px;
+        background: alpha.has-focus ? #BBD4FF : #E6E6E6;
+    }
+    alpha := RowStop {
+        x: 8px;
+        y: 8px;
+        width: 72px;
+        height: 48px;
+        label: "Alpha";
+        activated => {
+            root.chosen-count += 1;
+            root.chosen("Alpha");
+        }
+        gained(reason) => {
+            root.owner = "alpha";
+            root.last-reason = reason-name(reason);
+            root.log = root.log + "G(alpha:" + reason-name(reason) + ");";
+        }
+        lost(reason) => {
+            root.log = root.log + "L(alpha:" + reason-name(reason) + ");";
+            if (root.owner == "alpha") { root.owner = ""; }
+        }
+        focus-changed => { root.changes += 1; }
+    }
+
+    Rectangle {
+        x: 88px;
+        y: 8px;
+        width: 72px;
+        height: 48px;
+        background: beta.has-focus ? #BBD4FF : #E6E6E6;
+    }
+    beta := RowStop {
+        x: 88px;
+        y: 8px;
+        width: 72px;
+        height: 48px;
+        label: "Beta";
+        activated => {
+            root.chosen-count += 1;
+            root.chosen("Beta");
+        }
+        gained(reason) => {
+            root.owner = "beta";
+            root.last-reason = reason-name(reason);
+            root.log = root.log + "G(beta:" + reason-name(reason) + ");";
+        }
+        lost(reason) => {
+            root.log = root.log + "L(beta:" + reason-name(reason) + ");";
+            if (root.owner == "beta") { root.owner = ""; }
+        }
+        focus-changed => { root.changes += 1; }
+    }
+
+    Rectangle {
+        x: 168px;
+        y: 8px;
+        width: 72px;
+        height: 48px;
+        background: gamma.has-focus ? #BBD4FF : #E6E6E6;
+    }
+    gamma := RowStop {
+        x: 168px;
+        y: 8px;
+        width: 72px;
+        height: 48px;
+        label: "Gamma";
+        activated => {
+            root.chosen-count += 1;
+            root.chosen("Gamma");
+        }
+        gained(reason) => {
+            root.owner = "gamma";
+            root.last-reason = reason-name(reason);
+            root.log = root.log + "G(gamma:" + reason-name(reason) + ");";
+        }
+        lost(reason) => {
+            root.log = root.log + "L(gamma:" + reason-name(reason) + ");";
+            if (root.owner == "gamma") { root.owner = ""; }
+        }
+        focus-changed => { root.changes += 1; }
+    }
+
+    panel := RowPanel {
+        x: 168px;
+        y: 72px;
+        picked => {
+            root.chosen-count += 1;
+            root.chosen("Panel");
+        }
+        gained(reason) => {
+            root.owner = "panel";
+            root.last-reason = reason-name(reason);
+            root.log = root.log + "G(panel:" + reason-name(reason) + ");";
+        }
+        lost(reason) => {
+            root.log = root.log + "L(panel:" + reason-name(reason) + ");";
+            if (root.owner == "panel") { root.owner = ""; }
+        }
+        focus-changed => { root.changes += 1; }
+    }
+
+    clear-hit := TouchArea {
+        x: 8px;
+        y: 72px;
+        width: 72px;
+        height: 32px;
+        clicked => { alpha.clear-focus(); }
+    }
+    beta-hit := TouchArea {
+        x: 88px;
+        y: 72px;
+        width: 72px;
+        height: 32px;
+        clicked => { beta.focus(); }
+    }
+    gamma-hit := TouchArea {
+        x: 168px;
+        y: 72px;
+        width: 72px;
+        height: 32px;
+        clicked => { root.focus-gamma(); }
+    }
+    panel-hit := TouchArea {
+        x: 8px;
+        y: 112px;
+        width: 72px;
+        height: 28px;
+        clicked => { panel.focus(); }
+    }
+
+    init => {
+        alpha.focus();
+    }
+}

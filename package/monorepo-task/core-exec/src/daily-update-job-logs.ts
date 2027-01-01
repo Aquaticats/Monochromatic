@@ -8,7 +8,7 @@ import { readApi, } from './ci-push-checks-api-answer.ts';
 import { READ_ATTEMPTS, } from './ci-push-checks-records.ts';
 import { JOB_QUERY, } from './ci-push-checks-records-runs.ts';
 import { NAMESPACE_RUNNER_PREFIX, } from './namespace-machine-setup-inputs.ts';
-import { stripAnsi, } from './oxlint-augment.ts';
+import { stripAnsi, } from './strip-ansi-text.ts';
 import type {
   CheckEffects,
   GhRequest,

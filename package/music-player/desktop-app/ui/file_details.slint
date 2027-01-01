@@ -4,6 +4,9 @@ import { Scrollbar } from "scrollbar.slint";
 import { StateLayer } from "state_layer.slint";
 import { FocusRing, FocusStop } from "focus.slint";
 import { ListView } from "std-widgets.slint";
+import { Fold } from "fold.slint";
+import { PageBodyPadding } from "page_body_padding.slint";
+import { RowClearOfLyingFold } from "row_clear_of_lying_fold.slint";
 
 export struct FileDetails {
     name: string,
@@ -35,6 +38,7 @@ component FactCellView inherits VerticalLayout {
     in property <length> cell-width: 0px;
     spacing: 2px;
     alignment: start;
+    // Equal-width fact cells come from the measured column width in Rust (D188), so columns line up across rows.
     width: root.cell-width;
     // For assistive technology one cell is one text saying the label and its value together, so a screen reader
     // reads "Bit rate, 1,536 kbps" as one fact rather than two loose texts.
@@ -64,137 +68,137 @@ component FactCellView inherits VerticalLayout {
     }
 }
 
-component FactLine inherits Rectangle {
+// One fact row, itself a vertical layout so its height follows the lines and wrapped text it holds (D214).
+component FactLine inherits VerticalLayout {
     in property <FileFact> fact;
     in property <length> cell-width: 0px;
     in property <bool> after-divider: false;
-    height: line.preferred-height;
-    line := VerticalLayout {
-        x: 24px;
-        width: parent.width - 48px;
-        spacing: 0px;
-        alignment: start;
-        if root.fact.kind == 0 : VerticalLayout {
-            padding-top: 16px;
-            padding-bottom: 6px;
-            Text {
-                font-variations: Theme.variations(self.font-size, 0);
-                text: root.fact.heading;
-                font-size: Theme.body-large;
-                font-weight: 700;
-                color: Theme.primary;
-                wrap: word-wrap;
-                accessible-role: text;
-            }
-        }
-        if root.fact.kind == 1 : HorizontalLayout {
-            spacing: 16px;
-            alignment: start;
-            padding-top: root.after-divider ? 16px : 0px;
-            padding-bottom: 10px;
-            for cell in root.fact.cells : FactCellView {
-                cell-label: cell.label;
-                cell-value: cell.value;
-                cell-width: root.cell-width;
-            }
-        }
-        if root.fact.kind == 2 || root.fact.kind == 8 : VerticalLayout {
-            spacing: 2px;
-            padding-bottom: 10px;
-            alignment: start;
-            // For assistive technology this fact is one text saying its label and its value together; a long text
-            // split into paragraphs keeps each paragraph as its own text, with the label on the first only.
+    spacing: 0px;
+    alignment: start;
+    if root.fact.kind == 0 : VerticalLayout {
+        padding-top: 16px;
+        padding-bottom: 6px;
+        Text {
+            font-variations: Theme.variations(self.font-size, 0);
+            text: root.fact.heading;
+            font-size: Theme.body-large;
+            font-weight: 700;
+            color: Theme.primary;
+            wrap: word-wrap;
             accessible-role: text;
-            accessible-label: root.fact.label == ""
-                ? root.fact.value
-                : (root.fact.value == "" ? root.fact.label : root.fact.label + ", " + root.fact.value);
-            if root.fact.label != "" : Text {
-                font-variations: Theme.variations(self.font-size, 0);
-                text: root.fact.label;
-                font-size: Theme.body-medium;
-                color: Theme.on-surface-variant;
-                wrap: word-wrap;
-                accessible-role: none;
-                accessible-label: "";
-            }
-            if root.fact.value == "" : Rectangle {
-                height: Theme.body-medium;
-            }
-            if root.fact.value != "" : Text {
-                font-variations: Theme.variations(self.font-size, 0);
-                text: root.fact.value;
-                font-size: Theme.body-medium;
-                font-weight: root.fact.kind == 8 ? 400 : 600;
-                color: Theme.on-surface;
-                horizontal-alignment: TextHorizontalAlignment.left;
-                wrap: word-wrap;
-                accessible-role: none;
-                accessible-label: "";
-            }
         }
-        // The card's group description already names the file, so the drawn file name adds no second accessible text.
-        if root.fact.kind == 3 : file-name := Text {
+    }
+    if root.fact.kind == 1 : HorizontalLayout {
+        spacing: 16px;
+        alignment: start;
+        padding-top: root.after-divider ? 16px : 0px;
+        padding-bottom: 10px;
+        for cell in root.fact.cells : FactCellView {
+            cell-label: cell.label;
+            cell-value: cell.value;
+            cell-width: root.cell-width;
+        }
+    }
+    if root.fact.kind == 2 || root.fact.kind == 8 : VerticalLayout {
+        spacing: 2px;
+        padding-bottom: 10px;
+        alignment: start;
+        // For assistive technology this fact is one text saying its label and its value together; a long text
+        // split into paragraphs keeps each paragraph as its own text, with the label on the first only.
+        accessible-role: text;
+        accessible-label: root.fact.label == ""
+            ? root.fact.value
+            : (root.fact.value == "" ? root.fact.label : root.fact.label + ", " + root.fact.value);
+        if root.fact.label != "" : Text {
+            font-variations: Theme.variations(self.font-size, 0);
+            text: root.fact.label;
+            font-size: Theme.body-medium;
+            color: Theme.on-surface-variant;
+            wrap: word-wrap;
+            accessible-role: none;
+            accessible-label: "";
+        }
+        if root.fact.value == "" : Rectangle {
+            // The empty value keeps the body line height so a row with no value stays the same height.
+            height: Theme.body-medium;
+        }
+        if root.fact.value != "" : Text {
             font-variations: Theme.variations(self.font-size, 0);
             text: root.fact.value;
-            accessible-role: none;
+            font-size: Theme.body-medium;
+            font-weight: root.fact.kind == 8 ? 400 : 600;
             color: Theme.on-surface;
-            font-size: Theme.title-medium;
-            font-weight: 700;
-            wrap: char-wrap;
+            horizontal-alignment: TextHorizontalAlignment.left;
+            wrap: word-wrap;
+            accessible-role: none;
+            accessible-label: "";
         }
-        if root.fact.kind == 4 : VerticalLayout {
-            padding-bottom: 8px;
-            folder := Text {
-                font-variations: Theme.variations(self.font-size, 0);
-                text: root.fact.value;
-                color: Theme.on-surface-variant;
-                font-size: Theme.body-medium;
-                wrap: char-wrap;
-                accessible-role: text;
-            }
-        }
-        if root.fact.kind == 5 : Rectangle {
-            height: 1px;
-            width: parent.width;
-            background: Theme.outline-variant;
-        }
-        if root.fact.kind == 6 : Text {
+    }
+    // The card's group description already names the file, so the drawn file name adds no second accessible text.
+    if root.fact.kind == 3 : file-name := Text {
+        font-variations: Theme.variations(self.font-size, 0);
+        text: root.fact.value;
+        accessible-role: none;
+        color: Theme.on-surface;
+        font-size: Theme.title-medium;
+        font-weight: 700;
+        wrap: char-wrap;
+    }
+    if root.fact.kind == 4 : VerticalLayout {
+        padding-bottom: 8px;
+        folder := Text {
             font-variations: Theme.variations(self.font-size, 0);
             text: root.fact.value;
             color: Theme.on-surface-variant;
             font-size: Theme.body-medium;
-            wrap: word-wrap;
+            wrap: char-wrap;
             accessible-role: text;
         }
-        if root.fact.kind == 7 : HorizontalLayout {
-            spacing: 16px;
-            alignment: start;
-            padding-bottom: 10px;
-            // For assistive technology a chapter is one text saying the time and its title together.
-            accessible-role: text;
-            accessible-label: root.fact.value == "" ? root.fact.label : root.fact.label + ", " + root.fact.value;
-            chapter-label := Text {
-                font-variations: Theme.variations(self.font-size, 0);
-                width: root.fact.label-width;
-                text: root.fact.label;
-                font-size: Theme.body-medium;
-                color: Theme.on-surface-variant;
-                wrap: no-wrap;
-                accessible-role: none;
-                accessible-label: "";
-            }
-            chapter-title := Text {
-                font-variations: Theme.variations(self.font-size, 0);
-                width: max(0px, line.width - root.fact.label-width - 16px);
-                text: root.fact.value;
-                font-size: Theme.body-medium;
-                font-weight: 600;
-                color: Theme.on-surface;
-                horizontal-alignment: TextHorizontalAlignment.left;
-                wrap: word-wrap;
-                accessible-role: none;
-                accessible-label: "";
-            }
+    }
+    if root.fact.kind == 5 : Rectangle {
+        // The hairline divider spans the list width and stays one pixel tall.
+        height: 1px;
+        background: Theme.outline-variant;
+    }
+    if root.fact.kind == 6 : Text {
+        font-variations: Theme.variations(self.font-size, 0);
+        text: root.fact.value;
+        color: Theme.on-surface-variant;
+        font-size: Theme.body-medium;
+        wrap: word-wrap;
+        accessible-role: text;
+    }
+    if root.fact.kind == 7 : HorizontalLayout {
+        spacing: 16px;
+        alignment: start;
+        padding-bottom: 10px;
+        // For assistive technology a chapter is one text saying the time and its title together.
+        accessible-role: text;
+        accessible-label: root.fact.value == "" ? root.fact.label : root.fact.label + ", " + root.fact.value;
+        chapter-label := Text {
+            font-variations: Theme.variations(self.font-size, 0);
+            // The widest chapter time measured in Rust gives every title the same start column.
+            width: root.fact.label-width;
+            text: root.fact.label;
+            font-size: Theme.body-medium;
+            color: Theme.on-surface-variant;
+            wrap: no-wrap;
+            accessible-role: none;
+            accessible-label: "";
+        }
+        chapter-title := Text {
+            font-variations: Theme.variations(self.font-size, 0);
+            horizontal-stretch: 1;
+            // A long chapter title wraps inside the rest of the row instead of pushing the time column.
+            min-width: 0px;
+            text: root.fact.value;
+            font-size: Theme.body-medium;
+            font-weight: 600;
+            color: Theme.on-surface;
+            horizontal-alignment: TextHorizontalAlignment.left;
+            wrap: word-wrap;
+            accessible-role: none;
+            accessible-label: "";
         }
     }
 }
@@ -212,8 +216,28 @@ export component FileDetailsDialog inherits Rectangle {
     property <[FileFact]> short-facts: root.long-list ? [] : root.facts;
     property <length> scroll-y: root.long-list ? long-body.content-y : short-body.content-y;
     property <length> scroll-height: root.long-list ? long-body.height : short-body.height;
-    property <length> scroll-content-height: root.long-list ? long-body.content-height : short-content.preferred-height;
+    property <length> scroll-content-height: root.long-list
+        ? long-body.content-height
+        : short-content.preferred-height;
     background: #00000052;
+
+    // True when a lying separating fold crosses the window: the dialog then keeps its texts clear of its band (E3).
+    property <bool> lying-band: Fold.lying-band(root.width, root.height);
+    // Top and bottom of that widened hinge band in window pixels; zero when no lying fold crosses the window.
+    property <length> band-top: Fold.band-top(root.width, root.height);
+    property <length> band-bottom: Fold.band-bottom(root.width, root.height);
+    // True when an upright fold crosses the window without a lying band, so the card stands whole on the right (D188, E2).
+    property <bool> right-pane: Fold.upright-crossing(root.width, root.height) && !root.lying-band;
+    // Distance the card keeps from an upright fold's centre (E2), or the ordinary 16 px window margin.
+    property <length> crease-clearance: root.right-pane ? max(16px, Fold.crease-half(root.width, root.height)) : 16px;
+    // Start of the pane the card occupies: the window's start edge or the fold split when the card stands on the right.
+    property <length> pane-start: root.right-pane ? Fold.split-x(root.width, root.height, root.width / 2) : 0px;
+    // Window x of the card area after the crease clearance.
+    property <length> card-start: root.pane-start + root.crease-clearance;
+    // Width left inside the pane's start and end margins, before the card's 840 px cap.
+    property <length> card-area-width: max(0px, root.width - root.card-start - 16px);
+    // Height left between the window's 16 px top and bottom margins.
+    property <length> card-area-height: max(0px, root.height - 32px);
 
     function scroll-to(y: length) {
         if (root.long-list) {
@@ -223,11 +247,16 @@ export component FileDetailsDialog inherits Rectangle {
         }
     }
 
+    // Puts the keyboard on Close, the one card's only close target.
+    function focus-close() {
+        close-stop.focus();
+    }
+
     public function reset(by-key: bool) {
         root.keyboard = by-key;
         root.scroll-to(0px);
         // The dialog takes the keyboard onto Close, so assistive technology hears its button inside the group.
-        close-stop.focus();
+        root.focus-close();
     }
 
     // The enclosing window captures these before any shortcut or list navigation.
@@ -247,122 +276,209 @@ export component FileDetailsDialog inherits Rectangle {
         clicked => { root.dismiss(); }
         scroll-event(event) => { return accept; }
     }
-    card := Rectangle {
-        // For assistive technology the card is one group named "File details" whose description names the song the
-        // facts are about. Orca speaks a newly entered group's name and description before the focused button.
-        accessible-role: groupbox;
-        accessible-label: "File details";
-        accessible-description: root.details.name;
-        width: min(840px, root.width - 32px);
-        height: root.details.tall || root.long-list
-            ? max(0px, root.height - 32px)
-            : min(max(0px, root.height - 32px), header.height + short-content.preferred-height + Theme.touch-target + 24px);
-        x: (root.width - self.width) / 2;
-        y: (root.height - self.height) / 2;
-        border-radius: 24px;
-        background: Theme.canvas;
-        border-color: Theme.outline-variant;
-        border-width: 1px;
-        // Consume presses on the panel itself, including the gaps around labels.
-        TouchArea { }
-        header := Text {
-            font-variations: Theme.variations(self.font-size, 0);
-            x: 24px;
-            y: 0px;
-            width: parent.width - 2 * self.x;
-            height: self.preferred-height + 40px;
-            vertical-alignment: center;
-            text: "File details";
-            color: Theme.on-surface;
-            font-size: Theme.title-large;
-            // The card is a group already named File details, so the drawn title adds no second accessible text.
-            accessible-role: none;
-        }
-        long-body := ListView {
-            visible: root.long-list;
-            vertical-scrollbar-policy: ScrollBarPolicy.always-off;
-            horizontal-scrollbar-policy: ScrollBarPolicy.always-off;
-            y: header.height;
-            width: parent.width;
-            height: max(0px, footer.y - self.y);
-            for fact[index] in root.long-facts : fact-line := FactLine {
-                width: long-body.width;
-                fact: fact;
-                cell-width: root.cell-width;
-                after-divider: index == 3;
-            }
-        }
-        short-body := Flickable {
-            visible: !root.long-list;
-            y: header.height;
-            width: parent.width;
-            height: max(0px, footer.y - self.y);
-            content-width: self.width;
-            content-height: short-content.preferred-height;
-            short-content := VerticalLayout {
+
+    dialog-area := VerticalLayout {
+        // The dialog area fills the window behind the card, so its place comes from the window and not its content.
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: root.height;
+        // With a lying hinge the card keeps the window's 16 px margins and starts at the top, so a fold strip can grow
+        // its rows downward without moving the card's top edge under the rule that measures those strips (E3). Without
+        // one the card is centered in the window.
+        padding-left: root.card-start;
+        padding-right: 16px;
+        padding-top: 16px;
+        padding-bottom: 16px;
+        alignment: root.lying-band ? LayoutAlignment.start : LayoutAlignment.center;
+        cross-axis-alignment: center;
+        card := Rectangle {
+            // The card is at most 840 px wide and grows with its rows up to the window's room (D188, D214); a lying fold
+            // or a tall or long list takes the whole room.
+            width: min(840px, root.card-area-width);
+            height: root.lying-band || root.details.tall || root.long-list
+                ? root.card-area-height
+                : min(root.card-area-height, content.preferred-height);
+            // For assistive technology the card is one group named "File details" whose description names the song the
+            // facts are about. Orca speaks a newly entered group's name and description before the focused button.
+            accessible-role: groupbox;
+            accessible-label: "File details";
+            accessible-description: root.details.name;
+            border-radius: 24px;
+            background: Theme.canvas;
+            border-color: Theme.outline-variant;
+            border-width: 1px;
+            // Consume presses on the panel itself, including the gaps around labels.
+            TouchArea { }
+            content := PageBodyPadding {
+                // The content fills the card from its top-left corner at the card's width and height.
                 x: 0px;
-                width: short-body.width;
+                y: 0px;
+                width: parent.width;
+                height: parent.height;
+                side-margin: 24px;
                 spacing: 0px;
-                alignment: start;
-                for fact[index] in root.short-facts : FactLine {
-                    width: parent.width;
-                    fact: fact;
-                    cell-width: root.cell-width;
-                    after-divider: index == 3;
+                alignment: stretch;
+                header := RowClearOfLyingFold {
+                    vertical-stretch: 0;
+                    // The header's height is its own row plus the strip it opens, not a share of the card's height.
+                    height: header-row.preferred-height + header.shift;
+                    band-top: root.band-top;
+                    band-bottom: root.band-bottom;
+                    // The dialog's 16 px top padding puts the card's top edge here; only a lying fold moves its rows.
+                    row-top: 16px;
+                    row-height: header-row.preferred-height;
+                    text-inset: 20px;
+                    text-height: header-title.preferred-height;
+                    strip-taken: false;
+                    header-row := HorizontalLayout {
+                        padding-top: 20px;
+                        padding-bottom: 20px;
+                        header-title := Text {
+                            font-variations: Theme.variations(self.font-size, 0);
+                            horizontal-stretch: 1;
+                            text: "File details";
+                            color: Theme.on-surface;
+                            font-size: Theme.title-large;
+                            // The card is a group already named File details, so the drawn title adds no second accessible text.
+                            accessible-role: none;
+                            vertical-alignment: center;
+                        }
+                    }
+                }
+                long-fold := RowClearOfLyingFold {
+                    visible: root.long-list;
+                    band-top: root.band-top;
+                    band-bottom: root.band-bottom;
+                    // The list viewport starts below the header and moves whole below the band when the band crosses it.
+                    row-top: 16px + header.height;
+                    row-height: max(0px, root.card-area-height - header.height - footer-row.preferred-height);
+                    text-inset: 0px;
+                    text-height: max(0px, root.card-area-height - header.height - footer-row.preferred-height);
+                    strip-taken: false;
+                    vertical-stretch: 1;
+                    min-height: 0px;
+                    long-body := ListView {
+                        preferred-height: 0px;
+                        min-height: 0px;
+                        vertical-stretch: 1;
+                        vertical-scrollbar-policy: ScrollBarPolicy.always-off;
+                        horizontal-scrollbar-policy: ScrollBarPolicy.always-off;
+                        for fact[index] in root.long-facts : fact-line := FactLine {
+                            // The row fills the list width so its wrapped text stays inside the card.
+                            width: long-body.width;
+                            fact: fact;
+                            cell-width: root.cell-width;
+                            after-divider: index == 3;
+                        }
+                    }
+                }
+                short-fold := RowClearOfLyingFold {
+                    visible: !root.long-list;
+                    band-top: root.band-top;
+                    band-bottom: root.band-bottom;
+                    // The short facts start below the header and all move below the band when it crosses them.
+                    row-top: 16px + header.height + short-body.content-y;
+                    row-height: short-content.preferred-height;
+                    text-inset: 0px;
+                    text-height: short-content.preferred-height;
+                    strip-taken: false;
+                    vertical-stretch: 1;
+                    min-height: 0px;
+                    short-body := Flickable {
+                        preferred-height: short-content.preferred-height;
+                        min-height: 0px;
+                        vertical-stretch: 1;
+                        content-width: self.width;
+                        content-height: short-content.preferred-height;
+                        short-content := VerticalLayout {
+                            // The content fills the body width so its rows wrap inside the card.
+                            width: short-body.width;
+                            spacing: 0px;
+                            alignment: start;
+                            for fact[index] in root.short-facts : FactLine {
+                                fact: fact;
+                                cell-width: root.cell-width;
+                                after-divider: index == 3;
+                            }
+                        }
+                    }
+                }
+                footer := RowClearOfLyingFold {
+                    vertical-stretch: 0;
+                    band-top: root.band-top;
+                    band-bottom: root.band-bottom;
+                    // The footer rests above the card's bottom edge, below the folding body.
+                    row-top: 16px + max(0px, root.card-area-height - footer-row.preferred-height);
+                    row-height: footer-row.preferred-height;
+                    text-inset: 12px;
+                    text-height: footer-row.preferred-height - 24px;
+                    strip-taken: false;
+                    footer-row := HorizontalLayout {
+                        padding-top: 12px;
+                        padding-bottom: 12px;
+                        alignment: end;
+                        cross-axis-alignment: center;
+                        close-button := Rectangle {
+                            // The least target is 48 px in each direction, growing wider with its label at a larger text size.
+                            min-width: Theme.touch-target;
+                            min-height: Theme.touch-target;
+                            preferred-width: close-content.preferred-width;
+                            preferred-height: close-content.preferred-height;
+                            StateLayer {
+                                tint: Theme.primary;
+                                radius: parent.height / 2;
+                                hovered: close-touch.has-hover;
+                                pressed: close-touch.pressed;
+                            }
+                            close-content := HorizontalLayout {
+                                padding-left: 20px;
+                                padding-right: 20px;
+                                alignment: center;
+                                cross-axis-alignment: center;
+                                close-label := Text {
+                                    font-variations: Theme.variations(self.font-size, 0);
+                                    text: "Close";
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                    font-size: Theme.label-large;
+                                    font-weight: 700;
+                                    color: Theme.primary;
+                                    // The label keeps at least the 48 px touch target and grows with its line.
+                                    min-height: max(Theme.touch-target, Theme.label-large-line);
+                                    // The Close control carries its spoken name, so the drawn word adds no second accessible text.
+                                    accessible-role: none;
+                                    accessible-label: "";
+                                }
+                            }
+                            FocusRing { active: root.keyboard; round: true; }
+                            close-touch := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { root.dismiss(); }
+                            }
+                            // The focused element while the dialog is open: a button that closes it. The message return value is
+                            // kept as it was given to the dialog, so closing restores the control that held the keyboard before.
+                            close-stop := FocusStop {
+                                // The stop fills the same target as the button.
+                                width: parent.width;
+                                height: parent.height;
+                                label: "details-close";
+                                spoken-name: "Close file details";
+                                in-message: true;
+                                activated => { root.dismiss(); }
+                            }
+                        }
+                    }
                 }
             }
-        }
-        details-scrollbar := Scrollbar {
-            x: parent.width - self.width - 4px;
-            y: header.height;
-            height: max(0px, footer.y - header.height);
-            content-y: root.scroll-y;
-            content-height: root.scroll-content-height;
-            scroll-to(y) => { root.scroll-to(y); }
-        }
-        footer := Rectangle {
-            y: parent.height - self.height;
-            height: Theme.touch-target + 24px;
-            close-button := Rectangle {
-                width: max(Theme.touch-target, close-label.preferred-width + 40px);
-                height: Theme.touch-target;
-                x: parent.width - self.width - 24px;
-                y: 12px;
-                StateLayer {
-                    tint: Theme.primary;
-                    radius: parent.height / 2;
-                    hovered: close-touch.has-hover;
-                    pressed: close-touch.pressed;
-                }
-                close-label := Text {
-                    font-variations: Theme.variations(self.font-size, 0);
-                    text: "Close";
-                    horizontal-alignment: center;
-                    vertical-alignment: center;
-                    font-size: Theme.label-large;
-                    font-weight: 700;
-                    color: Theme.primary;
-                    // The Close control carries its spoken name, so the drawn word adds no second accessible text.
-                    accessible-role: none;
-                    accessible-label: "";
-                }
-                FocusRing { active: root.keyboard; round: true; }
-                close-touch := TouchArea {
-                    mouse-cursor: pointer;
-                    clicked => { root.dismiss(); }
-                }
-                // The focused element while the dialog is open: a button that closes it. The message return value is
-                // kept as it was given to the dialog, so closing restores the control that held the keyboard before.
-                close-stop := FocusStop {
-                    x: 0px;
-                    y: 0px;
-                    width: parent.width;
-                    height: parent.height;
-                    label: "details-close";
-                    spoken-name: "Close file details";
-                    in-message: true;
-                    activated => { root.dismiss(); }
-                }
+            details-scrollbar := Scrollbar {
+                // The scroll bar lies over the body at the card's end edge, below the header and above the footer.
+                x: parent.width - self.width - 4px;
+                y: header.height;
+                height: max(0px, footer.y - header.height);
+                content-y: root.scroll-y;
+                content-height: root.scroll-content-height;
+                scroll-to(y) => { root.scroll-to(y); }
             }
         }
     }

@@ -1,0 +1,434 @@
+{
+  "pair-latin": {
+    "alpha-many": {
+      "countedTurns": 15,
+      "firstPictureMs": {
+        "median": 209.62109375,
+        "min": 155.77099609375,
+        "max": 590.23291015625,
+        "spread": 3.789106604935756,
+        "count": 15
+      },
+      "mainThreadCpuMs": {
+        "median": 83.160471,
+        "min": 76.960135,
+        "max": 101.207924,
+        "spread": 1.3150694707071398,
+        "count": 15
+      },
+      "processCpuMs": {
+        "median": 250,
+        "min": 200,
+        "max": 320,
+        "spread": 1.6,
+        "count": 15
+      }
+    },
+    "current-many": {
+      "countedTurns": 15,
+      "firstPictureMs": {
+        "median": 195.64990234375,
+        "min": 130.875,
+        "max": 519.39892578125,
+        "spread": 3.9686641893505255,
+        "count": 15
+      },
+      "mainThreadCpuMs": {
+        "median": 84.637633,
+        "min": 72.864123,
+        "max": 107.325745,
+        "spread": 1.4729573428064178,
+        "count": 15
+      },
+      "processCpuMs": {
+        "median": 250,
+        "min": 200,
+        "max": 390,
+        "spread": 1.95,
+        "count": 15
+      }
+    },
+    "difference": {
+      "mainThreadCpuMsMedian": 1.4771619999999928,
+      "firstPictureMsMedian": -13.97119140625
+    }
+  },
+  "pair-mixed-interleaved": {
+    "alpha-many": {
+      "countedTurns": 15,
+      "firstPictureMs": {
+        "median": 220.761962890625,
+        "min": 158.52001953125,
+        "max": 920.031005859375,
+        "spread": 5.803878958505956,
+        "count": 15
+      },
+      "mainThreadCpuMs": {
+        "median": 124.157456,
+        "min": 99.243658,
+        "max": 153.380526,
+        "spread": 1.5454944838893383,
+        "count": 15
+      },
+      "processCpuMs": {
+        "median": 270,
+        "min": 210,
+        "max": 320,
+        "spread": 1.5238095238095237,
+        "count": 15
+      }
+    },
+    "current-many": {
+      "countedTurns": 15,
+      "firstPictureMs": {
+        "median": 200.737060546875,
+        "min": 144.0419921875,
+        "max": 604.01904296875,
+        "spread": 4.193353853246463,
+        "count": 15
+      },
+      "mainThreadCpuMs": {
+        "median": 96.80053,
+        "min": 80.696281,
+        "max": 114.717049,
+        "spread": 1.4215902836959735,
+        "count": 15
+      },
+      "processCpuMs": {
+        "median": 240,
+        "min": 190,
+        "max": 280,
+        "spread": 1.4736842105263157,
+        "count": 15
+      }
+    },
+    "difference": {
+      "mainThreadCpuMsMedian": -27.356926,
+      "firstPictureMsMedian": -20.02490234375
+    }
+  },
+  "pair-mixed": {
+    "alpha-many": {
+      "countedTurns": 15,
+      "firstPictureMs": {
+        "median": 471.9189453125,
+        "min": 267.875,
+        "max": 700.81396484375,
+        "spread": 2.616197722235184,
+        "count": 15
+      },
+      "mainThreadCpuMs": {
+        "median": 138.53989,
+        "min": 120.882959,
+        "max": 149.415849,
+        "spread": 1.2360373226800314,
+        "count": 15
+      },
+      "processCpuMs": {
+        "median": 280,
+        "min": 210,
+        "max": 310,
+        "spread": 1.4761904761904763,
+        "count": 15
+      }
+    },
+    "current-many": {
+      "countedTurns": 15,
+      "firstPictureMs": {
+        "median": 391.035888671875,
+        "min": 286.181884765625,
+        "max": 985.990966796875,
+        "spread": 3.445329768529459,
+        "count": 15
+      },
+      "mainThreadCpuMs": {
+        "median": 139.851366,
+        "min": 123.315191,
+        "max": 147.221374,
+        "spread": 1.1938624333801664,
+        "count": 15
+      },
+      "processCpuMs": {
+        "median": 290,
+        "min": 220,
+        "max": 380,
+        "spread": 1.7272727272727273,
+        "count": 15
+      }
+    },
+    "difference": {
+      "mainThreadCpuMsMedian": 1.311475999999999,
+      "firstPictureMsMedian": -80.883056640625
+    }
+  },
+  "pair-other-script": {
+    "alpha-many": {
+      "countedTurns": 15,
+      "firstPictureMs": {
+        "median": 243.464111328125,
+        "min": 183.069091796875,
+        "max": 2151.087890625,
+        "spread": 11.750142361615842,
+        "count": 15
+      },
+      "mainThreadCpuMs": {
+        "median": 134.172872,
+        "min": 114.696793,
+        "max": 166.385323,
+        "spread": 1.4506536638735836,
+        "count": 15
+      },
+      "processCpuMs": {
+        "median": 280,
+        "min": 200,
+        "max": 390,
+        "spread": 1.95,
+        "count": 15
+      }
+    },
+    "current-many": {
+      "countedTurns": 15,
+      "firstPictureMs": {
+        "median": 187.135986328125,
+        "min": 161.52392578125,
+        "max": 1262.675048828125,
+        "spread": 7.817263248901908,
+        "count": 15
+      },
+      "mainThreadCpuMs": {
+        "median": 102.491508,
+        "min": 87.4403,
+        "max": 114.007028,
+        "spread": 1.3038270454241352,
+        "count": 15
+      },
+      "processCpuMs": {
+        "median": 230,
+        "min": 190,
+        "max": 300,
+        "spread": 1.5789473684210527,
+        "count": 15
+      }
+    },
+    "difference": {
+      "mainThreadCpuMsMedian": -31.681364000000016,
+      "firstPictureMsMedian": -56.328125
+    }
+  },
+  "self-latin": {
+    "alpha-many": {
+      "countedTurns": 15,
+      "firstPictureMs": {
+        "median": 164.431884765625,
+        "min": 126.22998046875,
+        "max": 380.471923828125,
+        "spread": 3.0141169507850485,
+        "count": 15
+      },
+      "mainThreadCpuMs": {
+        "median": 79.69975,
+        "min": 71.874074,
+        "max": 92.276117,
+        "spread": 1.2838581683848895,
+        "count": 15
+      },
+      "processCpuMs": {
+        "median": 240,
+        "min": 190,
+        "max": 280,
+        "spread": 1.4736842105263157,
+        "count": 15
+      }
+    },
+    "current-many": {
+      "countedTurns": 15,
+      "firstPictureMs": {
+        "median": 160.049072265625,
+        "min": 138.27490234375,
+        "max": 930.029052734375,
+        "spread": 6.725942575047584,
+        "count": 15
+      },
+      "mainThreadCpuMs": {
+        "median": 79.068671,
+        "min": 70.800666,
+        "max": 100.701035,
+        "spread": 1.4223176233963675,
+        "count": 15
+      },
+      "processCpuMs": {
+        "median": 220,
+        "min": 170,
+        "max": 290,
+        "spread": 1.7058823529411764,
+        "count": 15
+      }
+    },
+    "difference": {
+      "mainThreadCpuMsMedian": -0.6310789999999997,
+      "firstPictureMsMedian": -4.3828125
+    }
+  },
+  "self-mixed-interleaved": {
+    "alpha-many": {
+      "countedTurns": 15,
+      "firstPictureMs": {
+        "median": 164.805908203125,
+        "min": 149.544921875,
+        "max": 204.97412109375,
+        "spread": 1.3706525004244647,
+        "count": 15
+      },
+      "mainThreadCpuMs": {
+        "median": 103.903406,
+        "min": 95.725609,
+        "max": 125.74055,
+        "spread": 1.3135518417020464,
+        "count": 15
+      },
+      "processCpuMs": {
+        "median": 230,
+        "min": 170,
+        "max": 290,
+        "spread": 1.7058823529411764,
+        "count": 15
+      }
+    },
+    "current-many": {
+      "countedTurns": 15,
+      "firstPictureMs": {
+        "median": 174.76708984375,
+        "min": 152.73095703125,
+        "max": 200.791015625,
+        "spread": 1.3146713641289927,
+        "count": 15
+      },
+      "mainThreadCpuMs": {
+        "median": 108.545285,
+        "min": 100.124458,
+        "max": 122.797213,
+        "spread": 1.2264457201855714,
+        "count": 15
+      },
+      "processCpuMs": {
+        "median": 240,
+        "min": 200,
+        "max": 290,
+        "spread": 1.45,
+        "count": 15
+      }
+    },
+    "difference": {
+      "mainThreadCpuMsMedian": 4.641879000000003,
+      "firstPictureMsMedian": 9.961181640625
+    }
+  },
+  "self-mixed": {
+    "alpha-many": {
+      "countedTurns": 15,
+      "firstPictureMs": {
+        "median": 388.468994140625,
+        "min": 209.301025390625,
+        "max": 1275.18798828125,
+        "spread": 6.092602680284662,
+        "count": 15
+      },
+      "mainThreadCpuMs": {
+        "median": 132.749764,
+        "min": 119.132692,
+        "max": 152.657436,
+        "spread": 1.2814067527324908,
+        "count": 15
+      },
+      "processCpuMs": {
+        "median": 280,
+        "min": 250,
+        "max": 320,
+        "spread": 1.28,
+        "count": 15
+      }
+    },
+    "current-many": {
+      "countedTurns": 15,
+      "firstPictureMs": {
+        "median": 345.7880859375,
+        "min": 213.923095703125,
+        "max": 1661.635009765625,
+        "spread": 7.767440931537304,
+        "count": 15
+      },
+      "mainThreadCpuMs": {
+        "median": 135.247442,
+        "min": 119.433072,
+        "max": 161.331801,
+        "spread": 1.3508134581014546,
+        "count": 15
+      },
+      "processCpuMs": {
+        "median": 290,
+        "min": 210,
+        "max": 310,
+        "spread": 1.4761904761904763,
+        "count": 15
+      }
+    },
+    "difference": {
+      "mainThreadCpuMsMedian": 2.4976780000000076,
+      "firstPictureMsMedian": -42.680908203125
+    }
+  },
+  "self-other-script": {
+    "alpha-many": {
+      "countedTurns": 15,
+      "firstPictureMs": {
+        "median": 237.364013671875,
+        "min": 163.260009765625,
+        "max": 495.449951171875,
+        "spread": 3.0347293981124936,
+        "count": 15
+      },
+      "mainThreadCpuMs": {
+        "median": 124.447356,
+        "min": 102.823938,
+        "max": 141.468989,
+        "spread": 1.3758371032239594,
+        "count": 15
+      },
+      "processCpuMs": {
+        "median": 260,
+        "min": 210,
+        "max": 320,
+        "spread": 1.5238095238095237,
+        "count": 15
+      }
+    },
+    "current-many": {
+      "countedTurns": 15,
+      "firstPictureMs": {
+        "median": 270.404052734375,
+        "min": 182.907958984375,
+        "max": 454.7490234375,
+        "spread": 2.4862178002672217,
+        "count": 15
+      },
+      "mainThreadCpuMs": {
+        "median": 132.903359,
+        "min": 102.646788,
+        "max": 143.534047,
+        "spread": 1.3983296486588552,
+        "count": 15
+      },
+      "processCpuMs": {
+        "median": 260,
+        "min": 220,
+        "max": 320,
+        "spread": 1.4545454545454546,
+        "count": 15
+      }
+    },
+    "difference": {
+      "mainThreadCpuMsMedian": 8.456002999999995,
+      "firstPictureMsMedian": 33.0400390625
+    }
+  }
+}

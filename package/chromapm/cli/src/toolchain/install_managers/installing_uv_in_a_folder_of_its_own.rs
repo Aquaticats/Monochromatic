@@ -50,6 +50,7 @@ use super::super::manager_installs::the_uv_name;
 use super::super::model::LockedTool;
 /// Imports what this module uses from `super::super::observe`.
 use super::super::observe::{
+    forget_the_manager_listing_of_this_run,
     observe_tool,
     package_name,
     satisfies_lock,
@@ -340,6 +341,7 @@ fn read_back_installed_uv_tool(
     ctx: &Context,
     tool: &LockedTool,
 ) -> Result<(), ToolchainError> {
+    forget_the_manager_listing_of_this_run("uv");
     let package: String = package_name(tool);
     let observed: Option<String> = observe_tool(ctx, tool)?;
     if let Some(version) = observed.as_deref()

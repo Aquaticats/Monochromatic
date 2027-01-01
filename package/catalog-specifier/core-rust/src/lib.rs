@@ -65,6 +65,7 @@ pub use grammar::{
 /// Re-exports the workspace catalog reader and the default catalog's name.
 pub use workspace::{
     DEFAULT_CATALOG_NAME,
+    DirectoryReach,
     WorkspaceCatalog,
 };
 

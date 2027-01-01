@@ -1,0 +1,18 @@
+// A window property linked two-way to a ListView's content-y compiles through the list's link overload.
+import { ListView } from "std-widgets.slint";
+
+export component ListScrollTwoWay inherits Window {
+    width: 120px;
+    height: 80px;
+    in-out property <length> scroll-y <=> results.content-y;
+
+    results := ListView {
+        x: 0px;
+        y: 0px;
+        width: 120px;
+        height: 80px;
+        for row[row-index] in 4 : Rectangle {
+            height: 24px;
+        }
+    }
+}

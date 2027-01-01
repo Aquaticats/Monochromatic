@@ -1,13 +1,17 @@
 // The Memory page opened by the Memory for track levels row of Settings (D144, D146). It holds one whole-MB number
 // stepper with the MB unit and the Reset to Automatic row. On a wide window it fills Settings' right pane beside the
 // list; on a narrow window it fills the window and has a Back target in its header, in the same geometry as the Text
-// size page. The stepper is the shared NumberStepper component, which knows nothing about memory limits.
+// size page. Its header and page padding are the shared Settings components, its rows are placed by layouts (D214),
+// and each row keeps clear of a lying fold. The stepper is the shared NumberStepper component, which knows nothing
+// about memory limits.
 import { Theme } from "theme.slint";
-import { StateLayer } from "state_layer.slint";
-import { Focus, FocusStop, FocusRing, Keys } from "focus.slint";
+import { Focus, FocusStop, FocusRing } from "focus.slint";
 import { Scrollbar } from "scrollbar.slint";
 import { NumberStepper } from "number_stepper.slint";
-import { Tip } from "tip.slint";
+import { Fold } from "fold.slint";
+import { SettingsPageHeader } from "settings_page_header.slint";
+import { PageBodyPadding } from "page_body_padding.slint";
+import { RowClearOfLyingFold } from "row_clear_of_lying_fold.slint";
 
 // One row of the page: the name of the setting and its number stepper. In a pane too narrow for both on one line
 // the stepper sits under the name and the row grows by that line.
@@ -44,10 +48,19 @@ component MemoryRow inherits Rectangle {
     // Forwarded so the stepper drops its draft when Reset to Automatic is pressed.
     in property <int> cancel-tick: 0;
 
+    // True when the row is narrower than `stack-below`, so the stepper takes its own line.
     property <bool> stacked: self.width < root.stack-below;
-    // Width the two buttons and the number cell take at 100 percent; the label keeps the rest of the line.
-    property <length> controls-width: 2 * Theme.touch-target + 96px;
+    // The row is at least 72 px tall and grows with the lines its flexbox lays out.
     height: max(72px, row-content.preferred-height);
+    // Top of the label text below the row's top edge and its block height, as the flexbox placed them.
+    property <length> label-text-top: row-content.y + label-column.y + label-line.y;
+    property <length> label-text-bottom: root.label-text-top + label-line.preferred-height;
+    // Top and bottom of the stepper's number and unit text below the row's top edge.
+    property <length> controls-text-top: row-content.y + controls.y;
+    property <length> controls-text-bottom: root.controls-text-top + controls.height;
+    // The row's whole text block, so a lying fold keeps the label and the stepper's text off its band together.
+    out property <length> text-top: min(root.label-text-top, root.controls-text-top);
+    out property <length> text-height: max(root.label-text-bottom, root.controls-text-bottom) - root.text-top;
     // Puts the keyboard on the number one frame after the page is created and laid out: a stop focused while the
     // page is still being built loses the keyboard focus, so the timer waits one frame, as the list panes do.
     focus-timer := Timer {
@@ -60,6 +73,7 @@ component MemoryRow inherits Rectangle {
     }
 
     row-content := FlexboxLayout {
+        // The flexbox fills the row's width and lays the label beside the stepper until it wraps underneath.
         x: 0px;
         y: 0px;
         width: parent.width;
@@ -73,11 +87,12 @@ component MemoryRow inherits Rectangle {
         padding-bottom: 8px;
         spacing-horizontal: 12px;
         spacing-vertical: 4px;
-        // The label keeps today's wrap point: it wraps under the name's line only when the row is narrower than
-        // `stack-below` at 100 percent, and the flexbox wraps its stepper to the next line by itself there.
-        VerticalLayout {
+        // The label keeps today's wrap point: the stepper moves under the name's line only when the row is narrower
+        // than `stack-below` at 100 percent, and the flexbox wraps it to the next line by itself there.
+        label-column := VerticalLayout {
             horizontal-stretch: 1;
-            min-width: max(0px, root.stack-below - 28px - root.controls-width);
+            min-width: max(0px, root.stack-below - row-content.padding-left - row-content.padding-right
+                - row-content.spacing-horizontal - controls.preferred-width);
             padding-left: 8px;
             padding-right: 8px;
             padding-top: root.stacked ? 4px : 0px;
@@ -89,6 +104,7 @@ component MemoryRow inherits Rectangle {
                 font-size: Theme.body-large;
                 color: Theme.on-surface;
                 wrap: word-wrap;
+                // The 100 percent line stays today's line height while a wrapped line grows the text box.
                 min-height: Theme.body-large-line;
                 vertical-alignment: center;
             }
@@ -100,6 +116,7 @@ component MemoryRow inherits Rectangle {
             value: root.value;
             minimum: root.minimum;
             maximum: root.maximum;
+            // The number cell holds six digits with MB at 100 percent; NumberStepper grows it when the text asks.
             number-width: 96px;
             step: root.step;
             decrease-description: root.decrease-description;
@@ -176,14 +193,7 @@ export component MemoryPage inherits Rectangle {
     // Fires when the Back target in the header is tapped or pressed from the keyboard.
     callback back();
 
-    // Back arrow path on a 24 by 24 grid, the same as the Settings header.
-    property <string> back-path: "M20 11 H7.83 l5.59 -5.59 L12 4 l-8 8 8 8 l1.41 -1.41 L7.83 13 H20 v-2 Z";
-    // Header height and row geometry, in the Settings page's measures.
-    property <length> header-height: 64px;
-    property <length> side-margin: 16px;
-    property <length> header-start: max(root.embedded ? 24px : 16px, root.start-inset);
-    property <length> body-start: max(root.side-margin, root.start-inset - 16px);
-    property <length> row-height: 72px;
+    // Row geometry, in the Settings page's measures.
     property <length> row-gap: 2px;
     property <length> group-radius: 14px;
     property <length> joint-radius: 2px;
@@ -199,112 +209,53 @@ export component MemoryPage inherits Rectangle {
         }
     }
 
-    // Header with the Back target when not embedded and the page title, drawn on the canvas with no band and no divider.
-    header := HorizontalLayout {
+    // Shared Settings header: the Back target when not embedded and the page title, drawn on the canvas (E2 clearance).
+    header := SettingsPageHeader {
+        // The header fills the page's width along its top edge.
         x: 0px;
         y: 0px;
         width: root.width;
-        height: max(64px, Theme.title-large-line + 8px);
-        padding-left: root.header-start;
-        padding-right: 16px;
-        padding-top: 4px;
-        padding-bottom: 4px;
-        spacing: 26px;
-        cross-axis-alignment: center;
-
-        if !root.embedded : Rectangle {
-            width: 56px;
-            height: 56px;
-            // Circular hover and pressed layer over the 56 px Back target, 16 px from the edge.
-            StateLayer {
-                width: parent.width;
-                height: parent.height;
-                radius: 28px;
-                tint: Theme.on-surface;
-                hovered: back-touch.has-hover;
-                pressed: back-touch.pressed;
-            }
-            Path {
-                x: (parent.width - 24px) / 2;
-                y: (parent.height - 24px) / 2;
-                width: 24px;
-                height: 24px;
-                viewbox-width: 24;
-                viewbox-height: 24;
-                commands: root.back-path;
-                fill: Theme.on-surface;
-            }
-            back-touch := TouchArea {
-                x: 0px;
-                y: 0px;
-                width: parent.width;
-                height: parent.height;
-                mouse-cursor: pointer;
-                clicked => {
-                    Focus.ring-visible = false;
-                    root.commit-number-editing();
-                    root.back();
-                }
-                Tooltip {
-                    Tip {
-                        text: "Back (\{Keys.texts.back})";
-                    }
-                }
-            }
-            back-stop := FocusStop {
-                label: "memory-back";
-                spoken-name: "Back";
-                x: 0px;
-                y: 0px;
-                width: parent.width;
-                height: parent.height;
-                activated => {
-                    root.commit-number-editing();
-                    root.back();
-                }
-            }
-            FocusRing {
-                x: 0px;
-                y: 0px;
-                width: parent.width;
-                height: parent.height;
-                round: true;
-                active: back-stop.ring;
-            }
-        }
-        header-title := Text {
-            font-variations: Theme.variations(self.font-size, 0);
-            horizontal-stretch: 1;
-            min-height: Theme.title-large-line;
-            text: root.label;
-            font-size: Theme.title-large;
-            color: Theme.on-surface;
-            vertical-alignment: center;
-            overflow: elide;
+        title: root.label;
+        embedded: root.embedded;
+        start-inset: root.start-inset;
+        back-label: "memory-back";
+        back-takes-focus-on-open: false;
+        back => {
+            root.commit-number-editing();
+            root.back();
         }
     }
 
-    // Body below the header. It scrolls when the row stacks in a narrow pane.
+    // Body below the header. It scrolls when the rows grow past the window.
     body-flick := Flickable {
+        // The body fills the page below the header.
         x: 0px;
         y: header.height;
         width: root.width;
-        height: root.height - header.height;
+        height: max(0px, root.height - header.height);
         content-width: root.width;
         content-height: body.preferred-height;
 
-        body := VerticalLayout {
+        body := PageBodyPadding {
+            // The page content starts at the top of the scrolled body and fills its width.
             x: 0px;
             y: 0px;
             width: root.width;
-            spacing: 0px;
+            start-inset: root.start-inset;
+            // The rows keep 8 px of their own start padding inside the page padding, so the controls clear a fold.
+            inner-start-padding: 8px;
+            spacing: root.row-gap;
             padding-top: 16px;
             padding-bottom: 18px;
 
-            memory-group := VerticalLayout {
-                padding-left: root.body-start;
-                padding-right: root.side-margin;
-                spacing: root.row-gap;
+            fold-memory-row := RowClearOfLyingFold {
+                band-top: Fold.band-top(root.width, root.height);
+                band-bottom: Fold.band-bottom(root.width, root.height);
+                // The row's top is the scrolled body's top plus its top padding; its text starts inside the row.
+                row-top: header.height + body-flick.content-y + body.padding-top;
+                row-height: memory-row.height;
+                text-inset: memory-row.text-top;
+                text-height: memory-row.text-height;
 
                 memory-row := MemoryRow {
                     label: root.label;
@@ -318,27 +269,49 @@ export component MemoryPage inherits Rectangle {
                     can-increase: root.can-increase;
                     radius-top: root.group-radius;
                     radius-bottom: root.joint-radius;
-                    reveal(row-y, row-height) => { root.reveal(memory-group.y + row-y, row-height); }
+                    reveal(row-y, row-height) => { root.reveal(fold-memory-row.y + row-y, row-height); }
                     decrease => { root.step-memory(-1); }
                     increase => { root.step-memory(1); }
                     edited(value) => { root.set-memory(value); }
                     editing-changed(editing) => { root.number-editing = editing; }
                     cancel-tick: root.cancel-tick;
                 }
+            }
+
+            fold-reset-row := RowClearOfLyingFold {
+                band-top: Fold.band-top(root.width, root.height);
+                band-bottom: Fold.band-bottom(root.width, root.height);
+                // The reset row starts one row gap below the first row's unshifted bottom.
+                row-top: fold-memory-row.next-row-top + body.spacing;
+                row-height: reset-row.height;
+                text-inset: reset-row.text-top;
+                text-height: reset-row.text-height;
+                strip-taken: fold-memory-row.strip-taken-after;
 
                 // Reset to Automatic: one action back to the automatic size. At Automatic it does nothing, and says so
                 // in its line in a faded title (two channels, not color alone).
                 reset-row := Rectangle {
                     property <bool> keyboard-focused: reset-stop.ring;
+                    // Top of the reset texts below the row's top edge and the height of its lines, as the layout placed them.
+                    property <length> text-top: reset-content.y + reset-title.y;
+                    property <length> text-height: reset-content.preferred-height - reset-content.padding-top - reset-content.padding-bottom;
+                    // The row fills the padded body width and is at least 72 px tall, growing with its lines.
+                    width: parent.width;
                     height: max(72px, reset-content.preferred-height);
 
                     reset-pill := Rectangle {
+                        // The pill fills the row so its hover and pressed shade follows the row.
+                        width: parent.width;
+                        height: parent.height;
                         background: transparent;
                         border-top-left-radius: root.joint-radius;
                         border-top-right-radius: root.joint-radius;
                         border-bottom-left-radius: root.group-radius;
                         border-bottom-right-radius: root.group-radius;
                         Rectangle {
+                            // The shade fills the pill and rounds like it.
+                            width: parent.width;
+                            height: parent.height;
                             background: root.memory-chosen && reset-touch.pressed ? Theme.on-surface.with-alpha(0.12)
                                 : (root.memory-chosen && reset-touch.has-hover ? Theme.on-surface.with-alpha(0.08) : transparent);
                             border-top-left-radius: root.joint-radius;
@@ -349,6 +322,9 @@ export component MemoryPage inherits Rectangle {
                         }
                     }
                     FocusRing {
+                        // The ring lies around the whole row.
+                        width: parent.width;
+                        height: parent.height;
                         active: reset-stop.ring;
                         radius-tl: root.joint-radius;
                         radius-tr: root.joint-radius;
@@ -356,6 +332,7 @@ export component MemoryPage inherits Rectangle {
                         radius-br: root.group-radius;
                     }
                     reset-content := VerticalLayout {
+                        // The content starts at the top of the row and fills its width so both lines wrap inside it.
                         x: 0px;
                         y: 0px;
                         width: parent.width;
@@ -367,21 +344,23 @@ export component MemoryPage inherits Rectangle {
                         // The reset row's button already speaks its title and line.
                         reset-title := Text {
                             font-variations: Theme.variations(self.font-size, 0);
+                            // The 100 percent line stays today's line height while a wrapped line grows the text box.
                             min-height: Theme.body-large-line;
                             text: "Reset to Automatic";
                             accessible-role: none;
                             font-size: Theme.body-large;
                             color: root.memory-chosen ? Theme.on-surface : Theme.on-surface.with-alpha(0.38);
-                            overflow: elide;
+                            wrap: word-wrap;
                         }
                         reset-text := Text {
                             font-variations: Theme.variations(self.font-size, 0);
+                            // The 100 percent line stays today's line height while a wrapped line grows the text box.
                             min-height: Theme.body-medium-line;
                             text: root.reset-line;
                             accessible-role: none;
                             font-size: Theme.body-medium;
                             color: Theme.on-surface-variant;
-                            overflow: elide;
+                            wrap: word-wrap;
                         }
                     }
                     reset-stop := FocusStop {
@@ -391,12 +370,13 @@ export component MemoryPage inherits Rectangle {
                         accessible-enabled: root.memory-chosen;
                         zone: 6;
                         activates: false;
+                        // The whole row is the button target.
                         x: 0px;
                         y: 0px;
                         width: parent.width;
                         height: parent.height;
                         gained(reason) => {
-                            root.reveal(memory-group.y + self.y, self.height);
+                            root.reveal(fold-reset-row.y + reset-row.y + self.y, self.height);
                         }
                         activated => {
                             if (root.memory-chosen) {
@@ -416,6 +396,7 @@ export component MemoryPage inherits Rectangle {
                         }
                     }
                     reset-touch := TouchArea {
+                        // The whole row takes the pointer.
                         x: 0px;
                         y: 0px;
                         width: parent.width;
@@ -435,6 +416,7 @@ export component MemoryPage inherits Rectangle {
 
     // Scrollbar (D22): always visible and draggable for the pointer, a fading non-interactive bar for touch.
     Scrollbar {
+        // The bar stands at the page's end edge and spans the scrolled body.
         x: root.width - self.width;
         y: body-flick.y;
         height: body-flick.height;

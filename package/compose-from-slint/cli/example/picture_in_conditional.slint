@@ -1,0 +1,68 @@
+// Shows a picture in an `if` child of a vertical layout that fills the column width, and one in an `if`
+// child of a horizontal layout with a written preferred width and least height, so Slint's picture size
+// and the neighbouring rows' places can be compared with Compose.
+export component PictureInConditional inherits Window {
+    in-out property <bool> show: true;
+    width: 180px;
+    height: 200px;
+    background: white;
+
+    column := VerticalLayout {
+        x: 0px;
+        y: 0px;
+        width: 120px;
+        height: 100px;
+        padding: 8px;
+        spacing: 4px;
+        alignment: start;
+        top := Rectangle {
+            height: 10px;
+            background: #CCCCCC;
+            accessible-role: text;
+            accessible-label: "top";
+        }
+        if root.show : picture := Image {
+            source: @image-url("picture_mark.svg");
+            accessible-role: image;
+            accessible-label: "logo";
+        }
+        below := Rectangle {
+            height: 10px;
+            background: #CCCCCC;
+            accessible-role: text;
+            accessible-label: "below";
+        }
+    }
+
+    row := HorizontalLayout {
+        x: 0px;
+        y: 110px;
+        width: 180px;
+        height: 80px;
+        padding: 8px;
+        spacing: 4px;
+        alignment: start;
+        cross-axis-alignment: start;
+        left := Rectangle {
+            width: 20px;
+            height: 10px;
+            background: #CCCCCC;
+            accessible-role: text;
+            accessible-label: "left";
+        }
+        if root.show : row-picture := Image {
+            source: @image-url("picture_mark.svg");
+            preferred-width: 48px;
+            min-height: 56px;
+            accessible-role: image;
+            accessible-label: "row-logo";
+        }
+        right := Rectangle {
+            width: 20px;
+            height: 10px;
+            background: #CCCCCC;
+            accessible-role: text;
+            accessible-label: "right";
+        }
+    }
+}
