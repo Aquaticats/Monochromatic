@@ -43,26 +43,32 @@ export component NumberStepperWindow inherits Window {
     // True while the number is being typed.
     out property <bool> editing: stepper.editing;
 
-    width: stepper.width;
-    height: stepper.height;
+    // The window takes the size the stepper's layout asks for.
+    width: stepper.preferred-width;
+    height: stepper.preferred-height;
 
-    stepper := NumberStepper {
-        label: root.label;
-        unit: root.unit;
-        spoken-unit: root.spoken-unit;
-        value: root.value;
-        minimum: root.minimum;
-        maximum: root.maximum;
-        number-width: root.number-width;
-        step: root.step;
-        decrease-description: root.decrease-description;
-        increase-description: root.increase-description;
-        focus-prefix: root.focus-prefix;
-        number-radius: root.number-radius;
-        can-decrease: root.can-decrease;
-        can-increase: root.can-increase;
-        decrease => { root.decrease(); }
-        increase => { root.increase(); }
-        edited(value) => { root.edited(value); }
+    VerticalLayout {
+        // The stepper keeps its own preferred size inside the window.
+        alignment: start;
+        cross-axis-alignment: start;
+        stepper := NumberStepper {
+            label: root.label;
+            unit: root.unit;
+            spoken-unit: root.spoken-unit;
+            value: root.value;
+            minimum: root.minimum;
+            maximum: root.maximum;
+            number-width: root.number-width;
+            step: root.step;
+            decrease-description: root.decrease-description;
+            increase-description: root.increase-description;
+            focus-prefix: root.focus-prefix;
+            number-radius: root.number-radius;
+            can-decrease: root.can-decrease;
+            can-increase: root.can-increase;
+            decrease => { root.decrease(); }
+            increase => { root.increase(); }
+            edited(value) => { root.edited(value); }
+        }
     }
 }
