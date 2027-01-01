@@ -91,7 +91,9 @@ export component SeekRow inherits HorizontalLayout {
         return max(margin, min(root.duration-seconds - margin, seconds));
     }
     changed position-seconds => {
-        root.spoken-duration = root.duration-seconds;
+        if (!seek-stop.has-focus && !root.reader-on-slider) {
+            root.spoken-duration = root.duration-seconds;
+        }
         if ((!seek-stop.has-focus && !root.reader-on-slider)
             || (!root.finger-held
                 && abs(root.position-seconds - root.earlier-position) >= root.jump-seconds
