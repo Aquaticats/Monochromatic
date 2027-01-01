@@ -1070,8 +1070,8 @@ fn a_held_file_sink_probe_turns_no_comparison_red() {
         return Reply::Json(404, String::from("{\"error\":{\"message\":\"not found\"}}"));
     });
     let sandbox: Sandbox = make_sandbox("mvm-gcloud-list-held-probe-");
-    let hold: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("tests/fixture.hold-file-sink-probe.ts");
+    let hold: PathBuf =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixture.hold-file-sink-probe.ts");
     let node_options: String = format!("--import {}", hold.display());
     check_both(
         "a held file sink probe",
