@@ -1102,8 +1102,7 @@ fn an_add_waits_for_one_folder_of_a_try_and_not_for_the_whole_try() {
 ///  A capture read from the snapshot starts the origin snapshot unmount on a scoped thread before the mount and fill.
 /// Why:
 ///  The unmount request waits for a transaction group of the pool,
-///  and starting it as soon as the capture is
-///  read lets that wait run beside the fill instead of after it.
+///  and starting it as soon as the capture is read lets that wait run beside the fill instead of after it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

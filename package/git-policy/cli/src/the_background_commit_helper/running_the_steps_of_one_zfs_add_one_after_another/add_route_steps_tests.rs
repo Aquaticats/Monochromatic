@@ -57,8 +57,7 @@ fn the_stop_switch_names_the_steps_the_guest_arms_kill_at() {
 ///  The fill leaves the origin snapshot out of its inherited places once the add has asked for that mount to go.
 /// Why:
 ///  The unmount thread may remove the mount before the restore reads the clone's writers,
-///  so a fill that still
-///  opened the snapshot would race it and could hold the mount busy against the unmount.
+///  so a fill that still opened the snapshot would race it and could hold the mount busy against the unmount.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
