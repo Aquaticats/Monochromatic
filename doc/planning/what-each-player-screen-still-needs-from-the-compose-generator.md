@@ -475,3 +475,65 @@ and `cargo nextest run --locked --release` all passed.
 Not checked:
 compiling or running any generated player screen,
 and the generator's own `ListView` branch and real-layout branch merged together.
+
+
+## Fonts, the window icon and the host operating system after the change
+
+Unapproved and non-final (rule `SGO`).
+Written by Pi on 2027-01-01.
+
+The earlier count above was over the player tree of
+`fix/music-player-what-the-review-of-2026-12-31-found`.
+The player's files now taken from
+`feat/music-player-what-comes-before-the-next-alpha`
+(git archive of `package/music-player/desktop-app/ui`,
+`package/music-player/desktop-app/asset` and `package/font/roboto-flex`)
+were listed with the same twenty components and the final generator at commit
+`f0c6375c23b9106232ebd896c1523e6d546fc5fc`.
+That run ended status 0 for every component,
+wrote no output folder,
+and printed 229 refusal lines over the twenty screens after removing its
+compiler progress noise.
+The copy of that listing is
+`missing-listing-new-player-after.log` in the run's scratch `keep/`.
+
+For this part the before and after counts are:
+
+- `font` before:
+  24 places on 4 screens
+  (`default-font-family` on `AppWindow`,
+  and the 23 `font-family` places on `Text` in `deck.slint`,
+  `round_button_face.slint` and `first_run.slint`);
+  after:
+  0 places on 0 screens,
+  now carrying `font-variations`,
+  `default-font-family`,
+  `default-font-variations` and `font-family`.
+- `window-icon` before:
+  1 place on 1 screen (`icon` of `Window` in `app_window.slint`);
+  after:
+  0 places on 0 screens (accepted and left undrawn on Android).
+- `platform-os` before:
+  1 place on 2 screens (`Platform.os` in `deck.slint`);
+  after:
+  0 places on 0 screens (read from the host answer).
+
+The total of all pieces on the new player tree is 229 refusal lines over 20 screens,
+from the pieces still owned by other parts:
+focus,
+tooltips,
+touch events,
+animations,
+filters,
+system accent and the other pieces the CSV lists.
+The listing held no refusal whose message names a font,
+the window icon or `Platform.os`.
+
+Files used for this part:
+
+- `package/compose-from-slint/cli/example/font_variations.slint`
+- `package/compose-from-slint/cli/example/font_scroll.slint`
+- `package/compose-from-slint/cli/example/platform_os.slint`
+- `package/compose-from-slint/cli/example/window_icon.slint`
+- `package/compose-from-slint/compose-support/fixtures/slint_font_variations.slint`
+- `package/compose-from-slint/compose-support/fixtures/slint_font_variations_measurements.json`

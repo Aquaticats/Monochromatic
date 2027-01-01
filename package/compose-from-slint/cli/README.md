@@ -132,7 +132,8 @@ The supported subset of this piece:
   `vertical-stretch` and
   `cross-axis-self-alignment`)
   and percent `width` and `height` bindings
-- linear subpixel text advances (`TextMotion.Animated`) with zero inherited tracking and the default optical size,
+- linear subpixel text advances (`TextMotion.Animated`) with zero inherited tracking,
+  and the host-resolved family with its optical size and grade axes,
   so a generated text's width matches Slint's to the pixel
 - animations and state overrides:
   `animate` with `duration`,
@@ -627,9 +628,11 @@ selection and input method composition.
 
 The properties a field can write or read are
 `text`,
+`font-family`,
 `font-size`,
 `font-weight`,
 `font-italic`,
+`font-variations`,
 `letter-spacing`,
 `color`,
 `horizontal-alignment`,
@@ -694,7 +697,6 @@ What the text field support leaves out stays refused with its file and line:
 `text-cursor-width`,
 `input-method-hints`,
 `font-metrics`,
-`font-family`,
 `line-height-factor`,
 the `cursor-position-changed` callback,
 and the `undo` and `redo` functions.
@@ -741,3 +743,61 @@ PERF generated text-input selected screenCompositions=0 windowMeasures=0 allocat
 Those numbers rest on the Robolectric run in this package's compile test;
 `slint-viewer` numbers for the text field itself are in
 [`package/compose-from-slint/compose-support/README.md`](../compose-support/README.md).
+
+
+## Fonts, the window icon and the host operating system
+
+Unapproved and non-final (rule `SGO`).
+Written by Pi on 2027-01-01;
+no reviewer from another vendor has read this section.
+
+The generator reads Slint's compiler from the player's fork commit
+`0a499eeced5befb255fa4129d2a3e7a8a6afca16`
+through the catalog entry `[catalogs.slint-fork]`,
+so the player's `font-variations`,
+`default-font-family` and
+`default-font-variations` properties are part of the early document.
+`font-family`,
+`default-font-family`,
+`font-variations` and `default-font-variations`
+are written on `Text`,
+`StyledText` and `TextInput`.
+The window's `default-font-family` and `default-font-variations` reach every text below it
+through composition-level defaults.
+
+A generated screen asks the host for a family by its name and its axis values
+(`SlintFontHost`,
+`SlintFontRequest` and `SlintFontAxis` in `support/SlintFonts.kt`);
+it does not name an app font resource.
+The support parses Slint's CSS-style variation list,
+resolves `opsz` with the same
+non-linear text scale Compose uses to draw the text,
+and keeps one made family while the family name and resolved axis values stay equal.
+`Support`'s family cache is shared below the window,
+so a scroll or a recomposition
+makes no new family.
+The pure measuring in `SlintTextMetrics` takes the same resolved family,
+so its widths and heights come from the same axes as the drawing.
+
+A `Window`'s `icon` is accepted and left undrawn,
+since an Android window has no icon of its own.
+`Platform.os` reads the host answer in `SlintPlatform.os`,
+defaulting to
+`OperatingSystemType.Android` and allowing a host to report another Slint value.
+
+`example/font_variations.slint` draws one invented name in Latin,
+Cyrillic and Greek,
+plain and with grade 150,
+at 16 px.
+`example/font_scroll.slint` draws a short wrapping list with the same font axes.
+`example/platform_os.slint` reads `Platform.os`.
+`example/window_icon.slint` writes a window icon and keeps its label.
+`writing_fonts_and_platform.rs` checks the written properties and the icon and OS answers.
+`GeneratedFontsAndPlatformTest` draws the four examples under Robolectric:
+the plain and grade 150 widths equal each other and Slint's,
+at 100 percent and at 200 percent where Compose's non-linear table draws 16 sp at 28 px;
+Slint's widths were measured with the fork's `slint-viewer 1.20.0`
+in `compose-support/fixtures/slint_font_variations_measurements.json`;
+a scroll and a scroll offset make no new font family,
+the host's OS answer changes the drawn description,
+and the icon window draws its label.
