@@ -5,7 +5,7 @@ Unapproved and non-final.
 Decided by none.
 No owner acceptance,
 edit or rejection yet.
-Read on 2027-01-02 at commit `8a736efc1c5`.
+Read on 2027-01-01 at commit `8a736efc1c5`.
 Toolchain:
 `cargo 1.103.0-nightly (02e765c49 2026-12-25)`,
 `commit-hash: 02e765c49a633093da82bc47b357e958fe0e7137`.
@@ -52,6 +52,37 @@ unless `trim_paths` is set;
 `src/compiler/build_runner/compilation_files.rs:860` passes `trim_paths = false`
 for the unit identity that names the build folder,
 so even `trim-paths` does not equalize the folder name for our `../../x/core-rust` dependencies.
+
+## What follows from it: nothing is built
+
+**Written by Claude** on 2027-01-01,
+after the ranking at the end of this page.
+
+The only way that reused a package and gave the right answer is the first of the ranking:
+the worktree is laid over the main checkout's path in a mount namespace,
+and freshness is judged by content.
+It is not built,
+because Git stops working in it.
+A worktree's `.git` is a file that names a folder of the main checkout,
+`<main checkout>/.git/worktrees/<name>`.
+With the worktree laid over the main checkout that path lies inside the worktree and names nothing.
+Tried with Git 2.98.0 on a throwaway repository and a worktree of it:
+
+```text
+fatal: gitfile does not point to a valid repository: <scratch>/main/.git
+```
+
+So every test and every build script that asks Git fails there,
+and `package/git-policy/cli`,
+whose own crate is the one that takes the time,
+is full of them.
+Messages and backtraces would also name files of the main checkout while the worktree's are meant,
+and the IDE would gain nothing.
+
+What is left to shorten is the compiling itself:
+`package/git-policy/cli` is one crate,
+and a crate is compiled as a whole.
+Each part that becomes a package of its own is compiled beside the others.
 
 ## What is known before this page
 
