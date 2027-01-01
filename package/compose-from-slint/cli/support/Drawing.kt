@@ -429,6 +429,7 @@ fun SlintComponent(
             }
         }
     }
+}
 
 // What: `@Composable fun Rectangle(state, content)` draws a rectangle element around its children.
 // Why: every rectangle in the tree draws through this one view.
