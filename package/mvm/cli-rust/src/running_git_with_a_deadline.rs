@@ -241,18 +241,18 @@ pub(crate) fn run_git(
             });
         }
     };
-    let stdout_reader: Option<thread::JoinHandle<Vec<u8>>> = match child.stdout.take() {
-        Some(pipe) => Some(thread::spawn(move || {
+    // What: `.map(|pipe| ...)` starts one reader thread when the pipe is present.
+    // Why:  both pipes are drained while the main thread waits for Git.
+    let stdout_reader: Option<thread::JoinHandle<Vec<u8>>> = child.stdout.take().map(|pipe| {
+        return thread::spawn(move || {
             return read_all_bytes(pipe);
-        })),
-        None => None,
-    };
-    let stderr_reader: Option<thread::JoinHandle<Vec<u8>>> = match child.stderr.take() {
-        Some(pipe) => Some(thread::spawn(move || {
+        });
+    });
+    let stderr_reader: Option<thread::JoinHandle<Vec<u8>>> = child.stderr.take().map(|pipe| {
+        return thread::spawn(move || {
             return read_all_bytes(pipe);
-        })),
-        None => None,
-    };
+        });
+    });
     let started: Instant = Instant::now();
     let mut exit_status: Option<ExitStatus> = None;
     let mut timed_out: bool = false;

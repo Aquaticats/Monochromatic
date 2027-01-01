@@ -348,6 +348,8 @@ fn run_scan(
     options: &ScanOptions,
     live_listing_path: &str,
 ) -> Result<ScanOutcome, String> {
+    // What: `?` unwraps an `Ok` answer and returns an `Err` early.
+    // Why:  a refusal message stops the scan with today's status two.
     let live_names: Vec<String> = names_in_a_handed_listing(live_listing_path)?;
     let cwd: PathBuf = match env::current_dir() {
         Ok(folder) => folder,
@@ -359,14 +361,12 @@ fn run_scan(
     // What: the checkout top as text for Git's argument list and for the refusal's command line.
     // Why:  `Command::arg` takes a path, but the Git read helpers name the argument as text.
     let repo_text: String = repo.to_string_lossy().into_owned();
-    let branch = match git_what_the_branch_adds(
+    // The same early return for the branch's Git answers.
+    let branch = git_what_the_branch_adds(
         options.base.as_str(),
         options.head.as_str(),
         repo_text.as_str(),
-    ) {
-        Ok(found) => found,
-        Err(message) => return Err(message),
-    };
+    )?;
     // What: every piece of the branch's text, in today's order: added lines, new file names, message lines.
     // Why:  a finding of each kind stands at its place, and the report counts each kind.
     //
@@ -377,14 +377,11 @@ fn run_scan(
     let mut additions: Vec<ScannedText> = added_lines_in(branch.diff.as_str());
     additions.extend(new_file_names_in(branch.names.as_str()));
     additions.extend(commit_message_lines_in(branch.log.as_str()));
-    let tree_places: Vec<TreeLabelPlace> = match places_holding_live_names(
+    let tree_places: Vec<TreeLabelPlace> = places_holding_live_names(
         live_names.as_slice(),
         repo_text.as_str(),
         options.head.as_str(),
-    ) {
-        Ok(places) => places,
-        Err(message) => return Err(message),
-    };
+    )?;
     let findings: Vec<Finding> = findings_with_tree_places(
         additions.as_slice(),
         live_names.as_slice(),

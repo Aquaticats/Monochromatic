@@ -190,10 +190,9 @@ pub(crate) fn git_what_the_branch_adds(
     ];
     // What: the added line read's answer, trimmed as today's `spawn` trims it.
     // Why:  a trailing newline would count as a line the branch's text does not hold.
-    let diff: String = match run_git_answer(diff_args.as_slice(), GIT_READ_MILLISECONDS) {
-        Ok(answer) => answer,
-        Err(message) => return Err(message),
-    };
+    // What: `?` unwraps an `Ok` answer and returns an `Err` early.
+    // Why:  a failed read's message is the refusal the scan prints.
+    let diff: String = run_git_answer(diff_args.as_slice(), GIT_READ_MILLISECONDS)?;
     let names_args: Vec<String> = vec![
         String::from("-C"),
         repo.to_owned(),
@@ -203,10 +202,8 @@ pub(crate) fn git_what_the_branch_adds(
         String::from("--diff-filter=A"),
         three_dot,
     ];
-    let names: String = match run_git_answer(names_args.as_slice(), GIT_READ_MILLISECONDS) {
-        Ok(answer) => answer,
-        Err(message) => return Err(message),
-    };
+    // The same early return for the new file names.
+    let names: String = run_git_answer(names_args.as_slice(), GIT_READ_MILLISECONDS)?;
     let log_args: Vec<String> = vec![
         String::from("-C"),
         repo.to_owned(),
@@ -214,10 +211,8 @@ pub(crate) fn git_what_the_branch_adds(
         String::from("--format=@%h%n%B"),
         two_dot,
     ];
-    let log: String = match run_git_answer(log_args.as_slice(), GIT_READ_MILLISECONDS) {
-        Ok(answer) => answer,
-        Err(message) => return Err(message),
-    };
+    // The same early return for the commit messages.
+    let log: String = run_git_answer(log_args.as_slice(), GIT_READ_MILLISECONDS)?;
     // What: `BranchText { ... }` builds the three answers as one owned value.
     // Why:  the caller reads all three through one result.
     //
