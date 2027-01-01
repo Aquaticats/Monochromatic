@@ -108,9 +108,9 @@ export function normalUserOwnershipLinesOf({
   }
   return [
     `chmod a+rx ${quoted(rootHome,)}`,
-    `mkdir --parents ${quoted(RUN_COMMIT_NORMAL_HOME,)}`,
+    `mkdir --parents ${quoted(RUN_COMMIT_NORMAL_HOME,)} ${quoted(`${rootHome}/.cargo`,)}`,
     `chown --recursive ${RUN_COMMIT_NORMAL_ACCOUNT}:${RUN_COMMIT_NORMAL_ACCOUNT} ${quoted(checkoutDirectory,)} ${quoted(RUN_COMMIT_NORMAL_HOME,)}`,
-    `chown --recursive ${RUN_COMMIT_NORMAL_ACCOUNT}:${RUN_COMMIT_NORMAL_ACCOUNT} ${quoted(`${rootHome}/.cargo`,)} 2>/dev/null || true`,
+    `chown --recursive ${RUN_COMMIT_NORMAL_ACCOUNT}:${RUN_COMMIT_NORMAL_ACCOUNT} ${quoted(`${rootHome}/.cargo`,)}`,
     `chown ${RUN_COMMIT_NORMAL_ACCOUNT}:${RUN_COMMIT_NORMAL_ACCOUNT} ${quoted(markerDirectory,)} 2>/dev/null || true`,
     `chown ${RUN_COMMIT_NORMAL_ACCOUNT}:${RUN_COMMIT_NORMAL_ACCOUNT} ${quoted(gitConfigPath,)} 2>/dev/null || true`,
     ...temporaryLines,
