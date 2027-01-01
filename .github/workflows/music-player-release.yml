@@ -856,6 +856,7 @@ jobs:
         sparse-checkout: |
           package/monorepo-task/core-exec/src
           package/github-actions-step/core
+          package/pants-task-invocation/core
 
     - name: Download all assets
       uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
@@ -938,6 +939,7 @@ jobs:
         sparse-checkout: |
           package/monorepo-task/core-exec/src
           package/github-actions-step/core
+          package/pants-task-invocation/core
           package/music-player/changelog
 
     - name: Download all assets
@@ -997,6 +999,7 @@ jobs:
         sparse-checkout: |
           package/monorepo-task/core-exec/src
           package/github-actions-step/core
+          package/pants-task-invocation/core
           package/music-player/desktop-app/flatpak
 
     - name: Download the released Flatpak single file
