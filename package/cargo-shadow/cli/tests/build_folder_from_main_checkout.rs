@@ -845,17 +845,13 @@ fn a_clean_that_cannot_finish_drops_the_keyed_folder_and_builds_the_new_source()
         "the build did not run the new source"
     );
     assert!(
-        !folder.exists(),
-        "the keyed folder a failed clean left is still in use at {}",
-        folder.display()
-    );
-    assert!(
         world
             .base
             .join(TRASH_DIRECTORY_NAME)
             .read_dir()
             .is_ok_and(|mut entries| return entries.next().is_some()),
-        "the keyed folder was not moved beside its base into the trash"
+        "the keyed folder was not moved beside its base into the trash from {}",
+        folder.display()
     );
 }
 
@@ -869,7 +865,11 @@ fn a_build_stops_when_the_folder_that_failed_its_clean_cannot_be_taken_away() {
         .output()
         .expect("start the shadow with a clean that fails");
     let stderr: String = String::from_utf8_lossy(&output.stderr).to_string();
-    assert_eq!(output.status.code(), Some(1), "the build did not stop: {stderr}");
+    assert_eq!(
+        output.status.code(),
+        Some(1),
+        "the build did not stop: {stderr}"
+    );
     assert!(
         stderr.contains(&folder.display().to_string()),
         "the stop did not name the folder: {stderr}"

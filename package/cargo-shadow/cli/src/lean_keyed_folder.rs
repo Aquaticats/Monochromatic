@@ -591,47 +591,49 @@ pub fn mark_built(
 }
 
 /// What:
-/// `pub fn apply_keyed_build_dir(command: &mut Command, arguments: &[OsString], working_directory: &Path)` sets the keyed build
-/// folder in the environment of the child cargo when every condition holds,
-/// and leaves the ledger.
+/// `pub fn apply_keyed_build_dir(command, arguments, working_directory, cargo_program) -> Result<(), String>` sets the
+/// keyed build folder in the environment of the child cargo when every condition holds,
+/// leaves the ledger,
+/// and stops with the message of a clean whose folder could not be taken away.
 /// Why:
-/// It is the only change the shadow makes to the child's environment for mechanism A.
+/// It is the only change the shadow makes to the child's environment for mechanism A;
+/// a folder that cannot be cleaned or taken away must stop Cargo before it starts.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function applyKeyedBuildDir(command: Command, args: string[], cwd: string): void
+/// export function applyKeyedBuildDir(command: Command, args: string[], cwd: string): Result<void, string>
 /// ```
 pub fn apply_keyed_build_dir(
     command: &mut Command,
     arguments: &[OsString],
     working_directory: &Path,
     cargo_program: &Path,
-) {
+) -> Result<(), String> {
     if std::env::var_os(BUILD_DIR_VARIABLE).is_some() {
-        return;
+        return Ok(());
     }
     let cargo_home: PathBuf = match std::env::var_os("CARGO_HOME") {
         Some(home) => PathBuf::from(home),
         None => match std::env::var_os("HOME") {
             Some(home) => PathBuf::from(home).join(".cargo"),
-            None => return,
+            None => return Ok(()),
         },
     };
     let Some(base) = configured_base(&cargo_home) else {
-        return;
+        return Ok(());
     };
     let variable: Option<String> = std::env::var("RUSTUP_TOOLCHAIN").ok();
     let Some(toolchain) = toolchain_of(arguments, variable.as_deref()) else {
         // With no toolchain Cargo names the folder itself, and the shadow only records whose it is.
         crate::lean_cargo_folder::note_cargo_folder(&base, arguments, working_directory);
-        return;
+        return Ok(());
     };
     let start: PathBuf = crate::shadow_step::start_dir(arguments, working_directory);
     let Some(found) = crate::workspace::find_cargo_root(&start) else {
-        return;
+        return Ok(());
     };
     let Ok(root) = fs::canonicalize(found) else {
-        return;
+        return Ok(());
     };
     let folder: PathBuf = keyed_build_dir(&base, &toolchain, &root);
     // A linked worktree's missing build folder is filled from the main checkout before Cargo runs,
@@ -647,11 +649,12 @@ pub fn apply_keyed_build_dir(
             &toolchain,
             &folder,
             arguments,
-        );
+        )?;
     }
     leave_ledger(&folder, &root);
     mark_built(&folder, arguments);
     command.env(BUILD_DIR_VARIABLE, &folder);
+    return Ok(());
 }
 
 /// The tests of the toolchain-keyed build folder.
