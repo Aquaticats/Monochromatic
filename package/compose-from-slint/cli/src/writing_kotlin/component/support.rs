@@ -72,15 +72,6 @@ pub(crate) fn binding_field_name(name: &str) -> String {
 }
 
 /// What:
-/// `binding_field_name(name)` names the Kotlin handler field of a written callback binding.
-/// Why:
-/// a callback such as `clicked` or `open-requested` lives under its camelCase field name.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function bindingFieldName(name: string): string { return ({ 'pressed': 'pressedCallback', 'released': 'releasedCallback' })[name] ?? camel(name); }
-/// ```
-/// What:
 /// `component_reaches_focus_scope(element, visited)` says whether an element or a component inside it has a
 /// FocusScope in its tree.
 /// Why:
