@@ -946,7 +946,7 @@ fn accessibility_properties_and_actions_are_written() {
     // List and radio-group delegated focus and item count.
     assert!(text.contains("folderList.accessibleDelegateFocus.init("));
     assert!(text.contains("modeGroup.accessibleItemCount.init("));
-    assert!(text.contains("modeGroup.accessibleDelegateFocus.init( modeIndex.value }"));
+    assert!(text.contains("modeGroup.accessibleDelegateFocus.bind { modeIndex.value }"));
     // Slider and spinbox values, limits, step and actions.
     assert!(text.contains("volumeSlider.accessibleValue.init(\"25\")"));
     assert!(text.contains("volumeSlider.accessibleValueMinimum.init("));

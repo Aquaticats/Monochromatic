@@ -105,7 +105,7 @@ fn font_variations_and_window_default_family_are_written() {
         "text: {text}"
     );
     // Each text carries the variation list its source binds.
-    assert!(text.contains("fontVariations.init("), "text: {text}");
+    assert!(text.contains("fontVariations.bind {"), "text: {text}");
     assert!(text.contains("FontTheme.variations("), "text: {text}");
     // The variation call reads the text's own font size.
     assert!(text.contains(".fontSize.value"), "text: {text}");
