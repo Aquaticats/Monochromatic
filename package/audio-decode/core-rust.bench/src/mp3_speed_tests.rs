@@ -346,7 +346,7 @@ fn mp3_matches_the_previous_samples() {
 /// Stereo MPEG-1,
 /// mono MPEG-2 and low-rate MPEG-2.5 exercise different reservoir histories.
 #[test]
-fn mp3_start_playback_and_seek_meet_the_old_cost() {
+fn how_fast_mp3_starts_plays_and_seeks() {
     let mut failures = Vec::new();
     time(
         "tone.mp3",

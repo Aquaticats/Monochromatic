@@ -11,7 +11,7 @@ fn ogg_flac_matches_the_previous_samples() {
 
 /// The previous player's FLAC and Ogg clocks both count frames per channel.
 #[test]
-fn ogg_flac_start_playback_and_seek_meet_the_previous_cost() {
+fn how_fast_ogg_flac_starts_plays_and_seeks() {
     let mut failures = Vec::new();
     crate::mp3_speed_tests::time(
         "tone-flac.oga",

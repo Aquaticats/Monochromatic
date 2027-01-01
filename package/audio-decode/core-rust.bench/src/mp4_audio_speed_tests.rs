@@ -90,7 +90,7 @@ fn quicktime_and_mp4_audio_match_the_source() {
 
 /// Measure each ISO audio description against the previous player.
 #[test]
-fn quicktime_and_mp4_audio_meet_player_speed() {
+fn how_fast_quicktime_and_mp4_audio_are() {
     static INPUTS: OnceLock<Vec<fixture::Case>> = OnceLock::new();
     let cases = INPUTS.get_or_init(fixture::cases);
     let mut failures = Vec::new();

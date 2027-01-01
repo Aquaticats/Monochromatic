@@ -16,7 +16,7 @@ fn prefixed_audio_matches_the_previous_samples() {
 
 /// The same generated FLAC tone after a real ID3v2.4 metadata block and zero padding.
 #[test]
-fn prefixed_audio_start_playback_and_seek_meet_the_previous_cost() {
+fn how_fast_prefixed_audio_starts_plays_and_seeks() {
     let flac = include_bytes!("../../../music-player/desktop-app/fixture/tone.flac");
     // The MP3 control has a ten-byte ID3 header and 35 payload bytes.
     let id3 = &include_bytes!("../../../music-player/desktop-app/fixture/tone.mp3")[..45];

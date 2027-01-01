@@ -179,7 +179,7 @@ fn mp4_packets_and_playback_keep_the_old_samples() {
 /// Each fixture checks packet extraction and decoding,
 /// for first sound and EOF.
 #[test]
-fn mp4_packets_and_playback_meet_the_old_cost() {
+fn how_fast_mp4_packets_and_playback_are() {
     let mut failures = Vec::new();
     macro_rules! compare {
         ($name:literal) => {

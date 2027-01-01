@@ -26,7 +26,7 @@
 use super::*;
 
 /// What:
-///     `he_aac_seek_meets_previous_player_speed` times two HE-AAC fixtures:
+///     `how_fast_he_aac_seeks` times two HE-AAC fixtures:
 ///     for each,
 ///     it opens the old path and shared MP4 track once,
 ///     builds four targets including the fixture's boundary frame,
@@ -45,7 +45,7 @@ use super::*;
 /// });
 /// ```
 #[test]
-fn he_aac_seek_meets_previous_player_speed() {
+fn how_fast_he_aac_seeks() {
     // What:
     //     `let mut failures = Vec::new()` creates the shared mutable list of timing failure lines.
     // Why:

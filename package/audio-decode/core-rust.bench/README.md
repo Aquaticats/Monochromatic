@@ -4,6 +4,8 @@ Run `pants --no-pantsd export-codegen //package/audio-decode/core-rust.bench:tes
 count and rule checks on a build with no optimizations.
 Run `pants --no-pantsd export-codegen //package/audio-decode/core-rust.bench:test.speed`
 for the timing comparisons on the optimized build a release hands out.
+A test that times something has a name that begins with `how_fast_`:
+that is how the two tasks tell them apart.
 The speed comparisons compare the optimized [shared decoder](../core-rust/README.md)
 with the previously shipped Symphonia and C Opus paths.
 Fixtures are in memory.

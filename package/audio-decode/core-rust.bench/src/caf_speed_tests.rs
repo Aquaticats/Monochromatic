@@ -53,7 +53,7 @@ fn caf_matches_the_previous_samples() {
 /// first block through end,
 /// and primed midpoint seek.
 #[test]
-fn caf_start_playback_and_seek_meet_the_previous_cost() {
+fn how_fast_caf_starts_plays_and_seeks() {
     let mut failures = Vec::new();
     let linear = pcm();
     for (name, bytes) in [

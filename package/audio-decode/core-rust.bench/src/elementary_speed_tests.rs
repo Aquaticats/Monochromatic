@@ -37,7 +37,7 @@ fn elementary_matches_the_previous_samples() {
 
 /// Verify samples through EOF before comparing the time taken for each operation.
 #[test]
-fn elementary_start_playback_and_seek_meet_the_previous_cost() {
+fn how_fast_elementary_files_start_play_and_seek() {
     let mut failures = Vec::new();
     time(
         "slope.mp1",

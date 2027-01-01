@@ -72,7 +72,7 @@ fn held_picture_header_preserves_room_inputs() {
 
 /// Time the old and shared header probes on the same fixture bytes.
 #[test]
-fn held_picture_header_probe_meets_previous_cost() {
+fn how_fast_a_held_picture_header_is_probed() {
     let mut failures = Vec::new();
     for &(name, file) in fixtures() {
         compare_turns(

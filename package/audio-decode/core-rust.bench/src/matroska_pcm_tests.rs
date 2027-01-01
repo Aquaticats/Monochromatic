@@ -78,12 +78,12 @@ fn matroska_pcm_matches_the_original_samples() {
 }
 
 /// What:
-///     `matroska_pcm_meets_the_original_cost` times the shared player against the previous player
+///     `how_fast_matroska_pcm_is` times the shared player against the previous player
 ///     on the same four generated widths.
 /// Why:
 ///     Each stored width has its own conversion cost and must stay no slower than the old decoder.
 #[test]
-fn matroska_pcm_meets_the_original_cost() {
+fn how_fast_matroska_pcm_is() {
     let mut failures = Vec::new();
     for (name, codec, bits) in CASES {
         let (bytes, rate, frames) = recording(codec, bits);

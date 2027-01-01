@@ -284,7 +284,7 @@ fn apple_lossless_matches_all_samples() {
 }
 
 #[test]
-fn apple_lossless_meets_previous_player_speed() {
+fn how_fast_apple_lossless_is() {
     let mut failures = Vec::new();
     time(
         "tone.alac.m4a",

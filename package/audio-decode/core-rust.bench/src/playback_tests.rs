@@ -181,7 +181,7 @@ fn no_reader_or_decoder_changes_the_previous_players_samples() {
 
 /// Files are compiled into the test so the same artifact can run under Android's shell.
 #[test]
-fn no_reader_or_decoder_takes_longer_than_the_previous_player() {
+fn how_fast_every_reader_and_decoder_is_beside_the_previous_player() {
     let mut failures = Vec::new();
     macro_rules! compare {
         ($name:literal) => {

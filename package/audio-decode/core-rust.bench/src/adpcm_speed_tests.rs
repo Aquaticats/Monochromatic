@@ -82,7 +82,7 @@ fn adpcm_matches_the_previous_samples() {
 
 /// The speed check covers the stored fixture and both generated channel layouts.
 #[test]
-fn adpcm_start_playback_and_seek_meet_the_previous_cost() {
+fn how_fast_adpcm_starts_plays_and_seeks() {
     let mut failures = Vec::new();
     time(
         "invented-ima-adpcm-3bits.wav",

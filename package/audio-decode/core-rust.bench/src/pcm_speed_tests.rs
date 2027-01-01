@@ -309,7 +309,7 @@ impl TimeASide for Case {
 
 /// Check every converter path against the old push form and collect all failures at once.
 #[test]
-fn uncompressed_pcm_conversion_stays_ahead_of_a_per_sample_push() {
+fn how_fast_uncompressed_pcm_is_converted() {
     let cases = [
         ("signed16", Kind::Signed16, SIGNED16_MOST_TIMES),
         ("signed24", Kind::Signed24, SIGNED24_MOST_TIMES),

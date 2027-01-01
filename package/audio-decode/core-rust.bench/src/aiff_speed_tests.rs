@@ -151,7 +151,7 @@ fn aiff_and_g711_match_the_previous_samples() {
 /// Time every AIFF,
 /// AIFF-C and G.711 fixture against the previous player.
 #[test]
-fn aiff_and_g711_start_playback_and_seek_meet_the_previous_cost() {
+fn how_fast_aiff_and_g711_start_play_and_seek() {
     let mut failures = Vec::new();
     for (name, bytes) in fixtures() {
         time(&name, &bytes, &mut failures);

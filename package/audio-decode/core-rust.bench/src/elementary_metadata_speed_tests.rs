@@ -84,7 +84,7 @@ fn elementary_metadata_reads_and_accuracy() {
 
 /// Time the old and shared metadata probes on the same three input lengths.
 #[test]
-fn elementary_metadata_reads_and_cost() {
+fn how_fast_elementary_metadata_is_read() {
     let mut failures = Vec::new();
     for (name, bytes) in cases() {
         let mut work = Batch(bytes.as_slice());

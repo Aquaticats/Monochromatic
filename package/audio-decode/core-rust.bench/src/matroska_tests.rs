@@ -368,7 +368,7 @@ fn matroska_matches_the_previous_samples() {
 }
 
 #[test]
-fn matroska_is_no_slower_for_each_codec_and_phase() {
+fn how_fast_matroska_is_for_each_codec_and_phase() {
     let mut failures = Vec::new();
     // FFmpeg n9.1 skip_samples and discard_padding supply the trim counts
     // for MPEG. Apple Lossless stores a short final frame directly.

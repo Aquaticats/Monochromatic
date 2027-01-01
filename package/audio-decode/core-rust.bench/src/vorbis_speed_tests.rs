@@ -231,7 +231,7 @@ fn vorbis_pcm_matches_the_previous_player() {
 }
 
 #[test]
-fn vorbis_pcm_startup_whole_track_and_seeks_meet_the_previous_player() {
+fn how_fast_vorbis_starts_plays_and_seeks() {
     let mut failures = Vec::new();
     time(
         "tone.ogg",

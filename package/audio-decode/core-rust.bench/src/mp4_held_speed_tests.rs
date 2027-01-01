@@ -26,7 +26,7 @@ fn held_and_fragmented_mp4_keep_the_samples() {
 }
 
 #[test]
-fn held_and_fragmented_mp4_meet_player_speed() {
+fn how_fast_held_and_fragmented_mp4_are() {
     // The reference seek interface takes a static source. Keep only the
     // fixture, with no parser state or precomputed output in the timed work.
     const SONG: &[u8] = include_bytes!("../../../music-player/desktop-app/fixture/tone.alac.m4a");
