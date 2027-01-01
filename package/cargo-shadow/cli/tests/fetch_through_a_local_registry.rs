@@ -352,6 +352,56 @@ fn fill_single_crate(world: World) -> World {
     return world;
 }
 
+/// What:
+/// `satisfied_lock()` builds the lockfile Cargo writes for the one registry dependency,
+/// including the archive's own checksum.
+/// Why:
+/// The fresh-clone case has a lockfile that satisfies its manifest but no cached crate.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const satisfiedLock = () => `version = 4\n...checksum = "${sha256(archive)}"...`;
+/// ```
+fn satisfied_lock() -> String {
+    // What: `.iter()` walks the digest bytes by reference; `.map` formats each one as two hexadecimal digits.
+    // Why: Cargo's lockfile stores the archive checksum as lowercase hex.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const checksum = createHash('sha256').update(archive).digest('hex');
+    // ```
+    let checksum: String = Sha256::digest(&crate_archive())
+        .iter()
+        .map(|byte| return format!("{byte:02x}"))
+        .collect();
+    return format!(
+        "version = 4\n\n[[package]]\nname = \"{DEPENDENCY}\"\nversion = \"{RELEASE}\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"{checksum}\"\n\n[[package]]\nname = \"y\"\nversion = \"0.1.0\"\ndependencies = [\n \"{DEPENDENCY}\",\n]\n"
+    );
+}
+
+/// What:
+/// `make_satisfied_world(history)` is the satisfied-lockfile counterpart of `make_world`.
+/// Why:
+/// The fresh-clone case has a lockfile that satisfies its manifest but an empty Cargo cache.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const makeSatisfiedWorld = (history) => { const world = makeWorldShell(history); writeFiles(world, satisfiedLock()); return world; };
+/// ```
+fn make_satisfied_world(history: Option<&str>) -> World {
+    let world: World = make_world_shell(history);
+    std::fs::write(
+        world.crate_root.join("Cargo.toml"),
+        format!(
+            "[package]\nname = \"y\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[dependencies]\n{DEPENDENCY} = \"1\"\n\n[workspace]\n"
+        ),
+    )
+    .expect("manifest");
+    std::fs::write(world.crate_root.join("src/lib.rs"), "").expect("source");
+    std::fs::write(world.crate_root.join("Cargo.lock"), satisfied_lock()).expect("lockfile");
+    return world;
+}
+
 /// A virtual workspace of two members `a` and `b` under the catalog repository.
 const ROLL_LOCK: &str = "version = 4\n";
 
@@ -398,6 +448,23 @@ fn run(
     world: &World,
     arguments: &[&str],
 ) -> Output {
+    return run_with_environment(world, arguments, &[]);
+}
+
+/// What:
+/// `run_with_environment` starts the shadow in the isolated environment with extra variables added.
+/// Why:
+/// A case that sets `CARGO_NET_OFFLINE` needs the isolated environment with that one variable added.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const runWithEnvironment = (world, args, extra) => spawnSync(shadow, args, { env: { ...isolated, ...extra } });
+/// ```
+fn run_with_environment(
+    world: &World,
+    arguments: &[&str],
+    environment: &[(&str, &str)],
+) -> Output {
     // The Cargo that is running this test, and the folder that also holds its rustc.
     let cargo: &Path = Path::new(env!("CARGO"));
     let toolchain: &Path = cargo.parent().expect("cargo has a folder");
@@ -406,7 +473,16 @@ fn run(
         world.root.join("shadow").display(),
         toolchain.display()
     );
-    return Command::new(world.root.join("shadow/cargo"))
+    // Typed binding: `command: Command`.
+    // What:     `Command::new` builds a process request; each call below records one setting.
+    // Why:      The extra variables are added before the request is started.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const command = new ProcessBuilder(shadow);
+    // ```
+    let mut command: Command = Command::new(world.root.join("shadow/cargo"));
+    command
         .args(arguments)
         .current_dir(&world.crate_root)
         .env_clear()
@@ -414,9 +490,11 @@ fn run(
         .env("HOME", world.root.join("home"))
         .env("CARGO_HOME", world.root.join("cargo-home"))
         .env("PROBE_MARKER", world.root.join("build-script-ran"))
-        .env("HTTPS_PROXY", "http://127.0.0.1:9")
-        .output()
-        .expect("start the shadow");
+        .env("HTTPS_PROXY", "http://127.0.0.1:9");
+    for (name, value) in environment {
+        command.env(name, value);
+    }
+    return command.output().expect("start the shadow");
 }
 
 /// Both streams of a run,
@@ -875,6 +953,54 @@ fn a_typed_lock_or_offline_word_still_holds_for_a_fetch() {
         assert!(!output.status.success(), "{word}: {text}");
         assert_eq!(lock(&world), before, "{word}: {text}");
         assert_eq!(downloads(&world), 0, "{word}: {text}");
+    }
+}
+
+/// A locked build of a satisfied lockfile with an empty Cargo home fetches the one registry crate the lockfile names,
+/// builds it,
+/// and leaves the lockfile byte for byte as it was.
+#[test]
+fn a_locked_build_fetches_a_registry_dependency_from_an_empty_cargo_home() {
+    let world: World = make_satisfied_world(Some(PASSING_HISTORY));
+    let before: String = lock(&world);
+
+    let built: Output = run(&world, &["build", "--locked"]);
+    let text: String = said(&built);
+
+    assert!(built.status.success(), "{text}");
+    assert!(!text.contains("Frozen install failed"), "{text}");
+    assert_eq!(lock(&world), before, "{text}");
+    assert_eq!(downloads(&world), 1, "{text}");
+    assert!(build_script_ran(&world), "{text}");
+}
+
+/// A command that asked to stay offline makes no request to the registry and says it is offline.
+#[test]
+fn an_offline_locked_build_with_an_empty_cache_makes_no_request_and_says_it_is_offline() {
+    let cases: [(&str, &[&str], &[(&str, &str)]); 3] = [
+        ("--offline", &["build", "--locked", "--offline"], &[]),
+        ("--frozen", &["build", "--frozen"], &[]),
+        (
+            "CARGO_NET_OFFLINE",
+            &["build", "--locked"],
+            &[("CARGO_NET_OFFLINE", "true")],
+        ),
+    ];
+    for (name, arguments, environment) in cases {
+        let world: World = make_satisfied_world(Some(PASSING_HISTORY));
+        let before: String = lock(&world);
+        let built: Output = run_with_environment(&world, arguments, environment);
+        let text: String = said(&built);
+
+        assert!(!built.status.success(), "{name}: {text}");
+        assert!(
+            world.requests.lock().expect("read the record").is_empty(),
+            "{name}: a request reached the registry: {text}"
+        );
+        assert_eq!(downloads(&world), 0, "{name}: {text}");
+        assert_eq!(lock(&world), before, "{name}: {text}");
+        assert!(!build_script_ran(&world), "{name}: {text}");
+        assert!(text.to_lowercase().contains("offline"), "{name}: {text}");
     }
 }
 

@@ -256,6 +256,7 @@ fn run_install(
         crate_dirs: dirs,
         frozen,
         offline: true,
+        check_offline: true,
         dry_run,
         now: 0,
         settings: &catalog_settings,
@@ -581,6 +582,7 @@ fn real_cargo_finds_the_path_workspace_stale_updates_it_offline_and_then_finds_i
             crate_dirs: &dirs,
             frozen,
             offline: true,
+            check_offline: true,
             dry_run: false,
             now: 0,
             settings: &catalog_settings,
@@ -630,6 +632,7 @@ fn a_check_that_may_use_the_network_does_not_pass_offline() {
         crate_dirs: &dirs,
         frozen: true,
         offline: false,
+        check_offline: false,
         dry_run: false,
         now: 0,
         settings: &catalog_settings,
@@ -644,6 +647,52 @@ fn a_check_that_may_use_the_network_does_not_pass_offline() {
     assert_eq!(
         *cargo.commands.borrow(),
         vec!["one :: update --workspace --locked".to_string()]
+    );
+}
+
+/// What:
+/// A satisfied lockfile's check runs online while the stale update and its verification stay offline.
+/// Why:
+/// A fresh clone outside CI has no cached index or Git checkout,
+/// so the check fetches what the lockfile names;
+/// the update and its verification keep their offline behavior on a developer machine.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('the lock check may fetch while the update stays offline', () => { ... })
+/// ```
+#[test]
+fn the_lock_check_may_fetch_while_the_update_stays_offline() {
+    let (root, dirs) = repository(&[("package/a/stale", STALE)]);
+    let cargo: FakeCargo = cargo_that_writes(SATISFIED);
+    let catalog_settings: Settings = settings();
+    let registry: FakeRegistry = empty_registry();
+
+    let report = install_rust_lockfiles(&InstallRequest {
+        root: root.path(),
+        crate_dirs: &dirs,
+        frozen: false,
+        offline: true,
+        check_offline: false,
+        dry_run: false,
+        now: 0,
+        settings: &catalog_settings,
+        runner: &cargo,
+        registry: &registry,
+        lock_base: None,
+        trust_base: "HEAD",
+        known_consistent: false,
+    })
+    .expect("updates");
+
+    assert!(report.written);
+    assert_eq!(
+        *cargo.commands.borrow(),
+        vec![
+            "stale :: update --workspace --locked".to_string(),
+            "stale :: update --workspace --offline".to_string(),
+            "stale :: metadata --locked --offline --format-version 1".to_string(),
+        ]
     );
 }
 
@@ -726,6 +775,7 @@ fn a_lockfile_another_process_wrote_during_the_checks_is_not_discarded_by_a_refu
         crate_dirs: &dirs,
         frozen: false,
         offline: true,
+        check_offline: true,
         dry_run: false,
         now: 0,
         settings: &catalog_settings,
@@ -876,6 +926,7 @@ fn install_under_trust_lockfile(
         crate_dirs: &dirs,
         frozen,
         offline: true,
+        check_offline: true,
         dry_run: false,
         now: 0,
         settings: &catalog_settings,
@@ -1118,6 +1169,7 @@ fn a_failure_before_anything_was_produced_does_not_restore_over_another_writers_
         crate_dirs: &dirs,
         frozen: false,
         offline: true,
+        check_offline: true,
         dry_run: false,
         now: 0,
         settings: &settings_value,
