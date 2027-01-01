@@ -5,21 +5,14 @@
  @module
  */
 
-import { randomUUID, } from 'node:crypto';
-import { mkdir, } from 'node:fs/promises';
-import { join, } from 'node:path';
-
 import {
   canonicalLinesOf,
   checkBlocksOf,
   textOfCheck,
   type CheckBlock,
 } from './land-a-branch-check-output-lines.ts';
-import {
-  gitLine,
-  mainCheckoutOf,
-} from './land-a-branch-questions-to-git.ts';
-import { run, } from './land-a-branch-running-a-program.ts';
+import { gitLine, } from './land-a-branch-questions-to-git.ts';
+import { standingMainWorktreeFor, } from './land-a-branch-standing-main-worktree.ts';
 
 //region The shapes
 
@@ -130,81 +123,25 @@ export async function acceptRedFindingsOnMain({
     environment,
   },);
   /**
-   The main checkout of this repository.
+   The standing worktree moved to the wanted commit, or why nobody may be asked in it.
    */
-  const mainCheckout = await mainCheckoutOf({
+  const standing = await standingMainWorktreeFor({
     worktree,
+    mainCommit,
     environment,
   },);
-  /**
-   The folder in the main checkout that holds its linked worktrees.
-   */
-  const worktreesFolder = join(
-    mainCheckout,
-    '.claude',
-    'worktrees',
-  );
-  await mkdir(
-    worktreesFolder,
-    { recursive: true, },
-  );
-  /**
-   The disposable worktree's path; it must not exist before `git worktree add`.
-   */
-  const comparisonWorktree = join(
-    worktreesFolder,
-    `origin-main-quick-checks-${randomUUID()}`,
-  );
-  /**
-   Removes the comparison worktree when the comparison ends.
-   */
-  const cleanup: AsyncDisposable = {
-    async [Symbol.asyncDispose]() {
-      /**
-       What removing the comparison worktree answered.
-       */
-      const removed = await run({
-        program: 'git',
-        args: [
-          'worktree',
-          'remove',
-          '--force',
-          comparisonWorktree,
-        ],
-        cwd: mainCheckout,
-        environment,
-      },);
-      if (removed.exitStatus !== 0) {
-        await run({
-          program: 'git',
-          args: [
-            'worktree',
-            'prune',
-          ],
-          cwd: mainCheckout,
-          environment,
-        },);
-      }
-    },
+  if ('reason' in standing) return {
+    accepted: false,
+    reason: standing.reason,
   };
   /**
-   Holds the cleanup that removes the comparison worktree when this comparison ends.
+   Holds the standing worktree's lock until this comparison ends.
    */
-  await using _cleanup = cleanup;
-  // Started in the main checkout, because an add started in a linked worktree copies its files one by one: under the
-  // landing lock that took more than eight minutes on 2026-12-31, while three other landings waited.
-  await gitLine({
-    cwd: mainCheckout,
-    args: [
-      'worktree',
-      'add',
-      '--detach',
-      '--quiet',
-      comparisonWorktree,
-      mainCommit,
-    ],
-    environment,
-  },);
+  await using _standing = standing.lock;
+  /**
+   The standing detached worktree the comparison runs in.
+   */
+  const comparisonWorktree = standing.path;
   /**
    What the red checks answered on `origin/main`.
    */
