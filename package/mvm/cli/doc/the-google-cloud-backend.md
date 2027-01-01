@@ -147,7 +147,8 @@ and lists `https://www.googleapis.com/auth/cloud-platform`,
 `https://www.googleapis.com/auth/cloud-billing`
 and `https://www.googleapis.com/auth/cloud-billing.readonly`.
 mvm names the right `https://www.googleapis.com/auth/cloud-billing.readonly` when Google refuses the price list,
-and the refusal says the account is missing it and the machine runs without a price.
+saying the account is missing it when Google's words name insufficient scopes,
+and always says the machine runs without a price.
 The request cannot be made with no right:
 Google accepts only those OAuth scopes.
 Google's [page on reading public prices](https://cloud.google.com/billing/v1/how-tos/catalog-api?hl=en)
