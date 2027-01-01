@@ -250,7 +250,9 @@ pub(crate) fn forget_snapshot_of_a_finished_push(
 }
 
 /// What:
-///  The state a push record is in now and its bytes,
+///  The state a push record is in now,
+///  the name of the file that holds it,
+///  and its bytes,
 /// or nothing when it is in neither state.
 /// Why:
 ///   The service moves a record from `pending` to `claimed` at any moment,
@@ -259,16 +261,18 @@ pub(crate) fn forget_snapshot_of_a_finished_push(
 /// so the claim is found by its id each time,
 /// and a record in neither has finished,
 /// so there is nothing to keep.
+/// A claim's own name carries its generation and clock reading,
+/// so the snapshot keeps that name and can later ask whether the process named there still runs.
 /// Only a failure to read a record that is there is an error.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// await locatePushRecord(workDirectory, name) // ['claimed', bytes] | undefined
+/// await locatePushRecord(workDirectory, name) // ['claimed', 'push-...~gen~stamp', bytes] | undefined
 /// ```
 fn locate_push_record(
     work_directory: &Path,
     name: &str,
-) -> std::io::Result<Option<(&'static str, Vec<u8>)>> {
+) -> std::io::Result<Option<(&'static str, String, Vec<u8>)>> {
     for _ in 0..LOOK_ROUNDS {
         for state in [PENDING, CLAIMED] {
             let path: PathBuf = if state == PENDING {
@@ -281,7 +285,7 @@ fn locate_push_record(
             };
             // A plain file, so a name that holds a named pipe is a record that cannot be read rather than a wait with no end.
             match read_plain_file(path.as_path(), SMALL_FILE_LIMIT) {
-                Ok(bytes) => return Ok(Some((state, bytes))),
+                Ok(bytes) => return Ok(Some((state, name_of(path.as_path()), bytes))),
                 Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
                 Err(error) => return Err(error),
             }
@@ -401,13 +405,13 @@ pub(crate) fn snapshot_one(
             }
             for name in &pushes {
                 match locate_push_record(work_directory.as_path(), name.as_str()) {
-                    Ok(Some((state, bytes))) => {
+                    Ok(Some((state, file_name, bytes))) => {
                         let copied: std::io::Result<()> =
                             match create_private_directory_all(snapshot.join(WORK).as_path()) {
                                 Ok(()) => save_once(
                                     snapshot
                                         .join(WORK)
-                                        .join(format!("{state}-{name}"))
+                                        .join(format!("{state}-{file_name}"))
                                         .as_path(),
                                     bytes.as_slice(),
                                 ),
@@ -422,11 +426,11 @@ pub(crate) fn snapshot_one(
                                     //
                                     // In TS you'd write (pseudocode):
                                     // ```ts
-                                    // const tag = claimantTagOfGeneration(generationOfClaimName(name));
+                                    // const tag = claimantTagOfGeneration(generationOfClaimName(fileName));
                                     // copyDir(join(workDir, 'claimants', tag), join(snapshotWork, 'claimants', tag));
                                     // ```
                                     let holder: Option<&str> =
-                                        generation_of_claim_name(name.as_str())
+                                        generation_of_claim_name(file_name.as_str())
                                             .and_then(claimant_tag_of_generation);
                                     if let Some(tag) = holder {
                                         let source: PathBuf =
@@ -442,7 +446,7 @@ pub(crate) fn snapshot_one(
                                                 failures.push(format!(
                                                     "the record {} of the claim's process {} could not be copied ({error})",
                                                     name_of(record.as_path()),
-                                                    name
+                                                    file_name
                                                 ));
                                             }
                                         }

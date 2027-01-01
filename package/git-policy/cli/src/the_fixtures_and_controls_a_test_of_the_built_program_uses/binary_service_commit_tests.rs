@@ -799,7 +799,11 @@ fn the_fixture_service_takes_a_wrapped_commit_and_goes_with_its_owner() {
         "{}",
         String::from_utf8_lossy(&output.stderr)
     );
-    let finished: usize = std::fs::read_dir(fixture.root.join("journal"))
+    let journal: PathBuf = crate::support_fixture_service_start::journal_of_a_worktree(
+        &fixture,
+        repo.join(".git").as_path(),
+    );
+    let finished: usize = std::fs::read_dir(journal.as_path())
         .expect("journal")
         .flatten()
         .filter(|entry| {

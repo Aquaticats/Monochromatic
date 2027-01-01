@@ -883,6 +883,61 @@ fn a_stale_snapshot_claim_without_a_living_claimant_is_not_a_push_in_flight() {
     remove(repo.root.as_path());
 }
 
+/// What:
+///  A snapshot claim stamped in an earlier boot of this machine is not a push in flight,
+///  even when its copied claimant record names a process that still lives.
+/// Why:
+///  A restart ends every process of the boot before it,
+///  so after the next start the person is told the push may not have finished rather than waiting on a file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// claim(); snapshot(); stampEarlierBoot(); expect(snapshotHasInFlightPush()).toBe(false);
+/// ```
+#[test]
+fn a_snapshot_claim_of_an_earlier_boot_is_not_a_push_in_flight() {
+    let repo: Repo = repo("rescue-earlier-boot");
+    let work: PathBuf = work_directory(repo.linked.as_path());
+    enqueue(work.as_path(), &item(WorkKind::Push, COMMIT)).expect("push");
+    let claimed = crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_claim_taking::claim_next_of(
+        work.as_path(),
+        &crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::ClaimTime::read(),
+        &[WorkKind::Push],
+    )
+    .expect("claim");
+    assert!(claimed.is_some());
+    assert!(snapshot_linked_worktrees(repo.common.as_path()).is_empty());
+    let claimed_path: PathBuf = files_of(snapshot_of(&repo).join(WORK).as_path())
+        .into_iter()
+        .find(|path| return name_of(path.as_path()).starts_with("claimed-"))
+        .expect("the claimed push copy");
+    let old_name: String = name_of(claimed_path.as_path());
+    let claim: &str = old_name.strip_prefix("claimed-").expect("the state prefix");
+    let (generation, _stamp) = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::parse_claim_name(claim)
+        .expect("the claim's generation and stamp");
+    let earlier_boot: &str = "0123456789abcdef0123456789abcdef";
+    let old_stamp: crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::ClaimTime =
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::ClaimTime::read()
+            .in_boot(earlier_boot);
+    let renamed: PathBuf = claimed_path
+        .parent()
+        .expect("work folder")
+        .join(format!(
+            "claimed-{}",
+            crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::claim_file_name(
+                id_of_entry(claim),
+                generation,
+                &old_stamp
+            )
+        ));
+    std::fs::rename(claimed_path.as_path(), renamed.as_path()).expect("the earlier boot's claim");
+    assert!(!snapshot_has_in_flight_push(
+        repo.common.as_path(),
+        instance_of(repo.linked.as_path()).as_str(),
+    ));
+    remove(repo.root.as_path());
+}
+
 /// A file that is gone by the time it is copied was shown or finished by someone quicker:
 /// nothing to keep,
 /// nothing wrong.

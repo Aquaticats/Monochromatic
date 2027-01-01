@@ -1388,7 +1388,7 @@ fn the_sweep_leaves_the_service_of_another_repository_that_lives_alone() {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// writeStaleSnapshotClaim(gone); expect(stopUnitsOfAGoneWorktree(gone)).toBe(true);
+/// writeStaleSnapshotClaim(gone); expect(stopUnitsOfGoneWorktrees().stopped).toContain(gone);
 /// ```
 #[test]
 fn a_stale_snapshot_claim_does_not_keep_a_gone_worktrees_service() {
@@ -1409,9 +1409,13 @@ fn a_stale_snapshot_claim_does_not_keep_a_gone_worktrees_service() {
         b"{}",
     )
     .expect("a stale claimed push copy");
-    let stopped: bool = stop_units_of_a_gone_worktree(&machine.folders(), instance.as_str())
-        .expect("the service of the gone worktree ends");
-    assert!(stopped, "the stale snapshot did not keep the service");
+    let outcome: SweepOutcome = stop_units_of_gone_worktrees(&machine.folders());
+    assert_eq!(
+        outcome.stopped,
+        vec![instance.clone()],
+        "the stale snapshot did not keep the service: {:?}",
+        outcome.failed
+    );
     assert!(
         !note_path(machine.runtime.as_path(), instance.as_str()).exists(),
         "the gone instance's note goes with its service"

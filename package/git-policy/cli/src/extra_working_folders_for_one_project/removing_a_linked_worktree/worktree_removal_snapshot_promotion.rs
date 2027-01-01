@@ -32,9 +32,10 @@ use crate::waits_logs_names_and_checksums_used_everywhere::who_claimed_a_queued_
     claimant_of,
 };
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::ClaimTime;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::{
     CLAIMED,
-    generation_of_claim_name,
+    parse_claim_name,
 };
 use std::path::{
     Path,
@@ -125,16 +126,28 @@ pub(crate) fn snapshot_claimed_push_runs(
     if !claim.starts_with(format!("{}-", WorkKind::Push.name()).as_str()) {
         return false;
     }
-    // What: The generation of the claim, or nothing for an earlier release's name.
-    // Why:  only a generation names the folder of the process that holds the claim.
+    // What: The generation of the claim and the clock reading it was stamped with,
+    // or nothing for a name of an earlier release.
+    // Why:  the generation names the folder of the process that holds the claim,
+    //       and the reading says whether that process belonged to a boot this machine has left.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const generation = generationOfClaimName(claim); if (generation === undefined) return false;
+    // const parsed = parseClaimName(claim); if (parsed === undefined) return false; const [generation, heldSince] = parsed;
     // ```
-    let Some(generation) = generation_of_claim_name(claim) else {
+    let Some((generation, held_since)) = parse_claim_name(claim) else {
         return false;
     };
+    // What: Whether the claim was stamped in another boot of this machine.
+    // Why:  a restart ends every process of the boot before it, so no process the claim names can still run.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (ClaimTime.read().isPastTheBootOf(heldSince)) return false;
+    // ```
+    if ClaimTime::read().is_past_the_boot_of(&held_since) {
+        return false;
+    }
     // What: Whether the process the claim names still runs, or a push program it started does.
     // Why:  a file alone is no proof a push runs; a claim without a living process is settled and reported.
     //
