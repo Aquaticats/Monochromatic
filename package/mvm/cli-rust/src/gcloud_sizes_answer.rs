@@ -1,10 +1,13 @@
 //! What:
-//!     Answers `mvm --backend gcloud sizes` from the machine types and price list the program keeps on disk,
+//!     Answers `mvm --backend gcloud sizes` from the zone list,
+//!     machine types and price list the program keeps on disk,
 //!     printing today's lines without starting Node.
 //! Why:
-//!     The listing reads two kept files and asks Google Cloud nothing while both are young,
+//!     The listing reads those kept files and asks Google Cloud nothing while they are young,
 //!     and hands the whole call over whenever a file is missing,
-//!     unreadable or too old.
+//!     unreadable,
+//!     of another shape,
+//!     from the future or too old.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -191,7 +194,7 @@ use crate::gcloud_sizes_settings::{
 /// What:
 ///     `read_kept_zones` reads the per-project file,
 ///`kept_answer_path` names it by the project's digest,
-///`kept_zone_is_fresh` judges a zone's age,
+///`kept_answer_is_fresh` judges a zone's age,
 ///     and `KeptMachineType` is one type record it answers.
 ///     Their siblings are the gcloud listing and the TypeScript writer that stays.
 /// Why:
@@ -203,8 +206,8 @@ use crate::gcloud_sizes_settings::{
 /// ```
 use crate::kept_machine_types_file::{
     KeptMachineType,
+    kept_answer_is_fresh,
     kept_answer_path,
-    kept_zone_is_fresh,
     read_kept_zones,
 };
 
@@ -340,13 +343,31 @@ pub(crate) fn answer(matches: &ArgMatches) -> SizesAnswer {
     let Some(cache_dir) = cache_dir() else {
         return SizesAnswer::HandOver;
     };
-    // What: the ordered selected zones, or nothing when today's program would ask gcloud for them.
-    // Why:  a region entry or an empty list needs the zone listing, which is a provider request.
+    // What: the kept machine-types folder both kept files and the printed line name.
+    // Why:  the kept zone list sits there and the kept line tells a person to delete that folder.
     //
     // In TS you'd write (pseudocode):
-    // const zones = await resolveGcloudZones({ location, project });
-    let Some(zones) = selected_zones(location.as_deref()) else {
-        return SizesAnswer::HandOver;
+    // const keptDir = keptMachineTypesDir();
+    let kept_dir: PathBuf = cache_dir.join(KEPT_MACHINE_TYPES_DIR_NAME);
+    // What: the ordered selected zones,
+    // or nothing when today's program would ask gcloud for them,
+    // or today's refusal of a region holding no zone.
+    // Why:  a fresh kept zone list answers a region or the default zone set without a provider request.
+    //
+    // In TS you'd write (pseudocode):
+    // const zones = await keptGcloudZones({ location, project });
+    let zones: Vec<String> = match selected_zones(
+        location.as_deref(),
+        kept_dir.as_path(),
+        project.as_str(),
+        now_ms,
+    ) {
+        // The selected zones were read without asking Google Cloud.
+        Ok(Some(zones)) => zones,
+        // A kept zone list is needed but missing, damaged or stale, so today's program asks and keeps it.
+        Ok(None) => return SizesAnswer::HandOver,
+        // A named region holds no zone, in today's refusal words.
+        Err(message) => return refusal(message),
     };
     // What: the dated price list file under its configured folder.
     // Why:  every row's rate and read day come from it.
@@ -366,18 +387,12 @@ pub(crate) fn answer(matches: &ArgMatches) -> SizesAnswer {
     if !dated_price_list_is_fresh(prices.saved_at_ms, now_ms) {
         return SizesAnswer::HandOver;
     }
-    // What: the kept machine-types folder both the file and the printed line name.
-    // Why:  the file lives there and the kept line tells a person to delete that folder.
-    //
-    // In TS you'd write (pseudocode):
-    // const keptDir = keptMachineTypesDir();
-    let kept_dir: PathBuf = cache_dir.join(KEPT_MACHINE_TYPES_DIR_NAME);
     // What: the kept file of this project, named by the digest of its id.
     // Why:  no project id is written into the file name.
     //
     // In TS you'd write (pseudocode):
     // const keptFile = keptPath({ dir: keptDir, project });
-    let kept_path: PathBuf = kept_answer_path(kept_dir.as_path(), project.as_str(), KEPT_SHAPE);
+    let kept_path: PathBuf = kept_answer_path(kept_dir.as_path(), project.as_str(), KEPT_SHAPE, "");
     // What: the zones the kept file holds, or nothing when it is missing or holds a bad record.
     // Why:  a missing or damaged file makes today's program ask Google Cloud.
     //
@@ -407,7 +422,7 @@ pub(crate) fn answer(matches: &ArgMatches) -> SizesAnswer {
         let Some(zone_answer) = kept.get(zone_name.as_str()) else {
             return SizesAnswer::HandOver;
         };
-        if !kept_zone_is_fresh(zone_answer, now_ms) {
+        if !kept_answer_is_fresh(zone_answer.read_at_ms, now_ms) {
             return SizesAnswer::HandOver;
         }
         // The smaller of this zone's read time and the oldest kept so far.

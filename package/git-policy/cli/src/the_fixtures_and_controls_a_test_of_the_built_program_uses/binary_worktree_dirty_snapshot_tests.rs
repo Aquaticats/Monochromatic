@@ -437,7 +437,6 @@ fn an_add_from_a_dirty_main_checkout_starts_no_listing_it_has_the_answer_of() {
         return (observed, listings_started(trace.as_path()));
     };
     let untracked: &str = "--others --exclude-standard --directory --no-empty-directory -z";
-    let ignored: &str = "--others --ignored --exclude-standard --directory -z";
     let attributes: &str = "--others --exclude-standard -z -- :(glob)**/.gitattributes";
     let (created, listings) = add("topic");
     assert!(
@@ -453,8 +452,8 @@ fn an_add_from_a_dirty_main_checkout_starts_no_listing_it_has_the_answer_of() {
             .all(|words| return !words.contains("untrackedCache")),
         "each status leaves the repository's untracked cache setting alone: {statuses:?}"
     );
-    // The source check's scan, the copy's ignored paths, and the restore's proof that nothing untracked is left.
-    assert_eq!(listings, vec![untracked, untracked, ignored]);
+    // The source check's scan and the restore's proof that nothing untracked is left.
+    assert_eq!(listings, vec![untracked, untracked]);
     std::fs::write(repo.join("scratch/.gitattributes"), b"* text\n")
         .expect("an untracked attributes file in an untracked folder");
     let (refused, with_the_file) = add("attributes");

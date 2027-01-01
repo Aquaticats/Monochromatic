@@ -1799,7 +1799,10 @@ after the clean and the content settle removed nothing,
 no entry carries a flag or the index an extension the reset would change
 (a cache tree that a commit or a merge outdated in part does not count,
 because Git computes those parts again and no entry depends on them),
-and `git diff-index --cached --quiet <commit>` and `git diff-files --quiet` both answer 0;
+and the one stage status run answers no staged difference from `HEAD` and no tracked file differing from the index;
+the status run goes before the clean,
+which removes only untracked files and empty folders and leaves every tracked file and the index as they were,
+so its answer still holds when the reset is decided;
 the proof then checks the untracked files,
 and any other answer or failed question runs the reset and the whole proof as before,
 so the finished worktree is proven in every case.
@@ -1854,18 +1857,23 @@ fields of the file itself would vouch for its bytes,
 and Git would take an edit for the entry's content.
 Then,
 in the stage only and before it is swapped in,
-three real-Git runs under the new worktree's Git directory and the stage as work tree,
-in this order:
-`git ls-files --others --ignored --exclude-standard --directory --no-empty-directory` (the ignored paths the
+two real-Git reads run beside each other under the new worktree's Git directory and the stage as work tree:
+`git ls-files --others --exclude-standard --directory -z` (the untracked paths and empty folders the clean removes),
+and `git --no-optional-locks status --porcelain=v2 -z --no-renames --untracked-files=normal --ignored=matching --ignore-submodules=untracked` (the ignored paths the
 stage holds now,
 under the source's own rules,
-each whole ignored directory as one name),
-`git clean --force -d` (untracked files that no ignore rule covers,
+each whole ignored directory as one name and each ignored file by itself,
+and whether the index equals `HEAD` and no tracked file differs from the index);
+then follow `git clean --force -d` (untracked files that no ignore rule covers,
 and empty untracked directories,
 go;
 ignored files stay),
 and `git read-tree --reset -u <new commit>` (the index and the tracked files become the new commit's tree,
 rewriting exactly the paths whose files or entries differ).
+This does not promise a quicker add:
+over one worktree the file questions fell from 76,767 to 76,591 `newfstatat`;
+its gain is that a folder holding only ignored files is named by its file alone,
+so a new file written in that folder is moved to the trash instead of being deleted.
 The reset rewrites a path whose file Git's own stat check can see changed,
 and an edit of the same length,
 made in the same second as the entry that recorded the file,
@@ -1904,22 +1912,26 @@ it is run captured,
 in the same stage and under the same Git directory as the proof below,
 and what it says ("Removing <path>" for each untracked file of the stage) is kept in the journal and not printed,
 because those paths belong to a stage the person's command never names.
-These three runs and nothing else are run for the restore.
+These runs and nothing else are run for the restore.
 The `read-tree` is started as a real Git child by the lifecycle's runner,
 the same path as the `git read-tree -m -u` of a clean snapshot,
-and the `clean` and the listing the same way as the proof's reads,
+and the `clean` and the two reads the same way as the proof's reads,
 so the wrapper's own guards of a person's `reset` and `clean` do not apply to them:
 they act on the wrapper's own new snapshot,
 never on a checkout of the person,
 and they refuse to start when the stage is the source's directory or the Git directory is the source's.
 The stage is then proven:
-`git diff-index --cached --quiet <new commit>` (the index equals the commit's tree),
 `git ls-files --others --exclude-standard --directory --no-empty-directory` lists nothing besides the carried
 the listing named (the same name,
 a file below a carried directory,
 or a whole directory Git collapsed into one name whose every path below it is carried,
 which the same query without `--directory` decides),
-and `git diff-files --quiet` finds no tracked file different from its entry.
+and,
+when the reset ran,
+`git diff-index --cached --quiet <new commit>` (the index equals the commit's tree)
+and `git diff-files --quiet` find no tracked difference;
+when the reset was left out,
+the status run answered those two tracked questions before the clean.
 A collapsed directory holding even one path the restore did not carry is refused,
 and the refusal names that path.
 A failed step or a failed proof ends the rung:
@@ -7249,10 +7261,11 @@ and every step reads the state a kill at the step before it leaves:
   times and a link as they are,
   and the add prints one line at the move naming the path and where its bytes are;
   the restore then writes the commit's version there.
-  For an untracked path the source already held,
-  the clone's entry is compared with the entry at the same path in the origin snapshot where that is mounted,
+  Every untracked path the clean's listing names
+  is compared with the entry at the same path in the origin snapshot where that is mounted,
   and in the checkout it was taken of,
-  whose files are the same objects until somebody changes them:
+  whose files are the same objects until somebody changes them,
+  also when the main checkout wrote it after the add listed that checkout's untracked files and before the snapshot:
   an entry neither holds,
   or whose kind,
   inode,
@@ -7261,6 +7274,7 @@ and every step reads the state a kill at the step before it leaves:
   modification time or execute bit differs,
   was written during the add and is set aside;
   an unchanged one stays for `git clean --force -d`,
+  so an untracked file of the main checkout is not carried into the new worktree,
   and an ignored path stays as before.
   What neither can be asked for counts as written.
   Every entry below an inherited untracked path is examined once in the clone and at most once in each of the two,
