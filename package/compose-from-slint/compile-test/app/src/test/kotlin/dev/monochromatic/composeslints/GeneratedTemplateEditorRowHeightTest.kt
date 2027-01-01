@@ -187,6 +187,7 @@ class GeneratedTemplateEditorRowHeightTest {
         }
 
     private fun settle() {
+        rule.waitForIdle()
         repeat(3) {
             rule.mainClock.advanceTimeBy(1000L, ignoreFrameDuration = true)
             rule.waitForIdle()
