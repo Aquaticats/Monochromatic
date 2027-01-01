@@ -96,6 +96,7 @@ export {
 } from './shell-history-locations.ts';
 export {
   DEV_TOOLS_TEMPLATE_BAKE_UNIT,
+  devToolsNoBakeForWorktreeLine,
   devToolsOtherRecipeLine,
   devToolsPlainFallbackLine,
   devToolsTemplateBakeUnitOf,

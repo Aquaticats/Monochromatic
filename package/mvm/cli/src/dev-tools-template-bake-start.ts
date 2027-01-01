@@ -66,6 +66,11 @@ const PASSED_ENVIRONMENT_KEYS: readonly string[] = [
  */
 const SUBJECT = 'the dev-tools template bake';
 
+/**
+ Command that bakes a worktree's own recipe by hand.
+ */
+const DEV_TOOLS_UPDATE_COMMAND = 'mvm --backend libvirt update --only-what-changed';
+
 //endregion Constants
 
 //region Lines
@@ -75,6 +80,8 @@ const SUBJECT = 'the dev-tools template bake';
  template it uses and whether the background bake started.
 
  @param failedBefore - whether an earlier bake of this recipe failed
+
+ @param offMain - whether this worktree's lock differs from main's
 
  @param plainTemplatePath - plain template the create uses
 
@@ -93,12 +100,14 @@ const SUBJECT = 'the dev-tools template bake';
  */
 export function devToolsPlainFallbackLine({
   failedBefore = false,
+  offMain = false,
   plainTemplatePath,
   root,
   started,
   system = 'ubuntu',
 }: {
   readonly failedBefore?: boolean;
+  readonly offMain?: boolean;
   readonly plainTemplatePath: string;
   readonly root: string;
   readonly started: boolean;
@@ -112,6 +121,8 @@ export function devToolsPlainFallbackLine({
    What the line says about the plain template.
    */
   const head = `no dev-tools template stands for ${root}, so this create uses the plain template ${plainTemplatePath}`;
+  if (offMain)
+    return `${head}; ${devToolsNoBakeForWorktreeLine()}`;
   if (failedBefore)
     return `${head}; an earlier bake of this recipe failed, so this create starts no new one`;
   return started
@@ -120,10 +131,27 @@ export function devToolsPlainFallbackLine({
 }
 
 /**
+ One line a create logs when no image is baked for a worktree's recipe, and
+ which command bakes one by hand.
+
+ @returns one line with no newline
+
+ @example
+ ```ts
+ devToolsNoBakeForWorktreeLine();
+ ```
+ */
+export function devToolsNoBakeForWorktreeLine(): string {
+  return `no image is baked for this worktree's recipe; run \`${DEV_TOOLS_UPDATE_COMMAND}\` by hand to bake one`;
+}
+
+/**
  One line a create logs when it boots a dev-tools template made from another
  recipe, saying whether a new one is being made beside it.
 
  @param failedBefore - whether an earlier bake of this recipe failed
+
+ @param offMain - whether this worktree's lock differs from main's
 
  @param root - folder holding the caller's lock
 
@@ -142,12 +170,14 @@ export function devToolsPlainFallbackLine({
  */
 export function devToolsOtherRecipeLine({
   failedBefore = false,
+  offMain = false,
   root,
   started,
   system = 'ubuntu',
   templatePath,
 }: {
   readonly failedBefore?: boolean;
+  readonly offMain?: boolean;
   readonly root: string;
   readonly started: boolean;
   readonly system?: DevToolsSystem;
@@ -161,6 +191,8 @@ export function devToolsOtherRecipeLine({
    What the line says about the template.
    */
   const head = `the dev-tools template ${templatePath} was made from another recipe than ${root}/chromapm.lock.json`;
+  if (offMain)
+    return `${head}; ${devToolsNoBakeForWorktreeLine()}`;
   if (failedBefore)
     return `${head}, and an earlier bake of this recipe failed, so this create starts no new one`;
   return started

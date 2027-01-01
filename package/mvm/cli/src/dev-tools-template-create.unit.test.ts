@@ -11,7 +11,9 @@
  @module
  */
 
+import { spawn as startProcess, } from 'node:child_process';
 import { createHash, } from 'node:crypto';
+import { once, } from 'node:events';
 import {
   chmod,
   copyFile,
@@ -28,6 +30,10 @@ import {
   expect,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { findRootCached, PNPM_WORKSPACE, } from '@monochromatic-dev/fs-path-core/ts';
+import {
+  fixtureGitEnvironment,
+  standingGitProgram,
+} from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import type { SystemdRunCall, } from './fixture.cli-harness.ts';
@@ -86,6 +92,7 @@ const {
   clearDevToolsTemplateBakeFailure,
   datedTemplateFileName,
   devToolsImageChoiceOf,
+  devToolsNoBakeForWorktreeLine,
   devToolsOtherRecipeLine,
   devToolsPlainFallbackLine,
   devToolsReleaseDiffLineOf,
@@ -288,6 +295,47 @@ async function systemdRunCalls(): Promise<readonly SystemdRunCall[]> {
 }
 
 /**
+ Writes the repository's lock into a folder with one Node release.
+
+ @param folder - folder the lock is written into
+
+ @param nodeVersion - Node release to record; the repository's when absent
+
+ @example
+ ```ts
+ await writeLockNamingNode({ folder, nodeVersion: '97.0.0' });
+ ```
+ */
+async function writeLockNamingNode({
+  folder,
+  nodeVersion,
+}: {
+  readonly folder: string;
+  readonly nodeVersion?: string;
+},): Promise<void> {
+  await mkdir(folder, { recursive: true, },);
+  /**
+   Path the copied lock is written to.
+   */
+  const lockPath = join(folder, 'chromapm.lock.json',);
+  await copyFile(join(REPO_ROOT, 'chromapm.lock.json',), lockPath,);
+  if (nodeVersion !== undefined) {
+    /**
+     Parsed lock text.
+     */
+    const lock = JSON.parse(await readFile(lockPath, 'utf8',),) as {
+      tools: { node: { version: string; artifacts: Record<string, { url: string; sha256: string }> } };
+    };
+    lock.tools.node.version = nodeVersion;
+    lock.tools.node.artifacts['linux-x64'] = {
+      sha256: createHash('sha256',).update(nodeVersion,).digest('hex',),
+      url: `https://nodejs.org/dist/v${nodeVersion}/node-v${nodeVersion}-linux-x64.tar.gz`,
+    };
+    await writeFile(lockPath, JSON.stringify(lock,),);
+  }
+}
+
+/**
  Writes a lock root whose Node release is the given version.
 
  @param name - folder name under the test home
@@ -306,25 +354,118 @@ async function writeLockRoot(name: string, nodeVersion?: string,): Promise<strin
    Folder holding the copied lock.
    */
   const root = join(home, name,);
-  await mkdir(root, { recursive: true, },);
+  await writeLockNamingNode({
+    folder: root,
+    ...((nodeVersion === undefined) ? {} : { nodeVersion, }),
+  },);
+  return root;
+}
+
+/**
+ Runs one Git command in a fixture repository.
+
+ @param args - Git words
+
+ @param cwd - fixture repository
+
+ @throws Error when Git ends nonzero
+
+ @example
+ ```ts
+ await gitInFixture({ args: ['init', '--quiet'], cwd });
+ ```
+ */
+async function gitInFixture({
+  args,
+  cwd,
+}: {
+  readonly args: readonly string[];
+  readonly cwd: string;
+},): Promise<void> {
   /**
-   Path the copied lock is written to.
+   Git process, its words printed to nowhere.
    */
-  const lockPath = join(root, 'chromapm.lock.json',);
-  await copyFile(join(REPO_ROOT, 'chromapm.lock.json',), lockPath,);
-  if (nodeVersion !== undefined) {
-    /**
-     Parsed lock text.
-     */
-    const lock = JSON.parse(await readFile(lockPath, 'utf8',),) as {
-      tools: { node: { version: string; artifacts: Record<string, { url: string; sha256: string }> } };
-    };
-    lock.tools.node.version = nodeVersion;
-    lock.tools.node.artifacts['linux-x64'] = {
-      sha256: createHash('sha256',).update(nodeVersion,).digest('hex',),
-      url: `https://nodejs.org/dist/v${nodeVersion}/node-v${nodeVersion}-linux-x64.tar.gz`,
-    };
-    await writeFile(lockPath, JSON.stringify(lock,),);
+  const child = startProcess(
+    standingGitProgram,
+    ['-C', cwd, ...args,],
+    {
+      cwd,
+      env: fixtureGitEnvironment(),
+      stdio: 'ignore',
+    },
+  );
+  /**
+   Exit status of that process.
+   */
+  const closed: readonly unknown[] = await once(child, 'close',);
+  if (closed[0] !== 0)
+    throw new Error(`git ${args.join(' ',)} ended ${String(closed[0],)} in ${cwd}`,);
+}
+
+/**
+ Writes a lock root holding a Git repository whose `main` branch and whose
+ working folder name the given Node releases.
+
+ @param branch - branch the working folder holds, absent to stay on `main`
+
+ @param mainNodeVersion - Node release the `main` branch's lock names
+
+ @param name - folder name under the test home
+
+ @param workNodeVersion - Node release the working folder's lock names; `mainNodeVersion` when absent
+
+ @returns folder holding `chromapm.lock.json` and the Git repository
+
+ @example
+ ```ts
+ const root = await writeGitLockRoot({ mainNodeVersion: '98.0.0', branch: 'behind', workNodeVersion: '97.0.0', name: 'lock-behind' });
+ ```
+ */
+async function writeGitLockRoot({
+  branch,
+  mainNodeVersion,
+  name,
+  workNodeVersion = mainNodeVersion,
+}: {
+  readonly branch?: string;
+  readonly mainNodeVersion: string;
+  readonly name: string;
+  readonly workNodeVersion?: string;
+},): Promise<string> {
+  /**
+   Folder holding the repository and its lock.
+   */
+  const root = join(home, name,);
+  await writeLockNamingNode({
+    folder: root,
+    nodeVersion: mainNodeVersion,
+  },);
+  for (const args of [
+    ['init', '--quiet', '--initial-branch=main',],
+    ['config', 'user.email', 'control@example.invalid',],
+    ['config', 'user.name', 'a control',],
+    ['add', '--', 'chromapm.lock.json',],
+    ['commit', '--quiet', '--message', 'the lock on main', '--', 'chromapm.lock.json',],
+  ]) {
+    // oxlint-disable-next-line no-await-in-loop -- each Git command needs the one before it
+    await gitInFixture({ args, cwd: root, },);
+  }
+  if (branch === undefined)
+    return root;
+  await gitInFixture({
+    args: ['switch', '--quiet', '--create', branch,],
+    cwd: root,
+  },);
+  await writeLockNamingNode({
+    folder: root,
+    nodeVersion: workNodeVersion,
+  },);
+  for (const args of [
+    ['add', '--', 'chromapm.lock.json',],
+    ['commit', '--quiet', '--message', 'the lock on the branch', '--', 'chromapm.lock.json',],
+  ]) {
+    // oxlint-disable-next-line no-await-in-loop -- each Git command needs the one before it
+    await gitInFixture({ args, cwd: root, },);
   }
   return root;
 }
@@ -735,6 +876,142 @@ appendFileSync(${JSON.stringify(join(sandbox.home, 'cli-systemd-run.jsonl',),)},
         expect(await systemdRunCalls(),).toEqual([],);
         await clearDevToolsTemplateBakeFailure({ system: 'ubuntu', },);
         await rm(standing, { force: true, },);
+      },
+    },),
+    it({
+      name: 'starts a bake when this checkout\'s lock equals the lock on main',
+      fn: async ctx => {
+        await seedBaseImage(ctx,);
+        await writeScenario('create-main-equal',);
+        await writeQemuImg();
+        /**
+         Lock root whose repository main branch and working folder share one lock.
+         */
+        const lockRoot = await writeGitLockRoot({
+          mainNodeVersion: '97.0.0',
+          name: 'lock-main-equal',
+        },);
+        process.env.MVM_DEV_TOOLS_LOCK_ROOT = lockRoot;
+        /**
+         Standing template made from another recipe.
+         */
+        const standing = await writeStandingDevToolsTemplate({
+          digest: '6'.repeat(32,),
+          when: new Date('2100-01-01T00:00:00.000Z',),
+        },);
+        await rm(join(home, 'systemd-run-calls.jsonl',), { force: true, },);
+        /**
+         Template path the create chose.
+         */
+        const chosen = await ensureTemplate(devToolsUbuntuSpec(),);
+        expect(chosen,).toBe(standing,);
+        /**
+         Recorded systemd-run unit start.
+         */
+        const call = await waitForSystemdRunCalls({
+          readCalls: systemdRunCalls,
+          unitName: 'mvm-libvirt-dev-tools-template-bake',
+        },);
+        expect(call,).toContain('bake-dev-tools-template',);
+        await rm(standing, { force: true, },);
+      },
+    },),
+    it({
+      name: 'takes the newest template of any recipe and starts no bake when this checkout\'s lock is older than main\'s',
+      fn: async ctx => {
+        await seedBaseImage(ctx,);
+        await writeScenario('create-behind-main',);
+        await writeQemuImg();
+        /**
+         Lock root whose main branch names a newer Node release than the working folder.
+         */
+        const lockRoot = await writeGitLockRoot({
+          branch: 'behind',
+          mainNodeVersion: '98.0.0',
+          name: 'lock-behind-main',
+          workNodeVersion: '97.0.0',
+        },);
+        process.env.MVM_DEV_TOOLS_LOCK_ROOT = lockRoot;
+        /**
+         Newest standing template, made from another recipe.
+         */
+        const standing = await writeStandingDevToolsTemplate({
+          digest: '7'.repeat(32,),
+          when: new Date('2100-01-01T00:00:00.000Z',),
+        },);
+        /**
+         One line saying no image is baked and how to bake one by hand.
+         */
+        const line = devToolsOtherRecipeLine({
+          offMain: true,
+          root: lockRoot,
+          started: false,
+          system: 'ubuntu',
+          templatePath: standing,
+        },);
+        expect(line,).toContain('no image is baked for this worktree\'s recipe',);
+        expect(line,).toContain('mvm --backend libvirt update --only-what-changed',);
+        await rm(join(home, 'systemd-run-calls.jsonl',), { force: true, },);
+        /**
+         Template path the create chose.
+         */
+        const chosen = await ensureTemplate(devToolsUbuntuSpec(),);
+        expect(chosen,).toBe(standing,);
+        expect(await systemdRunCalls(),).toEqual([],);
+        await rm(standing, { force: true, },);
+      },
+    },),
+    it({
+      name: 'takes the newest template of its own recipe and starts no bake when this branch changes the recipe',
+      fn: async ctx => {
+        await seedBaseImage(ctx,);
+        await writeScenario('create-changed-recipe',);
+        await writeQemuImg();
+        /**
+         Lock root whose main branch and changed branch name different Node releases.
+         */
+        const lockRoot = await writeGitLockRoot({
+          branch: 'changed-recipe',
+          mainNodeVersion: '96.0.0',
+          name: 'lock-changed-recipe',
+          workNodeVersion: '95.0.0',
+        },);
+        process.env.MVM_DEV_TOOLS_LOCK_ROOT = lockRoot;
+        /**
+         Recipe choice this branch's lock names.
+         */
+        const choice = await devToolsImageChoiceOf({ spec: devToolsUbuntuSpec(), },);
+        if (choice.kind !== 'dev-tools')
+          throw new Error('the lock root names no dev-tools recipe',);
+        /**
+         Older standing template carrying this branch's recipe digest.
+         */
+        const own = await writeStandingDevToolsTemplate({
+          digest: choice.digest,
+          when: new Date('2099-01-01T00:00:00.000Z',),
+        },);
+        /**
+         Newer standing template carrying another recipe digest.
+         */
+        const other = await writeStandingDevToolsTemplate({
+          digest: '8'.repeat(32,),
+          when: new Date('2100-01-01T00:00:00.000Z',),
+        },);
+        /**
+         One line saying no image is baked and how to bake one by hand.
+         */
+        const line = devToolsNoBakeForWorktreeLine();
+        expect(line,).toContain('no image is baked for this worktree\'s recipe',);
+        expect(line,).toContain('mvm --backend libvirt update --only-what-changed',);
+        await rm(join(home, 'systemd-run-calls.jsonl',), { force: true, },);
+        /**
+         Template path the create chose.
+         */
+        const chosen = await ensureTemplate(devToolsUbuntuSpec(),);
+        expect(chosen,).toBe(own,);
+        expect(await systemdRunCalls(),).toEqual([],);
+        await rm(own, { force: true, },);
+        await rm(other, { force: true, },);
       },
     },),
   ],

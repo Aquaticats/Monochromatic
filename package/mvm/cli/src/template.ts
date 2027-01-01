@@ -13,6 +13,7 @@ import {
   noLockPlainTemplateNoteOf,
 } from './dev-tools-image.ts';
 import {
+  devToolsNoBakeForWorktreeLine,
   devToolsOtherRecipeLine,
   devToolsPlainFallbackLine,
   startDevToolsTemplateBake,
@@ -144,6 +145,20 @@ export async function ensureTemplate(spec: FixedImageSpec,): Promise<string> {
       },);
     }
     /**
+     Digest of the recipe the branch main holds, equal to this checkout's when
+     main cannot be asked.
+     */
+    const mainDigest = await storedImageRecipeDigestOf({
+      addVirtualizationTools: true,
+      lockOnMain: true,
+      rl,
+      system,
+    },);
+    /**
+     Whether this worktree's lock differs from main's, so no bake starts for it.
+     */
+    const offMain = (mainDigest !== NO_RECIPE_DIGEST) && (mainDigest !== digest);
+    /**
      Standing dev-tools templates of this image, newest first.
      */
     const templates = await installedFixedImageTemplates(spec,);
@@ -189,7 +204,19 @@ export async function ensureTemplate(spec: FixedImageSpec,): Promise<string> {
         templatePath: chosen.path,
         templateReleases,
       },),);
-      if (startBake) {
+      if (offMain) {
+        if (startBake)
+          rl.info(devToolsOtherRecipeLine({
+            offMain,
+            root,
+            started: false,
+            system,
+            templatePath: chosen.path,
+          },),);
+        else
+          rl.info(devToolsNoBakeForWorktreeLine(),);
+      }
+      else if (startBake) {
         /**
          Whether an earlier bake of this recipe failed and is not tried again.
          */
@@ -228,7 +255,7 @@ export async function ensureTemplate(spec: FixedImageSpec,): Promise<string> {
     /**
      Whether the background dev-tools bake unit started.
      */
-    const started = failedBefore
+    const started = (failedBefore || offMain)
       ? false
       : await startDevToolsTemplateBake({
         rl,
@@ -237,6 +264,7 @@ export async function ensureTemplate(spec: FixedImageSpec,): Promise<string> {
       },);
     rl.info(devToolsPlainFallbackLine({
       failedBefore,
+      offMain,
       plainTemplatePath: plainPath,
       root,
       started,

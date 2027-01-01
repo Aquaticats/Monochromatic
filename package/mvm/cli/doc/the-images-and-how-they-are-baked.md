@@ -603,11 +603,14 @@ An Ubuntu template carrying the dev tools has a dated name with the digest,
 a plain template keeps `template-ubuntu-<date>.qcow2`.
 A create never waits for a bake:
 a local libvirt create uses the newest dev-tools template of this checkout's recipe when one stands,
-else the newest dev-tools template of any recipe at once,
-and starts a dev-tools bake in a user unit of its own beside it;
+else the newest dev-tools template of any recipe at once.
+It starts a dev-tools bake in a user unit of its own beside it only when this checkout's lock names the recipe on `main`;
 its line names the template used,
 that another recipe made it,
 and that a new one is being made.
+A worktree whose lock differs from `main`'s starts no bake,
+and its line says no image is baked for this worktree's recipe and gives `mvm --backend libvirt update --only-what-changed` to bake one by hand.
+A checkout where `main` cannot be asked behaves as if its own lock were `main`'s.
 A recipe whose bake failed is not baked again by a create until the lock changes or an update bakes it.
 A local Podman create uses the newest Podman image of its system that stands,
 whatever digest it carries,
