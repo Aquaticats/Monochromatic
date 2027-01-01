@@ -2460,9 +2460,12 @@ jobs:
         package/music-player/android-app/rust/**
         package/music-player/desktop-app/fixture/**
         package/music-player/desktop-app/src/scale_library_tests.rs
+        package/music-player/folder-rail/**
         package/music-player/paired-text/**
+        package/music-player/row-templates/**
         package/music-player/search-core/**
         package/music-player/sound-output-recovery/**
+        package/music-player/theme-roles/**
         package/music-player/truepeak-core/**
         package/sound-engine/core-rust/**
         package/speed-comparison-in-turns/core-rust/**
