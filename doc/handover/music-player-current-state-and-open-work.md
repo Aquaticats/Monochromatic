@@ -139,7 +139,7 @@ on the shared branch or on branches based on it:
   a value without a state cell can change unnoticed when it is linked in both directions,
   and when it is assigned after its expression was read.
   At the end the generated classes go into the profile for compiling ahead.
-- **Done on the shared branch**,
+- Done on the shared branch,
   not on `main`:
   opacity dims an element as one group,
   a paused desktop player lets its sound output rest,
@@ -147,7 +147,7 @@ on the shared branch or on branches based on it:
   and a size that is kept follows every later change
   (the speed work had broken that;
   `GeneratedPlayerPropsPerformanceTest` now compares kept sizes with sizes worked out anew).
-- **A question on the desktop bus without an answer**:
+- A question on the desktop bus stayed without an answer:
   in a full run of `main` a test of `package/media-controls/core-rust` waited 240 seconds for the player's state.
   If the crate is at fault,
   a listener meets it as dead media keys
