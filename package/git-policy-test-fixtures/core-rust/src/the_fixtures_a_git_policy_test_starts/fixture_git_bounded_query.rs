@@ -102,7 +102,7 @@ use std::process::{
 /// ```ts
 /// const answer = runUnderBound('git', ['--version'], 60); // { output, ending, heldOpen }
 /// ```
-pub(crate) fn real_git_within(
+pub fn real_git_within(
     program: &Path,
     directory: Option<&Path>,
     environment: &[(OsString, OsString)],

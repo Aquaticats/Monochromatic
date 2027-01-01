@@ -44,7 +44,7 @@ fn pid_namespace_controls_match_the_unit_terms() {
     assert_eq!(binary_count, 1);
     let root: PathBuf = repository_root();
     let statements: String = fs::read_to_string(
-        root.join("package/git-policy/cli/src/the_real_git_and_the_stand_ins_a_control_starts/the_statements_of_the_run.rs"),
+        root.join("package/git-policy-test-fixtures/core-rust/src/the_fixtures_a_git_policy_test_starts/the_statements_of_the_run.rs"),
     )
     .expect("statement file");
     for row in &PID_NAMESPACE_CONTROLS {

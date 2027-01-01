@@ -484,9 +484,19 @@ and the song list while it scrolls
   and `decode.rs` held avoidable closures.
   All of it was green again in the push checks of the shared play queue
   ([run](https://github.com/Aquaticats/Monochromatic/actions/runs/53076699148)).
-  The nightly run of 2027-01-01 is the first one after that:
-  look whether it agrees.
-  It starts hours after its time.
+  The nightly run of 2027-01-01
+  ([run](https://github.com/Aquaticats/Monochromatic/actions/runs/53140193602))
+  is red for the player in one job,
+  the keyboard checks of the running desktop program:
+  keys no longer reach the open song menu.
+  Since Slint 1.20 the menu is a window of its own on Wayland,
+  which asks for the keyboard,
+  and the compositor of those checks ignores that.
+  Whether a real KWin passes the keys on is being shown
+  (`test/music-player-desktop-app-the-song-menu-obeys-the-keyboard-in-a-real-kwin`),
+  the compositor is being mended
+  (`fix/nested-wayland-session-cli-a-popup-that-asks-for-the-keyboard-gets-it`),
+  and a check that took an announced clipboard manager for a used one is mended on the shared branch.
 - Before 2027-01-26 the repository variable `PUSH_CHECKS_ON_GITHUB_MACHINES` has to become `true`,
   because the plan at Namespace ends that day.
   Both workflows of the player already follow it:

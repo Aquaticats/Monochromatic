@@ -37,7 +37,7 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_re
     WhereTheActWasMade,
 };
 use crate::converting_the_main_checkout::single_owner_claim::plant_claim_for_tests;
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::caller_property::{
     parse_caller_property,
@@ -750,7 +750,7 @@ impl AFixtureWhere {
     /// function under(name: string): AFixtureWhere { hold(table, process.pid, THE_PARENT, THE_CALLERS_STARTED); }
     /// ```
     fn under(name: &str) -> AFixtureWhere {
-        let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture(name);
+        let root: PathBuf = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture(name);
         let table: PathBuf = root.join("proc");
         std::fs::create_dir_all(table.as_path()).expect("the fixture's process table");
         hold(
@@ -773,7 +773,7 @@ impl AFixtureWhere {
     /// A fixture whose table holds the parent alone,
     /// so the record of the process that would write the value has gone.
     fn without_the_caller(name: &str) -> AFixtureWhere {
-        let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture(name);
+        let root: PathBuf = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture(name);
         let table: PathBuf = root.join("proc");
         std::fs::create_dir_all(table.as_path()).expect("the fixture's process table");
         hold(table.as_path(), THE_PARENT, 1, THE_PARENTS_STARTED);

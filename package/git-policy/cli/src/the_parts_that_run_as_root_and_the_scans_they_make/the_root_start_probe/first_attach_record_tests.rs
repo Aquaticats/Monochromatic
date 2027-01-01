@@ -53,7 +53,7 @@ fn fingerprint() -> ProbeFingerprint {
 /// One fixture directory of this control's own.
 fn place(name: &str) -> FirstAttachPlace {
     let directory: PathBuf =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture(format!("first-attach-{name}").as_str());
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture(format!("first-attach-{name}").as_str());
     return FirstAttachPlace::at(directory);
 }
 
