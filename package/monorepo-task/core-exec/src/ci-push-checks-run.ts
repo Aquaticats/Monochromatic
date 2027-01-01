@@ -536,7 +536,7 @@ export async function decideRun({
    */
   const {
     decisions,
-    rentedLine,
+    rentedLines,
   } = planOnItsMachine({ decisions: planned.decisions, },);
   /**
    Whether this run's jobs share the numbered nightly slots, which only a whole run does.
@@ -559,7 +559,7 @@ export async function decideRun({
     recordsDetail: records.detail,
     bounded,
   },)
-      .join('\n',)}\n${rentedLine}\n`,
+      .join('\n',)}\n${rentedLines}\n`,
     'utf8',
   );
   /**

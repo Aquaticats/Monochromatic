@@ -1858,7 +1858,7 @@ and Git would take an edit for the entry's content.
 Then,
 in the stage only and before it is swapped in,
 two real-Git reads run beside each other under the new worktree's Git directory and the stage as work tree:
-`git ls-files --others --exclude-standard --directory -z` (the untracked paths and empty folders the clean removes),
+`git ls-files --others --exclude-standard --directory -z` (the untracked paths the writer set-aside and the dirty-clean record use),
 and `git --no-optional-locks status --porcelain=v2 -z --no-renames --untracked-files=normal --ignored=matching --ignore-submodules=untracked` (the ignored paths the
 stage holds now,
 under the source's own rules,
@@ -1870,6 +1870,11 @@ go;
 ignored files stay),
 and `git read-tree --reset -u <new commit>` (the index and the tracked files become the new commit's tree,
 rewriting exactly the paths whose files or entries differ).
+`git clean` still runs and computes its own removal set;
+the listings above are not that set,
+because one collapses a wholly untracked folder,
+names no empty folder below one,
+and status drops a folder it could not read.
 This does not promise a quicker add:
 over one worktree the file questions fell from 76,767 to 76,591 `newfstatat`;
 its gain is that a folder holding only ignored files is named by its file alone,
@@ -33172,8 +33177,10 @@ so a repository no guard reads gets no refusal either.
 
 The measurement above happens when the policy decides,
 and Git changes files later,
-so a file can be edited in between and go with the abort unseen.
-A command the measurement let through is measured again immediately before the process becomes Git,
+so a file can be edited in between and go with the abort or the conflicted-file replacement unseen.
+A command the measurement let through (an abort or skip,
+or a conflict-side form whose named files all held Git's recorded result)
+is measured again immediately before the process becomes Git,
 in the plain forward and in the coordinated one,
 by the same reading and with the same words,
 and a refusal there is a plain line on standard error
@@ -33210,9 +33217,9 @@ A write that lands inside that window is not seen,
 and nothing in the wrapper can close it:
 only the process that changes files can decide,
 against the state it is about to change.
-For the abort and skip forms the window is the instant between the second measurement and Git's own reset,
+For the abort and skip forms and the allowed conflict-side forms the window is the instant between the second measurement and Git's own reset or file write,
 which is as small as a separate process can make it and is still not zero:
-a write that lands after it goes with the abort,
+a write that lands after it goes with the command,
 and nothing of the wrapper's holds the version before,
 because nothing is copied.
 
@@ -33368,15 +33375,28 @@ and leave one audit line each
 
 #### Conflicted files during a merge, rebase, cherry-pick or revert
 
-A conflicted path is where the person's own resolution of it lives,
-and nothing else holds it:
-the index holds the three sides,
-and the wrapper keeps no copy
-("What never discarding a person's data means").
-So a `checkout` or a `restore` that writes a worktree file is refused while a merge,
+A conflicted path left as Git wrote it can safely take one side:
+it still holds Git's recorded conflict result (`AUTO_MERGE`),
+or exactly the postimage a recorded `rerere` resolution put there.
+So a `checkout` or a `restore` that writes a worktree file runs while a merge,
 a rebase of either backend,
-a cherry-pick or a revert is in progress,
-and the refusal names every file it would replace,
+a cherry-pick or a revert is in progress
+when every named file still holds exactly what Git wrote there,
+in the main worktree and in a linked one.
+The reading is the abort forms' own (`work_beside_the_recorded_result`):
+the worktree and index against `AUTO_MERGE`,
+with the `rerere` comparison beside it,
+and an answer that cannot be read
+(no `AUTO_MERGE`,
+or an index the reader declines),
+leaves the command refused.
+Every named file is judged,
+including a file without a conflict:
+one holding an uncommitted edit keeps its refusal,
+while one holding exactly what Git wrote there loses nothing.
+When only some of the named files were touched,
+the refusal names those and no others,
+says only what is true of the files it names,
 says that no copy is kept,
 offers the way to settle the conflict that loses nothing
 (edit the file and commit the result,
@@ -33385,6 +33405,9 @@ with `git show :1:<path>`,
 and names `--no-enforce-worktree`,
 which runs the command exactly as real Git runs it and copies nothing.
 The wording is `conflicted_files_message` (`rejection_texts_of_the_linked_worktree_rule.rs`).
+A file changed between that reading and the real command
+is caught by the same second measurement the abort forms make immediately before Git starts
+("The second measurement" in `SPEC.md`).
 
 In progress means `MERGE_HEAD`,
 `CHERRY_PICK_HEAD` or `REVERT_HEAD` in the worktree's Git directory,
@@ -33456,13 +33479,12 @@ So is a line under a `GIT_` variable that the in-process layout reader does not 
 such as `GIT_CONFIG_GLOBAL`:
 the layout is not read and no file is named.
 
-The refusal is the one `linked-worktree-only` makes,
+A line whose named files all still hold Git's result runs with the audit outcome `allowed`,
+and a line naming work a person wrote is refused with `linked-worktree-only`,
 decided before the worktree's status is asked,
 so the main worktree,
-a linked worktree that holds uncommitted work and an exempt repository all refuse the line,
-and so would a linked worktree that held an unmerged entry while its status read as clean.
-That holds when the index can be read:
-a reading that declines names no file,
+a linked worktree that holds uncommitted work and an exempt repository all refuse the line when it names such work.
+A reading that declines names no file,
 and the line then falls back to what was there before,
 which still refuses in the main worktree and in a dirty linked worktree but runs under the exemption.
 So an exempt repository whose index this reader cannot read still runs a conflict-side line with no refusal and

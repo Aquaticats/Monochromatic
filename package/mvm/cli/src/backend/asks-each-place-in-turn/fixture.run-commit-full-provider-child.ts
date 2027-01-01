@@ -22,6 +22,8 @@ import type { DesktopNotification, } from '@monochromatic-dev/desktop-notificati
 import {
   createAsksEachPlaceInTurnBackend,
   notifyOwnerAllFull,
+  RUN_COMMIT_NO_MACHINE_EXIT_STATUS,
+  RunCommitNoMachineError,
   type GcloudPricedOffer,
   type OwnerNotice,
   type OwnerNotificationOutcome,
@@ -40,6 +42,22 @@ export type FullProviderCase = {
    Google Cloud offers the run is offered; a text makes the listing fail with it.
    */
   readonly gcloudOffers: readonly GcloudPricedOffer[] | string;
+  /**
+   Whether Amazon's offer listing fails.
+   */
+  readonly awsListingFails?: boolean;
+  /**
+   Disk size the command asks for, absent when it asks for none.
+   */
+  readonly diskGiB?: number;
+  /**
+   Region or zone the command names, absent when it names none.
+   */
+  readonly location?: string;
+  /**
+   Needs the job declares, absent for the default nested-podman need.
+   */
+  readonly needs?: readonly ('kvm' | 'nested-podman')[];
   /**
    Longest quota wait the command was given, absent when it was given none.
    */
@@ -119,6 +137,8 @@ function tellIntoTheFile(notice: OwnerNotice,): Promise<OwnerNotificationOutcome
 const backend = createAsksEachPlaceInTurnBackend({
   ...(notificationsFile === '' ? {} : { notifyOwner: tellIntoTheFile, }),
   listAwsOffers: function noAmazonOffers() {
+    if (given.awsListingFails === true)
+      return Promise.reject(new Error('the stand-in AWS listing is down',),);
     return Promise.resolve({ offers: [], },);
   },
   listGcloudOffers: function offersOfTheCase() {
@@ -155,8 +175,10 @@ try {
    What the run answered.
    */
   const outcome = await backend.runCommit?.({
-    needs: ['nested-podman',],
+    needs: given.needs ?? ['nested-podman',],
     prefix: 'lk',
+    ...(given.diskGiB === undefined ? {} : { diskGiB: given.diskGiB, }),
+    ...(given.location === undefined ? {} : { location: given.location, }),
     ...(given.quotaWaitSeconds === undefined ? {} : { quotaWaitSeconds: given.quotaWaitSeconds, }),
     vcpus: 8,
     words: ['true',],
@@ -166,5 +188,7 @@ try {
 catch (error: unknown) {
   process.stderr
     .write(`\nrefused: ${caughtValueText(error,)}\n`,);
-  process.exitCode = 1;
+  process.exitCode = (error instanceof RunCommitNoMachineError)
+    ? RUN_COMMIT_NO_MACHINE_EXIT_STATUS
+    : 1;
 }

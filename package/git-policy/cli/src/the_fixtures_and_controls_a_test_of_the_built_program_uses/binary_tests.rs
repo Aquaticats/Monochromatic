@@ -501,6 +501,11 @@ mod no_checkout_clone;
 #[path = "binary_build_script_clone_tests.rs"]
 mod build_script_clone;
 
+/// The worktree guard's cache-folder exemption from chromapm's answer,
+///  asked only when a guarded command needs it.
+#[path = "binary_worktree_guard_cache_folders_tests.rs"]
+mod worktree_guard_cache_folders;
+
 /// The hints of blocks outside the discard guard reach the caller beside an unchanged message.
 #[path = "binary_hint_tests.rs"]
 mod hints;

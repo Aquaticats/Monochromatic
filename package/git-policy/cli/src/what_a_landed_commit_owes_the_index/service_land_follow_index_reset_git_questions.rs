@@ -18,6 +18,8 @@
 use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::FailureCode;
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::run_git;
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git_awaiting::run_git_awaiting;
+/// The request with its pathspecs declared the wrapper's own.
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments_pathspec_modes::own_pathspecs;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
     GitOutput,
@@ -34,7 +36,7 @@ use std::path::Path;
 /// feed other bytes or read another index than the other;
 /// every pathspec this module writes is its own,
 /// so no pathspec mode of the caller's reaches it
-///  (`GitRequest::own_pathspecs`),
+///  (`own_pathspecs`),
 /// whether the caller set it as a variable or as a global option.
 ///
 /// In TS you'd write (pseudocode):
@@ -47,7 +49,7 @@ fn request_of(
     input: Option<Vec<u8>>,
     index: Option<&Path>,
 ) -> GitRequest {
-    let mut request: GitRequest = GitRequest::new(repository, arguments).own_pathspecs();
+    let mut request: GitRequest = own_pathspecs(GitRequest::new(repository, arguments));
     request.input = input;
     request.index = index.map(Path::to_path_buf);
     return request;

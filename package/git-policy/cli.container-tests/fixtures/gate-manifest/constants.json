@@ -20,7 +20,7 @@
       "suite",
       "clippy"
     ],
-    "gateFixtureRoot": "/work/package/git-policy/cli/target/gate-fixtures",
+    "gateFixtureRoot": "/work/package/gate-fixtures",
     "gateFixtureRootSize": "768m",
     "gateFixtureRootMode": "1777",
     "gateFixtureRootMountOptions": "rw,size=768m,mode=1777",

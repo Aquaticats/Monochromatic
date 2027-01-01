@@ -274,6 +274,12 @@ impl RepositoryFacts for GitFacts {
         return crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repository_facts_abort_discard::abort_discard(self, command);
     }
 
+    fn work_beside_the_recorded_result(
+        &mut self
+    ) -> Result<Option<(Vec<Vec<u8>>, Vec<Vec<u8>>)>, String> {
+        return crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repository_facts_abort_discard::work_beside_the_recorded_result(self);
+    }
+
     fn candidates(
         &mut self,
         request: &CandidateRequest,

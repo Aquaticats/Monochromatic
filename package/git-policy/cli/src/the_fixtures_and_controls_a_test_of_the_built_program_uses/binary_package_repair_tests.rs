@@ -269,6 +269,7 @@ fn fake_chromapm(fixture: &Fixture) {
     let script: String = format!(
         "#!/bin/sh\n\
          if [ \"$1\" = \"leaves-out\" ]; then exec cat '{}'; fi\n\
+         if [ \"$1\" = \"cache-folders\" ]; then exit 0; fi\n\
          printf '{{\"toolId\":\"cargo:own\",\"lockFile\":\"%s/chromapm.lock.json\",\"real\":\"/tools/own\",\"scope\":\"repo\"}}' \"$MONOCHROMATIC_WORKTREE_ROOT\" > \"$MONOCHROMATIC_WORKTREE_ROOT/.cache/chromapm-launchers/own.launch\"\n\
          echo 'chromapm install: 1 installed, 0 unchanged, 0 failed'\n\
          exit 0\n",
