@@ -61,7 +61,9 @@ export component FolderWriteNoticeSettingsLine inherits Rectangle {
             padding-right: max(8px, root.end-clearance);
             spacing-horizontal: 8px;
             spacing-vertical: 8px;
-            alignment: stretch;
+            // While the button stays beside the text the pair keeps its centred place as it always had; when the
+            // button stands under the text the text fills the line and the button starts at the line's start padding.
+            alignment: root.button-below ? stretch : center;
             cross-axis-alignment: center;
 
             line-text := Text {
