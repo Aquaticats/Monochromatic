@@ -142,7 +142,7 @@ fn failure_line(
 /// Why:
 ///  The wrapper knows no package manager but chromapm;
 ///  a missing,
-///  old or failing chromapm leaves the build folder without links and gives the reason the merge reports,
+///  old or failing chromapm leaves the build folder as it is and answers the reason the merge reports if the task fails,
 ///  and the command's own output stays captured unless it failed.
 ///
 /// In TS you'd write (pseudocode):
@@ -170,8 +170,6 @@ async fn package_links(
         .arg(destination)
         .arg("--from")
         .arg(source)
-        .arg("--leave-out")
-        .arg("node_modules/.monochromatic")
         .stdin(Stdio::null());
     if let Ok(directory) = start_directory.as_ref() {
         command.current_dir(directory.as_path());
@@ -230,21 +228,22 @@ fn make_private_folder(root: &Path) -> Result<(), String> {
 /// What:
 ///  Check `tree` out into a new folder of the program's private scratch,
 ///  have chromapm link the main checkout's packages beside it,
-///  and hand back the folder and its guard.
+///  and hand back the folder,
+///  its guard and the reason chromapm gave when it could not link them.
 /// Why:
 ///  `checkout-index` reads a private index and writes only the new folder,
 ///  so no byte of the main checkout's worktree or index changes before the merge lands.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function materialize({ environment, tree, runner, mainRoot }): Promise<BuildFolder>;
+/// async function materialize({ environment, tree, runner, mainRoot }): Promise<[BuildFolder, string | undefined]>;
 /// ```
 pub(crate) async fn materialize_build_folder(
     environment: &[(OsString, OsString)],
     tree: &str,
     runner: &ContextRunner<'_>,
     main_root: &Path,
-) -> Result<BuildFolder, String> {
+) -> Result<(BuildFolder, Option<String>), String> {
     let owned_environment: Vec<(OsString, OsString)> = environment.to_vec();
     let scratch: PathBuf = match run_blocking_job_within_the_budget(move || {
         return scratch_directory(owned_environment);
@@ -290,11 +289,9 @@ pub(crate) async fn materialize_build_folder(
         Ok(()) => {}
         Err(reason) => return Err(reason),
     }
-    match package_links(folder.root.as_path(), main_root).await {
-        Ok(()) => {}
-        Err(reason) => return Err(reason),
-    }
-    return Ok(folder);
+    let package_links_failure: Option<String> =
+        package_links(folder.root.as_path(), main_root).await.err();
+    return Ok((folder, package_links_failure));
 }
 
 /// The folder helpers' own controls stay out of the release executable.
