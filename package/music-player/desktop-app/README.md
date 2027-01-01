@@ -1891,7 +1891,7 @@ Window tests press,
 and expect to read,
 the chords of `src/keymap_bindings_table.rs` for the map in use
 (`press`,
-`shown` and `modifier_keys` in `src/ui_test_support.rs`).
+`shown` and `modifier_keys` in `src/ui_test_shortcuts.rs`).
 The key window tests run once for each map through `on_each_keyboard`,
 so Linux presses the Mac's keys and a Mac presses the others.
 The notices script test needs `node` on `PATH`.
