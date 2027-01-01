@@ -456,7 +456,7 @@ fun SlintPopupWindow(
     }
     // The window's density, for logical-pixel conversions.
     val density = LocalDensity.current
-    // The safe region chosen by the authored y and the fold; the viewport is capped to this before measuring.
+    // The safe region chosen by the authored x and y and the fold; the viewport is capped to this before measuring.
     val region = placeSlintPopup(
         x = x,
         y = y,
