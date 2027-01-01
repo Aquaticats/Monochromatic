@@ -2980,7 +2980,21 @@ The mechanisms
   A missing source folder,
   a failed copy or a full disk prints one plain line on standard error
   and Cargo runs as it would have.
-  A claim file beside the build folder holds an exclusive `flock` while one command copies;
+  A keyed folder that already stands at a path an earlier worktree used is cleaned of the workspace's own member
+  crates before Cargo runs when the worktree is newer than the folder's ledger,
+  judged by the birth or change time of the worktree's `.git` entry:
+  Cargo judges freshness by modification times,
+  so a new worktree whose files are older than the build units would otherwise reuse the earlier worktree's own crates.
+  The clean is the filling's own `cargo clean --offline --locked --package <member>` against the keyed folder,
+  so registry and git dependency builds stay usable,
+  its lock is handled as the filling handles it,
+  and a clean that cannot finish prints one plain line and Cargo continues with the folder.
+  A missing ledger takes the same clean once
+  ([the danger and the check's cost](doc/a-reused-worktree-path-recompiles-its-own-crates-2027-01-01.md)).
+  The ledger is marked before the claim is released,
+  so the next build skips the clean,
+  and a build killed during the clean leaves the old ledger for the next build to clean again.
+  A claim file beside the build folder holds an exclusive `flock` while one command copies or cleans it;
   a second command waits for it and says so in one line,
   the claim ends with its holder even when the holder is killed,
   and a filling killed half done leaves its staging copy and marker,
@@ -2989,7 +3003,9 @@ The mechanisms
   a shorter copy is silent.
   Files are cloned where the filesystem allows and read through the page cache otherwise,
   so a file written through a shared memory map arrives whole without a sync.
-  An ordinary cargo call with the folder already there adds one look at the folder.
+  An ordinary cargo call with the folder already there adds one look at the folder and reads the worktree's entry and
+  the folder's ledger;
+  it starts no Cargo before the user's command.
   Runs that bypass the shadow (an IDE starting cargo itself) and container builds keep their own location
   and are reached by B to F.
   The IDE and nested-wayland container images set `CARGO_BUILD_BUILD_DIR=/cargo/build` into their Cargo volume,

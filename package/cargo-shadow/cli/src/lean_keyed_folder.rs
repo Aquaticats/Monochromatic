@@ -635,16 +635,27 @@ pub fn apply_keyed_build_dir(
     };
     let folder: PathBuf = keyed_build_dir(&base, &toolchain, &root);
     // A linked worktree's missing build folder is filled from the main checkout before Cargo runs,
-    // for a command that builds only; one look at the folder is what an ordinary call costs.
+    // and a folder a newer worktree found at its reused path has the workspace's own crates cleaned out,
+    // for a command that builds only; one look at the folder plus one at the worktree and its ledger is what an
+    // ordinary call costs.
     #[cfg(target_os = "linux")]
-    if may_compile(arguments) && !folder.exists() {
-        crate::copying_the_build_folder::fill_from_main_checkout(
-            cargo_program,
-            &root,
-            &base,
-            &toolchain,
-            &folder,
-        );
+    if may_compile(arguments) {
+        if folder.exists() {
+            crate::copying_the_build_folder::clean_own_members_for_a_newer_worktree(
+                cargo_program,
+                &root,
+                &folder,
+                arguments,
+            );
+        } else {
+            crate::copying_the_build_folder::fill_from_main_checkout(
+                cargo_program,
+                &root,
+                &base,
+                &toolchain,
+                &folder,
+            );
+        }
     }
     leave_ledger(&folder, &root);
     mark_built(&folder, arguments);

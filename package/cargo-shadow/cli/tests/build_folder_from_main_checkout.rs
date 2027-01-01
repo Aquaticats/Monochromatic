@@ -443,7 +443,10 @@ fn reused_worktree_with_older_sources() -> RealWorld {
     git(&world.main, &["add", "Cargo.lock"]);
     git(&world.main, &["commit", "-q", "-m", "lock"]);
     let worktree: String = world.worktree.to_str().expect("worktree path").to_string();
-    git(&world.main, &["worktree", "add", "--quiet", "--detach", &worktree, "HEAD"]);
+    git(
+        &world.main,
+        &["worktree", "add", "--quiet", "--detach", &worktree, "HEAD"],
+    );
     let first: Output = real_shadow_command(&world, &world.worktree, &["build", "--offline"])
         .output()
         .expect("start the shadow in the worktree");
@@ -452,11 +455,15 @@ fn reused_worktree_with_older_sources() -> RealWorld {
         "the worktree's first build failed: {}",
         String::from_utf8_lossy(&first.stderr)
     );
-    let canonical_worktree: PathBuf = fs::canonicalize(&world.worktree).expect("canonical worktree");
+    let canonical_worktree: PathBuf =
+        fs::canonicalize(&world.worktree).expect("canonical worktree");
     let folder: PathBuf = keyed_build_dir(&world.base, TOOLCHAIN, &canonical_worktree);
     set_file_time(&folder.join(LEDGER_FILE), OLD_TIME_SECONDS);
     git(&world.main, &["worktree", "remove", "--force", &worktree]);
-    git(&world.main, &["worktree", "add", "--quiet", "--detach", &worktree, "HEAD"]);
+    git(
+        &world.main,
+        &["worktree", "add", "--quiet", "--detach", &worktree, "HEAD"],
+    );
     fs::write(
         world.worktree.join("src/lib.rs"),
         "pub fn answer() -> u32 { shared_dep::shared() + 1 }\n",
@@ -516,7 +523,11 @@ fn a_reused_path_with_older_sources_compiles_the_worktrees_own_crate_again() {
         .env_clear()
         .output()
         .expect("run the program");
-    assert_eq!(String::from_utf8_lossy(&run.stdout), "8\n", "the program ran the earlier source");
+    assert_eq!(
+        String::from_utf8_lossy(&run.stdout),
+        "8\n",
+        "the program ran the earlier source"
+    );
 }
 
 #[test]
@@ -533,21 +544,41 @@ fn two_builds_starting_together_at_a_reused_path_both_leave_the_new_source() {
         .spawn()
         .expect("start the second build");
     let first: Output = first.wait_with_output().expect("wait for the first build");
-    let second: Output = second.wait_with_output().expect("wait for the second build");
-    assert!(first.status.success(), "the first build failed: {}", String::from_utf8_lossy(&first.stderr));
-    assert!(second.status.success(), "the second build failed: {}", String::from_utf8_lossy(&second.stderr));
+    let second: Output = second
+        .wait_with_output()
+        .expect("wait for the second build");
+    assert!(
+        first.status.success(),
+        "the first build failed: {}",
+        String::from_utf8_lossy(&first.stderr)
+    );
+    assert!(
+        second.status.success(),
+        "the second build failed: {}",
+        String::from_utf8_lossy(&second.stderr)
+    );
     let all_stderr: String = format!(
         "{}{}",
         String::from_utf8_lossy(&first.stderr),
         String::from_utf8_lossy(&second.stderr)
     );
-    assert!(all_stderr.contains("Compiling app"), "neither build compiled the new source: {all_stderr}");
-    assert!(!all_stderr.contains("Compiling shared-dep"), "a build compiled the registry dependency again: {all_stderr}");
+    assert!(
+        all_stderr.contains("Compiling app"),
+        "neither build compiled the new source: {all_stderr}"
+    );
+    assert!(
+        !all_stderr.contains("Compiling shared-dep"),
+        "a build compiled the registry dependency again: {all_stderr}"
+    );
     let run: Output = Command::new(world.worktree.join("target/debug/app"))
         .env_clear()
         .output()
         .expect("run the program");
-    assert_eq!(String::from_utf8_lossy(&run.stdout), "8\n", "the program ran the earlier source");
+    assert_eq!(
+        String::from_utf8_lossy(&run.stdout),
+        "8\n",
+        "the program ran the earlier source"
+    );
 }
 
 /// Put an old record in the fake world's keyed folder so the worktree is newer than it and the folder holds state.
@@ -579,7 +610,11 @@ fn a_killed_clean_is_done_again_by_the_next_build_and_an_ordinary_build_starts_n
         .stderr(Stdio::null());
     let mut killed: Child = command.spawn().expect("start the build that is killed");
     wait_for_file(&started, Duration::from_secs(10));
-    assert_eq!(unsafe { libc::kill(-(killed.id() as i32), libc::SIGKILL) }, 0, "kill the build's group");
+    assert_eq!(
+        unsafe { libc::kill(-(killed.id() as i32), libc::SIGKILL) },
+        0,
+        "kill the build's group"
+    );
     let _reaped = killed.wait().expect("reap the killed build");
     assert!(!mark.exists(), "the killed clean reached its end");
     let next: Output = shadow_command(&world, &world.worktree, &["build"])
@@ -587,17 +622,34 @@ fn a_killed_clean_is_done_again_by_the_next_build_and_an_ordinary_build_starts_n
         .output()
         .expect("start the next build");
     let next_stderr: String = String::from_utf8_lossy(&next.stderr).to_string();
-    assert!(next.status.success(), "the next build failed: {next_stderr}");
-    assert!(mark.exists(), "the next build did not clean the keyed folder");
-    assert!(String::from_utf8_lossy(&next.stdout).contains("fake-cargo-ran build"), "the next build did not run cargo: {next_stderr}");
+    assert!(
+        next.status.success(),
+        "the next build failed: {next_stderr}"
+    );
+    assert!(
+        mark.exists(),
+        "the next build did not clean the keyed folder"
+    );
+    assert!(
+        String::from_utf8_lossy(&next.stdout).contains("fake-cargo-ran build"),
+        "the next build did not run cargo: {next_stderr}"
+    );
     let before: String = fs::read_to_string(&world.log).expect("the stand-in log");
     let again: Output = shadow_command(&world, &world.worktree, &["build"])
         .output()
         .expect("start an ordinary build");
-    assert!(again.status.success(), "the ordinary build failed: {}", String::from_utf8_lossy(&again.stderr));
+    assert!(
+        again.status.success(),
+        "the ordinary build failed: {}",
+        String::from_utf8_lossy(&again.stderr)
+    );
     let after: String = fs::read_to_string(&world.log).expect("the stand-in log");
     let added: Vec<&str> = after[before.len()..].lines().collect();
-    assert_eq!(added, ["build"], "an ordinary build started cargo more than once");
+    assert_eq!(
+        added,
+        ["build"],
+        "an ordinary build started cargo more than once"
+    );
     let claim: PathBuf = PathBuf::from(format!("{}{CLAIM_SUFFIX}", folder.display()));
     assert!(!claim.exists(), "the claim of the killed clean stayed");
 }
@@ -623,7 +675,8 @@ fn two_builds_starting_together_wait_for_one_clean_and_both_build() {
         .stderr(Stdio::piped())
         .spawn()
         .expect("start the second build");
-    let stderr: std::process::ChildStderr = second.stderr.take().expect("the second build's stderr");
+    let stderr: std::process::ChildStderr =
+        second.stderr.take().expect("the second build's stderr");
     let (sender, receiver) = mpsc::channel::<String>();
     let reader = std::thread::spawn(move || {
         for line in BufReader::new(stderr).lines().map_while(Result::ok) {
@@ -633,7 +686,10 @@ fn two_builds_starting_together_wait_for_one_clean_and_both_build() {
     let line: String = receiver
         .recv_timeout(Duration::from_secs(10))
         .expect("the second build did not say it waits");
-    assert!(line.contains("waiting"), "the second build did not wait for the clean: {line}");
+    assert!(
+        line.contains("waiting"),
+        "the second build did not wait for the clean: {line}"
+    );
     put(&release, b"");
     let first_status = first.wait().expect("wait for the first build");
     let second_status = second.wait().expect("wait for the second build");
@@ -642,9 +698,15 @@ fn two_builds_starting_together_wait_for_one_clean_and_both_build() {
     assert!(second_status.success(), "the second build failed");
     assert!(mark.exists(), "the clean did not finish");
     let log: String = fs::read_to_string(&world.log).expect("the stand-in log");
-    let cleans: usize = log.lines().filter(|line| return line.starts_with("clean")).count();
+    let cleans: usize = log
+        .lines()
+        .filter(|line| return line.starts_with("clean"))
+        .count();
     let builds: usize = log.lines().filter(|line| return *line == "build").count();
-    assert_eq!(cleans, 1, "the keyed folder was cleaned more than once: {log}");
+    assert_eq!(
+        cleans, 1,
+        "the keyed folder was cleaned more than once: {log}"
+    );
     assert_eq!(builds, 2, "both builds did not run cargo: {log}");
 }
 
