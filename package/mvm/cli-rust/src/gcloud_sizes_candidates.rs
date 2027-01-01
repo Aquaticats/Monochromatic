@@ -209,19 +209,44 @@ pub(crate) fn group_types_by_zone<'a>(
     // const grouped = new Map();
     let mut grouped: BTreeMap<String, Vec<&'a KeptMachineType>> = BTreeMap::new();
     for machine_type in types {
-        let zone_key: String = machine_type.zone.clone();
-        match grouped.get_mut(zone_key.as_str()) {
-            // This zone already has a list; the type goes at its end.
-            Some(for_zone) => {
-                for_zone.push(*machine_type);
-            }
-            // This is the zone's first type; a new list starts with it.
-            None => {
-                grouped.insert(zone_key, vec![*machine_type]);
-            }
-        }
+        // The zone's list, created empty on its first type, receives this type at its end.
+        grouped
+            .entry(machine_type.zone.clone())
+            .or_default()
+            .push(*machine_type);
     }
     return grouped;
+}
+
+/// Add one attached card's rate to a machine's rate for one rental kind.
+/// What:
+///     `fn total_rate(has_card, machine, card) -> Option<f64>` answers the machine's own rate when no card
+///     is attached,
+///     the sum of machine and card rates when both are priced,
+///     and nothing when either needed rate is absent.
+///     Its sibling is the price row builder that stores these totals.
+/// Why:
+///     The spot and standard totals follow one rule.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function totalRate(hasCard, machine, card) {
+///   if (!hasCard) return machine;
+///   return machine === undefined || card === undefined ? undefined : machine + card * GRAPHICS_CARDS_PER_MACHINE;
+/// }
+/// ```
+fn total_rate(
+    has_card: bool,
+    machine: Option<f64>,
+    card: Option<f64>,
+) -> Option<f64> {
+    if !has_card {
+        return machine;
+    }
+    let (Some(machine_amount), Some(card_amount)) = (machine, card) else {
+        return None;
+    };
+    return Some(machine_amount + (card_amount * GRAPHICS_CARDS_PER_MACHINE as f64));
 }
 
 /// Build one candidate from a machine type record and the price list.
@@ -285,77 +310,49 @@ pub(crate) fn candidate_of(
     } else {
         String::new()
     };
-    let machine_spot: Option<f64> = match price_row.as_ref() {
-        // A priced type carries one spot rate.
-        Some(row) => row.spot_usd_per_hour,
-        // An unpriced type carries none.
-        None => None,
-    };
-    let machine_standard: Option<f64> = match price_row.as_ref() {
-        // A priced type carries one standard rate.
-        Some(row) => row.standard_usd_per_hour,
-        // An unpriced type carries none.
-        None => None,
-    };
+    // Whether this job attaches a card to this machine type.
+    let has_card: bool = !card_type.is_empty();
+    // The machine's spot and standard rates, each read from its price row when there is one.
+    let machine_spot: Option<f64> = price_row
+        .as_ref()
+        .and_then(|row| return row.spot_usd_per_hour);
+    let machine_standard: Option<f64> = price_row
+        .as_ref()
+        .and_then(|row| return row.standard_usd_per_hour);
     // What: one card's spot and standard rates, absent when no card is attached or it is unpriced.
     // Why:  the card's rate is printed beside the machine's.
     //
     // In TS you'd write (pseudocode):
     // const cardSpot = cardType === '' ? NO_PRICE_RATE : gcloudGraphicsCardHourUsd({ ... usage: 'Preemptible' });
-    let card_spot: Option<f64> = if card_type.is_empty() {
-        None
-    } else {
+    let card_spot: Option<f64> = if has_card {
         graphics_card_hour_usd(
             entries,
             card_type.as_str(),
             machine_type.region.as_str(),
             "Preemptible",
         )
-    };
-    let card_standard: Option<f64> = if card_type.is_empty() {
-        None
     } else {
+        None
+    };
+    let card_standard: Option<f64> = if has_card {
         graphics_card_hour_usd(
             entries,
             card_type.as_str(),
             machine_type.region.as_str(),
             "OnDemand",
         )
+    } else {
+        None
     };
-    // What: machine and card spot rate together, absent when either needed part is unpriced.
+    // What: machine and card spot and standard rates together, each absent when a needed part is unpriced.
     // Why:  a job needing a card is ordered and printed by the total.
     //
     // In TS you'd write (pseudocode):
     // const totalSpot = (machineUnpriced || cardUnpriced) ? undefined : machineSpot + (cardSpot === NO_PRICE_RATE ? 0 : cardSpot * 1);
-    let total_spot: Option<f64> = if card_type.is_empty() {
-        machine_spot
-    } else {
-        match (machine_spot, card_spot) {
-            // Both parts are priced, so their sum is the total.
-            (Some(machine_amount), Some(card_amount)) => {
-                Some(machine_amount + (card_amount * GRAPHICS_CARDS_PER_MACHINE as f64))
-            }
-            // Either part unpriced leaves no total.
-            _ => None,
-        }
-    };
-    let total_standard: Option<f64> = if card_type.is_empty() {
-        machine_standard
-    } else {
-        match (machine_standard, card_standard) {
-            // Both parts are priced, so their sum is the total.
-            (Some(machine_amount), Some(card_amount)) => {
-                Some(machine_amount + (card_amount * GRAPHICS_CARDS_PER_MACHINE as f64))
-            }
-            // Either part unpriced leaves no total.
-            _ => None,
-        }
-    };
-    let graphics_card_type: Option<String> = if card_type.is_empty() {
-        None
-    } else {
-        Some(card_type)
-    };
+    let total_spot: Option<f64> = total_rate(has_card, machine_spot, card_spot);
+    let total_standard: Option<f64> = total_rate(has_card, machine_standard, card_standard);
+    // The attached card's name, absent when the job needs none.
+    let graphics_card_type: Option<String> = if has_card { Some(card_type) } else { None };
     return Candidate {
         machine_type: machine_type.name.clone(),
         vcpus: machine_type.vcpus,
@@ -427,25 +424,21 @@ fn pinned_rate(
     candidate: &Candidate,
     rental: &str,
 ) -> Option<f64> {
-    if rental == "spot" {
-        if candidate.graphics_card_type.is_some() {
-            return candidate.total_spot_usd_per_hour;
-        }
-        return match candidate.price_row.as_ref() {
-            // A priced type carries one spot rate.
-            Some(row) => row.spot_usd_per_hour,
-            // An unpriced type carries none.
-            None => None,
+    // Whether the caller ordered by the spot rate rather than the standard one.
+    let by_spot: bool = rental == "spot";
+    if candidate.graphics_card_type.is_some() {
+        return if by_spot {
+            candidate.total_spot_usd_per_hour
+        } else {
+            candidate.total_standard_usd_per_hour
         };
     }
-    if candidate.graphics_card_type.is_some() {
-        return candidate.total_standard_usd_per_hour;
-    }
-    return match candidate.price_row.as_ref() {
-        // A priced type carries one standard rate.
-        Some(row) => row.standard_usd_per_hour,
-        // An unpriced type carries none.
-        None => None,
+    // The price row, absent for an unpriced type whose rate is thus absent.
+    let row = candidate.price_row.as_ref()?;
+    return if by_spot {
+        row.spot_usd_per_hour
+    } else {
+        row.standard_usd_per_hour
     };
 }
 

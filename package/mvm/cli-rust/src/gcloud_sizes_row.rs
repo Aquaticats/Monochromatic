@@ -73,42 +73,37 @@ pub(crate) fn sizes_row(
     //
     // In TS you'd write (pseudocode):
     // const diskType = candidate.priceRow?.bootDiskType ?? bootDiskTypeForMachineType(candidate.machineType);
-    let disk_type: &str = match candidate.price_row.as_ref() {
-        // A priced type keeps the disk type its row names.
-        Some(row) => row.boot_disk_type,
-        // An unpriced type's disk type is read from its family word.
-        None => boot_disk_type_for(candidate.machine_type.as_str()),
-    };
+    let disk_type: &str = candidate.price_row.as_ref().map_or_else(
+        || return boot_disk_type_for(candidate.machine_type.as_str()),
+        |row| return row.boot_disk_type,
+    );
     let size: String = format!("{} vCPUs, {} GiB", candidate.vcpus, candidate.memory_gib);
+    // Whether this row prints and prices the spot rental kind.
+    let by_spot: bool = rental == "spot";
     // What: the rate word this rental kind prints.
     // Why:  spot and standard rows say their own word.
     //
     // In TS you'd write (pseudocode):
     // const rateWord = rental === 'spot' ? 'spot' : 'standard';
-    let rate_word: &str = if rental == "spot" { "spot" } else { "standard" };
+    let rate_word: &str = if by_spot { "spot" } else { "standard" };
     // What: the machine's own rate for this rental kind, absent when unpriced.
     // Why:  the price clause prints the rate or says it was not read.
     //
     // In TS you'd write (pseudocode):
     // const machineRate = rental === 'spot' ? candidate.priceRow?.spotUsdPerHour : candidate.priceRow?.standardUsdPerHour;
-    let machine_rate: Option<f64> = match candidate.price_row.as_ref() {
-        // The row carries both rates; this rental kind picks one.
-        Some(row) => {
-            if rental == "spot" {
-                row.spot_usd_per_hour
-            } else {
-                row.standard_usd_per_hour
-            }
-        }
-        // Without a row neither rate was read.
-        None => None,
-    };
+    let machine_rate: Option<f64> = candidate.price_row.as_ref().and_then(|row| {
+        return if by_spot {
+            row.spot_usd_per_hour
+        } else {
+            row.standard_usd_per_hour
+        };
+    });
     // What: the card's rate for this rental kind, absent when no card or unpriced.
     // Why:  the card clause prints the card's rate.
     //
     // In TS you'd write (pseudocode):
     // const cardRate = rental === 'spot' ? candidate.graphicsCardSpotUsdPerHour : candidate.graphicsCardStandardUsdPerHour;
-    let card_rate: Option<f64> = if rental == "spot" {
+    let card_rate: Option<f64> = if by_spot {
         candidate.graphics_card_spot_usd_per_hour
     } else {
         candidate.graphics_card_standard_usd_per_hour
@@ -118,7 +113,7 @@ pub(crate) fn sizes_row(
     //
     // In TS you'd write (pseudocode):
     // const totalRate = rental === 'spot' ? candidate.totalSpotUsdPerHour : candidate.totalStandardUsdPerHour;
-    let total_rate: Option<f64> = if rental == "spot" {
+    let total_rate: Option<f64> = if by_spot {
         candidate.total_spot_usd_per_hour
     } else {
         candidate.total_standard_usd_per_hour
@@ -146,27 +141,25 @@ pub(crate) fn sizes_row(
     //
     // In TS you'd write (pseudocode):
     // const cardClause = candidate.graphicsCardType === undefined ? '' : ...;
-    let card_clause: String = match candidate.graphics_card_type.as_deref() {
+    let card_clause: String = match (
+        candidate.graphics_card_type.as_deref(),
+        card_rate,
+        total_rate,
+    ) {
         // No card attached, so nothing is added.
-        None => String::new(),
-        // A card is attached; its rate decides which sentence prints.
-        Some(card_type) => match card_rate {
-            // The card's rate was not read.
-            None => format!(
-                " plus {GRAPHICS_CARDS_PER_MACHINE} {card_type} graphics card whose {rate_word} price was not read"
-            ),
-            // The card is priced, and the total is added when one exists.
-            Some(amount) => match total_rate {
-                // Both machine and card are priced, so the total is printed too.
-                Some(total) => format!(
-                    " plus {GRAPHICS_CARDS_PER_MACHINE} {card_type} graphics card at {amount} USD per hour {rate_word}, {total} USD per hour for machine and card together"
-                ),
-                // The total is absent, so only the card's own rate is printed.
-                None => format!(
-                    " plus {GRAPHICS_CARDS_PER_MACHINE} {card_type} graphics card at {amount} USD per hour {rate_word}"
-                ),
-            },
-        },
+        (None, _, _) => String::new(),
+        // The card's rate was not read.
+        (Some(card_type), None, _) => format!(
+            " plus {GRAPHICS_CARDS_PER_MACHINE} {card_type} graphics card whose {rate_word} price was not read"
+        ),
+        // Both machine and card are priced, so the total is printed too.
+        (Some(card_type), Some(amount), Some(total)) => format!(
+            " plus {GRAPHICS_CARDS_PER_MACHINE} {card_type} graphics card at {amount} USD per hour {rate_word}, {total} USD per hour for machine and card together"
+        ),
+        // The total is absent, so only the card's own rate is printed.
+        (Some(card_type), Some(amount), None) => format!(
+            " plus {GRAPHICS_CARDS_PER_MACHINE} {card_type} graphics card at {amount} USD per hour {rate_word}"
+        ),
     };
     // What: the mark before the row, `* ` on the taken row and two spaces otherwise.
     // Why:  the taken row stands out in its first column.

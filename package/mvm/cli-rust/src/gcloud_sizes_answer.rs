@@ -409,27 +409,10 @@ pub(crate) fn answer(matches: &ArgMatches) -> SizesAnswer {
     //
     // In TS you'd write (pseudocode):
     // const oldest = answers.map((answer) => answer.readAt).toSorted()[0];
-    let mut oldest_read_at: Option<&str> = None;
-    for zone_answer in zone_answers.as_slice() {
-        // What: the time text of this zone's answer.
-        // Why:  the smallest text among them is the oldest ISO moment.
-        //
-        // In TS you'd write (pseudocode):
-        // const readAt = answer.readAt;
-        let read_at_text: &str = zone_answer.read_at.as_str();
-        match oldest_read_at {
-            // No time seen yet, so this one is the oldest so far.
-            None => {
-                oldest_read_at = Some(read_at_text);
-            }
-            // An earlier text replaces the one kept so far.
-            Some(current) => {
-                if read_at_text < current {
-                    oldest_read_at = Some(read_at_text);
-                }
-            }
-        }
-    }
+    let oldest_read_at: Option<&str> = zone_answers
+        .iter()
+        .map(|zone_answer| return zone_answer.read_at.as_str())
+        .min();
     // What: the line saying the types came from the kept answer and how to read them anew.
     // Why:  today's listing appends it whenever a zone came from the kept file.
     //
@@ -473,11 +456,12 @@ pub(crate) fn answer(matches: &ArgMatches) -> SizesAnswer {
         // const known = young.flatMap((answer) => answer.types.filter((type) => type.name === named));
         let mut known: Vec<&KeptMachineType> = Vec::new();
         for zone_answer in zone_answers.as_slice() {
-            for machine_type in zone_answer.types.as_slice() {
-                if machine_type.name == named {
-                    known.push(machine_type);
-                }
-            }
+            known.extend(
+                zone_answer
+                    .types
+                    .iter()
+                    .filter(|machine_type| return machine_type.name == named),
+            );
         }
         if known.is_empty() {
             return SizesAnswer::HandOver;
@@ -547,9 +531,7 @@ pub(crate) fn answer(matches: &ArgMatches) -> SizesAnswer {
     // const types = zones.flatMap((zone) => fresh.get(zone)?.types ?? []);
     let mut all_types: Vec<&KeptMachineType> = Vec::new();
     for zone_answer in zone_answers.as_slice() {
-        for machine_type in zone_answer.types.as_slice() {
-            all_types.push(machine_type);
-        }
+        all_types.extend(zone_answer.types.iter());
     }
     // What: those types that meet the job's needs.
     // Why:  a job needing KVM or a card is offered no type without it.

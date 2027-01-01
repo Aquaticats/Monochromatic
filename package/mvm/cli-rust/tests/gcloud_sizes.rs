@@ -72,14 +72,26 @@ const ZONE_B: &str = "us-central1-a";
 /// Region of the second made-up zone.
 const REGION_B: &str = "us-central1";
 
+/// Third made-up zone,
+/// kept in the file but not named by `MVM_GCLOUD_ZONES`.
+const ZONE_C: &str = "us-east1-b";
+/// Region of the unnamed third zone.
+const REGION_C: &str = "us-east1";
+
 /// The zone list both programs read from `MVM_GCLOUD_ZONES`.
 const ZONES_TEXT: &str = "northamerica-northeast1-a,us-central1-a";
+
+/// Milliseconds in one second.
+const ONE_SECOND_MS: i64 = 1_000;
 
 /// Milliseconds in one day.
 const DAY_MS: i64 = 86_400_000;
 
 /// An age comfortably inside the kept files' one-day limit.
 const FRESH_AGE_MS: i64 = 3_600_000;
+
+/// An age one second past the kept files' one-day limit.
+const ONE_SECOND_TOO_OLD_MS: i64 = DAY_MS + ONE_SECOND_MS;
 
 /// An age older than the kept files' one-day limit.
 const OLD_AGE_MS: i64 = 2 * DAY_MS;
@@ -107,7 +119,7 @@ struct Scenario {
 }
 
 /// The scenarios both programs answer.
-const SCENARIOS: [Scenario; 16] = [
+const SCENARIOS: [Scenario; 17] = [
     Scenario {
         name: "default floors",
         args: &[],
@@ -253,6 +265,16 @@ const SCENARIOS: [Scenario; 16] = [
         args: &[],
         kept_age_ms: Some(FRESH_AGE_MS),
         price_age_ms: None,
+        project_from_config: false,
+        zones_from_env: true,
+        stand_in_gcloud: true,
+        expect_handover: true,
+    },
+    Scenario {
+        name: "price list one second too old",
+        args: &[],
+        kept_age_ms: Some(FRESH_AGE_MS),
+        price_age_ms: Some(ONE_SECOND_TOO_OLD_MS),
         project_from_config: false,
         zones_from_env: true,
         stand_in_gcloud: true,
@@ -462,6 +484,7 @@ fn price_entries() -> Vec<serde_json::Value> {
     add_family_rates(&mut entries, "n2", REGION_B, 0.005, 0.0008, 0.025, 0.0035);
     add_family_rates(&mut entries, "e2", REGION_A, 0.002, 0.0003, 0.01, 0.0015);
     add_family_rates(&mut entries, "e2", REGION_B, 0.0025, 0.0004, 0.012, 0.0018);
+    add_family_rates(&mut entries, "e2", REGION_C, 0.001, 0.0001, 0.005, 0.0005);
     add_family_rates(&mut entries, "n4a", REGION_A, 0.006, 0.0008, 0.03, 0.004);
     entries.push(rate(
         "nvidia-tesla-t4",
@@ -486,13 +509,18 @@ fn write_kept_types(
         kept_type("n2-standard-4", ZONE_A, REGION_A, 4, 16, None),
         kept_type("e2-standard-4", ZONE_A, REGION_A, 4, 16, None),
         kept_type("n4a-standard-4", ZONE_A, REGION_A, 4, 8, Some("ARM64")),
+        kept_type("n1-standard-4", ZONE_A, REGION_A, 4, 8, None),
+        kept_type("n2-highmem-4", ZONE_A, REGION_A, 4, 16, None),
     ];
     let zone_b_types: Vec<serde_json::Value> = vec![
         kept_type("n4-highcpu-4", ZONE_B, REGION_B, 4, 8, None),
         kept_type("n4-standard-16", ZONE_B, REGION_B, 16, 64, None),
+        kept_type("n1-standard-8", ZONE_B, REGION_B, 8, 16, None),
         kept_type("n2-standard-4", ZONE_B, REGION_B, 4, 16, None),
         kept_type("e2-standard-4", ZONE_B, REGION_B, 4, 16, None),
     ];
+    let zone_c_types: Vec<serde_json::Value> =
+        vec![kept_type("e2-standard-4", ZONE_C, REGION_C, 4, 16, None)];
     let read_at: String = iso_ago(age_ms);
     let mut zones = serde_json::Map::new();
     let mut zone_a = serde_json::Map::new();
@@ -500,9 +528,13 @@ fn write_kept_types(
     zone_a.insert("types".to_owned(), Value::Array(zone_a_types));
     zones.insert(ZONE_A.to_owned(), Value::Object(zone_a));
     let mut zone_b = serde_json::Map::new();
-    zone_b.insert("readAt".to_owned(), Value::String(read_at));
+    zone_b.insert("readAt".to_owned(), Value::String(read_at.clone()));
     zone_b.insert("types".to_owned(), Value::Array(zone_b_types));
     zones.insert(ZONE_B.to_owned(), Value::Object(zone_b));
+    let mut zone_c = serde_json::Map::new();
+    zone_c.insert("readAt".to_owned(), Value::String(read_at));
+    zone_c.insert("types".to_owned(), Value::Array(zone_c_types));
+    zones.insert(ZONE_C.to_owned(), Value::Object(zone_c));
     let mut file_map = serde_json::Map::new();
     file_map.insert("zones".to_owned(), Value::Object(zones));
     let file = Value::Object(file_map);

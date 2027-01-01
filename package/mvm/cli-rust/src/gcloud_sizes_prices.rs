@@ -225,12 +225,8 @@ pub(crate) fn graphics_card_hour_usd(
 /// }
 /// ```
 pub(crate) fn boot_disk_type_for(machine_type: &str) -> &'static str {
-    let family: &str = match machine_family(machine_type) {
-        // The text before the first hyphen is the family word.
-        Some(word) => word,
-        // A type without a hyphen has its whole name as the family word.
-        None => machine_type,
-    };
+    // The text before the first hyphen is the family word, or the whole name when there is none.
+    let family: &str = machine_family(machine_type).unwrap_or(machine_type);
     if HYPERDISK_BOOT_DISK_FAMILIES.contains(&family) {
         return "hyperdisk-balanced";
     }
@@ -257,12 +253,8 @@ pub(crate) fn boot_disk_type_for(machine_type: &str) -> &'static str {
 /// }
 /// ```
 pub(crate) fn graphics_card_for_machine_type(machine_type: &str) -> &'static str {
-    let family: &str = match machine_family(machine_type) {
-        // The text before the first hyphen is the series word.
-        Some(word) => word,
-        // A type without a hyphen has its whole name as the series word.
-        None => machine_type,
-    };
+    // The text before the first hyphen is the series word, or the whole name when there is none.
+    let family: &str = machine_family(machine_type).unwrap_or(machine_type);
     for (series, card) in GRAPHICS_CARD_BY_SERIES {
         if series == family {
             return card;
@@ -286,11 +278,7 @@ pub(crate) fn graphics_card_for_machine_type(machine_type: &str) -> &'static str
 /// }
 /// ```
 pub(crate) fn has_nested_virtualization(machine_type: &str) -> bool {
-    let family: &str = match machine_family(machine_type) {
-        // The text before the first hyphen is the series word.
-        Some(word) => word,
-        // A type without a hyphen has its whole name as the series word.
-        None => machine_type,
-    };
+    // The text before the first hyphen is the series word, or the whole name when there is none.
+    let family: &str = machine_family(machine_type).unwrap_or(machine_type);
     return SERIES_WITH_NESTED_VIRTUALIZATION.contains(&family);
 }

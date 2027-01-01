@@ -61,6 +61,8 @@ pub(crate) fn floors_in_effect(
     memory_option: Option<u64>,
     disk_option: Option<u64>,
 ) -> Floors {
+    // The caller's vCPU floor, converted when they named one.
+    let vcpus: Option<f64> = vcpus_option.map(|count| return count as f64);
     // The disk floor, converted from the caller's number when they named one.
     let disk: Option<f64> = disk_option.map(|count| return count as f64);
     if vcpus_option.is_some() || memory_option.is_some() {
@@ -87,8 +89,7 @@ pub(crate) fn floors_in_effect(
             None => processors_for_ratio * MEMORY_GIB_PER_VCPU,
         };
         return Floors {
-            // The caller's vCPU floor, converted when they named one.
-            vcpus: vcpus_option.map(|count| return count as f64),
+            vcpus,
             memory_gib: Some(memory_gib),
             disk_gib: disk,
             from_default: false,
