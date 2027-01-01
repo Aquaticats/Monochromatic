@@ -1,0 +1,144 @@
+// Touch input case: a 32 px picture under a 32 px TouchArea, a pointer probe with hover, pressed and mouse
+// coordinates, a scroll-blocking TouchArea above a Flickable list, and list rows whose touch areas reject wheel
+// scrolling and never click after a drag.
+export component TouchInput inherits Window {
+    width: 320px;
+    height: 240px;
+    background: white;
+
+    @testable in-out property <string> probe-log: "";
+    @testable in-out property <int> probe-clicks: 0;
+    @testable in-out property <int> probe-downs: 0;
+    @testable in-out property <int> probe-ups: 0;
+    @testable in-out property <int> probe-moves: 0;
+    @testable in-out property <int> probe-moved-callbacks: 0;
+    @testable in-out property <int> probe-cancels: 0;
+    @testable in-out property <int> probe-right-downs: 0;
+    @testable in-out property <int> probe-hover-changes: 0;
+    @testable in-out property <int> probe-pressed-changes: 0;
+    @testable in-out property <length> probe-last-mouse-x: -1px;
+    @testable in-out property <length> probe-last-mouse-y: -1px;
+    @testable in-out property <length> probe-last-pressed-x: -1px;
+    @testable in-out property <length> probe-last-pressed-y: -1px;
+
+    @testable in-out property <int> small-clicks: 0;
+
+    @testable in-out property <int> blocker-scrolls: 0;
+    @testable in-out property <int> row-scrolls: 0;
+    @testable in-out property <int> row-clicks: 0;
+    @testable in-out property <length> list-y: 0px;
+
+    // The 32 px picture and the 32 px touch area over it.
+    picture := Rectangle {
+        x: 8px;
+        y: 8px;
+        width: 32px;
+        height: 32px;
+        background: #FF0000;
+    }
+    small-touch := TouchArea {
+        x: 8px;
+        y: 8px;
+        width: 32px;
+        height: 32px;
+        clicked => { root.small-clicks += 1; }
+    }
+
+    // The probe reports every pointer event and callback in order.
+    probe := Rectangle {
+        x: 80px;
+        y: 8px;
+        width: 120px;
+        height: 80px;
+        background: #00FF00;
+    }
+    probe-touch := TouchArea {
+        x: 80px;
+        y: 8px;
+        width: 120px;
+        height: 80px;
+        pointer-event(event) => {
+            root.probe-last-mouse-x = self.mouse-x;
+            root.probe-last-mouse-y = self.mouse-y;
+            if (event.kind == PointerEventKind.down) {
+                root.probe-downs += 1;
+                root.probe-last-pressed-x = self.pressed-x;
+                root.probe-last-pressed-y = self.pressed-y;
+                root.probe-log = root.probe-log + "d" + (event.button == PointerEventButton.left ? "L" : event.button == PointerEventButton.right ? "R" : "O") + ";";
+            }
+            if (event.kind == PointerEventKind.up) {
+                root.probe-ups += 1;
+                root.probe-log = root.probe-log + "u;";
+            }
+            if (event.kind == PointerEventKind.move) {
+                root.probe-moves += 1;
+            }
+            if (event.kind == PointerEventKind.cancel) {
+                root.probe-cancels += 1;
+                root.probe-log = root.probe-log + "x;";
+            }
+            if (event.button == PointerEventButton.right && event.kind == PointerEventKind.down) {
+                root.probe-right-downs += 1;
+            }
+        }
+        moved => {
+            root.probe-moved-callbacks += 1;
+        }
+        clicked => {
+            root.probe-clicks += 1;
+            root.probe-log = root.probe-log + "c;";
+        }
+        changed has-hover => { root.probe-hover-changes += 1; }
+        changed pressed => { root.probe-pressed-changes += 1; }
+    }
+
+    // A list whose rows reject wheel scrolling, so the wheel scrolls the Flickable; dragging a row scrolls it
+    // and must not click the row it started on.
+    scroll-blocker := Rectangle {
+        x: 240px;
+        y: 100px;
+        width: 80px;
+        height: 120px;
+        background: #0000FF;
+    }
+    blocker-touch := TouchArea {
+        x: 240px;
+        y: 100px;
+        width: 80px;
+        height: 120px;
+        scroll-event(event) => {
+            root.blocker-scrolls += 1;
+            return accept;
+        }
+        clicked => { }
+    }
+    scroll-list := Flickable {
+        x: 0px;
+        y: 100px;
+        width: 320px;
+        height: 120px;
+        content-width: self.width;
+        content-height: 600px;
+        changed content-y => { root.list-y = self.content-y; }
+        for index in 6 : row := Rectangle {
+            x: 0px;
+            y: index * 100px;
+            width: 320px;
+            height: 100px;
+            background: Math.mod(index, 2) == 0 ? #EEEEEE : #DDDDDD;
+            row-touch := TouchArea {
+                x: 0px;
+                y: 0px;
+                width: 320px;
+                height: 100px;
+                scroll-event(event) => {
+                    root.row-scrolls += 1;
+                    return reject;
+                }
+                clicked => {
+                    root.row-clicks += 1;
+                }
+            }
+        }
+    }
+}

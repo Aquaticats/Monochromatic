@@ -2,42 +2,69 @@
 // "Made with Slint" widget that Slint's Royalty-free license asks for in an About screen, and the license notices of
 // everything built into the program, the same text `music-player --licenses` prints. The page occupies the right pane of wide
 // Settings and fills a narrow window. It is drawn on the one canvas color like Settings: no band, card or divider, only spacing.
-// The notice text is about 40,000 lines, so the page never holds it as one string: the host fills `lines` with a model
-// that hands out one line at a time, and the ListView builds only the lines in view.
+// The notice text is about 40,000 lines, so the page never holds it as one string: the host cuts it into bounded blocks
+// of section titles, subsection titles, wrapped prose and preformatted lines, fills `blocks` with a model that hands out
+// one block at a time, and the ListView builds only the blocks in view. Its header, attribution band, heading and notice
+// list are placed by layouts (D214), and every row keeps clear of a lying fold (E3).
 import { Theme } from "theme.slint";
-import { StateLayer } from "state_layer.slint";
+import { HeadingText } from "heading_text.slint";
 import { AboutSlint, ListView } from "std-widgets.slint";
-import { Focus, FocusStop, FocusRing, Keys } from "focus.slint";
+import { FocusStop } from "focus.slint";
 import { Scrollbar } from "scrollbar.slint";
-import { Tip } from "tip.slint";
+import { Fold } from "fold.slint";
+import { SettingsPageHeader } from "settings_page_header.slint";
+import { PageBodyPadding } from "page_body_padding.slint";
+import { RowClearOfLyingFold } from "row_clear_of_lying_fold.slint";
 
-// Header with the Back target, the "Made with Slint" widget, and the scrolling notice text.
+// What one block of the notice text is. A section title is framed by two rules of equal signs, a subsection title sits
+// above a rule of hyphens, wrapped prose is joined into a paragraph that wraps to the page, and preformatted lines keep
+// their breaks.
+export enum LicenseBlockKind {
+    section,
+    subsection,
+    prose,
+    lines,
+}
+
+// One list item of the Licenses page: its kind picks the look and its text is shown.
+export struct LicenseBlock {
+    kind: LicenseBlockKind,
+    text: string,
+}
+
+// Header with the Back target, the "Made with Slint" widget, the Notices heading and the scrolling notice text.
 export component LicensesPage inherits Rectangle {
     background: Theme.canvas;
     clip: true;
 
-    // The notice text, one source line per entry. A blank entry is a paragraph gap.
+    // The notice text as bounded blocks, in file order. The page draws only the blocks in view.
     in property <bool> embedded: false;
-    in property <[string]> lines: [];
+    in property <[LicenseBlock]> blocks: [];
     // Distance the page texts keep from the page's start edge: the fold clearance when an upright fold crosses here (E2).
     in property <length> start-inset: 0px;
+    // True when the app ships Slint, whose Royalty-free licence asks for the "Made with Slint" mark; without it the
+    // attribution band and the room it took are left out and the rows after it close up (D213).
+    in property <bool> shows-about-slint: true;
+    // Words shown while the host reads the notice text; empty when the host has the notices before the page opens.
+    in property <string> loading-text: "";
+    // Words shown when the notices could not be read; empty when the host can always read them.
+    in property <string> failure-text: "";
+    // Spoken name of the Back target: Back on the desktop, Back to Settings on Android.
+    in property <string> back-spoken-name: "Back";
     // Fires when the Back target in the header is tapped or pressed from the keyboard, or Escape is pressed.
     callback back();
 
-    // Back arrow path on a 24 by 24 grid, the same as the Settings header.
-    property <string> back-path: "M20 11 H7.83 l5.59 -5.59 L12 4 l-8 8 8 8 l1.41 -1.41 L7.83 13 H20 v-2 Z";
-    // Header, attribution band and notice heading, in the Settings page's measures.
-    property <length> header-height: 64px;
-    property <length> about-height: 112px;
-    // Top gap, the heading line and the gap before the list, so the heading grows with its text.
-    property <length> heading-height: 16px + Theme.label-large-line + 8px;
-    // Top of the notice list.
-    property <length> list-top: header.height + root.about-height + root.heading-height;
-    // Text inset from each window edge, as the Settings headings (24 px), and room for the scrollbar's grab zone.
-    property <length> text-inset: 24px;
+    // Text inset from each window edge, as the Settings headings, and room for the scrollbar's grab zone.
+    in property <length> text-inset: 24px;
     property <length> scrollbar-room: 16px;
-    // Distance one arrow key scrolls: three lines of the notice text.
-    property <length> line-step: 48px;
+    // The attribution band keeps today's 112 px height, holding the widget's logo and version line.
+    property <length> about-height: 112px;
+    // Distance one arrow key scrolls: three lines of the notice text, growing with the system text size.
+    property <length> line-step: 3 * Theme.body-small-line;
+    // Height of the heading text before any fold strip, so a fold keeps the whole heading line off its band.
+    property <length> heading-height: max(Theme.label-large-line, heading-text.preferred-height);
+    // Window top of the notice list before any fold strip: the header and the band and heading rows as placed.
+    property <length> list-top: fold-header.height + above-list.height;
 
     // Takes keyboard focus when the page opens, so Escape, the arrows and Tab act on this page at once.
     init => {
@@ -49,177 +76,247 @@ export component LicensesPage inherits Rectangle {
         notice-list.content-y = max(min(0px, notice-list.height - notice-list.content-height), min(0px, target));
     }
 
-    // Header with the Back target and the page title, drawn on the canvas with no band and no divider.
-    header := HorizontalLayout {
+    page := VerticalLayout {
+        // The page layout fills the page so the header sits on top and the list takes the height left below.
         x: 0px;
         y: 0px;
         width: root.width;
-        height: max(64px, Theme.title-large-line + 8px);
-        padding-left: max(root.embedded ? root.text-inset : 16px, root.start-inset);
-        padding-right: 16px;
-        padding-top: 4px;
-        padding-bottom: 4px;
-        spacing: 26px;
-        cross-axis-alignment: center;
+        height: root.height;
+        spacing: 0px;
 
-        // Circular hover and pressed layer over the 56 px Back target, 16 px from the edge.
-        if !root.embedded : Rectangle {
-            width: 56px;
-            height: 56px;
-            StateLayer {
-                width: parent.width;
-                height: parent.height;
-                radius: 28px;
-                tint: Theme.on-surface;
-                hovered: back-touch.has-hover;
-                pressed: back-touch.pressed;
-            }
-            Path {
-                x: (parent.width - 24px) / 2;
-                y: (parent.height - 24px) / 2;
-                width: 24px;
-                height: 24px;
-                viewbox-width: 24;
-                viewbox-height: 24;
-                commands: root.back-path;
-                fill: Theme.on-surface;
-            }
-            back-touch := TouchArea {
-                x: 0px;
-                y: 0px;
-                width: parent.width;
-                height: parent.height;
-                mouse-cursor: pointer;
-                clicked => {
-                    Focus.ring-visible = false;
+        // The header row moves below a lying fold's band by the strip, as the Permissions row does.
+        fold-header := RowClearOfLyingFold {
+            band-top: Fold.band-top(root.width, root.height);
+            band-bottom: Fold.band-bottom(root.width, root.height);
+            // The header stands at the page's top edge; its whole row is kept off the band.
+            row-top: 0px;
+            row-height: header.height;
+            text-height: header.height;
+            // Shared Settings header: the Back target when not embedded and the page title (E2 clearance).
+            header := SettingsPageHeader {
+                title: "Licenses";
+                embedded: root.embedded;
+                start-inset: root.start-inset;
+                back-label: "licenses-back";
+                back-spoken-name: root.back-spoken-name;
+                // The notices keep the keyboard when the page opens, as before.
+                back-takes-focus-on-open: false;
+                back => {
                     root.back();
                 }
-                Tooltip {
-                    Tip {
-                        text: "Back (\{Keys.texts.back})";
+            }
+        }
+
+        // The attribution band and the Notices heading stack as one row of the page, so a fold strip above the list
+        // follows the height they take and the heading closes up under the header when the band is left out.
+        above-list := VerticalLayout {
+            // The outer page layout keeps no spacing between its rows.
+            spacing: 0px;
+            horizontal-stretch: 1;
+            // The attribution band moves below a lying fold's band as one row, so its logo and version line stay clear.
+            // It is left out where the app ships no Slint, so the rows after it take its place (D213).
+            if root.shows-about-slint : fold-about := RowClearOfLyingFold {
+                at-layout-place: true;
+                band-top: Fold.band-top(root.width, root.height);
+                band-bottom: Fold.band-bottom(root.width, root.height);
+                row-height: root.about-height;
+                text-height: root.about-height;
+                about-pad := HorizontalLayout {
+                    // AboutSlint pads its own content 12 px; the row adds only the upright fold clearance beyond that.
+                    padding-left: max(0px, root.start-inset - 12px);
+                    // The attribution Slint's Royalty-free license asks for: its "Made with Slint" widget, in the page that is the
+                    // program's About screen for licenses. The widget draws its own logo for the light and the dark scheme.
+                    about-slint := AboutSlint {
+                        // The widget takes the row's width left by the fold clearance and keeps today's 112 px height.
+                        horizontal-stretch: 1;
+                        height: root.about-height;
                     }
                 }
             }
-            back-stop := FocusStop {
-                label: "licenses-back";
-                spoken-name: "Back";
+
+            // Heading of the notice text, in the Settings section heading style, with the page's side padding and fold clearance.
+            heading-area := PageBodyPadding {
+                start-inset: root.start-inset;
+                side-margin: root.text-inset;
+                inner-start-padding: 0px;
+                padding-top: 16px;
+                padding-bottom: 8px;
+                // The heading row moves below a lying fold's band when the band crosses its line.
+                fold-heading := RowClearOfLyingFold {
+                    at-layout-place: true;
+                    band-top: Fold.band-top(root.width, root.height);
+                    band-bottom: Fold.band-bottom(root.width, root.height);
+                    row-height: root.heading-height;
+                    text-height: root.heading-height;
+                    heading-text := HeadingText {
+                        font-variations: Theme.variations(self.font-size, 0);
+                        // The heading keeps its label-large line and grows with the system text size.
+                        min-height: Theme.label-large-line;
+                        text: "Notices";
+                        font-size: Theme.label-large;
+                        font-weight: 500;
+                        color: Theme.primary;
+                    }
+                }
+            }
+        }
+
+        // Keys of the notice list: arrows, page keys, Home and End move the text; with Control, Alt or Meta held they pass on.
+        // It is a button zone, so Enter and Space are left alone and the window's shortcuts keep working.
+        text-focus := FocusStop {
+            label: "licenses-text";
+            // The notices are lines of one text, so they are a group with a name and not a list of things to choose from.
+            spoken-name: "License notices";
+            accessible-role: groupbox;
+            zone: 6;
+            activates: false;
+            // The stop takes every pixel the rows above leave, so the list and its scrollbar fill the page height.
+            vertical-stretch: 1;
+            min-height: 0px;
+            extra-key(event) => {
+                if (event.modifiers.control || event.modifiers.alt || event.modifiers.meta) {
+                    return false;
+                }
+                if (event.text == Key.DownArrow) {
+                    root.scroll-to-offset(notice-list.content-y - root.line-step);
+                } else if (event.text == Key.UpArrow) {
+                    root.scroll-to-offset(notice-list.content-y + root.line-step);
+                } else if (event.text == Key.PageDown) {
+                    root.scroll-to-offset(notice-list.content-y - notice-list.height + root.line-step);
+                } else if (event.text == Key.PageUp) {
+                    root.scroll-to-offset(notice-list.content-y + notice-list.height - root.line-step);
+                } else if (event.text == Key.Home) {
+                    root.scroll-to-offset(0px);
+                } else if (event.text == Key.End) {
+                    root.scroll-to-offset(notice-list.height - notice-list.content-height);
+                } else {
+                    return false;
+                }
+                return true;
+            }
+
+            // The notice text. Each block wraps to the window width, so a row's height is its wrapped height.
+            notice-list := ListView {
+                // The list fills its focus region so its viewport tracks the page height and scroll offset.
                 x: 0px;
                 y: 0px;
                 width: parent.width;
                 height: parent.height;
-                activated => { root.back(); }
-            }
-            FocusRing {
-                x: 0px;
-                y: 0px;
-                width: parent.width;
-                height: parent.height;
-                round: true;
-                active: back-stop.ring;
-            }
-        }
-        header-title := Text {
-            font-variations: Theme.variations(self.font-size, 0);
-            horizontal-stretch: 1;
-            min-height: Theme.title-large-line;
-            text: "Licenses";
-            font-size: Theme.title-large;
-            color: Theme.on-surface;
-            vertical-alignment: center;
-            overflow: elide;
-        }
-    }
 
-    // Keys of the notice list: arrows, page keys, Home and End move the text; with Control, Alt or Meta held they pass on.
-    // It is a button zone, so Enter and Space are left alone and the window's shortcuts keep working.
-    text-focus := FocusStop {
-        label: "licenses-text";
-        // The notices are lines of one text, so they are a group with a name and not a list of things to choose from.
-        spoken-name: "License notices";
-        accessible-role: groupbox;
-        zone: 6;
-        activates: false;
-        x: 0px;
-        y: root.list-top;
-        width: root.width;
-        height: root.height - root.list-top;
-        extra-key(event) => {
-            if (event.modifiers.control || event.modifiers.alt || event.modifiers.meta) {
-                return false;
-            }
-            if (event.text == Key.DownArrow) {
-                root.scroll-to-offset(notice-list.content-y - root.line-step);
-            } else if (event.text == Key.UpArrow) {
-                root.scroll-to-offset(notice-list.content-y + root.line-step);
-            } else if (event.text == Key.PageDown) {
-                root.scroll-to-offset(notice-list.content-y - notice-list.height + root.line-step);
-            } else if (event.text == Key.PageUp) {
-                root.scroll-to-offset(notice-list.content-y + notice-list.height - root.line-step);
-            } else if (event.text == Key.Home) {
-                root.scroll-to-offset(0px);
-            } else if (event.text == Key.End) {
-                root.scroll-to-offset(notice-list.height - notice-list.content-height);
-            } else {
-                return false;
-            }
-            return true;
-        }
-
-        // The notice text. Lines wrap to the window width, so a row's height is its wrapped height.
-        notice-list := ListView {
-            x: 0px;
-            y: 0px;
-            width: parent.width;
-            height: parent.height;
-
-            for line in root.lines : Rectangle {
-                width: notice-list.width;
-                height: max(notice-line.preferred-height, 14px);
-                notice-line := Text {
-                    font-variations: Theme.variations(self.font-size, 0);
-                    x: max(root.text-inset, root.start-inset);
-                    width: parent.width - self.x - root.scrollbar-room;
-                    // The group around the text says only its name, so each line keeps its own words for a screen reader.
-                    text: line;
-                    font-size: Theme.body-small;
-                    color: Theme.on-surface-variant;
-                    wrap: word-wrap;
+                // Each block is a row of its own, so a lying fold moves only the block whose text would touch its band
+                // below the band; the taller row pushes the blocks after it down as the ListView stacks them.
+                for block in root.blocks : fold-block := RowClearOfLyingFold {
+                    // A row spans the list so a long notice wraps at the viewport width.
+                    width: notice-list.width;
+                    band-top: Fold.band-top(root.width, root.height);
+                    band-bottom: Fold.band-bottom(root.width, root.height);
+                    // The row's window top before its own strip: list top, scroll offset, and its place in the list.
+                    row-top: root.list-top + notice-list.content-y + fold-block.y;
+                    // The row's whole padded text block stays off a lying fold band.
+                    row-height: block-pad.preferred-height;
+                    text-inset: block-pad.padding-top;
+                    text-height: block-pad.preferred-height - block-pad.padding-top - block-pad.padding-bottom;
+                    block-pad := HorizontalLayout {
+                        // The block starts at the page text inset (or the fold clearance) and stops before the scrollbar zone.
+                        padding-left: max(root.text-inset, root.start-inset);
+                        padding-right: root.scrollbar-room;
+                        // Section titles and subsection titles take Android's spacing around their Material title roles;
+                        // prose and preformatted lines take the 6 px above and below a paragraph.
+                        padding-top: block.kind == LicenseBlockKind.section ? 24px
+                            : block.kind == LicenseBlockKind.subsection ? 16px : 6px;
+                        padding-bottom: block.kind == LicenseBlockKind.section || block.kind == LicenseBlockKind.subsection
+                            ? 8px : 6px;
+                        // A section title is the Android page's title-medium in on-surface, a subsection title its layout
+                        // label-large in primary, and both are headings for TalkBack.
+                        if block.kind == LicenseBlockKind.section || block.kind == LicenseBlockKind.subsection :
+                            section-heading := HeadingText {
+                                font-variations: Theme.variations(self.font-size, 0);
+                                horizontal-stretch: 1;
+                                min-width: 0px;
+                                text: block.text;
+                                font-size: block.kind == LicenseBlockKind.section ? Theme.title-medium : Theme.label-large;
+                                font-weight: 500;
+                                color: block.kind == LicenseBlockKind.section ? Theme.on-surface : Theme.primary;
+                                wrap: word-wrap;
+                                line-height-factor: block.kind == LicenseBlockKind.section
+                                    ? Theme.title-medium-line-factor : Theme.label-large-line-factor;
+                            }
+                        // Wrapped prose is one body-medium paragraph that wraps to the page; preformatted lines keep the
+                        // desktop page's body-small face and their line breaks.
+                        if block.kind == LicenseBlockKind.prose || block.kind == LicenseBlockKind.lines :
+                            lines-text := Text {
+                                font-variations: Theme.variations(self.font-size, 0);
+                                horizontal-stretch: 1;
+                                min-width: 0px;
+                                text: block.text;
+                                font-size: block.kind == LicenseBlockKind.prose ? Theme.body-medium : Theme.body-small;
+                                color: block.kind == LicenseBlockKind.prose ? Theme.on-surface : Theme.on-surface-variant;
+                                wrap: word-wrap;
+                                line-height-factor: block.kind == LicenseBlockKind.prose
+                                    ? Theme.body-medium-line-factor : 1;
+                            }
+                    }
                 }
             }
         }
     }
 
-    // The attribution Slint's Royalty-free license asks for: its "Made with Slint" widget, in the page that is the
-    // program's About screen for licenses. The widget draws its own logo for the light and the dark scheme.
-    about-slint := AboutSlint {
-        x: 0px;
-        y: header.height;
-        width: root.width;
-        height: root.about-height;
-    }
-
-    // Heading of the notice text, in the Settings section heading style.
-    Text {
-        font-variations: Theme.variations(self.font-size, 0);
-        x: max(root.text-inset, root.start-inset);
-        y: header.height + root.about-height + 16px;
-        width: root.width - self.x - root.text-inset;
-        min-height: Theme.label-large-line;
-        text: "Notices";
-        font-size: Theme.label-large;
-        font-weight: 500;
-        color: Theme.primary;
-    }
-
     // Scrollbar (D22), the same as the other lists: always visible and draggable for the pointer. The wheel passes through it.
-    Scrollbar {
+    scrollbar := Scrollbar {
+        // The bar sits at the page's end edge.
         x: root.width - self.width;
+        // The bar starts at the notice list's top below the rows above it.
         y: root.list-top;
-        height: notice-list.height;
+        // The bar spans the notice list's viewport height.
+        height: root.height - root.list-top;
         content-y: notice-list.content-y;
         content-height: notice-list.content-height;
         scroll-to(y) => {
             notice-list.content-y = y;
+        }
+    }
+
+    // While the notices are still read, or could not be read, their words cover the area below the header.
+    if root.loading-text != "" || root.failure-text != "" : Rectangle {
+        // The cover starts below the header row, whose own strip moves it down with the header.
+        x: 0px;
+        y: fold-header.height;
+        width: root.width;
+        height: max(0px, root.height - fold-header.height);
+        background: Theme.canvas;
+        // The failure message stands at the page's text inset, as the old page's message did.
+        if root.failure-text != "" : VerticalLayout {
+            x: 0px;
+            y: 0px;
+            width: parent.width;
+            padding-left: max(root.text-inset, root.start-inset);
+            padding-right: root.text-inset;
+            padding-top: 16px;
+            failure-message := Text {
+                font-variations: Theme.variations(self.font-size, 0);
+                line-height-factor: Theme.body-medium-line-factor;
+                text: root.failure-text;
+                font-size: Theme.body-medium;
+                color: Theme.on-surface;
+                wrap: word-wrap;
+            }
+        }
+        // The loading words stand in the middle of the area below the header, as the old page's loading words did.
+        if root.failure-text == "" : VerticalLayout {
+            x: 0px;
+            y: 0px;
+            width: parent.width;
+            height: parent.height;
+            alignment: center;
+            cross-axis-alignment: center;
+            loading-message := Text {
+                font-variations: Theme.variations(self.font-size, 0);
+                line-height-factor: Theme.body-medium-line-factor;
+                text: root.loading-text;
+                font-size: Theme.body-medium;
+                color: Theme.on-surface-variant;
+                horizontal-alignment: center;
+            }
         }
     }
 }

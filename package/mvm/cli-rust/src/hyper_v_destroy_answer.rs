@@ -61,22 +61,31 @@ use crate::gcloud_sizes_settings::SizesAnswer;
 /// ```
 use crate::beam_list_command::names_verbose;
 
-/// Import the shared destroy refusal and info line builders.
+/// Import the shared destroy info line builder.
 /// What:
-///     `refused` answers exit status one with one `mvm: ` line,
-///     and `say_info_line` prints one timed info line when it becomes true.
-///     Their sibling is the answered destroy with status zero.
+///     `say_info_line` prints one timed info line when it becomes true.
+///     Its sibling is the answered destroy with status zero.
 /// Why:
-///     Every printed byte outside the clock reading matches today's logger and failure report.
+///     Every printed byte outside the clock reading matches today's logger.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function refused(message) { return { stdout: '', stderr: `mvm: ${message}\n`, status: 1 }; }
+/// function sayInfoLine(tag, message) { process.stdout.write(`[info] [${new Date().toISOString()}] [mvm] [${tag}] ${message}\n`); }
 /// ```
-use crate::destroy_text::{
-    refused,
-    say_info_line,
-};
+use crate::destroy_text::say_info_line;
+
+/// Import the shared refusal builder.
+/// What:
+///     `refusal` answers status one with any warnings before one `mvm: ` line.
+///     Its sibling is the answered destroy with status zero.
+/// Why:
+///     The host listing and the destroy print a thrown failure the same way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function refusal(warnings, message) { return { stdout: '', stderr: `${warnings}mvm: ${message}\n`, status: 1 }; }
+/// ```
+use crate::host_list_answering::refusal;
 
 /// Import the plain-logger check.
 /// What:
@@ -110,9 +119,8 @@ use crate::hosts_file_reading::{
     select_hosts,
 };
 
-/// Import the shared Hyper-V host notes and helpers.
+/// Import the shared host notes and helpers.
 /// What:
-///     `HYPER_V_PROVIDER` is the backend kind word,
 ///     `HostNote` and `NoteState` hold a note's fields and state,
 ///     `read_host_notes` reads and migrates a host's notes,
 ///     `note_file_path` names the note file to remove,
@@ -125,8 +133,7 @@ use crate::hosts_file_reading::{
 /// ```ts
 /// import { readHostNotes, removeHostNote } from './backend/hosts/host-note.ts';
 /// ```
-use crate::hyper_v_host_files_and_notes::{
-    HYPER_V_PROVIDER,
+use crate::notes_on_a_host::{
     HostNote,
     NoteState,
     note_file_path,
@@ -204,6 +211,15 @@ use destroy_script::{
     parse_destroy_outcome,
 };
 
+/// Provider word this backend's sweep belongs to,
+/// the backend kind word `hyper-v` in `package/mvm/cli/src/backend/background-sweeps-for-a-command.ts:117`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const HYPER_V_PROVIDER = 'hyper-v';
+/// ```
+const HYPER_V_PROVIDER: &str = "hyper-v";
+
 /// Milliseconds the host's destroy script may take,
 /// from `deadlineMs: 120_000` in `package/mvm/cli/src/backend/hyper-v/destroy.ts:180`.
 ///
@@ -212,29 +228,6 @@ use destroy_script::{
 /// const deadlineMs = 120_000;
 /// ```
 const DESTROY_DEADLINE_MS: u64 = 120_000;
-
-/// Build today's refusal answer for a failure message with any warnings before it.
-/// What:
-///     `fn refusal` answers status one with `mvm: ` and the message on standard error,
-///     after the host warnings already collected.
-///     Its sibling is the answered destroy with status zero.
-/// Why:
-///     Today's logger prints a read warning before the command line prints its failure.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function refusal(warnings, message) { return { stdout: '', stderr: `${warnings}mvm: ${message}\n`, status: 1 }; }
-/// ```
-fn refusal(
-    warnings: &str,
-    message: &str,
-) -> SizesAnswer {
-    return SizesAnswer::Answered {
-        stdout: String::new(),
-        stderr: format!("{warnings}mvm: {message}\n"),
-        status: 1,
-    };
-}
 
 /// End one noted machine on a host and remove its note once the host proved it gone.
 /// What:
@@ -347,7 +340,7 @@ pub(crate) fn answer(
         } => hosts,
         HostsSelection::Refusal {
             message,
-        } => return refused(message),
+        } => return refusal("", message.as_str()),
         HostsSelection::HandOver => return SizesAnswer::HandOver,
     };
     // What: the loaded SSH settings, or nothing when a variable is malformed.
@@ -363,7 +356,7 @@ pub(crate) fn answer(
         } => {}
         SocketFolder::Refusal {
             message,
-        } => return refused(message),
+        } => return refusal("", message.as_str()),
         SocketFolder::HandOver => return SizesAnswer::HandOver,
     }
     // What: the mark of this computer, or nothing when it cannot be read.

@@ -41,14 +41,12 @@ use crate::ssh_to_a_host::{
     run_on_host_power_shell,
 };
 
-/// Import the note type,
-/// its states and the PowerShell quoting helper.
+/// Import the note type and its states.
 /// What:
 ///     `HostNote` holds the attempt,
 /// folder and machine identifier,
-///     `NoteState` tells ready from making,
-///     and `power_shell_quote` doubles single quotes inside outer quotes.
-///     Their sibling is today's `HostNote` and `powerShellSingleQuoted`.
+/// and `NoteState` tells ready from making.
+///     Their sibling is today's `HostNote`.
 /// Why:
 ///     Ready notes are asked by identifier and making notes by folder.
 ///
@@ -56,30 +54,24 @@ use crate::ssh_to_a_host::{
 /// ```ts
 /// import type { HostNote } from './host-note-json.ts';
 /// ```
-use crate::hyper_v_host_files_and_notes::{
+use crate::notes_on_a_host::{
     HostNote,
     NoteState,
-    power_shell_quote,
+    StateAnswer,
 };
 
-/// One machine's state answer matched to its note's attempt.
+/// Import the PowerShell string quoting helper.
 /// What:
-///     `StateAnswer` holds the attempt identifier and one of `ended`,
-/// `running` or `stopped`.
-///     Its sibling is today's `HostMachineStateAnswer`.
+///     `power_shell_quote` doubles single quotes inside outer quotes.
+///     Its sibling is today's `powerShellSingleQuoted`.
 /// Why:
-///     The listing prints the answer for a note by its attempt and clears ended ready notes.
+///     Attempt identifiers and machine identifiers are embedded in the script.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type HostMachineStateAnswer = { attempt: string; state: 'running' | 'stopped' | 'ended' };
+/// const powerShellSingleQuoted = (text) => `'${text.replaceAll("'", "''")}'`;
 /// ```
-pub(super) struct StateAnswer {
-    /// Attempt identifier the answer belongs to.
-    pub(super) attempt: String,
-    /// State word today's backend reports.
-    pub(super) state: String,
-}
+use crate::notes_on_a_host::power_shell_quote;
 
 /// Build the PowerShell that asks every noted machine's state.
 /// What:

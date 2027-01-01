@@ -1,0 +1,17 @@
+// A repeated row whose item name matches a property inherited from its component still gets its own field.
+component CaptionedRow inherits Rectangle {
+    in property <string> caption: "";
+    width: 80px;
+    height: 20px;
+}
+
+export component RepeaterItemName inherits Window {
+    width: 100px;
+    height: 60px;
+    in property <[string]> captions: ["Harbour", "Lantern"];
+
+    for caption[row-index] in root.captions : row := CaptionedRow {
+        y: row-index * 22px;
+        caption: caption;
+    }
+}

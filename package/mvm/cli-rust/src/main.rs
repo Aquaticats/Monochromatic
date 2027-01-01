@@ -495,23 +495,32 @@ mod ssh_to_a_host;
 mod hyper_v_list_answer;
 
 /// What:
-///     Holds what Hyper-V commands share with a Windows host:
-///     its files,
-///     PowerShell quoting,
-///     notes and deadline task script.
+///     Answers a host backend's `list` and its `ls` alias from the hosts file and the printed rows.
 /// Why:
-///     The Hyper-V listing and destroy both read notes and quote PowerShell the same way.
+///     Hyper-V and Windows Sandbox share the same listing flow.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { printListing } from './list-command.ts';
+/// ```
+#[cfg(unix)]
+mod host_list_answering;
+
+/// What:
+///     Reads the notes a host backend keeps and holds the host paths and PowerShell helpers.
+/// Why:
+///     Hyper-V and Windows Sandbox note their machines on the same computer in the same folder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { readHostNotes } from './backend/hosts/host-note.ts';
 /// ```
 #[cfg(unix)]
-mod hyper_v_host_files_and_notes;
+mod notes_on_a_host;
 
 /// What:
 ///     Answers `mvm --backend hyper-v destroy <name>` from notes read over SSH
-///     and today's destroy script.
+///     and today's host destroy script.
 /// Why:
 ///     One named Hyper-V machine ends without starting Node,
 ///     and every other case is handed over before a changing command goes out.
@@ -522,6 +531,30 @@ mod hyper_v_host_files_and_notes;
 /// ```
 #[cfg(unix)]
 mod hyper_v_destroy_answer;
+
+/// What:
+///     Builds the PowerShell that removes one machine's deadline task on a Windows host.
+/// Why:
+///     The Hyper-V listing's clean-up and its destroy both end a machine's task along with it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { removeDeadlineTaskScript } from './backend/hyper-v/scheduled-task.ts';
+/// ```
+#[cfg(unix)]
+mod hyper_v_deadline_task_script;
+
+/// What:
+///     Answers `mvm --backend windows-sandbox list` from the notes and open sandboxes read over SSH.
+/// Why:
+///     The listing prints today's rows without starting Node.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { windowsSandboxBackend } from './backend/windows-sandbox/index.ts';
+/// ```
+#[cfg(unix)]
+mod windows_sandbox_list_answer;
 
 /// What:
 ///     Answers `mvm --backend libvirt destroy <name>` and `rm` from today's virsh steps.

@@ -262,6 +262,17 @@ await describe({
           },
         },),
         it({
+          name: 'reaches Android for the desktop window file, its embedded icon and the generator its build runs',
+          fn: async function androidReadsTheSlintFiles() {
+            for (const path of [
+              'package/music-player/desktop-app/ui/app_window.slint',
+              'package/music-player/desktop-app/asset/icon.svg',
+              'package/compose-from-slint/cli/src/main.rs',
+              'package/compose-from-slint/compose-support/support/src/main/kotlin/screensonce/runtime/SlintPath.kt',
+            ]) expect(platformsTouchedBy([path,],),).toContain('android',);
+          },
+        },),
+        it({
           name: 'reaches the Flatpak alone for what only its tests inside the runtime read',
           fn: async function flatpakTestsOnly() {
             expect(platformsTouchedBy(['package/starting-and-watching-programs/core-rust/src/lib.rs',],),)

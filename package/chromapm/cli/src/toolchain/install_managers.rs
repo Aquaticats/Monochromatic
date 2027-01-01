@@ -38,6 +38,7 @@ use super::layout::go_bin_dir_of;
 use super::model::LockedTool;
 /// Imports what this module uses from `super::observe`.
 use super::observe::{
+    forget_the_manager_listing_of_this_run,
     observe_tool,
     package_name,
     satisfies_lock,
@@ -145,6 +146,7 @@ pub fn install_pnpm(
         deadline: None,
     };
     run_checked(ctx, &request, "pnpm add --global", &tool.declaration.id)?;
+    forget_the_manager_listing_of_this_run("pnpm");
     let package: String = package_name(tool);
     // What:
     // the read-back's own answer, or the failure of a `rustup` question this command ended.

@@ -1,0 +1,80 @@
+// Numeric case: Slint TextInput sizes, preferred sizes and wrapped height, with invented words.
+import "../../../ide/app/asset/font/InterVariable.ttf";
+
+export component TextInputCase inherits Window {
+    width: 320px;
+    height: 320px;
+    background: white;
+    layout := VerticalLayout {
+        width: 100%;
+        height: 100%;
+        padding: 8px;
+        spacing: 8px;
+        alignment: start;
+        hello := TextInput {
+            width: 120px;
+            height: 24px;
+            text: "Hello";
+            font-family: "Inter Variable";
+            font-size: 16px;
+            single-line: true;
+            vertical-alignment: center;
+            accessible-role: text-input;
+            accessible-label: "Hello field";
+        }
+        row := HorizontalLayout {
+            spacing: 0px;
+            empty := TextInput {
+                text: "";
+                font-family: "Inter Variable";
+                font-size: 16px;
+                single-line: true;
+                horizontal-stretch: 0;
+            }
+            tail := Rectangle {
+                width: 1px;
+                height: 10px;
+            }
+        }
+        wrapped := TextInput {
+            width: 80px;
+            text: "one two three four five six seven";
+            font-family: "Inter Variable";
+            font-size: 16px;
+            single-line: false;
+            wrap: word-wrap;
+        }
+        multiline := TextInput {
+            width: 200px;
+            height: 60px;
+            text: "line one\nline two";
+            font-family: "Inter Variable";
+            font-size: 16px;
+            single-line: false;
+            wrap: no-wrap;
+            horizontal-alignment: left;
+            vertical-alignment: top;
+        }
+        centered := TextInput {
+            width: 100px;
+            height: 40px;
+            text: "X";
+            font-family: "Inter Variable";
+            font-size: 16px;
+            single-line: true;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+        probes := HorizontalLayout {
+            spacing: 0px;
+            hello-width := Rectangle { width: hello.preferred-width; height: 1px; }
+            hello-height := Rectangle { width: hello.preferred-height; height: 1px; }
+            empty-width := Rectangle { width: empty.preferred-width; height: 1px; }
+            empty-height := Rectangle { width: empty.preferred-height; height: 1px; }
+            wrapped-width := Rectangle { width: wrapped.preferred-width; height: 1px; }
+            wrapped-height := Rectangle { width: wrapped.preferred-height; height: 1px; }
+            multi-width := Rectangle { width: multiline.preferred-width; height: 1px; }
+            multi-height := Rectangle { width: multiline.preferred-height; height: 1px; }
+        }
+    }
+}

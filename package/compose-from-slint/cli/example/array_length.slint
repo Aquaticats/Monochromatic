@@ -1,0 +1,16 @@
+// Shows a count read from an array's length, cut from the song list's built-row count with invented names.
+export component CountedNames inherits Window {
+    in-out property <[string]> names: ["Alder", "Birch", "Cedar"];
+    width: 200px;
+    height: 40px;
+    background: white;
+
+    count-text := Text {
+        x: 8px;
+        y: 8px;
+        width: 184px;
+        height: 24px;
+        text: "count: " + root.names.length;
+        font-size: 14px;
+    }
+}

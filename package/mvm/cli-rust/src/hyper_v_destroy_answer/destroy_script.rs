@@ -24,23 +24,30 @@
 /// ```
 use monochromatic_javascript_text::trim_javascript;
 
-/// Import the PowerShell quoting helper and the deadline task removal script.
+/// Import the deadline task removal script.
 /// What:
-///     `power_shell_quote` doubles single quotes inside outer quotes,
-///     and `remove_deadline_task_script` unregisters a machine's deadline task.
-///     Their sibling is today's `powerShellSingleQuoted` and `removeDeadlineTaskScript`.
+///     `remove_deadline_task_script` unregisters a machine's deadline task.
+///     Its sibling is today's `removeDeadlineTaskScript`.
 /// Why:
-///     The script embeds the attempt folder and identifier in PowerShell strings
-///     and removes a ready machine's task along with it.
+///     The destroy script removes a ready machine's task along with it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { removeDeadlineTaskScript } from './scheduled-task.ts';
 /// ```
-use crate::hyper_v_host_files_and_notes::{
-    power_shell_quote,
-    remove_deadline_task_script,
-};
+use crate::hyper_v_deadline_task_script::remove_deadline_task_script;
+/// Import the PowerShell quoting helper shared by host commands.
+/// What:
+///     `power_shell_quote` doubles single quotes inside outer quotes.
+///     Its sibling is today's `powerShellSingleQuoted`.
+/// Why:
+///     The script embeds the attempt folder and identifier in PowerShell strings.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const powerShellSingleQuoted = (text) => `'${text.replaceAll("'", "''")}'`;
+/// ```
+use crate::notes_on_a_host::power_shell_quote;
 
 /// PowerShell that ends every Hyper-V machine standing under one note's identifier
 /// or in its attempt folder,
