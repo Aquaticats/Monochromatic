@@ -81,6 +81,7 @@ import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
@@ -408,14 +409,14 @@ class UndoTrashedSongWiringTest {
     private fun trashFromOpenMenu() {
         composeTestRule.onNodeWithText(MOVE_TO_TRASH_LABEL).performClick()
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
-            composeTestRule.onAllNodesWithText(UNDO_LABEL).fetchSemanticsNodes().isNotEmpty()
+            composeTestRule.onAllNodesWithContentDescription(UNDO_LABEL).fetchSemanticsNodes().isNotEmpty()
         }
         composeTestRule.waitForIdle()
     }
 
     /** Presses the Undo button of the trash message and waits for its frame to leave. */
     private fun pressUndo() {
-        composeTestRule.onNodeWithText(UNDO_LABEL).performClick()
+        composeTestRule.onNodeWithContentDescription(UNDO_LABEL).performClick()
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
             feedback.queue.visible().none { message -> message.actionLabel == UNDO_LABEL }
         }
@@ -675,7 +676,7 @@ class UndoTrashedSongWiringTest {
         openMenuFor(OTHER_TITLE)
         composeTestRule.onNodeWithText(MOVE_TO_TRASH_LABEL).performClick()
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
-            composeTestRule.onAllNodesWithText(UNDO_LABEL).fetchSemanticsNodes().isNotEmpty()
+            composeTestRule.onAllNodesWithContentDescription(UNDO_LABEL).fetchSemanticsNodes().isNotEmpty()
         }
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) { trashWalkRead.count == 0L }
         pressUndo()
@@ -745,7 +746,7 @@ class UndoTrashedSongWiringTest {
         openMenuFor(OTHER_TITLE)
         composeTestRule.onNodeWithText(MOVE_TO_TRASH_LABEL).performClick()
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
-            composeTestRule.onAllNodesWithText(UNDO_LABEL).fetchSemanticsNodes().isNotEmpty()
+            composeTestRule.onAllNodesWithContentDescription(UNDO_LABEL).fetchSemanticsNodes().isNotEmpty()
         }
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) { trashWalkRead.count == 0L }
         pressUndo()
@@ -782,7 +783,7 @@ class UndoTrashedSongWiringTest {
         openMenuFor(OTHER_TITLE)
         composeTestRule.onNodeWithText(MOVE_TO_TRASH_LABEL).performClick()
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
-            composeTestRule.onAllNodesWithText(UNDO_LABEL).fetchSemanticsNodes().isNotEmpty()
+            composeTestRule.onAllNodesWithContentDescription(UNDO_LABEL).fetchSemanticsNodes().isNotEmpty()
         }
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
             composeTestRule.onAllNodesWithText(OTHER_TITLE).fetchSemanticsNodes().isEmpty()

@@ -7,14 +7,79 @@
 // ```
 package dev.monochromatic.musicplayer.wiring
 
-// What:     `import androidx.compose.material3.MaterialTheme` supplies the theme roles the host draws with.
-// Why:      The host reads its colours from the theme, so the case renders it inside one as the activity does.
+// What:     `import androidx.compose.foundation.background`, `Box` and `fillMaxSize` give a direct overlay a backdrop.
+// Why:      A pixel check tells a drawn card from a card whose fade never left zero only against a known colour.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { MaterialTheme } from "material3";
+// import { Box, fillMaxSize, background } from 'compose/foundation';
 // ```
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+
+// What:     `import androidx.compose.runtime.CompositionLocalProvider`, `State`, `getValue`, `mutableStateOf`, `setValue`
+//           let a case hand its own text scale, reading direction and fold to the host.
+// Why:      A fold, a reading direction and a text scale may change while the overlay stands.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { useState, Provider } from 'react';
+// ```
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+
+// What:     `import androidx.compose.ui.Modifier` sizes the direct backdrop box and names its pixels.
+// Why:      The picture case captures the card over a plain magenta window.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { Modifier } from 'compose/ui';
+// ```
+import androidx.compose.ui.Modifier
+
+// What:     `import androidx.compose.ui.graphics.Color`, `toArgb` and `toPixelMap` read painted pixels.
+// Why:      Whether the message is really drawn is judged from its pixels, not only its semantics bounds.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // canvas getImageData returns the painted pixels.
+// ```
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.toPixelMap
+
+// What:     `import androidx.compose.ui.platform.LocalDensity` and `LocalLayoutDirection` supply the test's text scale.
+// Why:      The 200 percent case raises only the text scale while the display density stays.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { useDensity, useLayoutDirection } from 'compose/ui/platform';
+// ```
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+
+// What:     `import androidx.compose.ui.test.captureToImage` renders a node's painted pixels.
+// Why:      The fade case checks the card is opaque after its animation, not just present in the tree.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // element.screenshot() reads the painted pixels.
+// ```
+import androidx.compose.ui.test.captureToImage
+
+// What:     `import androidx.compose.ui.test.onNodeWithContentDescription` finds the Undo and dismiss buttons.
+// Why:      A screen reader's button name is its content description, not a text node beside it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { getByLabelText } from '@testing-library/react';
+// ```
+import androidx.compose.ui.test.onNodeWithContentDescription
 
 // What:     `import androidx.compose.ui.input.InputMode` and `InputModeManager` switch the screen into keyboard input.
 // Why:      A button takes keyboard focus only in keyboard input, and the test rule starts in touch input.
@@ -60,7 +125,11 @@ import androidx.compose.ui.semantics.SemanticsProperties
 // ```ts
 // import { queryAllByRole } from "@testing-library/react";
 // ```
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertWidthIsAtLeast
 
 // What:     `import androidx.compose.ui.test.getUnclippedBoundsInRoot` reads where a node was placed.
 // Why:      The long message case compares the card's height for one line and four lines.
@@ -161,6 +230,15 @@ import androidx.compose.ui.test.performTouchInput
 // ```
 import androidx.compose.ui.test.pressKey
 
+// What:     `import androidx.compose.ui.unit.Density` holds pixel density and text scale together.
+// Why:      A fold in physical pixels and a text scale change both travel in one value.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { Density } from 'compose/ui/unit';
+// ```
+import androidx.compose.ui.unit.Density
+
 // What:     `import androidx.compose.ui.unit.DpRect` is one node's placed box in dp.
 // Why:      The card height is compared as a dp rectangle.
 //
@@ -169,6 +247,15 @@ import androidx.compose.ui.test.pressKey
 // // DOMRect.
 // ```
 import androidx.compose.ui.unit.DpRect
+
+// What:     `import androidx.compose.ui.unit.LayoutDirection` names left-to-right and right-to-left.
+// Why:      One case renders the overlay in right-to-left reading.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { LayoutDirection } from 'compose/ui/unit';
+// ```
+import androidx.compose.ui.unit.LayoutDirection
 
 // What:     `import androidx.compose.ui.input.key.Key` names the keyboard keys the case presses.
 // Why:      Tab is how a person with a keyboard reaches the error card's dismiss control.
@@ -188,12 +275,20 @@ import androidx.compose.ui.input.key.Key
 // ```
 import dev.monochromatic.musicplayer.FEEDBACK_MESSAGE_TAG
 import dev.monochromatic.musicplayer.FeedbackHostState
+import dev.monochromatic.musicplayer.LocalTabletopBand
 import dev.monochromatic.musicplayer.PlayerController
 import dev.monochromatic.musicplayer.ReportingAudioEngine
 import dev.monochromatic.musicplayer.feedbackDismissDescription
 import dev.monochromatic.musicplayer.feedbackFolderOpenFailed
+import dev.monochromatic.musicplayer.feedbackOverlay
 import dev.monochromatic.musicplayer.feedbackPartTag
 import dev.monochromatic.musicplayer.playerHost
+import dev.monochromatic.musicplayer.playerTheme
+import dev.monochromatic.musicplayer.core.TabletopBand
+import dev.monochromatic.musicplayer.core.TRASH_UNDO_ACTION_LABEL
+import dev.monochromatic.musicplayer.core.TrashRecord
+import dev.monochromatic.musicplayer.core.TrashRoute
+import dev.monochromatic.musicplayer.core.trashUndoMessage
 
 // What:     `import dev.monochromatic.musicplayer.core.*` brings in the message model and its labels.
 // Why:      The cases show production messages and read the labels they speak.
@@ -289,11 +384,21 @@ class FeedbackOverlayWiringTest {
     // const showHost = () => { render(<MaterialTheme><playerHost .../></MaterialTheme>); waitForIdle(); };
     // ```
     /** Renders [playerHost] over [controller] and waits until its first frames are composed. */
-    private fun showHost() {
+    private fun showHost(
+        direction: LayoutDirection = LayoutDirection.Ltr,
+        fontScale: State<Float> = mutableStateOf(1f),
+    ) {
         composeTestRule.setContent {
             inputModes = LocalInputModeManager.current
-            MaterialTheme {
-                playerHost(controller = controller, feedback = feedback, onChooseFolder = { })
+            /** The display's own density and the text scale this case asks for. */
+            val inherited: Density = LocalDensity.current
+            CompositionLocalProvider(
+                LocalDensity provides Density(inherited.density, fontScale.value),
+                LocalLayoutDirection provides direction,
+            ) {
+                playerTheme {
+                    playerHost(controller = controller, feedback = feedback, onChooseFolder = { })
+                }
             }
         }
         composeTestRule.waitForIdle()
@@ -483,6 +588,285 @@ class FeedbackOverlayWiringTest {
         assertNull(
             "an error card whose dismiss control holds the keyboard schedules no expiry",
             feedback.queue.nextExpiryMs(),
+        )
+    }
+
+    // What:     `private fun inventedTrashRecord()` builds the record whose Undo message a case shows.
+    // Why:      The message text and action label are the production ones for a real record.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const inventedTrashRecord = () => ({ id: "invented-trash", displayName: "Track 03.mp3", ... });
+    // ```
+    /** One invented trash record over a file that does not exist. */
+    private fun inventedTrashRecord(): TrashRecord = TrashRecord(
+        id = "invented-trash",
+        displayName = "Track 03.mp3",
+        route = TrashRoute.SAF_DELETE_WITH_COPY_BACK,
+        trackUri = "content://invented/alpha/3",
+        treeUri = null,
+        parentDocumentId = null,
+        mimeType = "audio/mpeg",
+        copyPath = null,
+        sizeBytes = 0L,
+    )
+
+    // What:     `private fun textNode(messageId)` finds the drawn text node of one message.
+    // Why:      The cases read its words, its live-region flag, its layout and its placed box.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const textNode = (id) => getByTestId(`feedback-part:${id}`);
+    // ```
+    /** Drawn text node of the message with [messageId]. */
+    private fun textNode(messageId: String): SemanticsNode = composeTestRule
+        .onAllNodesWithTag(feedbackPartTag(messageId), useUnmergedTree = true)
+        .fetchSemanticsNodes()
+        .first { node -> node.config.contains(SemanticsProperties.Text) }
+
+    // What:     `@Test fun twoMessagesStandTogetherWithUndoFirstAndArePoliteLiveRegions()` shows an error and Undo.
+    // Why:      D29 and D8 keep an Undo message and an error message visible at once with Undo above, and TalkBack
+    //           announces a message when it appears.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test("two messages stand together", () => { render(host); show(error); show(undo); expect(order); });
+    // ```
+    /** Confirms two messages stack with Undo above the error, both announced politely, and one can be dismissed. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun twoMessagesStandTogetherWithUndoFirstAndArePoliteLiveRegions() {
+        showHost()
+        /** The error message shown first in the queue. */
+        val error = feedbackFolderOpenFailed()
+        /** The Undo message shown second, which D29 still places above the error. */
+        val undo = trashUndoMessage(inventedTrashRecord())
+        showMessage(error)
+        showMessage(undo)
+        /** Placed box of the Undo message's text. */
+        val undoText = textNode(undo.id).boundsInRoot
+        /** Placed box of the error message's text. */
+        val errorText = textNode(error.id).boundsInRoot
+        assertTrue("Undo stands above the error: $undoText and $errorText", undoText.top < errorText.top)
+        assertEquals(
+            "the Undo text is a polite live region",
+            LiveRegionMode.Polite,
+            textNode(undo.id).config[SemanticsProperties.LiveRegion],
+        )
+        assertEquals(
+            "the error text is a polite live region",
+            LiveRegionMode.Polite,
+            textNode(error.id).config[SemanticsProperties.LiveRegion],
+        )
+        composeTestRule
+            .onNodeWithContentDescription(feedbackDismissDescription(FeedbackKind.ERROR), useUnmergedTree = true)
+            .performClick()
+        composeTestRule.waitForIdle()
+        assertTrue(
+            "dismissing the error leaves the Undo message",
+            composeTestRule.onAllNodesWithTag(feedbackPartTag(undo.id), useUnmergedTree = true)
+                .fetchSemanticsNodes().isNotEmpty(),
+        )
+        assertTrue(
+            "dismissing the error removes its text",
+            composeTestRule.onAllNodesWithTag(feedbackPartTag(error.id), useUnmergedTree = true)
+                .fetchSemanticsNodes().isEmpty(),
+        )
+    }
+
+    // What:     `@Test fun eachControlReportsItsOwnMessageAndIsAFullTouchTarget()` draws Undo and error together.
+    // Why:      A press on one message must report that message's id, and both controls stay at least 48 dp in each
+    //           direction.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test("each control reports its own message", () => { /* click and check callbacks */ });
+    // ```
+    /** Confirms Undo and Dismiss report the id of the message pressed and keep 48 dp touch targets. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun eachControlReportsItsOwnMessageAndIsAFullTouchTarget() {
+        /** The message the action callback reports. */
+        var acted: String? = null
+        /** The message the dismiss callback reports. */
+        var dismissed: String? = null
+        /** The Undo message drawn beside the error. */
+        val undo = trashUndoMessage(inventedTrashRecord())
+        /** The error message drawn under the Undo message. */
+        val error = feedbackFolderOpenFailed()
+        composeTestRule.setContent {
+            playerTheme {
+                Box(modifier = Modifier.fillMaxSize()) {
+                    feedbackOverlay(
+                        messages = listOf(undo, error),
+                        onDismiss = { id -> dismissed = id },
+                        onAction = { id -> acted = id },
+                    )
+                }
+            }
+        }
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithContentDescription(TRASH_UNDO_ACTION_LABEL, useUnmergedTree = true)
+            .assertWidthIsAtLeast(androidx.compose.ui.unit.dp(48f))
+            .assertHeightIsAtLeast(androidx.compose.ui.unit.dp(48f))
+            .performClick()
+        composeTestRule.waitForIdle()
+        assertEquals("the Undo press reports its message", undo.id, acted)
+        composeTestRule.onNodeWithContentDescription(
+            feedbackDismissDescription(FeedbackKind.ERROR),
+            useUnmergedTree = true,
+        )
+            .assertWidthIsAtLeast(androidx.compose.ui.unit.dp(48f))
+            .assertHeightIsAtLeast(androidx.compose.ui.unit.dp(48f))
+            .performClick()
+        composeTestRule.waitForIdle()
+        assertEquals("the dismiss press reports the error message", error.id, dismissed)
+    }
+
+    // What:     `@Test fun aLyingFoldMovesTheMessageTextOffItsBand()` hands the overlay a horizontal hinge band
+    //           across the message text.
+    // Why:      E3 keeps every line of a message off a lying fold's band, and the shared row hops the stack below it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test("a lying fold moves the message off its band", () => { render(overlay); handOver(dodged(text)); });
+    // ```
+    /** Confirms a lying fold moves the message text down until it rests below the band. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun aLyingFoldMovesTheMessageTextOffItsBand() {
+        /** Hinge band the test hands the overlay after its first frame. */
+        val band: MutableState<TabletopBand?> = mutableStateOf(null)
+        /** The error message whose text the band crosses. */
+        val error = feedbackFolderOpenFailed()
+        composeTestRule.setContent {
+            playerTheme {
+                CompositionLocalProvider(LocalTabletopBand provides band.value) {
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        feedbackOverlay(messages = listOf(error), onDismiss = { }, onAction = { })
+                    }
+                }
+            }
+        }
+        composeTestRule.waitForIdle()
+        /** Placed box of the message text before any fold strip. */
+        val before = textNode(error.id).boundsInRoot
+        /** Middle row of the message text in root pixels. */
+        val middlePx: Int = ((before.top + before.bottom) / 2f).toInt()
+        /** The horizontal fold across the message text's middle. */
+        val cut = TabletopBand(topPx = middlePx - 12, bottomPx = middlePx + 12)
+        composeTestRule.runOnIdle { band.value = cut }
+        composeTestRule.waitForIdle()
+        /** Placed box of the message text after the strip. */
+        val after = textNode(error.id).boundsInRoot
+        assertTrue("the message moved down from ${before.top} to ${after.top}", after.top > before.top + 1f)
+        assertTrue(
+            "the message text at ${after.top}..${after.bottom} clears the band ${cut.topPx}..${cut.bottomPx}",
+            after.bottom <= cut.topPx + 1f || after.top >= cut.bottomPx - 1f,
+        )
+    }
+
+    // What:     `@Test fun rightToLeftMirrorsTheControlOrder()` shows Undo in right-to-left reading.
+    // Why:      TalkBack and sighted readers in a right-to-left language see the dismiss control at the start side.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test("right to left mirrors the controls", () => { /* compare action and dismiss x */ });
+    // ```
+    /** Confirms the right-to-left message keeps its controls inside the window and mirrors their order. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun rightToLeftMirrorsTheControlOrder() {
+        showHost(direction = LayoutDirection.Rtl)
+        showMessage(trashUndoMessage(inventedTrashRecord()))
+        /** Placed box of the Undo control in right-to-left reading. */
+        val action = composeTestRule
+            .onNodeWithContentDescription(TRASH_UNDO_ACTION_LABEL, useUnmergedTree = true)
+            .fetchSemanticsNode().boundsInRoot
+        /** Placed box of the dismiss control in right-to-left reading. */
+        val dismiss = composeTestRule
+            .onNodeWithContentDescription(feedbackDismissDescription(FeedbackKind.UNDO), useUnmergedTree = true)
+            .fetchSemanticsNode().boundsInRoot
+        /** Root window bounds in root pixels. */
+        val window = composeTestRule.onRoot().fetchSemanticsNode().boundsInRoot
+        assertTrue("the dismiss control mirrors to the start side: $dismiss and $action", dismiss.left < action.left)
+        assertTrue("the controls stay inside the window", action.left >= window.left && dismiss.right <= window.right)
+    }
+
+    // What:     `@Test fun theMessageGrowsAtTwoHundredPercentText()` raises the system text scale while the notice stands.
+    // Why:      A larger text makes the card and its controls grow rather than cutting the words.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test("the message grows at 200 percent", () => { setScale(2); expect(textHeight).toBeGreaterThan(...); });
+    // ```
+    /** Confirms a notice grows with the system text scale and keeps every line whole. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun theMessageGrowsAtTwoHundredPercentText() {
+        /** System text scale the case doubles while the message stands. */
+        val scale: MutableState<Float> = mutableStateOf(1f)
+        showHost(fontScale = scale)
+        /** The notice whose text must stay whole at both scales. */
+        val notice = FeedbackMessage(
+            id = LONG_MESSAGE_ID,
+            text = FOUR_LINE_TEXT,
+            kind = FeedbackKind.NOTICE,
+            actionLabel = null,
+        )
+        showMessage(notice)
+        /** Height in dp of the message text at 100 percent. */
+        val heightAt100: Float = textNode(notice.id).boundsInRoot.height / composeTestRule.density.density
+        composeTestRule.runOnIdle { scale.value = 2f }
+        composeTestRule.waitForIdle()
+        /** Text node at 200 percent text. */
+        val nodeAt200 = textNode(notice.id)
+        /** Results the drawn text layout hands back at 200 percent. */
+        val layoutsAt200: MutableList<androidx.compose.ui.text.TextLayoutResult> = mutableListOf()
+        nodeAt200.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layoutsAt200)
+        /** Layout the real text painted at 200 percent. */
+        val layoutAt200 = layoutsAt200.single()
+        /** Height in dp of the message text at 200 percent. */
+        val heightAt200: Float = nodeAt200.boundsInRoot.height / composeTestRule.density.density
+        assertTrue("the message text grows: $heightAt100 to $heightAt200", heightAt200 > heightAt100 * 1.5f)
+        assertEquals(
+            "the message keeps every line at 200 percent",
+            FOUR_LINE_TEXT.length,
+            layoutAt200.getLineEnd(layoutAt200.lineCount - 1),
+        )
+    }
+
+    // What:     `@Test fun theCardIsOpaqueAfterItsFade()` draws an error card over magenta and reads its pixels.
+    // Why:      The shared overlay fades in from zero; a fade that never reaches its end would leave a message
+    //           invisible although its semantics bounds exist.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test("the card is opaque after its fade", () => { render(<Backdrop color="magenta"><Overlay /></Backdrop>); });
+    // ```
+    /** Confirms the card is painted in its container colour after its fade completes. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun theCardIsOpaqueAfterItsFade() {
+        /** The error message whose container colour must cover the backdrop. */
+        val error = feedbackFolderOpenFailed()
+        composeTestRule.setContent {
+            playerTheme {
+                Box(modifier = Modifier.fillMaxSize().background(Color.Magenta)) {
+                    feedbackOverlay(messages = listOf(error), onDismiss = { }, onAction = { })
+                }
+            }
+        }
+        composeTestRule.waitForIdle()
+        composeTestRule.mainClock.advanceTimeBy(500L)
+        composeTestRule.waitForIdle()
+        /** Painted pixels of the card's placed box. */
+        val pixels = composeTestRule
+            .onNodeWithTag(FEEDBACK_MESSAGE_TAG, useUnmergedTree = true)
+            .captureToImage()
+            .toPixelMap()
+        /** A pixel inside the card's rounded fill near its start edge, level with its middle. */
+        val painted: Int = pixels[
+            minOf(pixels.width - 1, (4f * composeTestRule.density.density).toInt()),
+            pixels.height / 2,
+        ].toArgb()
+        assertTrue(
+            "the card is painted, not left transparent over the backdrop: ${painted.toUInt().toString(16)}",
+            painted != Color.Magenta.toArgb(),
         )
     }
 }

@@ -2513,6 +2513,7 @@ fun playerHost(
                                     onInUseChange = { id, inUse ->
                                         if (inUse) feedback.hold(id) else feedback.release(id)
                                     },
+                                    fold = crease,
                                 )
                             }
                         }
