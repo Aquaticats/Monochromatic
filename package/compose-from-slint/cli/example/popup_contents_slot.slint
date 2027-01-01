@@ -25,12 +25,13 @@ export component PopupContentsSlot inherits Window {
 
         frame := MenuFrame {
             width: 100%;
-            min-width: 80px;
             horizontal-stretch: 1;
             height: 64px;
             row-text := Text {
                 x: 8px;
                 y: 8px;
+                min-width: 80px;
+                horizontal-stretch: 1;
                 text: root.heading;
                 font-size: 14px;
             }
