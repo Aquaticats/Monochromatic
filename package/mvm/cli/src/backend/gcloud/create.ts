@@ -19,6 +19,7 @@ import {
   refuseNetworkNoneOnRentedMachine,
 } from '../../network-mode.ts';
 import { readGcloudPriceList, } from '../price-lists/gcloud-price-list.ts';
+import { NO_RECIPE_DIGEST, } from '../stored-cloud-images/index.ts';
 import {
   diskGiBArgument,
   memoryGiBArgument,
@@ -298,10 +299,10 @@ export async function gcloudCreate({
         rl,
       },)
       : Promise.resolve(undefined,),
-    // Digest of this checkout's Ubuntu recipe, absent when no lock was found.
+    // Digest of this checkout's Ubuntu recipe, or the no-recipe sentinel.
     ((image === undefined) || (image === '')) || (image === 'ubuntu')
       ? gcloudUbuntuDevToolsDigestOf({ rl, },)
-      : Promise.resolve(undefined,),
+      : Promise.resolve(NO_RECIPE_DIGEST,),
   ],);
   /**
    Full machine name Compute Engine knows the machine by.
@@ -327,7 +328,7 @@ export async function gcloudCreate({
       .architecture
       ?? 'X86_64',
     bootDiskGb: orderedPlan.bootDiskGb,
-    ...((storedDigest === undefined) ? {} : { digest: storedDigest, }),
+    ...((storedDigest === NO_RECIPE_DIGEST) ? {} : { digest: storedDigest, }),
     ...((image === undefined) ? {} : { image, }),
     ...((storedListing === undefined) ? {} : { listing: storedListing, }),
     nowMs,

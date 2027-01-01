@@ -13,6 +13,7 @@
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
 import {
+  NO_RECIPE_DIGEST,
   storedImageAgeWords,
   storedImageChoiceOf,
   storedImageRecipeDigestOf,
@@ -54,7 +55,7 @@ export type AwsBootImageChoice = {
 
  @param rl - logger the read reports through
 
- @returns the recipe digest, or nothing when the lock is absent or unreadable
+ @returns the recipe digest, or {@link NO_RECIPE_DIGEST} when the lock is absent or unreadable
 
  @example
  ```ts
@@ -68,7 +69,7 @@ export async function awsUbuntuDevToolsDigestOf({
     readonly debug: (message: string,) => void;
     readonly info: (message: string,) => void;
   };
-},): Promise<string | undefined> {
+},): Promise<string | typeof NO_RECIPE_DIGEST> {
   try {
     return await storedImageRecipeDigestOf({
       addVirtualizationTools: true,
@@ -83,7 +84,7 @@ export async function awsUbuntuDevToolsDigestOf({
      */
     const reason = caughtValueText(error,);
     rl.debug(`the dev-tools recipe digest could not be read: ${reason}`,);
-    return undefined;
+    return NO_RECIPE_DIGEST;
   }
 }
 

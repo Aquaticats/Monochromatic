@@ -23,6 +23,16 @@ import { toolchainLockOnMain, } from '../../toolchain-lock-on-main.ts';
 import { NO_LOCK_ROOT, } from '../run-commit/run-commit-work-needs.ts';
 import type { StoredCloudImage, } from './stored-image-lifetime.ts';
 
+//region Constants
+
+/**
+ Sentinel returned when no repository recipe lock was found, so the absence travels
+ as a domain value instead of a nullish union.
+ */
+export const NO_RECIPE_DIGEST: unique symbol = Symbol('no recipe digest because no chromapm.lock.json was found',);
+
+//endregion Constants
+
 //region Shapes
 
 /**
@@ -133,7 +143,7 @@ export function storedImageChoiceOf<const TImage extends StoredCloudImage>({
 
  @param system - system whose recipe the digest names
 
- @returns the recipe digest, or nothing when no lock was found
+ @returns the recipe digest, or {@link NO_RECIPE_DIGEST} when no lock was found
 
  @throws Error when the lock cannot be read or lacks a release the recipe needs
 
@@ -152,13 +162,13 @@ export async function storedImageRecipeDigestOf({
   readonly lockOnMain?: boolean;
   readonly rl: { readonly info: (message: string,) => void; };
   readonly system?: DevToolsSystem;
-},): Promise<string | undefined> {
+},): Promise<string | typeof NO_RECIPE_DIGEST> {
   /**
    Folder holding the lock, or the absent sentinel when none was found.
    */
   const root = await devToolsLockRoot();
   if (root === NO_LOCK_ROOT)
-    return undefined;
+    return NO_RECIPE_DIGEST;
   /**
    Lock text the branch `main` holds, when this bake reads it and one stands.
    */

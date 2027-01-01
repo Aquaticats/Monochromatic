@@ -17,7 +17,10 @@ import {
 import { join, } from 'node:path';
 
 import spawn from 'nano-spawn';
-import { findRootCached, PNPM_WORKSPACE, } from '@monochromatic-dev/fs-path-core/ts';
+import {
+  findRootCached,
+  PNPM_WORKSPACE,
+} from '@monochromatic-dev/fs-path-core/ts';
 import {
   fixtureGitEnvironment,
   standingGitProgram,
@@ -518,8 +521,17 @@ export async function awsRunCommitCase({
     { mode: 0o755, },
   );
   await writeFile(
-    join(sandbox.home, 'chromapm.lock.json',),
-    await readFile(join(REPOSITORY_ROOT, 'chromapm.lock.json',), 'utf8',),
+    join(
+      sandbox.home,
+      'chromapm.lock.json',
+    ),
+    await readFile(
+      join(
+        REPOSITORY_ROOT,
+        'chromapm.lock.json',
+      ),
+      'utf8',
+    ),
   );
   /**
    State directory of the stand-in `aws` command.

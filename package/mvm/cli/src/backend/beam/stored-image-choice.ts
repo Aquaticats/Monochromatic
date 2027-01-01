@@ -14,6 +14,7 @@
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
 import {
+  NO_RECIPE_DIGEST,
   type StoredCloudImage,
   storedImageAgeWords,
   storedImageChoiceOf,
@@ -170,7 +171,7 @@ export async function lookUpBeamStoredImages({
 
  @param rl - logger the read reports through
 
- @returns the recipe digest, or nothing when the lock is absent or unreadable
+ @returns the recipe digest, or {@link NO_RECIPE_DIGEST} when the lock is absent or unreadable
 
  @example
  ```ts
@@ -181,7 +182,7 @@ export async function beamUbuntuDevToolsDigestOf({
   rl,
 }: {
   readonly rl: BeamLog;
-},): Promise<string | undefined> {
+},): Promise<string | typeof NO_RECIPE_DIGEST> {
   try {
     return await storedImageRecipeDigestOf({
       rl,
@@ -194,7 +195,7 @@ export async function beamUbuntuDevToolsDigestOf({
      */
     const reason = caughtValueText(error,);
     rl.debug(`the dev-tools recipe digest could not be read: ${reason}`,);
-    return undefined;
+    return NO_RECIPE_DIGEST;
   }
 }
 
@@ -267,6 +268,14 @@ export function beamBootImageOf({
     };
   }
   /**
+   The listing state after its expired sweep.
+   */
+  const { state, } = listing;
+  /**
+   Fresh templates the listing holds.
+   */
+  const { fresh, } = state;
+  /**
    Template this recipe makes or else the newest fresh one, and whether a bake
    starts.
    */
@@ -275,7 +284,7 @@ export function beamBootImageOf({
     startBake,
   } = storedImageChoiceOf({
     ...((digest === undefined) ? {} : { digest, }),
-    images: listing.state.fresh,
+    images: fresh,
   });
   if (chosen === undefined) {
     /**

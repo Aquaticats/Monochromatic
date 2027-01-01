@@ -15,6 +15,7 @@
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
 import {
+  NO_RECIPE_DIGEST,
   type StoredCloudImage,
   storedImageAgeWords,
   storedImageChoiceOf,
@@ -191,7 +192,7 @@ export async function lookUpGcloudStoredImages({
 
  @param rl - logger the read reports through
 
- @returns the recipe digest, or nothing when the lock is absent or unreadable
+ @returns the recipe digest, or {@link NO_RECIPE_DIGEST} when the lock is absent or unreadable
 
  @example
  ```ts
@@ -202,7 +203,7 @@ export async function gcloudUbuntuDevToolsDigestOf({
   rl,
 }: {
   readonly rl: GcloudLog;
-},): Promise<string | undefined> {
+},): Promise<string | typeof NO_RECIPE_DIGEST> {
   try {
     return await storedImageRecipeDigestOf({
       addVirtualizationTools: true,
@@ -217,7 +218,7 @@ export async function gcloudUbuntuDevToolsDigestOf({
      */
     const reason = caughtValueText(error,);
     rl.debug(`the dev-tools recipe digest could not be read: ${reason}`,);
-    return undefined;
+    return NO_RECIPE_DIGEST;
   }
 }
 
@@ -307,12 +308,20 @@ export function gcloudBootImageOf({
     };
   }
   /**
+   The listing state after its expired sweep.
+   */
+  const { state, } = listing;
+  /**
+   Fresh images the listing holds.
+   */
+  const { fresh, } = state;
+  /**
    Fresh dev-tools images of the default Ubuntu family, newest first.
    */
-  const eligible = listing.state.fresh
-    .filter(function isDevTools(image,) {
-      return (image.guestSystem === undefined)
-        && (image.base === GCLOUD_DEFAULT_IMAGE_FAMILY);
+  const eligible = fresh
+    .filter(function isDevTools(candidate,) {
+      return (candidate.guestSystem === undefined)
+        && (candidate.base === GCLOUD_DEFAULT_IMAGE_FAMILY);
     },);
   /**
    Image this recipe makes or else the newest fresh one, and whether a bake

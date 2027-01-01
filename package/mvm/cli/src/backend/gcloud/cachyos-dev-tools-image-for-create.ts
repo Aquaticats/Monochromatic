@@ -11,6 +11,7 @@
  */
 
 import {
+  NO_RECIPE_DIGEST,
   storedImageAgeWords,
   storedImageChoiceOf,
   storedImageRecipeDigestOf,
@@ -73,7 +74,7 @@ export async function gcloudCachyosDevToolsImageForCreate({
   readonly zones: readonly string[];
 },): Promise<GcloudCachyosDevToolsChoice> {
   /**
-   Digest of the recipe this checkout makes, absent without a lock.
+   Digest of the recipe this checkout makes, or the no-recipe sentinel.
    */
   const digest = await storedImageRecipeDigestOf({
     addVirtualizationTools: true,
@@ -107,7 +108,7 @@ export async function gcloudCachyosDevToolsImageForCreate({
     chosen,
     startBake,
   } = storedImageChoiceOf({
-    ...((digest === undefined) ? {} : { digest, }),
+    ...((digest === NO_RECIPE_DIGEST) ? {} : { digest, }),
     images: baked,
   });
   if (chosen !== undefined) {
@@ -127,7 +128,7 @@ export async function gcloudCachyosDevToolsImageForCreate({
       startBake,
     };
   }
-  if (digest === undefined) {
+  if (digest === NO_RECIPE_DIGEST) {
     rl.info(
       'no CachyOS dev-tools image is stored, and no chromapm.lock.json was found to make one from, so this create boots plain CachyOS without the dev tools and starts no bake',
     );
@@ -150,7 +151,7 @@ export async function gcloudCachyosDevToolsImageForCreate({
       rl,
       zones,
     },),
-    startBake: digest !== undefined,
+    startBake: digest !== NO_RECIPE_DIGEST,
   };
 }
 

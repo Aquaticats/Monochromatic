@@ -18,6 +18,7 @@ import {
   refuseNetworkNoneOnRentedMachine,
 } from '../../network-mode.ts';
 import type { VirtualMachineNeed, } from '../machine-kind.ts';
+import { NO_RECIPE_DIGEST, } from '../stored-cloud-images/index.ts';
 import type { RentalKind, } from '../rental-kind.ts';
 import { readyLine, } from '../../ready-line.ts';
 import { keepCleaningUpThroughSignals, } from '../run-commit/keep-cleaning-up-through-signals.ts';
@@ -280,7 +281,7 @@ export async function awsCreate({
       readAwsPublicKey(),
       (storedDevToolsImage === true)
         ? awsUbuntuDevToolsDigestOf({ rl: l, },)
-        : Promise.resolve(undefined,),
+        : Promise.resolve(NO_RECIPE_DIGEST,),
     ],);
     /**
      The machine a fleet request made.
@@ -301,7 +302,7 @@ export async function awsCreate({
       publicKey,
       requestWord: randomBytes(REQUEST_WORD_BYTES,)
         .toString('hex',),
-      ...((storedDevToolsDigest === undefined) ? {} : { storedDevToolsDigest, }),
+      ...((storedDevToolsDigest === NO_RECIPE_DIGEST) ? {} : { storedDevToolsDigest, }),
       ...((storedDevToolsImage === undefined) ? {} : { storedDevToolsImage, }),
       templates,
       onStoredImageChoice: rememberStoredChoice,
