@@ -300,5 +300,9 @@ a fold,
 and checks its TalkBack group name and the Tab order inside it.
 `SlintPopupPerformanceTest` changes one menu row and counts its composition and measures.
 `SlintTooltipTest` checks both the no-hover and hovering device answers.
+On the rented 4-vCPU Beam machine on 2027-01-01 the green Robolectric run passed every test in the module.
+`SlintPopupPerformanceTest` asserted that changing one menu row composed that row once,
+measured it once,
+composed no other row and measured no row twice.
 
 [slint-list-offset]: ../../../doc/troubleshooting/slint-listview-random-seek-offset.md
