@@ -4277,7 +4277,7 @@ and its postinstall links (`.cache/monochromatic-git-policy-cli-bin/git`) point 
   (`/proc/self/exe`).
   The record also names the device,
   inode,
-  size and change time of the program the launcher was made from
+  size and modification time of the program the launcher was made from
   and of the launcher file it became.
   An install leaves a launcher and its record alone when those fields still agree,
   so an unchanged launcher is neither copied nor renamed,

@@ -138,59 +138,29 @@ pub fn render_record(record: &LaunchRecord) -> String {
         ScopeKind::Global => "global",
     };
     fields.insert("scope".to_string(), Value::String(scope.to_string()));
-    if let Some(source) = &record.source {
-        fields.insert("source".to_string(), identity_value(source));
+    if let Some(source) = record.source {
+        fields.insert(
+            "source".to_string(),
+            serde_json::to_value(source).unwrap_or_default(),
+        );
     }
-    if let Some(placed) = &record.placed {
-        fields.insert("placed".to_string(), identity_value(placed));
+    if let Some(placed) = record.placed {
+        fields.insert(
+            "placed".to_string(),
+            serde_json::to_value(placed).unwrap_or_default(),
+        );
     }
     return Value::Object(fields).to_string();
 }
 
 /// What:
-/// The JSON object one file identity is rendered as.
-/// Why:
-/// The record holds each field under its own name so a reader can see which of them disagreed.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function identityValue(identity: FileIdentity): object
-/// ```
-fn identity_value(identity: &FileIdentity) -> Value {
-    let mut fields: Map<String, Value> = Map::new();
-    fields.insert("device".to_string(), Value::from(identity.device));
-    fields.insert("inode".to_string(), Value::from(identity.inode));
-    fields.insert("size".to_string(), Value::from(identity.size));
-    fields.insert(
-        "changedSeconds".to_string(),
-        Value::from(identity.changed_seconds),
-    );
-    fields.insert(
-        "changedNanoseconds".to_string(),
-        Value::from(identity.changed_nanoseconds),
-    );
-    return Value::Object(fields);
-}
-
-/// What:
-/// The file identity a JSON object holds,
-/// or `None` when it holds none of the five fields as the numbers they are.
+/// The file identity a JSON value holds,
+/// or `None` when it holds none.
 /// Why:
 /// A record from an older version carries no identity,
-/// and a record whose identity is malformed makes its launcher be made anew rather than trusted.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function identityOfValue(value: Value): FileIdentity | undefined
-/// ```
-fn identity_of_value(value: &Value) -> Option<FileIdentity> {
-    return Some(FileIdentity {
-        device: value.get("device")?.as_u64()?,
-        inode: value.get("inode")?.as_u64()?,
-        size: value.get("size")?.as_u64()?,
-        changed_seconds: value.get("changedSeconds")?.as_i64()?,
-        changed_nanoseconds: value.get("changedNanoseconds")?.as_i64()?,
-    });
+/// and a malformed identity makes its launcher be made anew rather than trusted.
+fn identity_of_value(value: Option<&Value>) -> Option<FileIdentity> {
+    return serde_json::from_value(value?.clone()).ok();
 }
 
 /// The record in `text`,
@@ -207,8 +177,8 @@ pub fn parse_record(text: &str) -> Option<LaunchRecord> {
         lock_file: PathBuf::from(value.get("lockFile")?.as_str()?),
         real: PathBuf::from(value.get("real")?.as_str()?),
         scope,
-        source: value.get("source").and_then(identity_of_value),
-        placed: value.get("placed").and_then(identity_of_value),
+        source: identity_of_value(value.get("source")),
+        placed: identity_of_value(value.get("placed")),
     });
 }
 

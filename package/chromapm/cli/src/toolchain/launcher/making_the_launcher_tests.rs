@@ -14,17 +14,44 @@ use std::path::{
     PathBuf,
 };
 
-use super::{
-    ensure_launcher_from,
-    placement_counts,
-    reset_placement_counts,
-};
+use super::ensure_launcher_from;
 use crate::test_scratch::scratch;
 use crate::toolchain::scope::{
     EnvMap,
     Scope,
     repo_scope,
 };
+
+// Counts the copies one test thread made while placing launchers.
+std::thread_local! {
+    /// How many times this thread copied a program into a launcher.
+    static COPIES: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    /// How many times this thread renamed a placed launcher into place.
+    static RENAMES: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+/// Adds one copy to this test thread's count.
+pub(super) fn count_a_copy() {
+    COPIES.with(|count| count.set(count.get() + 1));
+}
+
+/// Adds one rename to this test thread's count.
+pub(super) fn count_a_rename() {
+    RENAMES.with(|count| count.set(count.get() + 1));
+}
+
+/// Puts this test thread's counts back to zero.
+pub(super) fn reset_placement_counts() {
+    COPIES.with(|count| count.set(0));
+    RENAMES.with(|count| count.set(0));
+}
+
+/// The copies and renames this test thread made since its last reset.
+pub(super) fn placement_counts() -> (usize, usize) {
+    let copies: usize = COPIES.with(|count| return count.get());
+    let renames: usize = RENAMES.with(|count| return count.get());
+    return (copies, renames);
+}
 
 /// The names of the launchers one fixture installs.
 const NAMES: [&str; 3] = ["alpha", "beta", "gamma"];
