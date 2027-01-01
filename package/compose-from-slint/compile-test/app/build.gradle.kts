@@ -114,6 +114,8 @@ abstract class GenerateKotlinTask @Inject constructor(
             "font_scroll.slint" to "*",
             "platform_os.slint" to "*",
             "window_icon.slint" to "*",
+            "accent_color.slint" to "*",
+            "flickable_animated_content_y.slint" to "*",
         )
         for ((name, component) in files) {
             execOperations.exec {
