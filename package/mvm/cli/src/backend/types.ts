@@ -669,6 +669,7 @@ export type Backend = {
     readonly vcpus?: number;
     readonly memoryGiB?: number;
     readonly diskGiB?: number;
+    readonly addedNeeds?: readonly string[];
     readonly needs?: readonly VirtualMachineNeed[];
     readonly pull?: readonly string[];
     readonly quietReport?: boolean;

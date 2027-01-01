@@ -6,6 +6,8 @@ EXTREMELY UNSTABLE AND UNFINISHED DO NOT USE
 
 Unapproved and non-final.
 **Written by Claude** on 2026-12-31.
+The `gcloud exec` kept-connection answer was written by Claude on 2027-01-01;
+no owner acceptance is quoted.
 This is part of step 2 of [`doc/planning/mvm-in-rust.md`](../../../doc/planning/mvm-in-rust.md):
 the program defines every command of `mvm` with `clap`
 and answers `mvm --help` and `mvm <command> --help` from those declarations without starting Node.
@@ -227,6 +229,35 @@ the failure sentence under it is today's.
 A session daemon that leaves between the launch and a status request prints today's session-unavailable sentence here,
 where today's program restarts the daemon and repeats the request once.
 
+### `gcloud exec`
+
+`--backend gcloud exec <name> -- <command…>` is answered here when a kept SSH connection to the machine already stands:
+the socket's path is named from what stands on this computer,
+exactly as today's program names it,
+the connection is asked to run `true`,
+and the command then travels the same socket with today's kept-only OpenSSH words,
+this crate's quoting,
+captured streams,
+exit status and one-hour deadline sentence.
+No Google request is made and no program other than `ssh` is started.
+When no kept connection stands,
+when the probe finds it dead,
+when it refuses another session,
+or for `--stdin`,
+`--verbose`,
+`--host`,
+`MONOCHROMATIC_VERBOSE`,
+an invalid name,
+an empty command,
+a malformed ssh command variable,
+a malformed `MVM_GCLOUD_NETWORK` route or an unusable socket folder,
+the whole call is handed over to today's program,
+which opens the connection and answers.
+Starting the connection,
+replacing a dead one,
+its waiting and retries through the tunnel,
+and its fallback through `gcloud compute ssh` stay today's program's.
+
 ### `libvirt destroy`
 
 `--backend libvirt destroy <name>` and its hidden `rm` alias are answered here for one named machine:
@@ -341,6 +372,32 @@ another logger level or destination,
 a malformed SSH setting,
 unusable socket folder or a hosts file damaged in a way this reader does not word.
 When a matched note names another backend or another computer,
+the call is handed over before any command that changes anything goes out.
+
+### `windows-sandbox destroy`
+
+`--backend windows-sandbox destroy <name>` and its hidden `rm` alias are answered here for one named machine:
+the hosts file must offer the backend on exactly one host,
+that host's notes are read over the kept SSH connection as the listing reads them,
+a note matches only its exact name and the `windows-sandbox` backend,
+and the sandbox is ended through the listing's own scheduled task code:
+its maker task ends,
+every task in its attempt folder ends,
+the sandbox is stopped when it is open and listed again,
+the attempt folder is removed,
+and the note is removed only after the host printed `FOLDER_GONE`,
+with today's failure sentences,
+exit status and the same calls in the same order as today's program,
+printing nothing on success.
+Today's destroy ignores `--host` and reaches no host when several offer the backend.
+
+Before any host is asked the call is handed over whole for `--all`,
+`--verbose`,
+`--by id` or another reading than `name`,
+another logger level or destination,
+a malformed SSH setting,
+unusable socket folder or a hosts file damaged in a way this reader does not word.
+When a matched note names another computer,
 the call is handed over before any command that changes anything goes out.
 
 ### `windows-sandbox list`
