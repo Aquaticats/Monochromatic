@@ -50,6 +50,7 @@ import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.KeyboardActionHandler
 import androidx.compose.foundation.text.input.OutputTransformation
 import androidx.compose.foundation.text.input.TextFieldBuffer
+import androidx.compose.foundation.text.input.TextFieldDecorator
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.TextObfuscationMode
@@ -1437,8 +1438,7 @@ fun SlintTextInput(
             }
         }
     }
-    val fieldModifier = Modifier
-        .fillMaxWidth()
+    val fieldModifier = modifier
         .focusRequester(focusRequester)
         .onFocusChanged { focusState -> state.updateFocus(focusState.isFocused) }
         .onPreviewKeyEvent { event ->
@@ -1482,49 +1482,57 @@ fun SlintTextInput(
         VerticalAlignment.Center -> Alignment.CenterStart
         VerticalAlignment.Bottom -> Alignment.BottomStart
     }
+    val decorator = object : TextFieldDecorator {
+        @Composable
+        override fun Decoration(innerTextField: @Composable () -> Unit) {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = contentAlignment,
+            ) {
+                innerTextField()
+            }
+        }
+    }
     CompositionLocalProvider(
         LocalTextSelectionColors provides TextSelectionColors(
             handleColor = textColor,
             backgroundColor = selectionBackground,
         ),
     ) {
-        Box(
-            modifier = modifier.semantics(mergeDescendants = true) { },
-            contentAlignment = contentAlignment,
-        ) {
-            if (state.inputType == InputType.Password) {
-                BasicSecureTextField(
-                    state = fieldState,
-                    modifier = fieldModifier,
-                    enabled = state.enabled,
-                    readOnly = state.readOnly,
-                    inputTransformation = inputTransformation,
-                    textStyle = textStyle,
-                    keyboardOptions = keyboardOptions,
-                    onKeyboardAction = keyboardActionHandler,
-                    cursorBrush = SolidColor(textColor),
-                    textObfuscationMode = TextObfuscationMode.Hidden,
-                    textObfuscationCharacter = '*',
-                )
-            } else {
-                BasicTextField(
-                    state = fieldState,
-                    modifier = fieldModifier,
-                    enabled = state.enabled,
-                    readOnly = state.readOnly,
-                    inputTransformation = inputTransformation,
-                    textStyle = textStyle,
-                    keyboardOptions = keyboardOptions,
-                    onKeyboardAction = keyboardActionHandler,
-                    lineLimits = if (state.singleLine) {
-                        TextFieldLineLimits.SingleLine
-                    } else {
-                        TextFieldLineLimits.MultiLine()
-                    },
-                    cursorBrush = SolidColor(textColor),
-                    outputTransformation = outputTransformation,
-                )
-            }
+        if (state.inputType == InputType.Password) {
+            BasicSecureTextField(
+                state = fieldState,
+                modifier = fieldModifier,
+                enabled = state.enabled,
+                readOnly = state.readOnly,
+                inputTransformation = inputTransformation,
+                textStyle = textStyle,
+                keyboardOptions = keyboardOptions,
+                onKeyboardAction = keyboardActionHandler,
+                cursorBrush = SolidColor(textColor),
+                decorator = decorator,
+                textObfuscationMode = TextObfuscationMode.Hidden,
+                textObfuscationCharacter = '*',
+            )
+        } else {
+            BasicTextField(
+                state = fieldState,
+                modifier = fieldModifier,
+                enabled = state.enabled,
+                readOnly = state.readOnly,
+                inputTransformation = inputTransformation,
+                textStyle = textStyle,
+                keyboardOptions = keyboardOptions,
+                onKeyboardAction = keyboardActionHandler,
+                lineLimits = if (state.singleLine) {
+                    TextFieldLineLimits.SingleLine
+                } else {
+                    TextFieldLineLimits.MultiLine()
+                },
+                cursorBrush = SolidColor(textColor),
+                outputTransformation = outputTransformation,
+                decorator = decorator,
+            )
         }
     }
 }
