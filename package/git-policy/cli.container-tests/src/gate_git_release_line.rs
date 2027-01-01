@@ -17,10 +17,8 @@
 /// Why:
 /// the line names the release the wrapper itself compares with,
 /// read the way the wrapper reads it.
-use git_policy_cli::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::git_version::{
-    MINIMUM_GIT_VERSION,
-    parse_git_version,
-};
+use git_policy_cli::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::git_version::MINIMUM_GIT_VERSION;
+use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_chain_of_starts_and_the_cached_git_version::git_version_cache::parse_git_version;
 
 /// What:
 ///  `GATE_GIT_MARK` starts the gate log's line naming the Git release its tests call.

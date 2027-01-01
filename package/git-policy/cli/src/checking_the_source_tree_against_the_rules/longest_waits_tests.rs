@@ -35,7 +35,7 @@ fn the_merge_waits_the_measured_ceiling() {
         derived(LONGEST_SELF_RELEASED_FOREIGN_LOCK_WAIT)
     );
     let source: &str = include_str!(
-        "../../waiting_your_turn_to_change_git_files/looking_at_the_index_lock_another_program_holds_and_waiting_for_it_to_go/index_holder_wait.rs"
+        "../waiting_your_turn_to_change_git_files/looking_at_the_index_lock_another_program_holds_and_waiting_for_it_to_go/index_holder_wait.rs"
     );
     assert!(source.contains("MERGE_LOCK_CEILING"));
 }
@@ -46,7 +46,7 @@ fn the_merge_waits_the_measured_ceiling() {
 fn the_settling_of_earlier_batches_waits_the_measured_ceiling() {
     assert_eq!(SETTLE_LOCK_CEILING, derived(LONGEST_SETTLE_WAIT));
     let source: &str = include_str!(
-        "../../what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/management_service_settle_earlier_batches.rs"
+        "../what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/management_service_settle_earlier_batches.rs"
     );
     assert!(source.contains("SETTLE_LOCK_CEILING"));
 }
@@ -60,7 +60,7 @@ fn the_index_reconciliation_waits_the_measured_ceiling() {
         derived(LONGEST_SELF_RELEASED_FOREIGN_LOCK_WAIT)
     );
     let source: &str =
-        include_str!("../../the_background_commit_helper/landing_commits/service_land_follow.rs");
+        include_str!("../the_background_commit_helper/landing_commits/service_land_follow.rs");
     assert!(source.contains("RECONCILE_LOCK_CEILING"));
 }
 
@@ -93,7 +93,7 @@ fn every_foreign_lock_wait_is_the_measured_whole_minute() {
 fn a_commit_that_moved_under_its_build_is_rebuilt_until_the_answer_ceiling() {
     assert_eq!(MOVED_BRANCH_REBUILD_CEILING, ANSWER_CEILING);
     let decision: &str = include_str!(
-        "../../the_commit_command/preparing_a_commit_and_running_the_git_it_needs/service_commit_rebuild_ceiling.rs"
+        "../the_commit_command/preparing_a_commit_and_running_the_git_it_needs/service_commit_rebuild_ceiling.rs"
     );
     assert!(
         decision.contains("MOVED_BRANCH_REBUILD_CEILING"),
@@ -106,10 +106,10 @@ fn a_commit_that_moved_under_its_build_is_rebuilt_until_the_answer_ceiling() {
     // The decision moved to the moved-branch file, and `service_commit.rs` keeps only the loop that runs it;
     // both are checked, because a count of builds must appear in neither.
     let answered: &str = include_str!(
-        "../../the_commit_command/preparing_a_commit_and_running_the_git_it_needs/service_commit_after_a_moved_branch.rs"
+        "../the_commit_command/preparing_a_commit_and_running_the_git_it_needs/service_commit_after_a_moved_branch.rs"
     );
     let commit: &str = include_str!(
-        "../../the_commit_command/running_the_commit_command_and_saying_what_the_service_answered/service_commit.rs"
+        "../the_commit_command/running_the_commit_command_and_saying_what_the_service_answered/service_commit.rs"
     );
     assert!(
         answered.contains("may_rebuild"),
@@ -158,7 +158,7 @@ fn the_scratch_commit_step_is_stopped_at_a_floor_or_three_times_the_slowest_step
         "the ceiling is the later of the margin over the slowest ordinary step and the floor"
     );
     let source: &str = include_str!(
-        "../../the_commit_command/preparing_a_commit_and_running_the_git_it_needs/commit_preparation.rs"
+        "../the_commit_command/preparing_a_commit_and_running_the_git_it_needs/commit_preparation.rs"
     );
     assert!(
         source.contains("SCRATCH_COMMIT_STEP_CEILING"),
@@ -275,7 +275,7 @@ fn the_work_a_shutdown_does_after_its_line_fits_inside_the_grace_the_alarm_leave
         LAST_RESORT - SETTLE_CEILING
     );
     let shutdown: &str = include_str!(
-        "../../the_background_commit_helper/what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends/service_server_shutdown_after_a_stop.rs"
+        "../the_background_commit_helper/what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends/service_server_shutdown_after_a_stop.rs"
     );
     assert!(
         shutdown.contains("sweep.ask(SWEEP_CEILING).await"),
@@ -296,7 +296,7 @@ fn the_work_a_shutdown_does_after_its_line_fits_inside_the_grace_the_alarm_leave
 fn the_standing_notice_variable_is_the_one_the_client_reads() {
     assert_eq!(WAITING_NOTICE_VARIABLE, "CLI_GIT_STANDING_NOTICE_SECONDS");
     let source: &str = include_str!(
-        "../../asking_the_commit_service_to_save_a_commit/what_one_commit_is_made_of_and_the_record_of_its_attempt/service_commit_input_notes_and_embedded_commit.rs"
+        "../asking_the_commit_service_to_save_a_commit/what_one_commit_is_made_of_and_the_record_of_its_attempt/service_commit_input_notes_and_embedded_commit.rs"
     );
     assert!(
         source.contains(
@@ -329,31 +329,31 @@ fn a_hand_over_waits_the_greeting_bound_and_never_the_commits_start_wait() {
         (
             "../extra_working_folders_for_one_project/the_trash_a_worktree_removal_sets_aside/worktree_trash_hand_over.rs",
             include_str!(
-                "../../extra_working_folders_for_one_project/the_trash_a_worktree_removal_sets_aside/worktree_trash_hand_over.rs"
+                "../extra_working_folders_for_one_project/the_trash_a_worktree_removal_sets_aside/worktree_trash_hand_over.rs"
             ),
         ),
         (
             "../extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_remove_hand_over_queue_and_wake.rs",
             include_str!(
-                "../../extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_remove_hand_over_queue_and_wake.rs"
+                "../extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_remove_hand_over_queue_and_wake.rs"
             ),
         ),
         (
             "../the_background_commit_helper/repairs_the_service_runs_for_a_new_worktree/package_repair_relink_hand_over_on_the_runtime.rs",
             include_str!(
-                "../../the_background_commit_helper/repairs_the_service_runs_for_a_new_worktree/package_repair_relink_hand_over_on_the_runtime.rs"
+                "../the_background_commit_helper/repairs_the_service_runs_for_a_new_worktree/package_repair_relink_hand_over_on_the_runtime.rs"
             ),
         ),
         (
             "../asking_the_commit_service_to_save_a_commit/sending_a_commit_request_to_the_service_and_starting_it/held_push_release_wakes_the_service.rs",
             include_str!(
-                "../../asking_the_commit_service_to_save_a_commit/sending_a_commit_request_to_the_service_and_starting_it/held_push_release_wakes_the_service.rs"
+                "../asking_the_commit_service_to_save_a_commit/sending_a_commit_request_to_the_service_and_starting_it/held_push_release_wakes_the_service.rs"
             ),
         ),
         (
             "../pushing_after_a_commit_and_pushing_by_hand/pushing_what_the_commit_service_saved/handing_a_push_to_the_commit_service.rs",
             include_str!(
-                "../../pushing_after_a_commit_and_pushing_by_hand/pushing_what_the_commit_service_saved/handing_a_push_to_the_commit_service.rs"
+                "../pushing_after_a_commit_and_pushing_by_hand/pushing_what_the_commit_service_saved/handing_a_push_to_the_commit_service.rs"
             ),
         ),
     ];
@@ -377,7 +377,7 @@ fn a_hand_over_waits_the_greeting_bound_and_never_the_commits_start_wait() {
     }
     // The commit's own after-landing wake is one of these too: the service that answered the commit is running.
     let aftermath: &str = include_str!(
-        "../../the_background_commit_helper/the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives/service_landed_aftermath.rs"
+        "../the_background_commit_helper/the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives/service_landed_aftermath.rs"
     );
     assert!(
         aftermath.contains("start_wait: HAND_OVER_GREETING_WAIT"),
@@ -385,7 +385,7 @@ fn a_hand_over_waits_the_greeting_bound_and_never_the_commits_start_wait() {
     );
     // The commit's own request keeps the wait its start needs.
     let commit: &str = include_str!(
-        "../../asking_the_commit_service_to_save_a_commit/what_one_commit_is_made_of_and_the_record_of_its_attempt/service_commit_input_notes_and_embedded_commit.rs"
+        "../asking_the_commit_service_to_save_a_commit/what_one_commit_is_made_of_and_the_record_of_its_attempt/service_commit_input_notes_and_embedded_commit.rs"
     );
     assert!(
         commit.contains("start_wait: START_WAIT"),
@@ -412,7 +412,7 @@ fn a_hand_over_waits_the_greeting_bound_and_never_the_commits_start_wait() {
 fn a_running_unit_that_greets_nothing_ends_at_the_start_ceiling_without_a_restart() {
     // The wait itself lives in the file the reaching calls, so the control reads that file.
     let reach: &str = include_str!(
-        "../../asking_the_commit_service_to_save_a_commit/sending_a_commit_request_to_the_service_and_starting_it/service_client_reach_service_the_waits_own_steps.rs"
+        "../asking_the_commit_service_to_save_a_commit/sending_a_commit_request_to_the_service_and_starting_it/service_client_reach_service_the_waits_own_steps.rs"
     );
     assert!(
         !reach.contains("watch.restart"),
@@ -447,14 +447,14 @@ fn a_repair_tool_is_announced_well_before_its_bounds_end_it() {
         "the notice comes long before the ceiling"
     );
     let request: &str = include_str!(
-        "../../../../../fix-packages-after-copying-a-folder/core-rust/src/repairing_installed_packages/package_repair_request.rs"
+        "../../../../fix-packages-after-copying-a-folder/core-rust/src/repairing_installed_packages/package_repair_request.rs"
     );
     assert!(
         request.contains("const TOOL_QUIET_WINDOW: Duration = Duration::from_secs(600);"),
         "the owner's quiet window is still 600 s and this change leaves it alone"
     );
     let command: &str = include_str!(
-        "../../../../../fix-packages-after-copying-a-folder/core-rust/src/repairing_installed_packages/package_repair_command.rs"
+        "../../../../fix-packages-after-copying-a-folder/core-rust/src/repairing_installed_packages/package_repair_command.rs"
     );
     assert!(
         command.contains("REPAIR_TOOL_NOTICE_AFTER"),
@@ -476,10 +476,10 @@ fn a_repair_tool_is_announced_well_before_its_bounds_end_it() {
 #[test]
 fn an_add_takes_its_own_snapshot_and_waits_for_none_made_ahead() {
     let finish: &str = include_str!(
-        "../../extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_ladder_finish.rs"
+        "../extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_ladder_finish.rs"
     );
     let snapshot: &str = include_str!(
-        "../../extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_ladder_finish_snapshot.rs"
+        "../extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_ladder_finish_snapshot.rs"
     );
     assert!(
         snapshot.contains("take_snapshot("),
@@ -494,7 +494,9 @@ fn an_add_takes_its_own_snapshot_and_waits_for_none_made_ahead() {
         !finish.contains("SNAPSHOT_AHEAD_CEILING") && !snapshot.contains("SNAPSHOT_AHEAD_CEILING"),
         "nothing bounds a wait the add does not make"
     );
-    let ceilings: &str = include_str!("longest_waits.rs");
+    let ceilings: &str = include_str!(
+        "../waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs"
+    );
     assert!(
         !ceilings.contains("SNAPSHOT_AHEAD_CEILING"),
         "no ceiling of an add's wait for a copy made ahead is left to bound nothing"
@@ -519,7 +521,7 @@ fn the_notice_of_a_repair_tool_gives_up_its_stream_at_the_warnings_bound() {
     );
     // The words of a run's notice are the file that builds them, since the run was split by role.
     let words: &str = include_str!(
-        "../../../../../fix-packages-after-copying-a-folder/core-rust/src/repairing_installed_packages/package_repair_command_words.rs"
+        "../../../../fix-packages-after-copying-a-folder/core-rust/src/repairing_installed_packages/package_repair_command_words.rs"
     );
     // The call is read without the blanks rustfmt places when it puts each argument on a line of its own.
     let code: String = words.split_whitespace().collect();
@@ -529,7 +531,7 @@ fn the_notice_of_a_repair_tool_gives_up_its_stream_at_the_warnings_bound() {
     );
     // That bound is this file's, handed on where the program builds a repair's request.
     let request: &str = include_str!(
-        "../../the_background_commit_helper/repairs_the_service_runs_for_a_new_worktree/package_repair_relink_job.rs"
+        "../the_background_commit_helper/repairs_the_service_runs_for_a_new_worktree/package_repair_relink_job.rs"
     );
     assert!(
         request.contains("notice_write_ceiling: REPAIR_NOTICE_WRITE_CEILING"),
@@ -548,7 +550,7 @@ fn a_repair_tool_start_is_bounded_by_the_service_start_wait() {
     assert_eq!(REPAIR_TOOL_START_CEILING, START_CEILING);
     // The run reads the bound its caller hands it, which is one way to give it.
     let run: &str = include_str!(
-        "../../../../../fix-packages-after-copying-a-folder/core-rust/src/repairing_installed_packages/package_repair_command.rs"
+        "../../../../fix-packages-after-copying-a-folder/core-rust/src/repairing_installed_packages/package_repair_command.rs"
     );
     assert!(
         run.contains("start_within(limits.start, starting)"),
@@ -556,14 +558,14 @@ fn a_repair_tool_start_is_bounded_by_the_service_start_wait() {
     );
     // That bound is this file's, handed on where the program builds a repair's request.
     let request: &str = include_str!(
-        "../../the_background_commit_helper/repairs_the_service_runs_for_a_new_worktree/package_repair_relink_job.rs"
+        "../the_background_commit_helper/repairs_the_service_runs_for_a_new_worktree/package_repair_relink_job.rs"
     );
     assert!(
         request.contains("start_ceiling: REPAIR_TOOL_START_CEILING"),
         "the request the program builds carries this bound"
     );
     let start: &str = include_str!(
-        "../../../../../fix-packages-after-copying-a-folder/core-rust/src/repairing_installed_packages/package_repair_start.rs"
+        "../../../../fix-packages-after-copying-a-folder/core-rust/src/repairing_installed_packages/package_repair_start.rs"
     );
     assert!(
         start.contains("async fn start_within("),
