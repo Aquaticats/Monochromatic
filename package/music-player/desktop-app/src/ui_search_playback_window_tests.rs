@@ -274,9 +274,13 @@ fn assert_mark(
         Some(selected),
         "{title}: selected state"
     );
-    // Playing and paused are told in the description; other rows say nothing.
+    // Playing and paused are told in the description; other rows say nothing, and Slint reports that as empty text.
+    let spoken: Option<String> = row
+        .accessible_description()
+        .map(|text| return text.to_string())
+        .filter(|text| return !text.is_empty());
     assert_eq!(
-        row.accessible_description().as_deref(),
+        spoken.as_deref(),
         description,
         "{title}: spoken description"
     );
