@@ -183,7 +183,7 @@ class GeneratedMaxLinesTest {
         // The shared Inter font family.
         val inter = FontFamily(
             Typeface.createFromFile(
-                File(repositoryRoot, "package/music-player/desktop-app/ui/fonts/InterVariable.ttf"),
+                File(repositoryRoot, "package/ide/app/asset/font/InterVariable.ttf"),
             ),
         )
         // The generated state of the three text lines.

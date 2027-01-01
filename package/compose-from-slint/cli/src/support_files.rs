@@ -120,6 +120,11 @@ pub const SUPPORT_FILES: &[(&str, &str)] = &[
         "LayoutStates.kt",
         include_str!("../support/LayoutStates.kt"),
     ),
+    // The row-state holder that keeps each `for` place while a layout size and the tree read it.
+    (
+        "RepeatedScopeRows.kt",
+        include_str!("../support/RepeatedScopeRows.kt"),
+    ),
     // What: the layout support package's own sources are copied into the output with the support files.
     // Why: generated screens call the real box layouts and their pure info functions instead of a stand-in.
     (

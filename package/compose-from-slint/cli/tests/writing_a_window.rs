@@ -618,13 +618,14 @@ fn an_explicit_list_content_size_is_refused_by_line() {
 fn a_conditional_row_is_written_under_its_condition() {
     // Generated window text.
     let (text, _support, _name) = generate("conditional_row.slint");
-    // The condition guards the element's composable call.
-    assert!(text.contains("if ("), "text: {text}");
-    // The conditional element's state class is created only inside that branch.
+    // The conditional element's holder state is made only while its condition is true.
+    assert!(text.contains("if (show.value)"), "text: {text}");
+    // The drawn branch uses the held conditional state when it is present.
     assert!(
-        text.contains("remember { Scope_ConditionalRow_"),
+        text.contains("= state.scope_ConditionalRow_"),
         "text: {text}"
     );
+    assert!(text.contains("if (scope_ConditionalRow_"), "text: {text}");
     // The conditional element keeps its Text state class under the scope class.
     assert!(text.contains(": TextState()"), "text: {text}");
     // The generated view of the conditional scope is its own composable.
@@ -640,16 +641,15 @@ fn a_conditional_row_is_written_under_its_condition() {
 fn repeated_rows_are_written_with_row_state_at_their_place() {
     // Generated window text.
     let (text, _support, _name) = generate("repeated_rows.slint");
-    // The array property is a Kotlin List the loop walks with its index and item.
-    assert!(
-        text.contains("state.rows.value).forEachIndexed"),
-        "text: {text}"
-    );
+    // The array property is a Kotlin List the holder syncs before the tree walks its row instances.
+    assert!(text.contains("= rows.value"), "text: {text}");
+    assert!(text.contains("syncList(slintModel"), "text: {text}");
+    assert!(text.contains(".instances().forEachIndexed"), "text: {text}");
     // Slint rows carry no keys, so the generated loop writes none.
     assert!(!text.contains("key("), "text: {text}");
-    // A row has its own generated state class, remembered at its place.
+    // A row has its own generated state class held at its place.
     assert!(
-        text.contains("remember { Scope_RepeatedRows_"),
+        text.contains("SlintRepeatedRows<Scope_RepeatedRows_"),
         "text: {text}"
     );
     // The written item and index names become ordinary Prop fields of the row state.
@@ -672,10 +672,9 @@ fn repeated_rows_are_written_with_row_state_at_their_place() {
         text.contains("private fun Scope_RepeatedRows_"),
         "text: {text}"
     );
-    // The row's item and index update outside composition when the model changes.
-    assert!(text.contains("SideEffect"), "text: {text}");
-    assert!(text.contains(".row.set(rowItem"), "text: {text}");
-    assert!(text.contains(".index.set(rowIndex"), "text: {text}");
+    // The row's item and index update at their place when the model changes.
+    assert!(text.contains(".row.set(slintItem)"), "text: {text}");
+    assert!(text.contains(".index.set(slintIndex)"), "text: {text}");
 }
 
 // What: an `animate` block writes a `bindAnimated` with its evaluated duration, delay, easing, iteration count and
@@ -788,8 +787,13 @@ fn a_timer_without_an_interval_is_refused() {
 fn nested_conditionals_and_repeaters_are_written() {
     // The `if` inside the repeated row draws each row's note conditionally.
     let (if_in_for, _support_if, _name_if) = generate("if_in_for.slint");
+    assert!(if_in_for.contains("= lines.value"), "text: {if_in_for}");
     assert!(
-        if_in_for.contains("state.lines.value).forEachIndexed"),
+        if_in_for.contains("syncList(slintModel"),
+        "text: {if_in_for}"
+    );
+    assert!(
+        if_in_for.contains(".instances().forEachIndexed"),
         "text: {if_in_for}"
     );
     assert!(if_in_for.contains("if ("), "text: {if_in_for}");
@@ -802,7 +806,15 @@ fn nested_conditionals_and_repeaters_are_written() {
     let (for_in_if, _support_for, _name_for) = generate("for_in_if.slint");
     assert!(for_in_if.contains("if ("), "text: {for_in_if}");
     assert!(
-        for_in_if.contains("state.outer.names.value).forEachIndexed"),
+        for_in_if.contains("= outer.names.value"),
+        "text: {for_in_if}"
+    );
+    assert!(
+        for_in_if.contains("syncList(slintModel"),
+        "text: {for_in_if}"
+    );
+    assert!(
+        for_in_if.contains(".instances().forEachIndexed"),
         "text: {for_in_if}"
     );
     assert!(!for_in_if.contains("key("), "text: {for_in_if}");
@@ -814,14 +826,13 @@ fn nested_conditionals_and_repeaters_are_written() {
 fn repeated_sources_are_written() {
     // Generated window text.
     let (text, _support, _name) = generate("repeated_sources.slint");
-    // The number source becomes a counted loop.
-    assert!(text.contains("until"), "text: {text}");
-    // The array literal and array property become lists walked with indices.
+    // The number source becomes a counted holder sync.
+    assert!(text.contains("syncCount("), "text: {text}");
+    // The array literal and array property become lists the holder syncs before walking their row instances.
     assert!(text.contains("listOf("), "text: {text}");
-    assert!(
-        text.contains("state.words.value).forEachIndexed"),
-        "text: {text}"
-    );
+    assert!(text.contains("= words.value"), "text: {text}");
+    assert!(text.contains("syncList(slintModel"), "text: {text}");
+    assert!(text.contains(".instances().forEachIndexed"), "text: {text}");
 }
 
 // What: `--list-what-is-missing` writes no output folder and lists every refusal once, including one the writer finds.
@@ -1410,8 +1421,9 @@ fn focus_list_writes_scopes_inside_if_and_for_rows() {
         text.contains("SlintFocusScopeElement(state = state"),
         "text: {text}"
     );
-    // The conditional scope state is remembered inside the branch.
-    assert!(text.contains("remember {"), "text: {text}");
+    // The conditional scope state is held and drawn only while its condition is true.
+    assert!(text.contains("var scope_FocusList_"), "text: {text}");
+    assert!(text.contains("if (scope_FocusList_"), "text: {text}");
     assert!(
         text.contains(": SlintFocusScopeElementState()"),
         "text: {text}"

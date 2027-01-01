@@ -226,7 +226,7 @@ class GeneratedTextRoomTest {
     // ```
     private fun sharedInter(): FontFamily = FontFamily(
         Typeface.createFromFile(
-            File(checkoutRoot(), "package/music-player/desktop-app/ui/fonts/InterVariable.ttf"),
+            File(checkoutRoot(), "package/ide/app/asset/font/InterVariable.ttf"),
         ),
     )
 

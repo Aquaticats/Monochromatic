@@ -153,6 +153,58 @@ internal fun robotoFlexFamily(fontSize: TextUnit, grade: Int = 0): FontFamily =
         },
     )
 
+// What:     `robotoFlexFamily(axes)` builds the Roboto Flex family from a generated screen's requested axes.
+// Why:      generated Slint texts name an optical size and a grade as axis values, not a Compose text size, so the
+//           host applies those values directly to the bundled variable font.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function robotoFlexFamily(axes: [string, number][]): FontFamily {
+//   const hasWeight = axes.some(([tag]) => tag.toLowerCase() === 'wght');
+//   return FontFamily(ROBOTO_FLEX_WEIGHTS.map((weight) => new Font(R.font.roboto_flex, weight, normal, {
+//     axes: { ...(hasWeight ? {} : { wght: weight }), ...Object.fromEntries(axes) },
+//   })));
+// }
+// ```
+/**
+ * Returns the bundled Roboto Flex family for the requested OpenType [axes].
+ *
+ * @param axes axis tags and values, such as `opsz` already resolved to logical pixels and `GRAD` 150
+ */
+internal fun robotoFlexFamily(axes: List<Pair<String, Float>>): FontFamily {
+    // Whether the request names its own weight instead of the family entries' declared weights.
+    /** Whether the axes include a weight axis of their own. */
+    val hasWeight = axes.any { axis -> axis.first.equals("wght", ignoreCase = true) }
+    return FontFamily(
+        ROBOTO_FLEX_WEIGHTS.map { weight ->
+            // Variation settings of this weight entry, starting with its own weight unless overridden.
+            /** The variation settings of this weight entry. */
+            val settings = ArrayList<FontVariation.Setting>()
+            if (!hasWeight) {
+                settings.add(FontVariation.weight(weight.weight))
+            }
+            for ((tag, value) in axes) {
+                when (tag.lowercase()) {
+                    // Weight selects the same axis as the entry's weight.
+                    "wght" -> settings.add(FontVariation.weight(value.toInt()))
+                    // Optical size is already a logical pixel value from the support's resolution.
+                    "opsz" -> settings.add(FontVariation.Setting("opsz", value))
+                    // Grade adds stroke weight without moving glyph widths.
+                    "grad" -> settings.add(FontVariation.grade(value.toInt()))
+                    // Any other four-letter axis passes through unchanged.
+                    else -> settings.add(FontVariation.Setting(tag, value))
+                }
+            }
+            Font(
+                resId = R.font.roboto_flex,
+                weight = weight,
+                style = FontStyle.Normal,
+                variationSettings = FontVariation.Settings(*settings.toTypedArray()),
+            )
+        },
+    )
+}
+
 // What:     `drawInRobotoFlex()` copies one text style with its role's size used as the optical size axis, no letter
 //           spacing and fractional letter positions.
 // Why:      Every Material role keeps its own size, line height and weight, draws with Roboto Flex, and drops the

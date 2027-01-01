@@ -992,9 +992,12 @@ before asking the host.
 `textInputInfoH` and `textInputInfoV` accept the resolved family,
 so measuring uses the same axes as drawing.
 
-`SlintPlatform.kt` holds `OperatingSystemType` and `SlintPlatform.os`,
-the host answer that generated `Platform.os` expressions read.
-Android defaults to `Android`.
+`SlintPlatform.kt` holds `OperatingSystemType`,
+`SlintPlatform.os`,
+the host answer that generated `Platform.os` expressions read,
+and `SlintPlatform.systemDark`,
+the host's dark appearance that Slint's standard `Palette.color-scheme` reads.
+Android defaults to `Android` and light.
 
 The Kotlin tests of this module passed on the merged branch.
 
@@ -1029,3 +1032,13 @@ the generator refuses a written binding with `animate`,
 a state transition and a `ListView` live-offset animation by name and line.
 `compose-support/fixtures/slint_accent_and_rail_measurements.json` holds the measured `-24` final offset and
 Slint's frame-aligned ease-out samples used by `compile-test`.
+
+## Reused layout cells for repeated rows
+
+Unapproved and non-final (rule `SGO`).
+Written by Pi on 2027-01-01.
+
+`SlintBoxCell`'s size and alignment overrides are mutable so a generated repeated-row holder can keep one cell per
+row place and refresh its constraints on each layout-info read instead of allocating a cell for every row.
+The holder `SlintRepeatedRows.cells` in `cli/support/RepeatedScopeRows.kt` owns that cache and
+is copied with the generator's support files.

@@ -123,26 +123,36 @@ fn children_slots_write_content_parameters_and_layout_cells() {
     );
     // The layout's pure cells include the supplied cells between its own heading and footer,
     // each with the sizes it asks for.
-    let own_cells = text
-        .lines()
-        .find(|line| return line.contains("list.cells = { listOf(SlintBoxCell(source = heading, "))
-        .expect("the shelf's own cells");
+    let heading_at = text
+        .find("add(SlintBoxCell(source = heading, ")
+        .expect("the shelf's heading cell");
+    let slot_at = text
+        .find("addAll(slintContentCells())")
+        .expect("the shelf's supplied cells");
+    let footer_at = text
+        .find("add(SlintBoxCell(source = footer, ")
+        .expect("the shelf's footer cell");
     assert!(
-        own_cells.contains(")) + slintContentCells() + listOf(SlintBoxCell(source = footer, "),
-        "own cells: {own_cells}"
+        heading_at < slot_at && slot_at < footer_at,
+        "the shelf's cells stay in declaration order"
     );
     // The caller tells the layout which direct cell children its slot supplies.
     assert!(
-        text.contains("shelf.slintContentCells = { listOf(SlintBoxCell(source = direct, "),
+        text.contains("shelf.slintContentCells = { syncSlintScopes()"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("add(SlintBoxCell(source = direct, "),
         "text: {text}"
     );
     // The shelf is called with a trailing content lambda that renders the if and for children.
     assert!(text.contains("Shelf(state.shelf) {"), "text: {text}");
-    assert!(text.contains("if (state.extra.value)"), "text: {text}");
+    assert!(text.contains("if (extra.value)"), "text: {text}");
     assert!(
-        text.contains("state.tags.value).forEachIndexed"),
+        text.contains("SlintRepeatedRows<Scope_ChildrenSlots_"),
         "text: {text}"
     );
+    assert!(text.contains(".instances().forEachIndexed"), "text: {text}");
     // A row's state belongs to its place in the model, so no row carries a key.
     assert!(!text.contains("key("), "text: {text}");
     // The inherited stop's caller supplies its TouchArea child as the content lambda.
