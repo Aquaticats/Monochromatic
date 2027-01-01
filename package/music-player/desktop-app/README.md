@@ -4156,7 +4156,8 @@ on the thread and server line of [the desktop notification crate](../../desktop-
 ### File details
 
 Choose **File details** in a track menu to inspect that file while playback continues.
-The [dialog](ui/file_details.slint) is at most 840 px wide with 16 px margins,
+The [dialog](ui/file_details.slint) is one card for windows with and without a fold,
+at most 840 px wide with 16 px margins,
 keeps its filename and full folder path,
 then one scrolling list of group headings and fact cells (D188).
 Each cell shows its label and its value right below it,
