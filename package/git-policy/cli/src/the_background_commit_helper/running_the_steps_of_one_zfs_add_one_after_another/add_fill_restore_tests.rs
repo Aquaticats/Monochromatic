@@ -1249,10 +1249,7 @@ fn clone_questions_with_a_prefixed_sibling_are_reused() {
         leave_out_the_clone(&input, Arc::new(PackageLeaveOuts::none()), Some(&questions))
             .expect("the leave-out");
     let changed: bool = clone_changed_since_questions(&input, &questions).expect("the look");
-    assert!(
-        !changed,
-        "the questions still hold after the leave-out"
-    );
+    assert!(!changed, "the questions still hold after the leave-out");
     let restored = restore_the_clone(&input, false, left_out, Some(questions));
     assert!(restored.is_ok(), "{restored:?}");
     let said: String = std::fs::read_to_string(log.as_path()).expect("the log");
