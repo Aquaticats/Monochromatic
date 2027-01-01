@@ -172,6 +172,7 @@ fn a_succeeding_runner(
             Vec::new()
         },
         notes: Vec::new(),
+        exit_code: Some(0),
     };
 }
 
