@@ -40,6 +40,11 @@ export component PermissionsPage inherits Rectangle {
     // Spoken name of the Back target: Back on the desktop, Back to Settings on Android.
     in property <string> back-spoken-name: "Back";
 
+    // Row geometry, in the Settings page's measures.
+    property <length> row-gap: 2px;
+    property <length> group-radius: 14px;
+    property <length> joint-radius: 2px;
+
     // A pane too narrow for the long sentence says the short one.
     property <bool> narrow: root.width < 480px;
     // The music row's sentence, in Android's words.
@@ -88,20 +93,20 @@ export component PermissionsPage inherits Rectangle {
             start-inset: root.start-inset;
             padding-top: 0px;
             padding-bottom: 0px;
-            spacing: 2px;
+            spacing: root.row-gap;
 
-            fold-music-row := RowClearOfLyingFold {
-                visible: root.music-row;
+            // A conditional row takes no layout cell and no spacing while its permission is absent.
+            if root.music-row : fold-music-row := RowClearOfLyingFold {
+                // The row learns its window top from where the layout placed it, so it keeps clear of a lying fold
+                // whatever rows precede it or whether the body is scrolled.
+                at-layout-place: true;
                 band-top: Fold.band-top(root.width, root.height);
                 band-bottom: Fold.band-bottom(root.width, root.height);
-                // The row's top is the top of the scrolled body; its words start below its top padding.
-                row-top: header.height + body-flick.content-y;
-                row-height: root.music-row ? music.height : 0px;
                 // Top of the row's words below its top edge and their height, as the layout placed them.
                 text-inset: music-content.padding-top
                     + max(0px, (music.height - music-content.padding-top - music-content.padding-bottom
                         - music-words.preferred-height) / 2);
-                text-height: root.music-row ? music-words.preferred-height : 0px;
+                text-height: music-words.preferred-height;
 
                 music := Rectangle {
                     // The row fills the padded body width and is at least 72 px tall, growing with its text.
@@ -113,8 +118,8 @@ export component PermissionsPage inherits Rectangle {
                         width: parent.width;
                         height: parent.height;
                         radius: 0px;
-                        radius-top: 14px;
-                        radius-bottom: 2px;
+                        radius-top: root.group-radius;
+                        radius-bottom: root.notifications-row ? root.joint-radius : root.group-radius;
                         tint: Theme.on-surface;
                         hovered: music-touch.has-hover;
                         pressed: music-touch.pressed;
@@ -129,7 +134,7 @@ export component PermissionsPage inherits Rectangle {
                         padding-right: 16px;
                         padding-top: 12px;
                         padding-bottom: 12px;
-                        spacing: 12px;
+                        spacing: 16px;
                         cross-axis-alignment: center;
                         // The 40 px circle keeps its size at every text size and is centered on the row.
                         music-disc := Rectangle {
@@ -159,7 +164,7 @@ export component PermissionsPage inherits Rectangle {
                             // for the lying fold's row hop.
                             width: max(0px, parent.width - music-content.padding-left - music-content.padding-right
                                 - music-content.spacing - music-disc.width);
-                            spacing: 0px;
+                            spacing: 4px;
                             // The music row's button already speaks its title, explanation and status.
                             music-title-text := Text {
                                 font-variations: Theme.variations(self.font-size, 0);
@@ -215,28 +220,26 @@ export component PermissionsPage inherits Rectangle {
                         width: parent.width;
                         height: parent.height;
                         radius: 0px;
-                        radius-tl: 14px;
-                        radius-tr: 14px;
-                        radius-bl: 2px;
-                        radius-br: 2px;
+                        radius-tl: root.group-radius;
+                        radius-tr: root.group-radius;
+                        radius-bl: root.notifications-row ? root.joint-radius : root.group-radius;
+                        radius-br: root.notifications-row ? root.joint-radius : root.group-radius;
                         active: music-stop.ring;
                     }
                 }
             }
 
-            fold-notifications-row := RowClearOfLyingFold {
-                visible: root.notifications-row;
+            if root.notifications-row : fold-notifications-row := RowClearOfLyingFold {
+                // The row learns its window top from where the layout placed it, so it keeps clear of a lying fold
+                // whatever rows precede it or whether the body is scrolled.
+                at-layout-place: true;
                 band-top: Fold.band-top(root.width, root.height);
                 band-bottom: Fold.band-bottom(root.width, root.height);
-                // The notification row starts one row gap below the music row's unshifted bottom when shown.
-                row-top: fold-music-row.next-row-top + (root.music-row ? body.spacing : 0px);
-                row-height: root.notifications-row ? notifications.height : 0px;
                 // Top of the row's words below its top edge and their height, as the layout placed them.
                 text-inset: notice-content.padding-top
                     + max(0px, (notifications.height - notice-content.padding-top
                         - notice-content.padding-bottom - words.preferred-height) / 2);
-                text-height: root.notifications-row ? words.preferred-height : 0px;
-                strip-taken: fold-music-row.strip-taken-after;
+                text-height: words.preferred-height;
 
                 notifications := Rectangle {
                     // The row fills the padded body width and is at least 72 px tall, growing with its text.
@@ -244,12 +247,12 @@ export component PermissionsPage inherits Rectangle {
                     height: max(72px, notice-content.preferred-height);
 
                     StateLayer {
-                        // The hover and pressed shade lies over the whole row, rounded as the group's last row.
+                        // The hover and pressed shade lies over the whole row, rounded as a one-row group or the last row.
                         width: parent.width;
                         height: parent.height;
                         radius: 0px;
-                        radius-top: 2px;
-                        radius-bottom: 14px;
+                        radius-top: root.music-row ? root.joint-radius : root.group-radius;
+                        radius-bottom: root.group-radius;
                         tint: Theme.on-surface;
                         hovered: notifications-touch.has-hover;
                         pressed: notifications-touch.pressed;
@@ -264,7 +267,7 @@ export component PermissionsPage inherits Rectangle {
                         padding-right: 16px;
                         padding-top: 12px;
                         padding-bottom: 12px;
-                        spacing: 12px;
+                        spacing: 16px;
                         cross-axis-alignment: center;
                         // The 40 px bell disc keeps its size at every text size and is centered on the row.
                         bell-disc := Rectangle {
@@ -294,7 +297,7 @@ export component PermissionsPage inherits Rectangle {
                             // for the lying fold's row hop.
                             width: max(0px, parent.width - notice-content.padding-left - notice-content.padding-right
                                 - notice-content.spacing - bell-disc.width);
-                            spacing: 0px;
+                            spacing: 4px;
                             // The notification row's button already speaks its title, explanation and status.
                             title-text := Text {
                                 font-variations: Theme.variations(self.font-size, 0);
@@ -346,14 +349,14 @@ export component PermissionsPage inherits Rectangle {
                         activated => { root.press-notifications(); }
                     }
                     FocusRing {
-                        // The ring lies around the whole row, rounded as the group's last row.
+                        // The ring lies around the whole row, rounded as a one-row group or the group's last row.
                         width: parent.width;
                         height: parent.height;
                         radius: 0px;
-                        radius-tl: 2px;
-                        radius-tr: 2px;
-                        radius-bl: 14px;
-                        radius-br: 14px;
+                        radius-tl: root.music-row ? root.joint-radius : root.group-radius;
+                        radius-tr: root.music-row ? root.joint-radius : root.group-radius;
+                        radius-bl: root.group-radius;
+                        radius-br: root.group-radius;
                         active: notifications-stop.ring;
                     }
                 }
