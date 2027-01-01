@@ -417,9 +417,6 @@ catalogs:
     toml-eslint-parser:
       specifier: '>=1.0.3'
       version: 1.0.3
-    ts-pattern:
-      specifier: '>=5.9.2'
-      version: 5.9.2
     tsrs:
       specifier: '>=7.1.1'
       version: 7.1.1
@@ -3721,9 +3718,6 @@ importers:
       '@monochromatic-dev/caught-value-core':
         specifier: workspace:*
         version: link:../../caught-value/core
-      '@monochromatic-dev/const-core':
-        specifier: workspace:*
-        version: link:../../const/core
       '@monochromatic-dev/desktop-notification-core':
         specifier: workspace:*
         version: link:../../desktop-notification/core
@@ -3736,24 +3730,12 @@ importers:
       '@monochromatic-dev/installing-a-user-unit-core-ts':
         specifier: workspace:*
         version: link:../../installing-a-user-unit/core-ts
-      '@optique/core':
-        specifier: 'catalog:'
-        version: 1.4.0
-      '@optique/run':
-        specifier: 'catalog:'
-        version: 1.4.0
       nano-spawn:
         specifier: 'catalog:'
         version: 3.0.0
       string-dedent:
         specifier: 'catalog:'
         version: 3.0.2
-      tiny-readdir-glob:
-        specifier: 'catalog:'
-        version: 2.0.1
-      ts-pattern:
-        specifier: 'catalog:'
-        version: 5.9.2
       yaml:
         specifier: 'catalog:'
         version: 3.0.0-2
@@ -11186,9 +11168,6 @@ packages:
   ts-algebra@2.0.0:
     resolution: {integrity: sha512-FPAhNPFMrkwz76P7cdjdmiShwMynZYN6SgOujD1urY4oNm80Ou9oMdmbR45LotcKOXoy7wSmHkRFE6Mxbrhefw==, tarball: https://registry.npmjs.org/ts-algebra/-/ts-algebra-2.0.0.tgz}
 
-  ts-pattern@5.9.2:
-    resolution: {integrity: sha512-qAf+7M7Jjk7uebZeIo9uEzyintfuRtgHdzM9dqxRKcMi2dt76Ec+FH2wW3bnU9TuGLkZIJLoLs7cCQnU7Tu8ig==, tarball: https://registry.npmjs.org/ts-pattern/-/ts-pattern-5.9.2.tgz}
-
   tslib@2.9.1:
     resolution: {integrity: sha512-a4Ux9VKuIMHsOS7ENbEq6hK2ZGYIT27Rtl0E4eD9KqwxhKiQeMZE/9xb3IdYwWaSOyIBQLExhQgXDTYoiCxnWA==, tarball: https://registry.npmjs.org/tslib/-/tslib-2.9.1.tgz}
 
@@ -15610,8 +15589,6 @@ snapshots:
   trough@2.2.0: {}
 
   ts-algebra@2.0.0: {}
-
-  ts-pattern@5.9.2: {}
 
   tslib@2.9.1: {}
 

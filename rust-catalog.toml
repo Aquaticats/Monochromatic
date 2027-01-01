@@ -168,6 +168,7 @@ symphonia = { git = "https://github.com/Aquaticat/Symphonia", rev = "bf59f2eeb47
 sysinfo = ">=0.40.5"
 tar = ">=0.4.47"
 tempfile = ">=3.27.0"
+terminal_size = ">=0.4.4"
 time = ">=0.3.55"
 tokio = ">=1.55.1"
 tokio-rustls = ">=0.26.6"

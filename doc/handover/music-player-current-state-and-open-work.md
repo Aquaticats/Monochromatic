@@ -63,6 +63,11 @@ What is still missing for the alpha:
   then the whole suite,
   Windows,
   the Mac and the push checks.
+  When it is on `main`,
+  write to the session "Waste reduction and prevention plan":
+  it then moves the player's release and test programs out of `package/monorepo-task/core-exec`
+  ([why](../decision/core-exec-is-split-by-job-and-a-change-starts-only-the-tests-that-can-notice.md))
+  and shows a dry run of the alpha's release from the new place before the old files go.
   One gap stays:
   the player panel does not move below a lying fold,
   because it stands at the window's foot and grows upwards;
