@@ -1,0 +1,72 @@
+// Probe markup for the temporary ListView measurements of the song-list task.
+import { ListView } from "std-widgets.slint";
+
+export component JumpProbe inherits Window {
+    width: 600px;
+    height: 600px;
+    in property <int> count: 100000;
+    // 0: blocks of 16 rows at 48, 72 and 96 px; 1: a cycle of 48, 72, 96 px per row.
+    in property <int> pattern: 0;
+    out property <length> content-y <=> list.content-y;
+    out property <length> content-height <=> list.content-height;
+    out property <int> clicked: -1;
+
+    public function jump(row: int) {
+        list.ensure-row-visible(row, ScrollBehavior.instant);
+    }
+    public function set-content-y(y: length) {
+        list.content-y = y;
+    }
+    public function row-height(i: int) -> length {
+        if (root.pattern == 0) {
+            return (48 + ((i / 16) % 3) * 24) * 1px;
+        }
+        return (48 + (i % 3) * 24) * 1px;
+    }
+
+    list := ListView {
+        x: 0px;
+        y: 0px;
+        width: 600px;
+        height: 600px;
+        for i in root.count : Rectangle {
+            height: root.row-height(i);
+            background: white;
+            TouchArea {
+                clicked => { root.clicked = i; }
+            }
+        }
+    }
+}
+
+export component ModelProbe inherits Window {
+    width: 600px;
+    height: 600px;
+    in-out property <[int]> model;
+    in property <length> pane-width: 600px;
+    out property <length> content-y <=> list.content-y;
+    out property <length> content-height <=> list.content-height;
+    out property <int> clicked: -1;
+
+    public function jump(row: int) {
+        list.ensure-row-visible(row, ScrollBehavior.instant);
+    }
+    public function set-content-y(y: length) {
+        list.content-y = y;
+    }
+
+    list := ListView {
+        x: 0px;
+        y: 0px;
+        width: root.pane-width;
+        height: 600px;
+        for entry[index] in root.model : Rectangle {
+            // A narrow pane wraps more rows onto a further line, as longer text does.
+            height: (index % 2 == 0 ? (root.pane-width < 400px ? 96 : 48) : 72) * 1px;
+            background: white;
+            TouchArea {
+                clicked => { root.clicked = index; }
+            }
+        }
+    }
+}
