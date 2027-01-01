@@ -121,7 +121,7 @@ pub struct RelayedErrorStream {
     pub kept: Vec<u8>,
     /// Every byte the child wrote to a standard output the caller piped,
     /// and nothing when the child inherited the caller's standard output.
-    pub stdout: Vec<u8>,
+    pub(crate) stdout: Vec<u8>,
 }
 
 /// What:
