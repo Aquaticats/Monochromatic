@@ -4,7 +4,7 @@
 #![cfg(target_os = "linux")]
 
 use std::fs::File;
-use std::os::unix::net::UnixListener;
+use std::net::TcpListener;
 use std::path::PathBuf;
 use std::process::{
     Command,
@@ -19,6 +19,9 @@ use std::time::{
 const START_LIMIT: Duration = Duration::from_secs(10);
 /// Pause between two checks whether the offered X11 server was connected to.
 const POLL_INTERVAL: Duration = Duration::from_millis(10);
+/// The port an X11 display number counts from:
+/// display `:N` listens on TCP port `6000 + N`.
+const X11_TCP_PORT_BASE: u16 = 6000;
 
 /// A folder this test owns under the test runner's temporary folder.
 fn test_folder() -> PathBuf {
@@ -28,6 +31,20 @@ fn test_folder() -> PathBuf {
     ));
     std::fs::create_dir_all(&folder).expect("make the test's folder");
     return folder;
+}
+
+/// Binds a TCP port that is also a valid X11 display number's port,
+/// and answers the listener and `DISPLAY` text.
+fn offer_x11_server() -> (TcpListener, String) {
+    loop {
+        let listener = TcpListener::bind(("127.0.0.1", 0)).expect("bind a TCP port for the offered X11 server");
+        let port = listener.local_addr().expect("read the offered X11 port").port();
+        let Some(display_number) = port.checked_sub(X11_TCP_PORT_BASE) else {
+            continue;
+        };
+        let display = format!("127.0.0.1:{display_number}");
+        return (listener, display);
+    }
 }
 
 #[test]
@@ -42,8 +59,7 @@ fn without_wayland_it_says_so_and_does_not_connect_to_the_offered_x11_server() {
     for path in [&home, &runtime, &config, &cache, &data, &state] {
         std::fs::create_dir_all(path).expect("make a session folder");
     }
-    let x11_socket = folder.join("x11.sock");
-    let listener = UnixListener::bind(&x11_socket).expect("offer an X11 server socket");
+    let (listener, display) = offer_x11_server();
     listener
         .set_nonblocking(true)
         .expect("poll the offered X11 server");
@@ -62,7 +78,7 @@ fn without_wayland_it_says_so_and_does_not_connect_to_the_offered_x11_server() {
         .env("XDG_DATA_HOME", &data)
         .env("XDG_STATE_HOME", &state)
         .env("LANG", "C.UTF-8")
-        .env("DISPLAY", &x11_socket)
+        .env("DISPLAY", &display)
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::from(stderr))
@@ -75,8 +91,7 @@ fn without_wayland_it_says_so_and_does_not_connect_to_the_offered_x11_server() {
                 let _ = child.kill();
                 let _ = child.wait();
                 panic!(
-                    "the player connected to the offered X11 server at {} instead of saying it needs Wayland",
-                    x11_socket.display()
+                    "the player connected to the offered X11 server at DISPLAY={display} instead of saying it needs Wayland"
                 );
             }
             Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {}
