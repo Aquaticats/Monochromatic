@@ -20,7 +20,7 @@ import android.view.KeyEvent as AndroidKeyEvent
 // import { Box } from '@compose/foundation/layout';
 // ```
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
 // What: `androidx.compose.foundation.text.BasicTextField` is Compose's own text field with a state object.
 // Why: using the state object keeps the caret, selection and input method composition in one place.
 //
