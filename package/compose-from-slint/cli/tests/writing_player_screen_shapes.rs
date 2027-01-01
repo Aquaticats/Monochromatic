@@ -94,7 +94,7 @@ fn component_root_extends_its_builtin_state_class() {
     // Its written bindings reach the inherited text properties.
     assert!(text.contains("fontWeight.bind {"), "text: {text}");
     assert!(
-        text.contains("wrap.bind { TextWrap.WordWrap }"),
+        text.contains("wrap.init(TextWrap.WordWrap)"),
         "text: {text}"
     );
     assert!(

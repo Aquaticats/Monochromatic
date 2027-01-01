@@ -115,28 +115,28 @@ fn layout_constraints_example_is_written_with_its_bounds_stretch_and_cells() {
     let text = generate("layout_constraints.slint");
     // Direct limits and stretch on a text element.
     assert!(
-        text.contains("heading.minWidth.bind { 140f }"),
+        text.contains("heading.minWidth.init(140f)"),
         "text: {text}"
     );
     assert!(
-        text.contains("heading.maxWidth.bind { 140f }"),
+        text.contains("heading.maxWidth.init(140f)"),
         "text: {text}"
     );
     assert!(
-        text.contains("heading.minHeight.bind { 24f }"),
+        text.contains("heading.minHeight.init(24f)"),
         "text: {text}"
     );
     assert!(
-        text.contains("heading.horizontalStretch.bind { 1f }"),
+        text.contains("heading.horizontalStretch.init(1f)"),
         "text: {text}"
     );
     // Preferred and maximum width on a rectangle.
     assert!(
-        text.contains("capped.preferredWidth.bind { 30f }"),
+        text.contains("capped.preferredWidth.init(30f)"),
         "text: {text}"
     );
     assert!(
-        text.contains("capped.maxWidth.bind { 50f }"),
+        text.contains("capped.maxWidth.init(50f)"),
         "text: {text}"
     );
     // A binding that depends on the window's properties.
@@ -147,27 +147,27 @@ fn layout_constraints_example_is_written_with_its_bounds_stretch_and_cells() {
     assert!(text.contains("breakpointWidth.value"), "text: {text}");
     assert!(text.contains("controlsWidth.value"), "text: {text}");
     // A component root's own constraints and its inherited use.
-    assert!(text.contains("preferredWidth.bind { 50f }"), "text: {text}");
-    assert!(text.contains("minWidth.bind { 30f }"), "text: {text}");
+    assert!(text.contains("preferredWidth.init(50f)"), "text: {text}");
+    assert!(text.contains("minWidth.init(30f)"), "text: {text}");
     assert!(
-        text.contains("horizontalStretch.bind { 1f }"),
+        text.contains("horizontalStretch.init(1f)"),
         "text: {text}"
     );
     // 100 percent width and height become percent bindings, not fixed lengths.
     assert!(
-        text.contains("column.widthPercent.bind { 100f }"),
+        text.contains("column.widthPercent.init(100f)"),
         "text: {text}"
     );
     assert!(
-        text.contains("column.heightPercent.bind { 100f }"),
+        text.contains("column.heightPercent.init(100f)"),
         "text: {text}"
     );
     assert!(
-        text.contains("cover.widthPercent.bind { 100f }"),
+        text.contains("cover.widthPercent.init(100f)"),
         "text: {text}"
     );
     assert!(
-        text.contains("half.widthPercent.bind { 100f }"),
+        text.contains("half.widthPercent.init(100f)"),
         "text: {text}"
     );
     // The layout cell carries the drawn element's bounds, stretch and self alignment.

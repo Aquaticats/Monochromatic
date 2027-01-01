@@ -475,7 +475,9 @@ impl Writer {
         let constant_value = !state_overridden
             && !animation_only
             && base_binding.is_some_and(|binding| expression_is_constant(&binding.expression));
-        if constant_value && !live_flickable && !live_list_view {
+        let non_prop_target =
+            live_flickable || live_list_view || mapped_scroll_field_is_not_prop(element, name);
+        if constant_value && !non_prop_target {
             writeln!(out, "{indent}{target}.init({value_expression})")
                 .expect("writing into a String cannot fail");
             return;
@@ -560,6 +562,78 @@ impl Writer {
             .property_type;
         return self.default_value(&property_type);
     }
+}
+
+/// What:
+/// `mapped_scroll_field_is_not_prop(element, name)` says whether a Flickable,
+/// ScrollView or ListView field is not a plain Prop.
+/// Why:
+/// those fields are live scroll projections or FlickableProperty values with `bind` alone,
+/// so a constant keeps its binding.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function mappedScrollFieldIsNotProp(element: ElementRc, name: string): boolean { ... }
+/// ```
+fn mapped_scroll_field_is_not_prop(
+    element: &ElementRc,
+    name: &str,
+) -> bool {
+    use i_slint_compiler::element_type::ElementType;
+    let base = element.borrow().base_type.clone();
+    return match &base {
+        // A Flickable's pan switches and live offsets are not plain props.
+        ElementType::Builtin(builtin) if builtin.name == "Flickable" => matches!(
+            name,
+            "interactive"
+                | "mouse-drag-pan-enabled"
+                | "content-x"
+                | "content-y"
+                | "content-width"
+                | "content-height"
+                | "viewport-x"
+                | "viewport-y"
+                | "viewport-width"
+                | "viewport-height"
+        ),
+        // A ScrollView adds enabled, bar policies and its visible size over the same live fields.
+        ElementType::Component(component) if component.id == "ScrollView" => matches!(
+            name,
+            "enabled"
+                | "vertical-scrollbar-policy"
+                | "horizontal-scrollbar-policy"
+                | "visible-width"
+                | "visible-height"
+                | "interactive"
+                | "mouse-drag-pan-enabled"
+                | "content-x"
+                | "content-y"
+                | "content-width"
+                | "content-height"
+                | "viewport-x"
+                | "viewport-y"
+                | "viewport-width"
+                | "viewport-height"
+        ),
+        // A ListView's offsets and visible size are live list projections.
+        _ if crate::checking_what_can_be_written::list_view_delegate(&element.borrow()).is_some() => {
+            matches!(
+                name,
+                "content-x"
+                    | "content-y"
+                    | "content-width"
+                    | "content-height"
+                    | "viewport-x"
+                    | "viewport-y"
+                    | "viewport-width"
+                    | "viewport-height"
+                    | "visible-width"
+                    | "visible-height"
+            )
+        }
+        // Every other element's fields are plain props.
+        _ => false,
+    };
 }
 
 /// What:
