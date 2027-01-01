@@ -177,6 +177,12 @@ impl Writer {
         for index in 0..signature.args.len() {
             parameter_names.push(format!("a{index}"));
         }
+        // The Kotlin lambda declares those parameters before its body.
+        let parameter_text = if parameter_names.is_empty() {
+            String::new()
+        } else {
+            format!("{} -> ", parameter_names.join(", "))
+        };
         // Set the parameters while the body renders.
         let old_parameters = std::mem::replace(&mut self.current_parameters, parameter_names);
         // A handler body with an explicit return is wrapped in a labeled lambda.
@@ -186,8 +192,7 @@ impl Writer {
         } else {
             None
         };
-        // A handler with a result needs its last expression as the lambda's value.
-        let tail_is_value = signature.return_type != Type::Void;
+        // Render the body with the callback's result type, so its last expression is the lambda's value.
         let body_text = self.render_body(
             expression,
             ctx,
@@ -197,16 +202,11 @@ impl Writer {
         );
         // Restore the enclosing function's parameters.
         self.current_parameters = old_parameters;
-        // Existing simple handlers keep the plain `{ body }` form.
+        // A handler with an explicit return names its label; other handlers keep a plain block.
         if has_return {
-            return format!("handler@{{ {body_text} }}");
+            return format!("handler@{{ {parameter_text}{body_text} }}");
         }
-        // A value-returning lambda with an implicit tail also keeps a plain block.
-        if tail_is_value {
-            return format!("{{ {body_text} }}");
-        }
-        // A void handler keeps the `{ body }` form with its Unit tail.
-        return format!("{{ {body_text} }}");
+        return format!("{{ {parameter_text}{body_text} }}");
     }
 
     // What: `render_changed_lambda(expression, ctx)` renders a changed callback body as a Kotlin lambda body.
