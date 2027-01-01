@@ -174,7 +174,8 @@ fn row_around(
 /// Why:
 /// the longest word wins the first line's width check and wraps inside the word.
 fn long_word() -> String {
-    return "Moonlight".repeat(9);
+    // Ten copies are about 630 px wide at 14 px in Roboto Flex, wider than the 568 px text box of the wide pane.
+    return "Moonlight".repeat(10);
 }
 
 /// A title that fits on one line keeps that line and its row keeps the 48 px target.
