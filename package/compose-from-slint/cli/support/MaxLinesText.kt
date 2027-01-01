@@ -338,9 +338,9 @@ private fun planElision(
     // The visible character range end of the last kept line, without its trailing spaces.
     val lineEnd = layoutResult.getLineEnd(lastLine, true)
     // The horizontal start of the last kept line in the paragraph.
-    val lineLeft = layoutResult.getLineLeft(lastLine)
+    val lineLeft = layoutResult.multiParagraph.getLineLeft(lastLine)
     // The horizontal end of the last kept line in the paragraph.
-    val lineRight = layoutResult.getLineRight(lastLine)
+    val lineRight = layoutResult.multiParagraph.getLineRight(lastLine)
     // The vertical width of the last kept line's text.
     val lineWidth = lineRight - lineLeft
     // Whether later lines or a too-wide single line cut the text.
