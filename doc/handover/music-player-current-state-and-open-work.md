@@ -1,6 +1,6 @@
 # Music player: current state and open work
 
-State of 2026-12-31T21:20:45-05:00.
+State of 2026-12-31T21:52:16-05:00.
 Whoever works on the player next keeps this current,
 and an item that lands is deleted here.
 The decisions are in [`decisions.md`](../../package/music-player/design/decisions.md),
@@ -25,13 +25,10 @@ by the owner's word
 ([D221](../../package/music-player/design/decisions.md) lists what that is).
 What is still missing for it:
 
-- **The shared play queue.**
-  Both apps play from one crate on `refactor/music-player-android-app-plays-from-the-shared-queue` (D222 there).
-  Both full suites run on it;
-  then it lands.
-  After it the session,
-  what a restart remembers,
-  becomes one as well.
+- **The shared session.**
+  Both apps play from one queue since 2026-12-31T21:50 (D222).
+  What a restart remembers becomes one crate as well,
+  on `refactor/music-player-what-a-restart-remembers-is-one-crate`.
 - **Roboto Flex on the desktop** (D218),
   on `feat/music-player-desktop-app-roboto-flex-everywhere-and-graded-bold-titles`.
   It stands on our copy of Slint,
@@ -61,19 +58,28 @@ What is still missing for it:
 - **Android's screens written from the desktop's `.slint` files**
   ([plan](../planning/compose-screens-from-slint-files.md)).
   Everything of the generator gathers on `feat/compose-from-slint-the-generator-and-all-its-layouts-together`:
-  boxes,
-  flexbox,
+  the real layouts,
   `if` and `for`,
-  popups and menus,
-  text fields,
-  and what a screen reader hears.
+  functions and handlers,
+  scrolling,
+  line limits and styled text,
+  what a screen reader hears,
+  and the Compose parts of popups,
+  menus and text fields.
+  Counted at 2026-12-31T21:37,
+  438 places of the player's screens were still refused,
+  of 695 in the afternoon.
   Going:
   lists,
   touch and keys,
   animation,
   paths and shadows,
-  scrolling,
-  functions and the small pieces.
+  sizes and stretch,
+  components that take contents,
+  and writing popups,
+  tooltips and text fields.
+  Nobody writes focus and touch yet;
+  it waits for `feat/compose-from-slint-compose-support-touch-keys-and-focus-with-every-test-green`.
   Then the player's `.slint` files stop naming places by hand (D214),
   and the screens move one by one,
   the permissions page first and the whole window last.
