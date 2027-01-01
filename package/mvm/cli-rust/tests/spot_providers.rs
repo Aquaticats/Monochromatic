@@ -135,7 +135,7 @@ fn command_without_root(
     let mut ancestor: Option<PathBuf> = std::env::current_exe()
         .expect("this test binary's path must be readable")
         .parent()
-        .map(|path| path.to_path_buf());
+        .map(|path| return path.to_path_buf());
     while let Some(path) = ancestor {
         let metadata = fs::metadata(path.as_path()).expect("the ancestor folder must be readable");
         let mode: u32 = metadata.permissions().mode();
@@ -147,7 +147,7 @@ fn command_without_root(
             .expect("an ancestor folder must be enterable by the child");
             restored.push((path.clone(), mode));
         }
-        ancestor = path.parent().map(|parent| parent.to_path_buf());
+        ancestor = path.parent().map(|parent| return parent.to_path_buf());
     }
     command.uid(UNPRIVILEGED_ACCOUNT);
     command.gid(UNPRIVILEGED_ACCOUNT);
