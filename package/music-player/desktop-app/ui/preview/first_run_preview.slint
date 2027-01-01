@@ -3,6 +3,7 @@
 // `slint-project.json` names the edition
 // and the bundled font.
 import { Theme } from "../theme.slint";
+import { Sp } from "../sp.slint";
 import { FirstRunPane } from "../first_run.slint";
 
 // Declined state on the 443 wide cover, dark.
@@ -18,8 +19,7 @@ export component DeclinedCoverDark inherits Window {
         title: "The device music library can't be read";
         body: "It is open as your library, but access to music on this device was not granted. Allow access, or open a folder instead.";
         primary-label: "Allow access";
-        secondary-labels: ["Open a folder", "Settings"];
-        explanation: "True peak is measured automatically for every audio file. Analysis uses CPU and battery; playback remains available while it runs.";
+        secondary-label: "Open a folder";
     }
 }
 
@@ -36,8 +36,7 @@ export component DeclinedCoverLight inherits Window {
         title: "The device music library can't be read";
         body: "It is open as your library, but access to music on this device was not granted. Allow access, or open a folder instead.";
         primary-label: "Allow access";
-        secondary-labels: ["Open a folder", "Settings"];
-        explanation: "True peak is measured automatically for every audio file. Analysis uses CPU and battery; playback remains available while it runs.";
+        secondary-label: "Open a folder";
     }
 }
 
@@ -54,8 +53,7 @@ export component DeclinedInnerDark inherits Window {
         title: "The device music library can't be read";
         body: "It is open as your library, but access to music on this device was not granted. Allow access, or open a folder instead.";
         primary-label: "Allow access";
-        secondary-labels: ["Open a folder", "Settings"];
-        explanation: "True peak is measured automatically for every audio file. Analysis uses CPU and battery; playback remains available while it runs.";
+        secondary-label: "Open a folder";
     }
 }
 
@@ -72,8 +70,7 @@ export component DeclinedShortDark inherits Window {
         title: "The device music library can't be read";
         body: "It is open as your library, but access to music on this device was not granted. Allow access, or open a folder instead.";
         primary-label: "Allow access";
-        secondary-labels: ["Open a folder", "Settings"];
-        explanation: "True peak is measured automatically for every audio file. Analysis uses CPU and battery; playback remains available while it runs.";
+        secondary-label: "Open a folder";
     }
 }
 
@@ -90,8 +87,6 @@ export component SystemNoAudioCoverDark inherits Window {
         title: "No audio found in the device music library";
         body: "The device music library was checked completely. You can open a folder that is not listed there.";
         primary-label: "Open a folder";
-        secondary-labels: ["Settings"];
-        explanation: "";
     }
 }
 
@@ -108,8 +103,6 @@ export component SystemNoAudioCoverLight inherits Window {
         title: "No audio found in the device music library";
         body: "The device music library was checked completely. You can open a folder that is not listed there.";
         primary-label: "Open a folder";
-        secondary-labels: ["Settings"];
-        explanation: "";
     }
 }
 
@@ -123,12 +116,9 @@ export component FolderNoAudioInnerDark inherits Window {
     init => { Theme.scheme-override = 2; }
     FirstRunPane {
         state: 2;
-        folder-name: "Cult of Luna";
         title: "No audio found in Cult of Luna";
         body: "The chosen folder was checked completely and contains no supported audio files. Opening a different folder changes the music source.";
         primary-label: "Open a folder";
-        secondary-labels: ["Settings"];
-        explanation: "";
     }
 }
 
@@ -142,11 +132,41 @@ export component FolderNoAudioCoverLight inherits Window {
     init => { Theme.scheme-override = 1; }
     FirstRunPane {
         state: 2;
-        folder-name: "Cult of Luna";
         title: "No audio found in Cult of Luna";
         body: "The chosen folder was checked completely and contains no supported audio files. Opening a different folder changes the music source.";
         primary-label: "Open a folder";
-        secondary-labels: ["Settings"];
-        explanation: "";
     }
+}
+
+// The same windows at 200 percent system text size, through the Sp table a preview sets by hand.
+export component DeclinedCoverDarkText200 inherits DeclinedCoverDark {
+    init => { Sp.to = [16, 20, 24, 26, 30, 34, 36, 38, 100]; }
+}
+
+export component DeclinedCoverLightText200 inherits DeclinedCoverLight {
+    init => { Sp.to = [16, 20, 24, 26, 30, 34, 36, 38, 100]; }
+}
+
+export component DeclinedInnerDarkText200 inherits DeclinedInnerDark {
+    init => { Sp.to = [16, 20, 24, 26, 30, 34, 36, 38, 100]; }
+}
+
+export component DeclinedShortDarkText200 inherits DeclinedShortDark {
+    init => { Sp.to = [16, 20, 24, 26, 30, 34, 36, 38, 100]; }
+}
+
+export component SystemNoAudioCoverDarkText200 inherits SystemNoAudioCoverDark {
+    init => { Sp.to = [16, 20, 24, 26, 30, 34, 36, 38, 100]; }
+}
+
+export component SystemNoAudioCoverLightText200 inherits SystemNoAudioCoverLight {
+    init => { Sp.to = [16, 20, 24, 26, 30, 34, 36, 38, 100]; }
+}
+
+export component FolderNoAudioInnerDarkText200 inherits FolderNoAudioInnerDark {
+    init => { Sp.to = [16, 20, 24, 26, 30, 34, 36, 38, 100]; }
+}
+
+export component FolderNoAudioCoverLightText200 inherits FolderNoAudioCoverLight {
+    init => { Sp.to = [16, 20, 24, 26, 30, 34, 36, 38, 100]; }
 }

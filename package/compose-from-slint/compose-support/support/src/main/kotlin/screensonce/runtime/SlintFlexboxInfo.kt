@@ -88,66 +88,94 @@ private fun mainInfoOf(
 }
 
 // What: `rowCrossExtent` computes one cross-axis extent (min or preferred) of a row flexbox at a main limit.
-// Why: flexbox vertical info runs the line layout at cells' minimum and preferred main sizes to report its min and
-// preferred height.
+// Why: flexbox vertical info solves the cells' main sizes as the draw solver does, so wrapped text reports the
+// height it needs at the width each line gives it.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function rowCrossExtent(cells, wrap, spacingHorizontal, spacingVertical, innerMain, paddingVertical, atMin): number { ... }
+// function rowCrossExtent(cells, wrap, spacingHorizontal, spacingVertical, alignment, innerMain, paddingVertical, atMin): number { ... }
 // ```
 private fun rowCrossExtent(
     cells: List<SlintBoxCell>,
     wrap: FlexWrap,
     spacingHorizontal: Float,
     spacingVertical: Float,
+    alignment: BoxAlignment,
     innerMain: Float,
     paddingVertical: Float,
     atMin: Boolean,
 ): Float {
     if (cells.isEmpty()) return paddingVertical
-    val order = cells.indices.sortedBy { cells[it].layoutOrder }
-    val mainSizes = FloatArray(cells.size)
-    val crossSizes = FloatArray(cells.size)
-    for (index in cells.indices) {
-        val cell = cells[index]
-        val hInfo = applyOverrides(cell.infoH(Float.NaN), true, cell)
-        val hBounds = flexEffectiveBounds(hInfo, innerMain)
-        mainSizes[index] = if (atMin) {
-            hBounds.first
-        } else {
-            hInfo.preferred.coerceIn(hBounds.first, hBounds.second)
-        }
-        val vInfo = applyOverrides(cell.infoV(mainSizes[index]), false, cell)
-        val vMax = maxOf(vInfo.max, vInfo.min)
-        crossSizes[index] = if (atMin) vInfo.min else vInfo.preferred.coerceIn(vInfo.min, vMax)
+    val count = cells.size
+    // The cells in visual order, where line breaking and main sizes are solved.
+    val visual = (0 until count).sortedBy { index -> cells[index].layoutOrder }
+    // Each cell's horizontal budget before main sizing.
+    val horizontalInfos = Array(count) { index -> applyOverrides(cells[index].infoH(Float.NaN), true, cells[index]) }
+    val mins = FloatArray(count)
+    val maxs = FloatArray(count)
+    val bases = FloatArray(count)
+    val rawStretch = FloatArray(count)
+    val boundsBasis = if (innerMain.isFinite()) innerMain else Float.NaN
+    for (index in 0 until count) {
+        val hInfo = horizontalInfos[index]
+        val hBounds = flexEffectiveBounds(hInfo, boundsBasis)
+        mins[index] = hBounds.first
+        maxs[index] = hBounds.second
+        bases[index] = hInfo.preferred.coerceIn(hBounds.first, hBounds.second)
+        rawStretch[index] = hInfo.stretch
     }
-    var lineStart = 0
-    var used = 0f
+    val grows = growWeightsFor(rawStretch, alignment)
+    val lines = buildFlexLines(bases, visual, innerMain, spacingHorizontal, wrap)
+    val mainSizes = FloatArray(count)
+    for (line in lines) {
+        val lineCount = line.end - line.start
+        val lineBases = FloatArray(lineCount)
+        val lineMins = FloatArray(lineCount)
+        val lineMaxs = FloatArray(lineCount)
+        val lineGrows = FloatArray(lineCount)
+        for (position in 0 until lineCount) {
+            val index = visual[line.start + position]
+            lineBases[position] = bases[index]
+            lineMins[position] = mins[index]
+            lineMaxs[position] = maxs[index]
+            lineGrows[position] = grows[index]
+        }
+        val solved = resolveFlexLineSizes(
+            lineBases,
+            lineMins,
+            lineMaxs,
+            lineGrows,
+            innerMain,
+            spacingHorizontal,
+        )
+        for (position in 0 until lineCount) {
+            mainSizes[visual[line.start + position]] = solved[position]
+        }
+    }
+    val crossSizes = FloatArray(count)
+    for (index in 0 until count) {
+        // The cell's minimum cross size comes from its height at its preferred main width, as Slint's cells_v does.
+        val minInfo = flexCrossInfoAtPreferredMainWidth(cells[index], horizontalInfos[index])
+        val crossMin = minInfo.min
+        val crossMax = maxOf(minInfo.max, crossMin)
+        if (atMin) {
+            crossSizes[index] = crossMin
+        } else {
+            // A height-for-width cell takes the preferred height at the main width the solver assigned it.
+            val assignedInfo = applyOverrides(cells[index].infoV(mainSizes[index]), false, cells[index])
+            crossSizes[index] = assignedInfo.preferred.coerceIn(crossMin, crossMax)
+        }
+    }
     var total = 0f
-    var currentLineCross = 0f
-    var lineCount = 0
-    for (position in order.indices) {
-        val index = order[position]
-        val hypothetical = mainSizes[index]
-        if (
-            wrap != FlexWrap.NoWrap &&
-            position > lineStart &&
-            innerMain.isFinite() &&
-            used + spacingHorizontal + hypothetical > innerMain + 1e-4f
-        ) {
-            total += currentLineCross
-            lineCount += 1
-            lineStart = position
-            used = hypothetical
-            currentLineCross = crossSizes[index]
-        } else {
-            used = if (position == lineStart) hypothetical else used + spacingHorizontal + hypothetical
-            currentLineCross = maxOf(currentLineCross, crossSizes[index])
+    for (line in lines) {
+        var lineCross = 0f
+        for (position in line.start until line.end) {
+            val index = visual[position]
+            lineCross = maxOf(lineCross, crossSizes[index])
         }
+        total += lineCross
     }
-    total += currentLineCross
-    lineCount += 1
-    total += spacingVertical * (lineCount - 1).coerceAtLeast(0)
+    total += spacingVertical * (lines.size - 1).coerceAtLeast(0)
     return total + paddingVertical
 }
 
@@ -381,6 +409,7 @@ fun flexboxInfoV(
         wrap,
         spacingHorizontal,
         spacingVertical,
+        alignment,
         mainLimit,
         verticalPadding,
         atMin = true,
@@ -390,6 +419,7 @@ fun flexboxInfoV(
         wrap,
         spacingHorizontal,
         spacingVertical,
+        alignment,
         mainLimit,
         verticalPadding,
         atMin = false,

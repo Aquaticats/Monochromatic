@@ -7,6 +7,8 @@ import { TextSize } from "text_size.slint";
 import { StateLayer } from "state_layer.slint";
 import { Focus, PlayerStop, FocusRing } from "focus.slint";
 import { DeckLabels } from "deck_labels.slint";
+import { Fold } from "fold.slint";
+import { RowClearOfLyingFold } from "row_clear_of_lying_fold.slint";
 
 // A headline as drawn: broken so that its lines are about equally long, or left as written in a preview without Rust.
 // The Rust side shapes the text once per change of text, room or size; nothing is measured per frame.
@@ -21,6 +23,8 @@ export component EvenHeadline inherits Text {
     text: root.broken == "" ? root.headline : root.broken;
     font-weight: root.weight;
     wrap: word-wrap;
+    horizontal-alignment: start;
+    line-height-factor: Theme.title-large-line-factor;
     accessible-role: none;
     // Without this the Text's own default label still makes a named node, and the headline is read twice.
     accessible-label: "";
@@ -30,44 +34,93 @@ export component EvenHeadline inherits Text {
 export component FirstRunAnnouncement inherits HeadingText {
     in property <string> title;
     in property <string> body;
+    // Words assistive technology hears for the message; empty takes title and body as they are drawn.
+    in property <string> spoken-label: "";
+    // Centred alignment makes the empty text fill the pane's width so its accessibility node has a real box.
+    horizontal-alignment: center;
     accessible-role: text;
-    accessible-label: root.title + "\n" + root.body;
+    // Empty while no message is decided, so the loading notice is the only thing spoken then.
+    accessible-label: root.spoken-label != "" ? root.spoken-label : (root.title == "" && root.body == "" ? "" : root.title + "\n" + root.body);
     accessible-live-region: AccessibleLiveness.polite;
 }
 
 // The headline and the sentence as the list's place shows them.
-export component FirstRunWords inherits VerticalLayout {
+export component FirstRunWords inherits Rectangle {
     in property <string> title;
     in property <string> body;
+    // Words assistive technology hears for the message; empty takes title and body as they are drawn.
+    in property <string> spoken-label: "";
     // Width of the place the words stand in.
     in property <length> place-width;
-    // The inset of a track title from its pane's left edge (tracks.slint).
-    out property <length> inset: 16px;
-    // The headline's line height is 1.21 of its size.
-    property <length> headline-line: Theme.title-large * 1.21;
+    // Distance the words keep from the pane's left and right edges.
+    in property <length> left-inset: 16px;
+    in property <length> right-inset: 16px;
+    // Top and bottom of a lying fold's widened band in the window, zero when none crosses it (E3).
+    in property <length> band-top: 0px;
+    in property <length> band-bottom: 0px;
+    // Distance from the pane's top edge to the words: puts the middle of the headline's first line on the middle of
+    // the first track title, whose top gap is 12px. The Android host writes the line heights its Material roles give.
+    in property <length> words-top: max(0px, 12px + TextSize.line-height(TextSize.track-title) / 2 - (Theme.title-large * 1.21) / 2);
     // The gap above the button, twice the gap between the headline and the sentence.
     out property <length> button-gap: 24px;
 
-    padding-left: root.inset;
-    padding-right: root.inset;
-    // Puts the middle of the headline's first line on the middle of the first track title, whose top gap is 12px.
-    padding-top: max(0px, 12px + TextSize.line-height(TextSize.track-title) / 2 - root.headline-line / 2);
-    spacing: 12px;
-    alignment: start;
+    // The box takes the height of its padded column, so the announcement has the message's own bounds.
+    height: words-layout.preferred-height;
+    background: transparent;
 
-    headline := EvenHeadline {
-        headline: root.title;
-        room: root.place-width - 2 * root.inset;
-        color: Theme.on-surface;
-        font-size: Theme.title-large;
+    words-layout := VerticalLayout {
+        x: 0px;
+        y: 0px;
+        width: parent.width;
+        height: parent.height;
+        padding-left: root.left-inset;
+        padding-right: root.right-inset;
+        padding-top: root.words-top;
+        spacing: 12px;
+        alignment: start;
+
+        // The headline and the sentence hop whole past a lying fold's band (E3), each its own row.
+        fold-title := RowClearOfLyingFold {
+            at-layout-place: true;
+            band-top: root.band-top;
+            band-bottom: root.band-bottom;
+            row-height: headline.preferred-height;
+            text-height: headline.preferred-height;
+            headline := EvenHeadline {
+                headline: root.title;
+                room: root.place-width - root.left-inset - root.right-inset;
+                color: Theme.on-surface;
+                font-size: Theme.title-large;
+            }
+        }
+        fold-body := RowClearOfLyingFold {
+            at-layout-place: true;
+            band-top: root.band-top;
+            band-bottom: root.band-bottom;
+            strip-taken: fold-title.strip-taken-after;
+            row-height: body-line.preferred-height;
+            text-height: body-line.preferred-height;
+            body-line := Text {
+                font-variations: Theme.variations(self.font-size, 0);
+                text: root.body;
+                color: Theme.on-surface-variant;
+                font-size: Theme.body-large;
+                wrap: word-wrap;
+                horizontal-alignment: start;
+                line-height-factor: Theme.body-large-line-factor;
+                accessible-role: none;
+            }
+        }
     }
-    body-line := Text {
-        font-variations: Theme.variations(self.font-size, 0);
-        text: root.body;
-        color: Theme.on-surface-variant;
-        font-size: Theme.body-large;
-        wrap: word-wrap;
-        accessible-role: none;
+
+    FirstRunAnnouncement {
+        x: 0px;
+        y: 0px;
+        width: parent.width;
+        height: parent.height;
+        title: root.title;
+        body: root.body;
+        spoken-label: root.spoken-label;
     }
 }
 
@@ -82,11 +135,32 @@ export component FirstRunPane inherits Rectangle {
     in property <string> body: "";
     // Label of the filled button; an empty string draws no button.
     in property <string> primary-label: "";
+    // Label of the outlined button; an empty string draws no second button.
+    in property <string> secondary-label: "";
+    // Label of the loading notice; an empty string draws no loading notice.
+    in property <string> loading-label: "";
+    // Words assistive technology hears for the message; empty takes title and body as they are drawn.
+    in property <string> spoken-label: "";
     // Extra scroll room below the button, clear of the round button that floats over the foot in a short window (D162).
     in property <length> bottom-inset: 0px;
+    // Distance the content keeps from the pane's left and right edges: the upright fold clearance on Android.
+    in property <length> left-inset: 16px;
+    in property <length> right-inset: 16px;
 
-    // Fired when the button is pressed.
+    // Fired when the filled button is pressed.
     callback primary();
+    // Fired when the outlined button is pressed.
+    callback secondary();
+
+    // The headline's line height is 1.21 of its size.
+    // Distance from the pane's top edge to the words: puts the middle of the headline's first line on the middle of
+    // the first track title, whose top gap is 12px. The Android host writes the line heights its Material roles give.
+    in property <length> words-top: max(0px, 12px + TextSize.line-height(TextSize.track-title) / 2 - (Theme.title-large * 1.21) / 2);
+    // Top and bottom of a lying fold's widened band in the window, zero when none crosses it (E3).
+    private property <length> band-top: Fold.band-top(root.width, root.height);
+    private property <length> band-bottom: Fold.band-bottom(root.width, root.height);
+    // Gap above the buttons, twice the gap between the headline and the sentence.
+    private property <length> button-gap: 24px;
 
     background: Theme.canvas;
     clip: true;
@@ -102,76 +176,171 @@ export component FirstRunPane inherits Rectangle {
             padding-bottom: 24px + root.bottom-inset;
             alignment: start;
 
-            VerticalLayout {
-                alignment: start;
-                words := FirstRunWords {
-                    title: root.title;
-                    body: root.body;
-                    place-width: root.width;
+            if root.title != "" || root.body != "" : words := FirstRunWords {
+                title: root.title;
+                body: root.body;
+                spoken-label: root.spoken-label;
+                place-width: root.width;
+                words-top: root.words-top;
+                left-inset: root.left-inset;
+                right-inset: root.right-inset;
+                band-top: root.band-top;
+                band-bottom: root.band-bottom;
+            }
+
+            // Android's loading notice: the spinner and its line while the library is read after a short wait.
+            if root.loading-label != "" : fold-loading := RowClearOfLyingFold {
+                at-layout-place: true;
+                band-top: root.band-top;
+                band-bottom: root.band-bottom;
+                row-height: loading-row.preferred-height;
+                text-inset: root.words-top;
+                text-height: max(0px, loading-row.preferred-height - root.words-top);
+                loading-row := HorizontalLayout {
+                    padding-left: root.left-inset;
+                    padding-right: root.right-inset;
+                    padding-top: root.words-top;
+                    spacing: 12px;
+                    alignment: start;
+                    cross-axis-alignment: center;
+                    loading-ring := Rectangle {
+                        width: 20px;
+                        height: 20px;
+                        border-radius: 10px;
+                        background: transparent;
+                        border-width: 2px;
+                        border-color: Theme.primary;
+                        accessible-role: progress-indicator;
+                    }
+                    loading-text := Text {
+                        font-variations: Theme.variations(self.font-size, 0);
+                        text: root.loading-label;
+                        color: Theme.on-surface;
+                        font-size: Theme.body-large;
+                        vertical-alignment: center;
+                        horizontal-alignment: start;
+                        line-height-factor: Theme.body-large-line-factor;
+                    }
                 }
             }
 
-            // Filled button, content width with a 48px minimum target, on the words' left edge.
-            if root.primary-label != "" : HorizontalLayout {
-                padding-left: words.inset;
-                padding-top: words.button-gap;
-                alignment: start;
-                primary-pill := Rectangle {
-                    width: primary-row.preferred-width;
-                    height: max(48px, primary-row.preferred-height);
-                    background: Theme.primary;
-                    border-radius: 24px;
+            // Filled and outlined buttons, content width with a 48px minimum target, on the words' left edge.
+            if root.primary-label != "" || root.secondary-label != "" : fold-buttons := RowClearOfLyingFold {
+                at-layout-place: true;
+                band-top: root.band-top;
+                band-bottom: root.band-bottom;
+                row-height: button-row.preferred-height;
+                text-inset: 0px;
+                text-height: button-row.preferred-height;
+                button-row := FlexboxLayout {
+                    width: parent.width;
+                    flex-direction: row;
+                    flex-wrap: wrap;
+                    alignment: start;
+                    cross-axis-alignment: center;
+                    padding-left: root.left-inset;
+                    padding-right: root.right-inset;
+                    padding-top: root.button-gap;
+                    spacing-horizontal: 8px;
+                    spacing-vertical: 8px;
 
-                    // Hover and pressed layer over the filled pill, in the content color of the primary fill.
-                    StateLayer {
-                        radius: 24px;
-                        tint: Theme.on-primary;
-                        hovered: primary-touch.has-hover;
-                        pressed: primary-touch.pressed;
-                    }
-                    primary-row := HorizontalLayout {
-                        padding-left: 24px;
-                        padding-right: 24px;
-                        alignment: center;
-                        primary-label-text := Text {
-                            font-variations: Theme.variations(self.font-size, 0);
-                            text: root.primary-label;
-                            color: Theme.on-primary;
-                            font-size: Theme.label-large;
-                            font-weight: 500;
-                            vertical-alignment: center;
-                            accessible-role: none;
+                    if root.primary-label != "" : primary-pill := Rectangle {
+                        width: primary-row.preferred-width;
+                        height: max(48px, primary-row.preferred-height);
+                        background: Theme.primary;
+                        border-radius: 24px;
+
+                        // Hover and pressed layer over the filled pill, in the content color of the primary fill.
+                        StateLayer {
+                            radius: 24px;
+                            tint: Theme.on-primary;
+                            hovered: primary-touch.has-hover;
+                            pressed: primary-touch.pressed;
+                        }
+                        primary-row := HorizontalLayout {
+                            padding-left: 24px;
+                            padding-right: 24px;
+                            alignment: center;
+                            primary-label-text := Text {
+                                font-variations: Theme.variations(self.font-size, 0);
+                                text: root.primary-label;
+                                color: Theme.on-primary;
+                                font-size: Theme.label-large;
+                                font-weight: 500;
+                                vertical-alignment: center;
+                                line-height-factor: Theme.label-large-line-factor;
+                                accessible-role: none;
+                            }
+                        }
+                        primary-touch := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => {
+                                Focus.ring-visible = false;
+                                root.primary();
+                            }
+                        }
+                        primary-stop := PlayerStop {
+                            label: "first-run-primary";
+                            spoken-name: root.primary-label;
+                            activated => { root.primary(); }
+                        }
+                        // The ring is outside the pill, flush with its edge. Its near ring is the same primary role as the
+                        // pill's fill, so the 1 px on-primary ring around it is what sets the ring apart from the canvas.
+                        FocusRing {
+                            radius: 24px;
+                            active: primary-stop.ring;
                         }
                     }
-                    primary-touch := TouchArea {
-                        mouse-cursor: pointer;
-                        clicked => {
-                            Focus.ring-visible = false;
-                            root.primary();
+
+                    if root.secondary-label != "" : secondary-pill := Rectangle {
+                        width: secondary-row.preferred-width;
+                        height: max(48px, secondary-row.preferred-height);
+                        background: transparent;
+                        border-width: 1px;
+                        border-color: Theme.outline;
+                        border-radius: 24px;
+
+                        // Hover and pressed layer over the outlined pill, in the primary role.
+                        StateLayer {
+                            radius: 24px;
+                            tint: Theme.primary;
+                            hovered: secondary-touch.has-hover;
+                            pressed: secondary-touch.pressed;
                         }
-                    }
-                    primary-stop := PlayerStop {
-                        label: "first-run-primary";
-                        spoken-name: root.primary-label;
-                        activated => { root.primary(); }
-                    }
-                    // The ring is outside the pill, flush with its edge. Its near ring is the same primary role as the
-                    // pill's fill, so the 1 px on-primary ring around it is what sets the ring apart from the canvas.
-                    FocusRing {
-                        radius: 24px;
-                        active: primary-stop.ring;
+                        secondary-row := HorizontalLayout {
+                            padding-left: 24px;
+                            padding-right: 24px;
+                            alignment: center;
+                            secondary-label-text := Text {
+                                font-variations: Theme.variations(self.font-size, 0);
+                                text: root.secondary-label;
+                                color: Theme.primary;
+                                font-size: Theme.label-large;
+                                font-weight: 500;
+                                vertical-alignment: center;
+                                line-height-factor: Theme.label-large-line-factor;
+                                accessible-role: none;
+                            }
+                        }
+                        secondary-touch := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => {
+                                Focus.ring-visible = false;
+                                root.secondary();
+                            }
+                        }
+                        secondary-stop := PlayerStop {
+                            label: "first-run-secondary";
+                            spoken-name: root.secondary-label;
+                            activated => { root.secondary(); }
+                        }
+                        FocusRing {
+                            radius: 24px;
+                            active: secondary-stop.ring;
+                        }
                     }
                 }
             }
         }
-    }
-
-    FirstRunAnnouncement {
-        x: 0px;
-        y: 0px;
-        width: parent.width;
-        height: 1px;
-        title: root.title;
-        body: root.body;
     }
 }
