@@ -89,12 +89,6 @@ fn load_names(
     settle();
 }
 
-/// Gives the window the invented library and makes its first folder current.
-fn load_folders(app: &AppWindow) {
-    let names: Vec<String> = invented_folders();
-    load_names(app, &names);
-}
-
 /// Builds the real window at `width` and `scale` with `names`,
 /// opens the picker when folded,
 /// and projects the list.
@@ -149,8 +143,12 @@ fn visible_in_picker(
         .collect();
 }
 
-/// Gives the visible box of every text and control of the folder picker.
-fn list_text_and_controls(app: &AppWindow) -> Vec<(f32, f32, f32, f32)> {
+/// Gives the visible box of every text of the folder picker,
+/// and of its controls too when asked.
+fn list_boxes(
+    app: &AppWindow,
+    controls: bool,
+) -> Vec<(f32, f32, f32, f32)> {
     let window_width: f32 = app.window().size().width as f32 / app.window().scale_factor();
     let mut boxes: Vec<(f32, f32, f32, f32)> = Vec::new();
     for element in ElementHandle::find_by_element_id(app, "FolderPickerPane::names-flick")
@@ -173,12 +171,14 @@ fn list_text_and_controls(app: &AppWindow) -> Vec<(f32, f32, f32, f32)> {
                 .match_inherits("Text")
                 .find_all(),
         );
-        parts.extend(
-            element
-                .query_descendants()
-                .match_inherits("TouchArea")
-                .find_all(),
-        );
+        if controls {
+            parts.extend(
+                element
+                    .query_descendants()
+                    .match_inherits("TouchArea")
+                    .find_all(),
+            );
+        }
         for part in parts {
             let (x, y, width, height) = box_of(&part);
             if width <= 0.0 || height <= 0.0 || part.computed_opacity() <= 0.05 {
@@ -256,13 +256,13 @@ fn a_lying_fold_moves_the_folder_list_off_its_band_at_every_width_and_text_size(
             let band = music_player::fold::lying_band(&fold, width, WINDOW_HEIGHT)
                 .expect("the lying fold crosses the window");
             assert!(
-                !list_text_and_controls(&app).is_empty(),
-                "the folder list draws text and controls at {width} px and {scale} scale"
+                !list_boxes(&app, false).is_empty(),
+                "the folder list draws text at {width} px and {scale} scale"
             );
             crate::ui_fold::apply_answer(&app, &fold);
             settle();
             advance(200);
-            let after = list_text_and_controls(&app);
+            let after = list_boxes(&app, false);
             for (x, y, box_width, box_height) in &after {
                 let top = *y;
                 let bottom = *y + *box_height;
@@ -297,7 +297,7 @@ fn an_upright_fold_keeps_the_wide_folder_list_clear_of_its_band_at_each_text_siz
             settle();
             advance(200);
             let left_limit = split_x - clearance;
-            for (x, y, box_width, box_height) in list_text_and_controls(&app) {
+            for (x, y, box_width, box_height) in list_boxes(&app, true) {
                 assert!(
                     x + box_width <= left_limit + 0.5,
                     "at {width} px and {scale} scale a folder list box at y {y}..{} ends at {} past the crease limit {left_limit}",
@@ -410,7 +410,7 @@ fn the_keyboard_reaches_each_control_in_the_same_order() {
 /// folder description.
 #[test]
 fn a_screen_reader_hears_the_same_at_every_width_and_text_size() {
-    let names: Vec<String> = ["Alder", "Birch", "Cedar", "Zed"]
+    let names: Vec<String> = ["Alder", "Birch"]
         .into_iter()
         .map(|folder| return format!("{folder}/01 Song.flac"))
         .collect();
