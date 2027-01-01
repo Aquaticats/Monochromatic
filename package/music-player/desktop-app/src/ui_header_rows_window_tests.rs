@@ -96,6 +96,10 @@ fn header_roots(app: &AppWindow) -> Vec<ElementHandle> {
     ]
     .into_iter()
     .flat_map(|name| return ElementHandle::find_by_element_type_name(app, name))
+    .filter(|element| {
+        let (_x, _y, width, height) = box_of(element);
+        return width > 0.0 && height > 0.0 && element.computed_opacity() > 0.05;
+    })
     .collect();
 }
 
