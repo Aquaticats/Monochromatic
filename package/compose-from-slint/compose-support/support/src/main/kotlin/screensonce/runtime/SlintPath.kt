@@ -304,11 +304,18 @@ fun SlintPath(
     // A test hook called each time the path geometry is built.
     onGeometryBuilt: (() -> Unit)? = null,
 ) {
-    // What: `geometry` remembers one built path for one commands string or element list.
-    // Why: scaling, fill changes and redraws reuse it, so only geometry changes pay for parsing.
-    val geometry = remember(commands, elements) {
+    // What: `geometry` remembers one built path for one commands string or element list and viewbox.
+    // Why: scaling, fill changes and redraws reuse it, so only geometry or viewbox changes pay for parsing.
+    val geometry = remember(commands, elements, viewboxX, viewboxY, viewboxWidth, viewboxHeight) {
         onGeometryBuilt?.invoke()
-        buildSlintPathGeometry(commands = commands, elements = elements)
+        buildSlintPathGeometry(
+            commands = commands,
+            elements = elements,
+            viewboxX = viewboxX,
+            viewboxY = viewboxY,
+            viewboxWidth = viewboxWidth,
+            viewboxHeight = viewboxHeight,
+        )
     }
     Canvas(modifier) {
         // The path's own bounds are the fallback viewbox.
