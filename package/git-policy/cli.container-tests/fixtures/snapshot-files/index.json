@@ -48,14 +48,14 @@
   },
   "fixtures": [
     {
-      "bytes": 83619,
+      "bytes": 87799,
       "path": "copies.json",
-      "sha256": "3ee220715ffd1af45d67ba043bc0140b619d016f63852679e18949ac07e41df9"
+      "sha256": "7245886f3b0c3e03bcad747da0d4e60e5414cd815e61420fb69bac04eb488fba"
     },
     {
-      "bytes": 9845,
+      "bytes": 10427,
       "path": "entries.json",
-      "sha256": "00632f0f2e02f4440446541b4616a86335c3e423fd974a58b1dfa4dfa4ef5912"
+      "sha256": "2ce878dea68c1c5d1abd244b6b4214ecfaeee7148524bff7e6d4a8728608ee08"
     },
     {
       "bytes": 9083,

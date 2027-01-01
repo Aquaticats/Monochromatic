@@ -295,22 +295,6 @@
       "to": "<repo>/package/jsonc-edit/core-rust/fixtures"
     },
     {
-      "from": "<repo>/package/catalog-specifier/core-rust/Cargo.toml",
-      "to": "<repo>/package/catalog-specifier/core-rust/Cargo.toml"
-    },
-    {
-      "from": "<repo>/package/catalog-specifier/core-rust/Cargo.lock",
-      "to": "<repo>/package/catalog-specifier/core-rust/Cargo.lock"
-    },
-    {
-      "from": "<repo>/package/catalog-specifier/core-rust/src",
-      "to": "<repo>/package/catalog-specifier/core-rust/src"
-    },
-    {
-      "from": "<repo>/package/catalog-specifier/core-rust/fixtures",
-      "to": "<repo>/package/catalog-specifier/core-rust/fixtures"
-    },
-    {
       "from": "<repo>/package/dependent-version-bump-check/core-rust/Cargo.toml",
       "to": "<repo>/package/dependent-version-bump-check/core-rust/Cargo.toml"
     },
@@ -357,6 +341,30 @@
     {
       "from": "<repo>/package/fix-packages-after-copying-a-folder/core-rust/src",
       "to": "<repo>/package/fix-packages-after-copying-a-folder/core-rust/src"
+    },
+    {
+      "from": "<repo>/package/cargo-build-folder-copy/core-rust/Cargo.toml",
+      "to": "<repo>/package/cargo-build-folder-copy/core-rust/Cargo.toml"
+    },
+    {
+      "from": "<repo>/package/cargo-build-folder-copy/core-rust/Cargo.lock",
+      "to": "<repo>/package/cargo-build-folder-copy/core-rust/Cargo.lock"
+    },
+    {
+      "from": "<repo>/package/cargo-build-folder-copy/core-rust/src",
+      "to": "<repo>/package/cargo-build-folder-copy/core-rust/src"
+    },
+    {
+      "from": "<repo>/package/quoting-a-word-for-every-shell/core-rust/Cargo.toml",
+      "to": "<repo>/package/quoting-a-word-for-every-shell/core-rust/Cargo.toml"
+    },
+    {
+      "from": "<repo>/package/quoting-a-word-for-every-shell/core-rust/Cargo.lock",
+      "to": "<repo>/package/quoting-a-word-for-every-shell/core-rust/Cargo.lock"
+    },
+    {
+      "from": "<repo>/package/quoting-a-word-for-every-shell/core-rust/src",
+      "to": "<repo>/package/quoting-a-word-for-every-shell/core-rust/src"
     },
     {
       "from": "<repo>/package/forbidden-strings/cli/Cargo.toml",
@@ -474,10 +482,6 @@
     "package/jsonc-edit/core-rust/Cargo.lock",
     "package/jsonc-edit/core-rust/src",
     "package/jsonc-edit/core-rust/fixtures",
-    "package/catalog-specifier/core-rust/Cargo.toml",
-    "package/catalog-specifier/core-rust/Cargo.lock",
-    "package/catalog-specifier/core-rust/src",
-    "package/catalog-specifier/core-rust/fixtures",
     "package/dependent-version-bump-check/core-rust/Cargo.toml",
     "package/dependent-version-bump-check/core-rust/Cargo.lock",
     "package/dependent-version-bump-check/core-rust/src",
@@ -490,6 +494,12 @@
     "package/fix-packages-after-copying-a-folder/core-rust/Cargo.toml",
     "package/fix-packages-after-copying-a-folder/core-rust/Cargo.lock",
     "package/fix-packages-after-copying-a-folder/core-rust/src",
+    "package/cargo-build-folder-copy/core-rust/Cargo.toml",
+    "package/cargo-build-folder-copy/core-rust/Cargo.lock",
+    "package/cargo-build-folder-copy/core-rust/src",
+    "package/quoting-a-word-for-every-shell/core-rust/Cargo.toml",
+    "package/quoting-a-word-for-every-shell/core-rust/Cargo.lock",
+    "package/quoting-a-word-for-every-shell/core-rust/src",
     "package/forbidden-strings/cli/Cargo.toml",
     "package/forbidden-strings/cli/Cargo.lock",
     "package/forbidden-strings/cli/build.rs",
@@ -550,7 +560,7 @@
           ]
         }
       ],
-      "listText": "package/git-policy/cli/.config\npackage/git-policy/cli/Cargo.toml\npackage/git-policy/cli/Cargo.lock\npackage/git-policy/cli/README.md\npackage/git-policy/cli/SPEC.md\npackage/git-policy/cli/clippy.toml\npackage/git-policy/cli/e2e\npackage/git-policy/cli/layout-allow-list\npackage/git-policy/cli/layout-placement\npackage/git-policy/cli/src\npackage/disposable-test-folders/core-rust/Cargo.toml\npackage/disposable-test-folders/core-rust/Cargo.lock\npackage/disposable-test-folders/core-rust/README.md\npackage/disposable-test-folders/core-rust/src\npackage/jsonc-edit/core-rust/Cargo.toml\npackage/jsonc-edit/core-rust/Cargo.lock\npackage/jsonc-edit/core-rust/src\npackage/jsonc-edit/core-rust/fixtures\npackage/catalog-specifier/core-rust/Cargo.toml\npackage/catalog-specifier/core-rust/Cargo.lock\npackage/catalog-specifier/core-rust/src\npackage/catalog-specifier/core-rust/fixtures\npackage/dependent-version-bump-check/core-rust/Cargo.toml\npackage/dependent-version-bump-check/core-rust/Cargo.lock\npackage/dependent-version-bump-check/core-rust/src\npackage/parallel-work-within-a-budget/core-rust/Cargo.toml\npackage/parallel-work-within-a-budget/core-rust/Cargo.lock\npackage/parallel-work-within-a-budget/core-rust/src\npackage/starting-and-watching-programs/core-rust/Cargo.toml\npackage/starting-and-watching-programs/core-rust/Cargo.lock\npackage/starting-and-watching-programs/core-rust/src\npackage/fix-packages-after-copying-a-folder/core-rust/Cargo.toml\npackage/fix-packages-after-copying-a-folder/core-rust/Cargo.lock\npackage/fix-packages-after-copying-a-folder/core-rust/src\npackage/forbidden-strings/cli/Cargo.toml\npackage/forbidden-strings/cli/Cargo.lock\npackage/forbidden-strings/cli/build.rs\npackage/forbidden-strings/cli/src\npackage/forbidden-strings/cli/data\npackage/forbidden-strings/core/Cargo.toml\npackage/forbidden-strings/core/Cargo.lock\npackage/forbidden-strings/core/src\npackage/linter/monochromatic-lint/Cargo.toml\npackage/linter/monochromatic-lint/Cargo.lock\npackage/linter/monochromatic-lint/src\npackage/zfs/request-to-openzfs-kernel-device/Cargo.toml\npackage/zfs/request-to-openzfs-kernel-device/Cargo.lock\npackage/zfs/request-to-openzfs-kernel-device/src\nclippy.toml\ndoc/planning/cli-git-source-layout-groups.json\nrustfmt.toml\nmonochromatic-git-policy-cli.config.jsonc\npackage/git-policy/cli.fuzz/Cargo.lock\npackage/git-policy/cli.fuzz/Cargo.toml\npackage/git-policy/cli.fuzz/examples\npackage/git-policy/cli.fuzz/fuzz_targets\npackage/git-policy/cli.fuzz/seed\npackage/git-policy/cli.fuzz/src\n",
+      "listText": "package/git-policy/cli/.config\npackage/git-policy/cli/Cargo.toml\npackage/git-policy/cli/Cargo.lock\npackage/git-policy/cli/README.md\npackage/git-policy/cli/SPEC.md\npackage/git-policy/cli/clippy.toml\npackage/git-policy/cli/e2e\npackage/git-policy/cli/layout-allow-list\npackage/git-policy/cli/layout-placement\npackage/git-policy/cli/src\npackage/disposable-test-folders/core-rust/Cargo.toml\npackage/disposable-test-folders/core-rust/Cargo.lock\npackage/disposable-test-folders/core-rust/README.md\npackage/disposable-test-folders/core-rust/src\npackage/jsonc-edit/core-rust/Cargo.toml\npackage/jsonc-edit/core-rust/Cargo.lock\npackage/jsonc-edit/core-rust/src\npackage/jsonc-edit/core-rust/fixtures\npackage/dependent-version-bump-check/core-rust/Cargo.toml\npackage/dependent-version-bump-check/core-rust/Cargo.lock\npackage/dependent-version-bump-check/core-rust/src\npackage/parallel-work-within-a-budget/core-rust/Cargo.toml\npackage/parallel-work-within-a-budget/core-rust/Cargo.lock\npackage/parallel-work-within-a-budget/core-rust/src\npackage/starting-and-watching-programs/core-rust/Cargo.toml\npackage/starting-and-watching-programs/core-rust/Cargo.lock\npackage/starting-and-watching-programs/core-rust/src\npackage/fix-packages-after-copying-a-folder/core-rust/Cargo.toml\npackage/fix-packages-after-copying-a-folder/core-rust/Cargo.lock\npackage/fix-packages-after-copying-a-folder/core-rust/src\npackage/cargo-build-folder-copy/core-rust/Cargo.toml\npackage/cargo-build-folder-copy/core-rust/Cargo.lock\npackage/cargo-build-folder-copy/core-rust/src\npackage/quoting-a-word-for-every-shell/core-rust/Cargo.toml\npackage/quoting-a-word-for-every-shell/core-rust/Cargo.lock\npackage/quoting-a-word-for-every-shell/core-rust/src\npackage/forbidden-strings/cli/Cargo.toml\npackage/forbidden-strings/cli/Cargo.lock\npackage/forbidden-strings/cli/build.rs\npackage/forbidden-strings/cli/src\npackage/forbidden-strings/cli/data\npackage/forbidden-strings/core/Cargo.toml\npackage/forbidden-strings/core/Cargo.lock\npackage/forbidden-strings/core/src\npackage/linter/monochromatic-lint/Cargo.toml\npackage/linter/monochromatic-lint/Cargo.lock\npackage/linter/monochromatic-lint/src\npackage/zfs/request-to-openzfs-kernel-device/Cargo.toml\npackage/zfs/request-to-openzfs-kernel-device/Cargo.lock\npackage/zfs/request-to-openzfs-kernel-device/src\nclippy.toml\ndoc/planning/cli-git-source-layout-groups.json\nrustfmt.toml\nmonochromatic-git-policy-cli.config.jsonc\npackage/git-policy/cli.fuzz/Cargo.lock\npackage/git-policy/cli.fuzz/Cargo.toml\npackage/git-policy/cli.fuzz/examples\npackage/git-policy/cli.fuzz/fuzz_targets\npackage/git-policy/cli.fuzz/seed\npackage/git-policy/cli.fuzz/src\n",
       "listMode": 384,
       "logs": [
         {

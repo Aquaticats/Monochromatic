@@ -289,7 +289,7 @@ pub(super) fn queue_the_delete_of_one_standing_leaving(
                 "{SAID} the folder a removed worktree was renamed to at {named} is still there after {} more attempts to delete it, so nothing here deletes it; `journalctl --identifier=monochromatic-git-policy-cli` says why the commit service could not, and `rm --recursive -- {operand_named}` removes it by hand and frees the space it holds.",
                 leaving.tries,
                 named = target.display(),
-                operand_named = monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::operand_after_the_end_of_options(target.as_os_str().as_encoded_bytes())
+                operand_named = monochromatic_quoting_a_word_for_every_shell::shell_quotes::operand_after_the_end_of_options(target.as_os_str().as_encoded_bytes())
             ));
             return;
         }
@@ -297,7 +297,7 @@ pub(super) fn queue_the_delete_of_one_standing_leaving(
             "{SAID} the subvolume a removed worktree was renamed to at {named} is still there after {} more attempts to delete it, so nothing here deletes it; `journalctl --identifier=monochromatic-git-policy-cli` says why the commit service could not, and `btrfs subvolume delete {operand_named}` removes it by hand and frees the space it holds.",
             leaving.tries,
             named = target.display(),
-            operand_named = monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::operand_after_the_end_of_options(target.as_os_str().as_encoded_bytes())
+            operand_named = monochromatic_quoting_a_word_for_every_shell::shell_quotes::operand_after_the_end_of_options(target.as_os_str().as_encoded_bytes())
         ));
         return;
     }
@@ -312,13 +312,13 @@ pub(super) fn queue_the_delete_of_one_standing_leaving(
                 answer.said.push(format!(
                     "{SAID} the folder a removed worktree was renamed to at {named} still stands there, and the delete that would remove it cannot be queued ({reason}), so `rm --recursive -- {operand_named}` removes it by hand and frees the space it holds.",
                     named = target.display(),
-                    operand_named = monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::operand_after_the_end_of_options(target.as_os_str().as_encoded_bytes())
+                    operand_named = monochromatic_quoting_a_word_for_every_shell::shell_quotes::operand_after_the_end_of_options(target.as_os_str().as_encoded_bytes())
                 ));
             } else {
                 answer.said.push(format!(
                     "{SAID} the subvolume a removed worktree was renamed to at {named} still stands there, and the delete that would remove it cannot be queued ({reason}), so `btrfs subvolume delete {operand_named}` removes it by hand and frees the space it holds.",
                     named = target.display(),
-                    operand_named = monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::operand_after_the_end_of_options(target.as_os_str().as_encoded_bytes())
+                    operand_named = monochromatic_quoting_a_word_for_every_shell::shell_quotes::operand_after_the_end_of_options(target.as_os_str().as_encoded_bytes())
                 ));
             }
         }

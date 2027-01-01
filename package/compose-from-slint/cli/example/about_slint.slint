@@ -1,0 +1,14 @@
+// Slint's std-widget AboutSlint imports without a generated Kotlin class and takes the empty placeholder on Compose.
+import { AboutSlint } from "std-widgets.slint";
+
+export component AboutSlintPlaceholder inherits Window {
+    width: 160px;
+    height: 80px;
+
+    about := AboutSlint {
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: 48px;
+    }
+}

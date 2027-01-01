@@ -896,11 +896,8 @@ impl TakeATurn for Batch<'_> {
 }
 
 /// What:
-///     `check` verifies that `current` and `previous` return the same first sound or peak for both phases,
-///     then hands the batch to `compare_turns` to record a timing failure when the shared reader is slower.
-///     `name` labels the fixture in the comparison report,
-///     `bytes` is the fixture data,
-///     and `failures` collects human-readable failure lines for the caller's final assertion.
+///     `verify` checks that `current` and `previous` return the same first sound or peak for both phases.
+///     `name` labels the fixture in the failure message and `bytes` is the fixture data.
 /// Why:
 ///     A faster wrong decoder must not pass;
 ///     samples or peaks are checked before any timing is trusted.
@@ -909,18 +906,16 @@ impl TakeATurn for Batch<'_> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function check(name: string, bytes: Uint8Array, failures: string[]): void {
+/// function verify(name: string, bytes: Uint8Array): void {
 ///   for (const [phase, held] of [["held", true], ["peak", false]]) {
 ///     const batch = { bytes, held };
 ///     expect(batch.play(false)).toEqual(batch.play(true));
-///     compareTurns(`${name} ${phase}`, batch, failures);
 ///   }
 /// }
 /// ```
-pub(super) fn check(
+pub(super) fn verify(
     name: &str,
     bytes: &[u8],
-    failures: &mut Vec<String>,
 ) {
     // What:
     //     `for (phase, held) in [("held", true), ("peak", false)]` loops over the two named phases,
@@ -935,7 +930,7 @@ pub(super) fn check(
     // ```
     for (phase, held) in [("held", true), ("peak", false)] {
         // What:
-        //     `let mut batch = Batch { bytes, held }` constructs one reusable batch for this phase.
+        //     `let batch = Batch { bytes, held }` constructs one reusable batch for this phase.
         // Why:
         //     Both the equality check and the timing comparison must run the same batch configuration.
         //
@@ -943,7 +938,7 @@ pub(super) fn check(
         // ```ts
         // const batch = { bytes, held };
         // ```
-        let mut batch = Batch {
+        let batch = Batch {
             bytes,
             held,
         };
@@ -959,6 +954,37 @@ pub(super) fn check(
         // expect(batch.play(false)).toEqual(batch.play(true));
         // ```
         assert_eq!(batch.play(false), batch.play(true), "{name} {phase}");
+    }
+}
+
+/// What:
+///     `time` hands both phases' batches to `compare_turns` to record a timing failure when the shared reader is slower.
+///     `name` labels the fixture in the comparison report,
+///     `bytes` is the fixture data,
+///     and `failures` collects human-readable failure lines for the caller's final assertion.
+/// Why:
+///     The held-prefix first sound and the complete peak scan have different access policies and requirements,
+///     and each is timed against the previous player.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function time(name: string, bytes: Uint8Array, failures: string[]): void {
+///   for (const [phase, held] of [["held", true], ["peak", false]]) {
+///     const batch = { bytes, held };
+///     compareTurns(`${name} ${phase}`, batch, failures);
+///   }
+/// }
+/// ```
+pub(super) fn time(
+    name: &str,
+    bytes: &[u8],
+    failures: &mut Vec<String>,
+) {
+    for (phase, held) in [("held", true), ("peak", false)] {
+        let mut batch = Batch {
+            bytes,
+            held,
+        };
         // What:
         //     `compare_turns(&format!("{name} {phase}"), &mut batch, failures)` times both arms in turns,
         //     recording any median slowdown into `failures` under the fixture-and-phase label.

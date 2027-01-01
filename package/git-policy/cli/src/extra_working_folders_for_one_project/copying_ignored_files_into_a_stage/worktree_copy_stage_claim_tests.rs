@@ -769,7 +769,7 @@ fn an_unbound_add_deletes_nothing_and_is_reported() {
         "the stage the add's gone maker left is removed"
     );
     assert_eq!(notices.len(), 2, "{notices:?}");
-    let shown: String = monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::operand_after_the_end_of_options(
+    let shown: String = monochromatic_quoting_a_word_for_every_shell::shell_quotes::operand_after_the_end_of_options(
         destination.as_os_str().as_bytes(),
     );
     assert!(
@@ -911,10 +911,9 @@ fn an_add_killed_before_its_binding_is_recorded_is_named_until_it_is_finished() 
     let finished: Vec<String> =
         reap_abandoned_stages(repo.join(".git").as_path()).expect("after finishing");
     assert_eq!(finished.len(), 1, "{finished:?}");
-    let shown: String =
-        monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::shell_quote(
-            destination.as_os_str().as_bytes(),
-        );
+    let shown: String = monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote(
+        destination.as_os_str().as_bytes(),
+    );
     assert!(
         finished[0].contains("the copy of its source's ignored state never finished")
             && finished[0].contains(shown.as_str()),

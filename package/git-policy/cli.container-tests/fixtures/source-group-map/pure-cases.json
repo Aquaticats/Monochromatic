@@ -4440,6 +4440,7 @@
         "ok": true,
         "value": {
           "COVERED_PACKAGES": [
+            "cargo-build-folder-copy",
             "dependent-version-bump-check",
             "disposable-test-folders",
             "fix-packages-after-copying-a-folder",

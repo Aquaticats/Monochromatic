@@ -291,6 +291,7 @@ export * from './ci-push-checks-fuzz-testing.ts';
 export * from './ci-push-checks-guard-inspections-testing.ts';
 export * from './ci-push-checks-plugin-bundles-testing.ts';
 export {
+  LINT_CHANGED_FILES_ONLY,
   type Absence,
   type Ancestry,
   type ChangedPaths,

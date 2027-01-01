@@ -20,13 +20,15 @@
 //! // methods on Writer emitting functions and bodies
 //! ```
 
-// What: `use super::{Writer, names};` imports the writer state and Kotlin name helpers.
-// Why: bodies spell written names as Kotlin identifiers and collect refusals on the writer.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { Writer, names } from './mod';
-// ```
+/// What:
+/// `use super::{Writer, names};` imports the writer state and Kotlin name helpers.
+/// Why:
+/// bodies spell written names as Kotlin identifiers and collect refusals on the writer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Writer, names } from './mod';
+/// ```
 use super::{
     Writer,
     element::ComponentCtx,
@@ -35,57 +37,67 @@ use super::{
     names,
 };
 
-// What: `use crate::checking_what_can_be_written::{location_of_element, location_of_property_declaration};`
-// imports the source location formatters.
-// Why: a refusal inside a function or changed callback names the written line it came from.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { locationOfElement, locationOfPropertyDeclaration } from '../checking_what_can_be_written';
-// ```
+/// What:
+/// `use crate::checking_what_can_be_written::{location_of_element, location_of_property_declaration};`
+/// imports the source location formatters.
+/// Why:
+/// a refusal inside a function or changed callback names the written line it came from.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { locationOfElement, locationOfPropertyDeclaration } from '../checking_what_can_be_written';
+/// ```
 use crate::checking_what_can_be_written::{
     location_of_element,
     location_of_property_declaration,
 };
 
-// What: `use i_slint_compiler::expression_tree::Expression;` imports resolved expressions.
-// Why: a body walks statements and value expressions from the early document.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import type { Expression } from 'i-slint-compiler/expression_tree';
-// ```
+/// What:
+/// `use i_slint_compiler::expression_tree::Expression;` imports resolved expressions.
+/// Why:
+/// a body walks statements and value expressions from the early document.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Expression } from 'i-slint-compiler/expression_tree';
+/// ```
 use i_slint_compiler::expression_tree::Expression;
 
-// What: `use i_slint_compiler::langtype::{Function, Type};` imports callback signatures and Slint types.
-// Why: a method's parameter and return types and a callback lambda's result type come from the declaration.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import type { Function, Type } from 'i-slint-compiler/langtype';
-// ```
+/// What:
+/// `use i_slint_compiler::langtype::{Function, Type};` imports callback signatures and Slint types.
+/// Why:
+/// a method's parameter and return types and a callback lambda's result type come from the declaration.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Function, Type } from 'i-slint-compiler/langtype';
+/// ```
 use i_slint_compiler::langtype::{
     Function,
     Type,
 };
 
-// What: `use std::fmt::Write;` brings `writeln!` for building Kotlin text.
-// Why: the writer builds function and registration lines in String buffers.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// // template literals
-// ```
+/// What:
+/// `use std::fmt::Write;` brings `writeln!` for building Kotlin text.
+/// Why:
+/// the writer builds function and registration lines in String buffers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // template literals
+/// ```
 use std::fmt::Write;
 
 impl Writer {
-    // What: `emit_function_methods(element, ctx, out, indent)` writes every function declaration as a Kotlin method.
-    // Why: a function's body is stored as a binding on the declaring element under the function's name.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // emitFunctionMethods(element: Element, ctx: ComponentCtx, out: string, indent: string): void
-    // ```
+    /// What:
+    /// `emit_function_methods(element, ctx, out, indent)` writes every function declaration as a Kotlin method.
+    /// Why:
+    /// a function's body is stored as a binding on the declaring element under the function's name.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// emitFunctionMethods(element: Element, ctx: ComponentCtx, out: string, indent: string): void
+    /// ```
     pub(super) fn emit_function_methods(
         &mut self,
         element: &i_slint_compiler::object_tree::ElementRc,
@@ -176,13 +188,16 @@ impl Writer {
         }
     }
 
-    // What: `render_handler_lambda(expression, signature, ctx)` renders one callback handler as a Kotlin lambda.
-    // Why: a handler with an early return needs a labeled lambda, and a handler with a result must return its last value.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // renderHandlerLambda(expression: Expression, signature: Function, ctx: ComponentCtx): string
-    // ```
+    /// What:
+    /// `render_handler_lambda(expression, signature, ctx)` renders one callback handler as a Kotlin lambda.
+    /// Why:
+    /// a handler with an early return needs a labeled lambda,
+    /// and a handler with a result must return its last value.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// renderHandlerLambda(expression: Expression, signature: Function, ctx: ComponentCtx): string
+    /// ```
     pub(super) fn render_handler_lambda(
         &mut self,
         expression: &Expression,
@@ -226,13 +241,15 @@ impl Writer {
         return format!("{{ {parameter_text}{body_text} }}");
     }
 
-    // What: `render_changed_lambda(expression, ctx)` renders a changed callback body as a Kotlin lambda body.
-    // Why: a changed callback always returns no value and runs queued by the property.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // renderChangedLambda(expression: Expression, ctx: ComponentCtx): string
-    // ```
+    /// What:
+    /// `render_changed_lambda(expression, ctx)` renders a changed callback body as a Kotlin lambda body.
+    /// Why:
+    /// a changed callback always returns no value and runs queued by the property.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// renderChangedLambda(expression: Expression, ctx: ComponentCtx): string
+    /// ```
     pub(super) fn render_changed_lambda(
         &mut self,
         expression: &Expression,
@@ -246,13 +263,15 @@ impl Writer {
         return body_text;
     }
 
-    // What: `render_init_body(expression, ctx)` renders an init callback body as Kotlin statements.
-    // Why: a state class init block runs init bodies without a surrounding lambda.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // renderInitBody(expression: Expression, ctx: ComponentCtx): string
-    // ```
+    /// What:
+    /// `render_init_body(expression, ctx)` renders an init callback body as Kotlin statements.
+    /// Why:
+    /// a state class init block runs init bodies without a surrounding lambda.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// renderInitBody(expression: Expression, ctx: ComponentCtx): string
+    /// ```
     pub(super) fn render_init_body(
         &mut self,
         expression: &Expression,
@@ -265,13 +284,17 @@ impl Writer {
         return body_text;
     }
 
-    // What: `render_body(expression, ctx, return_type, return_label, function_body)` renders one body.
-    // Why: a function body, handler lambda, init callback and changed callback share statements but differ in returns.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // renderBody(expression: Expression, ctx: ComponentCtx, returnType: Type, returnLabel?: string, functionBody: boolean): string
-    // ```
+    /// What:
+    /// `render_body(expression, ctx, return_type, return_label, function_body)` renders one body.
+    /// Why:
+    /// a function body,
+    /// handler lambda,
+    /// init callback and changed callback share statements but differ in returns.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// renderBody(expression: Expression, ctx: ComponentCtx, returnType: Type, returnLabel?: string, functionBody: boolean): string
+    /// ```
     pub(super) fn render_body(
         &mut self,
         expression: &Expression,
@@ -301,13 +324,16 @@ impl Writer {
         return self.render_expression_statement(expression, ctx);
     }
 
-    // What: `render_code_block(statements, ctx, return_type, return_label, function_body)` renders a Slint block.
-    // Why: the last statement is a value in a function or result callback, while earlier statements execute in order.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // renderCodeBlock(statements: Expression[], ctx: ComponentCtx, returnType: Type, returnLabel?: string, functionBody: boolean): string
-    // ```
+    /// What:
+    /// `render_code_block(statements, ctx, return_type, return_label, function_body)` renders a Slint block.
+    /// Why:
+    /// the last statement is a value in a function or result callback,
+    /// while earlier statements execute in order.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// renderCodeBlock(statements: Expression[], ctx: ComponentCtx, returnType: Type, returnLabel?: string, functionBody: boolean): string
+    /// ```
     fn render_code_block(
         &mut self,
         statements: &[Expression],
@@ -340,13 +366,17 @@ impl Writer {
         return rendered.join("; ");
     }
 
-    // What: `render_statement(statement, ctx, return_label)` renders one statement or a nested statement block.
-    // Why: locals, assignments, conditions and returns each have one Kotlin form.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // renderStatement(statement: Expression, ctx: ComponentCtx, returnLabel?: string): string
-    // ```
+    /// What:
+    /// `render_statement(statement, ctx, return_label)` renders one statement or a nested statement block.
+    /// Why:
+    /// locals,
+    /// assignments,
+    /// conditions and returns each have one Kotlin form.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// renderStatement(statement: Expression, ctx: ComponentCtx, returnLabel?: string): string
+    /// ```
     fn render_statement(
         &mut self,
         statement: &Expression,
@@ -423,13 +453,16 @@ impl Writer {
         }
     }
 
-    // What: `render_branch(branch, ctx, return_label)` renders one branch of a conditional as statements.
-    // Why: a branch is normally a code block, but may be a single expression.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // renderBranch(branch: Expression, ctx: ComponentCtx, returnLabel?: string): string
-    // ```
+    /// What:
+    /// `render_branch(branch, ctx, return_label)` renders one branch of a conditional as statements.
+    /// Why:
+    /// a branch is normally a code block,
+    /// but may be a single expression.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// renderBranch(branch: Expression, ctx: ComponentCtx, returnLabel?: string): string
+    /// ```
     fn render_branch(
         &mut self,
         branch: &Expression,
@@ -451,29 +484,34 @@ impl Writer {
         return self.render_statement(branch, ctx, return_label);
     }
 
-    // What: `render_expression_statement(expression, ctx)` renders an expression used as a statement.
-    // Why: a callback invocation or function call in a void body still leaves a Unit value in Kotlin.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // renderExpressionStatement(expression: Expression, ctx: ComponentCtx): string { return `${ex(expression)}; Unit`; }
-    // ```
+    /// What:
+    /// `render_expression_statement(expression, ctx)` renders an expression used as a statement.
+    /// Why:
+    /// a Kotlin statement needs no trailing `Unit`,
+    /// and a trailing `Unit` in a branch warns as an unused expression.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// renderExpressionStatement(expression: Expression, ctx: ComponentCtx): string { return ex(expression); }
+    /// ```
     fn render_expression_statement(
         &mut self,
         expression: &Expression,
         ctx: &ComponentCtx,
     ) -> String {
-        let text = self.ex(expression, ctx);
-        return format!("{text}; Unit");
+        return self.ex(expression, ctx);
     }
 
-    // What: `render_return(value, ctx, return_label)` renders a return with its label when inside a lambda.
-    // Why: a bare Kotlin return cannot leave a callback lambda; a labeled return can.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // renderReturn(value: Expression | undefined, ctx: ComponentCtx, returnLabel?: string): string
-    // ```
+    /// What:
+    /// `render_return(value, ctx, return_label)` renders a return with its label when inside a lambda.
+    /// Why:
+    /// a bare Kotlin return cannot leave a callback lambda;
+    /// a labeled return can.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// renderReturn(value: Expression | undefined, ctx: ComponentCtx, returnLabel?: string): string
+    /// ```
     fn render_return(
         &mut self,
         value: Option<&Expression>,
@@ -491,13 +529,15 @@ impl Writer {
         }
     }
 
-    // What: `block_value(statements, ctx)` renders a Slint code block used as a Kotlin expression.
-    // Why: a binding or local may use a block with locals and returns as its value.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // blockValue(statements: Expression[], ctx: ComponentCtx): string { return `run { ... }`; }
-    // ```
+    /// What:
+    /// `block_value(statements, ctx)` renders a Slint code block used as a Kotlin expression.
+    /// Why:
+    /// a binding or local may use a block with locals and returns as its value.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// blockValue(statements: Expression[], ctx: ComponentCtx): string { return `run { ... }`; }
+    /// ```
     pub(super) fn block_value(
         &mut self,
         statements: &[Expression],
@@ -537,13 +577,15 @@ impl Writer {
         return format!("run {{ {body_text} }}");
     }
 
-    // What: `emit_init_callbacks_for_scope(ctx, scope_index, out, indent)` writes every init body of one scope.
-    // Why: Slint runs a component's own init after the init of the elements it contains.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // emitInitCallbacksForScope(ctx: ComponentCtx, scopeIndex: number, out: string, indent: string): void
-    // ```
+    /// What:
+    /// `emit_init_callbacks_for_scope(ctx, scope_index, out, indent)` writes every init body of one scope.
+    /// Why:
+    /// Slint runs a component's own init after the init of the elements it contains.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// emitInitCallbacksForScope(ctx: ComponentCtx, scopeIndex: number, out: string, indent: string): void
+    /// ```
     pub(super) fn emit_init_callbacks_for_scope(
         &mut self,
         ctx: &ComponentCtx,
@@ -601,13 +643,15 @@ impl Writer {
         }
     }
 
-    // What: `emit_change_callbacks_for_scope(ctx, scope_index, out, indent)` registers every changed callback.
-    // Why: a changed callback runs later when the property differs from its last run value.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // emitChangeCallbacksForScope(ctx, scopeIndex, out, indent): void
-    // ```
+    /// What:
+    /// `emit_change_callbacks_for_scope(ctx, scope_index, out, indent)` registers every changed callback.
+    /// Why:
+    /// a changed callback runs later when the property differs from its last run value.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// emitChangeCallbacksForScope(ctx, scopeIndex, out, indent): void
+    /// ```
     pub(super) fn emit_change_callbacks_for_scope(
         &mut self,
         ctx: &ComponentCtx,
@@ -666,13 +710,15 @@ impl Writer {
         }
     }
 
-    // What: `emit_changed_observes(ctx, scope_index, out, indent)` reads changed properties in composition.
-    // Why: reading the bound property makes Compose re-evaluate it and report a changed value to the queue.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // emitChangedObserves(ctx, scopeIndex, out, indent): void
-    // ```
+    /// What:
+    /// `emit_changed_observes(ctx, scope_index, out, indent)` reads changed properties in composition.
+    /// Why:
+    /// reading the bound property makes Compose re-evaluate it and report a changed value to the queue.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// emitChangedObserves(ctx, scopeIndex, out, indent): void
+    /// ```
     pub(super) fn emit_changed_observes(
         &self,
         ctx: &ComponentCtx,
@@ -707,26 +753,31 @@ impl Writer {
     }
 }
 
-// What: `local_variable_name(raw)` turns Slint's internal `local_x-y` name into a Kotlin local name.
-// Why: the resolver prefixes lets with `local_`, which is not part of the written name.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function localVariableName(raw: string): string { return camel(raw.replace(/^local_/, '')); }
-// ```
+/// What:
+/// `local_variable_name(raw)` turns Slint's internal `local_x-y` name into a Kotlin local name.
+/// Why:
+/// the resolver prefixes lets with `local_`,
+/// which is not part of the written name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function localVariableName(raw: string): string { return camel(raw.replace(/^local_/, '')); }
+/// ```
 pub(super) fn local_variable_name(raw: &str) -> String {
     // Strip the compiler's prefix and camel-case the written name.
     let without_prefix = raw.strip_prefix("local_").unwrap_or(raw);
     return names::property_field(without_prefix);
 }
 
-// What: `expression_contains_return(expression)` says whether a body has a return statement anywhere.
-// Why: a handler or value block with a return needs a labeled Kotlin lambda or run block.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function expressionContainsReturn(expression: Expression): boolean { let found = false; expression.visitRecursive(n => { if (n.type === 'ReturnStatement') found = true; }); return found; }
-// ```
+/// What:
+/// `expression_contains_return(expression)` says whether a body has a return statement anywhere.
+/// Why:
+/// a handler or value block with a return needs a labeled Kotlin lambda or run block.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function expressionContainsReturn(expression: Expression): boolean { let found = false; expression.visitRecursive(n => { if (n.type === 'ReturnStatement') found = true; }); return found; }
+/// ```
 fn expression_contains_return(expression: &Expression) -> bool {
     // Visit every node of the expression tree.
     let mut found = false;

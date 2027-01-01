@@ -121,6 +121,28 @@ A create,
   and tries its next option.
   Before this such a refusal ended a `--backend gcloud` create.
 
+`sizes` also keeps the list of zones it reads without `--location` or `MVM_GCLOUD_ZONES`,
+beside the machine types in `gcloud-machine-types/`,
+as `zones-<digest of the project id>.shape-1.json`,
+with the same one-day age rule and the same whole-file write.
+It shares the folder so deleting `gcloud-machine-types/` clears both,
+and has its own name so each shape number changes on its own.
+Its JSON is:
+
+```json
+{"readAt":"2026-12-24T12:00:00.000Z","zones":[{"name":"us-central1-a","region":"us-central1","status":"UP"}]}
+```
+
+A refused or half answer is never kept,
+and a broken file or one of another shape is read as missing.
+Only `sizes` reads this kept list.
+`create`,
+`run-commit` and `auto` still ask Google Cloud each time:
+a zone missing from an old list can hide a machine,
+a template disk or an offer,
+and a gone zone a create tries throws away the kept machine types
+and costs more than one failed attempt.
+
 A create that names a type uses the kept answer when every searched zone is fresh and one offers it,
 and otherwise asks for that name only (9 to 16 s across every zone),
 without keeping the answer.

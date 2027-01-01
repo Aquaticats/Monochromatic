@@ -49,10 +49,9 @@ use std::path::Path;
 pub fn finish_and_remove(destination: &Path) -> (String, String) {
     // The path is read by the person's shell, so it is quoted the way a shell reads a word back, not the way JSON
     // spells a string: `$bucket` and a backquote inside double quotes would be expanded by the shell that runs `rm`.
-    let shown: String =
-        monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::shell_quote(
-            destination.as_os_str().as_bytes(),
-        );
+    let shown: String = monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote(
+        destination.as_os_str().as_bytes(),
+    );
     // `--no-recurse-submodules` is the ladder's own checkout step (`worktree_ladder_finish.rs`): with `submodule.recurse`
     // set, Git's reset of a worktree whose checkout never ran dies in "could not reset submodule index" and leaves staged
     // deletions behind, which is the failure of the remedy this command is.
@@ -66,7 +65,7 @@ pub fn finish_and_remove(destination: &Path) -> (String, String) {
     // ```ts
     // const operand = operandAfterTheEndOfOptions(destination);
     // ```
-    let operand: String = monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::operand_after_the_end_of_options(
+    let operand: String = monochromatic_quoting_a_word_for_every_shell::shell_quotes::operand_after_the_end_of_options(
         destination.as_os_str().as_bytes(),
     );
     let remove: String = format!("git worktree remove --force {operand}");
