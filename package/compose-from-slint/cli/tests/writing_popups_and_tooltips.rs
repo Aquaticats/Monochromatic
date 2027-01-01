@@ -268,9 +268,11 @@ fn slint_popup_shapes_beyond_this_piece_are_refused_by_name_and_line() {
         tooltip_text.contains("fixture.slint:5"),
         "refusal: {tooltip_text}"
     );
-    // A repeated Tooltip is refused by name.
+    // A repeated Tooltip is refused by name, by Slint itself.
+    // Its text does not use the row's value: a debug build of Slint 1.20's compiler stops at a check of its own
+    // (`object_tree.rs`, `repeated.is_some()`) before it says so.
     let repeated_tooltip = refused_fixture(
-        "export component Refused inherits Window {\n    width: 100px;\n    property <[string]> names: [\"a\"];\n    TouchArea {\n        for name in root.names : Tooltip {\n            Text { text: name; }\n        }\n    }\n}\n",
+        "export component Refused inherits Window {\n    width: 100px;\n    property <[string]> names: [\"a\"];\n    TouchArea {\n        for name in root.names : Tooltip {\n            Text { text: \"Hi\"; }\n        }\n    }\n}\n",
     );
     assert!(
         repeated_tooltip.contains("Tooltip"),
