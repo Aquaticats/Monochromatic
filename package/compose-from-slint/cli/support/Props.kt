@@ -348,7 +348,7 @@ object SlintPropEvaluations {
         counts[owner] = next
         if (owner === tracedOwner && tracedPrinted < 6) {
             tracedPrinted += 1
-            println("TRACE evaluation " + next + "\n" + Throwable().stackTraceToString().lines().take(24).joinToString("\n"))
+            println("TRACE evaluation " + next + "\n" + Throwable().stackTraceToString().lines().take(60).joinToString("\n"))
         }
     }
 }
