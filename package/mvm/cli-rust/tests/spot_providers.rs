@@ -360,6 +360,11 @@ fn run_program(
     command.env("MVM_HOSTS_FILE", trap.hosts.as_os_str());
     command.env("MVM_SPOT_MACHINE_LOG_DIR", dir.as_os_str());
     command.env("MVM_TEST_CLOCK_MS", FIXED_NOW_MS.to_string());
+    // Keep the program's log sink inside the fixture, because an unprivileged child cannot write the checkout's node_modules.
+    command.env(
+        "MONOCHROMATIC_LOG_DIRECTORY",
+        trap._root.path().join("logs"),
+    );
     let _privileges = command_without_root(&mut command, trap._root.path());
     return command.output().expect("the program under test must start");
 }
