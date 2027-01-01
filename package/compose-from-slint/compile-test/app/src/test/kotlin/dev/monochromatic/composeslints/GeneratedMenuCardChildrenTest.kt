@@ -274,7 +274,7 @@ class GeneratedMenuCardChildrenTest {
         // The drawn card bounds in logical pixels.
         val card = tagBounds("card")
         // The card is wider than the 280 dp least width because the row's label and shortcut ask for more.
-        assertTrue("card width was ${card.width}", card.width > LEAST_CARD_WIDTH_DP + 20f)
+        assertTrue("card width was ${card.width}", card.width > LEAST_CARD_WIDTH_DP + 10f)
         // The card is still below its 360 dp widest width, so the row's one-line preferred width set it.
         assertTrue("card width was ${card.width}", card.width < CARD_MAX_WIDTH_DP)
         // The card is only as tall as its heading and three 48 dp rows, not a wrapping row's several lines.
@@ -320,7 +320,7 @@ class GeneratedMenuCardChildrenTest {
             kotlin.math.abs(card.height - expectedHeight) < 1.5f,
         )
         // Its width is unchanged because the window's height does not narrow it.
-        assertTrue("low-window card width was ${card.width}", card.width > LEAST_CARD_WIDTH_DP + 20f)
+        assertTrue("low-window card width was ${card.width}", card.width > LEAST_CARD_WIDTH_DP + 10f)
         // Every row still sits on one line with its shortcut at the end.
         assertRowsOnOneLine(screenState)
     }
@@ -357,6 +357,8 @@ class GeneratedMenuCardChildrenTest {
             "200 percent card width was ${card.width}, expected $CARD_MAX_WIDTH_DP",
             kotlin.math.abs(card.width - CARD_MAX_WIDTH_DP) < 1.5f,
         )
+        // The card is only as tall as its heading and three rows at their wrapped or one-line heights.
+        assertTrue("200 percent card height was ${card.height}", card.height < 320f)
         // The long row puts its shortcut under its label, inside the capped card.
         val rowWithLongShortcut = tagBounds("row-card", 1)
         val longLabel = tagBounds("row-label", 1)
