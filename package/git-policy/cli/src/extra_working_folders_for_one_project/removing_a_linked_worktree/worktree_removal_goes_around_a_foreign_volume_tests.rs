@@ -712,7 +712,7 @@ fn a_record_whose_line_the_stream_could_not_take_stays_for_the_next_command() {
                 left_in_place_notices(common.as_path());
             assert_eq!(notices.len(), 1, "one record to show");
             let mut notes =
-                crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_notice_sinks::standard_error_whose_writer_refuses_every_line();
+                crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::fixture_notice_sinks::standard_error_whose_writer_refuses_every_line();
             let refused: std::io::Result<()> = notices[0].show(&mut notes);
             assert!(
                 refused.is_err(),

@@ -1,0 +1,15 @@
+# The global Git configuration every fixture of this package, of `cli.e2e` and of `cli.container-tests` gives the
+# Git it starts, through `GIT_CONFIG_GLOBAL`. It stands for the account's own file, so nothing of the account reaches
+# a fixture.
+#
+# A fixture starts no automatic maintenance. `git commit`, `merge`, `rebase`, `fetch` and a receiving repository run
+# `git maintenance run --auto --detach`, whose parent exits before the detached child has closed the output it
+# inherited, so for a moment a descendant of an ended command still holds that command's pipes.
+# Git 2.56.1: `setup.c`, `daemonize`.
+#
+# This is the global scope, so a repository's own configuration overrides it: a test about maintenance sets
+# `maintenance.auto` in its repository.
+[maintenance]
+	auto = false
+[gc]
+	auto = 0

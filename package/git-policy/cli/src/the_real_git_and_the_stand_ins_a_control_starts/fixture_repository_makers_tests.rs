@@ -9,7 +9,7 @@
 //! test('automatic maintenance is off and the repository says nothing of it', () => {});
 //! ```
 
-use super::repository;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git_output;
 
 #[test]

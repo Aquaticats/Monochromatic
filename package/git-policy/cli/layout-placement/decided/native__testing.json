@@ -436,5 +436,17 @@
     "folder": "the_real_git_and_the_stand_ins_a_control_starts",
     "file": "the_words_a_printed_command_holds_tests",
     "why": "The controls of the parser a printed command is read with, whose subject left for the library and whose quoting this program's repair folder holds."
+  },
+  "native/testing/fixture_git_commands_tests.rs": {
+    "crate": "cli",
+    "folder": "the_real_git_and_the_stand_ins_a_control_starts",
+    "file": "fixture_git_commands_tests",
+    "why": "Its subject moved to the test-support package, and its controls build their fixture repository through that package while staying with the program tests."
+  },
+  "native/testing/fixture_repository_makers_tests.rs": {
+    "crate": "cli",
+    "folder": "the_real_git_and_the_stand_ins_a_control_starts",
+    "file": "fixture_repository_makers_tests",
+    "why": "Its subject moved to the test-support package, and its controls build their fixture repository through that package while staying with the program tests."
   }
 }

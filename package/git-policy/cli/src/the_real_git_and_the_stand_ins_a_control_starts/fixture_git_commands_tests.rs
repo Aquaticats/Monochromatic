@@ -15,7 +15,7 @@
 //! test("a descendant holding the pipe", () => { const answer = runUnderBound(setsidSleep, 1); expect(answer.heldOpen).toBe(true); });
 //! ```
 
-use super::REAPING;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_bounds::REAPING;
 /// Real Git run in a fixture,
 /// required to succeed.
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;

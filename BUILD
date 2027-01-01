@@ -2466,6 +2466,7 @@ files(
         "package/container-limit/core/**",
         "package/dependent-version-bump-check/core-rust/**",
         "package/disposable-test-folders/core-rust/**",
+        "package/git-policy-test-fixtures/core-rust/**",
         "package/fix-packages-after-copying-a-folder/core-rust/**",
         "package/forbidden-strings/cli/**",
         "package/forbidden-strings/core/**",
@@ -2490,6 +2491,14 @@ files(
         "package/test-harness/core/**",
         "package/type-guard/core/**",
         "package/zfs/request-to-openzfs-kernel-device/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_git-policy-test-fixtures_core-rust",
+    sources=[
+        "package/disposable-test-folders/core-rust/**",
+        "package/test-harness/empty-home-rust/**",
     ],
 )
 
@@ -6888,6 +6897,7 @@ adhoc_tool(
         "//package/browser-selector/shared-by-client-and-server:build",
         "//package/browserslist/core-rust:build",
         "//package/cargo-build-folder-copy/core-rust:build",
+        "//package/git-policy-test-fixtures/core-rust:build",
         "//package/quoting-a-word-for-every-shell/core-rust:build",
         "//package/cargo-shadow/cli:build",
         "//package/catalog-specifier/core-rust:build",
@@ -7595,6 +7605,7 @@ adhoc_tool(
         "//package/browser-selector/shared-by-client-and-server:test",
         "//package/browserslist/core-rust:test",
         "//package/cargo-build-folder-copy/core-rust:test",
+        "//package/git-policy-test-fixtures/core-rust:test",
         "//package/quoting-a-word-for-every-shell/core-rust:test",
         "//package/cargo-shadow/cli:test",
         "//package/catalog-specifier/core-rust:test",
@@ -8125,6 +8136,7 @@ adhoc_tool(
         "//package/browserslist/core-rust:lint",
         "//package/cachyos-image/core:lint",
         "//package/cargo-build-folder-copy/core-rust:lint",
+        "//package/git-policy-test-fixtures/core-rust:lint",
         "//package/quoting-a-word-for-every-shell/core-rust:lint",
         "//package/cargo-shadow/cli:lint",
         "//package/catalog-specifier/core-rust:lint",
