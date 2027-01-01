@@ -594,10 +594,18 @@ Giving both fold kinds at once is refused.
   `no-auto-close` leaves clicks and Escape open until `close()` is called.
   Android's back gesture closes under the same policies as Escape.
 - Focus moves to the popup when it opens and returns to the `returnFocus` element when it closes,
+  or to the previously focused child of the root focus group given through `LocalSlintRootFocus`
+  when no requester is given,
   the round trip the Slint viewer measured.
+  Under a `SlintFocusHost`,
+  opening the popup moves Compose focus to the host's hidden sink
+  so Compose does not restore the first stop.
+- A host that answers no window size leaves that axis unclamped,
+  and an authored `width` or `height` is only capped when the window size is known.
 - `SlintTooltip.kt` draws the authored Tip after a hover of 500 ms,
   8 px from the pointer and inside the window.
-  With `hasHover = false` it draws no tip and leaves the target's bounds and semantics unchanged.
+  With `hasHover = false` or `enabled = false` it draws no tip and leaves the target's bounds and semantics unchanged.
+  A host that answers no window size leaves the tip's place unclamped.
   The 500 ms delay and 8 px offset are Slint TooltipArea's builtin defaults;
   the viewer showed its tooltip absent after 300 ms and present after 700 ms of hover.
 

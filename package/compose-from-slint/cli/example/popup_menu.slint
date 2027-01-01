@@ -1,0 +1,76 @@
+// Shows a popup menu at a window place, opened from a handler and a function and closed from inside it.
+export component PopupMenu inherits Window {
+    width: 320px;
+    height: 240px;
+    background: white;
+    in-out property <string> heading: "First song";
+    property <length> anchor-x: 24px;
+    property <length> anchor-y: 32px;
+    out property <bool> menu-open: card-popup.is-open;
+    callback picked();
+    callback content-made();
+
+    card-popup := PopupWindow {
+        x: root.anchor-x;
+        y: root.anchor-y;
+        width: card.width;
+        close-policy: PopupClosePolicy.close-on-click-outside;
+
+        card := Rectangle {
+            width: 160px;
+            height: 80px;
+            init => { root.content-made(); }
+            background: #FFEEEEEE;
+            title := Text {
+                x: 8px;
+                y: 8px;
+                text: root.heading;
+                font-size: 14px;
+            }
+            pick := TouchArea {
+                x: 0px;
+                y: 40px;
+                width: parent.width;
+                height: 40px;
+                accessible-role: button;
+                accessible-label: "Choose first";
+                clicked => {
+                    root.picked();
+                    card-popup.close();
+                }
+            }
+        }
+    }
+
+    function open-menu() {
+        card-popup.show();
+    }
+
+    function close-menu() {
+        card-popup.close();
+    }
+
+    open-touch := TouchArea {
+        x: 0px;
+        y: 0px;
+        width: 120px;
+        height: 40px;
+        accessible-role: button;
+        accessible-label: "Open menu";
+        clicked => {
+            root.open-menu();
+        }
+    }
+
+    close-touch := TouchArea {
+        x: 0px;
+        y: 160px;
+        width: 120px;
+        height: 40px;
+        accessible-role: button;
+        accessible-label: "Close menu";
+        clicked => {
+            root.close-menu();
+        }
+    }
+}
