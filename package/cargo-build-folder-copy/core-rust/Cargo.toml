@@ -61,6 +61,8 @@ tracing = { workspace = true }
 monochromatic-empty-home = { path = "../../test-harness/empty-home-rust", version = "=0.1.0-alpha.1" }
 # A sidecar makes a disposable folder and a fixture child with it.
 monochromatic-disposable-test-folders = { path = "../../disposable-test-folders/core-rust", version = "=0.1.0-alpha.1" }
+# A sidecar asks a real shell for the words of a printed command through the started program's own bounded capture.
+monochromatic-starting-and-watching-programs = { path = "../../starting-and-watching-programs/core-rust", version = "=0.1.0-alpha.1" }
 
 # Standalone crate: its own workspace root, so no ancestor Cargo.toml can absorb it.
 # Enforced by file-enforcer (doc/planning/cargo-toml-file-enforcer.md).

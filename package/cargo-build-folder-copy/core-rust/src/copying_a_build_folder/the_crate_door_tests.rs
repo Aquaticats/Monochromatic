@@ -22,8 +22,6 @@ use super::{
     copy_build_folder,
 };
 use crate::copying_a_build_folder::build_folder_filling::Fill;
-use crate::copying_a_build_folder::cargo_lock_keeping_the_bytes::ExclusiveWrite;
-use crate::copying_a_build_folder::cargo_lock_names::EncodedNameOfAPath;
 use crate::copying_a_build_folder::the_names_a_filling_works_in::marker_of;
 use crate::copying_a_build_folder::the_names_a_filling_works_in::staging_of;
 use crate::copying_a_build_folder::tool_command_and_its_end::{
@@ -347,10 +345,9 @@ fn the_door_fails_with_the_missing_source_kind() {
         &a_destination(workspace.as_path(), destination_build.as_path()),
         &control_fill(),
     );
-    assert!(
-        matches!(outcome, CopyOutcome::Failed(failure) if failure.source_missing),
-        "a missing source is named: {outcome:?}"
-    );
+    let source_missing: bool =
+        matches!(&outcome, CopyOutcome::Failed(failure) if failure.source_missing);
+    assert!(source_missing, "a missing source is named: {outcome:?}");
     assert!(!destination_build.exists(), "nothing is published");
     remove(root.as_path());
 }
@@ -397,8 +394,8 @@ fn wait_for_both_at_the_copy(longest: Duration) {
         both.changed.notify_all();
         return;
     }
-    let (count, _waited) = both.changed.wait_timeout(count, longest).expect("the wait");
-    if *count < 2 {
+    let (held, _waited) = both.changed.wait_timeout(count, longest).expect("the wait");
+    if *held < 2 {
         return;
     }
 }
@@ -445,33 +442,33 @@ fn two_fillings_of_one_folder_leave_one_published_copy() {
         };
     });
     let one = {
-        let source_build: PathBuf = source_build.clone();
-        let workspace: PathBuf = workspace.clone();
-        let destination_build: PathBuf = destination_build.clone();
+        let source_of_one: PathBuf = source_build.clone();
+        let workspace_of_one: PathBuf = workspace.clone();
+        let destination_of_one: PathBuf = destination_build.clone();
         std::thread::spawn(move || {
             let mut fill: Fill = control_fill();
             fill.copy = a_copy_that_meets_the_other as CopyFileExclusively;
             return copy_build_folder(
                 &SourcePackageManifest {
-                    build_directory: source_build,
+                    build_directory: source_of_one,
                 },
-                &a_destination(workspace.as_path(), destination_build.as_path()),
+                &a_destination(workspace_of_one.as_path(), destination_of_one.as_path()),
                 &fill,
             );
         })
     };
     let two = {
-        let source_build: PathBuf = source_build.clone();
-        let workspace: PathBuf = workspace.clone();
-        let destination_build: PathBuf = destination_build.clone();
+        let source_of_two: PathBuf = source_build.clone();
+        let workspace_of_two: PathBuf = workspace.clone();
+        let destination_of_two: PathBuf = destination_build.clone();
         std::thread::spawn(move || {
             let mut fill: Fill = control_fill();
             fill.copy = a_copy_that_meets_the_other as CopyFileExclusively;
             return copy_build_folder(
                 &SourcePackageManifest {
-                    build_directory: source_build,
+                    build_directory: source_of_two,
                 },
-                &a_destination(workspace.as_path(), destination_build.as_path()),
+                &a_destination(workspace_of_two.as_path(), destination_of_two.as_path()),
                 &fill,
             );
         })
