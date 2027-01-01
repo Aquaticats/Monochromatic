@@ -299,8 +299,7 @@ fn a_pull_whose_branch_moved_by_the_held_commit_lands_on_the_new_tip() {
 ///  between this pull computing its merge and its fast-forward;
 ///  a merge never fails for a reason that passes.
 ///  This test guards the `AlreadyLanded` arm of `settle_a_failed_step`:
-///  without it the pull refuses the merge
-///  the branch already holds.
+///  without it the pull refuses the merge the branch already holds.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
