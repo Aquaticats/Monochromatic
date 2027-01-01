@@ -300,6 +300,54 @@ pub(crate) fn fills_parent_size(
 }
 
 /// What:
+/// `element_has_content_size(element)` says whether an element or something under it draws content that sizes a box.
+/// Why:
+/// a full-parent child with content keeps its content height when its parent is unbounded,
+/// while a full-parent child without content is an overlay that must fill the parent's final box instead of zero.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function elementHasContentSize(element: ElementRc): boolean { ... }
+/// ```
+pub(crate) fn element_has_content_size(element: &ElementRc) -> bool {
+    // The base kind decides whether this element itself draws content with a height.
+    let base_type = element.borrow().base_type.clone();
+    match &base_type {
+        i_slint_compiler::element_type::ElementType::Builtin(builtin)
+            if matches!(
+                builtin.name.as_str(),
+                "HorizontalLayout"
+                    | "VerticalLayout"
+                    | "FlexboxLayout"
+                    | "Text"
+                    | "SimpleText"
+                    | "ComplexText"
+                    | "StyledText"
+                    | "TextInput"
+                    | "Image"
+                    | "ImageItem"
+            ) =>
+        {
+            return true;
+        }
+        i_slint_compiler::element_type::ElementType::Component(component) => {
+            // A component instance sizes from the content its own root draws.
+            if element_has_content_size(&component.root_element) {
+                return true;
+            }
+        }
+        _ => {}
+    }
+    // A child that draws content sizes the box its parent is in.
+    let children = element.borrow().children.clone();
+    for child in &children {
+        if element_has_content_size(child) {
+            return true;
+        }
+    }
+    return false;
+}
+
 /// `layout_cell(field, element)` spells one child of a layout as the cell its pure info functions read.
 /// Why:
 /// a layout's own children and the contents a caller hands to its slot carry the same sizes.

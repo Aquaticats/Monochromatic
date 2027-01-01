@@ -41,15 +41,21 @@ use super::super::writer_state::Writer;
 use super::super::element::ComponentCtx;
 
 /// What:
-/// `use super::super::element_sizes_and_addresses::fills_parent_size;` imports the parent-fill check.
+/// `use super::super::element_sizes_and_addresses::{element_has_content_size, fills_parent_size};` imports the
+/// parent-fill and content-size checks.
 /// Why:
-/// an element whose written size follows its parent fills the parent's final box instead of a fixed length.
+/// a full-parent child fills its parent's final box,
+/// and a full-parent overlay with no content must match that box
+/// rather than measure to zero height.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { fillsParentSize } from '../element_sizes_and_addresses';
+/// import { elementHasContentSize, fillsParentSize } from '../element_sizes_and_addresses';
 /// ```
-use super::super::element_sizes_and_addresses::fills_parent_size;
+use super::super::element_sizes_and_addresses::{
+    element_has_content_size,
+    fills_parent_size,
+};
 
 /// What:
 /// `use super::super::expressions::is_float_model_type;` imports the float model check.
@@ -395,6 +401,10 @@ pub(crate) fn slint_place_size_arguments(
     }
     if fills_height {
         fill_arguments.push_str(", fillHeight = true");
+    }
+    // A full-parent overlay without content fills its parent's final box through Compose's matchParentSize.
+    if fills_width && fills_height && !element_has_content_size(element) {
+        fill_arguments.push_str(", matchParent = true");
     }
     return (width, height, fill_arguments);
 }
