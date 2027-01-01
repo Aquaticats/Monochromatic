@@ -9,6 +9,7 @@
    --preedit-moves-caret    each preedit character moves the caret 10 px right
    --preedit-wraps-caret    each preedit character moves 10 px right and wraps
                             to a new line after 4 characters
+   --no-text-input          leave text input disabled so key events reach the window
 */
 #define _GNU_SOURCE
 #include <stdint.h>
@@ -42,6 +43,10 @@ static int base_caret_width = 2;
 static int base_caret_height = 24;
 static int caret_moves_with_preedit = 0;
 static int caret_wraps_with_preedit = 0;
+/* Whether the client keeps text input disabled, so plain keys reach its window. */
+static int no_text_input = 0;
+/* The seat's keyboard, so the client can print the keys that reached it. */
+static struct wl_keyboard *keyboard;
 /* Horizontal step per preedit character and the wrapped-line geometry. */
 #define CARET_ADVANCE 10
 #define WRAP_COLUMNS 4
@@ -213,9 +218,11 @@ static void toplevel_close(void *data, struct xdg_toplevel *t) {
 static const struct xdg_toplevel_listener toplevel_listener = {toplevel_configure, toplevel_close};
 
 static void text_input_enter(void *data, struct zwp_text_input_v3 *ti, struct wl_surface *s) {
-  enabled = 1;
-  zwp_text_input_v3_enable(ti);
-  report_caret(ti);
+  if (!no_text_input) {
+    enabled = 1;
+    zwp_text_input_v3_enable(ti);
+    report_caret(ti);
+  }
   printf("ENTER\n");
   fflush(stdout);
 }
@@ -264,6 +271,50 @@ static const struct zwp_text_input_v3_listener text_input_listener = {
   text_input_done,
 };
 
+static void keyboard_keymap(void *data, struct wl_keyboard *kb, uint32_t format, int32_t fd, uint32_t size) {
+  if (format == WL_KEYBOARD_KEYMAP_FORMAT_XKB_V1) {
+    close(fd);
+  }
+}
+
+static void keyboard_enter(void *data, struct wl_keyboard *kb, uint32_t serial, struct wl_surface *surface, struct wl_array *keys) {}
+
+static void keyboard_leave(void *data, struct wl_keyboard *kb, uint32_t serial, struct wl_surface *surface) {}
+
+static void keyboard_key(void *data, struct wl_keyboard *kb, uint32_t serial, uint32_t time, uint32_t key, uint32_t state) {
+  if (state == WL_KEYBOARD_KEY_STATE_PRESSED) {
+    printf("KEY %u\n", key);
+    fflush(stdout);
+  }
+}
+
+static void keyboard_modifiers(void *data, struct wl_keyboard *kb, uint32_t serial, uint32_t depressed, uint32_t latched, uint32_t locked, uint32_t group) {}
+
+static void keyboard_repeat_info(void *data, struct wl_keyboard *kb, int32_t rate, int32_t delay) {}
+
+static const struct wl_keyboard_listener keyboard_listener = {
+  keyboard_keymap,
+  keyboard_enter,
+  keyboard_leave,
+  keyboard_key,
+  keyboard_modifiers,
+  keyboard_repeat_info,
+};
+
+static void seat_capabilities(void *data, struct wl_seat *s, uint32_t capabilities) {
+  if ((capabilities & WL_SEAT_CAPABILITY_KEYBOARD) && !keyboard) {
+    keyboard = wl_seat_get_keyboard(s);
+    wl_keyboard_add_listener(keyboard, &keyboard_listener, NULL);
+  }
+}
+
+static void seat_name(void *data, struct wl_seat *s, const char *name) {}
+
+static const struct wl_seat_listener seat_listener = {
+  seat_capabilities,
+  seat_name,
+};
+
 static void registry_global(void *data, struct wl_registry *registry, uint32_t name, const char *interface, uint32_t version) {
   if (strcmp(interface, wl_compositor_interface.name) == 0) {
     compositor = wl_registry_bind(registry, name, &wl_compositor_interface, 4);
@@ -274,6 +325,7 @@ static void registry_global(void *data, struct wl_registry *registry, uint32_t n
     xdg_wm_base_add_listener(wm_base, &wm_listener, NULL);
   } else if (strcmp(interface, wl_seat_interface.name) == 0) {
     seat = wl_registry_bind(registry, name, &wl_seat_interface, 1);
+    wl_seat_add_listener(seat, &seat_listener, NULL);
   } else if (strcmp(interface, zwp_text_input_manager_v3_interface.name) == 0) {
     text_input_manager = wl_registry_bind(registry, name, &zwp_text_input_manager_v3_interface, 1);
   }
@@ -293,6 +345,8 @@ int main(int argc, char **argv) {
       caret_moves_with_preedit = 1;
     } else if (strcmp(argv[i], "--preedit-wraps-caret") == 0) {
       caret_wraps_with_preedit = 1;
+    } else if (strcmp(argv[i], "--no-text-input") == 0) {
+      no_text_input = 1;
     } else {
       fprintf(stderr, "unknown argument %s\n", argv[i]);
       return 2;

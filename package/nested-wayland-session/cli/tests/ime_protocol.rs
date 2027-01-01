@@ -1223,6 +1223,35 @@ fn killing_the_session_leaves_none_of_its_tree_running() -> Result<()> {
     return Ok(());
 }
 
+/// A key typed before any text field is enabled still reaches the focused window.
+#[test]
+fn a_key_before_any_text_field_reaches_the_hosted_program() -> Result<()> {
+    let client = client_binary()?;
+    let program = vec![
+        client.display().to_string(),
+        "--no-text-input".to_string(),
+    ];
+    let session = start_program(Some("fcitx-pinyin"), "1", &program)?;
+    wait_ready(&session)?;
+    let reply = ask(&session, "key f")?;
+    if reply != "ok" {
+        bail!("key f answered {reply}");
+    }
+    let deadline = Instant::now() + Duration::from_secs(5);
+    loop {
+        if session_log(&session).contains("KEY ") {
+            return Ok(());
+        }
+        if Instant::now() >= deadline {
+            bail!(
+                "the key typed before any text field did not reach the hosted program; session log:\n{}",
+                session_log(&session)
+            );
+        }
+        std::thread::sleep(LOOK_AGAIN);
+    }
+}
+
 /// Without the option `ime` answers that no input method was started.
 #[test]
 fn without_the_option_ime_refuses() -> Result<()> {
