@@ -431,7 +431,6 @@ class DeckButtonWiringTest {
     @Test
     @Config(qualifiers = UPRIGHT)
     fun shrinkingTheWindowTravelsToTheButtonAndGrowingTravelsBack() {
-        println("TESTMARK shrinking")
         heightDp = 891
         show()
         rule.mainClock.advanceTimeBy(SETTLED_MS)
@@ -458,17 +457,12 @@ class DeckButtonWiringTest {
 
     @Test
     fun aWindowRebuiltShorterStillTravelsFromTheDeck() {
-        println("TESTMARK rebuilt")
         // Split screen builds the activity anew; what the old one saved says where the motion starts.
         state = DeckButtonState(restoredShort = false, restoredOpen = false)
         rule.mainClock.autoAdvance = false
         show()
         rule.mainClock.advanceTimeBy(96)
-        assertTrue(
-            "the deck is on its way: short=${state.short} open=${state.open} settled=${state.settled} " +
-                "deck=${deckIsPlaced()} button=${buttonIsPlaced()}",
-            deckIsPlaced(),
-        )
+        assertTrue("the deck is on its way", deckIsPlaced())
         rule.mainClock.advanceTimeBy(SETTLED_MS)
         assertTrue(buttonIsPlaced() && !deckIsPlaced())
     }
@@ -564,7 +558,6 @@ class DeckButtonWiringTest {
 
     @Test
     fun theMotionNeitherComposesNorMeasuresTheDeckInEveryFrame() {
-        println("TESTMARK motion")
         var composed = 0
         var measured = 0
         rule.setContent {
@@ -601,18 +594,11 @@ class DeckButtonWiringTest {
         rule.onNodeWithTag(DECK_BUTTON_TAG).performClick()
         rule.mainClock.advanceTimeByFrame()
         rule.mainClock.advanceTimeByFrame()
-        rule.waitForIdle()
-        println("DBGTEST after idle composed=$composed measured=$measured state.open=${state.open}")
         val composedAtStart: Int = composed
         val measuredAtStart: Int = measured
         repeat(20) { rule.mainClock.advanceTimeByFrame() }
         assertEquals(composedAtStart, composed)
         assertEquals(measuredAtStart, measured)
-        val nodes = rule.onAllNodes(androidx.compose.ui.test.hasTestTag(TRANSPORT_DECK_TAG)).fetchSemanticsNodes()
-        assertTrue(
-            "short=${state.short} open=${state.open} composed=$composed/$composedAtStart " +
-                "measured=$measured/$measuredAtStart nodes=${nodes.map { it.layoutInfo.isPlaced to it.size }}",
-            deckIsPlaced(),
-        )
+        assertTrue(deckIsPlaced())
     }
 }
