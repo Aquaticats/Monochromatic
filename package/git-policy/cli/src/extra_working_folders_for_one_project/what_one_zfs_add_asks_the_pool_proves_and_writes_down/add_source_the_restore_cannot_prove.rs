@@ -152,15 +152,17 @@ fn shown(path: &[u8]) -> String {
 
 /// What:
 ///  The first tracked path that holds a directory in the source,
-///  if any.
+///  if any,
+///  among the tracked paths a status named as changed.
 /// Why:
 ///   The restore removes the files whose bytes its reset cannot see before it resets,
 ///   and it removes each of them as a file or a link.
 ///   A directory at a tracked path cannot be removed that way,
 ///   so the restore ends,
 ///   and Git's own checkout would have replaced it with the commit's file.
-///  The entries are the ones the source check proved,
-///  so nothing is read twice.
+///  Only the tracked paths the status named are examined,
+///  in index order,
+///  so no unchanged tracked path is read.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

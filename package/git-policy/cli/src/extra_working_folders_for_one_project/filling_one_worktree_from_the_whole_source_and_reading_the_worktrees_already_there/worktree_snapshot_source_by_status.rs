@@ -154,12 +154,12 @@ pub(crate) fn source_by_status(
                 CleanRefusalKind::FileChanged,
                 format!(
                     "{} differs from its index entry",
-                    changes.first.clone().unwrap_or_default()
+                    changes.first.as_deref().unwrap_or_default()
                 ),
             )),
             None => {
                 let name: String = changes.untracked.first().map_or_else(String::new, |bytes| {
-                    String::from_utf8_lossy(bytes.as_slice()).into_owned()
+                    return String::from_utf8_lossy(bytes.as_slice()).into_owned();
                 });
                 Some(CleanRefusal::new(
                     CleanRefusalKind::Untracked,
