@@ -6,7 +6,9 @@
 //! Why:
 //!     The Rust program answers Beam's listing without starting Node,
 //!     keeps every failure in today's words and status,
-//!     and hands over before starting Beam when today's program reads provider records.
+//!     and hands over before starting Beam when a sweep line waits,
+//!     a run-owned record's owner has ended,
+//!     or the provider-record folder or one record is not the plain case it knows.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -21,6 +23,19 @@
 use std::fs;
 /// Import `PermissionsExt` to make the trap `node` script executable.
 use std::os::unix::fs::PermissionsExt as _;
+/// Import `symlink` to build a record-folder path that cannot be read.
+/// What:
+///     `symlink` creates a symbolic link at a chosen path.
+///     Its sibling `hard_link` creates another name for one existing file.
+/// Why:
+///     A loop through itself fails for root too,
+/// so the unreadable-folder case runs on any account.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { symlinkSync } from 'node:fs';
+/// ```
+use std::os::unix::fs::symlink;
 /// Import the borrowed and owned path types.
 use std::path::{
     Path,
@@ -101,6 +116,8 @@ struct Sandbox {
     node_marker: PathBuf,
     /// The file the trap `node` writes its arguments to.
     node_args: PathBuf,
+    /// The provider-record folder both programs read through `MVM_PROVIDER_RECORDS_DIR`.
+    records: PathBuf,
 }
 
 /// Find Node on this test process's `PATH`.
@@ -241,6 +258,9 @@ fn make_sandbox(
     // Why:  their presence proves the Rust program started Node instead of answering.
     let node_marker: PathBuf = root.path().join("node-started");
     let node_args: PathBuf = root.path().join("node-args");
+    // What: the provider-record folder this case may fill or leave absent.
+    // Why:  no test reads or writes the real account folder.
+    let records: PathBuf = root.path().join("provider-records");
     // What: the trap `node` script.
     // Why:  a hand-over reaches it and ends with status 23 and `node-started` on stdout.
     let node_script: PathBuf = bin.join("node");
@@ -262,6 +282,7 @@ fn make_sandbox(
         state,
         node_marker,
         node_args,
+        records,
     };
 }
 
@@ -308,6 +329,7 @@ fn program_command(
     command.env("PATH", sandbox.bin.as_os_str());
     command.env("MVM_BEAM_COMMAND", encoded);
     command.env("MVM_FAKE_BEAM_DIR", sandbox.state.as_os_str());
+    command.env("MVM_PROVIDER_RECORDS_DIR", sandbox.records.as_os_str());
     return command;
 }
 
@@ -322,6 +344,36 @@ fn check_both(
     args: &[&str],
     world_value: Value,
 ) {
+    // What: `leave_as_it_is` is the preparation of a case whose records folder needs no change.
+    // Why:  every other case shares this comparison through one preparation step.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // checkBothPrepared(name, args, worldValue, () => {});
+    // ```
+    check_both_prepared(name, args, world_value, &leave_as_it_is);
+}
+
+/// Leave a case's provider-record folder as `make_sandbox` made it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const leaveAsItIs = (_sandbox: Sandbox) => {};
+/// ```
+fn leave_as_it_is(_sandbox: &Sandbox) {}
+
+/// Run both programs over one world after one case prepares its provider-record folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const checkBothPrepared = (name, args, worldValue, prepare) => { ... };
+/// ```
+fn check_both_prepared(
+    name: &str,
+    args: &[&str],
+    world_value: Value,
+    prepare: &dyn Fn(&Sandbox),
+) {
     // What: locate Node and the checkout's TypeScript program.
     // Why:  the direct run and the stand-in need their absolute paths.
     let node: PathBuf = node_on_path();
@@ -331,6 +383,7 @@ fn check_both(
     // What: the sandbox holding this case's world and trap Node.
     // Why:  every case gets its own home and state folder.
     let sandbox: Sandbox = make_sandbox("mvm-beam-list-", world_value);
+    prepare(&sandbox);
     // What: the Rust program's answer.
     // Why:  it must print today's lines without starting Node.
     let rust_output: Output = program_command(Path::new(BIN), &[], args, &sandbox, node.as_path())
@@ -725,44 +778,497 @@ fn answers_a_listing_that_never_answers() {
     );
 }
 
-/// Provider records make today's program read them before and beside the listing,
-/// so the Rust program hands the call over before starting Beam.
+/// Version number `isProviderRecord` accepts,
+/// copied from `PROVIDER_RECORD_VERSION` in `package/mvm/cli/src/backend/provider-record-types.ts:24`.
+const PROVIDER_RECORD_VERSION: i64 = 1;
+
+/// Index of the start-time field after the process name in `/proc/<pid>/stat`,
+/// copied from `PROCESS_START_FIELD_INDEX` in `package/mvm/cli/src/backend/process-owner.ts:24`.
+const PROCESS_START_FIELD_INDEX: usize = 19;
+
+/// One made-up provider record a case writes into its own records folder.
+/// What:
+///     These fields are the ones a listing and a sweep read,
+///     with absent optional fields left out of the JSON object.
+///     Their sibling is the TypeScript `ProviderRecord` type.
+/// Why:
+///     Each case needs one record with chosen provider,
+/// computer,
+/// owner and worktree.
+struct TestRecord<'a> {
+    /// Machine name without mvm's prefix,
+    /// also the record file's stem.
+    name: &'a str,
+    /// Provider the record names.
+    provider: &'a str,
+    /// Owner word,
+    /// or nothing for a machine a person made.
+    owner: Option<&'a str>,
+    /// Mark of the computer the record was written on.
+    computer: Option<&'a str>,
+    /// Worktree words the record names.
+    worktree: Option<&'a str>,
+    /// Process number of the record's owner.
+    pid: u32,
+    /// Start field of the owner process.
+    process_start: &'a str,
+    /// PID namespace link of the owner process.
+    process_namespace: Option<&'a str>,
+}
+
+/// Write one made-up provider record into the sandbox's own records folder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// it('hands over before starting beam when provider records exist', () => { expect(nodeStarted); expect(noBeamCalls); });
+/// const writeTestRecord = (sandbox, record) => { mkdirSync(sandbox.records); writeFileSync(join(sandbox.records, `${record.name}.json`), JSON.stringify(plain)); };
 /// ```
-#[test]
-fn hands_over_before_starting_beam_when_provider_records_exist() {
-    // What: locate Node so the hand-over's trap can start.
-    // Why:  the trap proves Node was started.
-    let node: PathBuf = node_on_path();
-    // What: a sandbox with an existing provider-records folder.
-    // Why:  today's program reads that folder for the sweep and the worktree map.
-    let sandbox: Sandbox = make_sandbox("mvm-beam-list-records-", world(Vec::new()));
-    fs::create_dir_all(
-        sandbox
-            .home
-            .join(".local/share/mvm/provider-records")
-            .as_path(),
-    )
-    .expect("the provider-records folder must be creatable");
-    // What: run the Rust program with the trap Node on PATH.
-    // Why:  a hand-over must reach Node without asking Beam first.
-    let output: Output = program_command(Path::new(BIN), &[], &["list"], &sandbox, node.as_path())
+fn write_test_record(
+    sandbox: &Sandbox,
+    record: &TestRecord<'_>,
+) {
+    // What: create the case's own record folder before writing into it.
+    // Why:  no test touches the account's real provider-record folder.
+    fs::create_dir_all(sandbox.records.as_path())
+        .expect("the sandbox provider-record folder must be creatable");
+    // What: the JSON object with every required record field.
+    // Why:  today's `isProviderRecord` accepts only a record with these fields.
+    let mut object = serde_json::Map::new();
+    object.insert("version".to_owned(), Value::from(PROVIDER_RECORD_VERSION));
+    object.insert("name".to_owned(), Value::from(record.name));
+    object.insert("provider".to_owned(), Value::from(record.provider));
+    object.insert("state".to_owned(), Value::from("ready"));
+    object.insert("attempt".to_owned(), Value::from("attempt-1"));
+    object.insert(
+        "createdAt".to_owned(),
+        Value::from("2027-01-01T00:00:00+00:00"),
+    );
+    object.insert("pid".to_owned(), Value::from(record.pid));
+    object.insert("processStart".to_owned(), Value::from(record.process_start));
+    if let Some(owner) = record.owner {
+        object.insert("owner".to_owned(), Value::from(owner));
+    }
+    if let Some(computer) = record.computer {
+        object.insert("computer".to_owned(), Value::from(computer));
+    }
+    if let Some(worktree) = record.worktree {
+        object.insert("worktree".to_owned(), Value::from(worktree));
+    }
+    if let Some(process_namespace) = record.process_namespace {
+        object.insert(
+            "processNamespace".to_owned(),
+            Value::from(process_namespace),
+        );
+    }
+    // What: the record file's path, `<name>.json` inside the case's folder.
+    // Why:  today's record store reads every `.json` file in its folder.
+    let path: PathBuf = sandbox.records.join(format!("{}.json", record.name));
+    fs::write(path.as_path(), Value::Object(object).to_string())
+        .expect("the test record must be writable");
+}
+
+/// Read this computer's mark as `computerMark` reads it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const computerMark = () => trim(readFileSync('/etc/machine-id')) || trim(readFileSync('/proc/sys/kernel/hostname'));
+/// ```
+fn computer_mark() -> String {
+    // What: the trimmed text of `/etc/machine-id`, when readable and non-empty.
+    // Why:  today's `computerMark` prefers this file.
+    if let Ok(bytes) = fs::read("/etc/machine-id") {
+        let text: String = String::from_utf8_lossy(bytes.as_slice()).into_owned();
+        let trimmed: String = text.trim().to_owned();
+        if !trimmed.is_empty() {
+            return trimmed;
+        }
+    }
+    // What: the trimmed kernel host name, today's fallback when no machine id is read.
+    // Why:  a machine without `/etc/machine-id` gets its host name as the mark.
+    let bytes: Vec<u8> =
+        fs::read("/proc/sys/kernel/hostname").expect("this Unix host must name itself");
+    let text: String = String::from_utf8_lossy(bytes.as_slice()).into_owned();
+    return text.trim().to_owned();
+}
+
+/// Read one process's start field from `/proc/<pid>/stat` as `readProcessStart` reads it.
+/// What:
+///     The text after the last `)` is trimmed,
+/// split on single spaces,
+///     and its field at `PROCESS_START_FIELD_INDEX` is answered.
+/// Why:
+///     A living owner record must carry this exact field for today's liveness check.
+fn process_start_of(pid: u32) -> String {
+    // What: the whole stat line of the chosen process.
+    // Why:  the start field is one field inside it.
+    let text: String = fs::read_to_string(format!("/proc/{pid}/stat"))
+        .expect("the process stat line must be readable");
+    // What: byte position of the last `)`, the end of the parenthesized command name.
+    // Why:  the command name may hold spaces and parentheses.
+    let close: usize = text
+        .rfind(')')
+        .expect("a process stat line must close its command name");
+    // What: the fields after the command name, starting at field 3.
+    // Why:  the start field stands at index 19 among them.
+    let fields: Vec<&str> = text[close + 2..].trim().split(' ').collect();
+    return fields
+        .get(PROCESS_START_FIELD_INDEX)
+        .expect("the stat line must hold its start field")
+        .to_owned();
+}
+
+/// Read one process's PID namespace link as `readProcessNamespace` reads it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const namespaceOf = (pid) => readlinkSync(`/proc/${pid}/ns/pid`);
+/// ```
+fn process_namespace_of(pid: u32) -> String {
+    return fs::read_link(format!("/proc/{pid}/ns/pid"))
+        .expect("the process PID namespace link must be readable")
+        .to_string_lossy()
+        .into_owned();
+}
+
+/// Start and reap one short process and answer its process number.
+/// What:
+///     The returned number named a process that ended before this function answered.
+/// Why:
+///     A record whose owner has ended starts a sweep worker in today's program.
+fn ended_process_number() -> u32 {
+    // What: the short shell process this helper starts and waits for.
+    // Why:  its number is a real process number that no live process holds now.
+    let mut child = Command::new("/bin/sh")
+        .args(["-c", "exit 0"])
+        .spawn()
+        .expect("the short helper process must start");
+    // What: the number the operating system gave that helper.
+    // Why:  the record names it as its owner.
+    let pid: u32 = child.id();
+    let status = child.wait().expect("the short helper process must end");
+    assert!(status.success(), "the short helper process must exit zero");
+    return pid;
+}
+
+/// Run the Rust program over a prepared sandbox and require a hand-over before Beam.
+/// What:
+///     `fn expect_handover_before_beam` starts the Rust program with the trap `node` on `PATH`
+///     and asserts the trap ran and no Beam call was recorded.
+///     Its sibling is `check_both_prepared`,
+/// which requires an answer without Node.
+/// Why:
+///     The hand-over cases must reach Node without asking Beam first.
+fn expect_handover_before_beam(
+    name: &str,
+    sandbox: &Sandbox,
+    node: &Path,
+) -> Output {
+    // What: the Rust program's whole run with the trap Node on PATH.
+    // Why:  the trap's status and marker show the call was handed over.
+    let output: Output = program_command(Path::new(BIN), &[], &["list"], sandbox, node)
         .output()
         .expect("the Rust program must start");
     assert_eq!(
         output.status.code(),
         Some(TRAP_NODE_STATUS),
-        "the Rust program must hand over to Node"
+        "the Rust program must hand over to Node for {name}"
     );
     assert!(
         sandbox.node_marker.exists(),
-        "the Rust program must start Node when provider records exist"
+        "the Rust program must start Node for {name}"
     );
     assert!(
         !sandbox.state.join("calls.jsonl").exists(),
-        "the Rust program must not start Beam before handing over"
+        "the Rust program must not start Beam before handing over for {name}"
     );
+    return output;
+}
+
+/// An empty provider-record folder still lets the Rust program print today's listing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('answers when the records folder holds no record', () => { checkBothPrepared('no record', ['list'], world, s => mkdirSync(s.records)); });
+/// ```
+#[test]
+fn answers_when_the_records_folder_holds_no_record() {
+    check_both_prepared(
+        "no record",
+        &["list"],
+        world(vec![(
+            "mvm-yd-01",
+            stand_in_machine("mvm-yd-01", 4, 8, "running"),
+        )]),
+        &|sandbox| {
+            fs::create_dir_all(sandbox.records.as_path())
+                .expect("the empty record folder must be creatable");
+        },
+    );
+}
+
+/// A record's worktree prints beside the listed machine it names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('prints the worktree a record names beside its listed machine', () => { checkBothPrepared('worktree', ['list'], world, s => writeTestRecord(s, record)); });
+/// ```
+#[test]
+fn prints_the_worktree_a_record_names_beside_its_machine() {
+    // What: a process that lives while the two programs run, for required record fields.
+    // Why:  the record has no owner, so only its shape and worktree are read.
+    let pid: u32 = std::process::id();
+    let start: String = process_start_of(pid);
+    let namespace: String = process_namespace_of(pid);
+    check_both_prepared(
+        "record worktree",
+        &["list"],
+        world(vec![(
+            "mvm-yd-01",
+            stand_in_machine("mvm-yd-01", 4, 8, "running"),
+        )]),
+        &|sandbox| {
+            write_test_record(
+                sandbox,
+                &TestRecord {
+                    name: "yd-01",
+                    provider: "beam",
+                    owner: None,
+                    computer: None,
+                    worktree: Some("wt-0123456789ab"),
+                    pid,
+                    process_start: start.as_str(),
+                    process_namespace: Some(namespace.as_str()),
+                },
+            );
+        },
+    );
+}
+
+/// A run-owned record of another provider starts no sweep and does not hand over.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('ignores a record of another provider', () => { checkBothPrepared('other provider', ['list'], world, s => writeTestRecord(s, libvirtRecord)); });
+/// ```
+#[test]
+fn ignores_a_run_owned_record_of_another_provider() {
+    // What: this computer's mark and a process that has ended.
+    // Why:  only the provider filter keeps this dead owner from handing over.
+    let mark: String = computer_mark();
+    let pid: u32 = std::process::id();
+    let namespace: String = process_namespace_of(pid);
+    check_both_prepared(
+        "a record of another provider",
+        &["list"],
+        world(vec![(
+            "mvm-yd-01",
+            stand_in_machine("mvm-yd-01", 4, 8, "running"),
+        )]),
+        &|sandbox| {
+            write_test_record(
+                sandbox,
+                &TestRecord {
+                    name: "other-01",
+                    provider: "libvirt",
+                    owner: Some("run"),
+                    computer: Some(mark.as_str()),
+                    worktree: None,
+                    pid: ended_process_number(),
+                    process_start: "0",
+                    process_namespace: Some(namespace.as_str()),
+                },
+            );
+        },
+    );
+}
+
+/// A run-owned record of another computer starts no sweep here and does not hand over.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('ignores a record of another computer', () => { checkBothPrepared('other computer', ['list'], world, s => writeTestRecord(s, otherRecord)); });
+/// ```
+#[test]
+fn ignores_a_run_owned_record_of_another_computer() {
+    // What: a living process number for a record whose computer mark is another one.
+    // Why:  the computer filter must skip it before the ended owner is checked.
+    let pid: u32 = std::process::id();
+    let start: String = process_start_of(pid);
+    let namespace: String = process_namespace_of(pid);
+    check_both_prepared(
+        "a record of another computer",
+        &["list"],
+        world(vec![(
+            "mvm-yd-01",
+            stand_in_machine("mvm-yd-01", 4, 8, "running"),
+        )]),
+        &|sandbox| {
+            write_test_record(
+                sandbox,
+                &TestRecord {
+                    name: "other-01",
+                    provider: "beam",
+                    owner: Some("run"),
+                    computer: Some("stand-in-other-computer"),
+                    worktree: None,
+                    pid,
+                    process_start: start.as_str(),
+                    process_namespace: Some(namespace.as_str()),
+                },
+            );
+        },
+    );
+}
+
+/// A run-owned record whose owner still lives lets the Rust program answer the listing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('answers while a run-owned record names a living owner', () => { checkBothPrepared('living owner', ['list'], world, s => writeTestRecord(s, liveRecord)); });
+/// ```
+#[test]
+fn answers_while_a_run_owned_record_names_a_living_owner() {
+    // What: this computer's mark, this test process's number, start field and namespace.
+    // Why:  the record names this still-running test process as its owner.
+    let mark: String = computer_mark();
+    let pid: u32 = std::process::id();
+    let start: String = process_start_of(pid);
+    let namespace: String = process_namespace_of(pid);
+    check_both_prepared(
+        "a record with a living owner",
+        &["list"],
+        world(vec![(
+            "mvm-yd-01",
+            stand_in_machine("mvm-yd-01", 4, 8, "running"),
+        )]),
+        &|sandbox| {
+            write_test_record(
+                sandbox,
+                &TestRecord {
+                    name: "run-01",
+                    provider: "beam",
+                    owner: Some("run"),
+                    computer: Some(mark.as_str()),
+                    worktree: None,
+                    pid,
+                    process_start: start.as_str(),
+                    process_namespace: Some(namespace.as_str()),
+                },
+            );
+        },
+    );
+}
+
+/// A run-owned record whose owner has ended hands over before Beam is asked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('hands over before beam when a run-owned owner has ended', () => { expect(nodeStarted); expect(noBeamCalls); });
+/// ```
+#[test]
+fn hands_over_before_beam_when_a_run_owned_owner_has_ended() {
+    // What: locate Node so the hand-over's trap can start.
+    // Why:  the trap proves Node was started before any Beam call.
+    let node: PathBuf = node_on_path();
+    let mark: String = computer_mark();
+    let pid: u32 = std::process::id();
+    let namespace: String = process_namespace_of(pid);
+    // What: a sandbox whose own records folder holds one record with an ended owner.
+    // Why:  today's sweep starts a background worker for this record.
+    let sandbox: Sandbox = make_sandbox("mvm-beam-list-records-owner-", world(Vec::new()));
+    write_test_record(
+        &sandbox,
+        &TestRecord {
+            name: "run-01",
+            provider: "beam",
+            owner: Some("run"),
+            computer: Some(mark.as_str()),
+            worktree: None,
+            pid: ended_process_number(),
+            process_start: "0",
+            process_namespace: Some(namespace.as_str()),
+        },
+    );
+    expect_handover_before_beam("an ended owner", &sandbox, node.as_path());
+}
+
+/// A line waiting for this provider hands over before anything is printed or Beam is asked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('hands over before beam when a sweep line waits', () => { expect(nodeStarted); expect(noBeamCalls); });
+/// ```
+#[test]
+fn hands_over_before_beam_when_a_sweep_line_waits() {
+    // What: locate Node so the hand-over's trap can start.
+    // Why:  the trap proves Node was started before any Beam call.
+    let node: PathBuf = node_on_path();
+    // What: a sandbox holding one pending line for provider `beam`.
+    // Why:  today's program prints that line and this program must not print it first.
+    let sandbox: Sandbox = make_sandbox("mvm-beam-list-records-line-", world(Vec::new()));
+    let messages: PathBuf = sandbox.records.join("run-sweep-messages");
+    fs::create_dir_all(messages.as_path()).expect("the message folder must be creatable");
+    fs::write(
+        messages.join("beam.standin.txt").as_path(),
+        "an earlier sweep line\n",
+    )
+    .expect("the pending sweep line must be writable");
+    let output: Output =
+        expect_handover_before_beam("a waiting sweep line", &sandbox, node.as_path());
+    let stdout: String = String::from_utf8_lossy(output.stdout.as_slice()).into_owned();
+    let stderr: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
+    assert!(
+        !stdout.contains("an earlier sweep line") && !stderr.contains("an earlier sweep line"),
+        "the Rust program must print no waiting line before handing over: stdout={stdout:?} stderr={stderr:?}"
+    );
+}
+
+/// A `.json` file that is no provider record is skipped and the listing still prints.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('skips a file that is no record', () => { checkBothPrepared('not a record', ['list'], world, s => writeFileSync(join(s.records, 'broken.json'), 'not json')); });
+/// ```
+#[test]
+fn skips_a_file_that_is_no_record() {
+    check_both_prepared(
+        "a file that is no record",
+        &["list"],
+        world(vec![(
+            "mvm-yd-01",
+            stand_in_machine("mvm-yd-01", 4, 8, "running"),
+        )]),
+        &|sandbox| {
+            fs::create_dir_all(sandbox.records.as_path())
+                .expect("the record folder must be creatable");
+            fs::write(
+                sandbox.records.join("broken-json.json").as_path(),
+                "not json",
+            )
+            .expect("the broken JSON record must be writable");
+            fs::write(
+                sandbox.records.join("wrong-shape.json").as_path(),
+                "{\"version\":1}",
+            )
+            .expect("the wrong-shape record must be writable");
+        },
+    );
+}
+
+/// A provider-record path that cannot be read hands over before Beam is asked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('hands over before beam when the records folder cannot be read', () => { expect(nodeStarted); expect(noBeamCalls); });
+/// ```
+#[test]
+fn hands_over_before_beam_when_the_records_folder_cannot_be_read() {
+    // What: locate Node so the hand-over's trap can start.
+    // Why:  the trap proves Node was started before any Beam call.
+    let node: PathBuf = node_on_path();
+    // What: a sandbox whose record-folder path is a symbolic link to itself.
+    // Why:  opening it fails with a loop error for root too, so the folder cannot be read on any account.
+    let sandbox: Sandbox = make_sandbox("mvm-beam-list-records-unread-", world(Vec::new()));
+    symlink("provider-records", sandbox.records.as_path())
+        .expect("the looping record-folder link must be creatable");
+    expect_handover_before_beam("an unreadable record folder", &sandbox, node.as_path());
 }
