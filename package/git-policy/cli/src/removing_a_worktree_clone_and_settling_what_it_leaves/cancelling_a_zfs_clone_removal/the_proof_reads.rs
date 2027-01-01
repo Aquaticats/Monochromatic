@@ -64,7 +64,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_stop::RemovalStop;
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_folder_name::staging_record_name;
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::open_folder;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::open_folder;
 use std::path::{
     Path,
     PathBuf,

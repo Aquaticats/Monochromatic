@@ -2,7 +2,7 @@
 
 use super::*;
 /// Where the landing a run serves writes the step it is inside.
-use crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
+use monochromatic_waits_logs_and_checksums::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
 use crate::the_background_commit_helper::what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends::service_server_batch_and_idle_limits::BATCH_COST_KNEE;
 use crate::the_background_commit_helper::what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends::service_server_batch_and_idle_limits::IDLE_EXIT;
 use crate::the_background_commit_helper::what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends::service_server_batch_and_idle_limits::MAX_BATCH;
@@ -246,10 +246,10 @@ fn a_request_that_lands_alone_neither_joins_nor_is_joined() {
 /// because that is where the person finds the commit.
 #[test]
 fn a_restart_says_each_batch_it_settled() {
-    use crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_words_of_one_entry::Priority;
+    use monochromatic_waits_logs_and_checksums::sending_log_entries_to_the_system_journal::journald_native_the_words_of_one_entry::Priority;
     use crate::the_background_commit_helper::landing_commits::service_journal::write_intent;
     use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::service_journal_intent_text_and_parse::Intent;
-    use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+    use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
     let root = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("server-settled");
     let journal = root.join("journal");
     std::fs::create_dir_all(&journal).expect("journal");
@@ -278,7 +278,7 @@ fn a_restart_says_each_batch_it_settled() {
         seq: 41,
         repository: worktree.clone(),
         common_dir: git_dir.clone(),
-        reference: crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("refs/heads/main"),
+        reference: monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("refs/heads/main"),
         old: head,
         new: built,
         ids: vec![String::from("r")],
@@ -305,7 +305,7 @@ fn a_restart_says_each_batch_it_settled() {
         },
         journal,
         on_objects_written: None,
-        lock_ceiling: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LANDING_LOCK_CEILING,
+        lock_ceiling: monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::LANDING_LOCK_CEILING,
     };
     let entries = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::capture::entries_of(|| {
         let _reports = settle_open_batches(&context, None, None);
@@ -432,9 +432,9 @@ fn a_queued_tree_is_held_until_the_group_that_request_is_in_is_over() {
     );
     std::fs::create_dir_all(tree.as_path()).expect("the tree a request names");
     let trees: Vec<(String, std::path::PathBuf)> = vec![(String::from("a-request"), tree.clone())];
-    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::service_scratch_trees_of_queued_requests::note("a-request", tree.as_path());
+    monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::service_scratch_trees_of_queued_requests::note("a-request", tree.as_path());
     assert!(
-        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::service_scratch_trees_of_queued_requests::is_held(tree.as_path()),
+        monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::service_scratch_trees_of_queued_requests::is_held(tree.as_path()),
         "the landing of the queued request has still to read the tree"
     );
     crate::the_background_commit_helper::what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends::service_server_scratch_trees_of_a_group::remove_the_trees(
@@ -442,7 +442,7 @@ fn a_queued_tree_is_held_until_the_group_that_request_is_in_is_over() {
         &std::collections::HashSet::new(),
     );
     assert!(
-        !crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::service_scratch_trees_of_queued_requests::is_held(tree.as_path()),
+        !monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::service_scratch_trees_of_queued_requests::is_held(tree.as_path()),
         "the tree goes back to the age rule with the request that named it"
     );
     // A tree handed back to its client is the client's to remove, so the service holds it no longer either.
@@ -450,13 +450,13 @@ fn a_queued_tree_is_held_until_the_group_that_request_is_in_is_over() {
         vec![(String::from("sent-back"), tree.clone())];
     let handed_back: std::collections::HashSet<String> =
         [String::from("sent-back")].into_iter().collect();
-    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::service_scratch_trees_of_queued_requests::note("sent-back", tree.as_path());
+    monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::service_scratch_trees_of_queued_requests::note("sent-back", tree.as_path());
     crate::the_background_commit_helper::what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends::service_server_scratch_trees_of_a_group::remove_the_trees(
         sent_back.as_slice(),
         &handed_back,
     );
     assert!(
-        !crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::service_scratch_trees_of_queued_requests::is_held(tree.as_path()),
+        !monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::service_scratch_trees_of_queued_requests::is_held(tree.as_path()),
         "a tree the service handed back is its client's"
     );
     remove_short(root.as_path());
@@ -490,11 +490,11 @@ fn a_group_that_is_over_leaves_the_tree_of_the_next_attempt_held() {
     std::fs::create_dir_all(retried.as_path()).expect("the tree of the next attempt");
     let request: String = String::from("a-request-prepared-again");
     // The group's attempt was noted when it was queued, and the next attempt was noted when the client sent it inside the window.
-    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::service_scratch_trees_of_queued_requests::note(
+    monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::service_scratch_trees_of_queued_requests::note(
         request.as_str(),
         left.as_path(),
     );
-    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::service_scratch_trees_of_queued_requests::note(
+    monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::service_scratch_trees_of_queued_requests::note(
         request.as_str(),
         retried.as_path(),
     );
@@ -506,10 +506,10 @@ fn a_group_that_is_over_leaves_the_tree_of_the_next_attempt_held() {
         &handed_back,
     );
     assert!(
-        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::service_scratch_trees_of_queued_requests::is_held(retried.as_path()),
+        monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::service_scratch_trees_of_queued_requests::is_held(retried.as_path()),
         "the attempt that is still queued keeps the tree its landing reads"
     );
-    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::service_scratch_trees_of_queued_requests::release(request.as_str());
+    monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::service_scratch_trees_of_queued_requests::release(request.as_str());
     remove_short(root.as_path());
 }
 

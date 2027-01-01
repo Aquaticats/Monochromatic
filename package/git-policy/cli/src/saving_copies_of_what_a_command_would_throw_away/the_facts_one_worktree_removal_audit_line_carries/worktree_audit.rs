@@ -55,8 +55,8 @@ use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::the_
 /// ```ts
 /// import { commonDirectory } from './worktree-identity';
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::common_directory_of_a_git_directory::common_directory_named_by;
-use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
+use monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::common_directory_of_a_git_directory::common_directory_named_by;
+use monochromatic_waits_logs_and_checksums::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
 
 // What:
 //  Whether a byte of a `-z` answer ends a record.
@@ -66,10 +66,10 @@ use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_qu
 //  a closure that captures nothing.
 //
 // The answer is the shared one: `is_nul_byte`.
-use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
+use monochromatic_waits_logs_and_checksums::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
 
 use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::discard_audit_facts::AuditFact;
-use crate::waits_logs_names_and_checksums_used_everywhere::reading_the_pathnames_git_prints_and_the_hook_paths_it_configures::hooks_path_values::{
+use monochromatic_waits_logs_and_checksums::reading_the_pathnames_git_prints_and_the_hook_paths_it_configures::hooks_path_values::{
     path_answer,
     without_trailing_newlines,
 };
@@ -79,7 +79,7 @@ use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running
     run_metadata_git_within,
 };
 use crate::running_the_real_git_program::the_decisions_records_and_answer_of_one_git_step::the_output_a_captured_query_gives::MetadataOutput;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 /// `OsString`/`OsStr` are owned/borrowed operating-system text of raw bytes,
 ///  and `Path`/`PathBuf` owned/borrowed paths.
 use std::ffi::{

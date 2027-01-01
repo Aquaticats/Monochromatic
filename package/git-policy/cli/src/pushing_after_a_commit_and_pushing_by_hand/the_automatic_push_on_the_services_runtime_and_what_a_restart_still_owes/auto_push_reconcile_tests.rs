@@ -156,12 +156,12 @@ impl crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_
     > {
         return Box::pin(async move {
             let place = crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_place::RecoveryPlace {
-                git: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext {
+                git: monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext {
                     real_git: git_ref.real_git.clone(),
                     overlay: git_ref.environment.clone(),
                     global_prefix: Vec::new(),
                     common_dir: Some(self.git_dir.clone()),
-                    step_record: crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord::nothing(),
+                    step_record: monochromatic_waits_logs_and_checksums::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord::nothing(),
                 },
                 cwd: self.local.clone(),
                 common_dir: self.git_dir.clone(),
@@ -1192,7 +1192,7 @@ fn a_merge_driver_that_keeps_working_is_stopped_at_the_merge_ceiling() {
     let main: String = text_of(&s.local, &["rev-parse", "origin/main"]);
     let mut git_under_test: PushGit = push_git(&s.local);
     git_under_test.environment.push((
-        OsString::from(crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::MERGE_CEILING_VARIABLE),
+        OsString::from(monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::MERGE_CEILING_VARIABLE),
         OsString::from("2"),
     ));
     let started: std::time::Instant = std::time::Instant::now();
@@ -1270,7 +1270,7 @@ fn a_merge_driver_that_never_returns_stops_the_reconcile_merge() {
     let main: String = text_of(&s.local, &["rev-parse", "origin/main"]);
     let mut git_under_test: PushGit = push_git(&s.local);
     git_under_test.environment.push((
-        OsString::from(crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::PUSH_DEADLINE_VARIABLE),
+        OsString::from(monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::PUSH_DEADLINE_VARIABLE),
         OsString::from("1"),
     ));
     let started: std::time::Instant = std::time::Instant::now();
@@ -3433,7 +3433,7 @@ fn a_second_pass_command_that_stalls_is_stopped_and_named() {
     let mut git: PushGit = push_git(repo.as_path());
     git.real_git = shim;
     git.environment.push((
-        OsString::from(crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::PUSH_DEADLINE_VARIABLE),
+        OsString::from(monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::PUSH_DEADLINE_VARIABLE),
         OsString::from(STALLED_WINDOW),
     ));
     let runner: PushRunner<'_> = PushRunner {
@@ -4243,7 +4243,7 @@ fn a_fast_forward_waits_bounded_for_a_live_install_mark_and_names_its_holder() {
         install_guard_path,
         take_install_guard,
     };
-    use crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::current_transaction_owner;
+    use monochromatic_waits_logs_and_checksums::who_owns_a_transaction_folder::owner_record_of_a_folder::current_transaction_owner;
     let s = scenario("ar-ff-install-mark-bound");
     advance_remote(&s, "a.txt", "remote\n");
     let target = fetched_remote_tip(&s);
@@ -4324,7 +4324,7 @@ fn a_fast_forward_waits_for_an_install_mark_to_go_and_then_moves_the_branch() {
         TakeOutcome,
         take_install_guard,
     };
-    use crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::current_transaction_owner;
+    use monochromatic_waits_logs_and_checksums::who_owns_a_transaction_folder::owner_record_of_a_folder::current_transaction_owner;
     let s = scenario("ar-ff-install-mark-waits");
     advance_remote(&s, "a.txt", "remote\n");
     let target = fetched_remote_tip(&s);
@@ -4388,7 +4388,7 @@ fn a_fast_forward_takes_the_mark_of_a_holder_that_died_while_it_waited() {
         install_guard_path,
         take_install_guard,
     };
-    use crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::{
+    use monochromatic_waits_logs_and_checksums::who_owns_a_transaction_folder::owner_record_of_a_folder::{
         current_transaction_owner,
         encode_transaction_owner,
     };
@@ -4477,7 +4477,7 @@ fn a_fast_forward_wait_for_the_install_mark_has_one_deadline_across_holders() {
         install_guard_path,
         take_install_guard,
     };
-    use crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::current_transaction_owner;
+    use monochromatic_waits_logs_and_checksums::who_owns_a_transaction_folder::owner_record_of_a_folder::current_transaction_owner;
     let s = scenario("ar-ff-install-mark-one-deadline");
     let git_dir = s.local.join(".git");
     let first_owner = current_transaction_owner(
@@ -4567,7 +4567,7 @@ fn a_saved_merge_settles_beside_a_fast_forward_between_its_record_and_its_move()
         MergeIntent,
         write_merge_intent,
     };
-    use crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::current_transaction_owner;
+    use monochromatic_waits_logs_and_checksums::who_owns_a_transaction_folder::owner_record_of_a_folder::current_transaction_owner;
     let s = scenario("ar-ff-beside-saved-merge");
     advance_remote(&s, "a.txt", "remote\n");
     let target = fetched_remote_tip(&s);
@@ -4653,12 +4653,12 @@ crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_
     );
     assert_eq!(text_of(&s.local, &["rev-parse", "refs/heads/main"]), target);
     let place = crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_place::RecoveryPlace {
-        git: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext {
+        git: monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext {
             real_git: push_git(&s.local).real_git,
             overlay: fixture_environment(),
             global_prefix: Vec::new(),
             common_dir: Some(s.local.join(".git")),
-            step_record: crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord::nothing(),
+            step_record: monochromatic_waits_logs_and_checksums::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord::nothing(),
         },
         cwd: s.local.clone(),
         common_dir: s.local.join(".git"),

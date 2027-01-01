@@ -51,7 +51,7 @@ use crate::merging_without_touching_your_files::reading_the_checkout_where_a_mer
 use crate::merging_without_touching_your_files::reading_the_checkout_where_a_merge_or_pull_would_write::merge_isolation_worktree_entry::not_one_edit_a_merge_can_carry;
 use crate::merging_without_touching_your_files::reading_the_checkout_where_a_merge_or_pull_would_write::merge_isolation_worktree_entry::worktree_entry_at;
 /// Real Git.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 /// `Path` is a borrowed filesystem path.
 use std::path::Path;
 /// Maps from the worktree's paths to their mode and object in a tree.
@@ -84,7 +84,7 @@ use crate::merging_without_touching_your_files::keeping_every_byte_of_the_person
 ///  and opening a named pipe for reading waits for a writer that may never come,
 /// so everything but a plain file is refused from its type,
 ///  and the bytes of a plain file are read from a handle that can only be a plain file
-/// (`crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file`,
+/// (`monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file`,
 ///  owner's rule "nothing should ever wait forever or indefinitely").
 ///  A link carries no permission bits of a person's,
 /// so its own are not read.

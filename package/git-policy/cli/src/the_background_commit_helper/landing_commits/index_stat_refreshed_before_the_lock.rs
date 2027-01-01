@@ -63,9 +63,9 @@ use crate::reading_what_a_commit_would_save::building_the_private_index_keeping_
 use crate::reading_what_a_commit_would_save::building_the_private_index_keeping_the_timing_figures_and_making_the_message::commit_index_stat_staleness_staging::WorktreeStaging;
 /// A file read whole,
 ///  refused when it is not a regular file.
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::read_regular_file;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::read_regular_file;
 /// The request and reply types of one Git run.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 /// Where the first entry of a path stands.
 use crate::the_background_commit_helper::landing_commits::index_reset_selection::first_at;
 /// The landing's own copy of an index,

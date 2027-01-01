@@ -36,7 +36,7 @@ use crate::running_every_check_in_order::running_the_policies_at_one_point_and_d
 };
 use crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repeating_a_pass_until_it_settles::Convergence;
 use crate::running_every_check_in_order::running_the_policies_at_one_point_and_deciding_the_outcome::running_policies_in_order::StageRequest;
-use crate::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::points_at_which_policies_run::Trigger;
+use monochromatic_waits_logs_and_checksums::why_the_engine_failed_and_where_a_policy_runs::points_at_which_policies_run::Trigger;
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use crate::names_kept_from_the_earlier_release::the_provider_that_asks_real_git_for_a_repository_fact::repository_facts_git_provider::git_facts;
 use crate::asking_the_commit_service_to_save_a_commit::creating_the_hidden_git_folder_one_commit_is_prepared_in::shadow_create::create_shadow_repository;
@@ -784,7 +784,7 @@ fn a_configured_hook_for_every_event_does_not_run_in_the_native_commit() {
     let root: PathBuf = fixture("commit-preparation-no-hooks");
     let prepared: Fixture = prepared_fixture(root.as_path());
     let marker: PathBuf = root.join("hook-ran");
-    for (index, event) in crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::HOOK_EVENTS.iter().enumerate() {
+    for (index, event) in monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::HOOK_EVENTS.iter().enumerate() {
         let script: String = format!(
             "#!/bin/sh\necho {event} >> '{}'\nexit 7\n",
             marker.display()
@@ -1521,7 +1521,7 @@ fn a_scratch_commit_the_kernel_holds_past_its_ceiling_lands_exactly_one_commit()
         crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::scratch_step_look_below::the_controls_window::take_the_window();
     let _notice_window: std::sync::MutexGuard<'_, ()> =
         crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::native_commit_waiting_notice_watch::the_controls_window::take_the_window();
-    crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::the_stall_ceiling_control::plant_the_stall_ceiling(A_LONGER_STALL_BOUND);
+    monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::the_stall_ceiling_control::plant_the_stall_ceiling(A_LONGER_STALL_BOUND);
     let root: PathBuf = fixture("commit-preparation-a-disk-wait");
     let (fixture, global_args, commit_args, number_file): (
         Fixture,
@@ -1615,7 +1615,7 @@ fn a_scratch_commit_the_kernel_never_releases_is_ended_with_a_message() {
     let _reap_window: std::sync::MutexGuard<'_, ()> =
         monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::wait_after_the_stop_saying_the_kernel_holds_it_control_window::take_the_window(
         );
-    crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::the_stall_ceiling_control::plant_the_stall_ceiling(A_STALL_BOUND);
+    monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::the_stall_ceiling_control::plant_the_stall_ceiling(A_STALL_BOUND);
     let root: PathBuf = fixture("commit-preparation-never-released");
     let (fixture, global_args, commit_args, number_file): (
         Fixture,
@@ -1714,7 +1714,7 @@ fn a_scratch_commit_whose_notice_thread_was_refused_still_says_the_step_was_wait
         crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::scratch_step_look_below::the_controls_window::take_the_window();
     let _notice_window: std::sync::MutexGuard<'_, ()> =
         crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::native_commit_waiting_notice_watch::the_controls_window::take_the_window();
-    crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::the_stall_ceiling_control::plant_the_stall_ceiling(A_STALL_BOUND);
+    monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::the_stall_ceiling_control::plant_the_stall_ceiling(A_STALL_BOUND);
     crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::native_commit_waiting_notice::refuse_the_next_notice_thread(1);
     let root: PathBuf = fixture("commit-preparation-refused-and-held");
     let (fixture, global_args, commit_args, number_file): (
@@ -1807,7 +1807,7 @@ fn a_scratch_commit_whose_ceiling_look_failed_lands_when_the_step_ends() {
         crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::scratch_step_look_below::the_controls_window::take_the_window();
     let _notice_window: std::sync::MutexGuard<'_, ()> =
         crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::native_commit_waiting_notice_watch::the_controls_window::take_the_window();
-    crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::the_stall_ceiling_control::plant_the_stall_ceiling(A_LONGER_STALL_BOUND);
+    monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::the_stall_ceiling_control::plant_the_stall_ceiling(A_LONGER_STALL_BOUND);
     let root: PathBuf = fixture("commit-preparation-a-look-that-failed");
     let (fixture, global_args, commit_args, number_file): (
         Fixture,
@@ -1887,7 +1887,7 @@ fn a_ceiling_that_stood_aside_is_not_undone_by_the_other_enforcer() {
         crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::scratch_step_look_below::the_controls_window::take_the_window();
     let _notice_window: std::sync::MutexGuard<'_, ()> =
         crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::native_commit_waiting_notice_watch::the_controls_window::take_the_window();
-    crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::the_stall_ceiling_control::plant_the_stall_ceiling(A_LONGER_STALL_BOUND);
+    monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::the_stall_ceiling_control::plant_the_stall_ceiling(A_LONGER_STALL_BOUND);
     let root: PathBuf = fixture("commit-preparation-enforcers-that-met-different-states");
     let (fixture, global_args, commit_args, number_file): (
         Fixture,
@@ -1993,7 +1993,7 @@ fn preparation_starts(
         crate::the_real_git_and_the_stand_ins_a_control_starts::recording_git::recording_context(
             root,
         );
-    let context = crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext {
+    let context = monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext {
         common_dir: Some(repo.join(".git")),
         ..recorded
     };
@@ -2030,7 +2030,7 @@ fn a_commit_starts_no_git_child_over_the_whole_ref_store() {
             .iter()
             .map(|start| {
                 let words: Vec<OsString> = start.split(' ').map(OsString::from).collect();
-                return crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::git_step_label(words.as_slice());
+                return monochromatic_waits_logs_and_checksums::recording_where_worktree_add_spent_its_time::add_timing_steps::git_step_label(words.as_slice());
             })
             .collect();
     };

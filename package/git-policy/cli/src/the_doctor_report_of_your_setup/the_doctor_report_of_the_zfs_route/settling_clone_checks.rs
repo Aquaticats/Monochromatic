@@ -35,7 +35,7 @@ use super::check_outcome::{
 /// ```ts
 /// import { OBJECT_STEP_CEILING } from './longest-waits';
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::OBJECT_STEP_CEILING;
+use monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::OBJECT_STEP_CEILING;
 /// Import how long the service's claim on a queued item lasts unrenewed.
 /// What:
 ///     A `Duration`.

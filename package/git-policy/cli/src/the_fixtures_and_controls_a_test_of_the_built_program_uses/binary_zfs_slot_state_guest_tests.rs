@@ -119,7 +119,7 @@ use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_reque
     SweepState,
 };
 use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_readiness_file::ReadinessFile;
-use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::PHASE_SIGNAL_VARIABLE;
+use monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::PHASE_SIGNAL_VARIABLE;
 use std::os::unix::process::ExitStatusExt;
 use std::os::unix::fs::{
     MetadataExt,
@@ -224,7 +224,7 @@ fn shown(path: &Path) -> &str {
 ///  which is twenty minutes and 3.9 times the longest answer wait measured.
 ///  A control that waited less than the program's own promise would fail a removal the program still allows,
 ///  and one that waits for ever holds the whole guest run.
-const A_WRAPPER_ANSWER_CEILING: Duration = git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::ANSWER_CEILING;
+const A_WRAPPER_ANSWER_CEILING: Duration = monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::ANSWER_CEILING;
 
 /// How long a sweeper this arm killed may take to be reaped.
 /// Why the crate's stop grace:
@@ -979,7 +979,7 @@ fn publish_the_readiness(
         checkout_state: ReadyState::Ready,
         sweep_nonce: None,
         sweep_state: SweepState::Never,
-        time: git_policy_cli::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso(),
+        time: monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso(),
     };
     file.publish(&record).expect("the readiness report");
 }

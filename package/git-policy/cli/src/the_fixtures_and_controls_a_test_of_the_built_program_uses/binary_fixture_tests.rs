@@ -42,7 +42,7 @@ use std::time::{
 /// How long one program this file starts may run before the control ends it.
 /// Why this value:
 ///  `PLUMBING_STEP_CEILING` is the crate's own ceiling for one quick command
-///  (`git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits`),
+///  (`monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits`),
 ///  measured at twelve times the slowest read step of the service's 1,651 landings (9,663 ms),
 ///  and each start below is one such command:
 /// `/usr/bin/false` and one `sh -c` asking the shell's own limit.
@@ -51,7 +51,7 @@ use std::time::{
 /// ```ts
 /// const A_START_CEILING = PLUMBING_STEP_CEILING;
 /// ```
-const A_START_CEILING: Duration = git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::PLUMBING_STEP_CEILING;
+const A_START_CEILING: Duration = monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::PLUMBING_STEP_CEILING;
 
 /// What the report of a vanished fixture root says:
 /// that the root does not exist,
@@ -524,7 +524,7 @@ fn a_fixture_service_starts_after_an_earlier_service_that_is_still_dying() {
     assert!(
         matches!(
             git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_protocol_decode_service_answers::decode_service(greeting.trim_end()),
-            Ok(git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::ServiceMessage::Welcome { .. })
+            Ok(monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::ServiceMessage::Welcome { .. })
         ),
         "the new service must greet, said {greeting:?}"
     );
@@ -771,10 +771,10 @@ fn the_fixture_hands_back_a_service_only_after_it_has_greeted() {
     );
     let greeted_token: PathBuf = held.root.join("greeted-after-listening");
     let greeting: String = git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_protocol_encode_service_messages::encode_service(
-        &git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::ServiceMessage::Welcome {
-            version: git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::PROTOCOL_VERSION,
+        &monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::ServiceMessage::Welcome {
+            version: monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::PROTOCOL_VERSION,
             release: Some(String::from(
-                git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::RELEASE,
+                monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::RELEASE,
             )),
         },
     );

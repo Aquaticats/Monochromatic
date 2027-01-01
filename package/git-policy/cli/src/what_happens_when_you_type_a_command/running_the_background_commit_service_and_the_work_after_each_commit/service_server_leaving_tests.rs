@@ -26,7 +26,7 @@ use crate::waiting_your_turn_to_change_git_files::deciding_whether_a_commit_wait
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::making_a_commits_records_reach_the_disk_in_the_background::service_durable_the_background_sync_thread::BEFORE_A_BATCHES_SYNCS;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_client_listen_and_ask_to_retire::read_message;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_protocol_encode_client_messages::encode_client;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::{
+use monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::{
     ClientMessage,
     HEARTBEAT_EVERY,
     ServiceMessage,
@@ -260,7 +260,7 @@ fn a_service_asked_to_retire_leaves_with_the_syncs_of_its_answers_still_waiting(
                 git: git_context(),
                 journal: journal.clone(),
                 on_objects_written: None,
-                lock_ceiling: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LANDING_LOCK_CEILING,
+                lock_ceiling: monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::LANDING_LOCK_CEILING,
             };
             let settings: ServeSettings = ServeSettings::new(IDLE_EXIT);
             // The point is held before the batch is queued, so the batch waits there instead of being synced at once.

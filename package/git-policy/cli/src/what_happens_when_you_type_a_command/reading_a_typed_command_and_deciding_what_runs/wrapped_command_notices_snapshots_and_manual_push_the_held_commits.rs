@@ -18,7 +18,7 @@
 
 /// Import standard error as a stream whose whole lines a thread of its own writes,
 ///  so the command that says one never waits for the reader of it.
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::standard_error_off_the_calling_thread::{
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::standard_error_off_the_calling_thread::{
     StandardErrorHand,
     StandardErrorOffTheCallingThread,
 };
@@ -31,7 +31,7 @@ use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_
 use crate::running_every_check_in_order::the_list_of_checks_every_commit_runs::the_list_of_shipped_checks::ShippedChecks;
 use crate::reading_what_a_commit_would_save::the_facts_a_policy_asks_and_the_work_a_command_would_throw_away::the_facts_a_repository_reads::RepositoryFacts;
 /// Import the Git context every question of this step is asked with.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 /// Import the words a command carries,
 ///  and the three questions the notices ask of them.
 use crate::extra_working_folders_for_one_project::reading_the_wrapper_words_out_of_one_invocation::wrapper_invocation::{
@@ -173,7 +173,7 @@ pub(super) fn show_held_commits<F: RepositoryFacts>(
         let _written = writeln!(
             notes,
             "{}: {line}",
-            crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::PROGRAM.current
+            monochromatic_waits_logs_and_checksums::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::PROGRAM.current
         );
     }
     let _flushed = notes.flush();

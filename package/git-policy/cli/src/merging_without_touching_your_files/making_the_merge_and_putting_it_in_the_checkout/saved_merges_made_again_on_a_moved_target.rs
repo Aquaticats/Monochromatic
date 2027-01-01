@@ -38,7 +38,7 @@ use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_anot
 use crate::running_the_real_git_program::the_git_repository_and_worktree_one_command_works_on::repository_selection::of_identity;
 /// The record of the step a stuck program is in,
 /// which a pass run from a merge command has none of.
-use crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
+use monochromatic_waits_logs_and_checksums::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
 /// What:
 ///  The line that says which saved merges may be tried,
 ///  the record,
@@ -70,17 +70,17 @@ use crate::merging_without_touching_your_files::keeping_every_byte_of_the_person
 /// Whether a merge another command left open stands in this checkout.
 /// Reading a record without following a link,
 /// and how much of one is read.
-use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::{
+use monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::{
     SMALL_FILE_LIMIT,
     read_plain_file,
 };
 /// Where Git is and what it answered.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
 };
 /// Whether the owner of a record still runs.
 /// The debug line.
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// An owned operating system string.
 use std::ffi::OsString;
 /// Writing the lines this prints.

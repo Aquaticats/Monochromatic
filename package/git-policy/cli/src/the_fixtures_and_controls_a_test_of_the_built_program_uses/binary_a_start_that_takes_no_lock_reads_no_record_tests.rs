@@ -82,7 +82,7 @@ use crate::support_running_a_command_and_reading_the_answer::{
 };
 /// The record folder of a repository and the text one record holds,
 ///  so a planted record is written the writer's own way.
-use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::{
+use monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::{
     folder_of,
     record_text,
 };
@@ -109,7 +109,7 @@ use git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_loc
 };
 /// The folder name of the drawn shadows,
 /// which the start must not walk.
-use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::SHADOW_DRAWN_FOLDER;
+use monochromatic_waits_logs_and_checksums::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::SHADOW_DRAWN_FOLDER;
 /// The one wait this file makes on a child,
 ///  with a ceiling of the control's own:
 ///  the crate's helper that runs a command and waits for it under a bound,

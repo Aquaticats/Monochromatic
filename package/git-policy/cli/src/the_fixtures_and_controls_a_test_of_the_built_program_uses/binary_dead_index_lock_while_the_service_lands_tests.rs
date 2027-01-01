@@ -57,7 +57,7 @@ use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::th
 };
 
 use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_socket_paths_and_unit_names_of_one_service_instance::service_instance::socket_for;
-use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::WAITING_NOTICE_VARIABLE;
+use monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::WAITING_NOTICE_VARIABLE;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::finished_within_at;
 use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
@@ -243,7 +243,7 @@ fn start_service(
         .env("GIT_COMMITTER_EMAIL", "fixture@example.invalid")
         .env("CLI_GIT_WAIT_NOTICE_SECONDS", "3600")
         .env(
-            git_policy_cli::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_sink::TEST_SOCKET_VARIABLE,
+            monochromatic_waits_logs_and_checksums::sending_log_entries_to_the_system_journal::journald_native_the_sink::TEST_SOCKET_VARIABLE,
             crate::support_fixture_service_start::journal_nobody_listens_at(),
         )
         .env("CLI_GIT_TEST_ONLY_FIXTURE_SERVICE_SEES_ITS_FIXTURE", "1")

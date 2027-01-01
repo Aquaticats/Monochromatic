@@ -105,9 +105,9 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
 /// ```ts
 /// import { createHash } from 'node:crypto';
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha1;
-use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes;
-use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
+use monochromatic_waits_logs_and_checksums::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha1;
+use monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes;
+use monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
 /// Import the maker of a private folder.
 /// What:
 ///     `create_private_directory_all` makes a folder only this account may read.
@@ -118,7 +118,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records
 /// ```ts
 /// import { createPrivateDirectoryAll } from './privateStorage';
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
 /// Import the line a service writes about its own work.
 /// What:
 ///     `warn` adds one line to the service's log.
@@ -142,7 +142,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_o
 /// import { wakeTheService, type GitContext } from './queueAndWake';
 /// ```
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_queue_and_wake::wake_the_service;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 /// Import the two path types.
 /// What:
 ///     `Path` is a borrowed path and `PathBuf` an owned one (the siblings are `&str` and `String`).

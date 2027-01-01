@@ -12,7 +12,7 @@ use super::tests::{
     world,
 };
 use super::*;
-use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::DATA_FOLDER;
+use monochromatic_waits_logs_and_checksums::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::DATA_FOLDER;
 use crate::the_background_commit_helper::settling_the_batches_an_earlier_service_left_open::earlier_service_journal_adopted::{
     EarlierJournals,
     RequestedSettlement,

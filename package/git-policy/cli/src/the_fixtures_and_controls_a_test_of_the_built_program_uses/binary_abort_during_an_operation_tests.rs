@@ -65,7 +65,7 @@ use std::time::{
 /// How long one real-Git command this file starts may run before the control ends it.
 /// Why this value:
 ///  `PLUMBING_STEP_CEILING` is the crate's own ceiling for one quick Git command
-///  (`git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits`),
+///  (`monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits`),
 ///  measured at twelve times the slowest read step of the service's 1,651 landings (9,663 ms),
 ///  and every command below is one such step:
 /// `init`,
@@ -77,7 +77,7 @@ use std::time::{
 /// ```ts
 /// const A_QUERY_CEILING: Duration = PLUMBING_STEP_CEILING;
 /// ```
-const A_QUERY_CEILING: Duration = git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::PLUMBING_STEP_CEILING;
+const A_QUERY_CEILING: Duration = monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::PLUMBING_STEP_CEILING;
 
 /// What:
 ///  The bound one command this file starts through the wrapper runs under,

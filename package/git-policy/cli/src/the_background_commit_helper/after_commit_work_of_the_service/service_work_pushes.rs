@@ -46,7 +46,7 @@ use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_b
     TheAnswerOfAJobAwaited,
     run_a_job_awaited_no_longer_than,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::AFTER_COMMIT_STATE_CEILING;
+use monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::AFTER_COMMIT_STATE_CEILING;
 use std::path::PathBuf;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::warn;
 
@@ -100,7 +100,7 @@ pub(super) fn push_awaiting<'a>(
         // Why:  Those settings live only in the memory of the service that received them, so running the push through the
         //  manager's environment would speak a transport nobody asked for; nothing was sent, so the person is told why and
         //  given the command that pushes.
-        let held: Option<crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::PushPrograms> =
+        let held: Option<monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::PushPrograms> =
             crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::push_record_waiting_for_its_programs::held(
                 newest.git_dir.as_path(),
                 newest.id().as_str(),

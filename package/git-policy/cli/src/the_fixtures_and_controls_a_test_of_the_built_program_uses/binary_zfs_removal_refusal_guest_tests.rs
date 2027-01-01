@@ -151,7 +151,7 @@ const ONE_FORCE: &[&str] = &["--force"];
 ///  A control that waits less than the program's own promise would fail a removal the program still allows,
 ///  and one that waits for ever holds the whole guest run,
 ///  so the window is the crate's figure and not a number this arm picks.
-const A_WRAPPER_ANSWER_CEILING: Duration = git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::ANSWER_CEILING;
+const A_WRAPPER_ANSWER_CEILING: Duration = monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::ANSWER_CEILING;
 
 /// How long a sweeper this arm killed may take to be reaped.
 /// Why the crate's stop grace:

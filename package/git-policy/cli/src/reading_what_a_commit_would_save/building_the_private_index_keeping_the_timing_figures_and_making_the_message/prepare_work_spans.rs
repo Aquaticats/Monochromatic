@@ -32,7 +32,7 @@
 //! ```
 
 /// Escaping of a step name inside a JSON string.
-use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::quote;
+use monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::compact_json_records::quote;
 /// A lock around the shared list.
 use std::sync::Mutex;
 /// A span of time.
@@ -136,11 +136,11 @@ pub const POLICY_ENTRY_WRITE: &str = "policy entry write";
 /// ```
 pub fn policy_span_name(
     registry_name: &str,
-    trigger: crate::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::points_at_which_policies_run::Trigger,
+    trigger: monochromatic_waits_logs_and_checksums::why_the_engine_failed_and_where_a_policy_runs::points_at_which_policies_run::Trigger,
 ) -> String {
     return format!(
         "policy {registry_name} at {}",
-        crate::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::points_at_which_policies_run::trigger_name(trigger)
+        monochromatic_waits_logs_and_checksums::why_the_engine_failed_and_where_a_policy_runs::points_at_which_policies_run::trigger_name(trigger)
     );
 }
 

@@ -35,7 +35,7 @@ use crate::support_running_a_command_and_reading_the_answer::{
     repository,
 };
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
-use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::PHASE_SIGNAL_VARIABLE;
+use monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::PHASE_SIGNAL_VARIABLE;
 use std::ffi::OsStr;
 use std::path::PathBuf;
 use std::process::{
@@ -53,7 +53,7 @@ use std::time::{
 /// Why this value:
 ///  the pass is one command through the wrapper,
 ///  whose own step ceiling is the crate's `PLUMBING_STEP_CEILING`
-///  (`git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits`,
+///  (`monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits`,
 /// twelve times the slowest read step measured),
 ///  so the control waits the bound the command itself already carries.
 ///
@@ -61,7 +61,7 @@ use std::time::{
 /// ```ts
 /// const A_COMMAND_CEILING = PLUMBING_STEP_CEILING;
 /// ```
-const A_COMMAND_CEILING: Duration = git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::PLUMBING_STEP_CEILING;
+const A_COMMAND_CEILING: Duration = monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::PLUMBING_STEP_CEILING;
 
 /// The variable that sets the age limit,
 /// in whole seconds.

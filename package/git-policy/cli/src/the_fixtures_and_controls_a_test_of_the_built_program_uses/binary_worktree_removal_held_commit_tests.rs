@@ -747,7 +747,7 @@ fn a_held_commit(label: &str) -> HeldScene {
         repository: linked.clone(),
         common_dir: common.clone(),
         git_dir: worktree_git_dir.clone(),
-        reference: git_policy_cli::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text(
+        reference: monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text(
             format!("refs/heads/{BRANCH}").as_str(),
         ),
         old: git_said(&fixture, &linked, &["rev-parse", "HEAD"])
@@ -1489,7 +1489,7 @@ fn a_held_commit_a_merge_lands(label: &str) -> HeldScene {
         repository: linked.clone(),
         common_dir: common.clone(),
         git_dir: worktree_git_dir.clone(),
-        reference: git_policy_cli::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text(
+        reference: monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text(
             format!("refs/heads/{BRANCH}").as_str(),
         ),
         old: git_said(&fixture, &linked, &["rev-parse", "HEAD"])

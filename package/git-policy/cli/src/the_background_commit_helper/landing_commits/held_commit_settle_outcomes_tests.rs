@@ -47,7 +47,7 @@ fn held() -> Held {
         repository: PathBuf::from(REPOSITORY),
         common_dir: PathBuf::from(format!("{}/.git", REPOSITORY)),
         git_dir: PathBuf::from(format!("{}/.git", REPOSITORY)),
-        reference: crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text(BRANCH),
+        reference: monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text(BRANCH),
         old: String::from("28eee868fd46048086fa119276660a6900226510"),
         new: String::from(COMMIT),
         commits: vec![String::from(COMMIT)],

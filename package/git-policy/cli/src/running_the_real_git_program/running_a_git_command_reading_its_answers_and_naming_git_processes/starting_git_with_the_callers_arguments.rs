@@ -13,7 +13,7 @@
 
 /// Who a real-Git start runs for:
 /// the wrapper's own work or the command the person typed.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::StartOwner;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::StartOwner;
 /// The global-option parser,
 /// to find the subcommand behind the caller's global options.
 use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments::{
@@ -25,8 +25,8 @@ use crate::understanding_the_git_command_you_typed::what_each_git_command_accept
 /// and the two ways a start can be made.
 /// Why:
 ///   A monochromatic-git-policy-cli executable that is started as "Git" finds the marker and stops instead of starting one more wrapper.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_chain_of_starts_and_the_cached_git_version::start_marker::StartMode;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_chain_of_starts_and_the_cached_git_version::started_as_git::mark_real_git_start;
+use monochromatic_waits_logs_and_checksums::the_chain_of_starts_and_the_cached_git_version::start_marker::StartMode;
+use monochromatic_waits_logs_and_checksums::the_chain_of_starts_and_the_cached_git_version::started_as_git::mark_real_git_start;
 /// How a Git child this program started ended,
 /// read by the file that waits for the child and turned into this program's exit code below.
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::how_a_child_program_ended::ChildOutcome;
@@ -89,7 +89,7 @@ pub fn git_command(
         None
     };
     // No hook runs through the wrapper, and the owner decides about the monitor; see `hooks_off`.
-    crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::add_arguments(&mut command, arguments, owner, command_start);
+    monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::add_arguments(&mut command, arguments, owner, command_start);
     // `for (name, value) in overlay` destructures each borrowed pair.
     for (name, value) in overlay {
         command.env(name, value);
@@ -98,7 +98,7 @@ pub fn git_command(
     mark_real_git_start(&mut command, StartMode::Child);
     // The chain record names the file this start runs as Git, so a refusal a launcher leaves behind can name it
     //  (`chain_starts_record.rs`).
-    crate::waits_logs_names_and_checksums_used_everywhere::the_chain_of_starts_and_the_cached_git_version::chain_starts_record::remember_chosen(real_git.as_os_str());
+    monochromatic_waits_logs_and_checksums::the_chain_of_starts_and_the_cached_git_version::chain_starts_record::remember_chosen(real_git.as_os_str());
     return command;
 }
 
@@ -420,7 +420,7 @@ pub fn run_real_git_naming(
         .map_err(GitRunFailure::BeforeStart)?;
     on_started.started(child.id());
     // The repository's record names this Git, so a lock it takes is explainable after this process is gone.
-    crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::note_child_started(child.id());
+    monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::note_child_started(child.id());
     let status: std::process::ExitStatus = child.wait().map_err(GitRunFailure::AfterStart)?;
     // `Ok(...)` is the success variant carrying how the child ended.
     return Ok(outcome_of(status));

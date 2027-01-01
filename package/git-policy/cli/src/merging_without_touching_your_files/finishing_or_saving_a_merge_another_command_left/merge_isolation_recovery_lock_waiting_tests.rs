@@ -204,7 +204,7 @@ fn only_a_lock_that_is_free_or_left_by_a_gone_process_lets_the_merge_be_written(
     let dead: PathBuf = world.git_dir.join("index.lock");
     std::fs::write(dead.as_path(), b"").expect("a killed Git left its empty lock");
     std::fs::write(
-        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path(world.git_dir.join("index").as_path()),
+        monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path(world.git_dir.join("index").as_path()),
         b"pid 4294967\n",
     )
     .expect("the PID file of a process that is gone");
@@ -226,7 +226,7 @@ fn only_a_lock_that_is_free_or_left_by_a_gone_process_lets_the_merge_be_written(
     // A lock a program that lives holds is not the recovery's to remove.
     std::fs::write(dead.as_path(), b"").expect("a program holds the index");
     std::fs::write(
-        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path(world.git_dir.join("index").as_path()),
+        monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path(world.git_dir.join("index").as_path()),
         format!("pid {}\n", std::process::id()),
     )
     .expect("the PID file names this process, which runs");
@@ -288,7 +288,7 @@ fn a_held_index_defers_a_merge_that_installed_nothing_and_stops_an_installed_one
     std::fs::write(installed.git_dir.join("index.lock"), b"").expect("a Git left the index lock");
     // The holder is this process, which runs, so nothing may remove the lock and the wait ends at its ceiling.
     std::fs::write(
-        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path(
+        monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path(
             installed.git_dir.join("index").as_path(),
         ),
         format!("pid {}\n", std::process::id()),
@@ -325,7 +325,7 @@ fn a_held_index_defers_a_merge_that_installed_nothing_and_stops_an_installed_one
     let lock: PathBuf = world.git_dir.join("index.lock");
     std::fs::write(lock.as_path(), b"").expect("a Git left the index lock");
     std::fs::write(
-        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path(world.git_dir.join("index").as_path()),
+        monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path(world.git_dir.join("index").as_path()),
         b"pid 4294967\n",
     )
     .expect("the PID file of a process that is gone");
@@ -396,7 +396,7 @@ fn recovery_clears_the_index_lock_of_a_git_that_was_killed_and_finishes_the_merg
     let lock: PathBuf = world.git_dir.join("index.lock");
     std::fs::write(lock.as_path(), b"").expect("a killed Git left its empty lock");
     std::fs::write(
-        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path(world.git_dir.join("index").as_path()),
+        monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path(world.git_dir.join("index").as_path()),
         b"pid 4294967\n",
     )
     .expect("the PID file of a process that is gone");
@@ -449,7 +449,7 @@ fn a_saved_merge_behind_a_live_lock_is_left_for_the_next_command_at_once() {
     std::fs::write(lock.as_path(), b"").expect("another program holds the index");
     // The holder is this process, which runs: nothing may remove the lock, and waiting gains nothing.
     std::fs::write(
-        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path(world.git_dir.join("index").as_path()),
+        monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path(world.git_dir.join("index").as_path()),
         format!("pid {}\n", std::process::id()),
     )
     .expect("the PID file of a process that runs");
@@ -628,7 +628,7 @@ fn a_live_git_lock_at_the_index_write_gets_a_second_look_and_the_merge_finishes(
         .take()
         .expect("the live Git process holds its input open");
     let lock: PathBuf = world.git_dir.join("index.lock");
-    let pid_file: PathBuf = crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path(world.git_dir.join("index").as_path());
+    let pid_file: PathBuf = monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path(world.git_dir.join("index").as_path());
     let lock_for_hook: PathBuf = lock.clone();
     let pid_for_hook: PathBuf = pid_file.clone();
     let live_pid: u32 = live_git.id();
@@ -713,7 +713,7 @@ fn a_live_git_lock_that_stays_at_the_index_write_leaves_the_saved_merge_whole() 
         .take()
         .expect("the live Git process holds its input open");
     let lock: PathBuf = world.git_dir.join("index.lock");
-    let pid_file: PathBuf = crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path(world.git_dir.join("index").as_path());
+    let pid_file: PathBuf = monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path(world.git_dir.join("index").as_path());
     let lock_for_hook: PathBuf = lock.clone();
     let pid_for_hook: PathBuf = pid_file.clone();
     let live_pid: u32 = live_git.id();
@@ -791,7 +791,7 @@ fn a_marked_merged_file_over_the_old_index_refuses_while_the_index_is_held() {
         .expect("the merged bytes of one path");
     let lock: PathBuf = world.git_dir.join("index.lock");
     std::fs::write(lock.as_path(), b"").expect("a live holder's lock");
-    let pid_file: PathBuf = crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path(world.git_dir.join("index").as_path());
+    let pid_file: PathBuf = monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path(world.git_dir.join("index").as_path());
     std::fs::write(pid_file.as_path(), format!("pid {}\n", std::process::id()))
         .expect("the PID file names this live process");
     let mut said: Vec<u8> = Vec::new();
@@ -852,7 +852,7 @@ fn an_alpha_148_record_without_a_marker_is_still_read_as_that_release_read_it() 
         .expect("the merged bytes of one path");
     let lock: PathBuf = world.git_dir.join("index.lock");
     std::fs::write(lock.as_path(), b"").expect("a live holder's lock");
-    let pid_file: PathBuf = crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path(world.git_dir.join("index").as_path());
+    let pid_file: PathBuf = monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path(world.git_dir.join("index").as_path());
     std::fs::write(pid_file.as_path(), format!("pid {}\n", std::process::id()))
         .expect("the PID file names this live process");
     let mut said: Vec<u8> = Vec::new();
@@ -894,7 +894,7 @@ fn a_marker_with_nothing_written_yet_leaves_the_saved_merge_whole() {
         .expect("the marker stands");
     let lock: PathBuf = world.git_dir.join("index.lock");
     std::fs::write(lock.as_path(), b"").expect("a live holder's lock");
-    let pid_file: PathBuf = crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path(world.git_dir.join("index").as_path());
+    let pid_file: PathBuf = monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path(world.git_dir.join("index").as_path());
     std::fs::write(pid_file.as_path(), format!("pid {}\n", std::process::id()))
         .expect("the PID file names this live process");
     let mut said: Vec<u8> = Vec::new();
@@ -1007,7 +1007,7 @@ fn a_real_git_killed_between_its_files_and_its_index_leaves_a_refused_half_insta
     let lock: PathBuf = world.git_dir.join("index.lock");
     let _old_lock = std::fs::remove_file(lock.as_path());
     std::fs::write(lock.as_path(), b"").expect("a live holder's lock");
-    let lock_pid_file: PathBuf = crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path(world.git_dir.join("index").as_path());
+    let lock_pid_file: PathBuf = monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path(world.git_dir.join("index").as_path());
     std::fs::write(
         lock_pid_file.as_path(),
         format!("pid {}\n", std::process::id()),
@@ -1311,7 +1311,7 @@ fn a_put_back_that_waits_for_the_index_lock_never_says_the_checkout_has_none_of_
     );
     let ref_lock: PathBuf = world.git_dir.join("refs/heads/main.lock");
     let index_lock: PathBuf = world.git_dir.join("index.lock");
-    let pid_file: PathBuf = crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path(world.git_dir.join("index").as_path());
+    let pid_file: PathBuf = monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path(world.git_dir.join("index").as_path());
     let ref_lock_for_hook: PathBuf = ref_lock.clone();
     let index_lock_for_hook: PathBuf = index_lock.clone();
     let pid_file_for_hook: PathBuf = pid_file.clone();

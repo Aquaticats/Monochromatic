@@ -30,7 +30,7 @@ use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_work
 };
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::the_commands_a_repair_prints::MANUAL_COMMAND;
 /// Import the maker of the staging file the notice's writer fills beside it.
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::staging_beside;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::staging_beside;
 /// Import the write step the control uses to fill the staging file the writer made.
 use std::io::Write as _;
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture;

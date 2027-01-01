@@ -70,9 +70,9 @@ pub fn service_command() -> Command {
         .env_remove("CARGO_HOME")
         .env_remove("XDG_RUNTIME_DIR")
         .env_remove("DBUS_SESSION_BUS_ADDRESS")
-        .env_remove(git_policy_cli::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_sink::STREAM_VARIABLE)
+        .env_remove(monochromatic_waits_logs_and_checksums::sending_log_entries_to_the_system_journal::journald_native_the_sink::STREAM_VARIABLE)
         .env(
-            git_policy_cli::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_sink::TEST_SOCKET_VARIABLE,
+            monochromatic_waits_logs_and_checksums::sending_log_entries_to_the_system_journal::journald_native_the_sink::TEST_SOCKET_VARIABLE,
             journal_nobody_listens_at(),
         )
         .stdin(Stdio::null())

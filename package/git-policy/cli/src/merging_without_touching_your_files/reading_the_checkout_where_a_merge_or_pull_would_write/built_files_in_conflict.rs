@@ -66,7 +66,7 @@ use crate::merging_without_touching_your_files::reading_the_checkout_where_a_mer
     task_command,
 };
 /// Real Git's context type.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 /// Filesystem work is handed to the blocking pool from the merge's task.
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
 /// Owned operating-system text and filesystem paths.
@@ -115,7 +115,7 @@ pub(crate) enum BuiltFilesOutcome {
 
 /// Say one line on standard error through the program's diagnostic output.
 fn say_line(message: &str) {
-    crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::install_the_output_layer();
+    monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::install_the_output_layer();
     tracing::info!(tag = TAG, message = message);
 }
 

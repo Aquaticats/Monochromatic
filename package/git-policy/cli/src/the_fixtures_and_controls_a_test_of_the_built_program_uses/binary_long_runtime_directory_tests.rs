@@ -133,7 +133,7 @@ fn runtime_directory_of_length(
         format!("{tag}{}", "x".repeat(room - tag.len()))
     } else {
         let mut digest: String =
-            git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_identity::digest_of_bytes(tag.as_bytes());
+            monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::service_index_identity::digest_of_bytes(tag.as_bytes());
         digest.truncate(room);
         digest
     };

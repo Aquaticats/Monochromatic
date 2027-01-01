@@ -39,7 +39,7 @@ use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_start
     REAL_GIT,
     git_text,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::current_transaction_owner;
+use monochromatic_waits_logs_and_checksums::who_owns_a_transaction_folder::owner_record_of_a_folder::current_transaction_owner;
 use std::path::{
     Path,
     PathBuf,

@@ -76,7 +76,6 @@ mod the_unit_files_an_earlier_release_left;
 use git_policy_cli::{
     making_and_mounting_a_worktree_clone,
     removing_a_worktree_clone_and_settling_what_it_leaves,
-    waits_logs_names_and_checksums_used_everywhere,
 };
 
 /// The destruction plan a control plants,

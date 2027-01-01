@@ -28,7 +28,7 @@
 //  (`doc/decision/rust-closure-lint-dylint.md`).
 //
 // The answer is the shared one: `is_slash`.
-use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_slash;
+use monochromatic_waits_logs_and_checksums::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_slash;
 
 /// Import the candidate's mode.
 use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::object_names_and_modes::CandidateMode;
@@ -60,7 +60,7 @@ use crate::running_every_check_in_order::running_the_policies_at_one_point_and_d
 };
 /// Import the lifecycle points;
 ///  only a direct fix corrects.
-use crate::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::points_at_which_policies_run::Trigger;
+use monochromatic_waits_logs_and_checksums::why_the_engine_failed_and_where_a_policy_runs::points_at_which_policies_run::Trigger;
 /// Import the facts interface that prepares candidates.
 use crate::reading_what_a_commit_would_save::the_facts_a_policy_asks_and_the_work_a_command_would_throw_away::the_facts_a_repository_reads::RepositoryFacts;
 /// `HashSet<T>` is a collection of distinct values with constant-time membership tests.

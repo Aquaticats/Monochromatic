@@ -48,7 +48,7 @@ use crate::making_and_mounting_a_worktree_clone::the_state_of_one_zfs_clone_slot
     after_the_mount,
     the_object_the_path_shows,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::where_worktree_add_spent_its_time::end_work;
+use monochromatic_waits_logs_and_checksums::recording_where_worktree_add_spent_its_time::where_worktree_add_spent_its_time::end_work;
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::side_by_side_threads::run_beside_caller;
 use std::io::Write as _;
 use std::path::Path;

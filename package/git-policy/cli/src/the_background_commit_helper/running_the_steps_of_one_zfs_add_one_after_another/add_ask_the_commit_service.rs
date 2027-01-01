@@ -68,7 +68,7 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
 /// ```ts
 /// createHash('sha1').update(text).digest();
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha1;
+use monochromatic_waits_logs_and_checksums::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha1;
 /// Import the hexadecimal text of bytes.
 /// What:
 ///  Each byte as two digits.
@@ -79,7 +79,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_
 /// ```ts
 /// bytes.toString('hex');
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes;
+use monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes;
 /// Import the time stamp.
 /// What:
 ///  The time as text,
@@ -91,7 +91,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records
 /// ```ts
 /// new Date().toISOString();
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso_never_the_same_twice;
+use monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso_never_the_same_twice;
 /// Import what one Git call is made with.
 /// What:
 ///  `GitContext` names the Git program and the environment laid over its own.
@@ -102,7 +102,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records
 /// ```ts
 /// type GitContext = { realGit: string; overlay: [string, string][] };
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 /// Import the standard path type.
 /// What:
 ///  `Path` is a borrowed path.

@@ -54,7 +54,7 @@ use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running
 };
 /// Building a Git child from an argument array and an overlay,
 /// the private input file and the subject a notice names.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
     GitFailure,
     GitOutput,
@@ -102,11 +102,11 @@ pub async fn run_git_awaiting(
         return Ok(answered);
     }
     let label: String =
-        crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::git_step_label(request.arguments.as_slice());
-    let entered = crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::begin_step(label.as_str());
+        monochromatic_waits_logs_and_checksums::recording_where_worktree_add_spent_its_time::add_timing_steps::git_step_label(request.arguments.as_slice());
+    let entered = monochromatic_waits_logs_and_checksums::recording_where_worktree_add_spent_its_time::add_timing_steps::begin_step(label.as_str());
     let output: std::io::Result<GitOutput> =
         run_git_pausing_awaiting(context, request, START_RETRY_BUDGET).await;
-    crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::end_step(entered);
+    monochromatic_waits_logs_and_checksums::recording_where_worktree_add_spent_its_time::add_timing_steps::end_step(entered);
     return output;
 }
 

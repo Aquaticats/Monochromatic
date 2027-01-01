@@ -29,7 +29,7 @@ use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_start
 };
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::the_copy_owner_of_a_process_that_was_killed::dead_copy_owner;
+use monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::the_copy_owner_of_a_process_that_was_killed::dead_copy_owner;
 /// The trash a snapshot leaves in a new worktree.
 #[cfg(target_os = "linux")]
 use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::the_names_and_the_manifest_of_the_trash::PendingTrash;
@@ -436,7 +436,7 @@ fn linked_worktree_copy_records_files_and_bytes_in_the_add_record() {
     .expect("settled");
     assert_eq!(exit_code(&settlement), 0);
     let record: String = std::fs::read_to_string(common.join(
-        crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::where_worktree_add_spent_its_time::ADD_TIMING_FILE,
+        monochromatic_waits_logs_and_checksums::recording_where_worktree_add_spent_its_time::where_worktree_add_spent_its_time::ADD_TIMING_FILE,
     ))
     .expect("the add record");
     assert!(
@@ -589,7 +589,7 @@ fn journal_for(
     main: &Path,
     common: &Path,
     destination: &Path,
-    owner: &crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::CopyOwner,
+    owner: &monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::CopyOwner,
 ) -> crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_journal_names_and_shapes::PendingJournal{
     use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_selection::CopySelection;
     use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage::{
@@ -1020,7 +1020,7 @@ fn a_failure_before_the_copy_keeps_the_record_of_the_worktree_that_was_never_fil
         .expect("canonical root")
         .join("topic");
     // The registration lookup works, and the Git question that follows it fails: the copy stops before it stages anything.
-    let mut broken: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
+    let mut broken: monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
         git_context();
     broken.real_git = std::fs::canonicalize(root.as_path())
         .expect("canonical root")
@@ -1320,7 +1320,7 @@ fn a_skipped_unfinished_source_keeps_the_record_of_the_worktree_it_did_not_fill(
         main.as_path(),
         common.as_path(),
         filling.as_path(),
-        &crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::current_copy_owner().expect("owner"),
+        &monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::current_copy_owner().expect("owner"),
     );
     let topic: PathBuf = std::fs::canonicalize(root.as_path())
         .expect("canonical root")
@@ -1640,7 +1640,7 @@ fn a_settlement_whose_control_checks_no_crash_keeps_its_writes_in_the_page_cache
                 &mut |_step: &GitStep<'_>| {
                     // Read in the middle of the settlement: the journal is written and the copy is not installed yet.
                     faithful_in_the_settlement.push(
-                        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncing_is_faithful(),
+                        monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncing_is_faithful(),
                     );
                     return Ok(run_real(
                         main.as_path(),
@@ -1651,8 +1651,8 @@ fn a_settlement_whose_control_checks_no_crash_keeps_its_writes_in_the_page_cache
             )
             .expect("settled");
             let synced_directories: Vec<PathBuf> =
-                crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::take_directory_syncs();
-            let synced_files: Vec<PathBuf> = crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs();
+                monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::take_directory_syncs();
+            let synced_files: Vec<PathBuf> = monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs();
             assert_eq!(
                 exit_code(&settlement),
                 0,
@@ -1706,7 +1706,7 @@ fn a_settlement_whose_control_checks_no_crash_keeps_its_writes_in_the_page_cache
 ///  (`testing/process_wide_state_child_test_support.rs`) and the switch refuses anywhere else (issue 6498):
 ///  a control that skipped the syncs of the shared process turned every later control's sync into a no-op.
 fn keep_the_durability_writes_in_the_page_cache() {
-    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::skip_the_durability_syncs_here();
+    monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::skip_the_durability_syncs_here();
 }
 
 /// The arguments of a quiet `git worktree add -b <name> <destination>`.
@@ -2420,7 +2420,7 @@ impl Drop for LiveProcess {
 
 /// The owner a live process names,
 /// as a journal of the copy that process is making would.
-fn owner_named_by(child: &LiveProcess) -> crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::CopyOwner{
+fn owner_named_by(child: &LiveProcess) -> monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::CopyOwner{
     // What: `as_ref` lends the child the struct still holds, and `expect` answers it or fails the control.
     // Why:  the owner is read while the process runs, which is the state the journal records.
     //
@@ -2429,12 +2429,12 @@ fn owner_named_by(child: &LiveProcess) -> crate::waits_logs_names_and_checksums_
     // const pid = child.child!.id;
     // ```
     let pid: i64 = i64::from(child.0.as_ref().expect("the owner still runs").id());
-    return crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::CopyOwner {
+    return monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::CopyOwner {
         pid,
         birth_identity: monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::process_birth_identity(pid)
             .expect("identity")
             .expect("running"),
-        pid_namespace: crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::process_numbers_in_other_containers::current_pid_namespace(),
+        pid_namespace: monochromatic_waits_logs_and_checksums::who_owns_a_transaction_folder::process_numbers_in_other_containers::current_pid_namespace(),
     };
 }
 
@@ -2471,7 +2471,7 @@ fn a_creation_leaves_a_live_journal_alone_and_does_not_wait() {
         ],
     );
     let copy_in_progress: LiveProcess = LiveProcess::sleeping("86400");
-    let owner: crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::CopyOwner =
+    let owner: monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::CopyOwner =
         owner_named_by(&copy_in_progress);
     let live = journal_for(main.as_path(), common.as_path(), older.as_path(), &owner);
     let topic: PathBuf = root.join("topic");
@@ -2542,7 +2542,7 @@ fn a_creation_from_a_source_still_being_filled_copies_nothing_and_says_so() {
         main.as_path(),
         common.as_path(),
         older_canonical.as_path(),
-        &crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::current_copy_owner().expect("owner"),
+        &monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::current_copy_owner().expect("owner"),
     );
     let topic: PathBuf = root.join("topic");
     let identity: WorktreeIdentity = WorktreeIdentity::LinkedWorktree {
@@ -3220,7 +3220,7 @@ fn assert_nothing_left(
         })
         .filter(|name| {
             return name
-                .starts_with(crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_stage_prefix::STAGE_PREFIX);
+                .starts_with(monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_stage_prefix::STAGE_PREFIX);
         })
         .collect();
     assert!(leftovers.is_empty(), "{leftovers:?}");
@@ -3662,7 +3662,7 @@ fn an_add_the_ladder_does_not_serve_writes_its_record() {
         &mut stderr,
     );
     let record: String =
-        std::fs::read_to_string(common.join(crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::where_worktree_add_spent_its_time::ADD_TIMING_FILE))
+        std::fs::read_to_string(common.join(monochromatic_waits_logs_and_checksums::recording_where_worktree_add_spent_its_time::where_worktree_add_spent_its_time::ADD_TIMING_FILE))
             .expect("the add's own record");
     assert!(
         record.contains("\"route\":\"plain\""),

@@ -36,7 +36,7 @@ use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_start
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::git_text;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context;
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::run_git_checked;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitFailure;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitFailure;
 use crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal::RefFormat;
 use std::ffi::OsString;
 use std::fs::FileTimes;
@@ -521,7 +521,7 @@ fn a_repository_with_no_index_file_is_prepared_without_taking_the_real_index() {
     let held: PathBuf = repo.join(".git").join("index.lock");
     let mut whole: Vec<u8> = b"DIRC\0\0\0\x02\0\0\0\0".to_vec();
     let checksum: [u8; 20] =
-        crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha1(
+        monochromatic_waits_logs_and_checksums::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha1(
             whole.as_slice(),
         );
     whole.extend_from_slice(&checksum);
@@ -769,7 +769,7 @@ fn unmerged_paths_are_listed_once() {
     let blob: String = git_text(repo.as_path(), &["hash-object", "-w", "a.txt"]);
     let info: String =
         format!("100644 {blob} 1\ta.txt\n100644 {blob} 2\ta.txt\n100644 {blob} 3\ta.txt\n");
-    let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
+    let context: monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
         crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context();
     let mut request = indexed_request(
         &context,
@@ -804,7 +804,7 @@ fn unmerged_paths_of_a_nested_directory_are_named_from_the_top() {
     let blob: String = git_text(repo.as_path(), &["hash-object", "-w", "sub/f"]);
     let info: String =
         format!("100644 {blob} 1\tsub/f\n100644 {blob} 2\tsub/f\n100644 {blob} 3\tsub/f\n");
-    let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
+    let context: monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
         crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context();
     let mut request = indexed_request(
         &context,
@@ -1138,7 +1138,7 @@ fn names_that_are_not_utf8_stay_bytes_from_the_pathspec_to_the_listings() {
         vec![b"caf\xe9.txt".to_vec()]
     );
     let blob: String = git_text(repo.as_path(), &["hash-object", "-w", "a.txt"]);
-    let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
+    let context: monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
         crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context();
     let mut request = indexed_request(
         &context,
@@ -1615,7 +1615,7 @@ fn a_sha256_repository_carries_a_staged_addition_into_an_index_git_reads() {
     // What:  the digest the format's own arm computes over the bytes before the trailer.
     // Why:  naming it in a `Vec<u8>` of its own is what says both sides of the comparison are byte slices.
     let expected: Vec<u8> =
-        crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256(written[..trailer_at].as_ref()).to_vec();
+        monochromatic_waits_logs_and_checksums::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256(written[..trailer_at].as_ref()).to_vec();
     assert_eq!(
         written[trailer_at..].to_vec(),
         expected,
@@ -1821,7 +1821,7 @@ fn a_sha256_repositorys_carried_index_ends_with_the_digest_of_its_own_format() {
     let trailer_at: usize =
         carried.len() - crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::object_shapes_and_zlib::name_length(ObjectFormat::Sha256);
     let expected: Vec<u8> =
-        crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256(carried[..trailer_at].as_ref()).to_vec();
+        monochromatic_waits_logs_and_checksums::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256(carried[..trailer_at].as_ref()).to_vec();
     assert_eq!(
         carried[trailer_at..].to_vec(),
         expected,

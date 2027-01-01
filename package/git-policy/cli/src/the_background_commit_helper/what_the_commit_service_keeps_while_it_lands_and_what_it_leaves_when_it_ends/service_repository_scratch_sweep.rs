@@ -44,14 +44,14 @@ use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_b
 };
 /// What a collection does,
 /// and the rules it applies.
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_scratch_places_repository::sweep_repository_scratch;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::private_scratch_places_repository::sweep_repository_scratch;
 /// The bounded removal of settled worktree-clone slot records.
 use crate::the_background_commit_helper::what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends::service_worktree_clone_record_sweep::sweep_settled_worktree_clone_records_live;
 /// One thread for this collection,
 /// and the sentence a machine writes when it refuses one.
 /// The names the scratch places are made under,
 ///  which this program states and the library spells none of.
-use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::SCRATCH_PLACES;
+use monochromatic_waits_logs_and_checksums::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::SCRATCH_PLACES;
 /// A path,
 /// and what keeps one collection at a time for each directory.
 use std::path::{
@@ -208,7 +208,7 @@ pub fn start(common_dir: &Path) {
         );
         let removed: usize = sweep_repository_scratch(owned.as_path(), SCRATCH_PLACES);
         let records_removed: usize = sweep_settled_worktree_clone_records_live(owned.as_path());
-        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
+        monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
             "repositoryScratchSweep",
             format!(
                 "collected {} stale entries of the repository scratch directory of {named} and cleared {records_removed} settled worktree record slots",

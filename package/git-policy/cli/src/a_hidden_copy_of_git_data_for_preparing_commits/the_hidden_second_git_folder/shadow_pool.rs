@@ -46,15 +46,15 @@ use crate::reading_what_a_commit_would_save::building_the_private_index_keeping_
 };
 /// Private directory creation,
 /// and the removal of a tree the wrapper made.
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::{
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::{
     create_private_directory_all,
     remove_tree,
 };
 /// Random member names.
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid;
 /// What the pool's folder is called,
 /// beside the repository scratch directory.
-use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::SHADOW_POOL_FOLDER;
+use monochromatic_waits_logs_and_checksums::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::SHADOW_POOL_FOLDER;
 /// The facts a creation is made from.
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_create_template::ShadowTemplate;
 /// The creation without a commit's own parts.
@@ -70,7 +70,7 @@ use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_gi
     sweep_abandoned,
 };
 /// One Git start.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
     GitFailure,
 };
@@ -240,7 +240,7 @@ fn remove_claim(path: &Path) {
         Err(error) => Err(error),
     };
     if let Err(error) = removed {
-        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
+        monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
             "shadowPool",
             format!(
                 "the refused claim {} cannot be removed: {error}",
@@ -274,7 +274,7 @@ fn note_refusal(
     reason: &str,
 ) {
     note_build_part(REFUSED_PART, Duration::ZERO, Duration::ZERO);
-    crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
+    monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
         "shadowPool",
         format!("refused the pooled shadow {name}: {reason}").as_str(),
     );
@@ -313,7 +313,7 @@ pub fn fill(
     match keeps_its_own_info(template.common_dir.as_path(), template.git_dir.as_path()) {
         Ok(false) => {}
         Ok(true) => {
-            crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
+            monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
                 "shadowPool",
                 format!("made no member for {}: the worktree keeps its own info directory, so its shadows are made where the commit is", template.common_dir.display()).as_str(),
             );
@@ -329,7 +329,7 @@ pub fn fill(
     // A link or a file anywhere on the pool's path is nobody's pool: a member made there would land in the tree the link
     // names, and the sweep below would remove that tree's own entries that look like a half-made member.
     if !the_pool_path_is_the_wrappers_own(root.as_path()) {
-        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
+        monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
             "shadowPool",
             format!(
                 "made no member at {}: it is not a folder this wrapper's pool can be",
@@ -357,7 +357,7 @@ pub fn fill(
     // Why:  The claim is what a sweep reads before it takes a half-made member for one a killed fill left
     //       (`tree_held_by_a_live_process.rs`), and the age that sweep goes by is a wall clock that may step forward.
     //       The creation's first directory is this one, so making it here costs the creation no call it would not have made.
-    if let Err(error) = crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory(
+    if let Err(error) = monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory(
         staging.as_path(),
     ) {
         return Err(GitFailure(format!(
@@ -369,13 +369,13 @@ pub fn fill(
     // Why:  A half-made member belongs to the fill that is making it, and a tree a removal owns is one whose files would go
     //       under this creation (`tree_held_by_a_live_process.rs`, `claim_a_made_tree`).
     //       A fill that cannot keep its tree makes no member at all, which is the answer a pool that could not be filled gives.
-    let claimed: crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::ClaimOnAMadeTree =
-        match crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::claim_a_made_tree(
+    let claimed: monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::ClaimOnAMadeTree =
+        match monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::claim_a_made_tree(
             staging.clone(),
         ) {
             Ok(claimed) => claimed,
-            Err(crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::TreeIsGoing) => {
-                crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
+            Err(monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::TreeIsGoing) => {
+                monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
                     "shadowPool",
                     format!(
                         "made no member: a sweep is removing the staging tree {}",
@@ -387,10 +387,10 @@ pub fn fill(
             }
         };
     let staging_path: PathBuf = match &claimed {
-        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::ClaimOnAMadeTree::Claimed(taken) => {
+        monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::ClaimOnAMadeTree::Claimed(taken) => {
             taken.path().to_path_buf()
         }
-        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::ClaimOnAMadeTree::TheVolumeCannotSay(unanswered) => {
+        monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::ClaimOnAMadeTree::TheVolumeCannotSay(unanswered) => {
             unanswered.clone()
         }
     };
@@ -418,7 +418,7 @@ pub fn fill(
     }
     // The claim goes with the fill: the staging tree is gone from its name once it is published.
     drop(claimed);
-    crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
+    monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
         "shadowPool",
         format!("filled the shadow pool with {}", member.display()).as_str(),
     );

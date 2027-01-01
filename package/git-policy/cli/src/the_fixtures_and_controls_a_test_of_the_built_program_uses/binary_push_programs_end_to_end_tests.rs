@@ -253,7 +253,7 @@ fn world_with(
     let journal: Arc<Mutex<Vec<u8>>> = capture_journal(journal_name.as_str());
     give_service_environment(
         &fixture,
-        git_policy_cli::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_sink::TEST_SOCKET_VARIABLE,
+        monochromatic_waits_logs_and_checksums::sending_log_entries_to_the_system_journal::journald_native_the_sink::TEST_SOCKET_VARIABLE,
         format!("@{journal_name}").as_str(),
     );
     let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
@@ -435,7 +435,7 @@ fn shell(
     let mut command: Command = wrapped_commit(&world.fixture, world.repo.as_path(), arguments);
     command.env("PATH", shell_path(world, with_stand_in));
     command.env(
-        git_policy_cli::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_sink::TEST_SOCKET_VARIABLE,
+        monochromatic_waits_logs_and_checksums::sending_log_entries_to_the_system_journal::journald_native_the_sink::TEST_SOCKET_VARIABLE,
         format!("@{}", world.journal_name),
     );
     command.env("GIT_EXEC_PATH", world.exec_alias.as_path());
@@ -459,9 +459,9 @@ fn write_a_pointer(
     name: &str,
 ) {
     let content: Vec<u8> = format!("{name} LFS content\n").into_bytes();
-    let digest: [u8; 32] = git_policy_cli::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256(content.as_slice());
+    let digest: [u8; 32] = monochromatic_waits_logs_and_checksums::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256(content.as_slice());
     let oid: String =
-        git_policy_cli::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes(digest.as_slice());
+        monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes(digest.as_slice());
     let pointer: String = format!(
         "version https://git-lfs.github.com/spec/v1\noid sha256:{oid}\nsize {}\n",
         content.len()
@@ -1066,7 +1066,7 @@ fn a_marker_record(
         branch_ref: String::from("refs/heads/main"),
         oid: String::from(oid),
         parent: String::new(),
-        created: git_policy_cli::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso(),
+        created: monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso(),
         tries: 0,
         transport: false,
     };
@@ -1155,7 +1155,7 @@ fn a_merges_push_is_not_run_with_the_services_own_list_while_its_programs_travel
     std::fs::create_dir(markers.as_path()).expect("the marker directory");
     let said_path: PathBuf = world.fixture.root.join("the-merge-said");
     let phase: &str =
-        git_policy_cli::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::Phase::PushRecordWritten.name();
+        monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::Phase::PushRecordWritten.name();
     let mut merging: Command = shell(
         &world,
         &[
@@ -1170,7 +1170,7 @@ fn a_merges_push_is_not_run_with_the_services_own_list_while_its_programs_travel
     );
     merging
         .env(
-            git_policy_cli::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::PHASE_SIGNAL_VARIABLE,
+            monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::PHASE_SIGNAL_VARIABLE,
             format!("{phase}:pause:{}", markers.display()),
         )
         .stdin(std::process::Stdio::null())

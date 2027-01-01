@@ -1342,7 +1342,7 @@ impl Fixture {
             checkout_state: ReadyState::Ready,
             sweep_nonce: None,
             sweep_state: SweepState::Never,
-            time: git_policy_cli::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso(),
+            time: monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso(),
         };
         file.publish(&record).expect("the readiness report");
     }
@@ -1938,7 +1938,7 @@ impl Fixture {
                 failed_step: None,
                 errno: None,
                 boot: this_boot(),
-                time: git_policy_cli::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso_never_the_same_twice(),
+                time: monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso_never_the_same_twice(),
                 said: None,
             };
             ReceiptsFolder::live()
@@ -2107,7 +2107,7 @@ impl Fixture {
                     errno: None,
                     said: None,
                     boot: this_boot(),
-                    time: git_policy_cli::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso_never_the_same_twice(),
+                    time: monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso_never_the_same_twice(),
                 };
                 if receipts.prepare().is_ok() {
                     receipts
@@ -2139,7 +2139,7 @@ impl Fixture {
                     errno: None,
                     said: None,
                     boot: this_boot(),
-                    time: git_policy_cli::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso_never_the_same_twice(),
+                    time: monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso_never_the_same_twice(),
                 };
                 if receipts.prepare().is_ok() {
                     receipts
@@ -5607,9 +5607,9 @@ fn an_add_goes_through_while_another_command_holds_the_index_lock() {
     let lock: PathBuf = fixture.common().join("index.lock");
     // Arm 1: the commit service's marked lock, built by the service's own writer.
     let marked: String =
-        git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_marker::marker_text(
+        monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::service_index_marker::marker_text(
             0,
-            &git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_identity::own_identity,
+            &monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::service_index_identity::own_identity,
         )
         .expect("this process has a marker identity");
     std::fs::write(lock.as_path(), marked.as_bytes()).expect("the marked lock");
@@ -8462,7 +8462,7 @@ fn a_second_status_after_a_kept_tree_makes_no_second_clone() {
             && first_said.contains("are kept"),
         "the first status keeps the draft's tree: {first_said}"
     );
-    let digest = git_policy_cli::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256(name.as_bytes());
+    let digest = monochromatic_waits_logs_and_checksums::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256(name.as_bytes());
     let mut hex: String = String::new();
     for byte in &digest[..8] {
         hex.push_str(format!("{byte:02x}").as_str());
@@ -9762,7 +9762,7 @@ fn the_fill_timing_record_names_its_parts_and_leaves_a_small_rest() {
         "the add took the clone route: {said}"
     );
     let timing_path: PathBuf = fixture.common().join(
-        git_policy_cli::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::where_worktree_add_spent_its_time::ADD_TIMING_FILE,
+        monochromatic_waits_logs_and_checksums::recording_where_worktree_add_spent_its_time::where_worktree_add_spent_its_time::ADD_TIMING_FILE,
     );
     let text: String =
         std::fs::read_to_string(timing_path.as_path()).expect("the timing log reads");

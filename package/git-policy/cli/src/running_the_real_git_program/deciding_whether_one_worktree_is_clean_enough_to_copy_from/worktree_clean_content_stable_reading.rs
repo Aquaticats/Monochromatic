@@ -42,13 +42,13 @@ use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_
     file_changed,
     metadata_verdict,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_about_worktrees_and_large_files::large_file_pointer::{
+use monochromatic_waits_logs_and_checksums::lines_about_worktrees_and_large_files::large_file_pointer::{
     BLOB_SIZE_CUTOFF,
     PlainPointer,
     plain_pointer,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_about_worktrees_and_large_files::message_when_a_step_on_a_path_fails::subject_failure;
-use crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256;
+use monochromatic_waits_logs_and_checksums::lines_about_worktrees_and_large_files::message_when_a_step_on_a_path_fails::subject_failure;
+use monochromatic_waits_logs_and_checksums::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256;
 use std::os::unix::ffi::OsStringExt;
 use std::os::unix::fs::MetadataExt;
 use std::path::PathBuf;

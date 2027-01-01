@@ -69,10 +69,10 @@ use git_policy_cli::what_happens_when_you_type_a_command::reading_a_typed_comman
 use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_client_listen_and_ask_to_retire::START_WAIT;
 use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_client_listen_and_ask_to_retire::ask_to_retire;
 use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_socket_paths_and_unit_names_of_one_service_instance::service_instance::socket_for;
-use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::RELEASE;
+use monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::RELEASE;
 use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_address::Bind;
 use git_policy_cli::the_programs_a_machine_start_runs_and_the_dataset_it_reads::naming_the_commit_service_of_each_worktree_from_its_git_folder::the_name_a_worktrees_service_instance_answers_to::instance_of;
-use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::WARM_REQUEST_CONNECT_CEILING;
+use monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::WARM_REQUEST_CONNECT_CEILING;
 use std::ffi::OsStr;
 use std::io::BufRead as _;
 use std::os::fd::{
@@ -766,7 +766,7 @@ const BEYOND_THE_CEILING_SECONDS: u64 = 60;
 /// (`native_commit_waiting_notice.rs`),
 /// so the sleep ended first and the commit landed.
 const BEYOND_THE_PRODUCTION_CEILING_SECONDS: u64 =
-    git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::SCRATCH_COMMIT_STEP_CEILING.as_secs() * 2;
+    monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::SCRATCH_COMMIT_STEP_CEILING.as_secs() * 2;
 
 /// A commit whose message came with the command and whose scratch `git commit` outlasts the ceiling
 /// the step really runs under (`wait_ceilings.rs`,
@@ -2659,11 +2659,11 @@ fn native_journal(
     let log = std::fs::metadata(&places.log).expect("log metadata");
     let environment: Vec<(&'static str, String)> = vec![
         (
-            git_policy_cli::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_sink::STREAM_VARIABLE,
+            monochromatic_waits_logs_and_checksums::sending_log_entries_to_the_system_journal::journald_native_the_sink::STREAM_VARIABLE,
             format!("{}:{}", log.dev(), log.ino()),
         ),
         (
-            git_policy_cli::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_sink::TEST_SOCKET_VARIABLE,
+            monochromatic_waits_logs_and_checksums::sending_log_entries_to_the_system_journal::journald_native_the_sink::TEST_SOCKET_VARIABLE,
             format!("@{abstract_name}"),
         ),
     ];
@@ -2913,7 +2913,7 @@ fn a_service_whose_error_is_a_file_keeps_its_exit_beside_the_journal_entry() {
     let without_the_stream: Vec<(&'static str, String)> = environment
         .into_iter()
         .filter(|(variable, _value)| {
-            return *variable != git_policy_cli::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_sink::STREAM_VARIABLE;
+            return *variable != monochromatic_waits_logs_and_checksums::sending_log_entries_to_the_system_journal::journald_native_the_sink::STREAM_VARIABLE;
         })
         .collect();
     let mut service: Held = spawn_service_with_environment(
@@ -2993,10 +2993,10 @@ fn a_journal_that_is_gone_leaves_the_lines_on_standard_error_with_their_priority
     drop(journal);
     environment.retain(|(variable, _)| {
         return *variable
-            != git_policy_cli::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_sink::TEST_SOCKET_VARIABLE;
+            != monochromatic_waits_logs_and_checksums::sending_log_entries_to_the_system_journal::journald_native_the_sink::TEST_SOCKET_VARIABLE;
     });
     environment.push((
-        git_policy_cli::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_sink::TEST_SOCKET_VARIABLE,
+        monochromatic_waits_logs_and_checksums::sending_log_entries_to_the_system_journal::journald_native_the_sink::TEST_SOCKET_VARIABLE,
         format!("@cli-git-test-journal-nobody-{}", std::process::id()),
     ));
     let _service: Held = spawn_service_with_environment(
@@ -3123,12 +3123,12 @@ fn stopped_with_a_full_pipe(
             0
         );
         environment.push((
-            git_policy_cli::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_sink::STREAM_VARIABLE,
+            monochromatic_waits_logs_and_checksums::sending_log_entries_to_the_system_journal::journald_native_the_sink::STREAM_VARIABLE,
             format!("{}:{}", status.st_dev, status.st_ino),
         ));
         // Nobody listens there, so the handler's datagram fails and the line falls back to the pipe.
         environment.push((
-            git_policy_cli::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_sink::TEST_SOCKET_VARIABLE,
+            monochromatic_waits_logs_and_checksums::sending_log_entries_to_the_system_journal::journald_native_the_sink::TEST_SOCKET_VARIABLE,
             format!("@cli-git-test-journal-nobody-{unique}"),
         ));
     }
@@ -3476,7 +3476,7 @@ fn a_warm_message_makes_the_running_service_compile_the_rules() {
     let git_dir: String = repo.join(".git").display().to_string();
     let line: String = format!(
         "{{\"type\":\"warm\",\"version\":{},\"gitDir\":{git_dir:?},\"repository\":{:?}}}\n",
-        git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::PROTOCOL_VERSION,
+        monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::PROTOCOL_VERSION,
         repo.display().to_string()
     );
     let mut connection =
@@ -4135,7 +4135,7 @@ fn a_service_killed_between_the_look_and_the_connection_is_started_by_the_connec
         format!(
             "{}\n",
             git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_protocol_encode_client_messages::encode_client(
-                &git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::ClientMessage::Warm {
+                &monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::ClientMessage::Warm {
                     git_dir: repo.join(".git"),
                     repository: repo.clone()
                 }
@@ -4211,11 +4211,11 @@ fn a_stand_in_ends_by_itself_when_the_process_that_held_its_input_is_gone() {
 enum StandInAnswer {
     /// Answer a commit with the failure code given,
     /// which is the answer a real service gives without landing anything.
-    Fail(git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::FailureCode),
+    Fail(monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::FailureCode),
     /// Answer a commit with that failure after waiting,
     /// so a control can send a signal into the wait and see whether the request is still the service's when it answers.
     FailAfter {
-        code: git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::FailureCode,
+        code: monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::FailureCode,
         after: Duration,
     },
     /// Answer a commit with nothing,
@@ -4296,10 +4296,10 @@ fn stand_in(
             };
             let _nonblocking = stream.set_nonblocking(false);
             let mut greeting: String = git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_protocol_encode_service_messages::encode_service(
-                &git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::ServiceMessage::Welcome {
-                    version: git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::PROTOCOL_VERSION,
+                &monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::ServiceMessage::Welcome {
+                    version: monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::PROTOCOL_VERSION,
                     release: Some(String::from(
-                        git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::RELEASE,
+                        monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::RELEASE,
                     )),
                 },
             );
@@ -4318,7 +4318,7 @@ fn stand_in(
                 match answer {
                     StandInAnswer::Fail(code) => {
                         reply = git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_protocol_encode_service_messages::encode_service(
-                            &git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::ServiceMessage::Failed {
+                            &monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::ServiceMessage::Failed {
                                 id: String::new(),
                                 code,
                                 cause: None,
@@ -4337,7 +4337,7 @@ fn stand_in(
                             std::thread::sleep(after);
                             let mut answering: String =
                                 git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_protocol_encode_service_messages::encode_service(
-                                    &git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::ServiceMessage::Failed {
+                                    &monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::ServiceMessage::Failed {
                                         id: String::new(),
                                         code,
                                         cause: None,
@@ -4352,7 +4352,7 @@ fn stand_in(
                 }
             } else if line.contains("\"type\":\"withdraw\"") {
                 reply = git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_protocol_encode_service_messages::encode_service(
-                    &git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::ServiceMessage::Withdrawn {
+                    &monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::ServiceMessage::Withdrawn {
                         id: String::new(),
                     },
                 );
@@ -4393,7 +4393,7 @@ fn a_commit_the_service_answers_with_a_failure_states_what_the_answer_was() {
     let _stand_in: StandIn = stand_in(
         &places,
         &fixture.root.join("saw-commit"),
-        StandInAnswer::Fail(git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::FailureCode::Rejected),
+        StandInAnswer::Fail(monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::FailureCode::Rejected),
     );
     let before: String = git_text(&fixture, &repo, &["rev-parse", "HEAD"]);
     let served = commit_a(&fixture, &repo, runtime_for(name.as_str()).as_path());
@@ -4946,7 +4946,7 @@ fn shielded_and_answered(
         &places,
         saw.as_path(),
         StandInAnswer::FailAfter {
-            code: git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::FailureCode::Rejected,
+            code: monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::FailureCode::Rejected,
             after: Duration::from_millis(1_200),
         },
     );

@@ -42,7 +42,7 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     own_group,
     spawn_owned,
 };
-use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::{
+use monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::{
     folder_of,
     identity_of_process,
     record_text,
@@ -81,7 +81,7 @@ const HOLD_PATIENCE: Duration = Duration::from_secs(60);
 /// How long one command this file runs may take before the control ends it.
 /// Why this value:
 ///  `PLUMBING_STEP_CEILING` is the crate's own ceiling for one quick Git command
-///  (`git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits`),
+///  (`monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits`),
 ///  measured at twelve times the slowest read step of the service's 1,651 landings (9,663 ms),
 ///  and every command this bound holds is one such step:
 /// `status`,
@@ -94,7 +94,7 @@ const HOLD_PATIENCE: Duration = Duration::from_secs(60);
 /// ```ts
 /// const A_COMMAND_CEILING: Duration = PLUMBING_STEP_CEILING;
 /// ```
-const A_COMMAND_CEILING: Duration = git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::PLUMBING_STEP_CEILING;
+const A_COMMAND_CEILING: Duration = monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::PLUMBING_STEP_CEILING;
 
 /// What:
 ///  The bound the live commit of these controls runs under,
@@ -1082,7 +1082,7 @@ fn a_lock_whose_record_names_a_live_process_is_kept() {
 fn a_forwarded_commands_own_record_is_swept_so_the_folder_does_not_grow() {
     let (fixture, repo): (Fixture, PathBuf) = staged_fixture("record-folder-growth");
     let folder: PathBuf =
-        git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::folder_of(repo.join(".git").as_path());
+        monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::folder_of(repo.join(".git").as_path());
     for _ in 0..8 {
         let observed: Observed =
             run_wrapped(&fixture, repo.as_path(), &["update-index", "--refresh"]);
@@ -1271,7 +1271,7 @@ fn a_lock_below_the_walks_depth_stays_and_the_record_of_its_gone_holder_is_swept
         stderr_of(&observed)
     );
     let folder: PathBuf =
-        git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::folder_of(repo.join(".git").as_path());
+        monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::folder_of(repo.join(".git").as_path());
     let kept: bool = std::fs::read_dir(folder.as_path())
         .map(|entries| {
             return entries.flatten().any(|entry| {

@@ -30,7 +30,7 @@
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
 /// One rename that never replaces,
 /// and what it answered.
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::rename_that_never_replaces::{
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::rename_that_never_replaces::{
     TheAnswerOfARename,
     rename_noreplace_on_the_blocking_pool,
 };
@@ -55,7 +55,7 @@ use crate::merging_without_touching_your_files::keeping_every_byte_of_the_person
 /// The bytes of a file as Git's object store reads them.
 use crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_take_asides_proof::are_the_file_form_of_awaiting;
 /// The Git context a read and a write take.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 /// A place in the worktree,
 /// and the private name beside it.
 use std::path::{
@@ -118,7 +118,7 @@ async fn is_the_judged_entry_awaiting(
         Ok(found) => found,
         // A look nothing made proves nothing about the entry, so the take puts it back where it was found.
         Err(refused) => {
-            crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
+            monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
                     "isTheJudgedEntry",
                     format!(
                         "{} could not be looked at, so the entry goes back: {refused}",

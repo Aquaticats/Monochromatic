@@ -25,10 +25,10 @@
 // `&u8` borrows the byte,
 // as `split` hands it over.
 // The answer is the shared one: `is_nul_byte`.
-use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
+use monochromatic_waits_logs_and_checksums::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
 
 /// Diagnostics for the log.
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::watching_the_lock_folder::POLL_PAUSE;
 /// The watch on the Git directory and how long a wait without one sleeps between looks.
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::watching_the_lock_folder::Watch;
@@ -60,7 +60,7 @@ use monochromatic_starting_and_watching_programs::watching_a_started_program_unt
 };
 /// The longest a merge's wait lasts,
 /// whose measurement and reason are `wait_ceilings.rs`.
-use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::MERGE_LOCK_CEILING;
+use monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::MERGE_LOCK_CEILING;
 /// Writing the lines a person reads.
 use std::io::Write;
 /// `Path` is a borrowed filesystem path.
@@ -353,7 +353,7 @@ pub(crate) fn the_paths_the_open_merge_holds_refusal(
 /// ```
 fn the_ceiling() -> Duration {
     #[cfg(feature = "test-only-switches")]
-    if let Some(text) = crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::text(OPEN_MERGE_CEILING_VARIABLE)
+    if let Some(text) = monochromatic_waits_logs_and_checksums::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::text(OPEN_MERGE_CEILING_VARIABLE)
         && let Ok(milliseconds) = text.parse::<u64>()
         && milliseconds > 0
     {
@@ -391,7 +391,7 @@ pub(crate) fn wait_while_a_merge_is_open<W: Write + ?Sized>(
         git_dir,
         the_ceiling(),
         Cadence::from_environment(
-            crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::NOTICE_INTERVAL_VARIABLE,
+            monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::NOTICE_INTERVAL_VARIABLE,
         ),
         out,
         &Watch::on,

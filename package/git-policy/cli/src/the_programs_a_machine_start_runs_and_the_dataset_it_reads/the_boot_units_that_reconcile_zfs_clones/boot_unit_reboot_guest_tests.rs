@@ -513,7 +513,7 @@ fn ensure_a_passing_probe_record() {
                 srcversion = live.module_srcversion.as_deref().unwrap_or(absent),
                 build = live.module_build_id.as_deref().unwrap_or(absent),
                 handler = live.handler.as_deref().unwrap_or(absent),
-                time = crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso()
+                time = monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso()
             );
             if let Some(folder) = path.parent() {
                 std::fs::create_dir_all(folder).expect("the probe record's folder is made");

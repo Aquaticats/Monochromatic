@@ -59,7 +59,7 @@ pub fn events_with_summary(
         ));
     }
     events.push(PolicyEvent::FixSummary {
-        trigger: crate::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::points_at_which_policies_run::Trigger::PreForward,
+        trigger: monochromatic_waits_logs_and_checksums::why_the_engine_failed_and_where_a_policy_runs::points_at_which_policies_run::Trigger::PreForward,
         passes,
         changed_paths: event_paths,
     });

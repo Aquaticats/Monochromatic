@@ -156,7 +156,7 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 /// ```ts
 /// import { STAGE_PREFIX } from '../worktree_copy_stage_prefix';
 /// ```
-use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_stage_prefix::STAGE_PREFIX;
+use monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_stage_prefix::STAGE_PREFIX;
 use std::process::{
     Child,
     Command,

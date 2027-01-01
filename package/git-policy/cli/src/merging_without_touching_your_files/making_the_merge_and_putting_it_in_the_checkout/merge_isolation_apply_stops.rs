@@ -55,7 +55,7 @@ use crate::running_the_real_git_program::the_merge_command_line_its_values_and_t
     Plan,
     refused,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::messages_as_json_lines::{
+use monochromatic_waits_logs_and_checksums::why_the_engine_failed_and_where_a_policy_runs::messages_as_json_lines::{
     EngineFailureCode,
     render_engine_failure_with_hint,
 };
@@ -273,9 +273,9 @@ fn the_end_in_the_state_read(
     // Why:  the record now names the side ref that keeps its commit, and the person is told the truth: nothing is in the
     //  checkout, the reference lock refused the branch write, and the next command lands it.
     if intent.side_ref.is_none() {
-        let saved_side_ref: Option<String> = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file(
+        let saved_side_ref: Option<String> = monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file(
             record,
-            crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::SMALL_FILE_LIMIT,
+            monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::SMALL_FILE_LIMIT,
         )
         .ok()
         .and_then(|record_bytes| {

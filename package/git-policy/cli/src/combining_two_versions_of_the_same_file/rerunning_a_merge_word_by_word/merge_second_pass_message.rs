@@ -29,7 +29,7 @@
 
 /// The reader and the writer of a plain file,
 /// which open without blocking and bound what they read.
-use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::{
+use monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::{
     SMALL_FILE_LIMIT,
     read_plain_file,
     write_plain_file,
@@ -235,7 +235,7 @@ pub(crate) fn cut_the_conflict_hint(git_dir: &Path) {
         write_plain_file(message_at.as_path(), cut.as_slice())
     };
     if let Err(error) = written {
-        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn(
+        monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn(
             "wordMergeMessage",
             format!(
                 "the conflict hint could not be cut from {}: {error}",
@@ -285,7 +285,7 @@ pub(crate) fn prepare_the_message(
         return;
     }
     if let Err(reason) = add_the_block_to_the_message(git_dir, lines) {
-        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn("wordMergeMessage", reason.as_str());
+        monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn("wordMergeMessage", reason.as_str());
     }
 }
 

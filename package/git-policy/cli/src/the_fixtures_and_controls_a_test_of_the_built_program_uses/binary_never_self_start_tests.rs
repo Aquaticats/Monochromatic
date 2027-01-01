@@ -44,7 +44,7 @@ use crate::support_running_a_command_and_reading_the_answer::{
 };
 /// The bound one chain of starts ends at,
 /// which the relay control reads its refusal against.
-use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_chain_of_starts_and_the_cached_git_version::start_marker::MOST_STARTS_IN_ONE_CHAIN;
+use monochromatic_waits_logs_and_checksums::the_chain_of_starts_and_the_cached_git_version::start_marker::MOST_STARTS_IN_ONE_CHAIN;
 /// Operating-system text,
 /// for building the one `PATH` value of a run.
 use std::ffi::{

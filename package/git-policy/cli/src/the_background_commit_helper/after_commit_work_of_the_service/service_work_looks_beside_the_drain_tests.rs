@@ -1023,8 +1023,8 @@ fn a_slot_claim_holder_killed_without_a_command_still_brings_the_try() {
     let handler: UpkeepStartingLooks = handler_counting(&maintenances);
     let wait: Duration = drain(common.as_path(), &handler, &ClaimTime::read())
         .expect("the drain names a later look");
-    assert!(wait >= crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LOOK_AGAIN_AFTER);
-    assert!(wait <= crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::WITHDRAW_CEILING);
+    assert!(wait >= monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::LOOK_AGAIN_AFTER);
+    assert!(wait <= monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::WITHDRAW_CEILING);
     assert_eq!(
         maintenances.load(Ordering::SeqCst),
         0,
@@ -1061,7 +1061,7 @@ fn a_give_way_asker_killed_without_a_command_still_brings_the_try() {
     let handler: UpkeepStartingLooks = handler_counting(&maintenances);
     let wait: Duration = drain(common.as_path(), &handler, &ClaimTime::read())
         .expect("the drain names a later look");
-    assert!(wait >= crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LOOK_AGAIN_AFTER);
+    assert!(wait >= monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::LOOK_AGAIN_AFTER);
     assert_eq!(
         maintenances.load(Ordering::SeqCst),
         0,

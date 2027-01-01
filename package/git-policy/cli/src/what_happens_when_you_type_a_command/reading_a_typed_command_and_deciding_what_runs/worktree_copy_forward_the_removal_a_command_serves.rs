@@ -17,7 +17,7 @@
 //! const served = refusal ?? removeBySubvolume(realGit, overlay, facts); // ServedAnswer | undefined
 //! ```
 
-// What:     `use crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;` imports the record of the step a
+// What:     `use monochromatic_waits_logs_and_checksums::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;` imports the record of the step a
 //           landing is inside, which a Git runner is handed so a step it runs can be named in it.
 // Why:      Both functions start Git for a step the removal itself makes, and each hands that runner a
 //           record that names no step, because nothing of the landing is being recorded here.
@@ -26,7 +26,7 @@
 // ```ts
 // import { CurrentStepRecord } from './current_step_record';
 // ```
-use crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
+use monochromatic_waits_logs_and_checksums::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
 // What:     `use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_command_facts::CopyFacts;` imports the facts one forwarded
 //           invocation is served from: the removal it planned, the force it carries and the
 //           worktree it names.
@@ -438,8 +438,8 @@ pub(super) fn a_typed_removal_of_git_work_refused_with_mounts(
             Ok(found) => found,
             Err(_reason) => return None,
         };
-    let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
-        crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext {
+    let context: monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
+        monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext {
             real_git: real_git.to_path_buf(),
             overlay: overlay.to_vec(),
             global_prefix: Vec::new(),
@@ -551,8 +551,8 @@ pub(super) fn remove_by_subvolume(
     use std::io::Write;
     let plan = facts.remove_plan.as_ref()?;
     let common_dir: &Path = common_directory(&facts.identity)?;
-    let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
-        crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext {
+    let context: monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
+        monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext {
             real_git: real_git.to_path_buf(),
             overlay: overlay.to_vec(),
             global_prefix: facts.removal_settings.clone(),
@@ -657,7 +657,7 @@ pub(super) fn remove_by_subvolume(
             // ```
             return Some(ServedAnswer::with_the_name_open(ForwardedRun::Failed {
                 stderr: format!("{report}\n"),
-                code: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE,
+                code: monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE,
             }));
         }
         RemoveOutcome::Refused(report) => {

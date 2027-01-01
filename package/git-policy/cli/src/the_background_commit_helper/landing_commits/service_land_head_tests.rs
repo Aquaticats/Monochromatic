@@ -52,7 +52,7 @@ fn a_git_that_cannot_read_the_repository_is_no_answer_about_the_head() {
             root.as_path(),
             root.join("no-git-dir").as_path(),
             root.join("no-common").as_path(),
-            &crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text(reference),
+            &monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text(reference),
         );
         assert_eq!(asked, Err(FailureCode::Unavailable), "{reference}");
     }
@@ -61,7 +61,7 @@ fn a_git_that_cannot_read_the_repository_is_no_answer_about_the_head() {
         root.as_path(),
         root.join("no-git-dir").as_path(),
         root.join("no-common").as_path(),
-        &crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("HEAD"),
+        &monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("HEAD"),
         "0".repeat(40).as_str(),
     );
     assert_eq!(moved, Err(FailureCode::Unavailable));
@@ -79,7 +79,7 @@ fn a_head_attached_after_the_last_look_stays_attached() {
     git(world.repo.as_path(), &["checkout", "--quiet", "--detach"]);
     git(world.repo.as_path(), &["branch", "attached", base.as_str()]);
     let mut built: CommitRequest = built_request(&world, "loose", "loose.txt", &[base.as_str()]);
-    built.reference = crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("HEAD");
+    built.reference = monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("HEAD");
     let commit: String = built.commit.clone().unwrap_or_default();
     let repo: PathBuf = world.repo.clone();
     hooks::set(
@@ -183,7 +183,7 @@ fn a_late_switch_keeps_the_batch_open_while_its_cleanup_is_pending() {
     .expect("a torn record");
     let mut mine: CommitRequest = request(&world, "mine", "mine.txt", "mine\n");
     mine.cleanup = Some(
-        crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::Cleanup {
+        monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::Cleanup {
             git_dir: world.root.join("no-such-git-dir"),
             scratch,
             reftable: false,

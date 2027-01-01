@@ -117,7 +117,7 @@ fn a_wrapped_command_bound() -> Duration {
 /// the crate's ceiling for one quick command.
 /// Why this value:
 ///  `PLUMBING_STEP_CEILING` is the crate's own ceiling for one quick command of a worktree repair
-///  (`git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits`),
+///  (`monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits`),
 ///  measured at twelve times the slowest read step of the service's 1,651 landings (9,663 ms),
 ///  and `pnpm --version`,
 /// `rustc --print sysroot`,
@@ -128,7 +128,7 @@ fn a_wrapped_command_bound() -> Duration {
 /// const A_TOOL_QUERY_CEILING: Duration = PLUMBING_STEP_CEILING;
 /// ```
 const A_TOOL_QUERY_CEILING: Duration =
-    git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::PLUMBING_STEP_CEILING;
+    monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::PLUMBING_STEP_CEILING;
 
 /// Whether a real tool is available;
 /// where it is not,
@@ -3326,7 +3326,7 @@ fn stand_in_at(
     let flag: std::sync::Arc<std::sync::atomic::AtomicBool> = std::sync::Arc::clone(&stop);
     let thread: std::thread::JoinHandle<()> = std::thread::spawn(move || {
         use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_protocol_encode_service_messages::encode_service;
-        use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::{
+        use monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::{
             PROTOCOL_VERSION,
             RELEASE,
             ServiceMessage,

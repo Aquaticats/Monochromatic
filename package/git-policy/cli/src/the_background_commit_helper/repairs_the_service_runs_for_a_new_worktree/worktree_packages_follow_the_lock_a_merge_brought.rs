@@ -101,7 +101,7 @@ use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_work
 /// ```ts
 /// import { debug } from './debug_and_warning_lines_on_standard_error';
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// Import the Git context,
 /// request and captured output types.
 /// What:
@@ -117,7 +117,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the
 /// ```
 /// The request with its pathspecs declared the wrapper's own.
 use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments_pathspec_modes::own_pathspecs;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
     GitOutput,
     GitRequest,

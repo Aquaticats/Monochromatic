@@ -49,7 +49,7 @@ static NEXT_BATCH: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::
 ///   The controls compare index files after the update,
 /// so they run it under the same lock protocol the service does.
 pub(crate) fn landing_reset(
-    context: &crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext,
+    context: &monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext,
     repo: &Path,
     new: &str,
     paths: crate::what_a_landed_commit_owes_the_index::service_land_follow_index_reset::IndexPaths<
@@ -62,7 +62,7 @@ pub(crate) fn landing_reset(
 /// `landing_reset` with the index the commit was staged through when `staging` names one,
 /// which a control for the carried stat data uses.
 pub(crate) fn landing_reset_carrying(
-    context: &crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext,
+    context: &monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext,
     repo: &Path,
     new: &str,
     paths: crate::what_a_landed_commit_owes_the_index::service_land_follow_index_reset::IndexPaths<
@@ -78,7 +78,7 @@ pub(crate) fn landing_reset_carrying(
 /// The copy's time is the one the update compares the entries' times with,
 /// so a control for racily clean entries needs the copy older than they are.
 pub(crate) fn landing_reset_copy(
-    context: &crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext,
+    context: &monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext,
     repo: &Path,
     new: &str,
     paths: crate::what_a_landed_commit_owes_the_index::service_land_follow_index_reset::IndexPaths<

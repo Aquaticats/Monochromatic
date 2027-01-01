@@ -42,7 +42,7 @@ use crate::reading_what_a_commit_would_save::the_facts_a_policy_asks_and_the_wor
     WorkNoStatusNames,
 };
 /// Import the Git context of a transaction.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 /// Import borrowed and owned operating-system text of raw bytes.
 use std::ffi::{
     OsStr,

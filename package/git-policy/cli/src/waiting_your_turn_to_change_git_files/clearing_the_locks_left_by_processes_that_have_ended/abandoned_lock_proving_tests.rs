@@ -31,7 +31,7 @@ use crate::waiting_your_turn_to_change_git_files::clearing_the_locks_left_by_pro
     UNLINKED_THE_LOCK,
     clear_one,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::{
+use monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::{
     folder_of,
     identity_of_birth,
     identity_of_process,
@@ -352,7 +352,7 @@ fn looked(
 /// ```
 #[test]
 fn a_pass_that_read_a_finished_holder_cannot_remove_a_record_in_a_replacement_folder() {
-    use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::lock_holder_record_reads::RecordedHolders;
+    use monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::lock_holder_record_reads::RecordedHolders;
     let (pid, ended) = dead_holder();
     let contents: String = record_text(&[("child", pid, ended)]);
     for read in [RecordedHolders::for_cleanup_only, RecordedHolders::read] {
@@ -386,7 +386,7 @@ fn a_pass_that_read_a_finished_holder_cannot_remove_a_record_in_a_replacement_fo
 /// ```
 #[test]
 fn the_name_of_a_finished_holder_cannot_authorize_removing_its_replacement_in_the_same_folder() {
-    use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::lock_holder_record_reads::RecordedHolders;
+    use monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::lock_holder_record_reads::RecordedHolders;
     let root: PathBuf = a_git_directory("new-owner-of-a-record-name");
     let folder: PathBuf = folder_of(root.as_path());
     let (pid, ended) = dead_holder();
@@ -417,7 +417,7 @@ fn the_name_of_a_finished_holder_cannot_authorize_removing_its_replacement_in_th
 /// ```
 #[test]
 fn a_link_to_another_record_folder_supplies_neither_proof_nor_cleanup_names() {
-    use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::lock_holder_record_reads::RecordedHolders;
+    use monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::lock_holder_record_reads::RecordedHolders;
     let root: PathBuf = a_git_directory("linked-record-folder");
     let folder: PathBuf = folder_of(root.as_path());
     let other: PathBuf = root.join("other");
@@ -456,11 +456,11 @@ fn a_link_to_another_record_folder_supplies_neither_proof_nor_cleanup_names() {
 #[test]
 fn a_cleanup_position_past_a_foreign_record_cannot_help_clear_a_git_lock() {
     use super::abandoned_locks::clear_abandoned_locks;
-    use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::lock_holder_record_reads::{
+    use monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::lock_holder_record_reads::{
         identities_recorded,
         proved_gone_writer,
     };
-    use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::next_holder_records_for_cleanup::next_names;
+    use monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::next_holder_records_for_cleanup::next_names;
 
     let common: PathBuf = a_git_directory("cleanup-position-and-lock-evidence");
     let folder: PathBuf = folder_of(common.as_path());

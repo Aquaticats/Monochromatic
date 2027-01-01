@@ -293,7 +293,7 @@ fn the_door_check_fails_on_a_door_that_writes_the_stream_itself() {
 fn the_writer_check_fails_on_a_writer_that_takes_the_shared_standard_error() {
     let (_door_path, writer_path) = a_planted_tree(
         "diagnostic-door-planted-writer",
-        "fn write_line(line: &str) { crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::diagnostic_lines_off_the_calling_thread::write(line); }\n",
+        "fn write_line(line: &str) { monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::diagnostic_lines_off_the_calling_thread::write(line); }\n",
         "fn write_it(bytes: &[u8]) { let _ = std::io::stderr().write_all(bytes); }\n",
     );
     let text: String = std::fs::read_to_string(writer_path.as_path()).expect("the planted writer");

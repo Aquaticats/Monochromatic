@@ -32,7 +32,7 @@ use crate::linux_file_and_disk_calls::reading_where_a_worktree_and_its_registrat
     read_through,
     recorded_destination,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_about_worktrees_and_large_files::message_when_a_step_on_a_path_fails::subject_failure;
+use monochromatic_waits_logs_and_checksums::lines_about_worktrees_and_large_files::message_when_a_step_on_a_path_fails::subject_failure;
 use std::ffi::OsStr;
 use std::fs::File;
 use std::path::{

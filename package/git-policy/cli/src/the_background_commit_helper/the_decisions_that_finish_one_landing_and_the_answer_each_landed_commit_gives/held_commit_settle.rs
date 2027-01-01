@@ -74,7 +74,7 @@ use crate::the_background_commit_helper::landing_commits::held_commit_settle_wha
     index_lock_of,
 };
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::service_journal_intent_text_and_parse::Intent;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 use std::path::{
     Path,
     PathBuf,
@@ -243,7 +243,7 @@ fn one_for(
             return finish_a_moved_branch(git, held, &intent, current.as_str(), lock.take());
         }
         let unborn: bool = current.is_empty()
-            && crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::is_zero_object(
+            && monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::is_zero_object(
                 intent.old.as_str(),
             );
         let (written, commit): (Intent, String) = if current == intent.old || unborn {

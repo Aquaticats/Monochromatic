@@ -18,10 +18,10 @@
 
 /// The word this program's notices begin with,
 ///  which the watcher takes from this file because a library names no program.
-use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::MESSAGE_PREFIX;
+use monochromatic_waits_logs_and_checksums::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::MESSAGE_PREFIX;
 /// The watched run that announces a step that takes long and stops it at the bound.
-use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::kinds_of_git_step::class_of;
-use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::kinds_of_git_step::{
+use monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::kinds_of_git_step::class_of;
+use monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::kinds_of_git_step::{
     CHILD_WAIT_VARIABLE,
     ChildClass,
 };
@@ -33,7 +33,7 @@ use monochromatic_starting_and_watching_programs::the_watch_a_caller_starts_and_
 #[cfg(test)]
 #[cfg(test)]
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_step_limits_and_errors::StepBound;
-use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::connected_window;
+use monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::connected_window;
 /// Starts that ride out a short shortage of processes.
 use monochromatic_starting_and_watching_programs::a_start_that_is_tried_again_and_output_that_outlives_the_command::start_retry::{
     RefusableStart,
@@ -42,11 +42,11 @@ use monochromatic_starting_and_watching_programs::a_start_that_is_tried_again_an
 };
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::wait_notice_clock::Cadence;
 use crate::running_the_real_git_program::answering_questions_without_starting_git::trying_in_process_answers_first::try_request;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitFailure;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitOutput;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitRequest;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::command_text;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitFailure;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitOutput;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitRequest;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::command_text;
 /// The step both faces start,
 /// what it answers once it ended,
 /// and how one start's answer is read.
@@ -91,21 +91,21 @@ pub fn run_git(
         return Ok(answered);
     }
     let label: String =
-        crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::git_step_label(request.arguments.as_slice());
+        monochromatic_waits_logs_and_checksums::recording_where_worktree_add_spent_its_time::add_timing_steps::git_step_label(request.arguments.as_slice());
     // A step that is starting takes the note of an earlier failure with it: only the step running last can be the reason a
     //  command stops (`git_step_failure.rs`). A run beside another step of the command is not that step, so it leaves the
     //  note where it found it (`GitRequest::beside_another_step`).
     if !request.beside_another_step {
         crate::running_the_real_git_program::the_decisions_records_and_answer_of_one_git_step::git_step_failure::clear_failed_step();
     }
-    let entered = crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::begin_step(label.as_str());
+    let entered = monochromatic_waits_logs_and_checksums::recording_where_worktree_add_spent_its_time::add_timing_steps::begin_step(label.as_str());
     let output: std::io::Result<GitOutput> = run_git_pausing(
         context,
         request,
         START_RETRY_BUDGET,
         &mut std::thread::sleep,
     );
-    crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::end_step(entered);
+    monochromatic_waits_logs_and_checksums::recording_where_worktree_add_spent_its_time::add_timing_steps::end_step(entered);
     return output;
 }
 
@@ -290,7 +290,7 @@ pub(crate) fn watch_terms_of(
     on_a_landing: bool,
 ) -> WatchTerms {
     let interval: Cadence = Cadence::from_environment(
-        crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::NOTICE_INTERVAL_VARIABLE,
+        monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::NOTICE_INTERVAL_VARIABLE,
     );
     let limit: Duration = class.limit();
     let environment: Vec<(OsString, OsString)> = std::env::vars_os().collect();
@@ -468,7 +468,7 @@ fn run_git_watched(
     if let Some(cell) = request.started_child.as_ref() {
         watched_child = Some(monochromatic_starting_and_watching_programs::the_watch_a_caller_starts_and_the_runs_that_use_it::child_watch_one_shot_run::TheChildACallerWatches {
             cell,
-            abandoned: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::ABANDONED_CHILD,
+            abandoned: monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::ABANDONED_CHILD,
         });
     }
     let watched: std::io::Result<std::process::Output> = output_watched_within_for_a_stop(
@@ -541,7 +541,7 @@ pub(crate) fn checked_from(
     outcome: std::io::Result<GitOutput>,
     arguments: &[OsString],
 ) -> Result<GitOutput, GitFailure> {
-    let step: String = crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::git_step_label(arguments);
+    let step: String = monochromatic_waits_logs_and_checksums::recording_where_worktree_add_spent_its_time::add_timing_steps::git_step_label(arguments);
     let output: GitOutput = match outcome {
         Ok(finished) => finished,
         Err(error) if error.kind() == std::io::ErrorKind::TimedOut => {

@@ -257,7 +257,7 @@ fn the_connect_bound_is_the_silence_a_working_service_keeps() {
     assert_eq!(CONNECT_CEILING, Duration::from_secs(5));
     assert_eq!(
         CONNECT_CEILING,
-        crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::HEARTBEAT_SILENCE
+        monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::HEARTBEAT_SILENCE
     );
     assert!(
         connect_within_for(

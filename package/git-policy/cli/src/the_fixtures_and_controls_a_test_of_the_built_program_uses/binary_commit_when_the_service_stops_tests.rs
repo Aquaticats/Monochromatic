@@ -59,12 +59,12 @@ use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it
 use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_client_listen_and_ask_to_retire::START_WAIT;
 use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_socket_paths_and_unit_names_of_one_service_instance::service_instance::socket_for;
 use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_protocol_encode_service_messages::encode_service;
-use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::{
+use monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::{
     PROTOCOL_VERSION,
     RELEASE,
     ServiceMessage,
 };
-use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::HEARTBEAT_SILENCE;
+use monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::HEARTBEAT_SILENCE;
 use std::ffi::OsStr;
 use std::io::{
     BufRead,
@@ -306,8 +306,8 @@ fn serve_one(
 /// by the name the protocol spells it.
 fn code_of(
     name: &str
-) -> git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::FailureCode{
-    use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::FailureCode;
+) -> monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::FailureCode{
+    use monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::FailureCode;
     return match name {
         "unavailable" => FailureCode::Unavailable,
         other => panic!("a stand-in asks for a refusal code this control does not know: {other}"),
@@ -332,7 +332,7 @@ fn wrapped_against_stand_in(
     );
     command.env("XDG_RUNTIME_DIR", stand_in.runtime.as_path());
     command.env(
-        git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::WAITING_NOTICE_VARIABLE,
+        monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::WAITING_NOTICE_VARIABLE,
         "1",
     );
     command.current_dir(directory).args(arguments);
@@ -1357,7 +1357,7 @@ fn a_commit_whose_service_is_slow_for_longer_than_any_wait_lands_and_says_that_i
     let borrowed: Vec<&str> = arguments.iter().map(String::as_str).collect();
     let mut command: Command = wrapped_commit(&fixture, repo.as_path(), borrowed.as_slice());
     command.env(
-        git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::WAITING_NOTICE_VARIABLE,
+        monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::WAITING_NOTICE_VARIABLE,
         "2",
     );
     let began: Instant = Instant::now();

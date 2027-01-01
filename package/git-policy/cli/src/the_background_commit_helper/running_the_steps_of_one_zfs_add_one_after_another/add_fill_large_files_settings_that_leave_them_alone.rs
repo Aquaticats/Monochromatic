@@ -114,7 +114,7 @@ use crate::running_the_real_git_program::reading_every_git_setting_once_and_look
 /// ```ts
 /// import { GitContext, GitOutput } from '../../waits_logs_names_and_checksums_used_everywhere/.../transaction_git_request_and_reply_types.ts';
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
     GitOutput,
 };
@@ -128,7 +128,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_argumen
 /// ```ts
 /// import { readRegularFile, ReadRefusal } from '../../waits_logs_names_and_checksums_used_everywhere/.../a_record_read_with_the_reason_it_was_refused.ts';
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::{
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::{
     ReadRefusal,
     read_regular_file,
 };

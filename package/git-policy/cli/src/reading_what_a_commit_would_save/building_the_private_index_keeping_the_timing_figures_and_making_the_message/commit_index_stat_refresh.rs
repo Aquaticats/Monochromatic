@@ -65,7 +65,7 @@ use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running
 /// One Git start,
 /// its output,
 /// and the context it runs in.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
     GitOutput,
     GitRequest,
@@ -182,7 +182,7 @@ pub fn refresh_named_stat_data(
         Err(error) => return without_the_refresh(index, error.to_string().as_str()),
     };
     if output.code.is_some_and(keeps_the_refresh) {
-        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
+        monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
             "refreshStatData",
             format!(
                 "{} holds the stat data of {} paths now",
@@ -225,7 +225,7 @@ pub fn refresh_stat_data(
         Err(error) => return without_the_refresh(index, error.to_string().as_str()),
     };
     if output.code.is_some_and(keeps_the_refresh) {
-        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
+        monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
             "refreshStatData",
             format!("{} holds the worktree's stat data now", index.display()).as_str(),
         );
@@ -252,7 +252,7 @@ fn without_the_refresh(
     index: &Path,
     why: &str,
 ) -> bool {
-    crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
+    monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
         "refreshStatData",
         format!("the refresh of {} was not kept: {why}", index.display()).as_str(),
     );

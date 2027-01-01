@@ -21,7 +21,7 @@ use super::{
     run_real_git,
     run_real_git_until,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::StartOwner;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::StartOwner;
 /// How a Git child ended,
 /// which the file under test reads from the module that waits for it.
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::how_a_child_program_ended::ChildOutcome;
@@ -108,7 +108,7 @@ fn command_preserves_program_arguments_and_overlay() {
     for (name, found) in command.get_envs() {
         let text: OsString = found.expect("overlay sets, never removes").to_os_string();
         // Every real-Git start carries the marker that says which wrapper started it as Git.
-        if name == crate::waits_logs_names_and_checksums_used_everywhere::the_chain_of_starts_and_the_cached_git_version::start_marker::STARTED_AS_GIT_VARIABLE {
+        if name == monochromatic_waits_logs_and_checksums::the_chain_of_starts_and_the_cached_git_version::start_marker::STARTED_AS_GIT_VARIABLE {
             start_marker = Some(text);
             continue;
         }
@@ -116,7 +116,7 @@ fn command_preserves_program_arguments_and_overlay() {
     }
     seen_environment.sort();
     assert_eq!(seen_environment, overlay);
-    let marker = crate::waits_logs_names_and_checksums_used_everywhere::the_chain_of_starts_and_the_cached_git_version::start_marker::parse_marker(
+    let marker = monochromatic_waits_logs_and_checksums::the_chain_of_starts_and_the_cached_git_version::start_marker::parse_marker(
         start_marker
             .expect("the start carries the marker")
             .as_os_str(),
@@ -125,7 +125,7 @@ fn command_preserves_program_arguments_and_overlay() {
     assert_eq!(marker.starter_pid, std::process::id());
     assert_eq!(
         marker.mode,
-        crate::waits_logs_names_and_checksums_used_everywhere::the_chain_of_starts_and_the_cached_git_version::start_marker::StartMode::Child
+        monochromatic_waits_logs_and_checksums::the_chain_of_starts_and_the_cached_git_version::start_marker::StartMode::Child
     );
     // No overlay means the child environment is exactly the inherited one plus the marker.
     let bare: Command = git_command(Path::new("git"), &[], &[], StartOwner::Wrapper);
@@ -135,7 +135,7 @@ fn command_preserves_program_arguments_and_overlay() {
             return name.to_os_string();
         }),
         Some(OsString::from(
-            crate::waits_logs_names_and_checksums_used_everywhere::the_chain_of_starts_and_the_cached_git_version::start_marker::STARTED_AS_GIT_VARIABLE
+            monochromatic_waits_logs_and_checksums::the_chain_of_starts_and_the_cached_git_version::start_marker::STARTED_AS_GIT_VARIABLE
         ))
     );
 }
@@ -387,7 +387,7 @@ fn a_wrapper_that_could_not_start_git_ends_by_the_status_it_means() {
             "a write to a pipe nobody reads answers EPIPE where the action is the ignore"
         );
         std::process::exit(
-            crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE,
+            monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE,
         );
     }
     // What: a pipe whose read end this control drops before the child starts, so no reader holds one byte the child writes.
@@ -408,11 +408,11 @@ fn a_wrapper_that_could_not_start_git_ends_by_the_status_it_means() {
     let said: String = String::from_utf8_lossy(ended.stdout.as_slice()).into_owned();
     assert_eq!(
         ended.status.code(),
-        Some(crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE),
+        Some(monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE),
         "a wrapper that could not start its Git ends with status {} and its own words, and this child ended as {:?}: a \
          write of those words to a pipe nobody reads ended the process by the signal instead, so the caller reads a \
          death where the wrapper meant a status. The child said: {said}",
-        crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE,
+        monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE,
         ended.status
     );
 }

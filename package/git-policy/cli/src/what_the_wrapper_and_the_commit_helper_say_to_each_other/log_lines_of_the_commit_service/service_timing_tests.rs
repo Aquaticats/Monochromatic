@@ -15,7 +15,7 @@
 //! ```
 
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::ControlHome;
-use crate::waits_logs_names_and_checksums_used_everywhere::what_a_wait_for_the_index_lock_found_and_where_its_time_went::service_index_found::WaitNotes;
+use monochromatic_waits_logs_and_checksums::what_a_wait_for_the_index_lock_found_and_where_its_time_went::service_index_found::WaitNotes;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_answered_line::answered_line;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::{
     ExitReason,
@@ -694,7 +694,7 @@ fn the_userinfo_of_a_url_never_reaches_an_entry() {
             format!("the review of abc failed: could not reach {secret_url} (status 401)").as_str(),
         );
         let _delivery = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log_entry(
-            crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_words_of_one_entry::Priority::Info,
+            monochromatic_waits_logs_and_checksums::sending_log_entries_to_the_system_journal::journald_native_the_words_of_one_entry::Priority::Info,
             "x",
             &[("CLI_GIT_URL", secret_url.to_string())],
         );
@@ -724,7 +724,7 @@ fn the_userinfo_of_a_url_never_reaches_an_entry() {
 /// and the plain one at `info`.
 #[test]
 fn the_macros_write_at_the_priority_their_name_says() {
-    use crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_words_of_one_entry::Priority;
+    use monochromatic_waits_logs_and_checksums::sending_log_entries_to_the_system_journal::journald_native_the_words_of_one_entry::Priority;
     let entries = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::capture::entries_of(|| {
         log("a");
         warn("b");
@@ -757,9 +757,9 @@ fn a_message_with_a_newline_is_one_entry_and_one_line_on_standard_error() {
         entries[0].message
     );
     let line: String = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_line_text::stamped_line(
-        crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_words_of_one_entry::one_line(
+        monochromatic_waits_logs_and_checksums::sending_log_entries_to_the_system_journal::journald_native_the_words_of_one_entry::one_line(
             "first\nsecond",
-            crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_bounds_of_one_entry::MESSAGE_LIMIT,
+            monochromatic_waits_logs_and_checksums::sending_log_entries_to_the_system_journal::journald_native_the_bounds_of_one_entry::MESSAGE_LIMIT,
         )
         .as_str(),
         7,
@@ -778,7 +778,7 @@ fn a_message_with_a_newline_is_one_entry_and_one_line_on_standard_error() {
 /// then cut.
 #[test]
 fn a_cut_just_before_the_at_sign_leaves_no_password() {
-    use crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_bounds_of_one_entry::MESSAGE_LIMIT;
+    use monochromatic_waits_logs_and_checksums::sending_log_entries_to_the_system_journal::journald_native_the_bounds_of_one_entry::MESSAGE_LIMIT;
     let url_start: &str = "https://u:TOPSECRET";
     let padding: String = "p".repeat(MESSAGE_LIMIT - url_start.len());
     let entries = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::capture::entries_of(|| {

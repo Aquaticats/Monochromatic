@@ -32,7 +32,7 @@ use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_json
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_client_listen_and_ask_to_retire::read_message;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_protocol_encode_client_messages::encode_client;
 /// One line of the protocol in each direction.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::{
+use monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::{
     ClientMessage,
     ServiceMessage,
 };
@@ -134,7 +134,7 @@ pub fn ask_for_a_drawn_shadow(
         template.common_dir.as_path(),
         template.git_dir.as_path(),
     ) {
-        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
+        monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
             "shadowDrawn",
             format!(
                 "refused the answer {}: it is not a drawn shadow of this worktree",

@@ -48,7 +48,7 @@ use super::clone_slot_walk_refusals::{
 };
 use super::clone_slot_walk_to_the_parent::walk_to_the_parent;
 use super::slot_identity_store::SlotIdentityStore;
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::{
     ObjectId,
     device_of,

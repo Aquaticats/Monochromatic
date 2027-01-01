@@ -16,7 +16,7 @@
 //! ```
 
 use crate::the_commit_command::reading_the_line_a_client_sent_as_a_message::service_protocol_decode_lines_to_messages::decode_client;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::{
+use monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::{
     ClientMessage,
     FailureCode,
     ServiceMessage,
@@ -68,7 +68,7 @@ pub(crate) async fn answer_the_shadow_question(
 ) -> Option<std::path::PathBuf> {
     match shared.drawn.hand_out() {
         Some(tree) => {
-            crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
+            monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
                 "shadowDrawn",
                 format!(
                     "handed {} to the commit that asked from {}",

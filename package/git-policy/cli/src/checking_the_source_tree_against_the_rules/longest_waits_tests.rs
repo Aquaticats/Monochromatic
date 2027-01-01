@@ -6,7 +6,7 @@
 //! the settling
 //!  of earlier batches and the index reconciliation after corrections waited the same ten minutes for the same kind of holder.
 
-use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::*;
+use monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::*;
 use std::time::Duration;
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_of_the_service_noticed_by_its_children::{
     LAST_RESORT,
@@ -301,7 +301,7 @@ fn the_standing_notice_variable_is_the_one_the_client_reads() {
     );
     assert!(
         source.contains(
-            "waiting_notice_after: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::waiting_notice_after()"
+            "waiting_notice_after: monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::waiting_notice_after()"
         ),
         "the client's setting is read where the config is made"
     );
@@ -372,7 +372,7 @@ fn a_hand_over_waits_the_greeting_bound_and_never_the_commits_start_wait() {
             "{path} does not pay the commit's start ceiling either"
         );
         assert!(
-            !source.contains("start_ceiling: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::START_CEILING"),
+            !source.contains("start_ceiling: monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::START_CEILING"),
             "{path} does not pay the commit's start ceiling either"
         );
     }
@@ -393,7 +393,7 @@ fn a_hand_over_waits_the_greeting_bound_and_never_the_commits_start_wait() {
         "a commit's own request keeps the start wait"
     );
     assert!(
-        commit.contains("start_ceiling: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::START_CEILING"),
+        commit.contains("start_ceiling: monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::START_CEILING"),
         "and the start ceiling"
     );
 }

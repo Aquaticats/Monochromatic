@@ -398,7 +398,7 @@ const REMOVAL_DIES_AT_VARIABLE: &str = "CLI_GIT_TEST_ONLY_ZFS_REMOVAL_DIES_AT";
 /// if (testOnly('CLI_GIT_TEST_ONLY_ZFS_REMOVAL_DIES_AT') === point) process.kill(process.pid, 'SIGKILL');
 /// ```
 pub(crate) fn the_removal_dies_at(point: &str) {
-    if crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::text(REMOVAL_DIES_AT_VARIABLE).as_deref() == Some(point) {
+    if monochromatic_waits_logs_and_checksums::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::text(REMOVAL_DIES_AT_VARIABLE).as_deref() == Some(point) {
         // SAFETY: the call sends this process a signal and touches nothing else.
         unsafe { libc::raise(libc::SIGKILL) };
     }

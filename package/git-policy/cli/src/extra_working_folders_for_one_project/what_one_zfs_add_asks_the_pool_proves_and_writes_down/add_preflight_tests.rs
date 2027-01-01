@@ -1547,9 +1547,9 @@ fn the_preflight_serves_a_held_index_lock(
 fn a_commit_services_marked_index_lock_is_served_as_a_dirty_source() {
     let (root, route, plan): (PathBuf, RouteFacts, AddPlan) =
         a_checkout_the_route_serves("preflight-lock-marked");
-    let marker: String = crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_marker::marker_text(
+    let marker: String = monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::service_index_marker::marker_text(
         0,
-        &crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_identity::own_identity,
+        &monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::service_index_identity::own_identity,
     )
     .expect("this process has a marker identity");
     std::fs::write(route.common_dir.join("index.lock"), marker.as_bytes())

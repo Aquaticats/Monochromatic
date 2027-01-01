@@ -23,15 +23,15 @@ use crate::running_the_real_git_program::reading_every_git_setting_once_and_look
     Lookup,
 };
 /// Debug logging of a stream that refused the warning.
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// The line given to the stream on a thread of its own,
 /// awaited no longer than that ceiling.
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::work_awaited_within_a_ceiling::write_within;
 /// The warning's JSONL rendering,
 /// shared with the other configuration warnings.
-use crate::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::messages_as_json_lines::render_configuration_warning;
+use monochromatic_waits_logs_and_checksums::why_the_engine_failed_and_where_a_policy_runs::messages_as_json_lines::render_configuration_warning;
 /// The longest this optional line may take to reach the stream it is written to.
-use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::WARNING_WRITE_CEILING;
+use monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::WARNING_WRITE_CEILING;
 /// A stream the warning is written to.
 use std::io::Write;
 

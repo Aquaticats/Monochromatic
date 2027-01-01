@@ -683,7 +683,7 @@ pub(crate) fn add_monitor_extension(repo: &Path) {
     let written = crate::reading_what_git_saved_on_disk::writing_the_whole_index_file_as_git_writes_it::index_full_write::write_full_index(
         &index,
         &|data: &[u8]| {
-            return crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha1(data).to_vec();
+            return monochromatic_waits_logs_and_checksums::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha1(data).to_vec();
         },
         crate::reading_what_git_saved_on_disk::writing_the_whole_index_file_as_git_writes_it::index_full_write::Trailer::Hashed,
     )

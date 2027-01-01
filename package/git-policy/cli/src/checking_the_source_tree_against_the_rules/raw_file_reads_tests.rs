@@ -611,7 +611,7 @@ fn no_release_file_outside_the_plain_file_reader_makes_a_call_that_can_wait() {
     assert!(
         found.is_empty(),
         "opening a named pipe for reading waits for a writer that may never come, so a file is read through \
-         `crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file` (`read_plain_file`, `read_plain_text`, `read_plain_text_at`), which opens without blocking, \
+         `monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file` (`read_plain_file`, `read_plain_text`, `read_plain_text_at`), which opens without blocking, \
          takes the type from the open handle and reads to a bound; a site that must stay goes on `KEPT_SITES` under the \
          class whose reason keeps it, and the list only shrinks (item 2 of `doc/debt-ledger-2026-11-25.md`):\n{}",
         found.join("\n")
@@ -685,8 +685,8 @@ fn the_scan_finds_a_planted_read_and_passes_a_plain_one() {
             ),
             (
                 "plain.rs",
-                "pub fn read(path: &std::path::Path) -> Vec<u8> {\n    return crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file(path, \
-                 crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::SMALL_FILE_LIMIT).unwrap_or_default();\n}\n",
+                "pub fn read(path: &std::path::Path) -> Vec<u8> {\n    return monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file(path, \
+                 monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::SMALL_FILE_LIMIT).unwrap_or_default();\n}\n",
             ),
             (
                 "commented.rs",
@@ -763,8 +763,8 @@ fn a_listed_site_that_is_gone_is_a_finding() {
         root.as_path(),
         &[(
             "moved.rs",
-            "pub fn read(path: &std::path::Path) -> Vec<u8> {\n    return crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file(path, \
-             crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::SMALL_FILE_LIMIT).unwrap_or_default();\n}\n",
+            "pub fn read(path: &std::path::Path) -> Vec<u8> {\n    return monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file(path, \
+             monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::SMALL_FILE_LIMIT).unwrap_or_default();\n}\n",
         )],
     );
     let allowed: Vec<(String, usize)> = vec![(String::from("moved.rs"), 1)];
