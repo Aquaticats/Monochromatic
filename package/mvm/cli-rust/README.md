@@ -209,8 +209,8 @@ which the branch scan's own parser refuses),
 `mvm spot-providers`,
 `mvm --backend gcloud sizes`,
 `mvm --backend beam sizes`,
-`mvm --backend beam list`
-`mvm --backend beam destroy` over the Beam stand-in
+`mvm --backend beam list`,
+`mvm --backend beam destroy` over the Beam stand-in,
 and `mvm --backend podman list` with the same calls to `node package/mvm/cli/src/cli.ts` directly,
 in turns,
 and hold the program to at most `1.25` times the direct program's time.
