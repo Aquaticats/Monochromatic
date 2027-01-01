@@ -116,8 +116,12 @@ fn notice_with(count: usize) -> String {
         text.push('\n');
         text.push_str(WRAPPED_LINE);
         text.push_str("\nend of paragraph\n\n");
-        text.push_str("Under invented license: 2 artifacts\n----------------------------------------\n\n");
-        text.push_str(&format!("invented.example:first-{at}:1.0\ninvented.example:second-{at}:2.0\n\n"));
+        text.push_str(
+            "Under invented license: 2 artifacts\n----------------------------------------\n\n",
+        );
+        text.push_str(&format!(
+            "invented.example:first-{at}:1.0\ninvented.example:second-{at}:2.0\n\n"
+        ));
     }
     return text;
 }
