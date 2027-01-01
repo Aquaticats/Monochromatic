@@ -38,11 +38,15 @@ import androidx.compose.material3.MaterialTheme
 // import { LocalDensity } from '@compose/ui/platform';
 // ```
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsNode
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.text.TextStyle
@@ -163,6 +167,7 @@ class GeneratedSettingsPageTest {
         }
         Theme.schemeOverride.set(1)
         val fontFamily = benchRobotoFlex(listOf("opsz" to 14f, "GRAD" to 0f))
+        val current = mutableStateOf(false)
         rule.setContent {
             MaterialTheme {
                 CompositionLocalProvider(
@@ -173,22 +178,27 @@ class GeneratedSettingsPageTest {
                         textMotion = TextMotion.Animated,
                     ),
                 ) {
-                    val density = LocalDensity.current
-                    CompositionLocalProvider(
-                        LocalDensity provides Density(density.density, 1f),
-                        LocalSlintFontHost provides SlintFontHost { request ->
-                            benchRobotoFlex(request.axes.map { it.tag to it.value })
-                        },
-                    ) {
-                        Box(Modifier.requiredSize(411.dp, 891.dp)) {
-                            Box(Modifier.fillMaxSize().background(Theme.canvas.value), contentAlignment = AbsoluteAlignment.TopLeft) {
-                                SettingsPage(state)
+                    if (current.value) {
+                        val density = LocalDensity.current
+                        CompositionLocalProvider(
+                            LocalDensity provides Density(density.density, 1f),
+                            LocalSlintFontHost provides SlintFontHost { request ->
+                                benchRobotoFlex(request.axes.map { it.tag to it.value })
+                            },
+                        ) {
+                            Box(Modifier.requiredSize(411.dp, 891.dp).testTag("bench-root")) {
+                                Box(Modifier.fillMaxSize().background(Theme.canvas.value), contentAlignment = AbsoluteAlignment.TopLeft) {
+                                    SettingsPage(state)
+                                }
                             }
                         }
+                    } else {
+                        Box(Modifier.fillMaxSize().testTag("__empty__"))
                     }
                 }
             }
         }
+        rule.runOnIdle { current.value = true }
         rule.waitForIdle()
         val heading = logicalBounds(rule.onNodeWithTag("templates-heading", useUnmergedTree = true).fetchSemanticsNode())
         println("SETTINGS_HEADING ${heading.joinToString()}")
