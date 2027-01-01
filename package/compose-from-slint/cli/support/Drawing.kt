@@ -182,6 +182,24 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 
+// What: `import androidx.compose.ui.semantics.text` sets the words a screen reader reads for a text node.
+// Why: text drawn from a measured layout still carries its full characters into the semantics tree.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { text } from '@compose/ui/semantics';
+// ```
+import androidx.compose.ui.semantics.text
+
+// What: `import androidx.compose.ui.text.AnnotatedString` is Compose's text with spans.
+// Why: the elided text reports its whole characters as an AnnotatedString to a screen reader.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { AnnotatedString } from '@compose/ui/text';
+// ```
+import androidx.compose.ui.text.AnnotatedString
+
 // What: `import androidx.compose.ui.text.font.FontWeight` types the weight of drawn text.
 // Why: Slint's `font-weight` number becomes a Compose font weight.
 //
@@ -271,16 +289,17 @@ fun accessibleRoleOf(role: AccessibleRole?): Role? = when (role) {
     else -> null
 }
 
-// What: `fun Modifier.slintSemantics(state, fallbackAction)` attaches what a screen reader hears.
+// What: `fun Modifier.slintSemantics(state, fallbackAction, spokenText)` attaches what a screen reader hears.
 // Why: role, name, description, value, checked state and the default action come from the `.slint` file.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function slintSemantics(state: ItemState, fallbackAction?: () => void): Modifier
+// function slintSemantics(state: ItemState, fallbackAction?: () => void, spokenText?: AnnotatedString): Modifier
 // ```
 fun Modifier.slintSemantics(
     state: ItemState,
     fallbackAction: (() -> Unit)? = null,
+    spokenText: AnnotatedString? = null,
 ): Modifier {
     // An explicit none removes this element and its text from the accessibility tree.
     val roleValue = state.accessibleRole.value
@@ -293,12 +312,13 @@ fun Modifier.slintSemantics(
     if (
         roleValue == null && state.accessibleLabel.value == null &&
         state.accessibleDescription.value == null && state.accessibleValue.value == null &&
-        state.accessibleChecked.value == null && action == null
+        state.accessibleChecked.value == null && action == null && spokenText == null
     ) {
         return this
     }
     // Attach the authored semantics to the element.
     return this.semantics {
+        spokenText?.let { spoken -> text = spoken }
         accessibleRoleOf(roleValue)?.let { role = it }
         state.accessibleLabel.value?.let { contentDescription = it }
         state.accessibleDescription.value?.let { contentDescription = it }
@@ -451,6 +471,29 @@ fun Text(state: TextState) {
         Int.MAX_VALUE
     } else {
         1
+    }
+    // A limited text with elision follows Slint's wrap-then-elide rule, not Compose's mid-word ellipsis.
+    if (state.maxLines.value > 0 && state.overflow.value == TextOverflow.Elide) {
+        // The full style the measured layout and its ellipsis use.
+        val elidedStyle = style.copy(
+            fontSize = state.fontSize.value.sp,
+            fontWeight = FontWeight(state.fontWeight.value),
+            fontStyle = if (state.fontItalic.value) FontStyle.Italic else FontStyle.Normal,
+            letterSpacing = state.letterSpacing.value.sp,
+            textAlign = alignment,
+        )
+        // Draw the measured layout cut where Slint cuts it, speaking the whole text.
+        MaxLinesText(
+            text = state.text.value,
+            style = elidedStyle,
+            color = color,
+            softWrap = wraps,
+            maxLines = state.maxLines.value,
+            modifier = Modifier.alpha(state.opacity.value).then(
+                slintSemantics(state, spokenText = AnnotatedString(state.text.value)),
+            ),
+        )
+        return
     }
     // Draw the characters.
     MaterialText(
