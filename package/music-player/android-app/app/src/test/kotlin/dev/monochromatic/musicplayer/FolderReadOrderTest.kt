@@ -81,6 +81,22 @@ import androidx.test.core.app.ApplicationProvider
 // // import type { FolderWalkResult } from "./core/FolderWalkResult";
 // ```
 import dev.monochromatic.musicplayer.core.FolderWalkResult
+// What:     `FolderIndexWalkOverlay` remembers each folder's last index-versus-walk difference.
+// Why:      clearing it between cases keeps one case's remembered walk out of the next.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // import { FolderIndexWalkOverlay } from "./core/FolderIndexWalkDifference";
+// ```
+import dev.monochromatic.musicplayer.core.FolderIndexWalkOverlay
+// What:     `TrackSignatures` answers a track's size and time signature by its address.
+// Why:      it keeps process-wide rows that one case must not leave for the next.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // import { TrackSignatures } from "./core/TrackSignatures";
+// ```
+import dev.monochromatic.musicplayer.core.TrackSignatures
 
 // What:     `CoroutineScope` starts work that runs off the test's thread.
 // Why:      ten reads must overlap, each held while the earlier ones run.
