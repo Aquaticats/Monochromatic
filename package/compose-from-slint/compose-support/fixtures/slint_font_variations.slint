@@ -1,5 +1,5 @@
 // Measurement fixture: the same name in Latin, Cyrillic and Greek plain and with grade 150, at 100 and 200
-// percent text sizes. slint-viewer of the fork prints each text's preferred-width from the init debug lines.
+// percent text sizes: 16 px at 100 percent and 28 px, Android's non-linear font scale table at 200 percent. slint-viewer of the fork prints each text's preferred-width from the init debug lines.
 import "../../../font/roboto-flex/android-res/font/roboto_flex.ttf";
 
 export global FontMeasureTheme {
@@ -60,42 +60,42 @@ export component SlintFontVariations inherits Window {
         x: 0px;
         y: 200px;
         text: "Harbour Finch";
-        font-size: 32px;
+        font-size: 28px;
         font-variations: FontMeasureTheme.variations(self.font-size, 0);
     }
     latinGraded200 := Text {
         x: 0px;
         y: 260px;
         text: "Harbour Finch";
-        font-size: 32px;
+        font-size: 28px;
         font-variations: FontMeasureTheme.variations(self.font-size, 150);
     }
     cyrillicPlain200 := Text {
         x: 0px;
         y: 320px;
         text: "Тихий маяк";
-        font-size: 32px;
+        font-size: 28px;
         font-variations: FontMeasureTheme.variations(self.font-size, 0);
     }
     cyrillicGraded200 := Text {
         x: 0px;
         y: 380px;
         text: "Тихий маяк";
-        font-size: 32px;
+        font-size: 28px;
         font-variations: FontMeasureTheme.variations(self.font-size, 150);
     }
     greekPlain200 := Text {
         x: 0px;
         y: 440px;
         text: "Ήσυχος φάρος";
-        font-size: 32px;
+        font-size: 28px;
         font-variations: FontMeasureTheme.variations(self.font-size, 0);
     }
     greekGraded200 := Text {
         x: 0px;
         y: 500px;
         text: "Ήσυχος φάρος";
-        font-size: 32px;
+        font-size: 28px;
         font-variations: FontMeasureTheme.variations(self.font-size, 150);
     }
 
