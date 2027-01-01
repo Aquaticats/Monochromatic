@@ -93,7 +93,7 @@ fn is_checkout(
 /// The nearest folder at or above `relative` that holds a tracked `Cargo.toml`.
 /// Why:
 /// A target directory belongs to the workspace whose manifest stands above it.
-fn nearest_manifest_folder(
+pub(super) fn nearest_manifest_folder(
     state: &LeavesOut,
     relative: &[u8],
 ) -> Option<Vec<u8>> {

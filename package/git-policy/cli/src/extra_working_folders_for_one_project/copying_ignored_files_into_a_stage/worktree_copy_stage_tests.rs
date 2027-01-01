@@ -953,7 +953,7 @@ fn a_regular_file_replaced_by_a_named_pipe_is_named_with_the_entries_a_worktree_
         container.as_path(),
         container.join("payload").as_path(),
         vec![b"cache".to_vec()],
-        Prune::Never,
+        Prune::never(),
         clone_after_replacing_b,
         &CopyCeiling::unbounded(),
     )

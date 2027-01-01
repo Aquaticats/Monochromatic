@@ -64,5 +64,23 @@
     "folder": "the_built_in_policies",
     "file": "policy_real_home",
     "why": "It is the real-home check itself, one of the checks the program ships from this folder."
+  },
+  "native/running_every_check_in_order/the_built_in_policies/policy_catalog_specifiers_answer.rs": {
+    "crate": "cli",
+    "folder": "the_built_in_policies",
+    "file": "policy_catalog_specifiers_answer",
+    "why": "It reads the wanted paths chromapm's catalog-specifier answer names and turns its failed run into the skipped-check outcome, which the catalog-specifier check in this folder uses."
+  },
+  "native/running_every_check_in_order/the_built_in_policies/policy_catalog_specifiers_findings.rs": {
+    "crate": "cli",
+    "folder": "the_built_in_policies",
+    "file": "policy_catalog_specifiers_findings",
+    "why": "It reads the findings chromapm's catalog-specifier JSON lines carry, which the catalog-specifier check in this folder reports."
+  },
+  "native/running_every_check_in_order/the_built_in_policies/policy_catalog_specifiers_question.rs": {
+    "crate": "cli",
+    "folder": "the_built_in_policies",
+    "file": "policy_catalog_specifiers_question",
+    "why": "It builds the paths, tracked list and framed snapshot bytes the catalog-specifier check gives chromapm, and the command and bounds every run takes."
   }
 }

@@ -20,13 +20,12 @@ use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_s
 };
 /// Import the leave-out rule a selection walks with.
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_prune::Prune;
+/// Import the package leave-outs chromapm answers and the path listing Git gives.
+use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_chromapm_question::ask_package_leave_outs_beside_selection;
 /// Import the join of a source folder with a repository path.
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_repository_path::filesystem_path;
 /// Import the choice of files a source hands over.
-use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_selection::{
-    CopySelection,
-    select_roots,
-};
+use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_selection::CopySelection;
 /// Import the worktrees a source holds,
 /// which a copy leaves out.
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_left_out_paths::{
@@ -98,24 +97,25 @@ pub(crate) fn amount_a_copy_would_take(
     selection: &CopySelection,
 ) -> Result<CopyAmount, WorktreeCopyError> {
     let nested: Vec<PathBuf> = nested_under(source_root, registered_roots);
-    // What: `?` hands the error to the caller and otherwise takes the value out.
-    // Why: without Git's list there is nothing to count.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const gitSelected = selectRoots(context, sourceRoot, nested, selection); // throws
-    // ```
-    let git_selected: Vec<Vec<u8>> =
-        select_roots(context, source_root, nested.as_slice(), selection)?;
+    let (package_leave_outs, selected) = ask_package_leave_outs_beside_selection((
+        context,
+        source_root,
+        nested.as_slice(),
+        selection,
+        false,
+    ));
+    let git_selected: Vec<Vec<u8>> = selected?;
     // There is no stage yet, so the source itself stands in: its own name excludes nothing below it.
     let excluded_source_roots: Vec<PathBuf> =
         source_exclusions(source_root, registered_roots, source_root);
-    let prune: Prune = selection.prune();
+    let prune: Prune = selection
+        .prune()
+        .with_package_leave_outs(package_leave_outs);
     let candidate_roots: Vec<Vec<u8>> = the_roots_a_copy_walks(
         source_root,
         git_selected,
         excluded_source_roots.as_slice(),
-        prune,
+        prune.clone(),
     );
     // What: `&mut left_out` lends an empty record the walk fills with what it could not carry.
     // Why: the copy says those lines itself, and this count only needs the entries.

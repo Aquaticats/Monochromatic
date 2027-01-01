@@ -563,12 +563,12 @@ await describe({
       name: 'the linked-worktree ignored-copy pages say what is copied and what is left out',
       fn: async () => {
         const readme = await repositoryText('package/git-policy/cli/README.md',);
-        expect(readme,).toContain("A linked or bare source's ignored-state copy applies the same leave-out rule as the main checkout's copy:",);
-        expect(readme,).toContain('it leaves out caches,',);
+        expect(readme,).toContain("A linked or bare source's ignored-state copy applies the same package leave-out answer and wrapper rule as the main checkout's copy:",);
+        expect(readme,).toContain('it leaves out the package and build state chromapm names,',);
         expect(readme,).not.toContain('A linked or bare source copies everything it ignores except its nested registered worktrees,',);
         const spec = await repositoryText('package/git-policy/cli/SPEC.md',);
         expect(spec,).toContain('everything else such a source ignores is carried by the snapshot.',);
-        expect(spec,).toContain('An ignored-state copy leaves out caches,',);
+        expect(spec,).toContain('An ignored-state copy leaves out the package and build state chromapm names,',);
         expect(spec,).not.toContain('everything else such a source ignores is carried,\nas it is by the ignored-state copy.',);
       },
     },),

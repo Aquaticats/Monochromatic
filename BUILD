@@ -5841,6 +5841,7 @@ files(
         ".github/workflows/cargo-publish.yml",
         ".github/workflows/monochromatic-lint.config.jsonc",
         ".github/workflows/push-checks.yml",
+        "package/chromapm/cli/tests/what_other_programs_read/**",
         "package/test-fixture/toml-edit/**",
     ],
 )

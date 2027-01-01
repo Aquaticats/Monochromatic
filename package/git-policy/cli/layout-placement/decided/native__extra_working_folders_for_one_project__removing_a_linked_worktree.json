@@ -89,6 +89,12 @@
     "file": "worktree_removal_own_service_identity",
     "why": "It names the wrapper's own commit service for a worktree, tells its processes from a foreign program without matching program names, and reads which of its queued jobs is at work there."
   },
+  "native/extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_removal_forgets_the_folder.rs": {
+    "crate": "cli",
+    "folder": "removing_a_linked_worktree",
+    "file": "worktree_removal_forgets_the_folder",
+    "why": "It tells chromapm a removed worktree's folder is gone, after the removal's answer, beside the removals that call it."
+  },
   "native/extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_removal_plain_folder_hand_over.rs": {
     "crate": "cli",
     "folder": "removing_a_linked_worktree",
