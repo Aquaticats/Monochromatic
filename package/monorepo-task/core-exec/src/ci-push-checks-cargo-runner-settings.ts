@@ -80,7 +80,13 @@ export function parallelFrontendBuildLinesOf({
   readonly processors: number;
 },): readonly string[] {
   if (githubActions !== 'true') return [];
-  const threads = Math.min(processors, MOST_PARALLEL_FRONTEND_THREADS,);
+  /**
+   The most front-end threads this machine may use.
+   */
+  const threads = Math.min(
+    processors,
+    MOST_PARALLEL_FRONTEND_THREADS,
+  );
   return [`rustflags = ["-Zunstable-options", "--jobs-frontend=${String(threads,)}"]`,];
 }
 
@@ -105,16 +111,50 @@ export async function appendRunnerWorkspaceCargoSettings({
   readonly buildLines: readonly string[];
 },): Promise<void> {
   if ((runnerWorkspace === '') || (buildLines.length === 0)) return;
-  const folder = join(runnerWorkspace, '.cargo',);
-  await mkdir(folder, { recursive: true, },);
-  const path = join(folder, 'config.toml',);
+  /**
+   The `.cargo` folder of the runner workspace.
+   */
+  const folder = join(
+    runnerWorkspace,
+    '.cargo',
+  );
+  await mkdir(
+    folder,
+    { recursive: true, },
+  );
+  /**
+   The Cargo configuration file the runner workspace holds.
+   */
+  const path = join(
+    folder,
+    'config.toml',
+  );
+  /**
+   What the file holds before this call.
+   */
   const current = await readTextIfPresent(path,);
-  const table = [BUILD_TABLE, ...buildLines,].join('\n',);
+  /**
+   The build table these lines stand in.
+   */
+  const table = [
+    BUILD_TABLE,
+    ...buildLines,
+  ].join('\n',);
   if (current.includes(`${table}\n`,)) return;
+  /**
+   What the file should hold after this call.
+   */
   const text = current.includes(`${BUILD_TABLE}\n`,)
-    ? current.replace(`${BUILD_TABLE}\n`, `${table}\n`,)
+    ? current.replace(
+      `${BUILD_TABLE}\n`,
+      `${table}\n`,
+    )
     : `${current}${(current === '') || current.endsWith('\n',) ? '' : '\n'}${table}\n`;
-  await writeFile(path, text, 'utf8',);
+  await writeFile(
+    path,
+    text,
+    'utf8',
+  );
 }
 
 /**
