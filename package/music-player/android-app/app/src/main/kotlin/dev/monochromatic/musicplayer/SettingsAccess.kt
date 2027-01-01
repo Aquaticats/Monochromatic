@@ -386,6 +386,11 @@ private fun settingsListContent(
     val textSizeSummaryText: String = textSizeSummary(sizes = textSizes)
     /** The spoken line of the Text size row. */
     val textSizeSpokenText: String = textSizeSpokenSummary(sizes = textSizes)
+    /** Supporting line of the Memory row. */
+    val memorySummaryText: String = trackLevelMemorySupportingLine(
+        limit = trackLevelMemoryLimit,
+        deviceMemoryMb = deviceMemoryMb,
+    )
     /** The broken-keystore line's words, or empty when it is not shown. */
     val keystoreText: String = if (showNoKeystoreNotice) KEYSTORE_NOTICE_NO_KEYSTORE_TEXT else ""
     /** The read-only folder line's words, or empty when it is not shown. */
