@@ -301,6 +301,7 @@ fn node_error_text(
         Some(20) => String::from("ENOTDIR: not a directory"),
         Some(21) => String::from("EISDIR: illegal operation on a directory"),
         Some(39) => String::from("ENOTEMPTY: directory not empty"),
+        Some(40) => String::from("ELOOP: too many symbolic links encountered"),
         _ => format!("{}", error),
     };
     return format!("{coded}, {syscall} '{}'", path.display());

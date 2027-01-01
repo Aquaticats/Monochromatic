@@ -30,8 +30,11 @@ use monochromatic_empty_home as _;
 use serde_json::Value;
 /// Import the filesystem calls that build the world and read its results.
 use std::fs;
-/// Import `PermissionsExt` to make scripts executable and lock a folder.
-use std::os::unix::fs::PermissionsExt as _;
+/// Import `PermissionsExt` to make scripts executable and `symlink` to make a shared-folder loop.
+use std::os::unix::fs::{
+    PermissionsExt as _,
+    symlink,
+};
 /// Import the borrowed and owned path types.
 use std::path::{
     Path,
@@ -75,10 +78,7 @@ const STOP_REFUSED: &str = "error: Failed to destroy domain 'mvm-busy'\nerror: i
 /// the stand-in's own words as the TypeScript test uses them.
 const LIST_REFUSED: &str = "error: Failed to get connection to the hypervisor";
 
-/// The locked folder's mode before a folder removal failure.
-const READ_ONLY_MODE: u32 = 0o500;
-
-/// The locked folder's mode restored before cleanup and rerun.
+/// The folder's mode restored before cleanup and rerun.
 const USABLE_MODE: u32 = 0o700;
 
 /// One case's disposable folder and stand-in world.
@@ -437,6 +437,14 @@ fn walk_entries(
         if metadata.is_dir() {
             entries.push((relative, true, Vec::new()));
             walk_entries(root, path.as_path(), entries);
+        } else if metadata.is_symlink() {
+            let target: PathBuf =
+                fs::read_link(path.as_path()).expect("a walked symbolic link must be readable");
+            entries.push((
+                relative,
+                false,
+                target.to_string_lossy().into_owned().into_bytes(),
+            ));
         } else {
             let bytes: Vec<u8> = fs::read(path.as_path()).expect("a walked file must be readable");
             entries.push((relative, false, bytes));
@@ -567,29 +575,6 @@ fn check_both(
     extra_env: &[(&str, &str)],
 ) -> Snapshot {
     return check_both_to(name, args, scenario, setup, extra_env, true);
-}
-
-/// Compare both programs over one world without comparing the partially removed folder.
-/// What:
-///     `fn check_both_without_home` runs the same comparison as `check_both`
-///     but skips the home snapshot,
-///     because Node's recursive removal drops some files before it reports a locked one.
-///     Its sibling `check_both` compares every field.
-/// Why:
-///     A folder-removal failure leaves a partly removed tree whose remaining files Node picks by its own scheduling.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const checkBothWithoutHome = (name, args, scenario, setup, extraEnv) => checkBothTo(name, args, scenario, setup, extraEnv, false);
-/// ```
-fn check_both_without_home(
-    name: &str,
-    args: &[&str],
-    scenario: &Value,
-    setup: &dyn Fn(&Sandbox),
-    extra_env: &[(&str, &str)],
-) -> Snapshot {
-    return check_both_to(name, args, scenario, setup, extra_env, false);
 }
 
 /// Run both programs over one world and compare the chosen fields.
@@ -1188,18 +1173,15 @@ fn reports_an_unknown_state_when_the_listing_also_fails() {
 /// ```
 #[test]
 fn reports_the_folder_left_when_removal_fails() {
-    let snapshot: Snapshot = check_both_without_home(
-        "a locked shared folder",
+    let snapshot: Snapshot = check_both(
+        "a shared folder that loops on itself",
         &["destroy", "held"],
         &scenario_with_domains(&[("mvm-held", "running")]),
         &|sandbox: &Sandbox| {
             write_machine_folder(sandbox, "held");
-            let locked: PathBuf = sandbox.home.join(".local/share/mvm/vms/held/shared/locked");
-            fs::create_dir_all(locked.as_path()).expect("the locked folder must be creatable");
-            fs::write(locked.join("kept.txt").as_path(), "locked\n")
-                .expect("the locked file must be writable");
-            fs::set_permissions(locked.as_path(), fs::Permissions::from_mode(READ_ONLY_MODE))
-                .expect("the folder must be made read-only");
+            let shared: PathBuf = sandbox.home.join(".local/share/mvm/vms/held/shared");
+            fs::remove_dir_all(shared.as_path()).expect("the shared folder must be removable");
+            symlink("shared", shared.as_path()).expect("the looping shared link must be creatable");
         },
         &[],
     );
@@ -1210,13 +1192,13 @@ fn reports_the_folder_left_when_removal_fails() {
             .contains("removing the folder of VM held did not finish")
     );
     assert!(snapshot.stderr.contains("the operating system's answer"));
-    assert!(snapshot.stderr.contains("permission denied"));
+    assert!(snapshot.stderr.contains("too many symbolic links"));
     assert!(
         snapshot
             .home
             .iter()
-            .any(|(path, _, _)| return path == ".local/share/mvm/vms/held/shared/locked/kept.txt"),
-        "the locked file must remain"
+            .any(|(path, _, _)| return path == ".local/share/mvm/vms/held/disk.qcow2"),
+        "the machine's disk must remain"
     );
 }
 
@@ -1281,20 +1263,16 @@ fn a_destroy_stopped_after_the_undefine_ends_on_a_rerun() {
     let scenario: Value = scenario_with_domains(&[("mvm-held", "running")]);
     prepare(&sandbox, &scenario, &|inner: &Sandbox| {
         write_machine_folder(inner, "held");
-        let locked: PathBuf = inner.home.join(".local/share/mvm/vms/held/shared/locked");
-        fs::create_dir_all(locked.as_path()).expect("the locked folder must be creatable");
-        fs::write(locked.join("kept.txt").as_path(), "locked\n")
-            .expect("the locked file must be writable");
-        fs::set_permissions(locked.as_path(), fs::Permissions::from_mode(READ_ONLY_MODE))
-            .expect("the folder must be made read-only");
+        let shared: PathBuf = inner.home.join(".local/share/mvm/vms/held/shared");
+        fs::remove_dir_all(shared.as_path()).expect("the shared folder must be removable");
+        symlink("shared", shared.as_path()).expect("the looping shared link must be creatable");
     });
     let first: Output = program_command(Path::new(BIN), &[], &["destroy", "held"], &sandbox, &[])
         .output()
         .expect("the first run must start");
     assert_eq!(first.status.code(), Some(1));
-    let locked: PathBuf = sandbox.home.join(".local/share/mvm/vms/held/shared/locked");
-    fs::set_permissions(locked.as_path(), fs::Permissions::from_mode(USABLE_MODE))
-        .expect("the locked folder must be usable again");
+    let shared: PathBuf = sandbox.home.join(".local/share/mvm/vms/held/shared");
+    fs::remove_file(shared.as_path()).expect("the looping shared link must be removable");
     let second: Output = program_command(Path::new(BIN), &[], &["destroy", "held"], &sandbox, &[])
         .output()
         .expect("the second run must start");
