@@ -197,12 +197,9 @@ class TabletopFoldRowFramesDiagnosticTest {
             page.scope_TemplateEditor_rowClearOfLyingFold2Rows.instances().forEachIndexed { index, row ->
                 printRow(frame, "field-$index", row)
             }
-            val node = composeTestRule.onNodeWithTag("field-row", useUnmergedTree = true)
-                .fetchSemanticsNode()
-            println("FRAME $frame field-row-0=${node.boundsInRoot}")
             val nodes = composeTestRule.onAllNodesWithTag("field-row", useUnmergedTree = true)
                 .fetchSemanticsNodes()
-            println("FRAME $frame field-row-boxes=${nodes.map { it.boundsInRoot }}")
+            println("FRAME $frame field-row-boxes=${nodes.take(2).map { it.boundsInRoot }}")
         }
     }
 }
