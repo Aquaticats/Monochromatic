@@ -28,7 +28,7 @@ import {
   say,
   StepExitError,
 } from './github-actions-step-support.ts';
-import { loadDownloadRetry, } from './load-download-retry.ts';
+import { curlDownloadRetryFlags, } from './load-download-retry.ts';
 import {
   validCargoBinstallUrl,
   validRustVersionPin,
@@ -54,10 +54,6 @@ import { makeToolchainTheDefaultOfARunner, } from './rustup-default-toolchain-of
  ```
  */
 async function installLockedRustTools(): Promise<void> {
-  /**
-   The shared download retry policy.
-   */
-  const { curlDownloadRetryFlags, } = await loadDownloadRetry();
   /**
    The parsed lock file.
    */

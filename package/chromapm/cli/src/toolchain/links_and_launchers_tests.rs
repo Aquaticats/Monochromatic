@@ -68,6 +68,8 @@ fn a_launcher(
             .join("bin")
             .join(name),
         scope: ScopeKind::Repo,
+        source: None,
+        placed: None,
     };
     let record_file: PathBuf = record_path(&launcher);
     fs::write(&record_file, render_record(&record)).expect("write the record");
@@ -158,6 +160,8 @@ fn a_launcher_whose_record_names_another_checkouts_lock_stays() {
             .join("bin")
             .join(GONE_NAME),
         scope: ScopeKind::Repo,
+        source: None,
+        placed: None,
     };
     fs::write(&record, render_record(&other_checkout)).expect("write the other checkout's record");
     let notice = retire(&rig);

@@ -22,6 +22,10 @@ use std::path::{
 
 /// Imports the one cache rule `leaves-out` also uses.
 use super::super::leaves_out::matches_cache_rule;
+/// Imports the dependency folder name the workspace root and packages share.
+use super::NODE_MODULES_NAME;
+/// Imports the rule for which entries of a `node_modules` folder the copy takes.
+use super::the_pnpm_entries_a_node_modules_holds::is_pnpm_entry_or_package;
 /// Imports the rule a path inside a printed sentence obeys.
 use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 
@@ -240,6 +244,11 @@ pub(super) fn copy_dependencies(
             );
         })?;
         let name: OsString = entry.file_name();
+        let inside_node_modules: bool =
+            relative_root.file_name().and_then(std::ffi::OsStr::to_str) == Some(NODE_MODULES_NAME);
+        if inside_node_modules && !is_pnpm_entry_or_package(name.as_bytes()) {
+            continue;
+        }
         let relative: PathBuf = relative_root.join(name.as_os_str());
         let mut left_out: bool = matches_cache_rule(relative.as_os_str().as_bytes());
         for leave_out in leave_outs {

@@ -76,7 +76,7 @@
 //! - `built_files_in_conflict_selection.rs`:
 //!   which conflicts the builtFiles setting covers and whether a task wrote only its own files.
 //! - `built_files_in_conflict_task.rs`:
-//!   running the task that rebuilds conflicted built files under measured time,
+//!   running the commands of a conflicted built-file rebuild under measured time,
 //!   memory and process bounds.
 //! - `built_files_in_conflict_folder_checkout.rs`:
 //!   the parallel checkout of a merge tree into the build folder.
@@ -179,7 +179,7 @@ pub(crate) mod built_files_in_conflict_snapshot;
 /// Which conflicts the builtFiles setting covers and whether a task wrote only its own files.
 pub(crate) mod built_files_in_conflict_selection;
 
-/// Running the task that rebuilds conflicted built files under measured bounds.
+/// Running the commands of a conflicted built-file rebuild under measured bounds.
 pub(crate) mod built_files_in_conflict_task;
 
 /// The parallel checkout of a merge tree into the build folder.
@@ -189,7 +189,7 @@ pub(crate) mod built_files_in_conflict_folder_checkout;
 pub(crate) mod built_files_in_conflict_folder_built_file_bytes_and_mode;
 
 /// The separate folder a merge builds in,
-/// its dependency links and its built-file reader.
+/// its package links from chromapm and its built-file reader.
 pub(crate) mod built_files_in_conflict_folder;
 
 /// Rebuilding the built files a merge conflicts on and taking their bytes into the merge tree.

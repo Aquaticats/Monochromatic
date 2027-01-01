@@ -3760,6 +3760,9 @@ importers:
       '@monochromatic-dev/installing-a-user-unit-core-ts':
         specifier: workspace:*
         version: link:../../installing-a-user-unit/core-ts
+      '@monochromatic-dev/pants-task-invocation-core':
+        specifier: workspace:*
+        version: link:../../pants-task-invocation/core
       nano-spawn:
         specifier: 'catalog:'
         version: 3.0.0
@@ -4543,6 +4546,21 @@ importers:
       '@types/hast':
         specifier: 'catalog:'
         version: 3.0.5
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
+
+  package/pants-task-invocation/core:
+    devDependencies:
+      '@monochromatic-dev/config-typescript':
+        specifier: workspace:*
+        version: link:../../config/typescript
+      '@monochromatic-dev/test-harness-core':
+        specifier: workspace:*
+        version: link:../../test-harness/core
+      '@monochromatic-dev/test-harness-core-expect':
+        specifier: workspace:*
+        version: link:../../test-harness/core-expect
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12

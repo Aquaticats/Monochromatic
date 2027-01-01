@@ -15,7 +15,6 @@ import { noteAwsFleetRefusals, } from './forget-aws-kept-offers.ts';
 import {
   fleetOutcomeOf,
   requiredText,
-  textsOfList,
   type AwsFleetOutcome,
 } from './machine-answers.ts';
 import {
@@ -27,6 +26,10 @@ import {
   AWS_MARK_VALUE,
   AWS_REQUEST_TAG,
 } from './machine-settings.ts';
+import {
+  at,
+  listAt,
+} from './records.ts';
 import { amazonCodeOf, } from './refusal-kinds.ts';
 import {
   tellWriteAws,
@@ -289,29 +292,38 @@ export async function awsLaunchTemplates(region: string,): Promise<readonly {
     ],
     region,
   },);
-  /**
-   Ids, in the order of the names.
-   */
-  const ids = textsOfList({
-    field: 'LaunchTemplateId',
-    key: 'LaunchTemplates',
-    value: answer,
-    what: 'ec2 describe-launch-templates',
-  },);
-  return textsOfList({
-    field: 'LaunchTemplateName',
+  return listAt({
     key: 'LaunchTemplates',
     value: answer,
     what: 'ec2 describe-launch-templates',
   },)
-    .map(function entry(
-      name,
-      index,
-    ) {
-      return {
-        id: ids[index] ?? '',
+    .flatMap(function entry(template,) {
+      /**
+       Id of this template, or empty text when absent.
+       */
+      const rawId = at({
+        path: ['LaunchTemplateId',],
+        value: template,
+      },);
+      /**
+       Name of this template, or empty text when absent.
+       */
+      const rawName = at({
+        path: ['LaunchTemplateName',],
+        value: template,
+      },);
+      /**
+       Pair of this entry, when it carries both fields.
+       */
+      const id = ((typeof rawId) === 'string') ? rawId : '';
+      /**
+       Name text of this entry, when it carries one.
+       */
+      const name = ((typeof rawName) === 'string') ? rawName : '';
+      return ((id === '') || (name === '')) ? [] : [{
+        id,
         name,
-      };
+      },];
     },);
 }
 

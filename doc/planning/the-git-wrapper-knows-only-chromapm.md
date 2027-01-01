@@ -1807,6 +1807,41 @@ What is open:
   the flow it calls (`chromapm install --frozen-lockfile`) is unchanged
   and its tests passed in the suite above.
 
+##### Part 12 done
+
+**Written by Claude**,
+unapproved and non-final,
+on 2027-01-01T14:25:07-05:00:
+the wrapper's merge build folder now runs `chromapm package-links`
+with the build folder and the main checkout,
+from `materialize_build_folder` in `built_files_in_conflict_folder.rs`,
+under the same time,
+memory and process bounds as the built-file task,
+with the command output captured unless it failed.
+`copy_node_modules` and its `copy_dependencies`,
+`copy_one_link`,
+`link_destination` and `skipped_dependency_name` are gone.
+A missing,
+old or failing chromapm leaves the build folder as it is,
+so a task that needs no package still builds its file quietly,
+while a task that needs a package fails and its failure line names chromapm's reason beside the task's,
+which parks the merge on its ordinary conflict path.
+The controls that guarded the copy stand now in chromapm's own tests:
+links rewritten and kept and file modes in
+`package/chromapm/cli/tests/package_links/a_tree_of_links_and_files.rs`,
+and caches and the `node_modules/.monochromatic` leave-out in
+`package/chromapm/cli/tests/package_links/leave_outs_and_refusals.rs`.
+The new wrapper controls in
+`package/git-policy/cli/src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_built_files_in_conflict_tests.rs`
+were red on the tested base and green after the change on a rented machine,
+with `tests` over the touched modules and `checking_the_source_tree_against_the_rules`,
+`FMT 0` and `TESTS 0`.
+A test with the real built chromapm was added to
+`package/chromapm/cli/tests/package_links/a_tree_of_links_and_files.rs`;
+the compile,
+`siblings` and `container-tests` calls ran green on rented machines,
+and the chromapm package test was not run.
+
 ##### Does the choice need the owner
 
 No question is needed to build Way 2.

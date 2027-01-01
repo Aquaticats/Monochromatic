@@ -170,3 +170,38 @@ export function valuesOfRunnerFile(text: string,): Readonly<Record<string, strin
   }
   return Object.fromEntries(values,);
 }
+
+/**
+ The machines of one ZFS suite that a listing of `mvm` names. The suite puts its own name and a hyphen in front of every
+ machine's name.
+
+ @param listing - what `mvm list` printed, one machine to a line with its name first
+
+ @param name - the suite's name
+
+ @returns their names, in the order of the listing
+
+ @example
+ ```ts
+ machinesOfTheSuite({ listing: 'zfs-suite-1-1-part-1  running', name: 'zfs-suite-1-1' }); // ['zfs-suite-1-1-part-1']
+ ```
+ */
+export function machinesOfTheSuite({
+  listing,
+  name,
+}: {
+  readonly listing: string;
+  readonly name: string;
+},): readonly string[] {
+  return listing.split('\n',)
+    .map(function firstWord(line,): string {
+      /**
+       The line up to its first blank.
+       */
+      const [word = '',] = line.split(' ',);
+      return word;
+    },)
+    .filter(function isOfTheSuite(word,): boolean {
+      return word.startsWith(`${name}-`,);
+    },);
+}
