@@ -8,9 +8,9 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { firstSet } from './picker_client_focus_permission_on_linux.ts';
+/// import { permissionNamedBy } from './picker_client_focus_permission_on_linux.ts';
 /// ```
-use super::first_set;
+use super::permission_named_by;
 /// Text of the operating system,
 /// owned.
 /// What:
@@ -33,7 +33,7 @@ use std::ffi::OsString;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const permissionFrom = (variables: [string, string][]) => firstSet((name) => Object.fromEntries(variables)[name]);
+/// const permissionFrom = (variables: [string, string][]) => permissionNamedBy((name) => Object.fromEntries(variables)[name]);
 /// ```
 fn permission_from(variables: &[(&str, &str)]) -> OsString {
     // What:     `.iter().find(|(key, _)| ...)` answers the first pair whose key matches; `.map(|(_, value)| ...)`
@@ -44,7 +44,7 @@ fn permission_from(variables: &[(&str, &str)]) -> OsString {
     // ```ts
     // return variables.find(([key]) => key === name)?.[1];
     // ```
-    return first_set(|name| {
+    return permission_named_by(|name| {
         return variables
             .iter()
             .find(|(key, _)| return *key == name)

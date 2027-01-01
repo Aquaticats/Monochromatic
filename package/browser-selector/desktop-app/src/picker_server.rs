@@ -427,6 +427,19 @@ fn open_with_registered_application(
 /// function serve(idleSeconds: number): void;
 /// ```
 fn serve(idle_seconds: u64) -> anyhow::Result<()> {
+    // What:     `!desktop_session::wayland_desktop_is_available()` is true when neither `WAYLAND_DISPLAY` nor
+    //           `WAYLAND_SOCKET` is set; `anyhow::anyhow!(...)` builds the failure the words tell; `return Err(...)`
+    //           ends at once.
+    // Why:      The windows speak Wayland alone, so a start without one says what it needs and ends before it
+    //           binds a socket or starts a thread, even when `DISPLAY` offers an X11 display.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!waylandDesktopIsAvailable()) return fail(NEEDS_WAYLAND_DESKTOP);
+    // ```
+    if !desktop_session::wayland_desktop_is_available() {
+        return Err(anyhow::anyhow!(desktop_session::NEEDS_WAYLAND_DESKTOP));
+    }
     // What:     Removes the focus permission this process was started with.
     // Why:      It changes the environment, so it comes before anything starts a thread.
     //

@@ -4,7 +4,6 @@
 //!
 //! On Linux the desktop session is the display and the user's folders:
 //! the full path of the Wayland socket,
-//! or the X11 display where there is no Wayland one,
 //! and the home,
 //! settings and data folder.
 //! The server lists the browsers and profiles of its own folders,
@@ -65,8 +64,54 @@ use std::path::PathBuf;
 use crate::connection_between_client_and_server::runtime_folder;
 
 /// What:
+///     The sentence a program says when the desktop offers no Wayland display.
+/// Why:
+///     The client,
+///     the server and the picker on its own all open windows and say it in the same words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const NEEDS_WAYLAND_DESKTOP = 'Browser Selector needs a Wayland desktop. It cannot open its window on X11 or without one.';
+/// ```
+pub const NEEDS_WAYLAND_DESKTOP: &str =
+    "Browser Selector needs a Wayland desktop. It cannot open its window on X11 or without one.";
+
+/// What:
+///     Whether this program's environment names a Wayland display:
+///     `WAYLAND_DISPLAY` or `WAYLAND_SOCKET`,
+///     neither of them empty.
+/// Why:
+///     The windows speak Wayland alone,
+///     so a start without one says what it needs instead of looking for an X11 server.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const waylandDesktopIsAvailable = () => (process.env.WAYLAND_DISPLAY ?? '') !== '' || (process.env.WAYLAND_SOCKET ?? '') !== '';
+/// ```
+pub fn wayland_desktop_is_available() -> bool {
+    return wayland_desktop_named_by(|name| return std::env::var_os(name));
+}
+
+/// What:
+///     Whether the variables `variable` reads name a Wayland display.
+///     `impl Fn(&str) -> Option<OsString>` is any function from a name to a value or nothing.
+/// Why:
+///     A test gives the variables of its own instead of changing this process's environment.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function waylandDesktopNamedBy(variable: (name: string) => string | undefined): boolean;
+/// ```
+pub fn wayland_desktop_named_by(variable: impl Fn(&str) -> Option<OsString>) -> bool {
+    // `.filter(...)` keeps a value only when it is not empty.
+    let set = |name: &str| return variable(name).filter(|value| return !value.is_empty());
+    // `||` is "or"; `.is_some()` is true when a value is there.
+    return set("WAYLAND_DISPLAY").is_some() || set("WAYLAND_SOCKET").is_some();
+}
+
+/// What:
 ///     The name of the desktop session this program runs in,
-///     or empty text where the environment names no display.
+///     or empty text where the environment names no Wayland display.
 /// Why:
 ///     The client puts it into its request and the server compares it with its own.
 ///     Both call this function,
@@ -113,20 +158,19 @@ pub fn desktop_session_named_by(variable: impl Fn(&str) -> Option<OsString>) -> 
     // const set = (name: string) => variable(name) || undefined;
     // ```
     let set = |name: &str| return variable(name).filter(|value| return !value.is_empty());
-    // What:     `match` on two values at once; `(Some(display), _)` is "there is a Wayland display, whatever the
-    //           other is".
-    // Why:      A Wayland desktop sets both, and its windows are Wayland windows.
+    // What:     `let Some(display) = set("WAYLAND_DISPLAY") else { return OsString::new(); };` takes a value out
+    //           of an `Option`, or leaves with empty text.
+    // Why:      On Linux the windows speak Wayland alone, so a display of another kind names no session.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const display = wayland !== undefined ? fullPathOf(wayland) : x11;
+    // const display = set('WAYLAND_DISPLAY');
     // if (display === undefined) return '';
     // ```
-    let mut session = match (set("WAYLAND_DISPLAY"), set("DISPLAY")) {
-        (Some(display), _) => full_path_of_the_wayland_socket(display),
-        (None, Some(display)) => display,
-        (None, None) => return OsString::new(),
+    let Some(display) = set("WAYLAND_DISPLAY") else {
+        return OsString::new();
     };
+    let mut session = full_path_of_the_wayland_socket(display);
     // `.map(PathBuf::from)` turns the text into a path; `.unwrap_or_default()` is an empty path without one.
     let home = set("HOME").map(PathBuf::from).unwrap_or_default();
     // What:     `folder(name, usual)` is the folder the variable names when it is a full path, and otherwise the

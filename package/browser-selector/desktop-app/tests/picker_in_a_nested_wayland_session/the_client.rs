@@ -106,7 +106,8 @@ const HOSTILE_PAGE: &str = "a \"b\" 'c' #d 雪.html";
 ///     its current folder,
 ///     one variable of its environment,
 ///     its parent's number and its own,
-///     and the two variables that can hold the permission to take the focus,
+///     Wayland's activation token,
+///     which holds the permission to take the focus,
 ///     then stays until a file named `<program>.stop` appears,
 ///     at most a minute.
 ///     `"$0"` is the script's own path.

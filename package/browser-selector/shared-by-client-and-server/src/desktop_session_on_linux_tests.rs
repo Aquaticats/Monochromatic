@@ -16,6 +16,9 @@ use std::ffi::OsString;
 /// The function under test,
 /// from the file beside this one.
 use super::desktop_session_named_by;
+/// Whether a Wayland display is offered,
+/// from the file beside this one.
+use super::wayland_desktop_named_by;
 
 /// What:
 ///     The session of a program whose environment holds these variables and no others.
@@ -82,4 +85,33 @@ fn only_a_wayland_display_names_a_session() {
     assert_eq!(session(&[("DISPLAY", ":2"), HOME]), OsString::new());
     assert_eq!(session(&[WAYLAND, ("DISPLAY", ":1"), HOME]), desktop);
     assert_eq!(session(&[HOME]), OsString::new());
+}
+
+/// What:
+///     A Wayland display is offered by either Wayland variable when it is not empty;
+///     an X11 display and empty variables offer none.
+/// Why:
+///     The window programs refuse to start where no Wayland desktop is offered,
+///     even when `DISPLAY` is set.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('only Wayland display variables offer a Wayland desktop', () => { });
+/// ```
+#[test]
+fn only_wayland_display_variables_offer_a_wayland_desktop() {
+    let offered = |variables: &[(&str, &str)]| {
+        return wayland_desktop_named_by(|name| {
+            return variables
+                .iter()
+                .find(|(key, _)| return *key == name)
+                .map(|(_, value)| return OsString::from(value));
+        });
+    };
+    assert!(offered(&[WAYLAND]));
+    assert!(offered(&[("WAYLAND_SOCKET", "3")]));
+    assert!(!offered(&[WAYLAND, ("WAYLAND_SOCKET", "")]));
+    assert!(!offered(&[("WAYLAND_DISPLAY", "")]));
+    assert!(!offered(&[("DISPLAY", ":1")]));
+    assert!(!offered(&[]));
 }

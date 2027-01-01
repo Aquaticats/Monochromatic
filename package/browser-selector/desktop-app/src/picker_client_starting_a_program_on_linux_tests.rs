@@ -252,8 +252,5 @@ fn a_started_program_does_not_get_the_permission_to_take_the_focus() {
         .get_envs()
         .map(|(name, value)| return (name, value.is_some()))
         .collect();
-    assert_eq!(
-        changes,
-        [(OsStr::new("XDG_ACTIVATION_TOKEN"), false)]
-    );
+    assert_eq!(changes, [(OsStr::new("XDG_ACTIVATION_TOKEN"), false)]);
 }
