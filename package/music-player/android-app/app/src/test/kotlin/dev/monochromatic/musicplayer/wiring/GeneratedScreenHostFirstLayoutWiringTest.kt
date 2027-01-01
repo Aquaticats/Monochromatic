@@ -56,14 +56,13 @@ import androidx.compose.runtime.mutableStateOf
 // ```
 import androidx.compose.ui.platform.testTag
 
-// What:     `import androidx.compose.ui.test.assertExists` and `onNodeWithTag` find the toggled box.
+// What:     `import androidx.compose.ui.test.onNodeWithTag` finds the toggled box.
 // Why:      the test verifies the unrelated recomposition reached the standing page.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { assertExists, onNodeWithTag } from '@compose/ui/test';
+// import { onNodeWithTag } from '@compose/ui/test';
 // ```
-import androidx.compose.ui.test.assertExists
 import androidx.compose.ui.test.onNodeWithTag
 
 // What:     `import androidx.compose.ui.Modifier` attaches the layout counter to the generated page's box.
