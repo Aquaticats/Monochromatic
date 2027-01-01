@@ -54,7 +54,7 @@ const BTF_MODE_MARKER = '/root/zfs-kernel-btf-mode';
 
  @example
  ```ts
- storedModuleAttemptLines({ archivePath: '/mnt/shared/zfs-add-module.tar', openZfsRelease: '2.4.4-1' });
+ storedModuleAttemptLines({ archivePath: '/guest-shared/zfs-add-module.tar', openZfsRelease: '2.4.4-1' });
  ```
  */
 export function storedModuleAttemptLines({
