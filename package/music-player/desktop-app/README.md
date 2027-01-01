@@ -2269,13 +2269,20 @@ Closing Settings,
 or selecting another row,
 applies and saves the valid drafts.
 Widening the window on an editor page continues that editor in the right pane.
+Narrowing the window while the template field holds the keyboard continues that editor on its own page.
+In both directions the field keeps the keyboard,
+its text,
+its caret and its selection.
 The Text size row opens the Text size page instead of unfolding in place (D146):
 in the wide form the page fills the right pane while the list stays mounted and the row is marked selected,
 and in the narrow form the page fills the window with a Back control that returns to the list with the row focused.
 Escape leaves the page the same way as Back in a narrow window and closes Settings in a wide one,
 except while a number is being typed,
 when Escape restores the old number first.
-Changing the window width while the page is open switches between the two forms without closing the page.
+Changing the window width while the page is open switches between the two forms without closing the page,
+and a number being typed keeps the keyboard,
+its text,
+its caret and its selection across the switch.
 Selecting another Settings row from the wide list leaves the Text size page for that row's editor.
 The summary line under the row says `Default sizes` while all four are at their defaults and `Custom sizes` otherwise,
 and follows every change at once.
@@ -3047,6 +3054,14 @@ Escape and choosing a folder move the keyboard to the track list as before,
 a pointer press shows no ring and gives the keyboard to the window as before,
 and an empty library opens nothing and leaves the keyboard on the button.
 
+The Search field,
+the template field and a number stepper keep the keyboard,
+their text,
+their caret and their selection when the window changes width,
+becomes short,
+or a fold appears or leaves.
+Unfinished letters of an input method are not guaranteed across such a change,
+because Slint offers no way to read or restore its composition.
 An element that goes away while it has the keyboard leaves the window with no focused element,
 and then keys do nothing until Tab or a click.
 So the field rows of the template editor stay while their values change,

@@ -813,22 +813,34 @@ fn closing_settings_saves_an_edit_made_in_the_right_pane() {
 }
 
 #[test]
-fn narrowing_the_window_clears_a_focus_left_in_the_destroyed_text_field() {
+fn narrowing_the_window_keeps_the_keyboard_in_the_template_field() {
     let app = open_settings_at(850.0);
     focus_template_field(&app);
     assert_eq!(app.global::<Focus>().get_zone(), 7);
     app.window()
         .set_size(slint::LogicalSize::new(443.0, WINDOW_HEIGHT));
     settle();
-    assert_ne!(
+    assert_eq!(
+        app.get_route(),
+        Route::TemplateEditor.to_int(),
+        "the open template continues on its narrow page"
+    );
+    assert_eq!(
         app.global::<Focus>().get_zone(),
         7,
-        "the destroyed field no longer holds the zone"
+        "the template field keeps the text-field zone"
+    );
+    assert_eq!(
+        app.global::<Focus>().get_label().as_str(),
+        "template-field",
+        "the keyboard stays in the template field"
     );
     assert!(
         escape(&app),
-        "Escape on the list page closes Settings once the field is gone"
+        "Escape leaves the template field for the list"
     );
+    assert_eq!(app.get_route(), Route::Settings.to_int());
+    assert!(escape(&app), "Escape on the list closes Settings");
     assert_eq!(app.get_route(), Route::Player.to_int());
 }
 

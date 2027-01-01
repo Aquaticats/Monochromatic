@@ -464,6 +464,15 @@ mod flatpak_patch_of_zbus_tests;
 #[path = "ui_fold_window_tests.rs"]
 mod ui_fold_window_tests;
 
+/// Window tests that text fields keep the keyboard,
+/// text,
+/// caret and selection across layout
+/// changes,
+/// short windows and folds.
+#[cfg(test)]
+#[path = "ui_text_field_layout_window_tests.rs"]
+mod ui_text_field_layout_window_tests;
+
 /// Window tests of the shared text scale table and the texts that follow it.
 #[cfg(test)]
 #[path = "ui_text_scale_tests.rs"]
