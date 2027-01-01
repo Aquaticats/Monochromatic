@@ -275,7 +275,7 @@ pub fn has_quoted_line(lines: &[AttributeLine]) -> bool {
 /// ```ts
 /// tokens.filter((token) => converts(token, macros))
 /// ```
-pub fn converting_tokens<'a>(
+pub(crate) fn converting_tokens<'a>(
     tokens: &'a [Vec<u8>],
     macros: &HashSet<Vec<u8>>,
 ) -> Vec<&'a Vec<u8>> {
