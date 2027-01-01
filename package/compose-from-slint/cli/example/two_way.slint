@@ -72,6 +72,7 @@ component Dial inherits Rectangle {
 
 export component TwoWaySample inherits Window {
     in-out property <length> page-scroll: 33px;
+    in-out property <int> level <=> Meter.level;
     width: 200px;
     height: 140px;
     background: #FFFFFF;
@@ -93,7 +94,7 @@ export component TwoWaySample inherits Window {
         accessible-role: button;
         accessible-label: "raise global";
         clicked => {
-            Meter.level = Meter.level + 1;
+            root.level = root.level + 1;
         }
     }
     move-page := TouchArea {

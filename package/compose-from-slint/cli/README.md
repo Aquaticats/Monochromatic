@@ -115,6 +115,18 @@ The supported subset of this piece:
   `-increment`,
   `-decrement`,
   `-set-value` and `-expand`
+- children slots:
+  a component with `@children` or an implicit builtin-root slot takes a content parameter,
+  a slot-taking base forwards it,
+  a layout slot's children become its cells,
+  and its direct children also feed the layout's pure info cells;
+  named slots and slot forwarding are refused by name
+- two-way bindings:
+  a `<=>` link becomes `Prop.linkTwoWay` in the state init,
+  before ordinary bindings,
+  with the right-hand value or binding winning at the start,
+  across elements,
+  component instances and globals
 
 Everything else is refused with its file and line,
 never skipped:
@@ -125,8 +137,9 @@ never skipped:
   `Timer`,
   `TextInput` and `PopupWindow`
 - states,
-  transitions and animations,
-  two-way bindings
+  transitions and animations
+- two-way bindings through struct fields or into repeated-row model data,
+  and callback aliases
 - popups,
   menus,
   focus scopes,
@@ -174,8 +187,16 @@ with `Theme`,
 `StateLayer`,
 `FolderOpenGlyph` and `FocusStop` as the smallest stand-ins under the written names.
 `example/flex_rows.slint` shows an `if` cell and `for` rows inside a real `FlexboxLayout`.
+`example/children_slots.slint` shows `@children` at a component root,
+inherited by a stop-like component,
+and inside a vertical layout with a direct child,
+an `if` child and a `for` row.
+`example/two_way.slint` shows links between a page and its panel,
+across a component instance to the window,
+and with a global.
 `tests/writing_a_window.rs` checks the generated names and bindings and every refusal.
 `tests/writing_functions_and_handlers.rs` checks the body examples and the element reference listing.
+`tests/writing_children_and_two_way_bindings.rs` checks the slot and two-way output and refusals.
 
 ## Adding a new piece
 
@@ -286,3 +307,40 @@ The examples `functions.slint`,
 `element_reference.slint` still lists the timer and its restart function as refused
 by the timers piece,
 while the element reference itself is no longer refused.
+
+## Children slots and two-way bindings
+
+Unapproved and non-final (rule `SGO`).
+Written by Pi on 2027-01-01.
+
+A component that writes `@children` takes an optional content parameter and invokes it at the
+placeholder's parent and child index.
+A builtin-rooted component used with supplied children takes an implicit content parameter for
+children after its own,
+as Slint's inlining does;
+only components that receive children get that parameter.
+A component inheriting a slot-taking base forwards the content parameter to its base's composable.
+When the slot's parent is a `HorizontalLayout`,
+`VerticalLayout` or `FlexboxLayout`,
+the parameter has the layout's `SlintBoxScope` receiver so supplied children become cells,
+and direct supplied children are also passed to the layout's pure info cell list;
+`example/children_slots.slint` fills its 200 by 120 slot at Slint's measured places,
+including a direct child,
+an `if` child and two `for` rows.
+Named slots and slot forwarding are refused by their own name and line,
+and `children_slots.slint` is drawn under Robolectric on the rented machine with a real click
+on a child inside the inherited stop.
+
+A `<=>` binding emits `target.linkTwoWay(other)` in the state class init before ordinary bindings.
+`Prop.linkTwoWay` delegates the left property to the right,
+so the right-hand property's starting value or binding wins,
+every write on either side updates the one shared value,
+and a chain of links joins one shared property across component boundaries.
+Two-way bindings through a struct field and into repeated-row model data are refused by name and line.
+`example/two_way.slint` links a page's `scroll-y` to its panel's `content-y` and the window's
+`page-scroll`,
+and links the dial and the window to the global `Meter`;
+its drawn text and property values are checked under Robolectric after real clicks on each side,
+and the global is reset before each case because it is one singleton for the run.
+A test beside the screen counts recompositions and sees that changing the page chain recomposes
+only the page reader and changing the dial recomposes only the dial reader.

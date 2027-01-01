@@ -91,6 +91,7 @@ class GeneratedChildrenSlotsAndTwoWayTest {
         Meter.level.set(40)
     }
 
+
     // What: `assertPlace` checks one node's logical place and size against Slint's numbers.
     // Why: Slint's layout solver owns the expected cells, so a wrong slot cell shows up in logical pixels.
     //
@@ -135,12 +136,13 @@ class GeneratedChildrenSlotsAndTwoWayTest {
         // The two repeated slot rows each made one state.
         assertEquals(2, rowsMade)
         // Slint 1.19.1 numbers for the Shelf layout: 4 px padding, 2 px spacing, 10 px heading,
-        // 20 px if cell, two 12 px for rows and 6 px footer inside the 200 x 120 slot.
+        // 8 px direct child, 20 px if cell, two 12 px for rows and 6 px footer inside the 200 x 120 slot.
         assertPlace(composeTestRule.onNodeWithContentDescription("heading").fetchSemanticsNode(), 4f, 4f, 192f, 10f, "heading")
-        assertPlace(composeTestRule.onNodeWithContentDescription("extra").fetchSemanticsNode(), 4f, 16f, 40f, 20f, "extra")
-        assertPlace(composeTestRule.onNodeWithContentDescription("oak").fetchSemanticsNode(), 4f, 38f, 40f, 12f, "oak")
-        assertPlace(composeTestRule.onNodeWithContentDescription("elm").fetchSemanticsNode(), 4f, 52f, 40f, 12f, "elm")
-        assertPlace(composeTestRule.onNodeWithContentDescription("footer").fetchSemanticsNode(), 4f, 66f, 192f, 6f, "footer")
+        assertPlace(composeTestRule.onNodeWithContentDescription("direct").fetchSemanticsNode(), 4f, 16f, 40f, 8f, "direct")
+        assertPlace(composeTestRule.onNodeWithContentDescription("extra").fetchSemanticsNode(), 4f, 26f, 40f, 20f, "extra")
+        assertPlace(composeTestRule.onNodeWithContentDescription("oak").fetchSemanticsNode(), 4f, 48f, 40f, 12f, "oak")
+        assertPlace(composeTestRule.onNodeWithContentDescription("elm").fetchSemanticsNode(), 4f, 62f, 40f, 12f, "elm")
+        assertPlace(composeTestRule.onNodeWithContentDescription("footer").fetchSemanticsNode(), 4f, 76f, 192f, 6f, "footer")
         // The inherited stop shows its caller's TouchArea inside its root at the written place.
         assertPlace(composeTestRule.onNodeWithContentDescription("tap child").fetchSemanticsNode(), 10f, 140f, 80f, 24f, "inside")
         // The caller's text reads the window property the slot child will toggle.
@@ -151,11 +153,11 @@ class GeneratedChildrenSlotsAndTwoWayTest {
         // The window property changed and the drawn text followed it.
         assertFalse(state.extra.value)
         composeTestRule.onNodeWithText("extra off").assertIsDisplayed()
-        // The absent if cell leaves no place or spacing: Slint moves oak to y 16, elm to 30, footer to 44.
+        // The absent if cell leaves no place or spacing: Slint moves oak to y 26, elm to 40, footer to 54.
         composeTestRule.onNodeWithContentDescription("extra").assertDoesNotExist()
-        assertPlace(composeTestRule.onNodeWithContentDescription("oak").fetchSemanticsNode(), 4f, 16f, 40f, 12f, "oak hidden")
-        assertPlace(composeTestRule.onNodeWithContentDescription("elm").fetchSemanticsNode(), 4f, 30f, 40f, 12f, "elm hidden")
-        assertPlace(composeTestRule.onNodeWithContentDescription("footer").fetchSemanticsNode(), 4f, 44f, 192f, 6f, "footer hidden")
+        assertPlace(composeTestRule.onNodeWithContentDescription("oak").fetchSemanticsNode(), 4f, 26f, 40f, 12f, "oak hidden")
+        assertPlace(composeTestRule.onNodeWithContentDescription("elm").fetchSemanticsNode(), 4f, 40f, 40f, 12f, "elm hidden")
+        assertPlace(composeTestRule.onNodeWithContentDescription("footer").fetchSemanticsNode(), 4f, 54f, 192f, 6f, "footer hidden")
         // The unchanged repeated slot rows kept their state and were not made again.
         assertEquals(2, rowsMade)
         // Click again: the if cell returns and the rows still keep their state.
@@ -190,6 +192,7 @@ class GeneratedChildrenSlotsAndTwoWayTest {
         // The panel's drawn text reads that 33 logical pixel value.
         composeTestRule.onNodeWithText("middle").assertIsDisplayed()
         // The global Meter's 40 wins over the dial's local default 0.
+        assertEquals(40, state.level.value)
         assertEquals(40, Meter.level.value)
         assertEquals(40, state.dial.level.value)
         // The dial's drawn text reads that 40.
@@ -221,6 +224,7 @@ class GeneratedChildrenSlotsAndTwoWayTest {
         composeTestRule.onNodeWithContentDescription("raise global").performClick()
         composeTestRule.waitForIdle()
         // Both sides hold 42 and the dial's drawn text says high.
+        assertEquals(42, state.level.value)
         assertEquals(42, Meter.level.value)
         assertEquals(42, state.dial.level.value)
         composeTestRule.onNodeWithText("high").assertIsDisplayed()

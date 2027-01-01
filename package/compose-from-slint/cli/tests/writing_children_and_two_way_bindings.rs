@@ -128,6 +128,11 @@ fn children_slots_write_content_parameters_and_layout_cells() {
         ),
         "text: {text}"
     );
+    // The caller tells the layout which direct cell children its slot supplies.
+    assert!(
+        text.contains("shelf.slintContentCells = { listOf(SlintBoxCell(source = direct)) }"),
+        "text: {text}"
+    );
     // The shelf is called with a trailing content lambda that renders the if and for children.
     assert!(text.contains("Shelf(state.shelf) {"), "text: {text}");
     assert!(text.contains("if (state.extra.value)"), "text: {text}");
@@ -157,9 +162,10 @@ fn two_way_bindings_link_child_component_and_global_properties() {
         text.contains("page.scrollY.linkTwoWay(pageScroll)"),
         "text: {text}"
     );
-    // The dial links its level to the global Meter's level.
-    assert!(
-        text.contains("level.linkTwoWay(Meter.level)"),
+    // The window and the dial each link a property to the global Meter's level.
+    assert_eq!(
+        text.matches("level.linkTwoWay(Meter.level)").count(),
+        2,
         "text: {text}"
     );
     // The right-hand binding still installs normally, after the link, so its value starts the shared property.

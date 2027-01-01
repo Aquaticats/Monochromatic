@@ -216,20 +216,34 @@ fn scan_element_expressions(
     selected: &mut Vec<Rc<Component>>,
     queue: &mut Vec<Rc<Component>>,
 ) {
-    // Collect the expressions and child elements before releasing the element borrow.
-    let (expressions, children) = {
+    // Collect the expressions, two-way target properties and child elements before releasing the borrow.
+    let (expressions, two_way_properties, children) = {
         let borrowed = element.borrow();
         let mut expressions = Vec::new();
+        let mut two_way_properties = Vec::new();
         for (_name, cell) in borrowed.real_bindings() {
-            expressions.push(cell.borrow().expression.clone());
+            let binding = cell.borrow();
+            expressions.push(binding.expression.clone());
+            for two_way in &binding.two_way_bindings {
+                if let i_slint_compiler::expression_tree::TwoWayBinding::Property {
+                    property,
+                    ..
+                } = two_way
+                {
+                    two_way_properties.push(property.clone());
+                }
+            }
         }
         for callbacks in borrowed.change_callbacks.values() {
             for expression in callbacks.borrow().iter() {
                 expressions.push(expression.clone());
             }
         }
-        (expressions, borrowed.children.clone())
+        (expressions, two_way_properties, borrowed.children.clone())
     };
+    for property in &two_way_properties {
+        add_global_of_reference(property, library, selected, queue);
+    }
     for expression in expressions {
         // Every property or callable reference names an element and through it a component.
         expression.visit_recursive(&mut |node| {

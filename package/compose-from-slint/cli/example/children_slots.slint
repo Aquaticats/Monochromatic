@@ -50,6 +50,13 @@ export component ChildrenSlots inherits Window {
         y: 0px;
         width: 200px;
         height: 120px;
+        direct := Rectangle {
+            width: 40px;
+            height: 8px;
+            background: #AA0000;
+            accessible-role: text;
+            accessible-label: "direct";
+        }
         if root.extra : Rectangle {
             width: 40px;
             height: 20px;
