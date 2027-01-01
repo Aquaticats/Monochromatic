@@ -486,6 +486,37 @@ impl OutputStream for AudioStream {
             }
         }
     }
+
+    /// What:
+    ///      `fn finish(&self) -> Result<(), PlayerError>` asks AAudio to play what it has buffered and to stop then,
+    ///      or answers success when the stream does not run.
+    /// Why:
+    ///      A track ends for the worker when its last samples are handed over,
+    ///      and the device has not played them yet.
+    ///      AAudio documents that a stop comes after the buffered data has been played,
+    ///      where a pause would freeze the end of the track unheard.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// finish(): void {
+    ///   if (state() !== "starting" && state() !== "started") return;
+    ///   requestStop(); // throws a PlayerError on failure
+    /// }
+    /// ```
+    fn finish(&self) -> Result<(), PlayerError> {
+        match self.state() {
+            AudioStreamState::Starting | AudioStreamState::Started => {}
+            _ => return Ok(()),
+        }
+        match self.request_stop().map_err(audio_error) {
+            Ok(()) => return Ok(()),
+            // A stream that came to rest by itself meanwhile needs no stop; any other refusal is an error.
+            Err(error) => match self.state() {
+                AudioStreamState::Starting | AudioStreamState::Started => return Err(error),
+                _ => return Ok(()),
+            },
+        }
+    }
 }
 
 /// What:

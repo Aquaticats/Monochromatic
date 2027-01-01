@@ -95,13 +95,17 @@ only what AAudio itself still buffered is lost.
 
 An opened stream rests.
 Opening it does not start it:
-the worker starts it on Play and pauses it with AAudio's `request_pause` when the player is paused,
-only opened or at the end of a track
+the worker starts it on Play,
+pauses it with AAudio's `request_pause` when the player is paused
+and stops it with `request_stop` at the end of a track
 (`src/engine_worker.rs`,
 `src/engine_worker_aaudio_output.rs`).
 Pause keeps what AAudio buffered,
 so Play goes on with the next sample without a lost or repeated one;
-starting and pausing are asked for on the worker's thread,
+stop plays it out first,
+so the end of a track is heard.
+Starting,
+pausing and stopping are asked for on the worker's thread,
 never in the audio callback.
 While resting,
 the worker waits on its command channel with a one second timeout instead of taking a 5 ms timer turn,

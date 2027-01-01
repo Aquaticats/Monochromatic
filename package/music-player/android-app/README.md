@@ -1912,13 +1912,17 @@ the system's audio service is away for longer than Android's own retries,
 and the stream stays open without ever asking for samples again.
 
 Opening a stream does not start it.
-The worker starts it on Play and pauses it with AAudio's `request_pause` when the player is paused,
-only opened or at the end of a track,
+The worker starts it on Play,
+pauses it with AAudio's `request_pause` when the player is paused
+and stops it with `request_stop` at the end of a track,
 so a resting player runs no callback and the audio service's wake lock can go.
-Starting and pausing are asked for on the worker's thread,
+Starting,
+pausing and stopping are asked for on the worker's thread,
 never in the callback.
 Pause freezes the stream without flushing its buffers,
 so Play goes on with the next sample and nothing is lost or repeated.
+Stop plays the buffers out first,
+so the end of a track is heard.
 
 So the output's callback counts every time it is asked,
 with one relaxed atomic add,

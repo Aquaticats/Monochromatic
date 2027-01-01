@@ -255,7 +255,26 @@ fn a_track_that_ends_rests_the_output() {
 
     tend_output(&mut state, &control, Instant::now());
     assert!(speaker.is_resting(), "an ended track rests the stream");
+    assert!(
+        speaker.has_finished(),
+        "what the device still holds of the track is heard before it rests"
+    );
     assert_eq!(speaker.pull(4), None);
+}
+
+// A pause freezes what the device holds, so the player is silent at once and goes on there.
+#[test]
+fn a_pause_does_not_play_out_what_the_device_holds() {
+    let (mut state, speaker, control) = idle_worker();
+    control.playing.store(true, Ordering::Release);
+    handle_load(&mut state, &control, wav_track(&[HALF; 8]), 1.0);
+    fill(&mut state, &control);
+    assert_eq!(block(&speaker), vec![HALF_VALUE; 4]);
+
+    control.playing.store(false, Ordering::Release);
+    tend_output(&mut state, &control, Instant::now());
+    assert!(speaker.is_resting());
+    assert!(!speaker.has_finished());
 }
 
 // The last samples are followed by silence and the end flag, and the next load starts clean.

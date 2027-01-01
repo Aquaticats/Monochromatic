@@ -1237,7 +1237,8 @@ fn open_output<O: AudioOutput>(
 /// What:
 ///      `fn sync_stream_running<O: AudioOutput>(state: &mut WorkerState<O>, control: &Control)`
 ///      asks the open output to start when the player is to play and is neither paused nor ended,
-///      and to pause when it rests.
+///      to pause when the player is paused,
+///      and to play out what it holds when the track has ended.
 ///      `&mut WorkerState<O>` lends the worker's state to be changed;
 ///      `&Control` lends the shared flags to read.
 /// Why:
@@ -1251,7 +1252,10 @@ fn open_output<O: AudioOutput>(
 ///   if (!state.stream) { state.streamStarted = false; return; }
 ///   const play = Atomics.load(control.playing) && !Atomics.load(control.ended);
 ///   if (play && !state.streamStarted) { state.stream.start(); state.streamStarted = true; }
-///   else if (!play && state.streamStarted) { state.stream.pause(); state.streamStarted = false; }
+///   else if (!play && state.streamStarted) {
+///     if (Atomics.load(control.ended)) state.stream.finish(); else state.stream.pause();
+///     state.streamStarted = false;
+///   }
 /// }
 /// ```
 fn sync_stream_running<O: AudioOutput>(
@@ -1279,14 +1283,17 @@ fn sync_stream_running<O: AudioOutput>(
             }
         }
     } else if !should_play && state.stream_started {
+        // A pause is silent at once; the end of a track is still in the device's buffer and is to be heard.
+        let ended = control.ended.load(Ordering::Acquire);
         let result = match state.stream.as_ref() {
+            Some(stream) if ended => stream.finish(),
             Some(stream) => stream.pause(),
             None => return,
         };
         match result {
             Ok(()) => state.stream_started = false,
             Err(error) => {
-                tracing::warn!(cause = %error, "the output would not pause");
+                tracing::warn!(cause = %error, ended, "the output would not rest");
                 if let Some(flag) = state.lost.as_ref() {
                     flag.store(true, Ordering::Release);
                 }

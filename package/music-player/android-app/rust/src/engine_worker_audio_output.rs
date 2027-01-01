@@ -39,17 +39,19 @@ use std::sync::{
 ///      starting and pausing,
 ///      visible inside this crate.
 ///      `start` asks the device to make its callback sound;
-///      `pause` asks it to rest without throwing away what it buffers.
+///      `pause` asks it to rest without throwing away what it buffers;
+///      `finish` asks it to rest once that has been heard.
 /// Why:
-///      Both calls belong to the worker thread,
+///      These calls belong to the worker thread,
 ///      and only the device and the tests' stand-in know how to make them.
-///      The worker sees one open stream type with these two actions.
+///      The worker sees one open stream type with these three actions.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// interface OutputStream {
 ///   start(): void; // throws on refusal
 ///   pause(): void; // throws on refusal
+///   finish(): void; // throws on refusal
 /// }
 /// ```
 pub(crate) trait OutputStream {
@@ -60,6 +62,10 @@ pub(crate) trait OutputStream {
     /// Asks the device to rest without flushing its buffers;
     /// succeeds when the stream already rests.
     fn pause(&self) -> Result<(), PlayerError>;
+
+    /// Asks the device to play what it has buffered and then to rest;
+    /// succeeds when the stream already rests.
+    fn finish(&self) -> Result<(), PlayerError>;
 }
 
 /// What:

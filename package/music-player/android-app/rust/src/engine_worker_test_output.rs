@@ -88,6 +88,8 @@ struct Shared {
     waiting: AtomicBool,
     /// Whether the open output was asked to play (its AAudio stream is started).
     started: AtomicBool,
+    /// Whether the output came to rest by playing out what it had buffered.
+    finished: AtomicBool,
 }
 
 /// What:
@@ -167,6 +169,13 @@ impl FakeSpeaker {
     /// `false` while no output is open or while it rests.
     pub(crate) fn is_started(&self) -> bool {
         return self.shared.started.load(Ordering::Acquire);
+    }
+
+    /// Whether the output rests because it was asked to play out what it had buffered;
+    /// `false` after a pause,
+    /// which freezes that.
+    pub(crate) fn has_finished(&self) -> bool {
+        return self.shared.finished.load(Ordering::Acquire);
     }
 
     /// Whether an output is open and its stream rests,
@@ -297,12 +306,20 @@ impl AudioOutput for FakeSpeaker {
 impl OutputStream for FakeStream {
     /// Marks the open output as started.
     fn start(&self) -> Result<(), PlayerError> {
+        self.speaker.shared.finished.store(false, Ordering::Release);
         self.speaker.shared.started.store(true, Ordering::Release);
         return Ok(());
     }
 
     /// Marks the open output as resting.
     fn pause(&self) -> Result<(), PlayerError> {
+        self.speaker.shared.started.store(false, Ordering::Release);
+        return Ok(());
+    }
+
+    /// Marks the open output as resting after what it had buffered.
+    fn finish(&self) -> Result<(), PlayerError> {
+        self.speaker.shared.finished.store(true, Ordering::Release);
         self.speaker.shared.started.store(false, Ordering::Release);
         return Ok(());
     }
