@@ -3208,8 +3208,11 @@ the restore guard and the measurement behind the chord.
 
 D75 keeps the field's accessible name **Search music**,
 separate from the current value.
-The generated field carries that name itself while `field-speaks-for-itself` is true,
-and the drawn placeholder has `accessible-role: none`,
+The shared Slint file gives the wrapping area the `text-input` role and `accessible-role: none` to the `TextInput` inside it,
+and the generator gives Compose's editable node that wrapper's name and value with the field's typing,
+set-text and caret actions,
+as Slint's nearest-accessible-item rule exposes the input once from the area around it.
+The drawn placeholder has `accessible-role: none`,
 so the nodes Android gives TalkBack carry the name once when the field is empty and once beside the typed word.
 `wiring/SearchFieldSpeechWiringTest` reads those nodes and pins both states.
 
@@ -3474,7 +3477,8 @@ its Clear hides while the field is empty,
 Ctrl+F puts the caret at the end in its own event,
 arrow keys move the ring and Enter opens the ringed result,
 and Back returns focus to the top bar's Search button.
-Its shared Slint file carries `field-speaks-for-itself` as a property whose default keeps the desktop unchanged.
+Its shared Slint file leaves the `TextInput` with `accessible-role: none` inside the area that carries the `text-input` role,
+which both Slint and the generator speak as one field.
 [`PermissionsWiringTest`](app/src/test/kotlin/dev/monochromatic/musicplayer/wiring/PermissionsWiringTest.kt)
 opens it through the real app and checks both presses,
 Back,

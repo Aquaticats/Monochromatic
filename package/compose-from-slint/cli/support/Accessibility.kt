@@ -269,9 +269,10 @@ private fun leadingNumber(text: String): Float? {
 // ```ts
 // function applySlintAccessibility(receiver: SemanticsPropertyReceiver, state: ItemState, fallbackAction?: () => void): void
 // ```
-private fun SemanticsPropertyReceiver.applySlintAccessibility(
+internal fun SemanticsPropertyReceiver.applySlintAccessibility(
     state: ItemState,
     fallbackAction: (() -> Unit)?,
+    includeAccessibleValue: Boolean = true,
 ) {
     // The authored role, or null when the source named none.
     val roleValue = state.accessibleRole.value
@@ -281,8 +282,12 @@ private fun SemanticsPropertyReceiver.applySlintAccessibility(
     val label = state.accessibleLabel.value?.takeIf { it.isNotEmpty() }
     // The longer description, or null when empty or absent.
     val description = state.accessibleDescription.value?.takeIf { it.isNotEmpty() }
-    // The current value as words, or null when empty or absent.
-    val value = state.accessibleValue.value?.takeIf { it.isNotEmpty() }
+    // The current value as words, or null when empty or absent; a spoken text field carries its own text.
+    val value = if (includeAccessibleValue) {
+        state.accessibleValue.value?.takeIf { it.isNotEmpty() }
+    } else {
+        null
+    }
     // Whether the element is open, or null when the source did not say.
     val expanded = state.accessibleExpanded.value
     // Whether the element can be expanded.
@@ -481,6 +486,10 @@ fun Modifier.slintSemantics(
     // True when the element's children's words belong to this one accessible node, as a button merges its texts.
     mergesDescendants: Boolean = false,
 ): Modifier {
+    // A wrapper whose hidden TextInput speaks its words adds no node of its own, as Slint exposes the input once.
+    if (state.accessibleHandedToTextInput) {
+        return this
+    }
     // An explicit none gives the element no accessibility node of its own, while its children keep theirs, as
     // Slint's `accessible-role: none` does on a container such as a list or the box around a query field.
     if (state.accessibleRole.value == AccessibleRole.None) {
@@ -509,6 +518,10 @@ fun Modifier.slintMeasuredTextSemantics(
     textLayout: () -> TextLayoutResult,
     extraSemantics: (SemanticsPropertyReceiver.() -> Unit)? = null,
 ): Modifier {
+    // A wrapper whose hidden TextInput speaks its words adds no node of its own, as Slint exposes the input once.
+    if (state.accessibleHandedToTextInput) {
+        return this
+    }
     // An explicit none removes the element and its children from the accessibility tree.
     if (state.accessibleRole.value == AccessibleRole.None) {
         // The written element id stays a test tag even when the measured text clears its semantics.
@@ -559,6 +572,10 @@ fun Modifier.slintTextSemantics(
 ): Modifier {
     // The written element id stays a test tag even when the text clears its semantics.
     val testId = state.slintTestId.value
+    // A wrapper whose hidden TextInput speaks its words adds no node of its own, as Slint exposes the input once.
+    if (state.accessibleHandedToTextInput) {
+        return Modifier.slintTestTag(state)
+    }
     // An explicit none clears the text's own semantics.
     if (state.accessibleRole.value == AccessibleRole.None) {
         return Modifier.clearAndSetSemantics {

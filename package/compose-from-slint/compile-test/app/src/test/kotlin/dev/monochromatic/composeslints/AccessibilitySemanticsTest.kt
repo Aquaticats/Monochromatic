@@ -45,6 +45,15 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.state.ToggleableState
 
+// What: `import androidx.compose.ui.text.TextRange` names a caret or selection in the field's text.
+// Why: the adopted field keeps a caret a listener places by moving the selection.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { TextRange } from '@compose/ui/text';
+// ```
+import androidx.compose.ui.text.TextRange
+
 // What: `import androidx.compose.ui.unit.Density` and `LayoutDirection` build the large-text right-to-left device.
 // Why: the case draws the same screen at double font scale and mirrored layout direction.
 //
@@ -62,12 +71,18 @@ import androidx.compose.ui.unit.LayoutDirection
 // ```ts
 // import { createComposeRule, onNodeWithContentDescription, onNodeWithText, performClick, performSemanticsAction } from '@compose/ui/test';
 // ```
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextInputSelection
+import androidx.compose.ui.test.performTextReplacement
 
 // What: `import dev.monochromatic.composeslints.screens.AccessibilitySample` imports the generated screen and its state.
 // Why: the test renders the exact Kotlin the generator wrote from `accessibility.slint`.
@@ -466,6 +481,55 @@ class AccessibilitySemanticsTest {
         assertNull(groupBox.config.getOrNull(SemanticsProperties.StateDescription))
         composeTestRule.onAllNodesWithText("Nothing extra").assertCountEquals(0)
         composeTestRule.onNodeWithContentDescription("Nothing extra").assertDoesNotExist()
+    }
+
+    // What: `aHiddenTextInputInsideATextInputWrapperIsSpokenAsThatWrapper` checks Slint's nested TextInput rule.
+    // Why: a TextInput with role none inside an element with role text-input must be one field with the wrapper's
+    // name and value and the field's typing, set-text and caret actions, not a silent field beside a name.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test('adopted field is one typeable field named once', () => { ... });
+    // ```
+    @Test
+    fun aHiddenTextInputInsideATextInputWrapperIsSpokenAsThatWrapper() {
+        // The generated screen.
+        show()
+        // The single node carrying the wrapper's name.
+        val field = composeTestRule.onNodeWithContentDescription("Adopted")
+        // The node is a real editable field, not only a named box.
+        field.assert(SemanticsMatcher.keyIsDefined(SemanticsActions.SetText))
+        // The field's starting text is its value.
+        assertEquals(
+            "Title",
+            field.fetchSemanticsNode().config.getOrNull(SemanticsProperties.EditableText)?.text,
+        )
+        // Moving the caret to the end reaches the field's selection action.
+        field.performTextInputSelection(TextRange(5))
+        composeTestRule.waitForIdle()
+        // The field reports the caret place the listener chose.
+        assertEquals(
+            TextRange(5),
+            field.fetchSemanticsNode().config.getOrNull(SemanticsProperties.TextSelectionRange),
+        )
+        // Typing through the field changes its text as a listener's keyboard does.
+        field.performTextInput("!")
+        composeTestRule.waitForIdle()
+        // The typed character lands where the listener placed the caret.
+        assertEquals(
+            "Title!",
+            field.fetchSemanticsNode().config.getOrNull(SemanticsProperties.EditableText)?.text,
+        )
+        // Setting the whole text through TalkBack reaches the same field.
+        field.performTextReplacement("Other")
+        composeTestRule.waitForIdle()
+        // The field holds the text the listener set.
+        assertEquals(
+            "Other",
+            field.fetchSemanticsNode().config.getOrNull(SemanticsProperties.EditableText)?.text,
+        )
+        // The hidden input adds no second editable node.
+        composeTestRule.onAllNodes(hasSetTextAction()).assertCountEquals(1)
     }
 
     // What: `aButtonReadsItsChildWordsInOneNode` checks a touch-area button with a visible text child.

@@ -175,6 +175,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 // ```ts
 // import { clearAndSetSemantics, contentDescription, semantics, stateDescription } from '@compose/ui/semantics';
 // ```
+import androidx.compose.ui.semantics.SemanticsPropertyReceiver
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -1399,7 +1400,7 @@ private fun inputTransformationFor(type: InputType): InputTransformation = objec
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// @Composable fun SlintTextInput(state: SlintTextInputState, modifier: Modifier = Modifier) { ... }
+// @Composable fun SlintTextInput(state: SlintTextInputState, modifier: Modifier = Modifier, wrapperSemantics = undefined) { ... }
 // ```
 // What: `@Suppress("DEPRECATION")` keeps Compose's deprecated clipboard manager out of compiler warnings.
 // Why: the field still copies, cuts and pastes synchronously; the replacement Clipboard API is suspend.
@@ -1410,6 +1411,8 @@ fun SlintTextInput(
     state: SlintTextInputState,
     // The written geometry and semantics of the field node.
     modifier: Modifier = Modifier,
+    // The wrapper's authored semantics for a hidden field below it, or null when the field speaks for itself.
+    wrapperSemantics: (SemanticsPropertyReceiver.() -> Unit)? = null,
 ) {
     if (!state.visible) return
     val inheritedStyle = LocalTextStyle.current
@@ -1548,7 +1551,11 @@ fun SlintTextInput(
         )
     }
 
-    val semanticsModifier = if (roleNone) {
+    val semanticsModifier = if (wrapperSemantics != null) {
+        Modifier.semantics(mergeDescendants = true) {
+            wrapperSemantics()
+        }
+    } else if (roleNone) {
         Modifier.clearAndSetSemantics { }
     } else {
         Modifier.semantics(mergeDescendants = true) {

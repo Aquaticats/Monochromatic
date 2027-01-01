@@ -85,6 +85,8 @@ import androidx.compose.ui.unit.dp
 // Why: the counts run on the exact Kotlin the generator wrote from the player's Slint files.
 import dev.monochromatic.composeslints.player.AppWindow
 import dev.monochromatic.composeslints.player.AppWindowState
+import dev.monochromatic.composeslints.player.FolderNamesApp
+import dev.monochromatic.composeslints.player.FolderNamesState
 import dev.monochromatic.composeslints.player.S_FolderRailCell
 import dev.monochromatic.composeslints.player.S_SettingsTemplateRow
 import dev.monochromatic.composeslints.player.S_TrackListRow
