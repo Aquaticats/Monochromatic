@@ -333,6 +333,8 @@ class MemoryWiringTest {
         numberNode(TEST_AUTOMATIC_MB).assertExists()
     }
 
+    // Robolectric shares loaded classes across cases, so count live objects of the page's generated classes instead:
+    // none exists until the row opens the page.
     @Test
     fun noGeneratedClassOfThePageIsTouchedBeforeThePageOpens() {
         val classesOfThePage: List<String> = listOf(
@@ -805,6 +807,8 @@ class MemoryWiringTest {
         startTyping()
         replaceWholeDraft("25")
         fieldNode().assertTextEquals("25")
+        // The list is scrolled to the Memory row, so the higher Track rows row is offscreen;
+        // tap the visible Text size row.
         composeTestRule.onNode(hasText("Text size") and hasClickAction()).performClick()
         composeTestRule.waitForIdle()
         numberNode(25).assertDoesNotExist()
