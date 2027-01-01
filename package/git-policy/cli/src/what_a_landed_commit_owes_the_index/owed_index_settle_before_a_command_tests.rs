@@ -2,7 +2,10 @@
 
 use super::*;
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture;
-use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::{
+    git,
+    git_output,
+};
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::git_text;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
@@ -99,6 +102,79 @@ fn a_record_that_cannot_be_settled_keeps_only_its_own_debt() {
         std::fs::read(repo.join("b.txt")).expect("b file"),
         b"after\n",
         "the second correction was written"
+    );
+    remove(root.as_path());
+}
+
+/// An owed derived update clears the unmerged stages a concluded merge left at a path
+/// whose content the merge left as the old tree held it.
+#[test]
+fn an_owed_derived_update_clears_an_unmerged_path_the_landing_left_as_the_old_tree_had_it() {
+    let root: PathBuf = fixture("settle-owed-derived-unmerged");
+    let repo: PathBuf = repository(root.as_path(), "repo");
+    std::fs::write(repo.join("a.txt"), "base\n").expect("write a.txt");
+    git(repo.as_path(), &["add", "--", "a.txt"]);
+    git(repo.as_path(), &["commit", "--quiet", "--message=base"]);
+    git(repo.as_path(), &["switch", "--quiet", "--create", "other"]);
+    std::fs::write(repo.join("a.txt"), "other\n").expect("write other");
+    git(repo.as_path(), &["commit", "--quiet", "--all", "--message=other"]);
+    git(repo.as_path(), &["switch", "--quiet", "main"]);
+    std::fs::write(repo.join("a.txt"), "main\n").expect("write main");
+    git(repo.as_path(), &["commit", "--quiet", "--all", "--message=main"]);
+    let old: String = git_text(repo.as_path(), &["rev-parse", "HEAD"]);
+    let tree: String = git_text(repo.as_path(), &["rev-parse", "HEAD^{tree}"]);
+    let merged = git_output(repo.as_path(), &["merge", "--no-commit", "--no-ff", "other"]);
+    assert_eq!(merged.status.code(), Some(1), "the merge conflicts");
+    let new: String = git_text(
+        repo.as_path(),
+        &[
+            "commit-tree",
+            tree.as_str(),
+            "-p",
+            old.as_str(),
+            "-p",
+            "other",
+            "-m",
+            "merge",
+        ],
+    );
+    git(repo.as_path(), &["update-ref", "refs/heads/main", new.as_str()]);
+    let _removed = std::fs::remove_file(repo.join(".git").join("MERGE_HEAD"));
+    let git_dir: PathBuf = repo.join(".git");
+    let owed: Owed = Owed {
+        seq: 1,
+        repository: repo.clone(),
+        git_dir: git_dir.clone(),
+        index: repo.join(".git").join("index"),
+        reference: String::from("refs/heads/main"),
+        old,
+        new,
+        paths: Vec::new(),
+        derived: true,
+        corrections: Vec::new(),
+    };
+    assert!(
+        crate::what_a_landed_commit_owes_the_index::owed_index_update::write(&owed).is_some(),
+        "the owed record is written"
+    );
+    let context = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context();
+    let settled: usize = settle_owed_index_updates(
+        &context,
+        repo.as_path(),
+        git_dir.as_path(),
+        repo.join(".git").join("index").as_path(),
+    )
+    .expect("settled");
+    assert_eq!(settled, 1, "the record is settled");
+    assert_eq!(
+        git_text(repo.as_path(), &["ls-files", "--unmerged"]),
+        "",
+        "no unmerged entry is left"
+    );
+    assert_eq!(
+        git_text(repo.as_path(), &["show", ":a.txt"]),
+        "main",
+        "the path takes the landed commit's content"
     );
     remove(root.as_path());
 }

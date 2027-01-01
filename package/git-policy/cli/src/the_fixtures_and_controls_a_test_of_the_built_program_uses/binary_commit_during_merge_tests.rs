@@ -398,6 +398,179 @@ fn conflicted_merge_with_attributes(
     return repo;
 }
 
+/// The same conflict as `conflicted_merge`,
+/// with a tracked file `clean.txt` that neither side changes.
+fn conflicted_merge_with_clean_file(
+    fixture: &Fixture,
+    name: &str,
+) -> PathBuf {
+    let repo: PathBuf = repository(fixture, OsStr::new(name));
+    std::fs::write(repo.join("y.txt"), "base\n").expect("file");
+    std::fs::write(repo.join("clean.txt"), "clean\n").expect("clean file");
+    git(
+        fixture,
+        &repo,
+        &["add", "--", "y.txt", "clean.txt"],
+    );
+    git(fixture, &repo, &["commit", "--quiet", "--message=base"]);
+    git(fixture, &repo, &["switch", "--quiet", "--create", "other"]);
+    std::fs::write(repo.join("y.txt"), "other\n").expect("file");
+    git(
+        fixture,
+        &repo,
+        &["commit", "--quiet", "--all", "--message=other"],
+    );
+    git(fixture, &repo, &["switch", "--quiet", "main"]);
+    std::fs::write(repo.join("y.txt"), "main\n").expect("file");
+    git(
+        fixture,
+        &repo,
+        &["commit", "--quiet", "--all", "--message=main"],
+    );
+    let merged: Output = native_git_within(
+        fixture,
+        &repo,
+        &["merge", "--no-edit", "other"],
+        NATIVE_GIT_BOUND_SECONDS,
+    );
+    assert_eq!(merged.status.code(), Some(1), "the merge conflicts");
+    return repo;
+}
+
+/// A conflict resolved to the first parent's content leaves no unmerged entry in the worktree's index,
+/// and the index equals the merge commit.
+#[test]
+fn a_plain_commit_resolving_a_conflict_to_the_first_parent_leaves_the_index_equal_to_head() {
+    let fixture: Fixture = fixture("plain-commit-resolved-first-parent");
+    let repo: PathBuf = conflicted_merge(&fixture, "repo");
+    std::fs::write(repo.join("y.txt"), "main\n").expect("the resolution");
+    let name: String = format!("pcr-{}", std::process::id());
+    let mut service: Running = start(&fixture, name.as_str());
+    let landed: Output = through_service(
+        &fixture,
+        &repo,
+        name.as_str(),
+        &["commit", "--no-edit"],
+    );
+    let stderr: String = String::from_utf8_lossy(&landed.stderr).into_owned();
+    assert_eq!(
+        landed.status.code(),
+        Some(0),
+        "the merge is finished: {stderr}"
+    );
+    assert_eq!(
+        git_text(&fixture, &repo, &["show", "HEAD:y.txt"]),
+        "main\n",
+        "the committed blob is the first parent's content"
+    );
+    assert_eq!(
+        git_text(&fixture, &repo, &["ls-files", "--unmerged"]),
+        "",
+        "no unmerged entry is left"
+    );
+    assert_eq!(
+        git_text(
+            &fixture,
+            &repo,
+            &["status", "--porcelain=v1", "--untracked-files=no"]
+        ),
+        "",
+        "the index equals the commit for every path"
+    );
+    let _killed = service.kill();
+    drop(service);
+    remove_settled(&fixture);
+}
+
+/// `git commit -a` over a conflict resolved to the first parent's content leaves no unmerged entry,
+/// and its index equals the merge commit.
+#[test]
+fn a_commit_with_all_resolving_a_conflict_to_the_first_parent_leaves_no_unmerged_entries() {
+    let fixture: Fixture = fixture("all-commit-resolved-first-parent");
+    let repo: PathBuf = conflicted_merge(&fixture, "repo");
+    std::fs::write(repo.join("y.txt"), "main\n").expect("the resolution");
+    let name: String = format!("acr-{}", std::process::id());
+    let mut service: Running = start(&fixture, name.as_str());
+    let landed: Output = through_service(
+        &fixture,
+        &repo,
+        name.as_str(),
+        &[
+            "commit",
+            "--no-enforce-only",
+            "-a",
+            "--no-edit",
+        ],
+    );
+    let stderr: String = String::from_utf8_lossy(&landed.stderr).into_owned();
+    assert_eq!(
+        landed.status.code(),
+        Some(0),
+        "the merge is finished: {stderr}"
+    );
+    assert_eq!(
+        git_text(&fixture, &repo, &["ls-files", "--unmerged"]),
+        "",
+        "no unmerged entry is left"
+    );
+    assert_eq!(
+        git_text(
+            &fixture,
+            &repo,
+            &["status", "--porcelain=v1", "--untracked-files=no"]
+        ),
+        "",
+        "the index equals the commit for every path"
+    );
+    let _killed = service.kill();
+    drop(service);
+    remove_settled(&fixture);
+}
+
+/// A tracked file without a conflict that the person deleted by hand stays out of the merge commit,
+/// and the command names it in one warning line.
+#[test]
+fn a_merge_commit_warns_about_a_file_deleted_by_hand_without_committing_its_deletion() {
+    let fixture: Fixture = fixture("merge-delete-clean-file");
+    let repo: PathBuf = conflicted_merge_with_clean_file(&fixture, "repo");
+    std::fs::write(repo.join("y.txt"), "main\n").expect("the resolution");
+    std::fs::remove_file(repo.join("clean.txt")).expect("the deletion");
+    let name: String = format!("mdc-{}", std::process::id());
+    let mut service: Running = start(&fixture, name.as_str());
+    let landed: Output = through_service(
+        &fixture,
+        &repo,
+        name.as_str(),
+        &["commit", "--message=finish the merge"],
+    );
+    let stderr: String = String::from_utf8_lossy(&landed.stderr).into_owned();
+    assert_eq!(
+        landed.status.code(),
+        Some(0),
+        "the merge is finished: {stderr}"
+    );
+    assert_eq!(
+        git_text(&fixture, &repo, &["show", "HEAD:clean.txt"]),
+        "clean\n",
+        "the commit keeps the indexed file"
+    );
+    assert_eq!(
+        stderr
+            .lines()
+            .filter(|line| line.contains("clean.txt"))
+            .count(),
+        1,
+        "one warning line names the deleted file: {stderr}"
+    );
+    assert!(
+        stderr.contains("clean.txt") && stderr.contains("deleted"),
+        "the warning says the file was deleted: {stderr}"
+    );
+    let _killed = service.kill();
+    drop(service);
+    remove_settled(&fixture);
+}
+
 /// The owner (2026-11-03,
 /// question tool):
 /// "Warn and finish the merge (Recommended)".

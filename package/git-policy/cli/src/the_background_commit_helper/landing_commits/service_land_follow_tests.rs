@@ -99,6 +99,67 @@ fn derived_paths_cover_names_that_are_not_text_and_lists_past_the_request_limit(
     remove(root.as_path());
 }
 
+/// A path unchanged between the old branch and the commit that the index still holds unmerged
+/// is reset by a derived update too.
+#[test]
+fn a_derived_update_clears_an_unmerged_path_the_commit_leaves_as_the_old_tree_had_it() {
+    let root: PathBuf = fixture("service-follow-derived-unmerged");
+    let repo: PathBuf = repository(root.as_path(), "repo");
+    std::fs::write(repo.join("a.txt"), "base\n").expect("write a.txt");
+    git(repo.as_path(), &["add", "--", "a.txt"]);
+    git(repo.as_path(), &["commit", "--quiet", "--message=base"]);
+    git(repo.as_path(), &["switch", "--quiet", "--create", "other"]);
+    std::fs::write(repo.join("a.txt"), "other\n").expect("write other");
+    git(repo.as_path(), &["commit", "--quiet", "--all", "--message=other"]);
+    git(repo.as_path(), &["switch", "--quiet", "main"]);
+    std::fs::write(repo.join("a.txt"), "main\n").expect("write main");
+    git(repo.as_path(), &["commit", "--quiet", "--all", "--message=main"]);
+    let old: String = git_text(repo.as_path(), &["rev-parse", "HEAD"]);
+    let tree: String = git_text(repo.as_path(), &["rev-parse", "HEAD^{tree}"]);
+    let merged = git_output(repo.as_path(), &["merge", "--no-commit", "--no-ff", "other"]);
+    assert_eq!(merged.status.code(), Some(1), "the merge conflicts");
+    let new: String = git_text(
+        repo.as_path(),
+        &[
+            "commit-tree",
+            tree.as_str(),
+            "-p",
+            old.as_str(),
+            "-p",
+            "other",
+            "-m",
+            "merge",
+        ],
+    );
+    git(repo.as_path(), &["update-ref", "refs/heads/main", new.as_str()]);
+    let _removed = std::fs::remove_file(repo.join(".git").join("MERGE_HEAD"));
+    assert!(
+        !git_text(repo.as_path(), &["ls-files", "--unmerged"]).is_empty(),
+        "the conflict stages are in the index"
+    );
+    update_index(
+        &git_context(),
+        repo.as_path(),
+        repo.join(".git/index").as_path(),
+        new.as_str(),
+        IndexPaths::Derived {
+            old: old.as_str(),
+        },
+    )
+    .expect("updated");
+    assert_eq!(
+        git_text(repo.as_path(), &["ls-files", "--unmerged"]),
+        "",
+        "no unmerged entry is left"
+    );
+    assert_eq!(
+        staged_contents(repo.as_path(), "a.txt"),
+        "main",
+        "the path takes the commit's content"
+    );
+    remove(root.as_path());
+}
+
 /// A branch that did not exist has an all-zero old value,
 /// and the commit's whole tree is what the index takes.
 #[test]
