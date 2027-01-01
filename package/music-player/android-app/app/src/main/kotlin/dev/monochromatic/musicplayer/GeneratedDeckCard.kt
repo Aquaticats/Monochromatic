@@ -264,8 +264,14 @@ internal fun generatedDeckCard(
             this.deckLeft.value = deckLeftDp
             this.rightToLeft.value = rightToLeft
             slintContentCells = { listOf(deckCell) }
-            openRequested.f = { state.open = true }
-            closeRequested.f = { state.open = false }
+            openRequested.f = {
+                state.open = true
+                open.value = true
+            }
+            closeRequested.f = {
+                state.open = false
+                open.value = false
+            }
         }
     }
     // The first frame that starts at the docked deck draws the deck in place before the close motion begins.
@@ -290,12 +296,15 @@ internal fun generatedDeckCard(
             }
         }
     }
+    // Read the gate during composition so its flip to true runs the side effect that begins the motion.
+    /** True once the card may follow the desired open state. */
+    val ready: Boolean = firstFramePassed
     // Copy every changed input into the generated state after composition, never while it runs.
     SideEffect {
         if (deckHeightState.floatValue != deckHeightDp) {
             deckHeightState.floatValue = deckHeightDp
         }
-        if (firstFramePassed && cardState.open.value != desiredOpen) {
+        if (ready && cardState.open.value != desiredOpen) {
             cardState.open.value = desiredOpen
         }
         if (cardState.album.value != face.folder) cardState.album.value = face.folder
@@ -312,8 +321,14 @@ internal fun generatedDeckCard(
         if (cardState.endInset.value != endInsetDp) cardState.endInset.value = endInsetDp
         if (cardState.deckLeft.value != deckLeftDp) cardState.deckLeft.value = deckLeftDp
         if (cardState.rightToLeft.value != rightToLeft) cardState.rightToLeft.value = rightToLeft
-        cardState.openRequested.f = { state.open = true }
-        cardState.closeRequested.f = { state.open = false }
+        cardState.openRequested.f = {
+            state.open = true
+            cardState.open.value = true
+        }
+        cardState.closeRequested.f = {
+            state.open = false
+            cardState.open.value = false
+        }
     }
     /** Outer modifier that carries the reading-order number of the button in the unfolded player. */
     val modifier: Modifier = if (faceTraversalIndex == null) {

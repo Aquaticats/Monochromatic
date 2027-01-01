@@ -91,6 +91,7 @@ import androidx.compose.runtime.SideEffect
 // ```
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -343,6 +344,8 @@ internal fun deckStage(
     var cardArrived: Boolean by remember(state) { mutableStateOf(false) }
     /** Button height plus foot distance in logical pixels, reported by the generated screen. */
     var buttonRoomDp: Float by remember(state) { mutableFloatStateOf(Float.NaN) }
+    /** Width in pixels at which the hidden deck was last measured, so a turn measures it again. */
+    var measuredDeckWidth: Int by remember(state) { mutableIntStateOf(0) }
     /** The back gesture's pull fraction, from zero to the capped preview share. */
     val backPreview: Animatable<Float, AnimationVector1D> = remember(state) { Animatable(0f) }
     /** Whether the generated card is on the screen now. */
@@ -459,25 +462,37 @@ internal fun deckStage(
         // The header is measured after the deck, with the page; a changed height is read here by measuring again.
         /** Height the deck never covers: the top row or header over the list, and the status bar in any case. */
         val covered: Int = maxOf(state.headerPx, statusBar.getTop(this))
-        /** The measured deck, as high as what is below the header at most, where it scrolls. */
-        val deckPlaced = subcompose(StageSlot.DECK, deck).first().measure(
-            Constraints(
-                minWidth = deckWidth,
-                maxWidth = deckWidth,
-                maxHeight = (height - covered).coerceAtLeast(0),
-            ),
-        )
-        state.dockedPx = deckPlaced.height
+        /** Whether the generated card was on the screen before this measure pass. */
+        val cardWasShowing: Boolean = state.short || (cardMounted && !cardArrived)
+        /** Whether the deck must be measured to learn its height or to stand docked in a tall window. */
+        val needDeckMeasure: Boolean = !cardWasShowing || state.dockedPx == 0 || measuredDeckWidth != deckWidth
+        /** The measured deck, hidden while the generated card holds its own copy. */
+        val deckPlaced = if (needDeckMeasure) {
+            subcompose(StageSlot.DECK, deck).first().measure(
+                Constraints(
+                    minWidth = deckWidth,
+                    maxWidth = deckWidth,
+                    maxHeight = (height - covered).coerceAtLeast(0),
+                ),
+            ).also { measured ->
+                state.dockedPx = measured.height
+                measuredDeckWidth = deckWidth
+            }
+        } else {
+            null
+        }
         state.stagePx = height
         /** The measured page. */
         val pagePlaced = subcompose(StageSlot.PAGE, pageContent).first().measure(constraints)
 
         /** Left edge of the deck: the start pane is on the right in a right-to-left layout. */
         val deckLeft: Int = if (rtl) width - deckWidth else 0
+        /** Height of the deck at its docked place. */
+        val deckHeight: Int = deckPlaced?.height ?: state.dockedPx
         /** Where the deck stands. */
         val deckAt = Rect(
-            offset = Offset(deckLeft.toFloat(), (height - deckPlaced.height).toFloat()),
-            size = Size(deckWidth.toFloat(), deckPlaced.height.toFloat()),
+            offset = Offset(deckLeft.toFloat(), (height - deckHeight).toFloat()),
+            size = Size(deckWidth.toFloat(), deckHeight.toFloat()),
         )
         // The end of a whole-width deck is the window's edge, with its bar; that of a pane's is the crease.
         /** Room between the button and the end edge from system bars or a cutout. */
@@ -497,7 +512,7 @@ internal fun deckStage(
             (buttonRoomDp * density.density).roundToInt()
         }
         state.clearancePx = if (state.short) roomPx + margin else 0
-        state.occupiedPx = if (!state.short || state.open) deckPlaced.height else roomPx
+        state.occupiedPx = if (!state.short || state.open) deckHeight else roomPx
         /** Distance of the button centre from the deck's end, for the geometry record. */
         val buttonRadius: Float = DeckButtonValues.DIAMETER_DP.dp.toPx() / 2f
         /** Centre of the button at rest, in the lower end corner of the area the deck takes. */
@@ -539,8 +554,8 @@ internal fun deckStage(
             pagePlaced.place(0, 0)
             if (cardPlaced != null) {
                 cardPlaced.place(0, 0)
-            } else if (!state.short) {
-                deckPlaced.place(deckLeft, height - deckPlaced.height)
+            } else if (!state.short && deckPlaced != null) {
+                deckPlaced.place(deckLeft, height - deckHeight)
             }
         }
     }
