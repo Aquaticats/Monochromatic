@@ -487,12 +487,15 @@ class TemplateEditorWiringTest {
         val caret = selection.end.coerceIn(0, layout.layoutInput.text.length)
         val cursor = layout.getCursorRect(caret)
         val density = composeTestRule.density.density
+        val fieldBounds = fieldNode().getUnclippedBoundsInRoot()
+        val fieldTopPx = fieldBounds.top.value * density
+        val fieldHeightPx = fieldBounds.height.value * density
         val textOffset = when {
-            node.boundsInRoot.height > layout.size.height -> (node.boundsInRoot.height - layout.size.height) / 2f
+            fieldHeightPx > layout.size.height -> (fieldHeightPx - layout.size.height) / 2f
             else -> 0f
         }
-        val top = (node.boundsInRoot.top + textOffset + cursor.top) / density
-        val bottom = (node.boundsInRoot.top + textOffset + cursor.bottom) / density
+        val top = (fieldTopPx + textOffset + cursor.top) / density
+        val bottom = (fieldTopPx + textOffset + cursor.bottom) / density
         return DpRect(left = 0.dp, top = top.dp, right = 0.dp, bottom = bottom.dp)
     }
 
