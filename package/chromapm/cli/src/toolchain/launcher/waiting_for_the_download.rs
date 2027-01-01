@@ -248,7 +248,7 @@ fn record_path_of(
         ScopeKind::Global => global_scope(env).ok()?,
     };
     let lock_text = fs::read_to_string(&record.lock_file).ok()?;
-    let label: String = record.lock_file.display().to_string();
+    let label: String = shown_in_a_sentence(&record.lock_file);
     let parsed = parse_lock(record.scope, &lock_text, &label).ok()?;
     return Some(fetch_record_path(&scope, &lock_digest(&parsed.lock)));
 }
