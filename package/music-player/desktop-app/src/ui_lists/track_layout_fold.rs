@@ -8,8 +8,8 @@
 //! the song list measures names with the room the fold leaves,
 //! and moves the rows whose text touches a lying fold's band without shaping every name again.
 
-/// Imports the component handle that reads the window's size and global properties.
-use slint::ComponentHandle;
+/// Imports the width a row's text box gets inside the pane and its fold clearance.
+use super::track_lines::text_width_for_pane;
 /// Imports the window whose fold answer and track pane top are read.
 use crate::AppWindow;
 /// Imports the plain track-list row type whose text position is worked out.
@@ -21,8 +21,8 @@ use crate::ui_screen_scroll::{
     TrackTextMetrics,
     text_height_px,
 };
-/// Imports the width a row's text box gets inside the pane and its fold clearance.
-use super::track_lines::text_width_for_pane;
+/// Imports the component handle that reads the window's size and global properties.
+use slint::ComponentHandle;
 
 /// Width of the window at and above which the unfolded two-pane layout is used,
 /// matching `unfold-width` in `ui/app_window.slint`.

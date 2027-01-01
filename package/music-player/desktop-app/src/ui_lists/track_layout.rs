@@ -12,6 +12,11 @@
 //! so a resize or a moved fold compares stored widths and adds heights instead of shaping every name again,
 //! and the probes cost no copy of the list.
 
+/// Imports the fold layout the window's fold answer gives the list.
+use super::track_layout_fold::{
+    UNFOLD_WIDTH_PX,
+    fold_layout_for,
+};
 /// Imports the published state and geometry helpers.
 use super::track_layout_state::{
     REFINEMENT_FIRST_DELAY_MS,
@@ -19,11 +24,6 @@ use super::track_layout_state::{
     recompute_geometry,
     update_widths,
     write_layout_to_window,
-};
-/// Imports the fold layout the window's fold answer gives the list.
-use super::track_layout_fold::{
-    UNFOLD_WIDTH_PX,
-    fold_layout_for,
 };
 /// Imports the refinement scheduler.
 use super::track_layout_visible::schedule_refinement;

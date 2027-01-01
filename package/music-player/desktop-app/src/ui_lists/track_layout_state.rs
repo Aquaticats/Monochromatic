@@ -15,6 +15,11 @@ use slint::ComponentHandle;
 /// Imports the single-threaded cell that holds the published layout.
 use std::cell::RefCell;
 
+/// Imports the fold's text insets and lying band.
+use super::track_layout_fold::{
+    FoldLayout,
+    row_text_bounds,
+};
 /// Imports the width measurement,
 /// line comparison and cut-flag helpers.
 use super::track_line_measurer::{
@@ -23,11 +28,6 @@ use super::track_line_measurer::{
     TrackLineMeasurer,
     measure_playing_title_width,
     measure_row_widths,
-};
-/// Imports the fold's text insets and lying band.
-use super::track_layout_fold::{
-    FoldLayout,
-    row_text_bounds,
 };
 /// Imports the width types and line comparison.
 use super::track_lines::{
