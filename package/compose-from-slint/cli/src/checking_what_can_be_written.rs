@@ -50,8 +50,17 @@ use i_slint_compiler::object_tree::Component;
 // ```
 use std::rc::Rc;
 
+// What: `use std::cell::RefCell;` imports the interior-mutability cell compiler element records live in.
+// Why: a list view's repeated child is another `Rc<RefCell<Element>>` in the same tree.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // Objects are mutable references in JS; no RefCell wrapper is needed.
+// ```
+use std::cell::RefCell;
+
 // What: `ALLOWED_ELEMENTS` lists the builtin element kinds the writer has item classes for.
-// Why: any other builtin, including GridLayout, ListView, Timer and TextInput,
+// Why: any other builtin, including GridLayout, is refused by its own name at its own line.
 // is refused by its own name at its own line.
 //
 // In TS you'd write (pseudocode):
@@ -60,7 +69,7 @@ use std::rc::Rc;
 // ```
 /// Builtin element names the writer knows,
 /// separated by spaces.
-pub const ALLOWED_ELEMENTS: &str = "Window WindowItem Rectangle BasicBorderRectangle BorderRectangle Text SimpleText ComplexText Image ImageItem TouchArea Empty HorizontalLayout VerticalLayout FlexboxLayout PopupWindow Tooltip";
+pub const ALLOWED_ELEMENTS: &str = "Window WindowItem Rectangle BasicBorderRectangle BorderRectangle Text SimpleText ComplexText Image ImageItem TouchArea Empty HorizontalLayout VerticalLayout FlexboxLayout Flickable StyledText TextInput Timer PopupWindow Tooltip";
 
 // What: `SUPPORTED_FUNCTIONS` names builtin functions the writer turns into Kotlin calls.
 // Why: any other builtin function is refused at its call line instead of reaching the writer unknown.
@@ -71,7 +80,7 @@ pub const ALLOWED_ELEMENTS: &str = "Window WindowItem Rectangle BasicBorderRecta
 // ```
 /// Builtin function names the writer has Kotlin text for,
 /// separated by spaces.
-pub const SUPPORTED_FUNCTIONS: &str = "ColorWithAlpha ColorBrighter ColorDarker ColorTransparentize ReducedMotion GetWindowScaleFactor GetWindowDefaultFontSize DefaultWindowTitle Abs Ceil Floor Round Mod Sqrt Sin Cos Pow ColorMix StringCharacterCount StringIsEmpty StringReplaceAll StringToFloat StringIsFloat StringToStyledText ShowPopupWindow ClosePopupWindow";
+pub const SUPPORTED_FUNCTIONS: &str = "ColorWithAlpha ColorBrighter ColorDarker ColorTransparentize ReducedMotion GetWindowScaleFactor GetWindowDefaultFontSize DefaultWindowTitle Abs Ceil Floor Round Mod Sqrt Sin Cos Pow ColorMix StringCharacterCount StringIsEmpty StringReplaceAll StringToFloat StringIsFloat StringToStyledText ArrayLength ColorRgbaStruct ParseMarkdown SetSelectionOffsets TextInputSelectAll TextInputClearSelection TextInputCopy TextInputCut TextInputPaste HasSelection AnimationTick StartTimer StopTimer RestartTimer ShowPopupWindow ClosePopupWindow";
 
 // What: `COMMON_PROPERTIES` lists the properties every element shares: place, size, visibility, opacity and
 // what a screen reader hears.
@@ -99,7 +108,16 @@ const RECTANGLE_PROPERTIES: &str = "x y width height visible opacity accessible-
 // ```ts
 // const TEXT_PROPERTIES = COMMON + ' text color font-size font-weight ...';
 // ```
-const TEXT_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-action-expand accessible-checkable accessible-checked accessible-enabled accessible-expanded accessible-expandable accessible-item-index accessible-item-count accessible-item-selected accessible-item-selectable accessible-delegate-focus accessible-live-region accessible-read-only accessible-placeholder-text accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step layout-order text color font-size font-weight font-italic letter-spacing horizontal-alignment vertical-alignment wrap overflow line-height-factor";
+const TEXT_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-action-expand accessible-checkable accessible-checked accessible-enabled accessible-expanded accessible-expandable accessible-item-index accessible-item-count accessible-item-selected accessible-item-selectable accessible-delegate-focus accessible-live-region accessible-read-only accessible-placeholder-text accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step layout-order text color font-size font-weight font-italic letter-spacing horizontal-alignment vertical-alignment wrap overflow line-height-factor max-lines";
+
+// What: `STYLED_TEXT_PROPERTIES` adds the styled characters, default colour, size and alignment to the common ones.
+// Why: those are what Slint's StyledText draws and what a screen reader reads.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const STYLED_TEXT_PROPERTIES = COMMON + ' text default-color default-font-size horizontal-alignment vertical-alignment';
+// ```
+const STYLED_TEXT_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-action-expand accessible-checkable accessible-checked accessible-enabled accessible-expanded accessible-expandable accessible-item-index accessible-item-count accessible-item-selected accessible-item-selectable accessible-delegate-focus accessible-live-region accessible-read-only accessible-placeholder-text accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step text default-color default-font-size horizontal-alignment vertical-alignment";
 
 // What: `IMAGE_PROPERTIES` adds picture source and fit to the common ones.
 // Why: those decide which picture is drawn and how it fills its cell.
@@ -137,6 +155,34 @@ const LAYOUT_PROPERTIES: &str = "x y width height visible opacity accessible-rol
 // ```
 const FLEXBOX_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-action-expand accessible-checkable accessible-checked accessible-enabled accessible-expanded accessible-expandable accessible-item-index accessible-item-count accessible-item-selected accessible-item-selectable accessible-delegate-focus accessible-live-region accessible-read-only accessible-placeholder-text accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step layout-order padding padding-left padding-right padding-top padding-bottom spacing spacing-horizontal spacing-vertical alignment cross-axis-alignment cross-axis-line-alignment flex-direction flex-wrap";
 
+// What: `FLICKABLE_PROPERTIES` lists the Flickable properties the generator writes.
+// Why: the player's scrolling panes and the compile-test example use content offsets, content size, the interaction flags and the viewport aliases.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const FLICKABLE_PROPERTIES = COMMON + ' content-x content-y content-width content-height viewport-x viewport-y viewport-width viewport-height interactive mouse-drag-pan-enabled';
+// ```
+const FLICKABLE_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-checkable accessible-checked accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step content-x content-y content-width content-height viewport-x viewport-y viewport-width viewport-height interactive mouse-drag-pan-enabled";
+
+// What: `SCROLLVIEW_PROPERTIES` lists the std-widget ScrollView properties the generator writes.
+// Why: ScrollView adds its visible size, enabled flag, bar policies and scrolled callback over content offsets and size.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const SCROLLVIEW_PROPERTIES = COMMON + ' enabled content-x content-y content-width content-height viewport-x viewport-y viewport-width viewport-height visible-width visible-height vertical-scrollbar-policy horizontal-scrollbar-policy mouse-drag-pan-enabled';
+// ```
+const SCROLLVIEW_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-checkable accessible-checked accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step enabled content-x content-y content-width content-height viewport-x viewport-y viewport-width viewport-height visible-width visible-height vertical-scrollbar-policy horizontal-scrollbar-policy mouse-drag-pan-enabled";
+
+// What: `LISTVIEW_PROPERTIES` lists the properties of Slint's ListView the generator writes.
+// Why: the player's lists use content-y, content-height, visible-height, viewport-y, viewport-width,
+// viewport-height, visible-width and the two scroll bar policies.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const LISTVIEW_PROPERTIES = COMMON + ' content-y content-height content-width viewport-y viewport-width viewport-height visible-height visible-width vertical-scrollbar-policy horizontal-scrollbar-policy';
+// ```
+const LISTVIEW_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-checkable accessible-checked accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step content-y content-height content-width viewport-y viewport-width viewport-height visible-height visible-width vertical-scrollbar-policy horizontal-scrollbar-policy";
+
 // What: `WINDOW_PROPERTIES` adds window settings to the common ones.
 // Why: a window's size, title and background are Compose window settings and root fills.
 //
@@ -163,6 +209,36 @@ const POPUP_PROPERTIES: &str = "x y width height close-policy";
 // const TOOLTIP_PROPERTIES = '';
 // ```
 const TOOLTIP_PROPERTIES: &str = "";
+
+// What: `LAYOUT_CONSTRAINT_PROPERTIES` lists the sizes and stretch every drawn element may set.
+// Why: Slint puts these reserved properties on every element, and the generator passes them to the layout cells.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const LAYOUT_CONSTRAINT_PROPERTIES = 'min-width max-width min-height max-height preferred-width preferred-height horizontal-stretch vertical-stretch cross-axis-self-alignment';
+// ```
+const LAYOUT_CONSTRAINT_PROPERTIES: &str = "min-width max-width min-height max-height preferred-width preferred-height horizontal-stretch vertical-stretch cross-axis-self-alignment";
+
+// What: `TEXT_INPUT_PROPERTIES` adds the editable text, font, alignment, selection and focus properties
+// of Slint's `TextInput` to the common item properties.
+// Why: the player's three fields use these, while `page-height`, `input-method-hints` and the other left-out
+// properties stay outside the list and are refused by name and line.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const TEXT_INPUT_PROPERTIES = COMMON + ' text font-size font-weight ... input-type ... preedit-text';
+// ```
+const TEXT_INPUT_PROPERTIES: &str = "x y width height visible opacity layout-order accessible-role accessible-label accessible-description accessible-value text font-size font-weight font-italic letter-spacing color horizontal-alignment vertical-alignment wrap single-line read-only input-type enabled selection-background-color selection-foreground-color has-focus has-selection cursor-position-byte-offset anchor-position-byte-offset preedit-text";
+
+// What: `UNSUPPORTED_TEXT_INPUT_PROPERTIES` lists the builtin `TextInput` properties the Compose support leaves out.
+// Why: a binding may read one of them from another property, and that read must stop with its file and line too.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const UNSUPPORTED_TEXT_INPUT_PROPERTIES = 'page-height text-cursor-width input-method-hints font-metrics font-family line-height-factor';
+// ```
+pub(crate) const UNSUPPORTED_TEXT_INPUT_PROPERTIES: &str =
+    "page-height text-cursor-width input-method-hints font-metrics font-family line-height-factor";
 
 // What: `use crate::checking_expressions::check_expression;` imports the expression check.
 // Why: check_element sends each binding expression to the sibling module that knows expression shapes.
@@ -240,6 +316,8 @@ pub fn collect_refusals(components: &[Rc<Component>]) -> Refusals {
                 break;
             }
             visited.push(address);
+            // Refuse named slots and forwarding that the writer does not place.
+            crate::children_slots::collect_slot_refusals(&current_component, &mut refusals);
             // Visit the root element and every element beneath it.
             i_slint_compiler::object_tree::recurse_elem(
                 &current_component.root_element,
@@ -290,6 +368,17 @@ pub fn check_components(components: &[Rc<Component>]) -> Result<(), String> {
 // function builtinProperties(className: string): string | undefined
 // ```
 fn builtin_properties(class_name: &str) -> Option<&'static str> {
+    // The std-widgets ListView is a component, but its properties have a checked list of their own.
+    if class_name == "ListView" {
+        return Some(LISTVIEW_PROPERTIES);
+    }
+    // A Flickable and the std-widget ScrollView have checked property lists of their own.
+    if class_name == "Flickable" {
+        return Some(FLICKABLE_PROPERTIES);
+    }
+    if class_name == "ScrollView" {
+        return Some(SCROLLVIEW_PROPERTIES);
+    }
     // Match each builtin family to its property list.
     match class_name {
         // Windows carry the common properties plus background, clip and title settings.
@@ -300,6 +389,8 @@ fn builtin_properties(class_name: &str) -> Option<&'static str> {
         }
         // Texts carry the characters, font, colour, alignment and wrap.
         "Text" | "SimpleText" | "ComplexText" => return Some(TEXT_PROPERTIES),
+        // Styled texts carry styled characters, a default colour, size and alignment.
+        "StyledText" => return Some(STYLED_TEXT_PROPERTIES),
         // Pictures carry source and fit.
         "Image" | "ImageItem" => return Some(IMAGE_PROPERTIES),
         // Touch areas carry enabled, pressed, cursor and hover.
@@ -312,6 +403,8 @@ fn builtin_properties(class_name: &str) -> Option<&'static str> {
         "PopupWindow" => return Some(POPUP_PROPERTIES),
         // Tooltips carry no writable property in this subset; their Tip child is their content.
         "Tooltip" => return Some(TOOLTIP_PROPERTIES),
+        // Text inputs carry the editable text, font, alignment, selection and focus properties.
+        "TextInput" => return Some(TEXT_INPUT_PROPERTIES),
         // Empty placeholders carry only the common item properties.
         "Empty" => return Some(COMMON_PROPERTIES),
         // Anything else has no table.
@@ -351,11 +444,16 @@ fn check_element(
             return;
         }
     };
+    // A list view is written when it owns one `for` row model.
+    if class_name == "ListView" && list_view_delegate(element).is_none() {
+        refusals.push(format!(
+            "{}: `ListView` can't be written as Compose yet without one `for` row model",
+            location_of_element(element)
+        ));
+        return;
+    }
     // Features left out for now are refused by their own written name and line.
-    if matches!(
-        class_name.as_str(),
-        "GridLayout" | "ListView" | "Flickable" | "Timer" | "TextInput"
-    ) {
+    if matches!(class_name.as_str(), "GridLayout") {
         refusals.push(format!(
             "{}: `{class_name}` can't be written as Compose yet",
             location_of_element(element)
@@ -371,6 +469,19 @@ fn check_element(
         if is_component_root {
             refusals.push(format!(
                 "{}: a component inheriting `PopupWindow` can't be written as Compose yet",
+                location_of_element(element)
+            ));
+            return;
+        }
+    }
+    // A timer must name its interval; without one it could never fire.
+    if class_name == "Timer" {
+        let has_interval = element.real_bindings().any(|(name, cell)| {
+            return name.as_str() == "interval" && cell.borrow().from_source;
+        });
+        if !has_interval {
+            refusals.push(format!(
+                "{}: a `Timer` needs an `interval`",
                 location_of_element(element)
             ));
             return;
@@ -411,6 +522,8 @@ fn check_element(
     }
     // The property table of a builtin; user components have none.
     let properties = builtin_properties(&class_name);
+    // The list view's delegate child gives the one allowed model row shape.
+    let list_view = list_view_delegate(element).is_some();
     // Check every source-written binding on this element.
     for (name, cell) in element.real_bindings() {
         // Borrow the binding record; the borrow ends with this loop iteration.
@@ -421,6 +534,25 @@ fn check_element(
         }
         // The property or callback name as written.
         let name_text = name.as_str();
+        // A list view computes its content extent, so an explicit content size is refused by its line.
+        if list_view
+            && matches!(
+                name_text,
+                "content-height" | "content-width" | "viewport-height" | "viewport-width"
+            )
+        {
+            refusals.push(format!(
+                "{}: `ListView` property `{name_text}` can't be written as Compose yet because the list measures its own content",
+                location_of_binding(&binding, element)
+            ));
+            continue;
+        }
+        // A library style component's inherited bindings are not the screen's source.
+        if class_name == "ScrollView"
+            && location_of_binding(&binding, element).starts_with("builtin:")
+        {
+            continue;
+        }
         // Determine whether the written name is allowed on this element.
         let allowed = match properties {
             // User components declare their own members.
@@ -428,6 +560,7 @@ fn check_element(
             // Builtins compare against their list, their callbacks and their own declarations.
             Some(list) => {
                 has_name(list, name_text)
+                    || has_name(LAYOUT_CONSTRAINT_PROPERTIES, name_text)
                     || is_callback_name(&class_name, name_text)
                     || name_text == "init"
                     || element.property_declarations.contains_key(name_text)
@@ -440,38 +573,67 @@ fn check_element(
             ));
             continue;
         }
-        // An animation on a property needs animation support the writer does not have.
-        if binding.animation.is_some() {
-            refusals.push(format!(
-                "{}: animation on `{name_text}` can't be written as Compose yet",
-                location_of_binding(&binding, element)
-            ));
-        }
-        // A two-way binding would silently lose writes in a one-way writer.
+        // Refuse two-way targets outside a plain property link, naming the feature at its line.
         if !binding.two_way_bindings.is_empty() {
-            refusals.push(format!(
-                "{}: two-way binding on `{name_text}` can't be written as Compose yet",
-                location_of_binding(&binding, element)
-            ));
+            crate::checking_two_way_bindings::check_two_way_bindings(
+                &binding,
+                &location_of_binding(&binding, element),
+                refusals,
+            );
         }
-        // Walk the binding's expression tree.
-        check_expression(&binding.expression, &binding, element, refusals);
+        // A two-way binding leaves an Invalid placeholder expression, which the writer links instead.
+        let invalid_placeholder = !binding.two_way_bindings.is_empty()
+            && matches!(
+                binding.value_expression(),
+                i_slint_compiler::expression_tree::Expression::Invalid
+            );
+        if !invalid_placeholder {
+            // Walk the binding's expression tree.
+            check_expression(&binding.expression, &binding, element, refusals);
+        }
     }
-    // A repeated or conditional element is written as a scope of its own, so no element refusal applies here.
-    // Transitions on an element are not written yet.
-    for _transition in &element.transitions {
+    // Children supplied to a component that has no default slot would be silently dropped.
+    if let i_slint_compiler::element_type::ElementType::Component(component) = &element.base_type
+        && !element.children.is_empty()
+        && crate::children_slots::accepted_default_slot(component).is_none()
+    {
         refusals.push(format!(
-            "{}: a transition can't be written as Compose yet",
-            location_of_element(element)
+            "{}: children of `{}` can't be written as Compose yet",
+            location_of_element(element),
+            component.id
         ));
     }
-    // States on an element are not written yet.
-    for _state in &element.states {
-        refusals.push(format!(
-            "{}: states can't be written as Compose yet",
-            location_of_element(element)
-        ));
+    // Transitions and states are written by the animation module; their expressions are checked by the writer.
+}
+
+// What: `list_view_delegate(element)` returns the repeated child whose `repeated.is_listview` marks a ListView delegate.
+// Why: the early document marks a ListView's `for` child with ListViewInfo, which identifies the list container.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function listViewDelegate(element: Element): ElementRc | undefined {
+//   return element.children.find(child => child.repeated?.is_listview !== undefined);
+// }
+// ```
+pub(crate) fn list_view_delegate(
+    element: &i_slint_compiler::object_tree::Element
+) -> Option<Rc<RefCell<i_slint_compiler::object_tree::Element>>> {
+    // Clone the children list so the caller's element borrow can end before the loop.
+    let children = element.children.clone();
+    // Return the first child the compiler marked as a ListView delegate.
+    for child in children {
+        let is_list_view = match &child.borrow().repeated {
+            // A repeated child is a list view delegate when its ListViewInfo is present.
+            Some(repeated) => repeated.is_listview.is_some(),
+            // Any other child is not a delegate.
+            None => false,
+        };
+        if is_list_view {
+            return Some(child);
+        }
     }
+    // No ListView delegate child exists.
+    return None;
 }
 
 // What: `is_callback_name(class_name, name)` says whether a name is a builtin callback of that element class.
@@ -489,6 +651,19 @@ fn is_callback_name(
     if class_name == "TouchArea" {
         // Check the three builtin callback names.
         return matches!(name, "clicked" | "pressed" | "released");
+    }
+    // A Flickable fires flicked when a user action moves its content.
+    if class_name == "Flickable" {
+        return name == "flicked";
+    }
+    // A ScrollView forwards the inner Flickable's flicked callback as scrolled.
+    if class_name == "ScrollView" {
+        return name == "scrolled";
+    }
+    // A text input has the edit, accept and key callbacks the Compose field writes.
+    if class_name == "TextInput" {
+        // The cursor-position-changed callback stays refused with the other left-out parts.
+        return matches!(name, "edited" | "accepted" | "key-pressed" | "key-released");
     }
     // Other supported builtins have no builtin callbacks.
     return false;

@@ -172,8 +172,8 @@ fn global_callbacks_and_child_functions_are_written() {
     assert!(text.contains("Ledger.unset.f?.invoke("), "text: {text}");
 }
 
-// What: an element handed on as a value is no longer an expression refusal.
-// Why: the timer's restart call still needs the timers piece, but the element reference itself must be written.
+// What: an element handed on as a value, and the timer's restart call on it, are both written.
+// Why: the element reference and the timer piece must work together without a refusal.
 #[test]
 fn element_reference_is_not_refused() {
     // The options for the element reference example.
@@ -187,9 +187,6 @@ fn element_reference_is_not_refused() {
     };
     // The joined listing is what the test inspects.
     let joined = listed.join("\n");
-    // The element reference expression itself is written now.
-    assert!(!joined.contains("ElementReference"), "listing: {joined}");
-    // The timer element and its restart builtin still belong to another piece and are refused by name.
-    assert!(joined.contains("`Timer`"), "listing: {joined}");
-    assert!(joined.contains("RestartTimer"), "listing: {joined}");
+    // Nothing in the element reference example is refused now.
+    assert!(listed.is_empty(), "listing: {joined}");
 }

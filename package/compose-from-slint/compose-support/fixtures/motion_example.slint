@@ -1,0 +1,22 @@
+// One animated rectangle and the animation frame clock, matching the generator's motion example.
+export component Motion inherits Window {
+    width: 200px;
+    height: 100px;
+    in property <bool> moved: false;
+    out property <length> value: r.x;
+    out property <duration> tick: animation-tick();
+    r := Rectangle {
+        x: root.moved ? 100px : 0px;
+        animate x {
+            duration: 250ms;
+            delay: 50ms;
+            easing: cubic-bezier(0.4, 0, 0.2, 1);
+            iteration-count: 2;
+            direction: alternate;
+        }
+        y: 0px;
+        width: 10px;
+        height: 10px;
+        background: blue;
+    }
+}

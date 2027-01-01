@@ -1,6 +1,6 @@
-// What: the Compose list that maps Slint's vertical ListView: a keyed LazyColumn with Slint's content-y,
-// content-height and content-width projections, ensure-row-visible and kept row keys.
-// Why: Slint's ListView measures rows as they draw and keeps only the visible window, and the Compose list must
+// What: the Compose list that maps Slint's vertical ListView: a LazyColumn with Slint's content-y,
+// content-height and content-width projections and ensure-row-visible.
+// Why: Slint's ListView measures rows as it draws and keeps only the visible window, and the Compose list must
 // do the same without building a model-sized list or moving the top row when a new row height is measured.
 package screensonce.runtime
 
@@ -12,6 +12,17 @@ package screensonce.runtime
 // import { scrollBy } from '@compose/foundation/gestures';
 // ```
 import androidx.compose.foundation.gestures.scrollBy
+// What: `androidx.compose.foundation.layout.Box`, `Alignment`, `width` and `fillMaxHeight` place the list's bar over its rows.
+// Why: Slint draws the ListView's own scroll bar at the end edge without taking width from the rows.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { Alignment, Box, fillMaxHeight, width } from '@compose/foundation/layout';
+// ```
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.Alignment
 // What: `androidx.compose.foundation.lazy.LazyColumn` is Compose's keyed lazy vertical list.
 // Why: it composes only visible rows and keeps stable keys across data changes.
 //
@@ -70,6 +81,14 @@ import androidx.compose.ui.semantics.semantics
 // import { Density } from '@compose/ui/unit';
 // ```
 import androidx.compose.ui.unit.Density
+// What: `androidx.compose.ui.unit.dp` gives the scroll bar its 14 logical pixel width.
+// Why: the fluent ListView's bar is 14 px wide and floats over the rows.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { dp } from '@compose/ui/unit';
+// ```
+import androidx.compose.ui.unit.dp
 // What: `kotlinx.coroutines.CoroutineScope`, `Job` and `launch` run the suspend scroll calls.
 // Why: writing content-y and ensure-row-visible schedule the list scroll on the composition's coroutine scope.
 //
@@ -98,13 +117,15 @@ import kotlin.math.roundToInt
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// enum SlintScrollBehavior { Instant, Animated }
+// enum SlintScrollBehavior { Instant, Animated, Smooth }
 // ```
 enum class SlintScrollBehavior {
     // Jump immediately to the destination row.
     Instant,
     // Animate to the destination row.
     Animated,
+    // Animate to the destination row, the name Slint's ScrollBehavior enum uses.
+    Smooth,
 }
 
 // What: `data class SlintScrollbarGeometry` holds the Slint scrollbar's derived numbers for one viewport height.
@@ -230,7 +251,8 @@ class SlintListViewState internal constructor(
         val viewportWidthPx = info.viewportSize.width
         val fontScale = density.fontScale
         val firstRecord = lastCount == -1
-        if (!firstRecord) {
+        // Only the layout flow may start a reflow restore; a getter read during composition must not record stale rows.
+        if (allowRestore && !firstRecord) {
             val reflow = viewportWidthPx != lastViewportWidthPx || fontScale != lastFontScale
             if (reflow) {
                 measuredHeights.clear()
@@ -255,10 +277,13 @@ class SlintListViewState internal constructor(
         if (rowHeightEstimate.isNaN() && visibleCount > 0) {
             rowHeightEstimate = visibleSum / visibleCount
         }
+        if (!allowRestore) {
+            return
+        }
         lastCount = count
         lastViewportWidthPx = viewportWidthPx
         lastFontScale = fontScale
-        if (allowRestore && pendingRestoreIndex >= 0 && pendingRestoreIndex < count) {
+        if (pendingRestoreIndex >= 0 && pendingRestoreIndex < count) {
             val target = pendingRestoreIndex
             val newHeight = measuredHeights[target] ?: estimateValue()
             if (newHeight.isFinite() && newHeight > 0f) {
@@ -320,6 +345,30 @@ class SlintListViewState internal constructor(
             val info = listState.layoutInfo
             recordLayout(info, allowRestore = false)
             return viewportHeightValue(info)
+        }
+
+    // What: `visibleHeight` is Slint's visible-height: the list's own viewport height.
+    // Why: search.slint reads results.visible-height to keep the ringed row inside the list.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // get visibleHeight(): number { return this.viewportHeight; }
+    // ```
+    val visibleHeight: Float
+        get() = viewportHeight
+
+    // What: `visibleWidth` is Slint's visible-width: the list viewport's own width.
+    // Why: a list row measures its text against the width the listener sees.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // get visibleWidth(): number { return this.listState.layoutInfo.viewportSize.width / this.density.density; }
+    // ```
+    val visibleWidth: Float
+        get() {
+            val info = listState.layoutInfo
+            recordLayout(info, allowRestore = false)
+            return info.viewportSize.width.toFloat() / density.density
         }
 
     // What: `visibleRowCount` is how many rows the list currently draws.
@@ -418,6 +467,29 @@ class SlintListViewState internal constructor(
             return info.viewportSize.width.toFloat() / density.density
         }
 
+    // What: `viewportWidth` is Slint's deprecated viewport-width alias of content-width.
+    // Why: a screen written against Slint's older name reads the same content width.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // get viewportWidth(): number { return this.contentWidth; }
+    // ```
+    val viewportWidth: Float
+        get() = contentWidth
+
+    // What: `viewportY` reads and writes Slint's deprecated viewport-y alias of content-y.
+    // Why: a written binding on viewport-y moves and reads the list as content-y does.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // get viewportY(): number { return this.contentY; } set viewportY(v: number) { this.contentY = v; }
+    // ```
+    var viewportY: Float
+        get() = contentY
+        set(value) {
+            contentY = value
+        }
+
     // What: `contentY` reads and writes Slint's negative content offset.
     // Why: scrollbars, page keys and bindings read it and write a new offset to move the list.
     //
@@ -509,7 +581,7 @@ class SlintListViewState internal constructor(
         scrollJob?.cancel()
         val scale = density.density
         scrollJob = scope.launch {
-            if (behavior == SlintScrollBehavior.Animated) {
+            if (behavior == SlintScrollBehavior.Animated || behavior == SlintScrollBehavior.Smooth) {
                 val resolved = resolveTarget(-target, info)
                 listState.animateScrollToItem(resolved.first, (resolved.second * scale).roundToInt())
             } else if (abs(delta) <= viewport * 1.5f) {
@@ -540,12 +612,26 @@ class SlintListViewState internal constructor(
         if (visible != null && visible.offset >= 0 && visible.offset + visible.size <= viewport) return
         scrollJob?.cancel()
         scrollJob = scope.launch {
-            if (behavior == SlintScrollBehavior.Animated) {
+            if (behavior == SlintScrollBehavior.Animated || behavior == SlintScrollBehavior.Smooth) {
                 listState.animateScrollToItem(row, 0)
             } else {
                 listState.scrollToItem(row, 0)
             }
         }
+    }
+
+    // What: `scrollTo` moves the list so a content position sits at its top, as Flickable's scroll-to does.
+    // Why: Slint's scroll-to takes a position from the content top while content-y is its negative.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // scrollTo(top: number, behavior: SlintScrollBehavior = Instant): void { this.scrollToContentY(-top, behavior); }
+    // ```
+    fun scrollTo(
+        top: Float,
+        behavior: SlintScrollBehavior = SlintScrollBehavior.Instant,
+    ) {
+        scrollToContentY(-top, behavior)
     }
 
     // What: `scrollbarGeometry` returns the Slint scrollbar numbers for a viewport height.
@@ -592,12 +678,12 @@ fun rememberSlintListViewState(
     return state
 }
 
-// What: `SlintListView` draws a keyed LazyColumn with Slint's list semantics and layout recording.
+// What: `SlintListView` draws a LazyColumn with Slint's list semantics and layout recording.
 // Why: the generator maps each Slint ListView to this composable and its row template to the row lambda.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// @Composable fun SlintListView(state, count, modifier = Modifier, key = null, contentType = null, row: @Composable (index: number) => void)
+// @Composable fun SlintListView(state, count, modifier = Modifier, key = null, contentType = null, verticalScrollbarPolicy = AsNeeded, horizontalScrollbarPolicy = AsNeeded, row: @Composable (index: number) => void)
 // ```
 @Composable
 fun SlintListView(
@@ -607,10 +693,15 @@ fun SlintListView(
     count: Int,
     // The written geometry and semantics of the list node.
     modifier: Modifier = Modifier,
-    // The stable key of each row, or null to key rows by index for a fixed list.
+    // The stable key of each row, or null to key rows by index as Slint's keyless rows do.
+    // Gotcha: when a caller passes keys, they must differ across rows; Compose ends the app when two rows share one.
     key: ((Int) -> Any)? = null,
     // The row content type, or null to give every row the same type.
     contentType: ((Int) -> Any)? = null,
+    // Slint's vertical-scrollbar-policy: when the vertical bar is drawn.
+    verticalScrollbarPolicy: ScrollBarPolicy = ScrollBarPolicy.AsNeeded,
+    // Slint's horizontal-scrollbar-policy: accepted for written lists; a vertical list never scrolls sideways.
+    horizontalScrollbarPolicy: ScrollBarPolicy = ScrollBarPolicy.AsNeeded,
     // The row template drawn for one row index.
     row: @Composable (Int) -> Unit,
 ) {
@@ -623,16 +714,63 @@ fun SlintListView(
     val listModifier = modifier.semantics {
         collectionInfo = CollectionInfo(rowCount = count, columnCount = 1)
     }
-    LazyColumn(
-        state = state.listState,
-        modifier = listModifier,
-    ) {
-        items(
-            count = count,
-            key = key ?: { index -> index },
-            contentType = contentType ?: { 0 },
-        ) { index ->
-            row(index)
+    // The horizontal policy stays in the signature so generated lists pass what Slint declares;
+    // a vertical list never scrolls sideways, so it shows no horizontal bar.
+    // A mouse wheel turned over a row scrolls the list by Slint's distance.
+    SlintScrollContainer(state.listState) {
+        // The bar lies over the rows at the list's end edge.
+        Box(modifier = Modifier) {
+            LazyColumn(
+                state = state.listState,
+                modifier = listModifier,
+            ) {
+                items(
+                    count = count,
+                    key = key ?: { index -> index },
+                    contentType = contentType ?: { 0 },
+                ) { index ->
+                    row(index)
+                }
+            }
+            SlintListVerticalBar(
+                state = state,
+                policy = verticalScrollbarPolicy,
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .width(14.dp)
+                    .fillMaxHeight(),
+            )
         }
     }
+}
+
+// What: `@Composable fun SlintListVerticalBar` draws the list's own vertical bar when its policy asks for it.
+// Why: reading content height in its own composable recomposes only the bar on scroll, never the rows.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// @Composable function SlintListVerticalBar(state, policy, modifier) {
+//   const show = policy === AlwaysOn || (policy === AsNeeded && state.contentHeight > state.viewportHeight + 0.5);
+//   if (show) SlintScrollbar(state, modifier);
+// }
+// ```
+@Composable
+private fun SlintListVerticalBar(
+    // The list state whose scroll range decides whether an as-needed bar shows.
+    state: SlintListViewState,
+    // Slint's vertical-scrollbar-policy.
+    policy: ScrollBarPolicy,
+    // The bar's place at the list's end edge.
+    modifier: Modifier,
+) {
+    // Show an always-on bar, an as-needed bar only when the rows overflow, and never an always-off bar.
+    val show = when (policy) {
+        ScrollBarPolicy.AlwaysOff -> false
+        ScrollBarPolicy.AlwaysOn -> true
+        ScrollBarPolicy.AsNeeded -> state.contentHeight > state.viewportHeight + 0.5f
+    }
+    if (!show) {
+        return
+    }
+    SlintScrollbar(state = state, modifier = modifier)
 }

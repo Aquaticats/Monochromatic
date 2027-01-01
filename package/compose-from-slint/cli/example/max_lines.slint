@@ -1,0 +1,43 @@
+// Shows a title cut to two lines with an ellipsis, cut from the song list's title limit with invented words.
+export component MaxLines inherits Window {
+    width: 160px;
+    height: 120px;
+    background: white;
+
+    latin := Text {
+        x: 0px;
+        y: 0px;
+        width: 100px;
+        height: 40px;
+        text: "Alder Birch Cedar Dogwood Elm Fir";
+        font-size: 14px;
+        color: #000000;
+        wrap: word-wrap;
+        max-lines: 2;
+        overflow: elide;
+    }
+    chinese := Text {
+        x: 0px;
+        y: 40px;
+        width: 60px;
+        height: 40px;
+        text: "松树桦树雪松柳树云杉冷杉";
+        font-size: 14px;
+        color: #000000;
+        wrap: word-wrap;
+        max-lines: 2;
+        overflow: elide;
+    }
+    emoji := Text {
+        x: 0px;
+        y: 80px;
+        width: 60px;
+        height: 40px;
+        text: "🌲🌳🌿🍃🌱🌵🎄";
+        font-size: 14px;
+        color: #000000;
+        wrap: word-wrap;
+        max-lines: 2;
+        overflow: elide;
+    }
+}

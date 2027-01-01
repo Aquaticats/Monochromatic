@@ -1,0 +1,25 @@
+// Numeric case: Slint's std-widget ScrollView with its bars over content scrolled to a written offset.
+import { ScrollView } from "std-widgets.slint";
+
+export component FlickableScrollView inherits Window {
+    in property <length> offset-y: -70px;
+    width: 200px;
+    height: 100px;
+    background: white;
+    view := ScrollView {
+        x: 0px;
+        y: 0px;
+        width: 200px;
+        height: 100px;
+        content-width: 200px;
+        content-height: 400px;
+        content-y: root.offset-y;
+        first := Rectangle {
+            x: 0px;
+            y: 120px;
+            width: 60px;
+            height: 30px;
+            background: #FF0000;
+        }
+    }
+}

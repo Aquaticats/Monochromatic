@@ -225,6 +225,8 @@ impl Writer {
                     .map_or_else(|| return String::new(), |name| return names::pascal(name));
                 return format!("{class_name}.{constant}");
             }
+            // An easing curve names one of the runtime's curve factories.
+            Expression::EasingCurve(curve) => return self.easing_text(curve),
             // A mouse cursor names the support MouseCursor constant.
             Expression::MouseCursor(cursor) => {
                 match cursor {
@@ -472,6 +474,88 @@ impl Writer {
         arguments: &[Expression],
         ctx: &ComponentCtx,
     ) -> String {
+        // Member builtins of the text field take the element as their first argument and become calls on its state.
+        if let Callable::Builtin(builtin) = function {
+            // The compiler's builtin name chooses the field method.
+            let name = format!("{builtin:?}");
+            // The field methods that name their target element first.
+            let field_method = match name.as_str() {
+                // Select the bytes between anchor and focus.
+                "SetSelectionOffsets" => Some("setSelectionOffsets"),
+                // Select all text.
+                "TextInputSelectAll" => Some("selectAll"),
+                // Clear the selection.
+                "TextInputClearSelection" => Some("clearSelection"),
+                // Copy the selection to the clipboard.
+                "TextInputCopy" => Some("copy"),
+                // Copy and remove the selection.
+                "TextInputCut" => Some("cut"),
+                // Insert the clipboard at the caret.
+                "TextInputPaste" => Some("paste"),
+                // Ask the text field for keyboard focus; other elements wait for the keyboard focus piece.
+                "SetFocusItem" if field_focus_target_is_text_input(arguments) => Some("focus"),
+                // Remove keyboard focus from the text field; other elements wait for the keyboard focus piece.
+                "ClearFocusItem" if field_focus_target_is_text_input(arguments) => {
+                    Some("clearFocus")
+                }
+                // Any other builtin keeps its ordinary helper call.
+                _ => None,
+            };
+            // A field method renders as a call on the state object named by the first argument.
+            if let Some(method) = field_method {
+                // The first argument is the text input element the call belongs to.
+                let Some((target_expression, rest)) = arguments.split_first() else {
+                    self.refuse(format!(
+                        "builtin function `{name}` without a field element can't be written as Compose yet"
+                    ));
+                    return "Unit".to_string();
+                };
+                // The field's Kotlin state path.
+                let target = self.ex(target_expression, ctx);
+                // Render each remaining argument as a Kotlin expression.
+                let mut rendered: Vec<String> = Vec::new();
+                for argument in rest {
+                    rendered.push(self.ex(argument, ctx));
+                }
+                // Join the method call on the field state.
+                return format!("{target}.{method}({})", rendered.join(", "));
+            }
+            // A selection query reads the text field's selection property.
+            if name == "HasSelection" {
+                // The first argument is the text input element the query belongs to.
+                let Some(target_expression) = arguments.first() else {
+                    self.refuse(
+                        "builtin function `HasSelection` without a field element can't be written as Compose yet"
+                            .to_string(),
+                    );
+                    return "false".to_string();
+                };
+                // The field's Kotlin state path followed by its selection property.
+                let target = self.ex(target_expression, ctx);
+                return format!("{target}.hasSelection.value");
+            }
+            // Timer methods take the timer element itself rather than a value argument.
+            if matches!(name.as_str(), "StartTimer" | "StopTimer" | "RestartTimer") {
+                if let [Expression::ElementReference(timer_weak)] = arguments
+                    && let Some(timer) = timer_weak.upgrade()
+                    && let Some((prefix, _is_root)) = self.resolved_element_prefix(&timer, ctx)
+                {
+                    let method = match name.as_str() {
+                        "StartTimer" => "start",
+                        "StopTimer" => "stop",
+                        "RestartTimer" => "restart",
+                        _ => "start",
+                    };
+                    return format!("{prefix}{method}()");
+                }
+                self.refuse(format!("a timer method `{name}` needs its timer element"));
+                return "Unit".to_string();
+            }
+            // `animation-tick()` reads the shared frame clock and keeps frames coming.
+            if name == "AnimationTick" {
+                return "SlintMotionRuntime.animationTickMs()".to_string();
+            }
+        }
         // Render every argument as a Kotlin expression.
         let mut rendered: Vec<String> = Vec::new();
         for argument in arguments {
@@ -495,8 +579,18 @@ impl Writer {
                 let default = self.default_value(&callback_return);
                 return format!("({path}.f?.invoke({args}) ?: {default})");
             }
-            // A user function calls its generated Kotlin method on the declaring element or global.
+            // A user function calls its generated Kotlin method on the declaring element or global;
+            // a Flickable's scroll-to is refused by its own name.
             Callable::Function(reference) => {
+                if reference.declared_name().as_str() == "scroll-to"
+                    && is_flickable_call_target(&reference.element())
+                {
+                    self.refuse(
+                        "function `scroll-to` of `Flickable` can't be written as Compose yet"
+                            .to_string(),
+                    );
+                    return "Unit".to_string();
+                }
                 let path = self.function_path(reference, ctx);
                 return format!("{path}({args})");
             }
@@ -516,6 +610,40 @@ impl Writer {
                         "close"
                     };
                     return format!("{target}.{method}()");
+                }
+                // An array's length is the size of the Kotlin list holding its rows.
+                if name == "ArrayLength" {
+                    // The one argument is the model expression, rendered as a Kotlin list.
+                    if let Some(array) = rendered.first() {
+                        return format!("({array}).size");
+                    }
+                    // A call without an array has no list to count.
+                    self.refuse("builtin function `ArrayLength` without an array can't be written as Compose yet".to_string());
+                    return "0".to_string();
+                }
+                // Markdown text is parsed into a Compose AnnotatedString once its subset is checked.
+                if name == "ParseMarkdown" {
+                    // The markdown format is the first argument and must be a literal string.
+                    let written_format = match arguments.first() {
+                        Some(Expression::StringLiteral(text)) => Some(text.to_string()),
+                        _ => None,
+                    };
+                    let Some(format_text) = written_format else {
+                        self.refuse(
+                            "builtin function `ParseMarkdown` without a literal markdown string can't be written as Compose yet"
+                                .to_string(),
+                        );
+                        return "Unit".to_string();
+                    };
+                    // Refuse every markdown feature outside the written subset by name.
+                    if let Some(feature) = unsupported_markdown_feature(&format_text) {
+                        self.refuse(format!(
+                            "markdown `{feature}` can't be written as Compose yet"
+                        ));
+                        return "Unit".to_string();
+                    }
+                    // The format and its arguments become one Compose AnnotatedString.
+                    return format!("parseMarkdown({args})");
                 }
                 // Pick the Kotlin support function or constant for this builtin.
                 let helper = match name.as_str() {
@@ -539,6 +667,7 @@ impl Writer {
                     "StringToFloat" => Some("stringToFloat"),
                     "StringIsFloat" => Some("stringIsFloat"),
                     "StringToStyledText" => Some("stringToStyledText"),
+                    "ColorRgbaStruct" => Some("colorChannels"),
                     _ => None,
                 };
                 if let Some(helper_name) = helper {
@@ -546,10 +675,17 @@ impl Writer {
                 }
                 // Context getters have fixed constant answers for this subset.
                 match name.as_str() {
+                    "ScrollTo" => {
+                        self.refuse(
+                            "function `scroll-to` of `Flickable` can't be written as Compose yet"
+                                .to_string(),
+                        );
+                        return "Unit".to_string();
+                    }
                     "DefaultWindowTitle" => return "\"\"".to_string(),
                     "GetWindowScaleFactor" => return "1f".to_string(),
                     "GetWindowDefaultFontSize" => return "14f".to_string(),
-                    "ReducedMotion" => return "false".to_string(),
+                    "ReducedMotion" => return "SlintMotionRuntime.reducedMotion".to_string(),
                     _ => {
                         self.refuse(format!(
                             "builtin function `{name}` can't be written as Compose yet"
@@ -560,4 +696,185 @@ impl Writer {
             }
         }
     }
+
+    // What: `easing_text(curve)` spells one Slint easing curve as a runtime value.
+    // Why: named curves map to the runtime's curve constants and a cubic-bezier call keeps its four controls.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // easingText(curve: EasingCurve): string { ... }
+    // ```
+    fn easing_text(
+        &mut self,
+        curve: &i_slint_compiler::expression_types::EasingCurve,
+    ) -> String {
+        // Match each Slint curve variant to its runtime constructor.
+        match curve {
+            i_slint_compiler::expression_types::EasingCurve::Linear => {
+                return "SlintEasing.Linear".to_string();
+            }
+            i_slint_compiler::expression_types::EasingCurve::CubicBezier(a, b, c, d) => {
+                return format!("SlintEasing.cubicBezier({a}f, {b}f, {c}f, {d}f)");
+            }
+            i_slint_compiler::expression_types::EasingCurve::EaseInElastic => {
+                return "SlintEasing.EaseInElastic".to_string();
+            }
+            i_slint_compiler::expression_types::EasingCurve::EaseOutElastic => {
+                return "SlintEasing.EaseOutElastic".to_string();
+            }
+            i_slint_compiler::expression_types::EasingCurve::EaseInOutElastic => {
+                return "SlintEasing.EaseInOutElastic".to_string();
+            }
+            i_slint_compiler::expression_types::EasingCurve::EaseInBounce => {
+                return "SlintEasing.EaseInBounce".to_string();
+            }
+            i_slint_compiler::expression_types::EasingCurve::EaseOutBounce => {
+                return "SlintEasing.EaseOutBounce".to_string();
+            }
+            i_slint_compiler::expression_types::EasingCurve::EaseInOutBounce => {
+                return "SlintEasing.EaseInOutBounce".to_string();
+            }
+            i_slint_compiler::expression_types::EasingCurve::Spring(_) => {
+                self.refuse("a spring easing can't be written as Compose yet".to_string());
+                return "SlintEasing.Linear".to_string();
+            }
+        }
+    }
+}
+
+// What: `is_flickable_call_target(element)` says whether a function reference names a Flickable or ScrollView.
+// Why: scroll-to is refused by its own name instead of as an unknown user function.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function isFlickableCallTarget(element: ElementRc): boolean { return element is builtin Flickable or component ScrollView; }
+// ```
+fn is_flickable_call_target(element: &i_slint_compiler::object_tree::ElementRc) -> bool {
+    // Inspect the base type of the referenced element.
+    match &element.borrow().base_type {
+        // The Flickable builtin owns scroll-to.
+        i_slint_compiler::element_type::ElementType::Builtin(builtin) => {
+            return builtin.name == "Flickable";
+        }
+        // The std-widget ScrollView maps to the same scroll support.
+        i_slint_compiler::element_type::ElementType::Component(component) => {
+            return component.id == "ScrollView";
+        }
+        // Any other element has no scroll-to of its own.
+        _ => return false,
+    }
+}
+
+// What: `unsupported_markdown_feature(format)` names the first markdown feature outside the written subset.
+// Why: Slint allows more markup than this generator writes, and each one must be refused by name, never dropped.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function unsupportedMarkdownFeature(format: string): string | undefined
+// ```
+fn unsupported_markdown_feature(format: &str) -> Option<&'static str> {
+    // Walk each line for the block markers markdown gives meaning to.
+    for line in format.lines() {
+        // Ignore leading spaces before a block marker.
+        let trimmed = line.trim_start();
+        // A hash starts a heading.
+        if trimmed.starts_with('#') {
+            return Some("a heading");
+        }
+        // A greater-than sign starts a block quote.
+        if trimmed.starts_with('>') {
+            return Some("a block quote");
+        }
+        // A dash, star or plus followed by a space starts a list item.
+        if trimmed.starts_with("- ") || trimmed.starts_with("* ") || trimmed.starts_with("+ ") {
+            return Some("a list");
+        }
+        // A number followed by a dot and a space starts an ordered list item.
+        let digits = trimmed
+            .chars()
+            .take_while(|character| return character.is_ascii_digit())
+            .count();
+        if digits > 0
+            && trimmed
+                .get(digits..)
+                .is_some_and(|rest| return rest.starts_with(". "))
+        {
+            return Some("a list");
+        }
+    }
+    // Two stars make bold text.
+    if format.contains("**") {
+        return Some("bold");
+    }
+    // Two tildes make strikethrough text.
+    if format.contains("~~") {
+        return Some("strikethrough");
+    }
+    // A backtick makes inline code.
+    if format.contains('`') {
+        return Some("code");
+    }
+    // A square bracket starts a link or an image.
+    if format.contains('[') {
+        return Some("a link");
+    }
+    // A pipe starts a table.
+    if format.contains('|') {
+        return Some("a table");
+    }
+    // Only the underline tags `<u>` and `</u>` are written; every other angle bracket is refused.
+    let mut rest = format;
+    while let Some(position) = rest.find('<') {
+        // The text after this angle bracket.
+        let after = &rest[position..];
+        // An opening underline tag is written.
+        if after.starts_with("<u>") {
+            rest = &after[3..];
+            continue;
+        }
+        // A closing underline tag is written.
+        if after.starts_with("</u>") {
+            rest = &after[4..];
+            continue;
+        }
+        // A font tag changes the text colour.
+        if after.starts_with("<font") {
+            return Some("colored text");
+        }
+        // Any other tag is outside the written subset.
+        return Some("an HTML tag");
+    }
+    // A single star or underscore makes italic text.
+    if format.contains('*') || format.contains('_') {
+        return Some("italic");
+    }
+    // Everything in the format is plain characters, placeholders or underline tags.
+    return None;
+}
+
+// What: `field_focus_target_is_text_input(arguments)` says whether a focus builtin call names a `TextInput`.
+// Why: only the text field support offers `focus()` and `clearFocus()`; focus on other elements waits for the
+// keyboard focus piece and stays refused.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function fieldFocusTargetIsTextInput(args: Expression[]): boolean { const first = args[0]; return first is ElementReference && first.element.baseType === 'TextInput'; }
+// ```
+fn field_focus_target_is_text_input(arguments: &[Expression]) -> bool {
+    // The first argument of a member call is the element the function belongs to.
+    let Some(Expression::ElementReference(weak_element)) = arguments.first() else {
+        return false;
+    };
+    // A released weak reference names no element the writer can focus.
+    let Some(element) = weak_element.upgrade() else {
+        return false;
+    };
+    // Borrow the element only long enough to read its builtin base name.
+    let borrowed = element.borrow();
+    // A builtin text input accepts the field's own focus call.
+    return matches!(
+        &borrowed.base_type,
+        i_slint_compiler::element_type::ElementType::Builtin(builtin)
+            if builtin.name == "TextInput"
+    );
 }

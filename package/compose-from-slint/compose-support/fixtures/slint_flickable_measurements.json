@@ -1,0 +1,90 @@
+{
+  "flickable_vertical.slint": {
+    "component": "FlickableVertical",
+    "width": 200,
+    "height": 100,
+    "elements": {
+      "flick": {
+        "x": 0,
+        "y": 0,
+        "width": 200,
+        "height": 100
+      },
+      "first": {
+        "x": 0,
+        "y": 10,
+        "width": 80,
+        "height": 30
+      },
+      "second": {
+        "x": 0,
+        "y": 60,
+        "width": 80,
+        "height": 30
+      }
+    }
+  },
+  "flickable_horizontal.slint": {
+    "component": "FlickableHorizontal",
+    "width": 200,
+    "height": 100,
+    "elements": {
+      "flick": {
+        "x": 0,
+        "y": 0,
+        "width": 200,
+        "height": 100
+      },
+      "first": {
+        "x": 20,
+        "y": 20,
+        "width": 30,
+        "height": 30
+      },
+      "second": {
+        "x": 80,
+        "y": 20,
+        "width": 30,
+        "height": 30
+      }
+    }
+  },
+  "flickable_auto_content.slint": {
+    "component": "FlickableAutoContent",
+    "width": 200,
+    "height": 100,
+    "elements": {
+      "flick": {
+        "x": 0,
+        "y": 0,
+        "width": 200,
+        "height": 100
+      },
+      "marker": {
+        "x": 0,
+        "y": 50,
+        "width": 50,
+        "height": 30
+      }
+    }
+  },
+  "flickable_scroll_view.slint": {
+    "component": "FlickableScrollView",
+    "width": 200,
+    "height": 100,
+    "elements": {
+      "view": {
+        "x": 0,
+        "y": 0,
+        "width": 200,
+        "height": 100
+      },
+      "first": {
+        "x": 0,
+        "y": 50,
+        "width": 60,
+        "height": 30
+      }
+    }
+  }
+}

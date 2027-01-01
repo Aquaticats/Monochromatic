@@ -1,0 +1,15 @@
+// An animation with a delay before it starts moving.
+export component MotionDelayed inherits Window {
+    width: 200px;
+    height: 100px;
+    in property <bool> moved: false;
+    out property <length> value: r.x;
+    r := Rectangle {
+        x: root.moved ? 100px : 0px;
+        animate x { delay: 100ms; duration: 400ms; easing: linear; }
+        y: 0px;
+        width: 10px;
+        height: 10px;
+        background: blue;
+    }
+}

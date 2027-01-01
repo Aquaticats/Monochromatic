@@ -1,0 +1,21 @@
+// A state whose x override animates over different times entering and leaving.
+export component StateTransitions inherits Window {
+    width: 200px;
+    height: 100px;
+    in property <bool> on: false;
+    out property <length> value: r.x;
+    r := Rectangle {
+        x: 0px;
+        y: 0px;
+        width: 10px;
+        height: 10px;
+        background: blue;
+        states [
+            active when root.on : {
+                x: 100px;
+                in { animate x { duration: 400ms; easing: linear; } }
+                out { animate x { duration: 200ms; easing: linear; } }
+            }
+        ]
+    }
+}

@@ -1284,6 +1284,15 @@ private fun slintKeyTextFromAndroid(event: AndroidKeyEvent): String {
         AndroidKeyEvent.KEYCODE_MENU -> return "\uF735"
         AndroidKeyEvent.KEYCODE_SPACE -> return " "
         AndroidKeyEvent.KEYCODE_BACK -> return "\uF748"
+        AndroidKeyEvent.KEYCODE_SHIFT_LEFT -> return SlintKey.Shift
+        AndroidKeyEvent.KEYCODE_SHIFT_RIGHT -> return SlintKey.ShiftR
+        AndroidKeyEvent.KEYCODE_CTRL_LEFT -> return SlintKey.Control
+        AndroidKeyEvent.KEYCODE_CTRL_RIGHT -> return SlintKey.ControlR
+        AndroidKeyEvent.KEYCODE_ALT_LEFT -> return SlintKey.Alt
+        AndroidKeyEvent.KEYCODE_ALT_RIGHT -> return SlintKey.AltGr
+        AndroidKeyEvent.KEYCODE_CAPS_LOCK -> return SlintKey.CapsLock
+        AndroidKeyEvent.KEYCODE_META_LEFT -> return SlintKey.Meta
+        AndroidKeyEvent.KEYCODE_META_RIGHT -> return SlintKey.MetaR
     }
     val unicode = event.unicodeChar
     if (unicode != 0) {

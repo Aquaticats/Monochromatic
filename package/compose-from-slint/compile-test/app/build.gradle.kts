@@ -43,6 +43,10 @@ val generatorBinary: Provider<String> = providers.gradleProperty("composeFromSli
 // ```
 val generatedKotlinDir: Provider<Directory> = layout.buildDirectory.dir("generated/kotlin")
 
+// What:     `repositoryRoot` is the checkout root above this Gradle module.
+// Why:      the max-lines test reads the shared Inter font and Slint's measured cut lines by checkout-relative path.
+val repositoryRoot: File = rootProject.layout.projectDirectory.dir("../../..").asFile
+
 /** Runs compose-from-slint on OpenPill and the package's four examples. */
 abstract class GenerateKotlinTask @Inject constructor(
     private val execOperations: ExecOperations,
@@ -77,12 +81,27 @@ abstract class GenerateKotlinTask @Inject constructor(
             "if_in_for.slint" to "*",
             "for_in_if.slint" to "*",
             "repeated_sources.slint" to "*",
+            "motion.slint" to "*",
+            "states_and_timer.slint" to "*",
+            "timer_restart.slint" to "*",
             "flex_rows.slint" to "*",
+            "flickable.slint" to "FlickablePane",
+            "scroll_view.slint" to "ScrollViewPane",
             "accessibility.slint" to "*",
             "functions.slint" to "*",
             "handlers.slint" to "*",
             "init_callback.slint" to "*",
             "global_callback.slint" to "*",
+            "array_length.slint" to "*",
+            "color_channels.slint" to "*",
+            "max_lines.slint" to "*",
+            "styled_text.slint" to "*",
+            "list_view.slint" to "*",
+            "million_rows.slint" to "*",
+            "children_slots.slint" to "*",
+            "two_way.slint" to "*",
+            "layout_constraints.slint" to "*",
+            "text_input.slint" to "*",
             "popup_menu.slint" to "*",
             "popup_in_if.slint" to "*",
             "popup_in_for.slint" to "*",
@@ -174,12 +193,16 @@ tasks.withType<Test>().configureEach {
     outputs.upToDateWhen { false }
     testLogging {
         events("passed", "skipped", "failed")
+        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+        showStandardStreams = true
     }
     maxHeapSize = "1g"
     jvmArgs("-XX:+UseSerialGC")
     dependsOn(syncRobolectricRuntime)
     inputs.files(generateKotlin)
     systemProperty("robolectric.dependency.dir", robolectricRuntimeDir.get().asFile.absolutePath)
+    systemProperty("composeFromSlint.repoRoot", repositoryRoot.absolutePath)
+    systemProperty("composeSupport.repoRoot", repositoryRoot.absolutePath)
     jvmArgs(
         "--add-opens=java.base/java.lang=ALL-UNNAMED",
         "--add-opens=java.base/java.util=ALL-UNNAMED",
