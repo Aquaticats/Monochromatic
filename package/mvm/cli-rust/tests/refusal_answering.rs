@@ -762,6 +762,57 @@ fn both_programs_name_the_same_backends() {
     assert_eq!(backends_named_in(&ours), backends_named_in(&todays));
 }
 
+/// What:
+///     Both programs refuse a wrong branch scan with the same words and the same exit status.
+/// Why:
+///     The scan reads its words with a strict parser of its own,
+///     so clap's refusals do not stand in for today's.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('refuses a wrong branch scan as todays program does', () => { ... });
+/// ```
+#[test]
+fn both_programs_refuse_a_wrong_branch_scan_with_the_same_words() {
+    let trap = make_trap();
+    let wrong_scans: &[&[&str]] = &[
+        &["scan-a-branch", "--bogus"],
+        &["scan-a-branch", "--base"],
+        &["scan-a-branch", "--help", "junk"],
+        &["scan-a-branch", "--base", "--help"],
+        &["scan-a-branch", "--help=yes"],
+        &["scan-a-branch", "-b"],
+        &["scan-a-branch", "-"],
+        &["scan-a-branch", "--", "junk"],
+    ];
+    for &args in wrong_scans {
+        clear_marker(&trap);
+        let ours: Output = run_rust(args, &trap);
+        let todays: Output = Command::new("node")
+            .arg(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../cli/src/cli.ts"))
+            .args(args)
+            .output()
+            .expect("today's program starts");
+        assert!(
+            !trap.marker.exists(),
+            "mvm {args:?} must be refused without starting Node",
+        );
+        assert_eq!(
+            (
+                ours.status.code(),
+                String::from_utf8_lossy(ours.stderr.as_slice()),
+                String::from_utf8_lossy(ours.stdout.as_slice()),
+            ),
+            (
+                todays.status.code(),
+                String::from_utf8_lossy(todays.stderr.as_slice()),
+                String::from_utf8_lossy(todays.stdout.as_slice()),
+            ),
+            "mvm {args:?} must be refused as today's program refuses it",
+        );
+    }
+}
+
 /// Calls left to today's program on purpose still reach it.
 ///
 /// In TS you'd write (pseudocode):
@@ -771,18 +822,17 @@ fn both_programs_name_the_same_backends() {
 #[test]
 fn calls_left_to_todays_program_still_reach_node() {
     let trap = make_trap();
-    // What: calls whose own parser or worker handling belongs to today's program.
-    // Why:  the branch scan has its own parser and each hidden worker word starts its own worker.
+    // What: calls whose work or worker handling belongs to today's program.
+    // Why:  a branch scan without a listing file must ask the providers,
+    //       and each hidden worker word starts its own worker.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const leftCalls: string[][] = [...];
     // ```
     let left_calls: &[&[&str]] = &[
-        &["scan-a-branch", "--bogus"],
-        &["scan-a-branch", "--base"],
-        &["scan-a-branch", "--help", "junk"],
-        &["scan-a-branch", "--base", "--help"],
+        &["scan-a-branch"],
+        &["scan-a-branch", "--base", "HEAD~1"],
         &["--internal-gcloud-kept-disk-sweep"],
         &["--internal-gcloud-gone-run-sweep"],
         &["--internal-run-owned-machine-sweep", "gcloud"],

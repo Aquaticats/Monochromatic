@@ -148,12 +148,17 @@ name = "monochromatic-empty-home"
 version = "0.1.0-alpha.1"
 
 [[package]]
+name = "monochromatic-machine-traces-in-text"
+version = "0.1.0-alpha.1"
+
+[[package]]
 name = "monochromatic-mvm"
 version = "0.1.0"
 dependencies = [
  "clap",
  "libc",
  "monochromatic-empty-home",
+ "monochromatic-machine-traces-in-text",
  "monochromatic-speed-comparison-in-turns",
  "tempfile",
 ]
