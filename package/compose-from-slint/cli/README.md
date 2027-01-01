@@ -16,9 +16,14 @@ the generator reads structure and expressions from it and does not use the compi
 
 ## What it writes
 
-One Kotlin file for the selected component plus a `support/` folder of Kotlin support files copied into
-the output once for all screens of an app.
-Each selected component becomes one state class and one composable under its written name,
+One Kotlin file for each reached `.slint` component,
+global,
+enum and struct,
+plus a `support/` folder of Kotlin
+support files copied into the output once for all screens of an app.
+A component shared by screens is therefore written once,
+and a global keeps one Kotlin object for the whole window.
+Each selected component becomes one state class and one composable under its written name in its own file,
 and each written element becomes one state field under its written id or a name from its type.
 Every written property is one `Prop`
 (`support/Props.kt`) that holds a value or a binding:
@@ -285,9 +290,12 @@ compose-from-slint \
   --output-folder out
 ```
 
-- `--component` names the window to write;
-  `*` writes every exported component (the file is named
-  after the first when more than one is exported).
+- `--component` names one window to write and may be repeated,
+  so one run writes every listed screen and each
+  reached component,
+  global,
+  enum and struct to its own file;
+  `*` adds every exported component of the root file.
 - `--style-folder` supplies Material 3 `.slint` parts;
   without it Slint's `fluent` style is read.
 - `--app-drawn Name` names a component the app draws itself (recorded;
@@ -342,8 +350,10 @@ pants --no-pantsd export-codegen //package/compose-from-slint/cli:test
 
 `compile-test` is a small Gradle Android module of its own.
 Its `generateKotlin` task runs the generator on `OpenPill` and every example in `example/`,
-compiles the output with the Kotlin compiler and Compose,
-and runs Robolectric tests that draw the examples,
+and its `generatePlayerScreens` task writes all twenty player screens from the repository's `.slint` files
+into a second package in the same module;
+both compile the output with the Kotlin compiler and Compose,
+and the module runs Robolectric tests that draw the examples,
 read the TalkBack tree,
 read "Open folder" as one TalkBack button,
 click it and change `icon-only`,
@@ -358,6 +368,16 @@ cd package/compose-from-slint/cli && cargo build --locked
 cd ../compile-test
 ../../music-player/android-app/gradlew --project-dir . :app:testDebugUnitTest --no-daemon --console=plain
 ```
+
+The player-screen check is `GeneratedPlayerScreensCompileTest`:
+it confirms the generator wrote each of the twenty
+screens from the current `.slint` files and that their Kotlin state and file classes compiled.
+On a rented 8-vCPU Beam machine on 2027-01-01 the check,
+including generating every example and all twenty player
+screens and compiling them,
+took 172 seconds.
+`pants --no-pantsd export-codegen //package/music-player/android-app:test.unit.app` runs it after the app suite,
+so a `.slint` file that no longer compiles on Android turns a push check red.
 
 ## Status
 

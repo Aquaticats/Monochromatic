@@ -654,6 +654,7 @@ export type Backend = {
     readonly asNormalUser?: boolean;
     readonly commit?: string;
     readonly image?: string;
+    readonly keepNoDisk?: boolean;
     readonly name?: string;
     readonly host?: string;
     readonly location?: string;

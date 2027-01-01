@@ -17,13 +17,16 @@
 //! // methods on Writer emitting the component's composable body
 //! ```
 
-// What: `use super::element::{ComponentCtx, ElementField, ScopeKind, element_ptr};` imports the scope table types.
-// Why: the tree walk needs the Kotlin field, state class and owner scope of each written element.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { ComponentCtx, ElementField } from './element';
-// ```
+/// What:
+/// `use super::element::{ComponentCtx, ElementField, ScopeKind, element_ptr};` imports the scope table types.
+/// Why:
+/// the tree walk needs the Kotlin field,
+/// state class and owner scope of each written element.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ComponentCtx, ElementField } from './element';
+/// ```
 use super::element::{
     ComponentCtx,
     ElementField,
@@ -32,79 +35,96 @@ use super::element::{
     is_tooltip,
 };
 
-// What: `use super::{Writer, names};` imports the writer state and naming helpers.
-// Why: composable and component names come from the written component id.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { Writer, names } from './mod';
-// ```
+/// What:
+/// `use super::{Writer, names};` imports the writer state and naming helpers.
+/// Why:
+/// composable and component names come from the written component id.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Writer, names } from './mod';
+/// ```
 use super::{
     Writer,
     cell_constraint_arguments,
     element_ptr,
+    expressions::is_float_model_type,
     names,
 };
 
-// What: `use i_slint_compiler::element_type::ElementType;` imports the base-kind enum.
-// Why: the call depends on whether an element is a builtin item or a user component.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import type { ElementType } from 'i-slint-compiler/element_type';
-// ```
+/// What:
+/// `use i_slint_compiler::element_type::ElementType;` imports the base-kind enum.
+/// Why:
+/// the call depends on whether an element is a builtin item or a user component.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { ElementType } from 'i-slint-compiler/element_type';
+/// ```
 use i_slint_compiler::element_type::ElementType;
 
-// What: `use i_slint_compiler::expression_tree::Expression;` imports resolved expressions.
-// Why: an `if` condition and a `for` model are expressions rendered in the enclosing scope.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import type { Expression } from 'i-slint-compiler/expression_tree';
-// ```
+/// What:
+/// `use i_slint_compiler::expression_tree::Expression;` imports resolved expressions.
+/// Why:
+/// an `if` condition and a `for` model are expressions rendered in the enclosing scope.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Expression } from 'i-slint-compiler/expression_tree';
+/// ```
 use i_slint_compiler::expression_tree::Expression;
 
-// What: `use i_slint_compiler::langtype::Type;` imports Slint's resolved type enum.
-// Why: the model expression's type says whether a `for` repeats a number or walks a list.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import type { Type } from 'i-slint-compiler/langtype';
-// ```
+/// What:
+/// `use i_slint_compiler::langtype::Type;` imports Slint's resolved type enum.
+/// Why:
+/// the model expression's type says whether a `for` repeats a number or walks a list.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Type } from 'i-slint-compiler/langtype';
+/// ```
 use i_slint_compiler::langtype::Type;
 
-// What: `use i_slint_compiler::object_tree::ElementRc;` imports the shared element cell type.
-// Why: children are walked by their compiler element records.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import type { ElementRc } from 'i-slint-compiler/object_tree';
-// ```
+/// What:
+/// `use i_slint_compiler::object_tree::ElementRc;` imports the shared element cell type.
+/// Why:
+/// children are walked by their compiler element records.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { ElementRc } from 'i-slint-compiler/object_tree';
+/// ```
 use i_slint_compiler::object_tree::ElementRc;
 
-// What: `enum ModelLoop<'a>` says how one `for` model is turned into a Kotlin loop.
-// Why: a count model is a number of rows while an array or untyped model is a Kotlin list.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// type ModelLoop = { kind: 'count', expression: Expression } | { kind: 'list', expression: Expression };
-// ```
+/// What:
+/// `enum ModelLoop<'a>` says how one `for` model is turned into a Kotlin loop.
+/// Why:
+/// a count model is a number of rows while an array or untyped model is a Kotlin list.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ModelLoop = { kind: 'count', expression: Expression } | { kind: 'list', expression: Expression };
+/// ```
 pub(super) enum ModelLoop<'a> {
-    // A number repeated this many times, each row holding its index.
+    /// A number repeated this many times,
+    /// each row holding its index.
     Count(&'a Expression),
-    // A list walked with its index and item.
+    /// A list walked with its index and item.
     List(&'a Expression),
 }
 
 impl Writer {
-    // What: `render_children(parent, ctx, focus_path)` renders every written child of an element in declaration order.
-    // Why: the root composable and every container element draw their children through this one walk, and each child
-    // keeps its declaration-order segment for Tab order.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // renderChildren(parent: ElementRc, ctx: ComponentCtx, focusPath: string): string
-    // ```
+    /// What:
+    /// `render_children(parent, ctx, focus_path)` renders every written child of an element in declaration order.
+    /// Why:
+    /// the root composable and every container element draw their children through this one walk,
+    /// and each child
+    /// keeps its declaration-order segment for Tab order.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// renderChildren(parent: ElementRc, ctx: ComponentCtx, focusPath: string): string
+    /// ```
     pub(super) fn render_children(
         &mut self,
         parent: &ElementRc,
@@ -185,14 +205,18 @@ impl Writer {
         return lines.join("\n");
     }
 
-    // What: `render_nested_scope(scope_index, ctx, in_layout, scope_path)` writes the `if` or `for` that owns one scope.
-    // Why: a conditional element's state lives inside its branch, a repeated element gets one state per place in its
-    // model, and each row keeps its declaration-order path for Tab order.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // renderNestedScope(scopeIndex: number, ctx: ComponentCtx, inLayout: boolean, scopePath: string): string
-    // ```
+    /// What:
+    /// `render_nested_scope(scope_index, ctx, in_layout, scope_path)` writes the `if` or `for` that owns one scope.
+    /// Why:
+    /// a conditional element's state lives inside its branch,
+    /// a repeated element gets one state per place in its
+    /// model,
+    /// and each row keeps its declaration-order path for Tab order.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// renderNestedScope(scopeIndex: number, ctx: ComponentCtx, inLayout: boolean, scopePath: string): string
+    /// ```
     fn render_nested_scope(
         &mut self,
         scope_index: usize,
@@ -261,14 +285,18 @@ impl Writer {
         );
     }
 
-    // What: `render_item(field, ctx, inside_layout, element_path)` renders one element's view call and its children.
-    // Why: every element becomes one support view or generated composable call, possibly placed or celled, and its own
-    // declaration-order segment reaches any focus scope below it.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // renderItem(field: ElementField, ctx: ComponentCtx, insideLayout: boolean, elementPath: string): string
-    // ```
+    /// What:
+    /// `render_item(field, ctx, inside_layout, element_path)` renders one element's view call and its children.
+    /// Why:
+    /// every element becomes one support view or generated composable call,
+    /// possibly placed or celled,
+    /// and its own
+    /// declaration-order segment reaches any focus scope below it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// renderItem(field: ElementField, ctx: ComponentCtx, insideLayout: boolean, elementPath: string): string
+    /// ```
     pub(super) fn render_item(
         &mut self,
         field: &ElementField,
@@ -299,14 +327,17 @@ impl Writer {
         return call;
     }
 
-    // What: `render_view_call(field, ctx, element_path)` renders one element's view call without its place wrapper.
-    // Why: a scope view draws its root element itself, while its parent wraps the whole scope in Cell or SlintPlace,
-    // and its declaration-order path passes to focus scopes and child components.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // renderViewCall(field: ElementField, ctx: ComponentCtx, elementPath: string): string
-    // ```
+    /// What:
+    /// `render_view_call(field, ctx, element_path)` renders one element's view call without its place wrapper.
+    /// Why:
+    /// a scope view draws its root element itself,
+    /// while its parent wraps the whole scope in Cell or SlintPlace,
+    /// and its declaration-order path passes to focus scopes and child components.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// renderViewCall(field: ElementField, ctx: ComponentCtx, elementPath: string): string
+    /// ```
     pub(super) fn render_view_call(
         &mut self,
         field: &ElementField,
@@ -343,6 +374,10 @@ impl Writer {
                 if component.id == "ScrollView" {
                     let children = self.render_children(&field.element, ctx, element_path);
                     format!("SlintScrollViewElement({receiver}) {{\n{children}\n}}")
+                } else if component.id == "AboutSlint" {
+                    // Slint's AboutSlint draws an embedded logo on the desktop; Compose uses an empty placeholder for now.
+                    let children = self.render_children(&field.element, ctx, element_path);
+                    format!("Empty({receiver}) {{\n{children}\n}}")
                 } else {
                     let compose_name = names::compose_name(&component.id);
                     let children = field.element.borrow().children.clone();
@@ -453,13 +488,16 @@ impl Writer {
         return self.wrap_with_tooltips(&field.element, call, ctx, element_path);
     }
 
-    // What: `render_popup_window(field, ctx, element_path)` writes one PopupWindow as a SlintPopupWindow call.
-    // Why: the popup's open state lives in the owning scope, while its children are made only while it is open.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // renderPopupWindow(field: ElementField, ctx: ComponentCtx, elementPath: string): string
-    // ```
+    /// What:
+    /// `render_popup_window(field, ctx, element_path)` writes one PopupWindow as a SlintPopupWindow call.
+    /// Why:
+    /// the popup's open state lives in the owning scope,
+    /// while its children are made only while it is open.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// renderPopupWindow(field: ElementField, ctx: ComponentCtx, elementPath: string): string
+    /// ```
     fn render_popup_window(
         &mut self,
         field: &ElementField,
@@ -528,13 +566,17 @@ impl Writer {
         );
     }
 
-    // What: `wrap_with_tooltips(element, call, ctx, element_path)` wraps one element's view with its authored Tooltip.
-    // Why: Slint's Tooltip is a child of the element it describes, not a layout child; its Tip is lazy content.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // wrapWithTooltips(element: ElementRc, call: string, ctx: ComponentCtx, elementPath: string): string
-    // ```
+    /// What:
+    /// `wrap_with_tooltips(element, call, ctx, element_path)` wraps one element's view with its authored Tooltip.
+    /// Why:
+    /// Slint's Tooltip is a child of the element it describes,
+    /// not a layout child;
+    /// its Tip is lazy content.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// wrapWithTooltips(element: ElementRc, call: string, ctx: ComponentCtx, elementPath: string): string
+    /// ```
     fn wrap_with_tooltips(
         &mut self,
         element: &ElementRc,
@@ -601,14 +643,17 @@ impl Writer {
         );
     }
 
-    // What: `render_content_children(owner, scope_index, ctx, focus_path)` renders a popup's or tip's own children.
-    // Why: a content scope's root is not one element; it draws each child of its owner in declaration order
-    // and gives each child its declaration-order path for focus.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // renderContentChildren(owner: ElementRc, scopeIndex: number, ctx: ComponentCtx, focusPath: string): string
-    // ```
+    /// What:
+    /// `render_content_children(owner, scope_index, ctx, focus_path)` renders a popup's or tip's own children.
+    /// Why:
+    /// a content scope's root is not one element;
+    /// it draws each child of its owner in declaration order
+    /// and gives each child its declaration-order path for focus.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// renderContentChildren(owner: ElementRc, scopeIndex: number, ctx: ComponentCtx, focusPath: string): string
+    /// ```
     pub(super) fn render_content_children(
         &mut self,
         owner: &ElementRc,
@@ -650,16 +695,20 @@ impl Writer {
         return lines.join("\n");
     }
 
-    // What: `render_list_view(receiver, delegate, ctx, element_path, delegate_index)` writes one ListView call with its rows.
-    // Why: the model stays one count, each row gets remembered state at its place in the model, and each row's
-    // declaration-order path keeps Tab order in the list.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // renderListView(receiver: string, delegate: ElementRc, ctx: ComponentCtx, elementPath: string, delegateIndex: number): string {
-    //   return `SlintListViewElement(element = ${receiver}, count = list.size) { i -> ... }`;
-    // }
-    // ```
+    /// What:
+    /// `render_list_view(receiver, delegate, ctx, element_path, delegate_index)` writes one ListView call with its rows.
+    /// Why:
+    /// the model stays one count,
+    /// each row gets remembered state at its place in the model,
+    /// and each row's
+    /// declaration-order path keeps Tab order in the list.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// renderListView(receiver: string, delegate: ElementRc, ctx: ComponentCtx, elementPath: string, delegateIndex: number): string {
+    ///   return `SlintListViewElement(element = ${receiver}, count = list.size) { i -> ... }`;
+    /// }
+    /// ```
     fn render_list_view(
         &mut self,
         receiver: &str,
@@ -718,10 +767,10 @@ impl Writer {
         match model_loop(&model) {
             Some(ModelLoop::Count(count_expression)) => {
                 // A count model repeats its index and needs no list value.
-                let count_value = self.ex(count_expression, ctx);
+                let count_int = self.count_rows_expression(count_expression, ctx);
                 let body = row_body(&row_index);
                 return format!(
-                    "SlintListViewElement(\n    element = {receiver},\n    count = maxOf(0f, ({count_value}).toFloat()).toInt(),\n    modifier = Modifier,\n    verticalScrollbarPolicy = {receiver}.verticalScrollbarPolicy.value,\n    horizontalScrollbarPolicy = {receiver}.horizontalScrollbarPolicy.value,\n) {{ {row_index} ->\n{body}\n}}"
+                    "SlintListViewElement(\n    element = {receiver},\n    count = {count_int},\n    modifier = Modifier,\n    verticalScrollbarPolicy = {receiver}.verticalScrollbarPolicy.value,\n    horizontalScrollbarPolicy = {receiver}.horizontalScrollbarPolicy.value,\n) {{ {row_index} ->\n{body}\n}}"
                 );
             }
             Some(ModelLoop::List(list_expression)) => {
@@ -744,15 +793,19 @@ impl Writer {
         }
     }
 
-    // What: `wrap_layout_semantics(element, receiver, call)` puts a layout's authored accessibility on its own node.
-    // Why: a layout element's role, label and item count must be spoken above its children, not dropped with the layout.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // wrapLayoutSemantics(element: ElementRc, receiver: string, call: string): string {
-    //   return hasAccessibilityBindings(element) ? `SlintSemantics(${receiver}) { ${call} }` : call;
-    // }
-    // ```
+    /// What:
+    /// `wrap_layout_semantics(element, receiver, call)` puts a layout's authored accessibility on its own node.
+    /// Why:
+    /// a layout element's role,
+    /// label and item count must be spoken above its children,
+    /// not dropped with the layout.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// wrapLayoutSemantics(element: ElementRc, receiver: string, call: string): string {
+    ///   return hasAccessibilityBindings(element) ? `SlintSemantics(${receiver}) { ${call} }` : call;
+    /// }
+    /// ```
     fn wrap_layout_semantics(
         &self,
         element: &ElementRc,
@@ -767,15 +820,19 @@ impl Writer {
         return format!("SlintSemantics({receiver}) {{\n{call}\n}}");
     }
 
-    // What: `wrap_in_place(field_name, call)` wraps a view call in `SlintPlace` reading the state's bounds.
-    // Why: Slint's x, y, width and height place an element inside its parent's box.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // wrapInPlace(statePath: string, call: string): string {
-    //   return `SlintPlace(${statePath}.x.value, ${statePath}.y.value, ${statePath}.width.value, ${statePath}.height.value) { ${call} }`;
-    // }
-    // ```
+    /// What:
+    /// `wrap_in_place(field_name, call)` wraps a view call in `SlintPlace` reading the state's bounds.
+    /// Why:
+    /// Slint's x,
+    /// y,
+    /// width and height place an element inside its parent's box.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// wrapInPlace(statePath: string, call: string): string {
+    ///   return `SlintPlace(${statePath}.x.value, ${statePath}.y.value, ${statePath}.width.value, ${statePath}.height.value) { ${call} }`;
+    /// }
+    /// ```
     fn wrap_in_place(
         &self,
         element: &ElementRc,
@@ -799,14 +856,19 @@ impl Writer {
         );
     }
 
-    // What: `render_layout_children(parent, ctx, focus_path)` wraps each layout child in a `Cell`, applying its `visible` binding.
-    // Why: a hidden cell keeps its place and spacing while drawing, touching and speaking nothing,
-    // an absent `if` cell contributes neither a place nor spacing, and each child keeps its declaration-order path.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // renderLayoutChildren(parent: ElementRc, ctx: ComponentCtx, focusPath: string): string
-    // ```
+    /// What:
+    /// `render_layout_children(parent, ctx, focus_path)` wraps each layout child in a `Cell`,
+    /// applying its `visible` binding.
+    /// Why:
+    /// a hidden cell keeps its place and spacing while drawing,
+    /// touching and speaking nothing,
+    /// an absent `if` cell contributes neither a place nor spacing,
+    /// and each child keeps its declaration-order path.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// renderLayoutChildren(parent: ElementRc, ctx: ComponentCtx, focusPath: string): string
+    /// ```
     pub(super) fn render_layout_children(
         &mut self,
         parent: &ElementRc,
@@ -882,13 +944,49 @@ impl Writer {
     }
 }
 
-// What: `model_loop(expression)` classifies a `for` model expression as a count or a list.
-// Why: a number source repeats rows while an array, model property or conditional list is walked as a Kotlin list.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function modelLoop(expression: Expression): ModelLoop | undefined
-// ```
+/// What:
+/// `count_rows_expression(expression, ctx)` spells a count model as a non-negative Int row count.
+/// Why:
+/// a Float count needs no Float conversion,
+/// while an Int count does before the ceiling and Int cast.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function countRowsExpression(expression: Expression, ctx: ComponentCtx): string {
+///   const value = this.ex(expression, ctx);
+///   return isFloatType(expression.ty()) ? `maxOf(0f, ${value}).toInt()` : `maxOf(0f, (${value}).toFloat()).toInt()`;
+/// }
+/// ```
+impl Writer {
+    /// What:
+    /// `count_rows_expression` builds the Kotlin row count for one number model.
+    /// Why:
+    /// both a ListView and a repeated scope count rows the same way.
+    pub(super) fn count_rows_expression(
+        &mut self,
+        expression: &Expression,
+        ctx: &ComponentCtx,
+    ) -> String {
+        // The rendered count value before the non-negative ceiling.
+        let value = self.ex(expression, ctx);
+        // A Float count is already a Float; an Int count converts before the ceiling.
+        if is_float_model_type(&expression.ty()) {
+            return format!("maxOf(0f, {value}).toInt()");
+        }
+        return format!("maxOf(0f, ({value}).toFloat()).toInt()");
+    }
+}
+
+/// What:
+/// `model_loop(expression)` classifies a `for` model expression as a count or a list.
+/// Why:
+/// a number source repeats rows while an array,
+/// model property or conditional list is walked as a Kotlin list.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function modelLoop(expression: Expression): ModelLoop | undefined
+/// ```
 pub(super) fn model_loop(expression: &Expression) -> Option<ModelLoop<'_>> {
     // A cast to the model type carries the real source expression inside it.
     if let Expression::Cast {
@@ -910,13 +1008,15 @@ pub(super) fn model_loop(expression: &Expression) -> Option<ModelLoop<'_>> {
     }
 }
 
-// What: `has_accessibility_bindings(element)` says whether an element writes any accessible property or action.
-// Why: only a layout with written accessibility needs the SlintSemantics wrapper around its layout call.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function hasAccessibilityBindings(element: ElementRc): boolean { return realBindings.some(([name, cell]) => name.startsWith('accessible-') && cell.borrow().from_source); }
-// ```
+/// What:
+/// `has_accessibility_bindings(element)` says whether an element writes any accessible property or action.
+/// Why:
+/// only a layout with written accessibility needs the SlintSemantics wrapper around its layout call.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function hasAccessibilityBindings(element: ElementRc): boolean { return realBindings.some(([name, cell]) => name.startsWith('accessible-') && cell.borrow().from_source); }
+/// ```
 fn has_accessibility_bindings(element: &ElementRc) -> bool {
     // Inspect each source-written binding for an accessibility name.
     let borrowed = element.borrow();
@@ -929,13 +1029,18 @@ fn has_accessibility_bindings(element: &ElementRc) -> bool {
     return false;
 }
 
-// What: `has_place_bindings(element)` says whether an element writes x, y, width or height.
-// Why: only an element with a written place is wrapped in SlintPlace; an unplaced text still draws.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function hasPlaceBindings(element: ElementRc): boolean { return ['x','y','width','height'].some(n => sourceBinding(element, n)); }
-// ```
+/// What:
+/// `has_place_bindings(element)` says whether an element writes x,
+/// y,
+/// width or height.
+/// Why:
+/// only an element with a written place is wrapped in SlintPlace;
+/// an unplaced text still draws.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function hasPlaceBindings(element: ElementRc): boolean { return ['x','y','width','height'].some(n => sourceBinding(element, n)); }
+/// ```
 fn has_place_bindings(element: &ElementRc) -> bool {
     // Inspect each binding name for a source-written place property.
     let borrowed = element.borrow();
@@ -947,13 +1052,16 @@ fn has_place_bindings(element: &ElementRc) -> bool {
     return false;
 }
 
-// What: `element_has_length_binding(element, property)` says whether an element or an inherited component root writes a length binding.
-// Why: only a written length fixes a placed element's size; an unset or percent axis still fills the parent.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function elementHasLengthBinding(element: ElementRc, property: string): boolean { ... }
-// ```
+/// What:
+/// `element_has_length_binding(element, property)` says whether an element or an inherited component root writes a length binding.
+/// Why:
+/// only a written length fixes a placed element's size;
+/// an unset or percent axis still fills the parent.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function elementHasLengthBinding(element: ElementRc, property: string): boolean { ... }
+/// ```
 fn element_has_length_binding(
     element: &ElementRc,
     property: &str,
@@ -982,13 +1090,16 @@ fn element_has_length_binding(
     }
 }
 
-// What: `slint_place_size_arguments(state_path, element)` spells the width and height arguments of SlintPlace.
-// Why: a written zero length must draw at zero, while an unset or percent axis must still fill the parent.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function placeSizeArgs(statePath: string, element: ElementRc): [string, string] { ... }
-// ```
+/// What:
+/// `slint_place_size_arguments(state_path, element)` spells the width and height arguments of SlintPlace.
+/// Why:
+/// a written zero length must draw at zero,
+/// while an unset or percent axis must still fill the parent.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function placeSizeArgs(statePath: string, element: ElementRc): [string, string] { ... }
+/// ```
 fn slint_place_size_arguments(
     state_path: &str,
     element: &ElementRc,
@@ -1007,13 +1118,15 @@ fn slint_place_size_arguments(
     return (width, height);
 }
 
-// What: `is_implicit_size_element(element)` says whether an element sizes itself from its content.
-// Why: Slint centers an unplaced text or picture with implicit size in its parent.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function isImplicitSizeElement(element: ElementRc): boolean { return ['Text', 'SimpleText', 'ComplexText', 'Image', 'ImageItem'].includes(element.baseType); }
-// ```
+/// What:
+/// `is_implicit_size_element(element)` says whether an element sizes itself from its content.
+/// Why:
+/// Slint centers an unplaced text or picture with implicit size in its parent.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isImplicitSizeElement(element: ElementRc): boolean { return ['Text', 'SimpleText', 'ComplexText', 'Image', 'ImageItem'].includes(element.baseType); }
+/// ```
 fn is_implicit_size_element(element: &ElementRc) -> bool {
     // Inspect the element's base kind for an implicit-size builtin.
     let borrowed = element.borrow();

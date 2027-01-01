@@ -18,116 +18,142 @@
 //! // methods on Writer that emit animation specs and state-dependent bindings
 //! ```
 
-// What: `use crate::checking_what_can_be_written::{...};` imports refusal-location helpers.
-// Why: every unsupported state or transition shape names the `.slint` file and line.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { formatLocation, locationOfBinding, locationOfElement } from './checkingWhatCanBeWritten';
-// ```
+/// What:
+/// `use crate::checking_what_can_be_written::{...};` imports refusal-location helpers.
+/// Why:
+/// every unsupported state or transition shape names the `.slint` file and line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { formatLocation, locationOfBinding, locationOfElement } from './checkingWhatCanBeWritten';
+/// ```
 use crate::checking_what_can_be_written::{
     format_location,
     location_of_binding,
     location_of_element,
 };
 
-// What: `use i_slint_compiler::diagnostics::Spanned;` brings `to_source_location` for syntax nodes.
-// Why: a refusal for a transition or state change points at the written transition or property change.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// interface Spanned { toSourceLocation(): SourceLocation }
-// ```
+/// What:
+/// `use i_slint_compiler::diagnostics::Spanned;` brings `to_source_location` for syntax nodes.
+/// Why:
+/// a refusal for a transition or state change points at the written transition or property change.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface Spanned { toSourceLocation(): SourceLocation }
+/// ```
 use i_slint_compiler::diagnostics::Spanned;
 
-// What: `use i_slint_compiler::element_type::PropertyLookupMode;` imports the lookup mode for internal property names.
-// Why: a state-only property has no source binding, so its default value comes from its declared or builtin type.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { PropertyLookupMode } from 'i-slint-compiler/element_type';
-// ```
+/// What:
+/// `use i_slint_compiler::element_type::PropertyLookupMode;` imports the lookup mode for internal property names.
+/// Why:
+/// a state-only property has no source binding,
+/// so its default value comes from its declared or builtin type.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { PropertyLookupMode } from 'i-slint-compiler/element_type';
+/// ```
 use i_slint_compiler::element_type::PropertyLookupMode;
 
-// What: `use i_slint_compiler::expression_tree::BindingExpression;` imports one written binding.
-// Why: an animation block is stored on the binding it animates, and its settings are bindings of their own.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import type { BindingExpression } from 'i-slint-compiler/expression_tree';
-// ```
+/// What:
+/// `use i_slint_compiler::expression_tree::BindingExpression;` imports one written binding.
+/// Why:
+/// an animation block is stored on the binding it animates,
+/// and its settings are bindings of their own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { BindingExpression } from 'i-slint-compiler/expression_tree';
+/// ```
 use i_slint_compiler::expression_tree::BindingExpression;
 
-// What: `use i_slint_compiler::langtype::Type;` imports Slint's type enum.
-// Why: the type decides a state-only property's default value and whether its animation can be written.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import type { Type } from 'i-slint-compiler/langtype';
-// ```
+/// What:
+/// `use i_slint_compiler::langtype::Type;` imports Slint's type enum.
+/// Why:
+/// the type decides a state-only property's default value and whether its animation can be written.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Type } from 'i-slint-compiler/langtype';
+/// ```
 use i_slint_compiler::langtype::Type;
 
-// What: `use i_slint_compiler::object_tree::{ElementRc, PropertyAnimation, TransitionDirection};`
-// imports element, animation and transition records.
-// Why: states and transitions are stored on the element that writes them, and animation blocks on bindings.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import type { ElementRc, PropertyAnimation, TransitionDirection } from 'i-slint-compiler/object_tree';
-// ```
+/// What:
+/// `use i_slint_compiler::object_tree::{ElementRc, PropertyAnimation, TransitionDirection};`
+/// imports element,
+/// animation and transition records.
+/// Why:
+/// states and transitions are stored on the element that writes them,
+/// and animation blocks on bindings.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { ElementRc, PropertyAnimation, TransitionDirection } from 'i-slint-compiler/object_tree';
+/// ```
 use i_slint_compiler::object_tree::{
     ElementRc,
     PropertyAnimation,
     TransitionDirection,
 };
 
-// What: `use std::collections::HashMap;` imports the map from state names to state numbers.
-// Why: transitions name their state in source text while the runtime compares numeric state ids.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// // Map, hashed for state ids.
-// ```
+/// What:
+/// `use std::collections::HashMap;` imports the map from state names to state numbers.
+/// Why:
+/// transitions name their state in source text while the runtime compares numeric state ids.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Map, hashed for state ids.
+/// ```
 use std::collections::HashMap;
 
-// What: `use std::fmt::Write;` brings `writeln!` for appending generated Kotlin lines.
-// Why: one binding emits one line into the component state class.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// // template literals
-// ```
+/// What:
+/// `use std::fmt::Write;` brings `writeln!` for appending generated Kotlin lines.
+/// Why:
+/// one binding emits one line into the component state class.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // template literals
+/// ```
 use std::fmt::Write;
 
-// What: `use super::element::ComponentCtx;` imports the component scope table.
-// Why: animation and state expressions resolve property references with the same scope lookup as other bindings.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import type { ComponentCtx } from './element';
-// ```
+/// What:
+/// `use super::element::ComponentCtx;` imports the component scope table.
+/// Why:
+/// animation and state expressions resolve property references with the same scope lookup as other bindings.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { ComponentCtx } from './element';
+/// ```
 use super::element::ComponentCtx;
 
-// What: `use super::{Writer, element_ptr};` imports writer refusals and element address lookup.
-// Why: state property changes are matched to the element they target by address.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { Writer, elementPtr } from './mod';
-// ```
+/// What:
+/// `use super::{Writer, element_ptr};` imports writer refusals and element address lookup.
+/// Why:
+/// state property changes are matched to the element they target by address.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Writer, elementPtr } from './mod';
+/// ```
 use super::{
     Writer,
     element_ptr,
 };
 
 impl Writer {
-    // What: `pub(super) fn has_states_or_transitions(element)` says whether an element needs the state machinery.
-    // Why: only elements with `states` allocate a state machine or emit a selection binding.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // hasStatesOrTransitions(element: ElementRc): boolean { return element.states.length > 0 || element.transitions.length > 0; }
-    // ```
+    /// What:
+    /// `pub(super) fn has_states_or_transitions(element)` says whether an element needs the state machinery.
+    /// Why:
+    /// only elements with `states` allocate a state machine or emit a selection binding.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// hasStatesOrTransitions(element: ElementRc): boolean { return element.states.length > 0 || element.transitions.length > 0; }
+    /// ```
     pub(super) fn has_states_or_transitions(
         &self,
         element: &ElementRc,
@@ -137,13 +163,16 @@ impl Writer {
         return !borrowed.states.is_empty() || !borrowed.transitions.is_empty();
     }
 
-    // What: `pub(super) fn state_selection_expression(element, ctx)` writes the chosen state number.
-    // Why: Slint picks the first state whose `when` condition is true, numbering states from one.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // stateSelectionExpression(element: ElementRc, ctx: ComponentCtx): string { ... }
-    // ```
+    /// What:
+    /// `pub(super) fn state_selection_expression(element, ctx)` writes the chosen state number.
+    /// Why:
+    /// Slint picks the first state whose `when` condition is true,
+    /// numbering states from one.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// stateSelectionExpression(element: ElementRc, ctx: ComponentCtx): string { ... }
+    /// ```
     pub(super) fn state_selection_expression(
         &mut self,
         element: &ElementRc,
@@ -167,14 +196,17 @@ impl Writer {
         return expression;
     }
 
-    // What: `pub(super) fn refuse_foreign_state_changes(element)` reports state changes to another element.
-    // Why: this writer places a state override on the element that declares the state; a change to a child
-    // property would otherwise disappear.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // refuseForeignStateChanges(element: ElementRc): void { ... }
-    // ```
+    /// What:
+    /// `pub(super) fn refuse_foreign_state_changes(element)` reports state changes to another element.
+    /// Why:
+    /// this writer places a state override on the element that declares the state;
+    /// a change to a child
+    /// property would otherwise disappear.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// refuseForeignStateChanges(element: ElementRc): void { ... }
+    /// ```
     pub(super) fn refuse_foreign_state_changes(
         &mut self,
         element: &ElementRc,
@@ -195,13 +227,15 @@ impl Writer {
         }
     }
 
-    // What: `pub(super) fn state_property_names(element)` lists properties the element's states override.
-    // Why: a state-only property needs a binding emitted even when the source wrote no base binding.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // statePropertyNames(element: ElementRc): string[] { ... }
-    // ```
+    /// What:
+    /// `pub(super) fn state_property_names(element)` lists properties the element's states override.
+    /// Why:
+    /// a state-only property needs a binding emitted even when the source wrote no base binding.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// statePropertyNames(element: ElementRc): string[] { ... }
+    /// ```
     pub(super) fn state_property_names(
         &self,
         element: &ElementRc,
@@ -223,14 +257,16 @@ impl Writer {
         return names;
     }
 
-    // What: `pub(super) fn emit_state_property_binding(...)` emits one binding that may have state overrides
-    // and an animation.
-    // Why: property overrides and animations combine into one `Prop.bind` or `Prop.bindAnimated` call.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // emitStatePropertyBinding(out, indent, prefix, element, name, base, ctx, machinePath): void { ... }
-    // ```
+    /// What:
+    /// `pub(super) fn emit_state_property_binding(...)` emits one binding that may have state overrides
+    /// and an animation.
+    /// Why:
+    /// property overrides and animations combine into one `Prop.bind` or `Prop.bindAnimated` call.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// emitStatePropertyBinding(out, indent, prefix, element, name, base, ctx, machinePath): void { ... }
+    /// ```
     pub(super) fn emit_property_binding(
         &mut self,
         out: &mut String,
@@ -383,15 +419,18 @@ impl Writer {
             .expect("writing into a String cannot fail");
     }
 
-    // What: `fn state_overridden_expression(element, name, base, ctx)` wraps a base expression with each
-    // state's condition and change.
-    // Why: only the one selected state applies; an earlier active state that does not change the property
-    // still blocks a later state's change and falls back to the base binding.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // stateOverriddenExpression(element, name, base, ctx): string { ... }
-    // ```
+    /// What:
+    /// `fn state_overridden_expression(element, name, base, ctx)` wraps a base expression with each
+    /// state's condition and change.
+    /// Why:
+    /// only the one selected state applies;
+    /// an earlier active state that does not change the property
+    /// still blocks a later state's change and falls back to the base binding.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// stateOverriddenExpression(element, name, base, ctx): string { ... }
+    /// ```
     fn state_overridden_expression(
         &mut self,
         element: &ElementRc,
@@ -435,13 +474,15 @@ impl Writer {
         return expression;
     }
 
-    // What: `fn default_property_expression(element, name)` writes the default value of a property with no binding.
-    // Why: a state-only property starts from its type's default when no state applies.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // defaultPropertyExpression(element, name): string { const ty = element.lookupProperty(name).propertyType; return defaultValue(ty); }
-    // ```
+    /// What:
+    /// `fn default_property_expression(element, name)` writes the default value of a property with no binding.
+    /// Why:
+    /// a state-only property starts from its type's default when no state applies.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// defaultPropertyExpression(element, name): string { const ty = element.lookupProperty(name).propertyType; return defaultValue(ty); }
+    /// ```
     fn default_property_expression(
         &mut self,
         element: &ElementRc,
@@ -455,13 +496,15 @@ impl Writer {
         return self.default_value(&property_type);
     }
 
-    // What: `fn transition_animations_for_property(element, name, base_animated)` collects transition entries.
-    // Why: a property changed by states animates with the first transition whose state and direction match.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // transitionAnimationsForProperty(element, name, baseAnimated): Array<[string, ElementRc]> | undefined { ... }
-    // ```
+    /// What:
+    /// `fn transition_animations_for_property(element, name, base_animated)` collects transition entries.
+    /// Why:
+    /// a property changed by states animates with the first transition whose state and direction match.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// transitionAnimationsForProperty(element, name, baseAnimated): Array<[string, ElementRc]> | undefined { ... }
+    /// ```
     fn transition_animations_for_property(
         &mut self,
         element: &ElementRc,
@@ -552,13 +595,15 @@ impl Writer {
         );
     }
 
-    // What: `fn transition_spec_expression(element, entries, ctx)` builds the if-chain selecting one spec.
-    // Why: Slint tests transitions in order and the first matching direction and state decides the animation.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // transitionSpecExpression(element, entries, ctx): string { ... }
-    // ```
+    /// What:
+    /// `fn transition_spec_expression(element, entries, ctx)` builds the if-chain selecting one spec.
+    /// Why:
+    /// Slint tests transitions in order and the first matching direction and state decides the animation.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// transitionSpecExpression(element, entries, ctx): string { ... }
+    /// ```
     fn transition_spec_expression(
         &mut self,
         element: &ElementRc,
@@ -576,13 +621,15 @@ impl Writer {
         return expression;
     }
 
-    // What: `pub(super) fn state_machine_path(element, ctx)` writes the Kotlin path to an element's state machine.
-    // Why: transition specs read the current and previous state from the machine initialized on that element.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // stateMachinePath(element, ctx): string { return `SlintStateMachineOf(${prefix}stateInfo)`; }
-    // ```
+    /// What:
+    /// `pub(super) fn state_machine_path(element, ctx)` writes the Kotlin path to an element's state machine.
+    /// Why:
+    /// transition specs read the current and previous state from the machine initialized on that element.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// stateMachinePath(element, ctx): string { return `SlintStateMachineOf(${prefix}stateInfo)`; }
+    /// ```
     pub(super) fn state_machine_path(
         &mut self,
         element: &ElementRc,
@@ -603,13 +650,15 @@ impl Writer {
         }
     }
 
-    // What: `pub(super) fn state_machine_state_path(element, ctx)` writes the raw `stateInfo` field path.
-    // Why: the state class init assigns the new machine to that field before bindings read it.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // stateMachineStatePath(element, ctx): string { return `${prefix}stateInfo`; }
-    // ```
+    /// What:
+    /// `pub(super) fn state_machine_state_path(element, ctx)` writes the raw `stateInfo` field path.
+    /// Why:
+    /// the state class init assigns the new machine to that field before bindings read it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// stateMachineStatePath(element, ctx): string { return `${prefix}stateInfo`; }
+    /// ```
     pub(super) fn state_machine_state_path(
         &mut self,
         element: &ElementRc,
@@ -621,13 +670,18 @@ impl Writer {
         }
     }
 
-    // What: `fn animation_spec_expression(animation, ctx)` evaluates one `animate` block into a runtime spec.
-    // Why: Slint evaluates duration, delay, easing, direction and iteration count when the target changes.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // animationSpecExpression(animation: ElementRc, ctx: ComponentCtx): string { ... }
-    // ```
+    /// What:
+    /// `fn animation_spec_expression(animation, ctx)` evaluates one `animate` block into a runtime spec.
+    /// Why:
+    /// Slint evaluates duration,
+    /// delay,
+    /// easing,
+    /// direction and iteration count when the target changes.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// animationSpecExpression(animation: ElementRc, ctx: ComponentCtx): string { ... }
+    /// ```
     pub(super) fn animation_spec_expression(
         &mut self,
         animation: &ElementRc,
@@ -646,13 +700,15 @@ impl Writer {
         );
     }
 
-    // What: `fn animation_field(animation, name, fallback, ctx)` renders one animation property.
-    // Why: every animation property is itself a Slint binding and may be omitted or an expression.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // animationField(animation, name, fallback, ctx): string { const b = animation.binding(name); return b ? ex(b.expression, ctx) : fallback; }
-    // ```
+    /// What:
+    /// `fn animation_field(animation, name, fallback, ctx)` renders one animation property.
+    /// Why:
+    /// every animation property is itself a Slint binding and may be omitted or an expression.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// animationField(animation, name, fallback, ctx): string { const b = animation.binding(name); return b ? ex(b.expression, ctx) : fallback; }
+    /// ```
     fn animation_field(
         &mut self,
         animation: &ElementRc,
@@ -675,13 +731,17 @@ impl Writer {
     }
 }
 
-// What: `fn is_live_flickable_property(element, name)` says whether a property is one of a Flickable's live projections.
-// Why: those fields are `FlickableLiveProperty`, not `Prop`, so an animation-only placeholder configures their writes.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function isLiveFlickableProperty(element: ElementRc, name: string): boolean { ... }
-// ```
+/// What:
+/// `fn is_live_flickable_property(element, name)` says whether a property is one of a Flickable's live projections.
+/// Why:
+/// those fields are `FlickableLiveProperty`,
+/// not `Prop`,
+/// so an animation-only placeholder configures their writes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isLiveFlickableProperty(element: ElementRc, name: string): boolean { ... }
+/// ```
 fn is_live_flickable_property(
     element: &ElementRc,
     name: &str,
@@ -712,13 +772,16 @@ fn is_live_flickable_property(
     };
 }
 
-// What: `fn is_live_list_view_property(element, name)` says whether a property is one of a ListView's live projections.
-// Why: those fields are list projections without an animation method, so animating them is refused by name.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function isLiveListViewProperty(element: ElementRc, name: string): boolean { ... }
-// ```
+/// What:
+/// `fn is_live_list_view_property(element, name)` says whether a property is one of a ListView's live projections.
+/// Why:
+/// those fields are list projections without an animation method,
+/// so animating them is refused by name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isLiveListViewProperty(element: ElementRc, name: string): boolean { ... }
+/// ```
 fn is_live_list_view_property(
     element: &ElementRc,
     name: &str,
@@ -742,13 +805,15 @@ fn is_live_list_view_property(
     return crate::checking_what_can_be_written::list_view_delegate(&borrowed).is_some();
 }
 
-// What: `pub(super) fn component_has_animation(component)` says whether any binding or state in the component animates.
-// Why: such a component reads element bounds inside Compose's layout phase so animation frames do not recompose it.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function componentHasAnimation(component: Component): boolean { ... }
-// ```
+/// What:
+/// `pub(super) fn component_has_animation(component)` says whether any binding or state in the component animates.
+/// Why:
+/// such a component reads element bounds inside Compose's layout phase so animation frames do not recompose it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function componentHasAnimation(component: Component): boolean { ... }
+/// ```
 pub(super) fn component_has_animation(
     component: &i_slint_compiler::object_tree::Component
 ) -> bool {
@@ -774,13 +839,16 @@ pub(super) fn component_has_animation(
     return found.get();
 }
 
-// What: `fn direction_condition(state_id, direction)` builds the condition text for one transition entry.
-// Why: an in transition matches the current state, an out transition the previous one and in-out either.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function directionCondition(stateId: number, direction: TransitionDirection): string { ... }
-// ```
+/// What:
+/// `fn direction_condition(state_id, direction)` builds the condition text for one transition entry.
+/// Why:
+/// an in transition matches the current state,
+/// an out transition the previous one and in-out either.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function directionCondition(stateId: number, direction: TransitionDirection): string { ... }
+/// ```
 fn direction_condition(
     state_id: i32,
     direction: TransitionDirection,
@@ -797,13 +865,21 @@ fn direction_condition(
     };
 }
 
-// What: `fn is_animatable_type(property_type)` says whether the runtime can interpolate this type.
-// Why: Slint animates floats, lengths, durations, angles, ints, colours and brushes; others are refused.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function isAnimatableType(type: Type): boolean { return type === 'float' || type === 'int' || ...; }
-// ```
+/// What:
+/// `fn is_animatable_type(property_type)` says whether the runtime can interpolate this type.
+/// Why:
+/// Slint animates floats,
+/// lengths,
+/// durations,
+/// angles,
+/// ints,
+/// colours and brushes;
+/// others are refused.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isAnimatableType(type: Type): boolean { return type === 'float' || type === 'int' || ...; }
+/// ```
 fn is_animatable_type(property_type: &Type) -> bool {
     // Unit products such as lengths, percentages and angles are floats in Kotlin.
     if property_type.as_unit_product().is_some() {
