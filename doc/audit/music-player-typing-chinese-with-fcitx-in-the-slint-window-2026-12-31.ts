@@ -7,6 +7,9 @@
  The steps are: compose nihao, grow it, Backspace, choose with Space, choose with a digit, choose with Enter,
  give the composition up with Escape and then leave the page, click elsewhere, change the song, resize, press
  the player's own single keys while composing, and read what Search shows while composing.
+ With `--extra yes` on the Search field the script also runs the Freya brief's extra steps: compose in the
+ middle of a text, choose by mouse, put the screen at the right and lower edges, and record the time from
+ a key to its first drawn glyph at 60 fps with `--latency-repeats N` repeats.
 
  @example
  ```sh
@@ -20,7 +23,7 @@
  */
 
 import { spawn, type ChildProcess } from 'node:child_process';
-import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { connect } from 'node:net';
 import { userInfo } from 'node:os';
 import { isAbsolute, join, relative, resolve } from 'node:path';
@@ -120,9 +123,15 @@ const scale = Number(scaleText);
 const colorScheme = argumentsByName['color-scheme'] ?? 'light';
 const onlyField = argumentsByName['field'];
 const programArguments = argumentsByName['program-arg'] ? [argumentsByName['program-arg']] : [];
+/// Runs the extra steps the brief names beyond the shared matrix: middle of text, mouse choice, edges, latency.
+const extraSteps = argumentsByName['extra'] === 'yes';
+/// How many latency repeats each run records.
+const latencyRepeats = Number(argumentsByName['latency-repeats'] ?? '3');
+/// Runs only the latency step, for turn-taking between two programs.
+const latencyOnly = argumentsByName['latency-only'] === 'yes';
 
 if (program === undefined || compositor === undefined)
-  throw new Error('usage: <this file> --program <program> --compositor <nested-wayland-session> [--kind player|gtk|freya] [--library <folder>] [--method <name>] [--scale <number>] [--field <name>] [--color-scheme light|dark] [--program-arg <argument>] --scratch <folder> --output <folder>');
+  throw new Error('usage: <this file> --program <program> --compositor <nested-wayland-session> [--kind player|gtk|freya] [--library <folder>] [--method <name>] [--scale <number>] [--field <name>] [--color-scheme light|dark] [--program-arg <argument>] [--extra yes] [--latency-repeats <n>] [--latency-only yes] --scratch <folder> --output <folder>');
 if (kind === 'player' && library === undefined)
   throw new Error('a player run needs --library <folder of invented songs>');
 if (!Number.isFinite(scale))
@@ -273,6 +282,16 @@ async function ime(session: Session): Promise<ImeAnswer> {
 }
 
 /**
+ Splits a logical `x,y,w,h` rectangle into four numbers, or undefined when absent.
+ */
+function parseRectangle(text: string): { x: number; y: number; w: number; h: number } | undefined {
+  const parts = text.split(',').map((part) => Number(part));
+  if (parts.length !== 4 || parts.some((value) => !Number.isFinite(value)))
+    return undefined;
+  return { x: parts[0]!, y: parts[1]!, w: parts[2]!, h: parts[3]! };
+}
+
+/**
  Reads the last player `ui_state` record, or the last GTK `TEXT` line.
  */
 function readPlayerState(logPath: string): Record<string, unknown> | undefined {
@@ -409,7 +428,7 @@ async function startSession(): Promise<Session> {
     LC_ALL: 'C.UTF-8',
     LANG: 'C.UTF-8',
   };
-  if (kind === 'player')
+  if (kind === 'player' || kind === 'freya')
     environment['MUSIC_PLAYER_COLOR_SCHEME'] = colorScheme;
   if (kind === 'gtk') {
     environment['GSK_RENDERER'] = 'cairo';
@@ -680,11 +699,84 @@ async function guarded(steps: Record<string, StepResult>, name: string, body: ()
 }
 
 /**
+ Records frames at 60 fps, presses one letter, and finds the first frame carrying its drawn glyph.
+ */
+async function measureLatency(session: Session, field: FieldSpec, prefix: string): Promise<StepResult> {
+  // Give fcitx's Pinyin addon time to finish loading and warm the field once, so the timed key is the first letter.
+  await sleep(2500);
+  await prepareField(session, field);
+  await type(session, 'ni');
+  await waitForIme(session, 'warm-up preedit', (answer) => answer.preedit.includes('ni'));
+  await endComposition(session);
+  const repeats: Record<string, unknown>[] = [];
+  for (let repeat = 0; repeat < latencyRepeats; repeat += 1) {
+    await prepareField(session, field);
+    await key(session, 'ctrl+a');
+    await key(session, 'backspace');
+    await sleep(250);
+    const frameDirectory = join(scratch, `latency-${kind}-${method}-scale-${scaleText}${schemeSuffix}-${process.pid}-${repeat}`);
+    if (existsSync(frameDirectory))
+      rmSync(frameDirectory, { recursive: true, force: true });
+    const beforeRecord = Date.now();
+    await ask(session, `record ${frameDirectory} 60 bmp`);
+    const afterRecord = Date.now();
+    await sleep(400);
+    const beforeKey = Date.now();
+    await key(session, 'n');
+    const afterKey = Date.now();
+    await sleep(400);
+    const stopAnswer = await ask(session, 'record stop');
+    const afterStop = Date.now();
+    const files: string[] = existsSync(frameDirectory) ? readdirSync(frameDirectory).filter((name: string) => name.endsWith('.bmp')).sort() : [];
+    let changedIndex: number | undefined;
+    if (files.length > 0) {
+      const first = readFileSync(join(frameDirectory, files[0]!));
+      for (let index = 1; index < files.length; index += 1) {
+        const frame = readFileSync(join(frameDirectory, files[index]!));
+        let differing = 0;
+        for (let byte = 0; byte < Math.min(first.length, frame.length); byte += 1) {
+          if (first[byte] !== frame[byte])
+            differing += 1;
+        }
+        if (differing > 400) {
+          changedIndex = index;
+          break;
+        }
+      }
+    }
+    const droppedMatch = /dropped=(\d+)/.exec(stopAnswer);
+    const dropped = droppedMatch === null ? undefined : Number(droppedMatch[1]);
+    const changedMtime = changedIndex === undefined ? undefined : statSync(join(frameDirectory, files[changedIndex]!)).mtimeMs;
+    repeats.push({
+      frameDirectory: writtenPath(frameDirectory),
+      frames: files.length,
+      firstChangedFrame: changedIndex,
+      stopAnswer,
+      dropped,
+      beforeRecord,
+      afterRecord,
+      beforeKey,
+      afterKey,
+      afterStop,
+      keyAfterRecordMs: beforeKey - afterRecord,
+      screenAfterKeyMs: changedIndex === undefined ? null : (changedIndex / 60) * 1000 - (beforeKey - afterRecord),
+      changedFrameMtimeAfterKeyMs: changedMtime === undefined ? null : Math.round(changedMtime - beforeKey),
+    });
+    await endComposition(session);
+  }
+  return { repeats };
+}
+
+/**
  Runs every step for one field of a running session.
  */
 async function runField(session: Session, field: FieldSpec): Promise<Record<string, StepResult>> {
   const steps: Record<string, StepResult> = {};
   const prefix = `${field.name}-${session.method}-scale-${scaleText}${schemeSuffix}`;
+  if (latencyOnly) {
+    await guarded(steps, 'latency', () => measureLatency(session, field, prefix));
+    return steps;
+  }
   const composeNihao = async () => {
     await prepareField(session, field);
     await type(session, 'nihao');
@@ -903,6 +995,160 @@ async function runField(session: Session, field: FieldSpec): Promise<Record<stri
     await endComposition(session);
     return result;
   });
+  if (extraSteps && field.name === 'search') {
+    await guarded(steps, 'middle-of-text', async () => {
+      // Type and commit one Chinese word, move the caret into its middle, then compose, backspace, escape and choose there.
+      await prepareField(session, field);
+      await type(session, 'nihao');
+      await waitForIme(session, 'preedit nihao', (answer) => answer.preedit.replace(/ /g, '').includes('nihao'));
+      await key(session, 'space');
+      await waitForIme(session, 'commit before middle', (answer) => answer.preedit === '' && answer.committed.length > 0);
+      await sleep(300);
+      const committed = await ime(session);
+      const committedState = readState(session);
+      const committedShot = await takePicture(session, `${prefix}-middle-committed`, 'middle');
+      await key(session, 'arrowleft');
+      await sleep(120);
+      await type(session, 'nihao');
+      await waitForIme(session, 'preedit nihao in the middle', (answer) => answer.preedit.replace(/ /g, '').includes('nihao'));
+      const composing = await ime(session);
+      const composingState = readState(session);
+      const composeShot = await takePicture(session, `${prefix}-middle-compose`, 'middle');
+      await key(session, 'backspace');
+      const afterBackspace = await waitForIme(session, 'a shorter preedit in the middle', (answer) => answer.preedit.length > 0 && answer.preedit.length < composing.preedit.length);
+      const backspaceShot = await takePicture(session, `${prefix}-middle-backspace`, 'middle');
+      await key(session, 'escape');
+      await sleep(250);
+      const afterEscape = await ime(session);
+      const escapeState = readState(session);
+      const escapeShot = await takePicture(session, `${prefix}-middle-escape`, 'middle');
+      await key(session, 'escape');
+      await sleep(250);
+      const afterSecondEscape = await ime(session);
+      const secondEscapeState = readState(session);
+      await prepareField(session, field);
+      await type(session, 'nihao');
+      await waitForIme(session, 'preedit nihao before middle commit', (answer) => answer.preedit.replace(/ /g, '').includes('nihao'));
+      await key(session, 'space');
+      const afterMiddleCommit = await waitForIme(session, 'commit in the middle', (answer) => answer.preedit === '' && answer.committed.length > composing.committed.length);
+      await sleep(300);
+      const middleCommitState = readState(session);
+      const middleCommitShot = await takePicture(session, `${prefix}-middle-chosen`, 'middle');
+      await prepareField(session, field);
+      await type(session, 'nihao');
+      await waitForIme(session, 'preedit nihao before click elsewhere', (answer) => answer.preedit.replace(/ /g, '').includes('nihao'));
+      await key(session, 'space');
+      await waitForIme(session, 'commit before click elsewhere in the middle', (answer) => answer.preedit === '' && answer.committed.length > afterMiddleCommit.committed.length);
+      await sleep(200);
+      await key(session, 'arrowleft');
+      await sleep(100);
+      await type(session, 'ni');
+      await waitForIme(session, 'preedit ni in the middle before click', (answer) => answer.preedit.includes('ni'));
+      const clickBefore = await ime(session);
+      await click(session, 100, 200);
+      await sleep(250);
+      const clickAfter = await ime(session);
+      const clickShot = await takePicture(session, `${prefix}-middle-click-elsewhere`, 'middle');
+      await endComposition(session);
+      return {
+        committed,
+        committedState,
+        ime: composing,
+        state: composingState,
+        afterBackspace,
+        afterEscape,
+        escapeState,
+        afterSecondEscape,
+        secondEscapeState,
+        afterMiddleCommit,
+        middleCommitState,
+        before: clickBefore,
+        clickAfter,
+        clickState: readState(session),
+        screenshots: {
+          committed: committedShot,
+          compose: composeShot,
+          backspace: backspaceShot,
+          escape: escapeShot,
+          middleCommit: middleCommitShot,
+          clickElsewhere: clickShot,
+        },
+      };
+    });
+    await guarded(steps, 'choose-by-mouse', async () => {
+      // Compose and click on the candidate list to choose.
+      await prepareField(session, field);
+      await composeNihao();
+      const before = await ime(session);
+      const candidate = parseRectangle(before.candidate);
+      const composeShot = await takePicture(session, `${prefix}-mouse-compose`, 'mouse');
+      if (candidate === undefined)
+        return { before, error: 'no candidate rectangle to click', screenshot: composeShot };
+      const point: [number, number] = [Math.round(candidate.x + Math.min(30, candidate.w / 4)), Math.round(candidate.y + candidate.h / 2)];
+      await click(session, point[0], point[1]);
+      await sleep(250);
+      const after = await ime(session);
+      const state = readState(session);
+      const chosenShot = await takePicture(session, `${prefix}-mouse-chosen`, 'mouse');
+      await endComposition(session);
+      return {
+        before,
+        point,
+        ime: after,
+        state,
+        screenshots: { compose: composeShot, chosen: chosenShot },
+      };
+    });
+    await guarded(steps, 'edges', async () => {
+      // Compose, then put the screen at the right and lower edges while the composition is on.
+      await prepareField(session, field);
+      await composeNihao();
+      const base = await ime(session);
+      const baseShot = await takePicture(session, `${prefix}-edge-base`, 'edge');
+      await ask(session, 'resize 900 600');
+      await sleep(400);
+      const right900 = await ime(session);
+      const right900State = readState(session);
+      const right900Shot = await takePicture(session, `${prefix}-edge-right-900`, 'edge');
+      await ask(session, 'resize 600 600');
+      await sleep(400);
+      const right600 = await ime(session);
+      const right600State = readState(session);
+      const right600Shot = await takePicture(session, `${prefix}-edge-right-600`, 'edge');
+      await ask(session, 'resize 1100 700');
+      await sleep(300);
+      await endComposition(session);
+      await composeNihao();
+      const beforeLower = await ime(session);
+      await ask(session, 'resize 1100 70');
+      await sleep(400);
+      const lower = await ime(session);
+      const lowerState = readState(session);
+      const lowerShot = await takePicture(session, `${prefix}-edge-lower`, 'edge');
+      await ask(session, 'resize 1100 700');
+      await sleep(300);
+      const restored = await ime(session);
+      await endComposition(session);
+      return {
+        base,
+        right900,
+        right900State,
+        right600,
+        right600State,
+        beforeLower,
+        lower,
+        lowerState,
+        restored,
+        screenshots: {
+          base: baseShot,
+          right900: right900Shot,
+          right600: right600Shot,
+          lower: lowerShot,
+        },
+      };
+    });
+    await guarded(steps, 'latency', () => measureLatency(session, field, prefix));
+  }
   return steps;
 }
 
