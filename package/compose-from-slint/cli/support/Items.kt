@@ -62,16 +62,33 @@ import androidx.compose.ui.graphics.SolidColor
 // ```
 import androidx.compose.ui.text.font.FontFamily
 
-// What: `class Img(val name: String)` names a picture the host can load.
-// Why: a Slint `image` property holds a picture reference; `Img.NONE` is the absent picture.
+// What: `class Img(name, naturalWidth, naturalHeight)` names a picture the host can load and its source size.
+// Why: a Slint `image` property holds a picture reference whose natural size a layout counts before drawing it;
+// `Img.NONE` is the absent picture.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// class Img { constructor(public name: string) {} static NONE = new Img(''); }
+// class Img { constructor(public name: string, public naturalWidth = 0, public naturalHeight = 0) {} static NONE = new Img(''); }
 // ```
 class Img(
     // File name of the picture, or empty for none.
     val name: String,
+    // What: `val naturalWidth` is the source picture's width in logical pixels from its file.
+    // Why: Slint's `Image` reports its source width as preferred width before the picture is drawn.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // naturalWidth = 0;
+    // ```
+    val naturalWidth: Float = 0f,
+    // What: `val naturalHeight` is the source picture's height in logical pixels from its file.
+    // Why: a vertical layout scales this height by the width it assigns to the picture.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // naturalHeight = 0;
+    // ```
+    val naturalHeight: Float = 0f,
 ) {
     companion object {
         // The absent picture.
@@ -525,6 +542,59 @@ open class ImageState : ItemState() {
     val source = Prop<Img>(Img.NONE)
     // How the picture fills its box.
     val imageFit = Prop(ImageFit.Contain)
+
+    // What: `override fun baseInfoH(ownHeight)` answers the picture's horizontal budget from its source size.
+    // Why: Slint's `Image` prefers its source width, keeps least size zero and has zero stretch before drawing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // baseInfoH(ownHeight = NaN): LayoutInfo { return new LayoutInfo({ min: 0, preferred: source.naturalWidth, stretch: 0 }); }
+    // ```
+    override fun baseInfoH(ownHeight: Float): LayoutInfo {
+        // The current picture and its source dimensions.
+        val image = source.value
+        // A missing or zero-area source asks for no preferred width.
+        val preferred = if (image.naturalWidth <= 0f || image.naturalHeight <= 0f) 0f else image.naturalWidth
+        return LayoutInfo(
+            min = 0f,
+            preferred = preferred,
+            max = Float.POSITIVE_INFINITY,
+            minPercent = 0f,
+            maxPercent = 100f,
+            stretch = 0f,
+        )
+    }
+
+    // What: `override fun baseInfoV(assignedWidth)` answers the picture's vertical budget at a width.
+    // Why: Slint's `Image` keeps its source aspect ratio, scaling the source height by the width its layout assigns.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // baseInfoV(assignedWidth): LayoutInfo {
+    //   const w = assignedWidth >= 0 ? assignedWidth : width.value;
+    //   return new LayoutInfo({ min: 0, preferred: source.naturalHeight * w / source.naturalWidth, stretch: 0 });
+    // }
+    // ```
+    override fun baseInfoV(assignedWidth: Float): LayoutInfo {
+        // The current picture and its source dimensions.
+        val image = source.value
+        // A missing or zero-area source asks for no preferred height.
+        val preferred = if (image.naturalWidth <= 0f || image.naturalHeight <= 0f) {
+            0f
+        } else {
+            // A layout's width wins when known; otherwise the picture's own written width is the basis.
+            val basisWidth = if (assignedWidth >= 0f) assignedWidth else width.value
+            image.naturalHeight * basisWidth / image.naturalWidth
+        }
+        return LayoutInfo(
+            min = 0f,
+            preferred = preferred,
+            max = Float.POSITIVE_INFINITY,
+            minPercent = 0f,
+            maxPercent = 100f,
+            stretch = 0f,
+        )
+    }
 }
 
 // What: `class EmptyState : ItemState()` is an empty element with no drawing of its own.

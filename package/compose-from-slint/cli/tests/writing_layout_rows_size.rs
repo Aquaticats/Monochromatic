@@ -206,14 +206,18 @@ fn image_row_with_a_readable_source_is_written() {
     // Path of the fixture file.
     let fixture = folder.path().join("picture_row.slint");
     // Copy the example picture beside the fixture so its relative @image-url resolves.
-    std::fs::copy(example_folder().join("picture_mark.svg"), folder.path().join("picture_mark.svg"))
-        .expect("copying the picture");
+    std::fs::copy(
+        example_folder().join("picture_mark.svg"),
+        folder.path().join("picture_mark.svg"),
+    )
+    .expect("copying the picture");
     // A conditional picture in a vertical layout, with no fixed width or height.
     let source = "export component PictureRow inherits Window {\n    in-out property <bool> show: true;\n    width: 120px;\n    height: 80px;\n    VerticalLayout {\n        if root.show : Image { source: @image-url(\"picture_mark.svg\"); }\n    }\n}\n";
     // Write the fixture.
     std::fs::write(&fixture, source).expect("writing the fixture");
     // Ask the generator for it.
-    let files = window_to_kotlin(&options_for(fixture)).expect("a readable picture must be written");
+    let files =
+        window_to_kotlin(&options_for(fixture)).expect("a readable picture must be written");
     // The generated window binds the picture with its file's 32 by 16 natural size.
     let text = &files[0].1;
     assert!(text.contains("Img("), "text: {text}");

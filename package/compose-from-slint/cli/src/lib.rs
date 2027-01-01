@@ -62,6 +62,17 @@ mod children_slots;
 mod checking_expressions;
 
 /// What:
+/// `mod image_source_size;` declares the sibling module that reads a picture file's natural size.
+/// Why:
+/// the checker and the writer both ask how large a picture is before drawing it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import './image_source_size';
+/// ```
+mod image_source_size;
+
+/// What:
 /// `pub mod writing_kotlin;` declares the stage that turns the early document into Kotlin text.
 /// Why:
 /// one component becomes one state class and one composable.

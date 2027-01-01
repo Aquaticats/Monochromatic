@@ -57,6 +57,28 @@ use super::refusal_lines_and_name_lists::Refusals;
 use super::source_locations::location_of_element;
 
 /// What:
+/// `use crate::image_source_size::natural_size;` imports the picture file header reader.
+/// Why:
+/// a picture whose source file header is readable already has the size Slint gives it before drawing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { naturalSize } from '../image_source_size';
+/// ```
+use crate::image_source_size::natural_size;
+
+/// What:
+/// `use i_slint_compiler::expression_tree::Expression;` imports Slint's resolved expression record.
+/// Why:
+/// the Image source binding's expression is walked to find every written picture reference.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Expression } from 'i-slint-compiler/expression_tree';
+/// ```
+use i_slint_compiler::expression_tree::Expression;
+
+/// What:
 /// `refuse_unmeasurable_dynamic_rows(layout, refusals)` refuses images and lists inside a layout's `for` or `if` child.
 /// Why:
 /// their size is only known after drawing,
@@ -110,10 +132,11 @@ fn walk_unmeasurable_row(
         )
     };
     match base_type {
-        // An image or list with no fixed width and height is only measured while drawing.
+        // An image with a readable source file has the source's size before drawing; an unknown picture stays refused.
         i_slint_compiler::element_type::ElementType::Builtin(builtin)
-            if matches!(builtin.name.as_str(), "Image" | "ImageItem" | "ListView")
-                && !has_fixed_width_and_height(element) =>
+            if matches!(builtin.name.as_str(), "Image" | "ImageItem")
+                && !has_fixed_width_and_height(element)
+                && !image_source_is_measurable(element) =>
         {
             refusals.push(format!(
                 "{location}: `{}` inside a layout's repeated or conditional child can't be written as Compose yet because its size is only known by drawing it",
@@ -130,6 +153,58 @@ fn walk_unmeasurable_row(
     for child in children {
         walk_unmeasurable_row(&child, refusals, visited);
     }
+}
+
+/// What:
+/// `image_source_is_measurable(element)` says whether every written `@image-url` in the picture's source has a readable file size.
+/// Why:
+/// a picture with a readable source has its natural size before drawing,
+/// while a missing or unreadable source can only be measured by drawing it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function imageSourceIsMeasurable(element: ElementRc): boolean {
+///   const source = realBindings.find(([name, cell]) => name === 'source' && cell.fromSource);
+///   if (source === undefined) return true;
+///   let measurable = true;
+///   source.expression.visitRecursive(node => { if (node is ImageReference && naturalSize(node) === undefined) measurable = false; });
+///   return measurable;
+/// }
+/// ```
+fn image_source_is_measurable(
+    element: &Rc<RefCell<i_slint_compiler::object_tree::Element>>
+) -> bool {
+    // Find the written source binding, or accept the absent picture's zero size when none exists.
+    let source_expression = {
+        let borrowed = element.borrow();
+        let mut found: Option<Expression> = None;
+        for (name, cell) in borrowed.real_bindings() {
+            if name.as_str() != "source" {
+                continue;
+            }
+            let binding = cell.borrow();
+            if binding.from_source {
+                found = Some(binding.expression.clone());
+            }
+        }
+        found
+    };
+    let Some(expression) = source_expression else {
+        return true;
+    };
+    // Every written picture reference in the binding must have a readable size.
+    let mut measurable = true;
+    expression.visit_recursive(&mut |node| {
+        if let Expression::ImageReference {
+            resource_ref,
+            ..
+        } = node
+            && natural_size(resource_ref).is_none()
+        {
+            measurable = false;
+        }
+    });
+    return measurable;
 }
 
 /// What:
