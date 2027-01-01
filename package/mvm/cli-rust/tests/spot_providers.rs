@@ -292,7 +292,8 @@ fn both_programs_answer_spot_providers_scenarios_word_for_word() {
         let dir: PathBuf = trap._root.path().join(scenario.name.replace(' ', "-"));
         (scenario.prepare)(dir.as_path());
         clear_marker(&trap);
-        let rust_output: Output = run_program(Path::new(BIN), &["spot-providers"], dir.as_path(), &trap);
+        let rust_output: Output =
+            run_program(Path::new(BIN), &["spot-providers"], dir.as_path(), &trap);
         let rust_node_started: bool = trap.marker.exists();
         clear_marker(&trap);
         let ts_output: Output = run_program(
@@ -316,8 +317,10 @@ fn both_programs_answer_spot_providers_scenarios_word_for_word() {
             "today's spot-providers must not start Node for the {} case",
             scenario.name
         );
-        let rust_stdout: String = String::from_utf8_lossy(rust_output.stdout.as_slice()).into_owned();
-        let rust_stderr: String = String::from_utf8_lossy(rust_output.stderr.as_slice()).into_owned();
+        let rust_stdout: String =
+            String::from_utf8_lossy(rust_output.stdout.as_slice()).into_owned();
+        let rust_stderr: String =
+            String::from_utf8_lossy(rust_output.stderr.as_slice()).into_owned();
         let ts_stdout: String = String::from_utf8_lossy(ts_output.stdout.as_slice()).into_owned();
         let ts_stderr: String = String::from_utf8_lossy(ts_output.stderr.as_slice()).into_owned();
         assert_ne!(
@@ -327,14 +330,35 @@ fn both_programs_answer_spot_providers_scenarios_word_for_word() {
             scenario.name
         );
         assert_eq!(
-            (rust_output.status.code(), rust_stdout.as_str(), rust_stderr.as_str()),
-            (ts_output.status.code(), ts_stdout.as_str(), ts_stderr.as_str()),
+            (
+                rust_output.status.code(),
+                rust_stdout.as_str(),
+                rust_stderr.as_str()
+            ),
+            (
+                ts_output.status.code(),
+                ts_stdout.as_str(),
+                ts_stderr.as_str()
+            ),
             "the two programs must answer the {} case alike",
             scenario.name
         );
-        assert_eq!(rust_output.status.code(), Some(0), "the {} case must exit 0", scenario.name);
-        assert_eq!(rust_stdout, scenario.expected, "the {} case must print today's lines", scenario.name);
-        assert_eq!(rust_stderr, "", "the {} case must print nothing on standard error", scenario.name);
+        assert_eq!(
+            rust_output.status.code(),
+            Some(0),
+            "the {} case must exit 0",
+            scenario.name
+        );
+        assert_eq!(
+            rust_stdout, scenario.expected,
+            "the {} case must print today's lines",
+            scenario.name
+        );
+        assert_eq!(
+            rust_stderr, "",
+            "the {} case must print nothing on standard error",
+            scenario.name
+        );
     }
 }
 
