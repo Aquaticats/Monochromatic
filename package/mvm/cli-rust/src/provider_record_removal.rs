@@ -1,7 +1,7 @@
 //! What:
-//!     Reads and removes the provider record today's wrapper removes after a confirmed Beam destroy.
+//!     Reads and removes the provider record today's wrapper removes after a confirmed destroy.
 //! Why:
-//!     Only a valid record whose provider is Beam is removed,
+//!     Only a valid record whose provider is the destroyed backend's is removed,
 //!     and its temporary files go after it in today's order.
 //!
 //! In TS you'd write (pseudocode):
@@ -84,31 +84,22 @@ use std::path::{
     PathBuf,
 };
 
-/// Provider word this module removes the record for,
-/// the backend kind word `beam`,
-/// matching `processOwnedBackend({ kind: 'beam' })` in `package/mvm/cli/src/backend/registry.ts:436`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const BEAM_PROVIDER = 'beam';
-/// ```
-const BEAM_PROVIDER: &str = "beam";
-
-/// Whether the provider record standing under one machine name is a Beam record today's wrapper removes.
+/// Whether the provider record standing under one machine name is one today's wrapper removes for a backend.
 /// What:
-///     `pub(crate) fn record_wants_removal(records_dir: &Path, name: &str) -> bool` reads `<records_dir>/<name>.json`,
-///     parses it and answers whether today's `isProviderRecord` accepts it and its provider is `beam`.
+///     `pub(crate) fn record_wants_removal(records_dir: &Path, name: &str, provider: &str) -> bool` reads `<records_dir>/<name>.json`,
+///     parses it and answers whether today's `isProviderRecord` accepts it and its provider is `provider`.
 ///     Its sibling is `records.read` and the provider check in `end-with-process.ts:302-304`.
 /// Why:
-///     The wrapper removes a valid Beam record after a confirmed destroy and leaves every other file alone.
+///     The wrapper removes a valid record of the destroyed backend after a confirmed destroy and leaves every other file alone.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function recordWantsRemoval(recordsDir: string, name: string): boolean { try { const value = JSON.parse(readFileSync(join(recordsDir, `${name}.json`), 'utf8')); return isProviderRecord(value) && value.provider === 'beam'; } catch { return false; } }
+/// function recordWantsRemoval(recordsDir: string, name: string, provider: string): boolean { try { const value = JSON.parse(readFileSync(join(recordsDir, `${name}.json`), 'utf8')); return isProviderRecord(value) && value.provider === provider; } catch { return false; } }
 /// ```
 pub(crate) fn record_wants_removal(
     records_dir: &Path,
     name: &str,
+    provider: &str,
 ) -> bool {
     // What: the record file's path.
     // Why:  the record's name is the machine's name with `.json`.
@@ -129,16 +120,14 @@ pub(crate) fn record_wants_removal(
         Err(_) => return false,
     };
     return match record_of_value(&value) {
-        // A plain valid record: only a Beam provider's record is removed.
+        // A plain valid record: only the destroyed backend's record is removed.
         RecordReading::Plain {
             record,
-        } => record.provider == BEAM_PROVIDER,
+        } => record.provider == provider,
         // A value today's `isProviderRecord` refuses is no record.
         RecordReading::NotARecord => false,
         // A valid record in a shape the listing reader will not judge keeps its provider word for this check.
-        RecordReading::Uncertain => {
-            value.get("provider").and_then(Value::as_str) == Some(BEAM_PROVIDER)
-        }
+        RecordReading::Uncertain => value.get("provider").and_then(Value::as_str) == Some(provider),
     };
 }
 

@@ -354,7 +354,12 @@ export async function gcloudRunDestroy(target: DestroyTarget,): Promise<void> {
       },);
     },
     intervalMs: DESTROY_POLL_MS,
+    machine: jobName,
+    remedy:
+      `It may still stand and bill; check with \`mvm --backend gcloud-run list\` and end it with \`mvm --backend gcloud-run destroy ${name}\`.`,
     settledReads: SETTLED_GONE_READS,
+    // The listing gets as long to follow as the delete itself may take.
+    timeoutMs: DELETE_TIMEOUT_MS,
   },);
   await removeContainerRouteRecord({
     name,

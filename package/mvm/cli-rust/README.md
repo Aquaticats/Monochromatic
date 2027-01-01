@@ -124,6 +124,28 @@ when the provider-record folder or one record is not the plain case,
 when the call is verbose,
 when the call named a host alias,
 or when the configured Podman command variable is malformed.
+`--backend podman destroy <name>` and its hidden `rm` alias are answered here for the plain case:
+a valid name whose record folder is known and whose command variable parses.
+The program refuses an identifier reading and an invalid name in today's words before Podman runs,
+removes only the named container with `podman rm --force` and today's sixty-second deadline,
+reads `podman ps --all --format json` until two reads a second apart omit the container or today's two-minute wait bound passes,
+and removes the valid Podman provider record under the name as today's wrapper does.
+A wait that passes its bound leaves the record,
+says the destroy did not confirm the container gone,
+and names `mvm --backend podman list` and `mvm --backend podman destroy <name>`;
+`MVM_PODMAN_DESTROY_TIMEOUT_MS` overrides that bound.
+Both programs use the same bound and sentence.
+No volume,
+network or folder is removed,
+no progress line is printed,
+and the exit status and Podman calls match today's program.
+Before Podman removes anything,
+the call is handed over for `--all`,
+an unknown record folder,
+`--verbose`,
+`--host`,
+another logger level or destination,
+or a malformed Podman command variable.
 `--backend libvirt list` and its `ls` alias are answered here from one `virsh list --all` call after the daemon question,
 with the same words,
 environment,
@@ -145,7 +167,29 @@ when no session daemon answers the daemon question,
 or when the daemon leaves between that question and the listing;
 today's program starts the daemon in its own user unit in those last two cases.
 One sentence differs from the TypeScript program:
-an answer that is not JSON prints `mvm: podman ps printed no JSON: <excerpt>` instead of Node's `JSON.parse` message.
+a Podman listing answer that is not JSON,
+on `list` or during a destroy's gone confirmation,
+prints `mvm: podman ps printed no JSON: <excerpt>` instead of Node's `JSON.parse` message.
+`--backend gcloud list` and its `ls` alias are answered here from Compute Engine's HTTPS API,
+with the sign-in read from gcloud's configuration files and token command,
+the ordered zones,
+the paginated instances per zone and the machine types the rows name:
+the same rows,
+sizes,
+gone times,
+prefix filter and count,
+record and request failure words,
+masking of the project and every token,
+and exit status are printed without Node,
+through the TLS client of rustls with the embedded public roots.
+The call is handed over before any request when a sweep line waits,
+when a run-owned record of this computer names an owner that ended,
+when the Google Cloud gone-run sweep is due,
+when the call is verbose,
+when the call named a host alias,
+when `MVM_GCLOUD_COMMAND` names a stand-in command,
+when gcloud's configuration carries an auth setting or cannot be read,
+or when the configured project or sign-in cannot be read.
 The reading of the provider records stands in its own module for other commands to use,
 and the listing's record checks stand in one module both listings call.
 The reading of a kept zone list,
@@ -189,6 +233,14 @@ and hands over every other form before starting Beam.
 and hands over every other form before starting Beam.
 `--backend podman list` runs one `podman ps` call with today's words and deadline without Node,
 prints the worktree each record names and hands over when a sweep line waits or a run-owned owner ended.
+`--backend podman destroy <name>` removes the named container and its Podman provider record without Node,
+and hands over every other form before Podman removes anything.
+`--backend gcloud list` reads the zones side by side,
+instances and machine types from Compute Engine's HTTPS API through one ureq agent without Node,
+reads gcloud's cached access token from its read-only SQLite database before starting gcloud,
+prints the rows with their sizes,
+regions and gone times,
+and hands over when a cleanup would start or the sign-in or records are not plain.
 `--backend libvirt list` asks whether libvirt's session daemon answers and runs `virsh list --all`,
 prints each machine's recorded sizes and the worktree each record names,
 and hands over when no daemon answers,
