@@ -258,9 +258,12 @@ class GeneratedTextScaleHostTest {
         Theme.schemeOverride.value = schemeBefore
     }
 
-    /** The first composition already reads the host's table, so no screen is laid out at other sizes before. */
+    /**
+     * Every composition reads the host's table, the first one included, so no screen is ever laid out at other sizes.
+     * Compose may compose the readers once more after a change, because the table is written in the same composition.
+     */
     @Test
-    fun theFirstCompositionReadsTheHostsTable() {
+    fun noCompositionReadsOtherSizesThanTheHosts() {
         val density = densityAt(2.0f)
         val table = slintSpAt(density, Sp.from.value)
         val read = mutableListOf<List<Float>>()
@@ -274,7 +277,7 @@ class GeneratedTextScaleHostTest {
             }
         }
         rule.waitForIdle()
-        assertEquals(listOf(table), read)
+        assertEquals(setOf(table), read.toSet())
     }
 
     /** The table is written once for each change, and a standing area comes to rest instead of composing without end. */
