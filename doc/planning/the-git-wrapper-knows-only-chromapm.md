@@ -1143,6 +1143,57 @@ parts 9,
 10 and 11 once those parts land.
 Release:
 wrapper.
+Checked by Claude,
+unapproved and non-final,
+on 2027-01-01T12:07:51-05:00:
+no code changed,
+because two cases would leave a new worktree worse than today.
+The old add relinks pnpm whenever the worktree has `pnpm-lock.yaml` and a root `node_modules` inside it:
+see `package_repair_pnpm.rs:237-278`
+in `package/fix-packages-after-copying-a-folder/core-rust/src/repairing_installed_packages/`,
+and `package_repair_relink_here.rs:318-326` beside it.
+Chromapm queues a relink only when a symbolic link directly under `node_modules` leaves the folder and pnpm's store
+(`package/chromapm/cli/src/toolchain/background_package_relink.rs:153-211`).
+1.
+A module below the root keeps its stale links.
+`repair_pnpm` runs one `pnpm install` in the root and rewrites every package's `node_modules`,
+but `a_link_leaves_the_folder` reads only the direct entries of `<folder>/node_modules`
+(`background_package_relink.rs:163-185`).
+A probe with `node_modules/dep -> .pnpm/dep` inside the folder and
+`package/one/node_modules/dep -> ../../../../outside/node_modules/dep` outside it
+gave no `relinking packages` line and ran no stand-in pnpm.
+2.
+A copy on a filesystem other than ZFS keeps a stale `.modules.yaml`.
+The copy rewrites a link leaving the source tree to its absolute target:
+see `worktree_copy_symlink_target.rs:189-199` in
+`package/git-policy/cli/src/extra_working_folders_for_one_project/copying_ignored_files_into_a_stage/`.
+Thus links from the main checkout's `node_modules` to `<HOME>/.local/share/pnpm/store` become absolute store links.
+Chromapm treats a target under pnpm's home as not leaving the folder
+(`background_package_relink.rs:162,178-181`),
+so it queues no relink,
+while the copied `.modules.yaml` still names the main checkout's relative `virtualStoreDir`
+(`node_modules/.modules.yaml:175` in the main checkout reads `../../.local/share/pnpm/store/v11/links`,
+and in the relinked worktree `../../../../../.local/share/pnpm/store/v11/links`).
+The planning record measured that copy failing `pnpm run` with `ERR_PNPM_UNEXPECTED_VIRTUAL_STORE`
+until `pnpm install --offline --frozen-lockfile` repairs it
+(`doc/planning/cli-git-main-worktree-ignored-copy.md:2753-2755`).
+A probe with a root `node_modules` link to pnpm's store gave no `relinking packages` line and ran no stand-in pnpm.
+A link directly under the root that leads into another checkout does queue a relink:
+the probe printed `relinking packages in the background` and ran pnpm once.
+The chromapm tests show a killed worker is finished by the next `chromapm install`
+(`package/chromapm/cli/tests/background_package_relink.rs`),
+though only that next install retries it.
+A removal still waits only for the wrapper's own commit service:
+see `worktree_removal_own_service_work.rs:59-108` in
+`package/git-policy/cli/src/extra_working_folders_for_one_project/removing_a_linked_worktree/`.
+The chromapm worker is a detached process outside that service
+(`package/chromapm/cli/src/toolchain/start_the_fetch_worker.rs:1-16`),
+so calling chromapm for the add needs the requested bounded wait through `chromapm fetch status --folder <folder>`.
+Left:
+the wrapper's call to `chromapm install --background`,
+the removal wait for chromapm's worker,
+and the tests planned for this part.
+No test ran and no rented machine was used.
 
 ### Part 9: the guard asks chromapm for cache folders
 
