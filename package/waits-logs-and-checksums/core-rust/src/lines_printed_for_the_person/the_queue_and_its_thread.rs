@@ -97,29 +97,29 @@ pub type SharedQueue = &'static (Mutex<Queue>, Condvar);
 pub struct QueuePolicy {
     /// The name the thread carries,
     /// which is what a person sees beside the process's threads.
-    pub(crate) thread_name: &'static str,
+    pub thread_name: &'static str,
     /// What a line says before it when lines were dropped,
     /// built from the count.
-    pub(crate) dropped_notice: fn(u64) -> Vec<u8>,
+    pub dropped_notice: fn(u64) -> Vec<u8>,
     /// The stream the lines go to when no control gave one.
-    pub(crate) default_stream: fn() -> Box<dyn Write + Send>,
+    pub default_stream: fn() -> Box<dyn Write + Send>,
     /// Whether a caller waits for its own line to reach the stream,
     /// and so needs the queue to remember which line the stream has reached.
-    pub(crate) callers_wait_for_their_line: bool,
+    pub callers_wait_for_their_line: bool,
     /// Whether a write the stream refused is tried again on the queue's own tick,
     /// rather than only when a line or the end of the process asks.
-    pub(crate) retries_on_a_tick: bool,
+    pub retries_on_a_tick: bool,
     /// Whether the thread ends when the stream takes nothing ever again.
-    pub(crate) ends_when_the_stream_is_gone: bool,
+    pub ends_when_the_stream_is_gone: bool,
     /// What the thread this queue starts is for,
     /// said in the sentence a refused thread leaves,
     /// or nothing when the refusal is left unsaid.
     /// Why the refusal is written rather than held:
     ///  a process limit that refused the thread once refuses every later start too,
     ///  so a line kept for a thread of its own would never reach the person (issue 6476).
-    pub(crate) refused_thread_purpose: Option<&'static str>,
+    pub refused_thread_purpose: Option<&'static str>,
     /// The tag of this queue's own diagnostic lines.
-    pub(crate) tag: &'static str,
+    pub tag: &'static str,
     /// What this queue says,
     /// once,
     /// when a caller's wait gave its reader up at the bound,
@@ -129,7 +129,7 @@ pub struct QueuePolicy {
     ///  a line said to the stream of a reader that stopped would wait there for as long as the reader does not read,
     ///  so the owner says it through the write its own lines take,
     ///  at the moment this queue's wait gives the reader up.
-    pub(crate) reader_stopped_notice: Option<fn(&'static str, std::time::Duration)>,
+    pub reader_stopped_notice: Option<fn(&'static str, std::time::Duration)>,
 }
 
 /// One line waiting for the stream,

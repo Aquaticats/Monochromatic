@@ -59,9 +59,9 @@ pub type NoticeStream<'a> = Mutex<&'a mut (dyn Write + Send)>;
 pub struct SharedNoticeStream<'a, 'b> {
     /// The stream,
     /// held by the lock only while a line is written.
-    pub(crate) held: &'a NoticeStream<'b>,
+    pub held: &'a NoticeStream<'b>,
     /// Whether the person's `--quiet` silences this stream.
-    pub(crate) quiet: bool,
+    pub quiet: bool,
 }
 
 impl<'a, 'b> SharedNoticeStream<'a, 'b> {
