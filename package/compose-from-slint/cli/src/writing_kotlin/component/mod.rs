@@ -304,7 +304,7 @@ impl Writer {
         self.deferred_places = super::animation::component_has_animation(component);
         // Remember which elements of this component read their layout place.
         self.layout_place_readers =
-            super::super::element_sizes_and_addresses::collect_layout_place_readers(component);
+            super::element_sizes_and_addresses::collect_layout_place_readers(component);
         // Component declarations and the root view use the root scope.
         self.current_scope = 0;
         self.in_composable = false;
