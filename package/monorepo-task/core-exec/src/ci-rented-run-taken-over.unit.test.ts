@@ -6,11 +6,9 @@
  */
 
 import {
-  mkdtemp,
+  mkdtempDisposable,
   readFile,
-  rm,
 } from 'node:fs/promises';
-import { tmpdir, } from 'node:os';
 import { join, } from 'node:path';
 
 import {
@@ -18,6 +16,8 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { withEnvironmentVariables, } from '@monochromatic-dev/test-harness-core/ts/process-state.ts';
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import { tookOverTheRentedRun, } from '../dist/final/node/ci-rented-machine-testing.mjs';
 
@@ -47,46 +47,23 @@ async function withRentedVariables({
   /**
    A disposable folder for the runner's output file.
    */
-  const folder = await mkdtemp(join(
-    tmpdir(),
-    'ci-rented-taken-over-',
-  ),);
+  await using folder = await mkdtempDisposable(join(scratchRoot(), 'ci-rented-taken-over-',),);
   /**
    Where the step appends its output.
    */
   const output = join(
-    folder,
+    folder.path,
     'GITHUB_OUTPUT',
   );
-  /**
-   The variables' values before this case.
-   */
-  const before = {
-    RENTED: process.env.RENTED,
-    RENTED_RESULT: process.env.RENTED_RESULT,
-    RENTED_RECORD_STATE: process.env.RENTED_RECORD_STATE,
-    GITHUB_OUTPUT: process.env.GITHUB_OUTPUT,
-  };
-  process.env.RENTED = RENTED;
-  process.env.RENTED_RESULT = RENTED_RESULT;
-  process.env.RENTED_RECORD_STATE = RENTED_RECORD_STATE;
-  process.env.GITHUB_OUTPUT = output;
-  try {
-    await body({ output, },);
-  }
-  finally {
-    for (const [name, value,] of Object.entries(before,)) {
-      if (value === undefined) delete process.env[name];
-      else process.env[name] = value;
-    }
-    await rm(
-      folder,
-      {
-        recursive: true,
-        force: true,
-      },
-    );
-  }
+  using _environment = withEnvironmentVariables({
+    changes: [
+      { name: 'RENTED', value: RENTED, },
+      { name: 'RENTED_RESULT', value: RENTED_RESULT, },
+      { name: 'RENTED_RECORD_STATE', value: RENTED_RECORD_STATE, },
+      { name: 'GITHUB_OUTPUT', value: output, },
+    ],
+  },);
+  await body({ output, },);
 }
 
 await describe({
