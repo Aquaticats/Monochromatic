@@ -156,6 +156,11 @@ pub fn run_commit_command<F: RepositoryFacts>(
     // Why:  The record of an interrupted commit is the one thing that outlives the terminal it was stopped from, and the raise
     //       used to happen inside the report, before the record was written.
     if let Some(signal) = ending.signal {
+        // What: Wait for every diagnostic line already handed over to reach standard error before the signal ends this process.
+        // Why:  The line that tells the person why the commit was not made is written by a thread of its own, and a signal raised
+        //       before that line reaches standard error ends the process with the line still in the queue: under load the wait for
+        //       the line in `write_stderr` gave up before the writer thread wrote it, and the person saw a signal and no words.
+        let _written = crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::diagnostic_lines_off_the_calling_thread::write_what_a_signal_end_waits_for();
         let _ended = crate::running_the_real_git_program::running_a_git_command_reading_its_answers_and_naming_git_processes::starting_git_with_the_callers_arguments::end_as_git_ended(signal);
     }
     return ending;
