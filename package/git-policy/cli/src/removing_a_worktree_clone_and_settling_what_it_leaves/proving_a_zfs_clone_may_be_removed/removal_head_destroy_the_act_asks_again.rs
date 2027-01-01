@@ -218,7 +218,7 @@ fn the_holders_to_record(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Tried = { input; folder; plan; planned; residual };
+/// type Tried = { input; folder; plan; planned };
 /// ```
 pub(super) struct TheHeadDestroyThatIsTriedAgain<'a, 'b> {
     /// Everything the removal drives.
@@ -229,8 +229,6 @@ pub(super) struct TheHeadDestroyThatIsTriedAgain<'a, 'b> {
     pub plan: &'a mut DestructionPlan,
     /// The origin the checks compare with.
     pub planned: &'a PlannedOrigin,
-    /// The most reads one scan could not finish.
-    pub residual: &'a mut usize,
 }
 
 /// What:
