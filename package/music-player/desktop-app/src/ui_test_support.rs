@@ -9,6 +9,18 @@
 //! every shortcut is tested through the window's own key scope and callbacks,
 //! so the tests share one setup and one recording host instead of each file inventing its own.
 
+/// Imports the thread-local storage that gives each test thread one cache folder.
+/// What:
+/// `thread_local!` declares a variable each thread has its own copy of (sibling:
+/// a `static` is shared by every thread).
+/// Why:
+/// a test's next window must find the cache file its earlier window wrote.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // each test runs in its own process under nextest; a module-level `let` is already per test
+/// ```
+use std::cell::RefCell as ThreadCacheCell;
 /// Imports the cell types that the recording host keeps its log in.
 use std::cell::{
     Cell,
@@ -31,18 +43,6 @@ use std::sync::atomic::{
     AtomicUsize,
     Ordering,
 };
-/// Imports the thread-local storage that gives each test thread one cache folder.
-/// What:
-/// `thread_local!` declares a variable each thread has its own copy of (sibling:
-/// a `static` is shared by every thread).
-/// Why:
-/// a test's next window must find the cache file its earlier window wrote.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // each test runs in its own process under nextest; a module-level `let` is already per test
-/// ```
-use std::cell::RefCell as ThreadCacheCell;
 
 /// Imports the command that the recording host logs.
 use music_player::command::Command;

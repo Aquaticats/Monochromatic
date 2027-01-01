@@ -79,8 +79,8 @@ use i_slint_core::context::{
 /// import { parley } from "@slint/core/textlayout/sharedparley";
 /// ```
 use i_slint_core::textlayout::sharedparley::{
-    parley,
     fontique,
+    parley,
 };
 
 /// The family the window draws with (`default-font-family` in `app_window.slint`).
@@ -392,7 +392,9 @@ fn remember_in_font_context<'a>(
     }
     // What:     `all_families` is the whole SystemUi list: our head families then the system list.
     // Why:      today's order is the system part after the remembered head.
-    let all_families: Vec<FamilyId> = collection.generic_families(GenericFamily::SystemUi).collect();
+    let all_families: Vec<FamilyId> = collection
+        .generic_families(GenericFamily::SystemUi)
+        .collect();
     // What:     `head_count` is how many families this thread put at the head.
     // Why:      removing that prefix gives today's system order.
     let head_count: usize = APPLIED_FAMILIES.with(|slot| {
