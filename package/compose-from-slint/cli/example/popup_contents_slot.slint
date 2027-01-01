@@ -1,0 +1,62 @@
+// Shows a component that takes contents standing in a popup, with a percent size, a minimum width
+// and a stretch on the popup's child and its layout cells. The shapes come from the player's app_window.slint and menu.slint with invented words.
+
+// The popup child that shows whatever its caller puts inside it.
+component MenuFrame inherits Rectangle {
+    background: #FFF0F0F0;
+    accessible-role: groupbox;
+    accessible-label: "menu frame";
+    column := VerticalLayout {
+        width: parent.width;
+        height: parent.height;
+        padding: 4px;
+        spacing: 2px;
+        @children
+    }
+}
+
+export component PopupContentsSlot inherits Window {
+    width: 320px;
+    height: 240px;
+    background: white;
+    in property <string> heading: "First folder";
+    out property <bool> menu-open: card-popup.is-open;
+
+    card-popup := PopupWindow {
+        x: 20px;
+        y: 24px;
+        width: 160px;
+        height: 64px;
+        close-policy: PopupClosePolicy.close-on-click-outside;
+
+        frame := MenuFrame {
+            width: 100%;
+            horizontal-stretch: 1;
+            height: 64px;
+            row-text := Text {
+                min-width: 80px;
+                horizontal-stretch: 1;
+                height: 20px;
+                text: root.heading;
+                font-size: 14px;
+            }
+            choose := TouchArea {
+                width: 100%;
+                height: 32px;
+                accessible-role: button;
+                accessible-label: "Choose folder";
+                clicked => { card-popup.close(); }
+            }
+        }
+    }
+
+    open-touch := TouchArea {
+        x: 0px;
+        y: 0px;
+        width: 120px;
+        height: 40px;
+        accessible-role: button;
+        accessible-label: "Open folder menu";
+        clicked => { card-popup.show(); }
+    }
+}

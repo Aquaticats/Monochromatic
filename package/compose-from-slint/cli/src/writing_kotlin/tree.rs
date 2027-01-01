@@ -28,6 +28,8 @@ use super::element::{
     ComponentCtx,
     ElementField,
     ScopeKind,
+    is_popup_window,
+    is_tooltip,
 };
 
 // What: `use super::{Writer, names};` imports the writer state and naming helpers.
@@ -221,6 +223,10 @@ impl Writer {
         // The call to the scope's view, wrapped for a layout cell or a written place.
         let view_in_parent = |view_path: &str| -> String {
             let call = format!("{view_name}({state_var}, {view_path})");
+            // A popup places itself through SlintPopupWindow at its authored window coordinates.
+            if is_popup_window(&owner) {
+                return call;
+            }
             if in_layout {
                 let constraints = cell_constraint_arguments(&state_var, &owner);
                 return format!(
@@ -316,10 +322,11 @@ impl Writer {
         }
         // The base type decides whether the element places itself.
         let base_type = field.element.borrow().base_type.clone();
-        // A layout places itself and a timer draws nothing; other placed elements get SlintPlace around them.
+        // A layout places itself, a popup places itself and a timer draws nothing;
+        // other placed elements get SlintPlace around them.
         let self_placing = matches!(
             base_type,
-            ElementType::Builtin(ref builtin) if matches!(builtin.name.as_str(), "HorizontalLayout" | "VerticalLayout" | "FlexboxLayout" | "Timer")
+            ElementType::Builtin(ref builtin) if matches!(builtin.name.as_str(), "HorizontalLayout" | "VerticalLayout" | "FlexboxLayout" | "PopupWindow" | "Timer")
         );
         if !self_placing && has_place_bindings(&field.element) {
             return self.wrap_in_place(&field.field, &call);
@@ -364,109 +371,318 @@ impl Writer {
             return self.render_list_view(&receiver, &delegate, ctx, element_path, delegate_index);
         }
         // Build the element's own call, with children where the kind holds them.
-        match &base_type {
+        let call = match &base_type {
             // A user component instance calls its own generated composable, with its supplied children as content.
             ElementType::Component(component) => {
                 // Slint's std-widget ScrollView is mapped to the support scroll view with its bars.
                 if component.id == "ScrollView" {
                     let children = self.render_children(&field.element, ctx, element_path);
-                    return format!("SlintScrollViewElement({receiver}) {{\n{children}\n}}");
-                }
-                let compose_name = names::compose_name(&component.id);
-                let children = field.element.borrow().children.clone();
-                if children.is_empty() {
-                    return format!(
-                        "SlintFocusOrderScope({element_path}) {{\n    {compose_name}({receiver})\n}}"
-                    );
-                }
-                let Some(slot) = crate::children_slots::accepted_default_slot(component) else {
-                    self.current_location =
-                        crate::checking_what_can_be_written::location_of_element(
-                            &field.element.borrow(),
-                        );
-                    self.refuse(format!(
-                        "children of `{}` can't be written as Compose yet",
-                        component.id
-                    ));
-                    return format!(
-                        "SlintFocusOrderScope({element_path}) {{\n    {compose_name}({receiver})\n}}"
-                    );
-                };
-                let body = if slot.in_layout {
-                    self.render_layout_children(&field.element, ctx, element_path)
+                    format!("SlintScrollViewElement({receiver}) {{\n{children}\n}}")
                 } else {
-                    self.render_children(&field.element, ctx, element_path)
-                };
-                return format!(
-                    "SlintFocusOrderScope({element_path}) {{\n    {compose_name}({receiver}) {{\n{body}\n}}\n}}"
-                );
+                    let compose_name = names::compose_name(&component.id);
+                    let children = field.element.borrow().children.clone();
+                    if children.is_empty() {
+                        format!(
+                            "SlintFocusOrderScope({element_path}) {{\n    {compose_name}({receiver})\n}}"
+                        )
+                    } else {
+                        let accepted = crate::children_slots::accepted_default_slot(component);
+                        match accepted {
+                            Some(slot) => {
+                                let body = if slot.in_layout {
+                                    self.render_layout_children(&field.element, ctx, element_path)
+                                } else {
+                                    self.render_children(&field.element, ctx, element_path)
+                                };
+                                format!(
+                                    "SlintFocusOrderScope({element_path}) {{\n    {compose_name}({receiver}) {{\n{body}\n}}\n}}"
+                                )
+                            }
+                            None => {
+                                self.current_location =
+                                    crate::checking_what_can_be_written::location_of_element(
+                                        &field.element.borrow(),
+                                    );
+                                self.refuse(format!(
+                                    "children of `{}` can't be written as Compose yet",
+                                    component.id
+                                ));
+                                format!(
+                                    "SlintFocusOrderScope({element_path}) {{\n    {compose_name}({receiver})\n}}"
+                                )
+                            }
+                        }
+                    }
+                }
             }
             // A builtin element calls its support view.
-            ElementType::Builtin(builtin) => {
-                match builtin.name.as_str() {
-                    // A text draws its characters and keeps the written state.
-                    "Text" | "SimpleText" | "ComplexText" => return format!("Text({receiver})"),
-                    // A styled text draws its AnnotatedString under its defaults.
-                    "StyledText" => return format!("StyledText({receiver})"),
-                    // A rectangle draws its fill and holds its children.
-                    "Rectangle" | "BasicBorderRectangle" | "BorderRectangle" => {
-                        let children = self.render_children(&field.element, ctx, element_path);
-                        return format!("Rectangle({receiver}) {{\n{children}\n}}");
+            ElementType::Builtin(builtin) => match builtin.name.as_str() {
+                // A text draws its characters and keeps the written state.
+                "Text" | "SimpleText" | "ComplexText" => format!("Text({receiver})"),
+                // A styled text draws its AnnotatedString under its defaults.
+                "StyledText" => format!("StyledText({receiver})"),
+                // A rectangle draws its fill and holds its children.
+                "Rectangle" | "BasicBorderRectangle" | "BorderRectangle" => {
+                    let children = self.render_children(&field.element, ctx, element_path);
+                    format!("Rectangle({receiver}) {{\n{children}\n}}")
+                }
+                // A touch area draws nothing and answers pointer, wheel, hover and press events.
+                "TouchArea" => {
+                    let children = self.render_children(&field.element, ctx, element_path);
+                    format!("SlintTouchAreaElement({receiver}) {{\n{children}\n}}")
+                }
+                // A focus scope receives keys, walks Tab order and reports focus changes.
+                "FocusScope" => {
+                    let children = self.render_children(&field.element, ctx, element_path);
+                    format!(
+                        "SlintFocusScopeElement(state = {receiver}, orderPath = {element_path}) {{\n{children}\n}}"
+                    )
+                }
+                // A picture draws its image.
+                "Image" | "ImageItem" => format!("Image({receiver})"),
+                // A text input draws the Compose text field support around its state.
+                "TextInput" => format!("TextInput({receiver})"),
+                // An empty placeholder holds its children.
+                "Empty" => {
+                    let children = self.render_children(&field.element, ctx, element_path);
+                    format!("Empty({receiver}) {{\n{children}\n}}")
+                }
+                // A horizontal layout places its children in cells.
+                "HorizontalLayout" => {
+                    let cells = self.render_layout_children(&field.element, ctx, element_path);
+                    let layout_call = format!("SlintHorizontalLayout({receiver}) {{\n{cells}\n}}");
+                    self.wrap_layout_semantics(&field.element, &receiver, layout_call)
+                }
+                // A vertical layout places its children in cells.
+                "VerticalLayout" => {
+                    let cells = self.render_layout_children(&field.element, ctx, element_path);
+                    let layout_call = format!("SlintVerticalLayout({receiver}) {{\n{cells}\n}}");
+                    self.wrap_layout_semantics(&field.element, &receiver, layout_call)
+                }
+                // A Path draws its commands or child geometry inside its own state.
+                "Path" => format!("Path({receiver})"),
+                // A timer draws nothing and runs through its frame-clock effect.
+                "Timer" => format!("TimerEffect({receiver})"),
+                // A flexbox layout places its children in cells.
+                "FlexboxLayout" => {
+                    let cells = self.render_layout_children(&field.element, ctx, element_path);
+                    format!("SlintFlexboxLayout({receiver}) {{\n{cells}\n}}")
+                }
+                // A Flickable holds scrolling content drawn by the scroll support.
+                "Flickable" => {
+                    let children = self.render_children(&field.element, ctx, element_path);
+                    format!("SlintFlickableElement({receiver}) {{\n{children}\n}}")
+                }
+                // A popup draws through SlintPopupWindow with its content made only while open.
+                "PopupWindow" => self.render_popup_window(field, ctx, element_path),
+                // Any other builtin was refused by the checker; a listing run needs no second noise line here.
+                _ => String::new(),
+            },
+            // Globals and errors have no view.
+            _ => String::new(),
+        };
+        if call.is_empty() {
+            return call;
+        }
+        // An element with an authored Tooltip is wrapped in the tooltip support with its lazy Tip content.
+        return self.wrap_with_tooltips(&field.element, call, ctx, element_path);
+    }
+
+    // What: `render_popup_window(field, ctx, element_path)` writes one PopupWindow as a SlintPopupWindow call.
+    // Why: the popup's open state lives in the owning scope, while its children are made only while it is open.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // renderPopupWindow(field: ElementField, ctx: ComponentCtx, elementPath: string): string
+    // ```
+    fn render_popup_window(
+        &mut self,
+        field: &ElementField,
+        ctx: &ComponentCtx,
+        element_path: &str,
+    ) -> String {
+        // The popup element and its lazy content scope.
+        let element = field.element.clone();
+        let ptr = element_ptr(&element);
+        let Some(content_scope_index) = ctx.popup_content_of.get(&ptr).copied() else {
+            self.current_location =
+                crate::checking_what_can_be_written::location_of_element(&element.borrow());
+            self.refuse(
+                "a `PopupWindow` without a content scope can't be written as Compose yet"
+                    .to_string(),
+            );
+            return String::new();
+        };
+        let content_scope = &ctx.scopes[content_scope_index];
+        let content_state_class = content_scope.state_class.clone();
+        let content_view_name = content_scope.view_name.clone();
+        let content_outer_field = content_scope.outer_field.clone();
+        let content_var = format!("popupContent{content_scope_index}");
+        // The Kotlin path to the popup's open state in the owning scope's composable.
+        let Some((mut popup_path, _is_root)) = self.resolved_element_prefix(&element, ctx) else {
+            self.current_location =
+                crate::checking_what_can_be_written::location_of_element(&element.borrow());
+            self.refuse(
+                "a `PopupWindow` outside this component can't be written as Compose yet"
+                    .to_string(),
+            );
+            return String::new();
+        };
+        if popup_path.ends_with('.') {
+            popup_path.pop();
+        }
+        // Whether the source authored width or height; an unauthored axis follows the content size.
+        let (has_width, has_height) = {
+            let borrowed = element.borrow();
+            let mut width_bound = false;
+            let mut height_bound = false;
+            for (name, cell) in borrowed.real_bindings() {
+                if cell.borrow().from_source {
+                    if name == "width" {
+                        width_bound = true;
                     }
-                    // A touch area draws nothing and answers pointer, wheel, hover and press events.
-                    "TouchArea" => {
-                        let children = self.render_children(&field.element, ctx, element_path);
-                        return format!("SlintTouchAreaElement({receiver}) {{\n{children}\n}}");
+                    if name == "height" {
+                        height_bound = true;
                     }
-                    // A focus scope receives keys, walks Tab order and reports focus changes.
-                    "FocusScope" => {
-                        let children = self.render_children(&field.element, ctx, element_path);
-                        return format!(
-                            "SlintFocusScopeElement(state = {receiver}, orderPath = {element_path}) {{\n{children}\n}}"
-                        );
-                    }
-                    // A picture draws its image.
-                    "Image" | "ImageItem" => return format!("Image({receiver})"),
-                    // A text input draws the Compose text field support around its state.
-                    "TextInput" => return format!("TextInput({receiver})"),
-                    // An empty placeholder holds its children.
-                    "Empty" => {
-                        let children = self.render_children(&field.element, ctx, element_path);
-                        return format!("Empty({receiver}) {{\n{children}\n}}");
-                    }
-                    // A horizontal layout places its children in cells.
-                    "HorizontalLayout" => {
-                        let cells = self.render_layout_children(&field.element, ctx, element_path);
-                        let call = format!("SlintHorizontalLayout({receiver}) {{\n{cells}\n}}");
-                        return self.wrap_layout_semantics(&field.element, &receiver, call);
-                    }
-                    // A vertical layout places its children in cells.
-                    "VerticalLayout" => {
-                        let cells = self.render_layout_children(&field.element, ctx, element_path);
-                        let call = format!("SlintVerticalLayout({receiver}) {{\n{cells}\n}}");
-                        return self.wrap_layout_semantics(&field.element, &receiver, call);
-                    }
-                    // A Path draws its commands or child geometry inside its own state.
-                    "Path" => return format!("Path({receiver})"),
-                    // A timer draws nothing and runs through its frame-clock effect.
-                    "Timer" => return format!("TimerEffect({receiver})"),
-                    // A flexbox layout places its children in cells.
-                    "FlexboxLayout" => {
-                        let cells = self.render_layout_children(&field.element, ctx, element_path);
-                        return format!("SlintFlexboxLayout({receiver}) {{\n{cells}\n}}");
-                    }
-                    // A Flickable holds scrolling content drawn by the scroll support.
-                    "Flickable" => {
-                        let children = self.render_children(&field.element, ctx, element_path);
-                        return format!("SlintFlickableElement({receiver}) {{\n{children}\n}}");
-                    }
-                    // Any other builtin was refused by the checker; a listing run needs no second noise line here.
-                    _ => return String::new(),
                 }
             }
-            // Globals and errors have no view.
-            _ => return String::new(),
+            (width_bound, height_bound)
+        };
+        let width_expression = if has_width {
+            format!("if ({content_var} != null) {popup_path}.width.value else Float.NaN")
+        } else {
+            "Float.NaN".to_string()
+        };
+        let height_expression = if has_height {
+            format!("if ({content_var} != null) {popup_path}.height.value else Float.NaN")
+        } else {
+            "Float.NaN".to_string()
+        };
+        return format!(
+            "val {content_var} = remember({popup_path}.isOpen) {{ if ({popup_path}.isOpen) {content_state_class}({content_outer_field} = state) else null }}\nSlintPopupWindow(\n    state = {popup_path}.open,\n    x = if ({content_var} != null) {popup_path}.x.value else 0f,\n    y = if ({content_var} != null) {popup_path}.y.value else 0f,\n    windowWidth = LocalSlintContext.current.host.windowWidth,\n    windowHeight = LocalSlintContext.current.host.windowHeight,\n    width = {width_expression},\n    height = {height_expression},\n    closePolicy = {popup_path}.closePolicy.value,\n    insetLeft = LocalSlintContext.current.host.insetLeft,\n    insetRight = LocalSlintContext.current.host.insetRight,\n    insetTop = LocalSlintContext.current.host.insetTop,\n    insetBottom = LocalSlintContext.current.host.insetBottom,\n    foldTop = LocalSlintContext.current.host.foldTop,\n    foldBottom = LocalSlintContext.current.host.foldBottom,\n    foldLeft = LocalSlintContext.current.host.foldLeft,\n    foldRight = LocalSlintContext.current.host.foldRight,\n) {{\n    if ({content_var} != null) {{\n        {content_view_name}({content_var}, {element_path})\n    }}\n}}"
+        );
+    }
+
+    // What: `wrap_with_tooltips(element, call, ctx, element_path)` wraps one element's view with its authored Tooltip.
+    // Why: Slint's Tooltip is a child of the element it describes, not a layout child; its Tip is lazy content.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // wrapWithTooltips(element: ElementRc, call: string, ctx: ComponentCtx, elementPath: string): string
+    // ```
+    fn wrap_with_tooltips(
+        &mut self,
+        element: &ElementRc,
+        call: String,
+        ctx: &ComponentCtx,
+        element_path: &str,
+    ) -> String {
+        // Find the authored Tooltip children of this element.
+        let tooltips: Vec<ElementRc> = element
+            .borrow()
+            .children
+            .iter()
+            .filter(|child| return is_tooltip(child))
+            .cloned()
+            .collect();
+        if tooltips.is_empty() {
+            return call;
         }
+        if tooltips.len() > 1 {
+            self.current_location =
+                crate::checking_what_can_be_written::location_of_element(&element.borrow());
+            self.refuse(
+                "more than one `Tooltip` on one element can't be written as Compose yet"
+                    .to_string(),
+            );
+            return call;
+        }
+        let tooltip = &tooltips[0];
+        let ptr = element_ptr(tooltip);
+        let Some(scope_index) = ctx.tooltip_content_of.get(&ptr).copied() else {
+            return call;
+        };
+        let scope = &ctx.scopes[scope_index];
+        let state_class = scope.state_class.clone();
+        let view_name = scope.view_name.clone();
+        let outer_field = scope.outer_field.clone();
+        let state_var = format!("tooltipContent{scope_index}");
+        // The tooltip's declaration-order segment below its owner's path.
+        let tooltip_index = element
+            .borrow()
+            .children
+            .iter()
+            .position(|child| return element_ptr(child) == ptr)
+            .unwrap_or(0);
+        let tooltip_path = format!("{element_path} + listOf({tooltip_index})");
+        // A conditional Tooltip carries its condition as the wrapper's enabled flag.
+        let condition_model = {
+            let borrowed = tooltip.borrow();
+            borrowed
+                .repeated
+                .as_ref()
+                .filter(|repeated| return repeated.is_conditional_element)
+                .map(|repeated| return repeated.model.clone())
+        };
+        let enabled_line = match condition_model {
+            Some(model) => {
+                let condition = self.ex(&model, ctx);
+                format!("    enabled = {condition},\n")
+            }
+            None => String::new(),
+        };
+        return format!(
+            "SlintTooltip(\n    hasHover = LocalSlintContext.current.host.hasHover,\n    windowWidth = LocalSlintContext.current.host.windowWidth,\n    windowHeight = LocalSlintContext.current.host.windowHeight,\n{enabled_line}    tooltip = {{\n        val {state_var} = remember {{ {state_class}({outer_field} = state) }}\n        {view_name}({state_var}, {tooltip_path})\n    }},\n) {{\n{call}\n}}"
+        );
+    }
+
+    // What: `render_content_children(owner, scope_index, ctx, focus_path)` renders a popup's or tip's own children.
+    // Why: a content scope's root is not one element; it draws each child of its owner in declaration order
+    // and gives each child its declaration-order path for focus.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // renderContentChildren(owner: ElementRc, scopeIndex: number, ctx: ComponentCtx, focusPath: string): string
+    // ```
+    pub(super) fn render_content_children(
+        &mut self,
+        owner: &ElementRc,
+        scope_index: usize,
+        ctx: &ComponentCtx,
+        focus_path: &str,
+    ) -> String {
+        // Collect children first so the owner borrow ends before rendering.
+        let children = owner.borrow().children.clone();
+        let mut lines: Vec<String> = Vec::new();
+        for (child_index, child) in children.iter().enumerate() {
+            // This child's declaration-order segment below the owner's path.
+            let child_path = format!("{focus_path} + listOf({child_index})");
+            let child_ptr = element_ptr(child);
+            let nested = ctx.scopes[scope_index]
+                .nested
+                .iter()
+                .copied()
+                .find(|nested_index| {
+                    return element_ptr(&ctx.scopes[*nested_index].owner_element) == child_ptr;
+                });
+            let text = if let Some(nested_index) = nested {
+                self.render_nested_scope(nested_index, ctx, false, &child_path)
+            } else {
+                let field = ctx.scopes[scope_index]
+                    .by_ptr
+                    .get(&child_ptr)
+                    .and_then(|index| return ctx.scopes[scope_index].fields.get(*index))
+                    .cloned();
+                match field {
+                    Some(found_field) => self.render_item(&found_field, ctx, false, &child_path),
+                    None => continue,
+                }
+            };
+            if !text.is_empty() {
+                lines.push(text);
+            }
+        }
+        return lines.join("\n");
     }
 
     // What: `render_list_view(receiver, delegate, ctx, element_path, delegate_index)` writes one ListView call with its rows.

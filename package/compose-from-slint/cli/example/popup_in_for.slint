@@ -1,0 +1,56 @@
+// Shows one popup per repeated row, opened from that row's handler and closed from inside the popup.
+export component PopupInFor inherits Window {
+    width: 240px;
+    height: 180px;
+    background: white;
+    in-out property <[string]> names: ["Alpha", "Beta"];
+
+    VerticalLayout {
+        for name[index] in root.names : Rectangle {
+            width: 240px;
+            height: 48px;
+            background: transparent;
+
+            row-popup := PopupWindow {
+                x: 8px;
+                y: 8px;
+                width: 120px;
+
+                card := Rectangle {
+                    width: parent.width;
+                    height: 32px;
+                    background: #FFEEFFEE;
+                    label := Text {
+                        x: 4px;
+                        y: 4px;
+                        text: name;
+                        font-size: 14px;
+                    }
+                    choose := TouchArea {
+                        x: 0px;
+                        y: 0px;
+                        width: parent.width;
+                        height: parent.height;
+                        accessible-role: button;
+                        accessible-label: "Put " + name + " away";
+                        clicked => {
+                            row-popup.close();
+                        }
+                    }
+                }
+            }
+
+            row-touch := TouchArea {
+                x: 0px;
+                y: 0px;
+                width: parent.width;
+                height: parent.height;
+                accessible-role: button;
+                accessible-label: name;
+                clicked => {
+                    row-popup.show();
+                }
+            }
+        }
+    }
+}
