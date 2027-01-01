@@ -805,6 +805,10 @@ abstract class GenerateComposeFromSlintKotlinTask @Inject constructor(
         arguments.add(kotlinPackage.get())
         arguments.add("--output-folder")
         arguments.add(output.absolutePath)
+        // What: `--heading HeadingText` makes every title wrapped in the shared heading component a TalkBack heading.
+        // Why: Slint has no heading role, so the shared heading component's elements must keep their heading semantics.
+        arguments.add("--heading")
+        arguments.add("HeadingText")
         // What: `execOperations.exec` runs the generator and captures its streams so a refusal is the failure message itself.
         // Why: the build prints the file, line and reason exactly as the generator gives them, with no Gradle process noise above them.
         // In TS: `execFileSync(generator, arguments, { stdio: 'pipe' })`.

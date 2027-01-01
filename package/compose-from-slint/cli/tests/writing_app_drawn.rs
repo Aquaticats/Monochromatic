@@ -46,6 +46,7 @@ fn options_for(file: PathBuf) -> GeneratorOptions {
         kotlin_package: "test.screens".to_string(),
         output_folder: PathBuf::from("unused"),
         style_folder: None,
+        heading_component: None,
         app_drawn_components: vec!["DrawnPane".to_string()],
     };
 }
@@ -253,6 +254,7 @@ fn app_drawn_component_in_a_conditional_layout_child_is_not_walked() {
         kotlin_package: "test.screens".to_string(),
         output_folder: PathBuf::from("unused"),
         style_folder: None,
+        heading_component: None,
         app_drawn_components: vec!["DrawnPage".to_string()],
     };
     // The generator writes the window without walking the app-drawn body.
@@ -284,6 +286,7 @@ fn unmeasurable_row_refusal_names_the_component_and_way_out() {
         kotlin_package: "test.screens".to_string(),
         output_folder: PathBuf::from("unused"),
         style_folder: None,
+        heading_component: None,
         app_drawn_components: Vec::new(),
     };
     // The generator refuses the unreadable picture inside the layout's conditional child.

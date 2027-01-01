@@ -325,6 +325,12 @@ compose-from-slint \
   visibility and focus scope;
   every screen reaching it takes that interface in its state constructor,
   so a missing implementation is a Kotlin compile error.
+- `--heading Name` names the component whose elements are headings for assistive technology:
+  each element of that component is written with Compose's `heading()` semantics,
+  also when it stands in an `if`,
+  a `for`,
+  a component that inherits it or another component;
+  a name that no component has is refused.
 - `--list-what-is-missing` writes nothing and prints every refusal with its file,
   line and kind,
   once for each place,
@@ -340,6 +346,8 @@ with `Theme`,
 `StateLayer`,
 `FolderOpenGlyph` and `FocusStop` as the smallest stand-ins under the written names.
 `example/flex_rows.slint` shows an `if` cell and `for` rows inside a real `FlexboxLayout`.
+`example/headings.slint` shows a heading in an `if`,
+in a `for` and in a component of its own with `--heading HeadingText`.
 `example/children_slots.slint` shows `@children` at a component root,
 inherited by a stop-like component,
 and inside a vertical layout with a direct child,
@@ -503,6 +511,10 @@ and `slider` and `spinbox` ranges to `ProgressBarRangeInfo`.
 and `-expand` becomes the expand or collapse action.
 An element with `accessible-role: none` clears its semantics and its children,
 and a text with an authored label replaces its drawn characters so a listener hears it once.
+A component named by `--heading` writes each element with `heading()`,
+so TalkBack's heading navigation stops on it;
+the app supplies its own heading component,
+such as the player's `HeadingText`.
 
 The compile test draws `example/accessibility.slint` under Robolectric and checks
 roles,

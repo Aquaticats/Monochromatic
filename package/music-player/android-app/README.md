@@ -3185,6 +3185,8 @@ the generator writes one Kotlin file for each reached `.slint` component,
 global,
 enum and struct,
 so a component shared by screens exists once and a global keeps one Kotlin object for the whole window.
+The run also passes `--heading HeadingText`,
+so every title the `.slint` files wrap in that shared component is a heading for TalkBack.
 Gradle tracks the list and every output file as the task's inputs and output folder.
 `TrackListPane` does not become an Android screen:
 the app draws the list itself with the shared row in it,

@@ -9,6 +9,7 @@
 // Layouts place every row and text (D214): the page grows with the system text size, and each row keeps clear of a
 // lying fold (E3) while the page's start inset keeps text and the field outline clear of an upright one (E2).
 import { Theme } from "theme.slint";
+import { HeadingText } from "heading_text.slint";
 import { TextSize } from "text_size.slint";
 import { StateLayer } from "state_layer.slint";
 import { Focus, FocusStop, FocusRing, KeyBadge, Keys } from "focus.slint";
@@ -309,7 +310,7 @@ export component TemplateEditor inherits Rectangle {
                         padding-top: 16px;
                         padding-bottom: 4px;
                         alignment: start;
-                        preview-heading-text := Text {
+                        preview-heading-text := HeadingText {
                             font-variations: Theme.variations(self.font-size, 0);
                             min-height: Theme.label-large-line;
                             // While the typed text does not apply, the rows show the last valid template, and the heading says so, in
@@ -652,7 +653,7 @@ export component TemplateEditor inherits Rectangle {
                         padding-top: 16px;
                         padding-bottom: 4px;
                         alignment: start;
-                        Text {
+                        HeadingText {
                             font-variations: Theme.variations(self.font-size, 0);
                             min-height: Theme.label-large-line;
                             text: "Fields";
