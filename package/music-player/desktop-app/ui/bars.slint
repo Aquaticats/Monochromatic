@@ -375,6 +375,8 @@ export component CoverTopRow inherits Rectangle {
         row := HorizontalLayout {
             // One row: the trigger takes what the Open pill and the reserved actions leave, then the pill.
             width: root.width;
+            // The row keeps the bar's least height even where Android's controls need no vertical padding.
+            min-height: root.row-min-height;
             vertical-stretch: 1;
             padding-left: root.row-padding-start;
             padding-right: root.row-padding-end;
@@ -630,6 +632,8 @@ export component UnfoldedFoldersHeader inherits Rectangle {
         row := HorizontalLayout {
             // One row: the title takes what the Open pill leaves, then the pill.
             width: root.width;
+            // The row keeps the bar's least height even where Android's controls need no vertical padding.
+            min-height: root.row-min-height;
             vertical-stretch: 1;
             padding-left: root.row-padding-start;
             padding-right: root.row-padding-end;
@@ -721,6 +725,8 @@ export component UnfoldedTrackHeader inherits Rectangle {
         row := HorizontalLayout {
             // One row: the title takes what the reserved action targets leave.
             width: root.width;
+            // The row keeps the bar's least height even where Android's controls need no vertical padding.
+            min-height: root.row-min-height;
             vertical-stretch: 1;
             padding-left: root.row-padding-start;
             padding-right: root.row-padding-end;
