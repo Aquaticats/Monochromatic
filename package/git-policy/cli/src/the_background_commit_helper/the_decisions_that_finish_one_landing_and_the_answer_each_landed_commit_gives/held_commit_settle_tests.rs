@@ -1490,9 +1490,17 @@ fn held_batch_with_a_stash_pop_conflict(name: &str) -> (PathBuf, PathBuf, GitCon
     let held_commit: String = head_of(repo.as_path());
     git(
         repo.as_path(),
-        &["update-ref", "--no-deref", kept_reference(1).as_str(), held_commit.as_str()],
+        &[
+            "update-ref",
+            "--no-deref",
+            kept_reference(1).as_str(),
+            held_commit.as_str(),
+        ],
     );
-    git(repo.as_path(), &["reset", "--hard", "--quiet", base.as_str()]);
+    git(
+        repo.as_path(),
+        &["reset", "--hard", "--quiet", base.as_str()],
+    );
     std::fs::write(repo.join(EDITED), b"the edit\n").expect("the edit stays in the worktree");
     let git_dir: PathBuf = repo.join(".git");
     let intent: Intent = Intent {
@@ -1505,8 +1513,8 @@ fn held_batch_with_a_stash_pop_conflict(name: &str) -> (PathBuf, PathBuf, GitCon
         ids: vec![String::from("request-1")],
         commits: vec![held_commit],
         holders: vec![String::new()],
-        paths: vec![EDITED.as_bytes().to_vec()],
-        derived: false,
+        paths: Vec::new(),
+        derived: true,
         cleanup: None,
         index: git_dir.join("index"),
         git_dir: git_dir.clone(),
@@ -1521,7 +1529,13 @@ fn held_batch_with_a_stash_pop_conflict(name: &str) -> (PathBuf, PathBuf, GitCon
     assert_eq!(
         git_text(
             repo.as_path(),
-            &["ls-files", "--unmerged", "--format=%(stage)", "--", CONFLICT]
+            &[
+                "ls-files",
+                "--unmerged",
+                "--format=%(stage)",
+                "--",
+                CONFLICT
+            ]
         )
         .lines()
         .collect::<Vec<_>>(),
@@ -1546,8 +1560,7 @@ fn held_batch_with_a_stash_pop_conflict(name: &str) -> (PathBuf, PathBuf, GitCon
 ///  so a conflict somebody else made in between keeps all three stages.
 #[test]
 fn a_held_ordinary_commit_leaves_a_stash_pop_conflict_alone() {
-    let (root, repo, context, held) =
-        held_batch_with_a_stash_pop_conflict("held-settle-stash-pop");
+    let (root, repo, context, held) = held_batch_with_a_stash_pop_conflict("held-settle-stash-pop");
     let settled: Settled = one(&context, &held, Clearing::Never);
     assert_eq!(
         settled,
@@ -1564,7 +1577,13 @@ fn a_held_ordinary_commit_leaves_a_stash_pop_conflict_alone() {
     assert_eq!(
         git_text(
             repo.as_path(),
-            &["ls-files", "--unmerged", "--format=%(stage)", "--", CONFLICT]
+            &[
+                "ls-files",
+                "--unmerged",
+                "--format=%(stage)",
+                "--",
+                CONFLICT
+            ]
         )
         .lines()
         .collect::<Vec<_>>(),

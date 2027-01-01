@@ -197,9 +197,7 @@ fn an_owed_derived_update_clears_an_unmerged_path_the_landing_left_as_the_old_tr
 /// while a commit changed only `a.txt` from `old` to the current branch tip.
 /// The live index is still the old branch's,
 /// as a landed batch that owes its index update leaves it.
-fn a_repository_with_a_stash_pop_conflict(
-    name: &str
-) -> (PathBuf, PathBuf, String, String) {
+fn a_repository_with_a_stash_pop_conflict(name: &str) -> (PathBuf, PathBuf, String, String) {
     let root: PathBuf = fixture(name);
     let repo: PathBuf = repository(root.as_path(), "repo");
     std::fs::write(repo.join("a.txt"), "base\n").expect("write a.txt");
