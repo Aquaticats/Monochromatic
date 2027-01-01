@@ -2215,7 +2215,9 @@ fn a_fallback_word_in_a_line_gets_the_pwsh_note_once() {
     let spelling: String =
         monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote(value);
     assert!(
-        !monochromatic_quoting_a_word_for_every_shell::shell_quotes::printed_word_is_for_pwsh(value),
+        !monochromatic_quoting_a_word_for_every_shell::shell_quotes::printed_word_is_for_pwsh(
+            value
+        ),
         "the value has no common spelling"
     );
     let line: String = format!("run `chromapm update {spelling}`");

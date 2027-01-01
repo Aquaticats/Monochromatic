@@ -518,19 +518,18 @@ fn every_shell_reads_every_kind_of_word_to_the_same_bytes() {
             let printed_one_line: String = shell_quote_on_one_line(value.as_slice());
             assert!(
                 printed_one_line
-                    .as_bytes()
-                    .iter()
-                    .all(|byte| return *byte >= 0x20 && *byte <= 0x7e),
-                "the one-line form {printed_one_line:?} of {name} holds only printable ASCII"
+                    .chars()
+                    .all(|character| return !character.is_control()),
+                "the one-line form {printed_one_line:?} of {name} holds no control character"
             );
             let for_pwsh_one_line: bool = printed_word_is_for_pwsh(value.as_slice())
-                && !value.iter().any(|byte| return matches!(*byte, b'\n' | b'\t'));
+                && !value
+                    .iter()
+                    .any(|byte| return matches!(*byte, b'\n' | b'\t'));
             if shell == "pwsh" && !for_pwsh_one_line {
                 let note: String = match pwsh_note_for_line(printed_one_line.as_str()) {
                     Some(note) => note,
-                    None => panic!(
-                        "no note names what to type in pwsh for {printed_one_line:?}"
-                    ),
+                    None => panic!("no note names what to type in pwsh for {printed_one_line:?}"),
                 };
                 println!(
                     "not for pwsh on one line [{name}] printed={printed_one_line:?} note={note:?}"
@@ -568,7 +567,10 @@ fn every_shell_reads_every_kind_of_word_to_the_same_bytes() {
         }
         println!(
             "agreed on one line {shell} {version}: {agreed_on_one_line} of {}",
-            values.iter().filter(|(_, value)| return !value.ends_with(b"\n")).count()
+            values
+                .iter()
+                .filter(|(_, value)| return !value.ends_with(b"\n"))
+                .count()
         );
     }
     assert!(

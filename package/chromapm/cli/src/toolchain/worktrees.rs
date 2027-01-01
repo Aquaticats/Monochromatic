@@ -295,9 +295,10 @@ pub fn known_locks(
             });
             continue;
         }
-        let folder: String = monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote_on_one_line(
-            entry.folder.as_os_str().as_encoded_bytes(),
-        );
+        let folder: String =
+            monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote_on_one_line(
+                entry.folder.as_os_str().as_encoded_bytes(),
+            );
         unreadable.push(UnreadableLock {
             file: lock,
             state: format!(

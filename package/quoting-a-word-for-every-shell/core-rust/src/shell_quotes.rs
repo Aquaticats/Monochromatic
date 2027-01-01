@@ -718,6 +718,20 @@ fn shell_quote_with(
             return word;
         }
     }
+    // What: whether the word holds a line break and must stay on one line.
+    // Why:  a command substitution drops a line break at the end of what it writes,
+    //       so the whole word is one printf run whose last byte is not a line break.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (onOneLine && value.includes(0x0a)) return `"$(printf '${[...value].map(escapedByte).join('')}')"`;
+    // ```
+    if on_one_line && value.contains(&b'\n') {
+        let payload: String = value.iter().copied().map(escaped_byte).collect::<String>();
+        let fallback: String = format!("\"$(printf '{payload}')\"");
+        remember_fallback(value, fallback.as_str());
+        return fallback;
+    }
     // What: the word being spelled, one piece at a time, in the value's own byte order.
     // Why:  the three pieces a word is made of have to be written in that order and only once each run ends.
     //

@@ -521,9 +521,10 @@ pub fn the_remedy_for_a_lock_that_is_not_a_lock(file: &Path) -> String {
     // ```ts
     // const quoted = shellQuoteOnOneLine(file.asEncodedBytes());
     // ```
-    let quoted: String = monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote_on_one_line(
-        file.as_os_str().as_encoded_bytes(),
-    );
+    let quoted: String =
+        monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote_on_one_line(
+            file.as_os_str().as_encoded_bytes(),
+        );
     return format!(
         "finish the merge and commit it, or abort it with `git merge --abort`, or put the committed copy back with \
          `git checkout HEAD -- {quoted}` where that checkout is; a lock that a write that died cut short is put back from \
