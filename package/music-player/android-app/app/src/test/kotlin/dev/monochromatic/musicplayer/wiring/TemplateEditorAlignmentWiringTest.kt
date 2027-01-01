@@ -12,13 +12,19 @@
 package dev.monochromatic.musicplayer.wiring
 
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpRect
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import dev.monochromatic.musicplayer.TemplateEditorActions
 import dev.monochromatic.musicplayer.core.TemplateEditorState
@@ -68,22 +74,38 @@ class TemplateEditorAlignmentWiringTest {
     /** Editor state on the default track rows template, previewing the invented stand-in tracks. */
     private val state: TemplateEditorState = TemplateEditorState.initial(emptyList())
 
+    /** Reading direction of the editor, changed by the wide edge case. */
+    private val editorDirection = mutableStateOf(LayoutDirection.Ltr)
+
+    /** System text scale of the editor, changed by the wide edge case. */
+    private val editorFontScale = mutableStateOf(1f)
+
+    /** Start inset of the embedded pane, changed by the wide edge case. */
+    private val editorStartInset = mutableStateOf(0.dp)
+
     /** Shows the editor as the right Settings pane with [startInset] moved off the pane's edge. */
     private fun show(startInset: Dp) {
+        editorStartInset.value = startInset
         composeTestRule.setContent {
-            MaterialTheme {
-                templateEditor(
-                    state = state,
-                    actions = TemplateEditorActions(
-                        onEdit = { },
-                        onFocusChanged = { },
-                        onInsertField = { },
-                        onReset = { },
-                        onBack = { },
-                    ),
-                    embedded = true,
-                    startInset = startInset,
-                )
+            val inherited = LocalDensity.current
+            CompositionLocalProvider(
+                LocalDensity provides Density(inherited.density, editorFontScale.value),
+                LocalLayoutDirection provides editorDirection.value,
+            ) {
+                MaterialTheme {
+                    templateEditor(
+                        state = state,
+                        actions = TemplateEditorActions(
+                            onEdit = { },
+                            onFocusChanged = { },
+                            onInsertField = { },
+                            onReset = { },
+                            onBack = { },
+                        ),
+                        embedded = true,
+                        startInset = editorStartInset.value,
+                    )
+                }
             }
         }
         composeTestRule.waitForIdle()
@@ -110,6 +132,38 @@ class TemplateEditorAlignmentWiringTest {
             .getUnclippedBoundsInRoot()
         assertEquals("heading column", 16f + startInset.value, heading.left.value, COLUMN_SLACK_DP)
         assertEquals("field text column", heading.left.value, firstFieldLabelBounds().left.value, COLUMN_SLACK_DP)
+    }
+
+    /** In the embedded editor the title, the Fields heading and the field text share one start edge in every direction. */
+    @Test
+    fun titleAndFieldTextShareTheStartEdgeAtBothTextSizesAndDirections() {
+        show(0.dp)
+        for (direction in listOf(LayoutDirection.Ltr, LayoutDirection.Rtl)) {
+            for (scale in listOf(1f, 2f)) {
+                for (inset in listOf(0.dp, CREASE_INSET_DP.dp)) {
+                    editorDirection.value = direction
+                    editorFontScale.value = scale
+                    editorStartInset.value = inset
+                    composeTestRule.waitForIdle()
+                    /** Bounds in dp of the page title. */
+                    val title = composeTestRule.onAllNodes(hasText(state.kind.label), useUnmergedTree = true)[0]
+                        .getUnclippedBoundsInRoot()
+                    /** Bounds in dp of the Fields heading. */
+                    val heading = composeTestRule.onNode(hasText("Fields"), useUnmergedTree = true)
+                        .getUnclippedBoundsInRoot()
+                    /** Start edge in dp of the page title. */
+                    val titleStart = startEdge(title, direction)
+                    for ((name, bounds) in listOf("Fields heading" to heading, "field text" to firstFieldLabelBounds())) {
+                        assertEquals(
+                            "$name at $direction, $scale scale, inset ${inset.value}",
+                            titleStart,
+                            startEdge(bounds, direction),
+                            COLUMN_SLACK_DP,
+                        )
+                    }
+                }
+            }
+        }
     }
 
     // What:     `fieldTextSitsUnderTheHeadingOnTheCover` checks the editor without a crease inset.
