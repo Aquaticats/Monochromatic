@@ -3092,9 +3092,10 @@ with the words saying what to type instead:
 On OVHcloud the machine is made from the provider's catalogue image `Ubuntu 26.04`,
 and that is a choice the gate makes for what its controls ask of a kernel
 (`gate_machine_create_words` in `package/git-policy/cli.container-tests/src/rented_options_machine_image.rs`).
-Beam and libvirt boot their own default Ubuntu 24.04 image,
-Google Cloud boots `mvm`'s default `ubuntu-2404-lts-amd64` family from `ubuntu-os-cloud`,
-and the virtual provider boots the Ubuntu 24.04 image of whichever provider its create landed on,
+Beam boots its own default Ubuntu 24.04 image,
+libvirt boots `mvm`'s default Ubuntu 26.04 image,
+Google Cloud boots `mvm`'s default `ubuntu-2604-lts-amd64` family from `ubuntu-os-cloud`,
+and the virtual provider boots the Ubuntu image of whichever provider its create landed on,
 so the kernel the call reads and prints after preparation is what the machine answered.
 A gate's suite runs in containers on the machine's own kernel,
 so the image decides what a control can ask of a kernel at all,
