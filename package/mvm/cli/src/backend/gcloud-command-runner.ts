@@ -169,6 +169,7 @@ export async function runGcloud(run: GcloudRun,): Promise<GcloudAnswer> {
      Answer of the HTTPS write, when this command is one.
      */
     const outcome = await writeGcloudOverHttps({
+      ...((run.answerWhenAccepted === true) ? { answerWhenAccepted: true, } : {}),
       args: run.args,
       ...((run.deadlineMs === undefined) ? {} : { deadlineMs: run.deadlineMs, }),
       projectIdOf: async function configuredProject() {
@@ -215,6 +216,11 @@ const SIGNALLED_STARTS = 3;
  What one run of the `gcloud` command is asked with.
  */
 type GcloudRun = {
+  /**
+   Whether a delete is answered when Google returned its operation, over the
+   HTTPS write path, without waiting for the operation to finish.
+   */
+  readonly answerWhenAccepted?: boolean;
   readonly args: readonly string[];
   readonly deadlineMs?: number;
   readonly formatJson?: boolean;

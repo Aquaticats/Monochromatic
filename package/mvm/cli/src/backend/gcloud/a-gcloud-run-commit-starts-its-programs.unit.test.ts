@@ -1,7 +1,8 @@
 /**
  Counts every host program one whole built `mvm --backend gcloud run-commit`
  starts, from the listing of the worktree template to the deletion of the
- machine.
+ machine, and checks that the run answers within two seconds of the command's
+ end while Google's delete operation still runs.
 
  The worktree's checkout, Google's HTTPS answers, the machine's guest, the
  OpenSSH client and the IAP tunnel's far end are stand-ins. No provider is
@@ -29,6 +30,7 @@ import {
   readdir,
   readFile,
   rm,
+  stat,
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
@@ -69,6 +71,7 @@ import {
   prepareGcloudHttpsFixture,
   startGcloudHttpsServer,
   type GcloudHttpsFixture,
+  type GcloudHttpsStandInOperation,
 } from './fixture.gcloud-https-server.ts';
 import {
   prepareGcloudWorld,
@@ -740,10 +743,21 @@ function storedImageRecord() {
  */
 type WholeRun = {
   readonly candidateDisks: readonly string[];
+  /**
+   Moment the stand-in guest answered the command phase, the command's end.
+   */
+  readonly commandEndedAt: number;
   readonly createdInstances: readonly string[];
+  readonly deleteRequests: number;
   readonly deletedInstances: readonly string[];
+  /**
+   Moment the built command ended.
+   */
+  readonly endedAt: number;
   readonly ledger: readonly StartedProgram[];
+  readonly operations: readonly GcloudHttpsStandInOperation[];
   readonly result: Awaited<ReturnType<typeof runCli>>;
+  readonly waitPaths: readonly string[];
   readonly worldInstances: readonly string[];
 };
 
@@ -753,9 +767,11 @@ type WholeRun = {
  */
 async function runWhole({
   commands,
+  deleteWaitPolls = 0,
   waitPolls,
 }: {
   readonly commands: readonly string[];
+  readonly deleteWaitPolls?: number;
   readonly waitPolls: number;
 }): Promise<WholeRun> {
   /**
@@ -1024,6 +1040,7 @@ async function runWhole({
       await writeWorld();
     }
     if ((method === 'DELETE') && path.includes('/instances/')) {
+      httpsWrites.state.waitPolls = deleteWaitPolls;
       /**
        Name of the deleted instance.
        */
@@ -1218,6 +1235,15 @@ async function runWhole({
       env,
       sandbox,
     },);
+    const endedAt = Date.now();
+    /**
+     Last change of the record the stand-in guest writes for each command it
+     answered, which is its answer to the command phase.
+     */
+    const commandEndedAt = (await stat(join(
+      state,
+      'guest-ran.jsonl',
+    ),)).mtimeMs;
     /**
      Raw ledger records before naming.
      */
@@ -1240,10 +1266,25 @@ async function runWhole({
         .map(function nameOf(disk,) {
           return disk.name;
         },),
+      commandEndedAt,
       createdInstances,
+      deleteRequests: server.requests
+        .filter(function isInstanceDelete(request,) {
+          return (request.method === 'DELETE') && request.path.includes('/instances/',);
+        },)
+        .length,
       deletedInstances,
+      endedAt,
       ledger,
+      operations: [...httpsWrites.state.operations.values()],
       result,
+      waitPaths: server.requests
+        .filter(function isOperationWait(request,) {
+          return (request.method === 'POST') && request.path.endsWith('/wait',);
+        },)
+        .map(function pathOf(request,) {
+          return request.path;
+        },),
       worldInstances: world.instances.map(function nameOf(instance,) {
         return instance.name;
       },),
@@ -1302,8 +1343,20 @@ const SMALL_WAIT_POLLS = 0;
  */
 const LARGE_WAIT_POLLS = 1;
 
+/**
+ Wait polls the delete operation answers RUNNING for: at the source's half-second
+ poll between two waits, an awaited delete operation would take six times that,
+ three seconds, past the two-second bound the run must keep.
+ */
+const DELETE_OPERATION_POLLS = 6;
+
+/**
+ Longest the run may take from the command's end to its own end: two seconds.
+ */
+const MAXIMUM_ANSWER_MS = 2_000;
+
 await describe({
-  name: 'a whole Google Cloud run-commit starts only the programs it needs',
+  name: 'one whole Google Cloud run-commit',
   concurrency: 1,
   children: [
     it({
@@ -1352,6 +1405,42 @@ await describe({
         }
         expect(small.ledger.length,).toBeGreaterThan(0,);
         expect(purposesCounted(large.ledger,),).toEqual(purposesCounted(small.ledger,),);
+      },
+      timeout: 300_000,
+    },),
+    it({
+      name: 'answers within two seconds of the command end while the delete operation Google returned still runs',
+      fn: async () => {
+        /**
+         The whole run, its delete operation answering RUNNING for six polls.
+         */
+        const run = await runWhole({
+          commands: SMALL_COMMAND,
+          deleteWaitPolls: DELETE_OPERATION_POLLS,
+          waitPolls: SMALL_WAIT_POLLS,
+        },);
+        if (run.result.exitCode !== 0)
+          throw new Error(`the run exited ${String(run.result.exitCode,)}: ${run.result.stderr}`,);
+        expect(run.result.exitCode,).toBe(0,);
+        expect(run.createdInstances.length,).toBeGreaterThan(0,);
+        for (const created of run.createdInstances)
+          expect(run.deletedInstances,).toContain(created,);
+        expect(run.deleteRequests,).toBeGreaterThan(0,);
+        expect(run.endedAt - run.commandEndedAt,).toBeLessThan(MAXIMUM_ANSWER_MS,);
+        /**
+         Operations the stand-in still answered as running when the run ended.
+         */
+        const running = run.operations.filter(function stillRunning(operation,) {
+          return operation.status === 'RUNNING';
+        },);
+        expect(running.map(function nameOf(operation,) {
+          return operation.name;
+        },),).toHaveLength(1,);
+        for (const operation of running) {
+          expect(run.waitPaths.some(function waitsFor(path,) {
+            return path.includes(operation.name,);
+          },),).toBe(false,);
+        }
       },
       timeout: 300_000,
     },),

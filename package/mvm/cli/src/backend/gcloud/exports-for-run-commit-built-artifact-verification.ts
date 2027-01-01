@@ -1,13 +1,14 @@
 /**
- Google Cloud run-commit kept-disk expiry and quota read, exposed for
- built-artifact verification.
+ Google Cloud run-commit kept-disk expiry, quota read and the destroy of its
+ machine, exposed for built-artifact verification.
 
  @module
  */
 
 /**
- Google Cloud run-commit kept template disk expiry and quota, exposed for
- built-artifact verification.
+ Google Cloud run-commit kept template disk expiry, quota, the destroy of its
+ machine, and the state that destroy reads, exposed for built-artifact
+ verification.
 
  @internal
  */
@@ -32,3 +33,9 @@ export {
   kindOfGcloudRunCommitFailure,
   type GcloudRunCommitFailureKind,
 } from './run-commit-failure.ts';
+export {
+  destroyGcloudRunCommitMachine,
+} from './run-commit-machine-destroy.ts';
+export type {
+  GcloudRunCommitMachineState,
+} from './run-commit-machine-state.ts';
