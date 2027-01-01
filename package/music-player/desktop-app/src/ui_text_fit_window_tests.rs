@@ -696,14 +696,14 @@ fn deck_scopes(
         }
         let mut expected: Vec<Expected> = Vec::new();
         expected.push(expected_text(
-            "TransportDeck::sep-text",
+            "DeckHeading::sep-text",
             "/",
             sizes.title_medium,
             400,
             Flow::Plain,
         ));
         expected.push(expected_text(
-            "TransportDeck::subtitle-text",
+            "DeckHeading::subtitle-text",
             subtitle.clone(),
             sizes.body_small,
             400,

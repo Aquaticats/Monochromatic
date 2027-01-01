@@ -563,14 +563,14 @@ fn the_long_heading_and_its_hit_targets_obey_the_mode_control_edges() {
         deck.set_playing_folder(REFERENCE_FOLDER.into());
         deck.set_playing_title(LONG_FOLDER.repeat(REFERENCE_FOLDER.len()).into());
         crate::ui_test_support::settle();
-        for name in ["TransportDeck::folder-text", "TransportDeck::folder-touch"] {
+        for name in ["DeckHeading::folder-text", "DeckHeading::folder-touch"] {
             let folder = box_one(&deck, name);
             assert!(
                 near(folder.0, control.0),
                 "{name}: {folder:?} vs {control:?}"
             );
         }
-        for name in ["TransportDeck::title-text", "TransportDeck::title-touch"] {
+        for name in ["DeckHeading::title-text", "DeckHeading::title-touch"] {
             let title = box_one(&deck, name);
             assert!(
                 near(title.0 + title.2, control.0 + control.2),

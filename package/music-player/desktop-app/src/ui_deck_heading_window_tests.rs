@@ -33,10 +33,10 @@ use music_player::fold::{
 /// Imports the component handle that gives windows their `set_` methods and globals.
 use slint::ComponentHandle;
 
-/// Imports the deck fixture window under test.
-use crate::DeckGeometryWindow;
 /// Imports the window under test.
 use crate::AppWindow;
+/// Imports the deck fixture window under test.
+use crate::DeckGeometryWindow;
 /// Imports the window helpers.
 use crate::ui_test_support::{
     advance,
@@ -84,14 +84,16 @@ fn deck_at(
     crate::ui_test_support::init_platform();
     let deck = DeckGeometryWindow::new().expect("the deck window builds on the testing backend");
     crate::ui_deck_labels::wire_deck_labels(deck.global::<crate::DeckLabels>());
-    deck.window().set_size(slint::LogicalSize::new(width, WINDOW_HEIGHT));
+    deck.window()
+        .set_size(slint::LogicalSize::new(width, WINDOW_HEIGHT));
     deck.global::<crate::Theme>().set_scheme_override(1);
     deck.set_playing_folder(folder.into());
     deck.set_playing_title(title.into());
     deck.set_output_missing(output_missing);
     deck.set_folder_missing(folder_missing);
     crate::ui_text_scale::set_text_scale_on(&deck, scale);
-    deck.show().expect("the deck window shows on the testing backend");
+    deck.show()
+        .expect("the deck window shows on the testing backend");
     settle();
     advance(200);
     return deck;
@@ -126,11 +128,16 @@ fn visible_of_id(
 /// Why:
 /// its height is what grows with the text and what a fold moves.
 fn heading_box(app: &impl ComponentHandle) -> (f32, f32, f32, f32) {
-    let mut boxes: Vec<(f32, f32, f32, f32)> = ElementHandle::find_by_element_type_name(app, "DeckHeading")
-        .map(|element| return box_of(&element))
-        .filter(|(_x, _y, width, height)| return *width > 0.0 && *height > 0.0)
-        .collect();
-    assert_eq!(boxes.len(), 1, "exactly one visible DeckHeading, found {boxes:?}");
+    let mut boxes: Vec<(f32, f32, f32, f32)> =
+        ElementHandle::find_by_element_type_name(app, "DeckHeading")
+            .map(|element| return box_of(&element))
+            .filter(|(_x, _y, width, height)| return *width > 0.0 && *height > 0.0)
+            .collect();
+    assert_eq!(
+        boxes.len(),
+        1,
+        "exactly one visible DeckHeading, found {boxes:?}"
+    );
     return boxes.remove(0);
 }
 
@@ -189,7 +196,9 @@ fn the_deck_heading_grows_with_its_text_and_state_glyph_at_each_width() {
             "at {width} px the state words grow from {small_words:?} to {large_words:?}"
         );
         let large_heading_state = heading_box(&large_state);
-        for (x, y, word_width, word_height) in visible_of_id(&large_state, "DeckHeading::state-words") {
+        for (x, y, word_width, word_height) in
+            visible_of_id(&large_state, "DeckHeading::state-words")
+        {
             assert!(
                 x >= large_heading_state.0 - 0.5
                     && x + word_width <= large_heading_state.0 + large_heading_state.2 + 0.5,
@@ -206,7 +215,14 @@ fn the_deck_heading_grows_with_its_text_and_state_glyph_at_each_width() {
 fn every_deck_heading_button_is_at_least_48_by_48_at_each_width_and_text_size() {
     for width in WIDTHS {
         for scale in SCALES {
-            let deck = deck_at(width, scale, ONE_LETTER_FOLDER, ONE_LETTER_TITLE, false, false);
+            let deck = deck_at(
+                width,
+                scale,
+                ONE_LETTER_FOLDER,
+                ONE_LETTER_TITLE,
+                false,
+                false,
+            );
             for id in ["DeckHeading::folder-touch", "DeckHeading::title-touch"] {
                 let (x, y, target_width, target_height) = one_id(&deck, id);
                 assert!(
@@ -214,10 +230,14 @@ fn every_deck_heading_button_is_at_least_48_by_48_at_each_width_and_text_size() 
                     "at {width} px and {scale} scale {id} at ({x}, {y}) is {target_width} by {target_height} px"
                 );
             }
-            let folder_button = ElementHandle::find_by_element_id(&deck, "DeckHeading::folder-touch")
-                .next()
-                .expect("the folder press area");
-            assert_eq!(folder_button.accessible_role(), Some(AccessibleRole::Button));
+            let folder_button =
+                ElementHandle::find_by_element_id(&deck, "DeckHeading::folder-touch")
+                    .next()
+                    .expect("the folder press area");
+            assert_eq!(
+                folder_button.accessible_role(),
+                Some(AccessibleRole::Button)
+            );
             assert_eq!(
                 folder_button.accessible_label().as_deref(),
                 Some("Show folder of playing track")
@@ -304,7 +324,9 @@ fn load_one_track(
     title: &str,
 ) {
     use music_player::command::Update;
-    let path = std::path::PathBuf::from("/nonexistent-library").join(folder).join(format!("{title}.flac"));
+    let path = std::path::PathBuf::from("/nonexistent-library")
+        .join(folder)
+        .join(format!("{title}.flac"));
     let name = format!("{folder}/{title}.flac");
     crate::ui_screen::apply_update(app, &Update::Library(vec![path].into()));
     crate::ui_screen::apply_update(app, &Update::Queue(vec![name.clone()].into()));
@@ -391,7 +413,10 @@ fn accessible_of(root: &ElementHandle) -> Vec<(AccessibleRole, String, String)> 
             continue;
         }
         let role = element.accessible_role().unwrap_or(AccessibleRole::None);
-        let description = element.accessible_description().unwrap_or_default().to_string();
+        let description = element
+            .accessible_description()
+            .unwrap_or_default()
+            .to_string();
         found.push((role, label.to_string(), description));
     }
     return found;
@@ -405,24 +430,9 @@ fn a_screen_reader_hears_the_same_heading_at_each_width_and_text_size() {
     for width in WIDTHS {
         for scale in SCALES {
             for (output_missing, folder_missing, words, glyph) in [
-                (
-                    false,
-                    false,
-                    "",
-                    "",
-                ),
-                (
-                    true,
-                    false,
-                    "No sound output",
-                    "No sound output",
-                ),
-                (
-                    false,
-                    true,
-                    "Folder not there",
-                    "Folder not there",
-                ),
+                (false, false, "", ""),
+                (true, false, "No sound output", "No sound output"),
+                (false, true, "Folder not there", "Folder not there"),
             ] {
                 let (app, _host) = fresh_window_at(width, WINDOW_HEIGHT);
                 load_one_track(&app, FOLDER, TITLE);
@@ -438,7 +448,8 @@ fn a_screen_reader_hears_the_same_heading_at_each_width_and_text_size() {
                 let mut folders: Vec<(AccessibleRole, String, String)> = spoken
                     .iter()
                     .filter(|(role, label, _description)| {
-                        return *role == AccessibleRole::Button && label == "Show folder of playing track";
+                        return *role == AccessibleRole::Button
+                            && label == "Show folder of playing track";
                     })
                     .cloned()
                     .collect();
