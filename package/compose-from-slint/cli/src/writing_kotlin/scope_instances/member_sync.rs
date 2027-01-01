@@ -186,6 +186,8 @@ impl Writer {
             let outer_field = scope.outer_field.clone();
             let model_field = scope.model_field.clone();
             let index_field = scope.index_field.clone();
+            // The app-drawn interface arguments each nested state constructor takes by name.
+            let interface_arguments = self.app_interface_arguments("");
             // Read the condition or model expression from the repeated element record.
             let repeated = owner
                 .borrow()
@@ -202,7 +204,7 @@ impl Writer {
                     .expect("writing into a String cannot fail");
                 writeln!(
                     out,
-                    "{indent}            val created = {state_class}({outer_field} = this)"
+                    "{indent}            val created = {state_class}({outer_field} = this{interface_arguments})"
                 )
                 .expect("writing into a String cannot fail");
                 writeln!(
@@ -235,7 +237,7 @@ impl Writer {
                         .expect("writing into a String cannot fail");
                     writeln!(
                         out,
-                        "{indent}            val created = {state_class}({outer_field} = this, initial{item_parameter} = slintItem, initial{index_parameter} = slintIndex)"
+                        "{indent}            val created = {state_class}({outer_field} = this{interface_arguments}, initial{item_parameter} = slintItem, initial{index_parameter} = slintIndex)"
                     )
                     .expect("writing into a String cannot fail");
                     writeln!(
@@ -277,7 +279,7 @@ impl Writer {
                         .expect("writing into a String cannot fail");
                     writeln!(
                         out,
-                        "{indent}            val created = {state_class}({outer_field} = this, initial{item_parameter} = slintItem, initial{index_parameter} = slintIndex)"
+                        "{indent}            val created = {state_class}({outer_field} = this{interface_arguments}, initial{item_parameter} = slintItem, initial{index_parameter} = slintIndex)"
                     )
                     .expect("writing into a String cannot fail");
                     writeln!(

@@ -7739,6 +7739,18 @@ as the reading of it:
 - Where the two apps differ without such a reason,
   that is a question of its own for each case,
   and neither app's way wins by default.
+- What stands on a screen because of what an app is made of is asked for in the same way.
+  The mark "Made with Slint" on the page Licenses is the case at hand:
+  Slint's royalty-free license asks for it where Slint is distributed in an application,
+  which the desktop app does and the Android app does not.
+  So the page gets a property for it,
+  the desktop says yes and Android no,
+  and Android's page goes on without the mark as it does today.
+- One part that cannot be written for an app keeps only itself from being written.
+  The generator names the component it concerns,
+  and `--app-drawn` leaves that one to the app while everything around it is written.
+  The owner's question whether it makes sense that a logo on one page holds up the whole window
+  (2027-01-01T06:59) showed that it did not work that way yet.
 
 #### What is shared, and what a shared crate looks like (2026-12-31T16:31:00-05:00)
 
@@ -7857,6 +7869,49 @@ with everything that stands in it,
 comes from the desktop's file,
 and `LazyColumn` holds it.
 The generator writes the window around it and leaves this place to the app.
+
+How the app fills that place,
+since 2027-01-01T06:57:58-05:00 (`24daedceeb3`):
+the generator is told the component's name with `--app-drawn`
+and writes everything about it that the rest of the window needs,
+its properties,
+its callbacks,
+its size and whether it is shown,
+but not what stands in it.
+For that it writes an interface,
+`TrackListPaneApp` for the song list,
+and every generated screen that holds the component asks for it when it is made.
+An app that forgot to draw its part therefore does not compile;
+the other ways,
+a drawing function that may be left out or a table of them,
+would leave an empty place on the screen that nobody is told about.
+
+#### The Permissions page is one page for both apps (2027-01-01T06:55:53-05:00)
+
+**Written by Claude**.
+The owner has not seen this yet.
+
+`ui/permissions_page.slint` holds both rows,
+**Music on this device** and **Notifications**,
+and each app says which it has:
+Android both,
+Windows and macOS the second,
+Linux none.
+A row that is not shown takes no room.
+
+Where the two hand-written pages differed,
+the shared one looks like Android's:
+the library group's blue circle with the outlined bell,
+the circle at the middle of the row,
+and the status in regular weight.
+The words stand 12 px beside the circle and their lines on each other,
+as in every row of Settings in both apps;
+the desktop's page alone had 16 and 4.
+So on Windows and macOS that row changes a little.
+Android changes in two places nobody is likely to notice:
+the title stands 2 dp further right,
+and at 200 percent text one explanation takes a line less,
+because the optical size of the letters now follows the size that is really drawn.
 
 ### D215. Both apps have the page Text size, and its sizes are in sp (2026-12-31T13:58:20-05:00)
 

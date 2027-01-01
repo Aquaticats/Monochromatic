@@ -14,6 +14,21 @@ callback and element names,
 component boundaries and resolved expressions;
 the generator reads structure and expressions from it and does not use the compiler's lowered last form.
 
+## License
+
+The generator is GPL-3.0-or-later
+([`LICENSES/GPL-3.0-or-later.txt`](LICENSES/GPL-3.0-or-later.txt))
+with this exception for what it writes,
+which every written file carries too
+(D213 in [the player's decisions](../../music-player/design/decisions.md)):
+
+> As an additional permission under section 7 of the GNU General Public License version 3,
+> you may convey a work that contains output of compose-from-slint,
+> including the support files it copies into that output,
+> changed or unchanged,
+> under terms of your choice,
+> so long as that work is not itself a program that generates screens from those support files.
+
 ## What it writes
 
 One Kotlin file for each reached `.slint` component,
@@ -298,8 +313,15 @@ compose-from-slint \
   `*` adds every exported component of the root file.
 - `--style-folder` supplies Material 3 `.slint` parts;
   without it Slint's `fluent` style is read.
-- `--app-drawn Name` names a component the app draws itself (recorded;
-  not yet generated).
+- `--app-drawn Name` names a component the app draws itself and may be repeated:
+  its body is neither checked nor written,
+  and the generator writes its state class with the public properties,
+  callbacks and functions,
+  an `<Name>App` interface the app implements,
+  and a composable that wraps the app's part in the root's layout,
+  visibility and focus scope;
+  every screen reaching it takes that interface in its state constructor,
+  so a missing implementation is a Kotlin compile error.
 - `--list-what-is-missing` writes nothing and prints every refusal with its file,
   line and kind,
   once for each place,
@@ -322,6 +344,14 @@ an `if` child and a `for` row.
 `example/two_way.slint` shows links between a page and its panel,
 across a component instance to the window,
 and with a global.
+`example/app_drawn.slint` shows a component the app draws itself,
+used in a layout,
+under `if` and `visible`,
+linked two-way,
+with its callback and public function,
+and placed a second time as the wide form;
+its unsupported `GridLayout` body is ignored,
+so the example is generated only with `--app-drawn DrawnPane`.
 `tests/writing_a_window.rs` checks the generated names and bindings and every refusal.
 `tests/writing_functions_and_handlers.rs` checks the body examples and the element reference listing.
 `tests/writing_children_and_two_way_bindings.rs` checks the slot and two-way output and refusals.

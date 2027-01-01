@@ -1891,7 +1891,7 @@ Window tests press,
 and expect to read,
 the chords of `src/keymap_bindings_table.rs` for the map in use
 (`press`,
-`shown` and `modifier_keys` in `src/ui_test_support.rs`).
+`shown` and `modifier_keys` in `src/ui_test_shortcuts.rs`).
 The key window tests run once for each map through `on_each_keyboard`,
 so Linux presses the Mac's keys and a Mac presses the others.
 The notices script test needs `node` on `PATH`.
@@ -4156,7 +4156,8 @@ on the thread and server line of [the desktop notification crate](../../desktop-
 ### File details
 
 Choose **File details** in a track menu to inspect that file while playback continues.
-The [dialog](ui/file_details.slint) is at most 840 px wide with 16 px margins,
+The [dialog](ui/file_details.slint) is one card for windows with and without a fold,
+at most 840 px wide with 16 px margins,
 keeps its filename and full folder path,
 then one scrolling list of group headings and fact cells (D188).
 Each cell shows its label and its value right below it,

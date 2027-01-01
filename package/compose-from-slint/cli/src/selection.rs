@@ -180,12 +180,29 @@ pub fn select(
             queue.push(root);
         }
     }
+    // The component names the app draws itself, whose bodies are not walked for selection.
+    let app_drawn_ids: std::collections::BTreeSet<String> =
+        options.app_drawn_components.iter().cloned().collect();
     // Scan until no newly found component or global is left.
     while let Some(component) = queue.pop() {
+        // An app-drawn component's body is not written, so its children add no declaration.
+        let skip_children = app_drawn_ids.contains(component.id.as_str());
         // Walk the component's element tree for component instances and base components.
-        scan_element(&component.root_element, &library, &mut selected, &mut queue);
+        scan_element(
+            &component.root_element,
+            &library,
+            &mut selected,
+            &mut queue,
+            skip_children,
+        );
         // Walk every root binding expression for globals or component instances it reads.
-        scan_element_expressions(&component.root_element, &library, &mut selected, &mut queue);
+        scan_element_expressions(
+            &component.root_element,
+            &library,
+            &mut selected,
+            &mut queue,
+            skip_children,
+        );
         // Walk base components in the inheritance chain, which hold inherited bindings.
         let mut base_element = {
             let root = component.root_element.borrow();
@@ -196,8 +213,8 @@ pub fn select(
         };
         while let Some(base) = base_element {
             let base_root = base.root_element.clone();
-            scan_element(&base_root, &library, &mut selected, &mut queue);
-            scan_element_expressions(&base_root, &library, &mut selected, &mut queue);
+            scan_element(&base_root, &library, &mut selected, &mut queue, false);
+            scan_element_expressions(&base_root, &library, &mut selected, &mut queue, false);
             base_element = {
                 let root = base_root.borrow();
                 match &root.base_type {
@@ -226,6 +243,7 @@ fn scan_element(
     library: &[Rc<Component>],
     selected: &mut Vec<Rc<Component>>,
     queue: &mut Vec<Rc<Component>>,
+    skip_children: bool,
 ) {
     // Read the element's base type and children, then release the borrow.
     let (base_component, children) = {
@@ -248,9 +266,11 @@ fn scan_element(
     {
         add_once(&component, selected, queue);
     }
-    // Walk each child element.
-    for child in children {
-        scan_element(&child, library, selected, queue);
+    // Walk each child element unless this is an app-drawn component's unwritten body.
+    if !skip_children {
+        for child in children {
+            scan_element(&child, library, selected, queue, false);
+        }
     }
 }
 
@@ -270,6 +290,7 @@ fn scan_element_expressions(
     library: &[Rc<Component>],
     selected: &mut Vec<Rc<Component>>,
     queue: &mut Vec<Rc<Component>>,
+    skip_children: bool,
 ) {
     // Collect the expressions, two-way target properties and child elements before releasing the borrow.
     let (expressions, two_way_properties, children) = {
@@ -319,8 +340,10 @@ fn scan_element_expressions(
             }
         });
     }
-    for child in children {
-        scan_element_expressions(&child, library, selected, queue);
+    if !skip_children {
+        for child in children {
+            scan_element_expressions(&child, library, selected, queue, false);
+        }
     }
 }
 

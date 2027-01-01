@@ -63,6 +63,12 @@ pub(super) struct Writer {
     pub(super) current_slot: Option<crate::children_slots::SlotSpec>,
     /// Addresses of components that receive supplied children somewhere in the selected screens.
     pub(super) components_with_children: std::collections::BTreeSet<usize>,
+    /// Names of the components the app draws with its own Compose part.
+    pub(super) app_drawn_ids: std::collections::BTreeSet<String>,
+    /// App-drawn component names each selected component's state needs handed to it.
+    pub(super) component_app_drawn_uses: BTreeMap<String, std::collections::BTreeSet<String>>,
+    /// App-drawn names the state classes of the component being written carry.
+    pub(super) current_component_uses: std::collections::BTreeSet<String>,
 }
 
 /// What:

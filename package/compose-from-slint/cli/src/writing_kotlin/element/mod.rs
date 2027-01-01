@@ -211,6 +211,36 @@ impl ComponentCtx {
     /// static new(component: Component): ComponentCtx
     /// ```
     pub(crate) fn new(component: &Rc<Component>) -> ComponentCtx {
+        return ComponentCtx::build(component, true);
+    }
+
+    /// What:
+    /// `new_root_only(component)` builds a scope table with only the component root and no body children.
+    /// Why:
+    /// an app-drawn component's body is not written,
+    /// so its root bindings may not resolve child elements.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// static newRootOnly(component: Component): ComponentCtx { return ComponentCtx.build(component, false); }
+    /// ```
+    pub(crate) fn new_root_only(component: &Rc<Component>) -> ComponentCtx {
+        return ComponentCtx::build(component, false);
+    }
+
+    /// What:
+    /// `build(component, include_body)` creates the root scope and walks child elements only when asked.
+    /// Why:
+    /// written components collect their element tree while an app-drawn component keeps only its root state.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// static build(component: Component, includeBody: boolean): ComponentCtx { ... }
+    /// ```
+    fn build(
+        component: &Rc<Component>,
+        include_body: bool,
+    ) -> ComponentCtx {
         // Whether this component is a global singleton.
         let is_global = component.is_global();
         // The Kotlin type name of the component's written name.
@@ -274,8 +304,8 @@ impl ComponentCtx {
         ctx.scope_of_owner.insert(root_ptr, 0);
         // Names of generated scope classes already used in this component.
         let mut used_scopes: BTreeSet<String> = BTreeSet::new();
-        // Walk every child element of the root when this is a drawn component.
-        if !is_global {
+        // Walk every child element of the root when this is a drawn component with its body included.
+        if !is_global && include_body {
             let children = component.root_element.borrow().children.clone();
             for child in children {
                 collect_child_or_scope(

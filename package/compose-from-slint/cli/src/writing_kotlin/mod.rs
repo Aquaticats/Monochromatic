@@ -27,6 +27,17 @@
 mod writer_state;
 
 /// What:
+/// `mod app_drawn;` declares the sibling file that names and propagates app-drawn component interfaces.
+/// Why:
+/// every state constructor reaching an app-drawn component takes its interface by name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import './app_drawn';
+/// ```
+mod app_drawn;
+
+/// What:
 /// `mod names;` declares the sibling module that turns written names into Kotlin identifiers.
 /// Why:
 /// component,
@@ -298,6 +309,47 @@ pub fn write(
     components: &[Rc<Component>],
     options: &GeneratorOptions,
 ) -> Result<Vec<(String, String)>, String> {
+    // What: `app_drawn_ids` holds every component name the app draws itself.
+    // Why: the checker, selector and writer must agree on which bodies are left to the app.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const appDrawnIds = new Set(options.appDrawnComponents);
+    // ```
+    let app_drawn_ids: std::collections::BTreeSet<String> =
+        options.app_drawn_components.iter().cloned().collect();
+    // What: `component_app_drawn_uses` maps each selected component to app-drawn names its state needs.
+    // Why: generated state constructors take the interface of every app-drawn component below them.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const uses = new Map<string, Set<string>>();
+    // ```
+    let mut component_app_drawn_uses: BTreeMap<String, std::collections::BTreeSet<String>> =
+        BTreeMap::new();
+    // Selected components by written name, so a child component instance finds its own reachable set.
+    let components_by_id: BTreeMap<String, Rc<Component>> = components
+        .iter()
+        .filter(|component_entry| return !component_entry.is_global())
+        .map(|component_entry| {
+            return (component_entry.id.to_string(), component_entry.clone());
+        })
+        .collect();
+    // Walk each selected non-global component once, with a visiting set to break inheritance cycles.
+    for component_entry in components {
+        if component_entry.is_global() {
+            continue;
+        }
+        let mut visiting: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
+        let uses = self::app_drawn::app_drawn_uses_of(
+            component_entry,
+            &app_drawn_ids,
+            &components_by_id,
+            &mut component_app_drawn_uses,
+            &mut visiting,
+        );
+        component_app_drawn_uses.insert(component_entry.id.to_string(), uses);
+    }
     // Set up the writer's state.
     let mut writer = Writer {
         refusals: Vec::new(),
@@ -319,6 +371,9 @@ pub fn write(
         components_with_children: crate::children_slots::components_that_receive_children(
             components,
         ),
+        app_drawn_ids,
+        component_app_drawn_uses,
+        current_component_uses: std::collections::BTreeSet::new(),
     };
     // Record the Kotlin object name of every selected global before rendering any expression.
     for component in components {
@@ -336,12 +391,26 @@ pub fn write(
         let mut body = String::new();
         if component.is_global() {
             writer.emit_global(component, &mut body);
+        } else if writer.is_app_drawn(component) {
+            // An app-drawn component writes its state and a wrapper that hands drawing to the app.
+            writer.emit_app_drawn_component(component, &mut body);
         } else {
             writer.emit_component(component, &mut body);
         }
         // Name the file after the written component or global.
         let file_stem = names::type_name(&component.id);
         files.push((format!("{file_stem}.kt"), kotlin_file(options, &body)));
+    }
+    // Each app-drawn component gets the interface file its state constructor requires.
+    for component_entry in components {
+        if component_entry.is_global() || !writer.is_app_drawn(component_entry) {
+            continue;
+        }
+        let interface_body = writer.app_drawn_interface_text(component_entry);
+        files.push((
+            self::app_drawn::app_interface_file(&component_entry.id),
+            kotlin_file(options, &interface_body),
+        ));
     }
     // Any refusal means no file is produced.
     if !writer.refusals.is_empty() {

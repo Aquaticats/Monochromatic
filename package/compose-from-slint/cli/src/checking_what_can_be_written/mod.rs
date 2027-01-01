@@ -125,6 +125,7 @@ mod checking_components;
 /// ```
 pub use self::checking_components::{
     check_components,
+    check_components_with_app_drawn,
     check_document,
     collect_refusals,
 };
