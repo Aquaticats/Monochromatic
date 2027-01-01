@@ -262,22 +262,39 @@ fn the_clocks_keep_their_width_over_a_minute_and_across_9_59_to_10_00() {
     assert_eq!(at_9_59, at_10_00, "the bar moved from 9:59 to 10:00");
 }
 
-/// At 200 percent text in the 443 px window the clocks leave the bar wide enough to aim at.
+/// At 200 percent text in the 443 px window the clocks leave the bar wide enough to aim at,
+/// even for a song whose
+/// clock needs two minute places.
 #[test]
 fn the_bar_stays_wide_enough_to_aim_at_200_percent_in_the_narrow_window() {
     let app = window_at(443.0, 2.0);
-    let bar = box_of(&only(&app, "SeekRow::seek-touch"));
-    assert!(
-        bar.2 >= TARGET_SIZE,
-        "at 443 px and 200 percent the bar is {} px wide",
-        bar.2
-    );
-    let elapsed = box_of(&only(&app, "SeekRow::elapsed-text"));
-    let total = box_of(&only(&app, "SeekRow::total-text"));
-    assert!(
-        elapsed.0 + elapsed.2 <= bar.0 + 0.5 && total.0 >= bar.0 + bar.2 - 0.5,
-        "the clocks at {elapsed:?} and {total:?} overlap the bar {bar:?}"
-    );
+    for (label, duration) in [("3:20", 200.0_f64), ("100:00", 6000.0)] {
+        apply_update(
+            &app,
+            &Update::NowPlaying {
+                index: Some(1),
+                name: "Abba/02 Fernando.mp3".to_owned(),
+                duration,
+            },
+        );
+        settle();
+        let bar = box_of(&only(&app, "SeekRow::seek-touch"));
+        println!(
+            "seek bar width at 443 px and 200 percent for {label}: {} px",
+            bar.2
+        );
+        assert!(
+            bar.2 >= TARGET_SIZE,
+            "at 443 px and 200 percent for {label} the bar is {} px wide",
+            bar.2
+        );
+        let elapsed = box_of(&only(&app, "SeekRow::elapsed-text"));
+        let total = box_of(&only(&app, "SeekRow::total-text"));
+        assert!(
+            elapsed.0 + elapsed.2 <= bar.0 + 0.5 && total.0 >= bar.0 + bar.2 - 0.5,
+            "for {label} the clocks at {elapsed:?} and {total:?} overlap the bar {bar:?}"
+        );
+    }
 }
 
 /// Every seek target is at least 48 by 48 px at both text sizes and every width.
