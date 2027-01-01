@@ -20,6 +20,7 @@ export component NeverRestsBench inherits Window {
         alignment: start;
         cross-axis-alignment: start;
         still := Rectangle {
+            width: parent.width;
             height: 40px;
             opacity: root.tick >= 0ms ? 0.0 : 1.0;
             background: #CC2222;
