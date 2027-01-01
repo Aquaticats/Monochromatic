@@ -14,6 +14,10 @@ import {
   type ImportGraph,
 } from './ci-push-checks-package-tests-import-graph.ts';
 import { workspaceFolderOf, } from './ci-push-checks-package-tests-import-paths.ts';
+import {
+  documentationPageReachedPackagesOf,
+  foldersOfFiles,
+} from './ci-push-checks-package-tests-reached-packages.ts';
 import { parsedJsonOf, } from './ci-push-checks-parsed-json.ts';
 import { programsStartedBy, } from './ci-push-checks-package-tests-job-files.ts';
 import type { PackageTestTarget, } from './ci-push-checks-package-tests-targets.ts';
@@ -304,33 +308,6 @@ export function declaredReadersOf(
 }
 
 /**
- The package folders of some files, each once.
-
- @param files - repository-relative file paths
-
- @returns each package folder holding one of them
-
- @example
- ```ts
- foldersOfFiles(['package/a/core/src/index.ts']); // ['package/a/core']
- ```
- */
-function foldersOfFiles(files: Iterable<string>,): ReadonlySet<string> {
-  /**
-   The folders found so far.
-   */
-  const folders = new Set<string>();
-  for (const file of files) {
-    /**
-     The folder the file sits in, when it sits in a package.
-     */
-    const folder = workspaceFolderOf(file,);
-    if (folder.present) folders.add(folder.value,);
-  }
-  return folders;
-}
-
-/**
  Some folders and every folder that reads one through a package edge, directly or through other folders.
 
  @param folders - the folders already chosen
@@ -480,12 +457,20 @@ export function narrowedFoldersOf({
     ...importingFiles,
   ],);
   /**
-   The changed package folders and the folders of files importing them, and the packages whose tasks start a reached
-   program by its path.
+   The packages that reach a changed documentation page or read pages in a form the scan cannot place.
+   */
+  const pageReachedPackages = documentationPageReachedPackagesOf({
+    importGraph,
+    changedPaths,
+  },);
+  /**
+   The changed package folders and the folders of files importing them, the packages that reach a changed page and the
+   packages whose tasks start a reached program by its path.
    */
   const seeds = new Set<string>([
     ...changedFolders,
     ...foldersOfFiles(reachedFiles),
+    ...pageReachedPackages,
     ...programStarts.filter(function startsReachedProgram(start: {
       readonly program: string;
       readonly package: string

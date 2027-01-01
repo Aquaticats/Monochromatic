@@ -1,0 +1,116 @@
+// Measurement fixture: the same name in Latin, Cyrillic and Greek plain and with grade 150, at 100 and 200
+// percent text sizes: 16 px at 100 percent and 28 px, Android's non-linear font scale table at 200 percent. slint-viewer of the fork prints each text's preferred-width from the init debug lines.
+import "../../../font/roboto-flex/android-res/font/roboto_flex.ttf";
+
+export global FontMeasureTheme {
+    public pure function variations(size: length, grade: int) -> [string] {
+        return ["'opsz' \{size / 1px}", "'GRAD' \{grade}"];
+    }
+}
+
+export component SlintFontVariations inherits Window {
+    default-font-family: "Roboto Flex";
+    width: 400px;
+    height: 500px;
+    background: white;
+
+    latinPlain100 := Text {
+        x: 0px;
+        y: 0px;
+        text: "Harbour Finch";
+        font-size: 16px;
+        font-variations: FontMeasureTheme.variations(self.font-size, 0);
+    }
+    latinGraded100 := Text {
+        x: 0px;
+        y: 30px;
+        text: "Harbour Finch";
+        font-size: 16px;
+        font-variations: FontMeasureTheme.variations(self.font-size, 150);
+    }
+    cyrillicPlain100 := Text {
+        x: 0px;
+        y: 60px;
+        text: "Тихий маяк";
+        font-size: 16px;
+        font-variations: FontMeasureTheme.variations(self.font-size, 0);
+    }
+    cyrillicGraded100 := Text {
+        x: 0px;
+        y: 90px;
+        text: "Тихий маяк";
+        font-size: 16px;
+        font-variations: FontMeasureTheme.variations(self.font-size, 150);
+    }
+    greekPlain100 := Text {
+        x: 0px;
+        y: 120px;
+        text: "Ήσυχος φάρος";
+        font-size: 16px;
+        font-variations: FontMeasureTheme.variations(self.font-size, 0);
+    }
+    greekGraded100 := Text {
+        x: 0px;
+        y: 150px;
+        text: "Ήσυχος φάρος";
+        font-size: 16px;
+        font-variations: FontMeasureTheme.variations(self.font-size, 150);
+    }
+    latinPlain200 := Text {
+        x: 0px;
+        y: 200px;
+        text: "Harbour Finch";
+        font-size: 28px;
+        font-variations: FontMeasureTheme.variations(self.font-size, 0);
+    }
+    latinGraded200 := Text {
+        x: 0px;
+        y: 260px;
+        text: "Harbour Finch";
+        font-size: 28px;
+        font-variations: FontMeasureTheme.variations(self.font-size, 150);
+    }
+    cyrillicPlain200 := Text {
+        x: 0px;
+        y: 320px;
+        text: "Тихий маяк";
+        font-size: 28px;
+        font-variations: FontMeasureTheme.variations(self.font-size, 0);
+    }
+    cyrillicGraded200 := Text {
+        x: 0px;
+        y: 380px;
+        text: "Тихий маяк";
+        font-size: 28px;
+        font-variations: FontMeasureTheme.variations(self.font-size, 150);
+    }
+    greekPlain200 := Text {
+        x: 0px;
+        y: 440px;
+        text: "Ήσυχος φάρος";
+        font-size: 28px;
+        font-variations: FontMeasureTheme.variations(self.font-size, 0);
+    }
+    greekGraded200 := Text {
+        x: 0px;
+        y: 500px;
+        text: "Ήσυχος φάρος";
+        font-size: 28px;
+        font-variations: FontMeasureTheme.variations(self.font-size, 150);
+    }
+
+    init => {
+        debug("latinPlain100=", latinPlain100.preferred-width / 1px);
+        debug("latinGraded100=", latinGraded100.preferred-width / 1px);
+        debug("cyrillicPlain100=", cyrillicPlain100.preferred-width / 1px);
+        debug("cyrillicGraded100=", cyrillicGraded100.preferred-width / 1px);
+        debug("greekPlain100=", greekPlain100.preferred-width / 1px);
+        debug("greekGraded100=", greekGraded100.preferred-width / 1px);
+        debug("latinPlain200=", latinPlain200.preferred-width / 1px);
+        debug("latinGraded200=", latinGraded200.preferred-width / 1px);
+        debug("cyrillicPlain200=", cyrillicPlain200.preferred-width / 1px);
+        debug("cyrillicGraded200=", cyrillicGraded200.preferred-width / 1px);
+        debug("greekPlain200=", greekPlain200.preferred-width / 1px);
+        debug("greekGraded200=", greekGraded200.preferred-width / 1px);
+    }
+}

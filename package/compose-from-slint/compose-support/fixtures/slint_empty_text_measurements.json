@@ -1,0 +1,171 @@
+{
+  "empty_text.slint": {
+    "component": "EmptyText",
+    "width": 300,
+    "height": 420,
+    "elements": {
+      "textNoWrap": {
+        "x": 8,
+        "y": 8,
+        "width": 284,
+        "height": 15
+      },
+      "afterTextNoWrap": {
+        "x": 8,
+        "y": 27,
+        "width": 284,
+        "height": 2
+      },
+      "textNoWrapPw": {
+        "x": 8,
+        "y": 33,
+        "width": 3,
+        "height": 1
+      },
+      "textNoWrapPh": {
+        "x": 8,
+        "y": 38,
+        "width": 15,
+        "height": 1
+      },
+      "textWrap": {
+        "x": 8,
+        "y": 43,
+        "width": 284,
+        "height": 15
+      },
+      "afterTextWrap": {
+        "x": 8,
+        "y": 62,
+        "width": 284,
+        "height": 2
+      },
+      "textWrapPw": {
+        "x": 8,
+        "y": 68,
+        "width": 3,
+        "height": 1
+      },
+      "textWrapPh": {
+        "x": 8,
+        "y": 73,
+        "width": 15,
+        "height": 1
+      },
+      "styledEmpty": {
+        "x": 8,
+        "y": 78,
+        "width": 284,
+        "height": 0
+      },
+      "afterStyledEmpty": {
+        "x": 8,
+        "y": 82,
+        "width": 284,
+        "height": 2
+      },
+      "styledEmptyPw": {
+        "x": 8,
+        "y": 88,
+        "width": 0,
+        "height": 1
+      },
+      "styledEmptyPh": {
+        "x": 8,
+        "y": 93,
+        "width": 0,
+        "height": 1
+      },
+      "inputSingle": {
+        "x": 8,
+        "y": 98,
+        "width": 284,
+        "height": 15
+      },
+      "afterInputSingle": {
+        "x": 8,
+        "y": 117,
+        "width": 284,
+        "height": 2
+      },
+      "inputSinglePw": {
+        "x": 8,
+        "y": 123,
+        "width": 3,
+        "height": 1
+      },
+      "inputSinglePh": {
+        "x": 8,
+        "y": 128,
+        "width": 15,
+        "height": 1
+      },
+      "inputMultiNoWrap": {
+        "x": 8,
+        "y": 133,
+        "width": 284,
+        "height": 15
+      },
+      "afterInputMultiNoWrap": {
+        "x": 8,
+        "y": 152,
+        "width": 284,
+        "height": 2
+      },
+      "inputMultiNoWrapPw": {
+        "x": 8,
+        "y": 158,
+        "width": 3,
+        "height": 1
+      },
+      "inputMultiNoWrapPh": {
+        "x": 8,
+        "y": 163,
+        "width": 15,
+        "height": 1
+      },
+      "inputMultiWrap": {
+        "x": 8,
+        "y": 168,
+        "width": 284,
+        "height": 15
+      },
+      "afterInputMultiWrap": {
+        "x": 8,
+        "y": 187,
+        "width": 284,
+        "height": 2
+      },
+      "inputMultiWrapPw": {
+        "x": 8,
+        "y": 193,
+        "width": 3,
+        "height": 1
+      },
+      "inputMultiWrapPh": {
+        "x": 8,
+        "y": 198,
+        "width": 15,
+        "height": 1
+      },
+      "normalText": {
+        "x": 8,
+        "y": 203,
+        "width": 284,
+        "height": 15
+      },
+      "afterNormalText": {
+        "x": 8,
+        "y": 222,
+        "width": 284,
+        "height": 2
+      },
+      "normalTextPh": {
+        "x": 8,
+        "y": 228,
+        "width": 15,
+        "height": 1
+      }
+    }
+  }
+}

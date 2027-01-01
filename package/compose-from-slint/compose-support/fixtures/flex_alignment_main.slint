@@ -1,0 +1,89 @@
+// Numeric case: every main-axis alignment places two fixed cells in a 200 wide row with spacing 10.
+export component FlexAlignmentMain inherits Window {
+    width: 200px;
+    height: 280px;
+    background: white;
+    VerticalLayout {
+        width: 100%;
+        height: 100%;
+        spacing: 0px;
+        alignment: start;
+        rowStart := FlexboxLayout {
+            width: 100%;
+            height: 40px;
+            flex-direction: row;
+            flex-wrap: no-wrap;
+            alignment: start;
+            cross-axis-alignment: start;
+            spacing: 10px;
+            startA := Rectangle { width: 20px; height: 20px; background: #FF0000; }
+            startB := Rectangle { width: 20px; height: 20px; background: #00FF00; }
+        }
+        rowCenter := FlexboxLayout {
+            width: 100%;
+            height: 40px;
+            flex-direction: row;
+            flex-wrap: no-wrap;
+            alignment: center;
+            cross-axis-alignment: start;
+            spacing: 10px;
+            centerA := Rectangle { width: 20px; height: 20px; background: #FF0000; }
+            centerB := Rectangle { width: 20px; height: 20px; background: #00FF00; }
+        }
+        rowEnd := FlexboxLayout {
+            width: 100%;
+            height: 40px;
+            flex-direction: row;
+            flex-wrap: no-wrap;
+            alignment: end;
+            cross-axis-alignment: start;
+            spacing: 10px;
+            endA := Rectangle { width: 20px; height: 20px; background: #FF0000; }
+            endB := Rectangle { width: 20px; height: 20px; background: #00FF00; }
+        }
+        rowBetween := FlexboxLayout {
+            width: 100%;
+            height: 40px;
+            flex-direction: row;
+            flex-wrap: no-wrap;
+            alignment: space-between;
+            cross-axis-alignment: start;
+            spacing: 10px;
+            betweenA := Rectangle { width: 20px; height: 20px; background: #FF0000; }
+            betweenB := Rectangle { width: 20px; height: 20px; background: #00FF00; }
+        }
+        rowAround := FlexboxLayout {
+            width: 100%;
+            height: 40px;
+            flex-direction: row;
+            flex-wrap: no-wrap;
+            alignment: space-around;
+            cross-axis-alignment: start;
+            spacing: 10px;
+            aroundA := Rectangle { width: 20px; height: 20px; background: #FF0000; }
+            aroundB := Rectangle { width: 20px; height: 20px; background: #00FF00; }
+        }
+        rowEvenly := FlexboxLayout {
+            width: 100%;
+            height: 40px;
+            flex-direction: row;
+            flex-wrap: no-wrap;
+            alignment: space-evenly;
+            cross-axis-alignment: start;
+            spacing: 10px;
+            evenlyA := Rectangle { width: 20px; height: 20px; background: #FF0000; }
+            evenlyB := Rectangle { width: 20px; height: 20px; background: #00FF00; }
+        }
+        rowStretch := FlexboxLayout {
+            width: 100%;
+            height: 40px;
+            flex-direction: row;
+            flex-wrap: no-wrap;
+            alignment: stretch;
+            cross-axis-alignment: start;
+            spacing: 10px;
+            stretchA := Rectangle { preferred-width: 20px; height: 20px; background: #FF0000; }
+            stretchB := Rectangle { preferred-width: 20px; height: 20px; background: #00FF00; }
+        }
+    }
+}

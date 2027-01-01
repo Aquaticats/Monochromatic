@@ -1,0 +1,60 @@
+// Shows a text field in a popup that edits a window property and closes from its own row. The shapes come from the
+// player's app_window.slint, search.slint and template_editor.slint with invented words.
+
+export component PopupTextInput inherits Window {
+    width: 320px;
+    height: 240px;
+    background: white;
+    in-out property <string> draft: "oak";
+    out property <int> edited-count: 0;
+    out property <bool> field-edited: false;
+
+    card-popup := PopupWindow {
+        x: 16px;
+        y: 16px;
+        width: 200px;
+        height: 72px;
+        close-policy: PopupClosePolicy.close-on-click-outside;
+
+        body := Rectangle {
+            width: 200px;
+            height: 72px;
+            background: #FFF3F3F3;
+            field := TextInput {
+                x: 8px;
+                y: 8px;
+                width: 184px;
+                height: 36px;
+                text: root.draft;
+                font-size: 16px;
+                single-line: true;
+                accessible-role: text-input;
+                accessible-label: "Draft name";
+                edited => {
+                    root.edited-count += 1;
+                    root.field-edited = self.text != root.draft;
+                    root.draft = self.text;
+                }
+            }
+            done := TouchArea {
+                x: 0px;
+                y: 48px;
+                width: 200px;
+                height: 24px;
+                accessible-role: button;
+                accessible-label: "Keep draft";
+                clicked => { card-popup.close(); }
+            }
+        }
+    }
+
+    open-touch := TouchArea {
+        x: 0px;
+        y: 0px;
+        width: 120px;
+        height: 40px;
+        accessible-role: button;
+        accessible-label: "Open draft field";
+        clicked => { card-popup.show(); }
+    }
+}

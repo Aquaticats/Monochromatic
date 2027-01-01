@@ -33,6 +33,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_argumen
     GitOutput,
     GitRequest,
 };
+use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_proof_when_a_clone_was_made::When;
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_ladder_target::{
@@ -99,6 +100,11 @@ pub(crate) struct StageQuestions {
     /// Why:
     /// the reset is left out only when both hold.
     pub(crate) tracked_agrees: bool,
+    /// What:
+    /// the clocks when a caller took these questions to reuse later.
+    /// Why:
+    /// a folder whose change time moved since then may hold a path written after the question.
+    pub(crate) asked_at: Option<When>,
 }
 
 /// What:
@@ -429,6 +435,7 @@ pub(crate) fn stage_questions(
         untracked,
         ignored,
         tracked_agrees,
+        asked_at: None,
     });
 }
 
@@ -468,5 +475,6 @@ fn stage_questions_in_turn(
         untracked,
         ignored,
         tracked_agrees,
+        asked_at: None,
     });
 }

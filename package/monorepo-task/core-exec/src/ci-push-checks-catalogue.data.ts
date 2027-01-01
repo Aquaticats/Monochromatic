@@ -1155,6 +1155,32 @@ const ANDROID_DEVICE_TESTS_SHARED_INPUTS: readonly string[] = [
 ];
 
 /**
+ What the compose-from-slint Kotlin suites read: the generator, its support code and fixtures, the compile-test module, the
+ player's `.slint` files and embedded icon, the shared fonts and the Gradle script both builds apply.
+ */
+const COMPOSE_FROM_SLINT_KOTLIN_TESTS_READS: readonly string[] = [
+  'package/compose-from-slint/cli/',
+  'package/compose-from-slint/compose-support/',
+  'package/compose-from-slint/compile-test/',
+  'package/music-player/desktop-app/ui/',
+  'package/music-player/desktop-app/asset/icon.svg',
+  'package/ide/app/asset/font/InterVariable.ttf',
+  'package/font/roboto-flex/',
+  'package/gradle/switch-library-sites/switch-library-sites.gradle.kts',
+];
+
+/**
+ What builds or runs the compose-from-slint Kotlin suites: the Android app's job's files and the step program that runs the
+ two Pants tasks.
+ */
+const COMPOSE_FROM_SLINT_KOTLIN_TESTS_SHARED_INPUTS: readonly string[] = [
+  ...ANDROID_APP_SHARED_INPUTS,
+  'package/monorepo-task/core-exec/src/ci-push-checks-check-tasks.ts',
+  'package/monorepo-task/core-exec/src/ci-push-checks-task-list-logic.ts',
+  'package/monorepo-task/core-exec/src/shell-word-as-printf-q.ts',
+];
+
+/**
  The Android music player's checks: its host checks in one job, and its instrumented tests on an emulator in another,
  because the emulator takes a rented machine minute for itself.
 
@@ -1174,6 +1200,10 @@ const ANDROID_APP_CHECKS: readonly PushCheck[] = [
     marker: `${MARKER_MASTHEAD}-music-player-android-app-v1`,
     reads: [
       'package/music-player/android-app/',
+      'package/compose-from-slint/cli/',
+      'package/compose-from-slint/compose-support/support/src/',
+      'package/music-player/desktop-app/ui/',
+      'package/music-player/desktop-app/asset/icon.svg',
       'package/music-player/desktop-app/Cargo.toml',
       'package/linter/kotlin/',
       'package/gradle/switch-library-sites/switch-library-sites.gradle.kts',
@@ -1181,6 +1211,18 @@ const ANDROID_APP_CHECKS: readonly PushCheck[] = [
     wholeTree: false,
     alwaysRun: false,
     sharedInputs: ANDROID_APP_SHARED_INPUTS,
+  },
+  {
+    id: 'compose-from-slint-kotlin-tests',
+    title: 'run the compose-from-slint Kotlin tests',
+    tier: 'heavy',
+    platform: 'linux',
+    job: 'music-player-android-app',
+    marker: `${MARKER_MASTHEAD}-compose-from-slint-kotlin-tests-v1`,
+    reads: COMPOSE_FROM_SLINT_KOTLIN_TESTS_READS,
+    wholeTree: false,
+    alwaysRun: false,
+    sharedInputs: COMPOSE_FROM_SLINT_KOTLIN_TESTS_SHARED_INPUTS,
   },
   {
     id: 'music-player-android-device-tests',
@@ -1192,6 +1234,10 @@ const ANDROID_APP_CHECKS: readonly PushCheck[] = [
     task: '//package/music-player/android-app:test:instrumented',
     reads: [
       'package/music-player/android-app/',
+      'package/compose-from-slint/cli/',
+      'package/compose-from-slint/compose-support/support/src/',
+      'package/music-player/desktop-app/ui/',
+      'package/music-player/desktop-app/asset/icon.svg',
       'package/font/roboto-flex/',
       'package/music-player/desktop-app/Cargo.toml',
       'package/linter/kotlin/',

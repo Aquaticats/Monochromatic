@@ -27,6 +27,16 @@ export const ANDROID_APP_TOOLS: readonly string[] = [
 ];
 
 /**
+ The tools the compose-from-slint Kotlin suites need: the Rust toolchain builds the generator, and Gradle needs the JDK and
+ the Android SDK for the Kotlin compilation and the Robolectric tests.
+ */
+export const ANDROID_APP_COMPOSE_FROM_SLINT_TOOLS: readonly string[] = [
+  'rust',
+  'java',
+  'android-sdk',
+];
+
+/**
  The tools each check task needs, by Pants task address. A task this table does not name installs the whole tool set,
  so a new task still runs before anyone measures what it can leave out.
  */
@@ -99,14 +109,19 @@ export const ANDROID_APP_TOOLS_OF_TASK: Readonly<Record<string, readonly string[
 export function androidAppToolsOfTasks({
   tasks,
   linterKotlin,
+  composeFromSlint = false,
 }: {
   readonly tasks: readonly string[];
   readonly linterKotlin: boolean;
+  readonly composeFromSlint?: boolean;
 },): readonly string[] {
   /**
-   The tools the tasks and the linter need.
+   The tools the tasks, the linter and the compose-from-slint suites need.
    */
-  const needed = new Set<string>(linterKotlin ? ['java',] : [],);
+  const needed = new Set<string>([
+    ...(linterKotlin ? ['java',] : []),
+    ...(composeFromSlint ? ANDROID_APP_COMPOSE_FROM_SLINT_TOOLS : []),
+  ],);
   for (const task of tasks) {
     /**
      The task's tools, or the whole set for a task a later commit adds without a row here.

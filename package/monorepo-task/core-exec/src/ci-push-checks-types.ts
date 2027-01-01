@@ -365,6 +365,12 @@ export type CheckDecision = {
    Only a check that shards its work carries it.
    */
   readonly matrix?: string;
+  /**
+   The selected unit test files of each package for a check that runs only the files that reach a change, as JSON text.
+
+   Only the package tests check carries it, and only when its selection narrowed some package's test files.
+   */
+  readonly testFiles?: string;
 };
 
 //endregion The words the decision is written in

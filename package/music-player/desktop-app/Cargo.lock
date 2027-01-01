@@ -2966,6 +2966,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "license-notice-blocks"
+version = "0.1.0"
+
+[[package]]
 name = "linebender_resource_handle"
 version = "0.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3413,6 +3417,7 @@ dependencies = [
  "image",
  "jiff",
  "libc",
+ "license-notice-blocks",
  "monochromatic-audio-decode",
  "monochromatic-audio-file-facts",
  "monochromatic-common-folder",

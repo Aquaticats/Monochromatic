@@ -1,0 +1,604 @@
+// Measure case for the generated text room screens: columns with a text of each kind between two rectangles.
+// Measured with slint-viewer 1.19.1 in the nested Wayland session at 100, 130 and 200 percent text.
+import "../../../ide/app/asset/font/InterVariable.ttf";
+
+export component TextRoom inherits Window {
+    in property <float> bench-text-scale: 1.0;
+    property <length> body-size: root.bench-text-scale > 1.5 ? 28px : root.bench-text-scale > 1.05 ? 20.2px : 16px;
+    width: 900px;
+    height: 1100px;
+    background: white;
+
+    VerticalLayout {
+        x: 0px;
+        y: 0px;
+        width: 900px;
+        height: 1100px;
+        padding: 8px;
+        spacing: 12px;
+        alignment: start;
+
+        row1 := HorizontalLayout {
+            spacing: 12px;
+            cross-axis-alignment: start;
+            plainLatinOne := Rectangle {
+                width: 110px;
+                height: plainLatinOneColumn.preferred-height;
+                plainLatinOneColumn := VerticalLayout {
+                    x: 0px;
+                    y: 0px;
+                    width: 110px;
+                    spacing: 0px;
+                    plainLatinOneTop := Rectangle { height: 4px; background: #FF0000; }
+                plainLatinOneText := Text {
+                    text: "Alder";
+                    font-family: "Inter Variable";
+                    font-size: root.body-size;
+                    color: #000000;
+                    wrap: word-wrap;
+                }
+                    plainLatinOneBottom := Rectangle { height: 4px; background: #0000FF; }
+                }
+            }
+            plainLatinSeveral := Rectangle {
+                width: 110px;
+                height: plainLatinSeveralColumn.preferred-height;
+                plainLatinSeveralColumn := VerticalLayout {
+                    x: 0px;
+                    y: 0px;
+                    width: 110px;
+                    spacing: 0px;
+                    plainLatinSeveralTop := Rectangle { height: 4px; background: #FF0000; }
+                plainLatinSeveralText := Text {
+                    text: "Alba Bera Cora Duna Elva Fira";
+                    font-family: "Inter Variable";
+                    font-size: root.body-size;
+                    color: #000000;
+                    wrap: word-wrap;
+                }
+                    plainLatinSeveralBottom := Rectangle { height: 4px; background: #0000FF; }
+                }
+            }
+            plainChineseOne := Rectangle {
+                width: 110px;
+                height: plainChineseOneColumn.preferred-height;
+                plainChineseOneColumn := VerticalLayout {
+                    x: 0px;
+                    y: 0px;
+                    width: 110px;
+                    spacing: 0px;
+                    plainChineseOneTop := Rectangle { height: 4px; background: #FF0000; }
+                plainChineseOneText := Text {
+                    text: "松树";
+                    font-family: "Inter Variable";
+                    font-size: root.body-size;
+                    color: #000000;
+                    wrap: word-wrap;
+                }
+                    plainChineseOneBottom := Rectangle { height: 4px; background: #0000FF; }
+                }
+            }
+            plainChineseSeveral := Rectangle {
+                width: 110px;
+                height: plainChineseSeveralColumn.preferred-height;
+                plainChineseSeveralColumn := VerticalLayout {
+                    x: 0px;
+                    y: 0px;
+                    width: 110px;
+                    spacing: 0px;
+                    plainChineseSeveralTop := Rectangle { height: 4px; background: #FF0000; }
+                plainChineseSeveralText := Text {
+                    text: "松树桦树雪松柳树云杉冷杉";
+                    font-family: "Inter Variable";
+                    font-size: root.body-size;
+                    color: #000000;
+                    wrap: word-wrap;
+                }
+                    plainChineseSeveralBottom := Rectangle { height: 4px; background: #0000FF; }
+                }
+            }
+            plainMixOne := Rectangle {
+                width: 110px;
+                height: plainMixOneColumn.preferred-height;
+                plainMixOneColumn := VerticalLayout {
+                    x: 0px;
+                    y: 0px;
+                    width: 110px;
+                    spacing: 0px;
+                    plainMixOneTop := Rectangle { height: 4px; background: #FF0000; }
+                plainMixOneText := Text {
+                    text: "A 松";
+                    font-family: "Inter Variable";
+                    font-size: root.body-size;
+                    color: #000000;
+                    wrap: word-wrap;
+                }
+                    plainMixOneBottom := Rectangle { height: 4px; background: #0000FF; }
+                }
+            }
+            plainMixSeveral := Rectangle {
+                width: 110px;
+                height: plainMixSeveralColumn.preferred-height;
+                plainMixSeveralColumn := VerticalLayout {
+                    x: 0px;
+                    y: 0px;
+                    width: 110px;
+                    spacing: 0px;
+                    plainMixSeveralTop := Rectangle { height: 4px; background: #FF0000; }
+                plainMixSeveralText := Text {
+                    text: "Alba 松树 Bera 桦树 Cora 雪松";
+                    font-family: "Inter Variable";
+                    font-size: root.body-size;
+                    color: #000000;
+                    wrap: word-wrap;
+                }
+                    plainMixSeveralBottom := Rectangle { height: 4px; background: #0000FF; }
+                }
+            }
+        }
+
+        row2 := HorizontalLayout {
+            spacing: 12px;
+            cross-axis-alignment: start;
+            plainItalicLatin := Rectangle {
+                width: 110px;
+                height: plainItalicLatinColumn.preferred-height;
+                plainItalicLatinColumn := VerticalLayout {
+                    x: 0px;
+                    y: 0px;
+                    width: 110px;
+                    spacing: 0px;
+                    plainItalicLatinTop := Rectangle { height: 4px; background: #FF0000; }
+                plainItalicLatinText := Text {
+                    text: "Alba Bera Cora Duna Elva Fira";
+                    font-family: "Inter Variable";
+                    font-size: root.body-size;
+                    font-italic: true;
+                    color: #000000;
+                    wrap: word-wrap;
+                }
+                    plainItalicLatinBottom := Rectangle { height: 4px; background: #0000FF; }
+                }
+            }
+            plainItalicChinese := Rectangle {
+                width: 110px;
+                height: plainItalicChineseColumn.preferred-height;
+                plainItalicChineseColumn := VerticalLayout {
+                    x: 0px;
+                    y: 0px;
+                    width: 110px;
+                    spacing: 0px;
+                    plainItalicChineseTop := Rectangle { height: 4px; background: #FF0000; }
+                plainItalicChineseText := Text {
+                    text: "松树桦树雪松柳树云杉冷杉";
+                    font-family: "Inter Variable";
+                    font-size: root.body-size;
+                    font-italic: true;
+                    color: #000000;
+                    wrap: word-wrap;
+                }
+                    plainItalicChineseBottom := Rectangle { height: 4px; background: #0000FF; }
+                }
+            }
+            plainItalicMix := Rectangle {
+                width: 110px;
+                height: plainItalicMixColumn.preferred-height;
+                plainItalicMixColumn := VerticalLayout {
+                    x: 0px;
+                    y: 0px;
+                    width: 110px;
+                    spacing: 0px;
+                    plainItalicMixTop := Rectangle { height: 4px; background: #FF0000; }
+                plainItalicMixText := Text {
+                    text: "Alba 松树 Bera 桦树 Cora 雪松";
+                    font-family: "Inter Variable";
+                    font-size: root.body-size;
+                    font-italic: true;
+                    color: #000000;
+                    wrap: word-wrap;
+                }
+                    plainItalicMixBottom := Rectangle { height: 4px; background: #0000FF; }
+                }
+            }
+            limitLatinOne := Rectangle {
+                width: 110px;
+                height: limitLatinOneColumn.preferred-height;
+                limitLatinOneColumn := VerticalLayout {
+                    x: 0px;
+                    y: 0px;
+                    width: 110px;
+                    spacing: 0px;
+                    limitLatinOneTop := Rectangle { height: 4px; background: #FF0000; }
+                limitLatinOneText := Text {
+                    text: "Alder";
+                    font-family: "Inter Variable";
+                    font-size: root.body-size;
+                    color: #000000;
+                    wrap: word-wrap;
+                    max-lines: 2;
+                    overflow: elide;
+                }
+                    limitLatinOneBottom := Rectangle { height: 4px; background: #0000FF; }
+                }
+            }
+            limitLatinSeveral := Rectangle {
+                width: 110px;
+                height: limitLatinSeveralColumn.preferred-height;
+                limitLatinSeveralColumn := VerticalLayout {
+                    x: 0px;
+                    y: 0px;
+                    width: 110px;
+                    spacing: 0px;
+                    limitLatinSeveralTop := Rectangle { height: 4px; background: #FF0000; }
+                limitLatinSeveralText := Text {
+                    text: "Alba Bera Cora Duna Elva Fira";
+                    font-family: "Inter Variable";
+                    font-size: root.body-size;
+                    color: #000000;
+                    wrap: word-wrap;
+                    max-lines: 2;
+                    overflow: elide;
+                }
+                    limitLatinSeveralBottom := Rectangle { height: 4px; background: #0000FF; }
+                }
+            }
+            limitChineseOne := Rectangle {
+                width: 110px;
+                height: limitChineseOneColumn.preferred-height;
+                limitChineseOneColumn := VerticalLayout {
+                    x: 0px;
+                    y: 0px;
+                    width: 110px;
+                    spacing: 0px;
+                    limitChineseOneTop := Rectangle { height: 4px; background: #FF0000; }
+                limitChineseOneText := Text {
+                    text: "松树";
+                    font-family: "Inter Variable";
+                    font-size: root.body-size;
+                    color: #000000;
+                    wrap: word-wrap;
+                    max-lines: 2;
+                    overflow: elide;
+                }
+                    limitChineseOneBottom := Rectangle { height: 4px; background: #0000FF; }
+                }
+            }
+        }
+
+        row3 := HorizontalLayout {
+            spacing: 12px;
+            cross-axis-alignment: start;
+            limitChineseSeveral := Rectangle {
+                width: 110px;
+                height: limitChineseSeveralColumn.preferred-height;
+                limitChineseSeveralColumn := VerticalLayout {
+                    x: 0px;
+                    y: 0px;
+                    width: 110px;
+                    spacing: 0px;
+                    limitChineseSeveralTop := Rectangle { height: 4px; background: #FF0000; }
+                limitChineseSeveralText := Text {
+                    text: "松树桦树雪松柳树云杉冷杉";
+                    font-family: "Inter Variable";
+                    font-size: root.body-size;
+                    color: #000000;
+                    wrap: word-wrap;
+                    max-lines: 2;
+                    overflow: elide;
+                }
+                    limitChineseSeveralBottom := Rectangle { height: 4px; background: #0000FF; }
+                }
+            }
+            limitMixOne := Rectangle {
+                width: 110px;
+                height: limitMixOneColumn.preferred-height;
+                limitMixOneColumn := VerticalLayout {
+                    x: 0px;
+                    y: 0px;
+                    width: 110px;
+                    spacing: 0px;
+                    limitMixOneTop := Rectangle { height: 4px; background: #FF0000; }
+                limitMixOneText := Text {
+                    text: "A 松";
+                    font-family: "Inter Variable";
+                    font-size: root.body-size;
+                    color: #000000;
+                    wrap: word-wrap;
+                    max-lines: 2;
+                    overflow: elide;
+                }
+                    limitMixOneBottom := Rectangle { height: 4px; background: #0000FF; }
+                }
+            }
+            limitMixSeveral := Rectangle {
+                width: 110px;
+                height: limitMixSeveralColumn.preferred-height;
+                limitMixSeveralColumn := VerticalLayout {
+                    x: 0px;
+                    y: 0px;
+                    width: 110px;
+                    spacing: 0px;
+                    limitMixSeveralTop := Rectangle { height: 4px; background: #FF0000; }
+                limitMixSeveralText := Text {
+                    text: "Alba 松树 Bera 桦树 Cora 雪松";
+                    font-family: "Inter Variable";
+                    font-size: root.body-size;
+                    color: #000000;
+                    wrap: word-wrap;
+                    max-lines: 2;
+                    overflow: elide;
+                }
+                    limitMixSeveralBottom := Rectangle { height: 4px; background: #0000FF; }
+                }
+            }
+            limitItalicLatin := Rectangle {
+                width: 110px;
+                height: limitItalicLatinColumn.preferred-height;
+                limitItalicLatinColumn := VerticalLayout {
+                    x: 0px;
+                    y: 0px;
+                    width: 110px;
+                    spacing: 0px;
+                    limitItalicLatinTop := Rectangle { height: 4px; background: #FF0000; }
+                limitItalicLatinText := Text {
+                    text: "Alba Bera Cora Duna Elva Fira";
+                    font-family: "Inter Variable";
+                    font-size: root.body-size;
+                    font-italic: true;
+                    color: #000000;
+                    wrap: word-wrap;
+                    max-lines: 2;
+                    overflow: elide;
+                }
+                    limitItalicLatinBottom := Rectangle { height: 4px; background: #0000FF; }
+                }
+            }
+            limitItalicChinese := Rectangle {
+                width: 110px;
+                height: limitItalicChineseColumn.preferred-height;
+                limitItalicChineseColumn := VerticalLayout {
+                    x: 0px;
+                    y: 0px;
+                    width: 110px;
+                    spacing: 0px;
+                    limitItalicChineseTop := Rectangle { height: 4px; background: #FF0000; }
+                limitItalicChineseText := Text {
+                    text: "松树桦树雪松柳树云杉冷杉";
+                    font-family: "Inter Variable";
+                    font-size: root.body-size;
+                    font-italic: true;
+                    color: #000000;
+                    wrap: word-wrap;
+                    max-lines: 2;
+                    overflow: elide;
+                }
+                    limitItalicChineseBottom := Rectangle { height: 4px; background: #0000FF; }
+                }
+            }
+            limitItalicMix := Rectangle {
+                width: 110px;
+                height: limitItalicMixColumn.preferred-height;
+                limitItalicMixColumn := VerticalLayout {
+                    x: 0px;
+                    y: 0px;
+                    width: 110px;
+                    spacing: 0px;
+                    limitItalicMixTop := Rectangle { height: 4px; background: #FF0000; }
+                limitItalicMixText := Text {
+                    text: "Alba 松树 Bera 桦树 Cora 雪松";
+                    font-family: "Inter Variable";
+                    font-size: root.body-size;
+                    font-italic: true;
+                    color: #000000;
+                    wrap: word-wrap;
+                    max-lines: 2;
+                    overflow: elide;
+                }
+                    limitItalicMixBottom := Rectangle { height: 4px; background: #0000FF; }
+                }
+            }
+        }
+
+        row4 := HorizontalLayout {
+            spacing: 12px;
+            cross-axis-alignment: start;
+            limitWidth60 := Rectangle {
+                width: 60px;
+                height: limitWidth60Column.preferred-height;
+                limitWidth60Column := VerticalLayout {
+                    x: 0px;
+                    y: 0px;
+                    width: 60px;
+                    spacing: 0px;
+                    limitWidth60Top := Rectangle { height: 4px; background: #FF0000; }
+                limitWidth60Text := Text {
+                    text: "Alba Bera Cora Duna Elva Fira";
+                    font-family: "Inter Variable";
+                    font-size: root.body-size;
+                    color: #000000;
+                    wrap: word-wrap;
+                    max-lines: 2;
+                    overflow: elide;
+                }
+                    limitWidth60Bottom := Rectangle { height: 4px; background: #0000FF; }
+                }
+            }
+            limitWidth120 := Rectangle {
+                width: 120px;
+                height: limitWidth120Column.preferred-height;
+                limitWidth120Column := VerticalLayout {
+                    x: 0px;
+                    y: 0px;
+                    width: 120px;
+                    spacing: 0px;
+                    limitWidth120Top := Rectangle { height: 4px; background: #FF0000; }
+                limitWidth120Text := Text {
+                    text: "Alba Bera Cora Duna Elva Fira";
+                    font-family: "Inter Variable";
+                    font-size: root.body-size;
+                    color: #000000;
+                    wrap: word-wrap;
+                    max-lines: 2;
+                    overflow: elide;
+                }
+                    limitWidth120Bottom := Rectangle { height: 4px; background: #0000FF; }
+                }
+            }
+            limitWidth240 := Rectangle {
+                width: 240px;
+                height: limitWidth240Column.preferred-height;
+                limitWidth240Column := VerticalLayout {
+                    x: 0px;
+                    y: 0px;
+                    width: 240px;
+                    spacing: 0px;
+                    limitWidth240Top := Rectangle { height: 4px; background: #FF0000; }
+                limitWidth240Text := Text {
+                    text: "Alba Bera Cora Duna Elva Fira";
+                    font-family: "Inter Variable";
+                    font-size: root.body-size;
+                    color: #000000;
+                    wrap: word-wrap;
+                    max-lines: 2;
+                    overflow: elide;
+                }
+                    limitWidth240Bottom := Rectangle { height: 4px; background: #0000FF; }
+                }
+            }
+            limitWidth400 := Rectangle {
+                width: 400px;
+                height: limitWidth400Column.preferred-height;
+                limitWidth400Column := VerticalLayout {
+                    x: 0px;
+                    y: 0px;
+                    width: 400px;
+                    spacing: 0px;
+                    limitWidth400Top := Rectangle { height: 4px; background: #FF0000; }
+                limitWidth400Text := Text {
+                    text: "Alba Bera Cora Duna Elva Fira";
+                    font-family: "Inter Variable";
+                    font-size: root.body-size;
+                    color: #000000;
+                    wrap: word-wrap;
+                    max-lines: 2;
+                    overflow: elide;
+                }
+                    limitWidth400Bottom := Rectangle { height: 4px; background: #0000FF; }
+                }
+            }
+            styledLatinOne := Rectangle {
+                width: 110px;
+                height: styledLatinOneColumn.preferred-height;
+                styledLatinOneColumn := VerticalLayout {
+                    x: 0px;
+                    y: 0px;
+                    width: 110px;
+                    spacing: 0px;
+                    styledLatinOneTop := Rectangle { height: 4px; background: #FF0000; }
+                styledLatinOneText := StyledText {
+                    text: @markdown("Alder");
+                    default-font-family: "Inter Variable";
+                    default-color: #000000;
+                    default-font-size: root.body-size;
+                }
+                    styledLatinOneBottom := Rectangle { height: 4px; background: #0000FF; }
+                }
+            }
+            styledLatinSeveral := Rectangle {
+                width: 110px;
+                height: styledLatinSeveralColumn.preferred-height;
+                styledLatinSeveralColumn := VerticalLayout {
+                    x: 0px;
+                    y: 0px;
+                    width: 110px;
+                    spacing: 0px;
+                    styledLatinSeveralTop := Rectangle { height: 4px; background: #FF0000; }
+                styledLatinSeveralText := StyledText {
+                    text: @markdown("Alba Bera Cora Duna Elva Fira");
+                    default-font-family: "Inter Variable";
+                    default-color: #000000;
+                    default-font-size: root.body-size;
+                }
+                    styledLatinSeveralBottom := Rectangle { height: 4px; background: #0000FF; }
+                }
+            }
+        }
+
+        row5 := HorizontalLayout {
+            spacing: 12px;
+            cross-axis-alignment: start;
+            styledChineseOne := Rectangle {
+                width: 110px;
+                height: styledChineseOneColumn.preferred-height;
+                styledChineseOneColumn := VerticalLayout {
+                    x: 0px;
+                    y: 0px;
+                    width: 110px;
+                    spacing: 0px;
+                    styledChineseOneTop := Rectangle { height: 4px; background: #FF0000; }
+                styledChineseOneText := StyledText {
+                    text: @markdown("松树");
+                    default-font-family: "Inter Variable";
+                    default-color: #000000;
+                    default-font-size: root.body-size;
+                }
+                    styledChineseOneBottom := Rectangle { height: 4px; background: #0000FF; }
+                }
+            }
+            styledChineseSeveral := Rectangle {
+                width: 110px;
+                height: styledChineseSeveralColumn.preferred-height;
+                styledChineseSeveralColumn := VerticalLayout {
+                    x: 0px;
+                    y: 0px;
+                    width: 110px;
+                    spacing: 0px;
+                    styledChineseSeveralTop := Rectangle { height: 4px; background: #FF0000; }
+                styledChineseSeveralText := StyledText {
+                    text: @markdown("松树桦树雪松柳树云杉冷杉");
+                    default-font-family: "Inter Variable";
+                    default-color: #000000;
+                    default-font-size: root.body-size;
+                }
+                    styledChineseSeveralBottom := Rectangle { height: 4px; background: #0000FF; }
+                }
+            }
+            styledMixOne := Rectangle {
+                width: 110px;
+                height: styledMixOneColumn.preferred-height;
+                styledMixOneColumn := VerticalLayout {
+                    x: 0px;
+                    y: 0px;
+                    width: 110px;
+                    spacing: 0px;
+                    styledMixOneTop := Rectangle { height: 4px; background: #FF0000; }
+                styledMixOneText := StyledText {
+                    text: @markdown("A 松");
+                    default-font-family: "Inter Variable";
+                    default-color: #000000;
+                    default-font-size: root.body-size;
+                }
+                    styledMixOneBottom := Rectangle { height: 4px; background: #0000FF; }
+                }
+            }
+            styledMixSeveral := Rectangle {
+                width: 110px;
+                height: styledMixSeveralColumn.preferred-height;
+                styledMixSeveralColumn := VerticalLayout {
+                    x: 0px;
+                    y: 0px;
+                    width: 110px;
+                    spacing: 0px;
+                    styledMixSeveralTop := Rectangle { height: 4px; background: #FF0000; }
+                styledMixSeveralText := StyledText {
+                    text: @markdown("Alba 松树 Bera 桦树 Cora 雪松");
+                    default-font-family: "Inter Variable";
+                    default-color: #000000;
+                    default-font-size: root.body-size;
+                }
+                    styledMixSeveralBottom := Rectangle { height: 4px; background: #0000FF; }
+                }
+            }
+        }
+    }
+}

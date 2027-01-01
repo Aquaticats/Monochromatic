@@ -137,7 +137,7 @@ fn elements(
 /// a screen reader hears the line the deck draws,
 /// so the test asks the drawn subtitle text itself.
 fn deck_line(app: &AppWindow) -> String {
-    return ElementHandle::find_by_element_id(app, "TransportDeck::subtitle-text")
+    return ElementHandle::find_by_element_id(app, "DeckHeading::subtitle-text")
         .next()
         .and_then(|line| return line.accessible_label())
         .unwrap_or_default()
@@ -258,7 +258,7 @@ fn built_rows(
     pane_left: f32,
     pane_right: f32,
 ) -> Vec<(String, f32)> {
-    return elements(app, "TrackListPane::row-touch")
+    return elements(app, "SongRow::row-touch")
         .iter()
         .filter(|row| {
             let (x, _y, width, _height) = box_of(row);
@@ -286,7 +286,7 @@ fn clicking_a_wheel_scrolled_row_keeps_the_view_and_targets_the_same_row_again()
     wheel_at(&app, x, y, -720.0);
     let before = track_scroll(&app);
     assert!(before < -y, "the playing row must be outside the viewport");
-    let hit = elements(&app, "TrackListPane::row-touch")
+    let hit = elements(&app, "SongRow::row-touch")
         .into_iter()
         .find(|row| {
             let (left, top, width, height) = box_of(row);
@@ -710,7 +710,7 @@ fn the_track_list_keeps_its_place_when_the_window_narrows_and_widens_again() {
     assert_eq!(top_row(&app, 600.0, 1200.0, 56.0), "00500");
     app.window().set_size(slint::LogicalSize::new(443.0, 900.0));
     advance(200);
-    let narrow_top = elements(&app, "TrackListPane::row-touch")
+    let narrow_top = elements(&app, "SongRow::row-touch")
         .iter()
         .map(|row| return box_of(row).1)
         .fold(f32::MAX, f32::min);
@@ -818,7 +818,7 @@ fn a_list_that_returns_without_a_new_request_keeps_the_position_it_had() {
 fn the_playing_row_has_a_four_pixel_marker_on_its_left_edge() {
     let names = one_folder(30);
     let (app, _host) = window_with(1200.0, 800.0, &names, Some(2));
-    let bars: Vec<ElementHandle> = elements(&app, "TrackListPane::current-bar")
+    let bars: Vec<ElementHandle> = elements(&app, "SongRow::current-bar")
         .into_iter()
         .filter(|bar| return box_of(bar).0 >= 599.0)
         .collect();
@@ -834,7 +834,7 @@ fn a_title_in_kana_and_latin_gets_the_marker_too() {
         "かめりあ(Camellia)/かめりあ(Camellia) - Ghost.flac".to_owned(),
     ];
     let (app, _host) = window_with(1200.0, 800.0, &names, Some(0));
-    let bars: Vec<ElementHandle> = elements(&app, "TrackListPane::current-bar")
+    let bars: Vec<ElementHandle> = elements(&app, "SongRow::current-bar")
         .into_iter()
         .filter(|bar| return box_of(bar).0 >= 599.0)
         .collect();
@@ -853,7 +853,7 @@ fn a_very_long_track_title_stays_inside_the_pane_and_keeps_its_full_name_for_ass
     let long = "A".repeat(40) + &" very long title".repeat(14);
     let names = vec![format!("Folder/{long}.mp3"), "Folder/Short.mp3".to_owned()];
     let (app, _host) = window_with(1200.0, 800.0, &names, None);
-    let titles: Vec<ElementHandle> = elements(&app, "TrackListPane::title-text")
+    let titles: Vec<ElementHandle> = elements(&app, "SongRow::title-text")
         .into_iter()
         .filter(|title| return box_of(title).0 >= 600.0)
         .collect();
@@ -939,7 +939,7 @@ fn clicking_a_folder_name_after_scrolling_the_picker_keeps_it_in_place() {
     let names = many_folders(150);
     let (app, _host) = window_with(1200.0, 800.0, &names, Some(0));
     // Put the keyboard on the track list the way a click on a song does.
-    let track = elements(&app, "TrackListPane::row-touch")
+    let track = elements(&app, "SongRow::row-touch")
         .into_iter()
         .find(|row| {
             let (left, top, width, height) = box_of(row);
@@ -1072,7 +1072,7 @@ fn a_hundred_character_folder_name_ends_inside_the_picker_with_its_full_name_ava
 fn deck_boxes(app: &AppWindow) -> Vec<(String, (f32, f32, f32, f32))> {
     let mut boxes = Vec::new();
     for id in [
-        "TransportDeck::seek-touch",
+        "SeekRow::seek-touch",
         "TransportDeck::seg-0",
         "TransportDeck::seg-1",
         "TransportDeck::seg-2",
@@ -1254,7 +1254,7 @@ fn the_subfolder_heading_count_keeps_the_least_room_above_the_playing_row() {
     let (app, _host) = window_with(WIDE_WINDOW_PX, WINDOW_HEIGHT_PX, &names, Some(1));
     // What:     `count` is the count text of the one visible subfolder header in the wide right pane.
     // Why:      the header's count line is what the user sees under the subfolder name.
-    let mut counts: Vec<ElementHandle> = elements(&app, "TrackListPane::header-count")
+    let mut counts: Vec<ElementHandle> = elements(&app, "HeadingRow::header-count")
         .into_iter()
         .filter(|element| return box_of(element).0 >= WIDE_WINDOW_PX / 2.0)
         .collect();
@@ -1267,7 +1267,7 @@ fn the_subfolder_heading_count_keeps_the_least_room_above_the_playing_row() {
     let (_count_x, count_y, _count_w, count_h) = box_of(&count);
     // What:     `playing` is the right pane's track row that is the playing row.
     // Why:      its box is where the fill starts, directly below the heading.
-    let playing: ElementHandle = elements(&app, "TrackListPane::row-touch")
+    let playing: ElementHandle = elements(&app, "SongRow::row-touch")
         .into_iter()
         .filter(|row| return box_of(row).0 >= WIDE_WINDOW_PX / 2.0)
         .find(|row| return row.accessible_item_selected() == Some(true))
@@ -1477,9 +1477,9 @@ fn a_text_that_no_row_or_button_says_is_left_for_a_screen_reader_to_read() {
     for (id, words) in [
         ("UnfoldedFoldersHeader::title-text", "Folders"),
         ("UnfoldedTrackHeader::pane-title", "Aster Vale"),
-        ("TrackListPane::header-text", "Live"),
-        ("TrackListPane::header-count", "1 track"),
-        ("TransportDeck::subtitle-text", "1 of 2"),
+        ("HeadingRow::header-text", "Live"),
+        ("HeadingRow::header-count", "1 track"),
+        ("DeckHeading::subtitle-text", "1 of 2"),
     ] {
         let read = readable_texts(&app, id);
         assert!(
@@ -1491,9 +1491,12 @@ fn a_text_that_no_row_or_button_says_is_left_for_a_screen_reader_to_read() {
     settle();
     app.invoke_settings_open_licenses();
     advance(400);
-    let lines = readable_texts(&app, "LicensesPage::notice-line");
+    let mut blocks: Vec<String> = Vec::new();
+    for id in ["LicensesPage::section-heading", "LicensesPage::lines-text"] {
+        blocks.extend(readable_texts(&app, id));
+    }
     assert!(
-        lines.iter().any(|line| return !line.trim().is_empty()),
-        "the license notices can be read line by line, but a screen reader is given {lines:?}"
+        blocks.iter().any(|block| return !block.trim().is_empty()),
+        "the license notices can be read block by block, but a screen reader is given {blocks:?}"
     );
 }
