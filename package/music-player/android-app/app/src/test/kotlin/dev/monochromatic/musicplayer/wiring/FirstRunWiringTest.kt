@@ -34,6 +34,7 @@ import dev.monochromatic.musicplayer.core.ALLOW_ACCESS_LABEL
 import dev.monochromatic.musicplayer.core.FirstRunState
 import dev.monochromatic.musicplayer.core.OPEN_FOLDER_LABEL
 import dev.monochromatic.musicplayer.core.TemplateKind
+import dev.monochromatic.musicplayer.generated.Focus
 import dev.monochromatic.musicplayer.core.libraryDisplayName
 import dev.monochromatic.musicplayer.playerHost
 import dev.monochromatic.musicplayer.playerTheme
@@ -140,7 +141,7 @@ class FirstRunWiringTest {
                     break
                 }
             }
-            assertTrue("Tab never reached $label", reached)
+            assertTrue("Tab never reached $label (playerActive=${Focus.playerActive.value})", reached)
             composeTestRule.onRoot().performKeyInput { pressKey(Key.Enter) }
             composeTestRule.waitForIdle()
         }

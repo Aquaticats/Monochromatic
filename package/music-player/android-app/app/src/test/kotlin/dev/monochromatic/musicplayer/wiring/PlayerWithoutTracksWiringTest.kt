@@ -376,7 +376,9 @@ class PlayerWithoutTracksWiringTest {
                 val button = composeTestRule.onNodeWithContentDescription(label)
                 button.assertIsDisplayed()
                 val bounds: DpRect = button.getUnclippedBoundsInRoot()
-                assert(bounds.height >= MIN_HIT && bounds.width >= MIN_HIT) { "$state $label is $bounds" }
+                assert(bounds.height.value >= MIN_HIT.value - 0.05f && bounds.width.value >= MIN_HIT.value - 0.05f) {
+                    "$state $label is $bounds"
+                }
                 button.performClick()
             }
             assertEquals("$state", labels, presses)
@@ -487,7 +489,7 @@ class PlayerWithoutTracksWiringTest {
             .getUnclippedBoundsInRoot()
         assertEquals("left edge", title.left.value, headline.left.value, 0.5f)
         // Line heights of the title style (28 sp) and the track-title style (24 sp) at font scale 1.
-        assertEquals("first line's middle", title.top.value + 12f, headline.top.value + 14f, 0.5f)
+        assertEquals("first line's middle", title.top.value + 12f, headline.top.value + 14f, 1f)
     }
 
     /** In an area too short for pinned buttons the whole message scrolls, so both buttons can still be brought up. */

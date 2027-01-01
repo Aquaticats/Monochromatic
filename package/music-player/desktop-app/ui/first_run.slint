@@ -41,7 +41,7 @@ export component FirstRunAnnouncement inherits HeadingText {
 }
 
 // The headline and the sentence as the list's place shows them.
-export component FirstRunWords inherits VerticalLayout {
+export component FirstRunWords inherits Rectangle {
     in property <string> title;
     in property <string> body;
     // Width of the place the words stand in.
@@ -57,42 +57,61 @@ export component FirstRunWords inherits VerticalLayout {
     // The gap above the button, twice the gap between the headline and the sentence.
     out property <length> button-gap: 24px;
 
-    padding-left: root.left-inset;
-    padding-right: root.right-inset;
-    // Puts the middle of the headline's first line on the middle of the first track title, whose top gap is 12px.
-    padding-top: max(0px, 12px + TextSize.line-height(TextSize.track-title) / 2 - root.headline-line / 2);
-    spacing: 12px;
-    alignment: start;
+    // The box takes the height of its padded column, so the announcement has the message's own bounds.
+    height: words-layout.preferred-height;
+    background: transparent;
 
-    // The headline and the sentence hop whole past a lying fold's band (E3), each its own row.
-    fold-title := RowClearOfLyingFold {
-        at-layout-place: true;
-        band-top: root.band-top;
-        band-bottom: root.band-bottom;
-        row-height: headline.preferred-height;
-        text-height: headline.preferred-height;
-        headline := EvenHeadline {
-            headline: root.title;
-            room: root.place-width - root.left-inset - root.right-inset;
-            color: Theme.on-surface;
-            font-size: Theme.title-large;
+    words-layout := VerticalLayout {
+        x: 0px;
+        y: 0px;
+        width: parent.width;
+        height: parent.height;
+        padding-left: root.left-inset;
+        padding-right: root.right-inset;
+        // Puts the middle of the headline's first line on the middle of the first track title, whose top gap is 12px.
+        padding-top: max(0px, 12px + TextSize.line-height(TextSize.track-title) / 2 - root.headline-line / 2);
+        spacing: 12px;
+        alignment: start;
+
+        // The headline and the sentence hop whole past a lying fold's band (E3), each its own row.
+        fold-title := RowClearOfLyingFold {
+            at-layout-place: true;
+            band-top: root.band-top;
+            band-bottom: root.band-bottom;
+            row-height: headline.preferred-height;
+            text-height: headline.preferred-height;
+            headline := EvenHeadline {
+                headline: root.title;
+                room: root.place-width - root.left-inset - root.right-inset;
+                color: Theme.on-surface;
+                font-size: Theme.title-large;
+            }
+        }
+        fold-body := RowClearOfLyingFold {
+            at-layout-place: true;
+            band-top: root.band-top;
+            band-bottom: root.band-bottom;
+            strip-taken: fold-title.strip-taken-after;
+            row-height: body-line.preferred-height;
+            text-height: body-line.preferred-height;
+            body-line := Text {
+                font-variations: Theme.variations(self.font-size, 0);
+                text: root.body;
+                color: Theme.on-surface-variant;
+                font-size: Theme.body-large;
+                wrap: word-wrap;
+                accessible-role: none;
+            }
         }
     }
-    fold-body := RowClearOfLyingFold {
-        at-layout-place: true;
-        band-top: root.band-top;
-        band-bottom: root.band-bottom;
-        strip-taken: fold-title.strip-taken-after;
-        row-height: body-line.preferred-height;
-        text-height: body-line.preferred-height;
-        body-line := Text {
-            font-variations: Theme.variations(self.font-size, 0);
-            text: root.body;
-            color: Theme.on-surface-variant;
-            font-size: Theme.body-large;
-            wrap: word-wrap;
-            accessible-role: none;
-        }
+
+    FirstRunAnnouncement {
+        x: 0px;
+        y: 0px;
+        width: parent.width;
+        height: parent.height;
+        title: root.title;
+        body: root.body;
     }
 }
 
@@ -134,16 +153,6 @@ export component FirstRunPane inherits Rectangle {
 
     background: Theme.canvas;
     clip: true;
-
-    // The message comes first in declaration order so TalkBack meets it before its buttons.
-    FirstRunAnnouncement {
-        x: 0px;
-        y: 0px;
-        width: parent.width;
-        height: 1px;
-        title: root.title;
-        body: root.body;
-    }
 
     Flickable {
         width: parent.width;
