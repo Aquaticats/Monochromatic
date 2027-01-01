@@ -61,7 +61,6 @@ use std::path::{
     Path,
     PathBuf,
 };
-use std::sync::Arc;
 
 /// What:
 ///  The name of the payload directory inside a stage container.
