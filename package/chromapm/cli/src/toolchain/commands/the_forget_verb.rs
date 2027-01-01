@@ -93,7 +93,7 @@ pub(super) fn forget_verb(
     // ```
     if !folder.is_dir() {
         let physical: PathBuf = physical_folder_path(&folder);
-        remove_allowance_of_a_folder_that_is_gone(&allowed_lists_root(env, home), &physical);
+        remove_allowance_of_a_folder_that_is_gone(&allowed_lists_root(env, home), &physical, true);
     }
     let state_dir: PathBuf = tool_state_dir(env, home);
     return match forget_folder(&state_dir, &folder) {

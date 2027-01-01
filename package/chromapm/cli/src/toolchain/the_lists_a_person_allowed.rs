@@ -312,10 +312,12 @@ pub fn forbid_list(
 /// Why:
 /// `chromapm forget` and the first take-over clean up a folder that was deleted,
 /// and a `forbidden` marker beside the copy is a person's refusal that always stays.
+/// A run that may not write removes nothing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function removeAllowanceOfAFolderThatIsGone(root: string, physical: string): void {
+/// export function removeAllowanceOfAFolderThatIsGone(root: string, physical: string, write: boolean): void {
+///   if (!write) return
 ///   const file = allowedListFileForPhysicalFolder(root, physical)
 ///   let removed = false
 ///   for (const path of [file, join(dirname(file), 'same-allowance-as')]) {
@@ -335,7 +337,18 @@ pub fn forbid_list(
 pub(crate) fn remove_allowance_of_a_folder_that_is_gone(
     allowed_lists_root: &Path,
     physical_folder: &Path,
+    write: bool,
 ) {
+    // What: whether this run may change the state folder.
+    // Why: a dry run or `list` must leave a deleted folder's allowance in place.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!write) return
+    // ```
+    if !write {
+        return;
+    }
     // What: the gone folder's allowed copy path.
     // Why: both allowance files stand beside that copy.
     //

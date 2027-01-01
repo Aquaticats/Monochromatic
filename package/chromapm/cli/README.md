@@ -420,7 +420,8 @@ its parent folder's device number and inode,
 and the tool rows its lock named.
 `chromapm forget <folder>` drops that folder's entry.
 When the folder is not there,
-it also removes that folder's `list` and `same-allowance-as` files and then each folder above them that is empty up to `allowed-lists`,
+it also removes that folder's `list` and `same-allowance-as` files,
+and then each folder above them that is empty up to `allowed-lists`,
 while a `forbidden` marker stays;
 when the folder still stands it keeps the allowance as before.
 A file it cannot remove is named in one line and the command goes on.
@@ -432,7 +433,8 @@ The first `install`,
 `allow` or `store prune` also takes over the folders on this computer's allowed list,
 once,
 and leaves out the ones that were deleted:
-in a run that writes it removes the `list` and `same-allowance-as` files of each deleted folder and the empty folders above them up to `allowed-lists`,
+in a run that writes it removes the `list` and `same-allowance-as` files of each deleted folder,
+and the empty folders above them up to `allowed-lists`,
 keeps each `forbidden` marker,
 and keeps the allowance of a folder whose parent is missing;
 a folder below a deleted one is judged on its own.
@@ -1925,7 +1927,8 @@ llama-cpu-cli \
   and `--lockfile` protects a folder no record names.
 - `chromapm forget <folder>`:
   drops the folder's entry from the record of folders chromapm installed for,
-  and when the folder is not there removes its `list` and `same-allowance-as` files and the empty folders above them up to `allowed-lists`,
+  and when the folder is not there removes its `list` and `same-allowance-as` files,
+  and the empty folders above them up to `allowed-lists`,
   keeping a `forbidden` marker;
   uses no network and deletes no other file,
   and prints whether an entry was there.

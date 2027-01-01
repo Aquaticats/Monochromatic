@@ -348,9 +348,8 @@ const OLDER_FOLDERS_TAKEN_OVER: &str = ".older-folders-taken-over";
 /// Why:
 /// Only the record keeps a tool version another folder uses,
 /// so a folder missing from it loses that version at the next cleanup.
-/// A folder that was deleted uses nothing,
-/// gets no entry,
-/// and loses its allowance files in a run that writes;
+/// A folder that was deleted uses nothing.
+/// In a run that writes it gets no entry and loses its allowance files;
 /// one whose parent is missing too may stand on a disk that is not mounted and gets one.
 /// The marker is written last,
 /// so a run killed on the way is done again.
@@ -386,11 +385,9 @@ fn older_folders_not_in_the_record(
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // if (write) removeAllowanceOfAFolderThatIsGone(scope.allowedListsRoot, folder)
+            // removeAllowanceOfAFolderThatIsGone(scope.allowedListsRoot, folder, write)
             // ```
-            if write {
-                remove_allowance_of_a_folder_that_is_gone(&scope.allowed_lists_root, &folder);
-            }
+            remove_allowance_of_a_folder_that_is_gone(&scope.allowed_lists_root, &folder, write);
             continue;
         }
         if known.iter().any(|entry| return entry.folder == folder) {
