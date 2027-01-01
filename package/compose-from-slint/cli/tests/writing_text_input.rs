@@ -228,12 +228,12 @@ fn text_input_writes_the_state_properties_callbacks_and_functions() {
         text.contains("bodyField.hasSelection.value"),
         "text: {text}"
     );
-    // A preferred width and height read the field's pure layout info through the installed metrics.
+    // A preferred width and height read the field's intrinsic layout info through the installed metrics.
     assert!(
-        text.contains("numberField.infoH().preferred"),
+        text.contains("numberField.intrinsicInfoH().preferred"),
         "text: {text}"
     );
-    assert!(text.contains("numberField.infoV("), "text: {text}");
+    assert!(text.contains("numberField.intrinsicInfoV("), "text: {text}");
     assert!(
         text.contains("state.numberField.metrics = metrics"),
         "text: {text}"

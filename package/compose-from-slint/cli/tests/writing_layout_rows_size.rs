@@ -138,7 +138,7 @@ fn layout_cells_count_repeated_rows_and_conditionals() {
     );
     // The component's own window properties include the measured layout sizes.
     assert!(
-        text.contains("namesHeight.bind { namesLayout.infoV("),
+        text.contains("namesHeight.bind { namesLayout.intrinsicInfoV("),
         "text: {text}"
     );
 }
