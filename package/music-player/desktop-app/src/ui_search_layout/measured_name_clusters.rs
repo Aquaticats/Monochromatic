@@ -21,7 +21,8 @@ use i_slint_core::textlayout::sharedparley::parley;
 /// The non-spacing mark helper and cluster boundaries.
 use search_core::non_spacing_mark::cluster_starts;
 
-/// The family the window draws with (`default-font-family` in `app_window.slint`).
+/// Lays out text in the window's own fonts,
+/// so a measured width matches the drawn one.
 use crate::ui_deck_labels::layout_text;
 
 /// The family the window draws with.
