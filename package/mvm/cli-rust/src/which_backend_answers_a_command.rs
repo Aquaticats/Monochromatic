@@ -287,6 +287,18 @@ use crate::hyper_v_exec_answer::answer as hyper_v_exec_answer;
 /// ```
 use crate::utm_list_answer::answer as utm_list_answer;
 
+/// Import the UTM destroy answer.
+/// What:
+///     `answer` answers `mvm --backend utm destroy <name>` from the Mac's notes and today's ending calls.
+///     Its sibling is the TypeScript destroy that stays for every case this program hands over.
+/// Why:
+///     The dispatcher hands the parsed call to the backend's own module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { destroy } from './backend/utm/utm-destroy-operations.ts';
+/// ```
+use crate::utm_destroy_answer::answer as utm_destroy_answer;
 /// Import the UTM exec answer.
 /// What:
 ///     `answer` answers `mvm --backend utm exec` for a Linux guest over SSH.
@@ -394,6 +406,8 @@ pub(crate) fn answer_of_the_backend(
             aws_destroy_answer(matches, raw_words)
         } else if backend_word == "hyper-v" {
             hyper_v_destroy_answer(matches, raw_words)
+        } else if backend_word == "utm" {
+            utm_destroy_answer(matches, raw_words)
         } else if backend_word == "windows-sandbox" {
             windows_sandbox_destroy_answer(matches, raw_words)
         } else {

@@ -556,10 +556,11 @@ mod utm_list_answer;
 mod utm_exec_answer;
 
 /// What:
-///     Holds the UTM settings,
-///     `utmctl` call and starter-note check that every UTM answer shares.
+///     Holds the Mac calls,
+///     settings and clean-up steps the UTM answers share.
 /// Why:
-///     Listing and exec ask the Mac with the same words and timeout.
+///     Listing,
+///     exec and destroy ask the Mac the same questions and end its machines the same way.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -567,6 +568,19 @@ mod utm_exec_answer;
 /// ```
 #[cfg(unix)]
 mod utm_on_a_mac;
+
+/// What:
+///     Answers `mvm --backend utm destroy <name>` from the Mac's notes and today's machine-ending calls.
+/// Why:
+///     One named Linux UTM machine ends without starting Node,
+///     and every other case is handed over.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { destroy } from './backend/utm/utm-destroy-operations.ts';
+/// ```
+#[cfg(unix)]
+mod utm_destroy_answer;
 
 /// What:
 ///     Answers a host backend's `list` and its `ls` alias from the hosts file and the printed rows.
