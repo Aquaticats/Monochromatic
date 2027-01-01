@@ -253,7 +253,23 @@ class DeckButtonWiringTest {
         assertEquals(DeckButtonValues.DIAMETER_DP.toFloat(), button.height, 1f)
         val spoken: String = rule.onNodeWithTag(DECK_BUTTON_TAG).fetchSemanticsNode()
             .config[SemanticsProperties.ContentDescription].joinToString()
-        assertEquals("Night Tide. Playing. Mode: In order. Opens the playback controls.", spoken)
+        assertEquals(
+            "Playback controls. Playing: Harbour, Night Tide. Play in order., Opens the playback controls",
+            spoken,
+        )
+    }
+
+    @Test
+    fun theButtonGrowsWithLargeTextAndStaysInTheCorner() {
+        fontScale = 2f
+        show()
+        val button: Rect = bounds(DECK_BUTTON_TAG)
+        val screen: Rect = rule.onRoot().fetchSemanticsNode().boundsInRoot
+        val margin: Float = DeckButtonValues.MARGIN_DP.toFloat()
+        assertTrue("the button grows with its letters: ${button.width}", button.width > DeckButtonValues.DIAMETER_DP)
+        assertEquals("the disc stays round", button.width, button.height, 1f)
+        assertEquals("the end edge stays clear", screen.right - margin, button.right, 1f)
+        assertEquals("the foot stays clear", screen.bottom - margin, button.bottom, 1f)
     }
 
     @Test
