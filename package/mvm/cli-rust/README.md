@@ -179,8 +179,9 @@ delete and gone reads without Node for the plain case,
 and hands over every other form before starting Beam.
 `--backend podman list` runs one `podman ps` call with today's words and deadline without Node,
 prints the worktree each record names and hands over when a sweep line waits or a run-owned owner ended.
-`--backend gcloud list` reads the zones,
-instances and machine types from Compute Engine's HTTPS API without Node,
+`--backend gcloud list` reads the zones side by side,
+instances and machine types from Compute Engine's HTTPS API through one ureq agent without Node,
+reads gcloud's cached access token from its read-only SQLite database before starting gcloud,
 prints the rows with their sizes,
 regions and gone times,
 and hands over when a cleanup would start or the sign-in or records are not plain.
