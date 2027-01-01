@@ -1,4 +1,5 @@
-//! The folder list's heading and name lines keep the Material line heights the hand-written picker gave them.
+//! The folder list's heading and name lines keep the Material line heights the hand-written picker gave them,
+//! its names stand after the rail boundary in light, and its rail stands at the end edge in right-to-left reading.
 
 package dev.monochromatic.musicplayer.wiring
 
@@ -10,13 +11,18 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import dev.monochromatic.musicplayer.core.railFor
 import dev.monochromatic.musicplayer.folderPickerPane
@@ -44,11 +50,11 @@ private const val NAME_LINE_DP: Float = 24f
 /** Whole-pixel rounding allowance in dp. */
 private const val TOLERANCE_DP: Float = 0.75f
 
-/** Draws the folder picker and reads the heading and name line heights from the drawn tree. */
+/** Draws the folder picker and reads its drawn geometry from the rendered tree. */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w411dp-h891dp-xhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-class FolderListLineHeightsWiringTest {
+class FolderListGeometryWiringTest {
     /** Compose test rule that hosts the picker in an empty activity. */
     @get:Rule
     val composeTestRule = createComposeRule()
@@ -64,10 +70,13 @@ class FolderListLineHeightsWiringTest {
         return Density(configured)
     }
 
-    /** Draws the picker at [scale] percent text with [names] as its invented folders. */
-    private fun showPicker(scale: Float, names: List<String> = listOf("Aster Vale")) {
+    /** Draws the picker at [scale] percent text with [names] as its invented folders, in right-to-left reading when [rtl]. */
+    private fun showPicker(scale: Float, names: List<String> = listOf("Aster Vale"), rtl: Boolean = false) {
         composeTestRule.setContent {
-            CompositionLocalProvider(LocalDensity provides densityAt(scale)) {
+            CompositionLocalProvider(
+                LocalDensity provides densityAt(scale),
+                LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
+            ) {
                 playerTheme {
                     Surface {
                         Box(modifier = Modifier.size(PANE_WIDTH_DP.dp, PANE_HEIGHT_DP.dp)) {
@@ -84,13 +93,6 @@ class FolderListLineHeightsWiringTest {
         composeTestRule.waitForIdle()
     }
 
-    /** Drawn height in dp of the first node matching [matcher]. */
-    private fun drawnHeightDp(matcher: SemanticsMatcher): Float {
-        /** Drawn node the matcher finds. */
-        val node = composeTestRule.onNode(matcher, useUnmergedTree = true).fetchSemanticsNode()
-        return node.boundsInRoot.height / composeTestRule.density.density
-    }
-
     /** Drawn top in dp of the first node matching [matcher]. */
     private fun drawnTopDp(matcher: SemanticsMatcher): Float {
         /** Drawn node the matcher finds. */
@@ -105,6 +107,22 @@ class FolderListLineHeightsWiringTest {
         return node.boundsInRoot.left / composeTestRule.density.density
     }
 
+    /** Line height in dp the drawn style of the first node matching [matcher] carries. */
+    private fun drawnLineHeightDp(matcher: SemanticsMatcher): Float {
+        /** Drawn node the matcher finds. */
+        val node = composeTestRule.onNode(matcher, useUnmergedTree = true).fetchSemanticsNode()
+        /** Layout results the node's semantics action returns. */
+        val results = ArrayList<TextLayoutResult>()
+        /** Action that reads the node's text layout, or none where the node speaks no text. */
+        val action = node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action
+            ?: error("the matched text has no text layout result")
+        assertTrue("the matched text layout action ran", action.invoke(results))
+        /** Drawn style and density of the single result. */
+        val input = results.single().layoutInput
+        assertTrue("the matched text carries a line height", input.style.lineHeight.isSpecified)
+        return with(input.density) { input.style.lineHeight.toDp().value }
+    }
+
     /** The heading letter and the folder name keep their Material line heights at 100 percent text. */
     @Test
     fun headingAndNameKeepTheirLineHeightsAt100() {
@@ -113,10 +131,10 @@ class FolderListLineHeightsWiringTest {
         val headingMatcher = hasText("A") and SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)
         composeTestRule.onNode(headingMatcher, useUnmergedTree = true).assertIsDisplayed()
         composeTestRule.onNodeWithText("Aster Vale").assertIsDisplayed()
-        /** Heading line height drawn, in dp. */
-        val heading: Float = drawnHeightDp(headingMatcher)
-        /** Folder name line height drawn, in dp. */
-        val name: Float = drawnHeightDp(hasText("Aster Vale"))
+        /** Heading line height the drawn style carries, in dp. */
+        val heading: Float = drawnLineHeightDp(headingMatcher)
+        /** Folder name line height the drawn style carries, in dp. */
+        val name: Float = drawnLineHeightDp(hasText("Aster Vale"))
         assertTrue("heading line is $heading dp, expected $HEADING_LINE_DP", abs(heading - HEADING_LINE_DP) <= TOLERANCE_DP)
         assertTrue("folder name line is $name dp, expected $NAME_LINE_DP", abs(name - NAME_LINE_DP) <= TOLERANCE_DP)
     }
@@ -142,5 +160,20 @@ class FolderListLineHeightsWiringTest {
         /** Left edge of the first folder name's text, in dp: 48 rail, 1 boundary, 12 names start, 4 text padding. */
         val left: Float = drawnLeftDp(hasText("Aster Vale"))
         assertTrue("first name stands at $left dp, expected 65", abs(left - 65f) <= TOLERANCE_DP)
+    }
+
+    /** In right-to-left reading the letter rail stands at the end edge, on the right, as the hand-written picker placed it. */
+    @Test
+    fun theRailStandsAtTheEndEdgeInRightToLeft() {
+        showPicker(1f, rtl = true)
+        /** Rail cell of the first letter, whose radio button stands in the rail. */
+        val railCell = hasText("A") and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton)
+        composeTestRule.onNode(railCell, useUnmergedTree = true).assertIsDisplayed()
+        /** Left edge of the rail cell in dp, at the window's right edge less the 48 dp rail. */
+        val left: Float = drawnLeftDp(railCell)
+        assertTrue(
+            "rail cell stands at $left dp, expected at the end edge near ${PANE_WIDTH_DP - 48}",
+            left >= PANE_WIDTH_DP - 48 - TOLERANCE_DP,
+        )
     }
 }
