@@ -1122,6 +1122,42 @@ fn a_clean_file_with_an_uncommitted_edit_keeps_its_refusal_beside_an_untouched_c
     remove(&fixture);
 }
 
+/// A folder named without a slash at its end stands for every file below it:
+/// an uncommitted edit in there keeps the refusal beside an untouched conflict,
+/// and the refusal names the file that holds the edit.
+#[test]
+fn a_folder_that_holds_an_uncommitted_edit_keeps_the_refusal_beside_an_untouched_conflict() {
+    let fixture: Fixture = fixture("side-folder-beside-conflict");
+    let repo: PathBuf = conflicted(&fixture, Stop::Merge);
+    as_git_left_it(&fixture, repo.as_path());
+    std::fs::create_dir(repo.join("sub")).expect("folder");
+    std::fs::write(repo.join("sub/d.rs"), b"staged\n").expect("staged text");
+    git(&fixture, repo.as_path(), &["add", "--", "sub/d.rs"]);
+    std::fs::write(repo.join("sub/d.rs"), b"my uncommitted edit\n").expect("edit in the folder");
+    let observed: Observed = run_wrapped(
+        &fixture,
+        repo.as_path(),
+        &["checkout", "--theirs", "--", "a.rs", "sub"],
+    );
+    let said: String = stderr_of(&observed);
+    assert!(rejected_by_policy(&observed), "{said}");
+    assert!(
+        said.contains("`sub/d.rs`"),
+        "the refusal names the edited file in the folder: {said}"
+    );
+    assert!(
+        !said.contains("`a.rs`"),
+        "the untouched conflict is not named: {said}"
+    );
+    assert_eq!(
+        std::fs::read(repo.join("sub/d.rs")).expect("sub/d.rs"),
+        b"my uncommitted edit\n",
+        "the edit is kept: {said}"
+    );
+    nothing_was_saved(repo.as_path(), said.as_str());
+    remove(&fixture);
+}
+
 /// The same line with the clean file unmodified runs when the conflicted file still holds Git's result.
 #[test]
 fn a_clean_file_without_an_edit_runs_beside_an_untouched_conflict() {
