@@ -660,6 +660,11 @@ impl TlsServer {
         };
     }
 
+    /// Takes a request line if one has arrived.
+    fn try_request(&self) -> Option<Request> {
+        return self.requests.try_recv().ok();
+    }
+
     /// Waits for one `GET` request line.
     fn request(
         &self,
@@ -774,7 +779,20 @@ fn a_background_install_answers_before_the_download_and_the_worker_connects() {
     );
     let status = fixture.wait_for_status("downloading");
     assert!(status.contains("trimly 1.0.0"), "{status}");
-    let request = server.request(Duration::from_secs(10));
+    let started = Instant::now();
+    let request = loop {
+        if let Some(request) = server.try_request() {
+            break request;
+        }
+        let status = fixture.fetch_status();
+        if status.contains("failed") {
+            panic!("worker failed: {status}");
+        }
+        if started.elapsed() > Duration::from_secs(10) {
+            panic!("no worker request; status: {status}");
+        }
+        std::thread::sleep(Duration::from_millis(25));
+    };
     assert!(
         request.line.contains("GET /trimly-1.0.0.tar.gz"),
         "{}",
