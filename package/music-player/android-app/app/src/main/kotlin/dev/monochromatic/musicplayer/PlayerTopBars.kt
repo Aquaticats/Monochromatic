@@ -379,7 +379,9 @@ private fun settingsButton(onSettings: () -> Unit) {
 /** Draws the search icon button with a 48dp target and the spoken label Search music. */
 @Composable
 private fun searchButton(onSearch: () -> Unit) {
+    /** Focus requester of the Search button, handed down by the host so leaving Search returns focus here (D79). */
     val searchButtonFocus = HostKeyLocalSearchButtonFocus.current
+    /** Modifier of the button, carrying its focus requester and ring when the host supplied one. */
     val modifier = Modifier.size(TOUCH_TARGET)
     IconButton(
         onClick = onSearch,

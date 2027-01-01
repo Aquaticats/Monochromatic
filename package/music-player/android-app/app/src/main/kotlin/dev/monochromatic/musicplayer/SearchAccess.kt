@@ -573,21 +573,21 @@ internal fun searchRoute(
             }
             when (event.key) {
                 Key.DirectionDown -> {
-                    // Highlighted row before the key, or -1 when none was.
+                    /** Highlighted row before the key, or -1 when none was. */
                     val here: Int = page.ring.value
                     page.ring.value = if (here < 0) 0 else (here + 1).coerceAtMost(rows.lastIndex)
                     Focus.ringVisible.value = true
                     true
                 }
                 Key.DirectionUp -> {
-                    // Highlighted row before the key, or -1 when none was.
+                    /** Highlighted row before the key, or -1 when none was. */
                     val here: Int = page.ring.value
                     page.ring.value = if (here < 0) 0 else (here - 1).coerceAtLeast(0)
                     Focus.ringVisible.value = true
                     true
                 }
                 Key.Enter, Key.NumPadEnter -> {
-                    // Result the highlight names now, or null when none.
+                    /** Result the highlight names now, or null when none. */
                     val ringed: SearchResult? = resultItems.getOrNull(page.ring.value)
                     if (ringed != null) {
                         latestOpenResult.value(ringed)
