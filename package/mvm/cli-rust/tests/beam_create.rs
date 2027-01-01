@@ -573,3 +573,462 @@ fn hands_over_other_forms_before_beam() {
         );
     }
 }
+
+/// Longest any poll or wait in the hard-case tests may take.
+const CASE_WAIT: std::time::Duration = std::time::Duration::from_secs(20);
+
+/// How long a prologue poll sleeps between looks.
+const CASE_POLL: std::time::Duration = std::time::Duration::from_millis(20);
+
+/// One program's ending and streams.
+struct Outcome {
+    /// Exit status or ending signal.
+    status: std::process::ExitStatus,
+    /// Everything written on standard output.
+    stdout: Vec<u8>,
+    /// Everything written on standard error.
+    stderr: Vec<u8>,
+    /// How long the program ran.
+    elapsed: std::time::Duration,
+}
+
+/// One started program whose streams are read while it runs.
+struct Running {
+    child: std::process::Child,
+    stdout_chunks: std::sync::mpsc::Receiver<Vec<u8>>,
+    stdout_reader: std::thread::JoinHandle<Vec<u8>>,
+    stderr_reader: std::thread::JoinHandle<Vec<u8>>,
+    seen_stdout: Vec<u8>,
+    started: std::time::Instant,
+}
+
+/// Start one program with both streams piped and read beside the test.
+fn start_running(mut command: Command) -> Running {
+    use std::io::{
+        BufRead,
+        BufReader,
+        Read,
+    };
+    use std::process::Stdio;
+    let mut child = command
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("the program must start");
+    let stdout = child.stdout.take().expect("the stdout pipe must exist");
+    let stderr = child.stderr.take().expect("the stderr pipe must exist");
+    let (sender, receiver) = std::sync::mpsc::channel();
+    let stdout_reader = std::thread::spawn(move || {
+        let mut reader = BufReader::new(stdout);
+        let mut all: Vec<u8> = Vec::new();
+        loop {
+            let mut chunk: Vec<u8> = Vec::new();
+            let count = reader
+                .read_until(b'\n', &mut chunk)
+                .expect("stdout must be readable");
+            if count == 0 {
+                break;
+            }
+            all.extend_from_slice(chunk.as_slice());
+            let _ = sender.send(chunk);
+        }
+        all
+    });
+    let stderr_reader = std::thread::spawn(move || {
+        let mut reader = BufReader::new(stderr);
+        let mut all: Vec<u8> = Vec::new();
+        reader
+            .read_to_end(&mut all)
+            .expect("stderr must be readable");
+        all
+    });
+    Running {
+        child,
+        stdout_chunks: receiver,
+        stdout_reader,
+        stderr_reader,
+        seen_stdout: Vec::new(),
+        started: std::time::Instant::now(),
+    }
+}
+
+impl Running {
+    /// Wait until standard output holds `needle`,
+    /// bounded by [`CASE_WAIT`].
+    fn wait_for_stdout(
+        &mut self,
+        needle: &str,
+    ) {
+        let deadline = std::time::Instant::now() + CASE_WAIT;
+        loop {
+            let seen = String::from_utf8_lossy(self.seen_stdout.as_slice()).into_owned();
+            if seen.contains(needle) {
+                return;
+            }
+            let left = deadline.saturating_duration_since(std::time::Instant::now());
+            assert!(
+                !left.is_zero(),
+                "the program never printed {needle:?}; saw {seen:?}"
+            );
+            match self.stdout_chunks.recv_timeout(left) {
+                Ok(chunk) => self.seen_stdout.extend_from_slice(chunk.as_slice()),
+                Err(_) => continue,
+            }
+        }
+    }
+
+    /// Send one signal to the started child by the number its spawn answered.
+    fn signal(
+        &mut self,
+        signal: i32,
+    ) {
+        let number = i32::try_from(self.child.id()).expect("the child number must fit");
+        // SAFETY: the number came from this test's own spawn call, and kill only sends a signal.
+        let sent = unsafe { libc::kill(number, signal) };
+        assert_eq!(
+            sent, 0,
+            "sending signal {signal} must reach the started program"
+        );
+    }
+
+    /// Wait for the child and both stream readers to finish.
+    fn finish(mut self) -> Outcome {
+        let status = self.child.wait().expect("the program must end");
+        let stdout = self
+            .stdout_reader
+            .join()
+            .expect("the stdout reader must finish");
+        let stderr = self
+            .stderr_reader
+            .join()
+            .expect("the stderr reader must finish");
+        Outcome {
+            status,
+            stdout,
+            stderr,
+            elapsed: self.started.elapsed(),
+        }
+    }
+}
+
+/// Wait until one path exists,
+/// bounded by [`CASE_WAIT`].
+fn wait_for_path(path: &Path) {
+    let deadline = std::time::Instant::now() + CASE_WAIT;
+    while std::time::Instant::now() < deadline {
+        if path.exists() {
+            return;
+        }
+        std::thread::sleep(CASE_POLL);
+    }
+    panic!("{} did not appear before the deadline", path.display());
+}
+
+/// The key two outcomes are sorted and compared by.
+fn outcome_key(outcome: &Outcome) -> (Option<i32>, Option<i32>, String, String) {
+    use std::os::unix::process::ExitStatusExt as _;
+    (
+        outcome.status.code(),
+        outcome.status.signal(),
+        normalized_info_times(String::from_utf8_lossy(outcome.stdout.as_slice()).as_ref()),
+        String::from_utf8_lossy(outcome.stderr.as_slice()).into_owned(),
+    )
+}
+
+/// Assert both programs ended with the same status,
+/// signal and streams.
+fn assert_endings_alike(
+    name: &str,
+    rust: &Outcome,
+    ts: &Outcome,
+) {
+    assert_eq!(
+        outcome_key(rust),
+        outcome_key(ts),
+        "the two programs must answer {name} alike; rust elapsed {:?}, ts elapsed {:?}",
+        rust.elapsed,
+        ts.elapsed,
+    );
+}
+
+/// Assert both programs left the same stand-in calls,
+/// world and records.
+fn assert_same_world(
+    name: &str,
+    rust: &Sandbox,
+    ts: &Sandbox,
+) {
+    assert_eq!(
+        calls_log(rust.state.as_path()),
+        calls_log(ts.state.as_path()),
+        "calls differ for {name}"
+    );
+    assert_eq!(
+        world_text(rust.state.as_path()),
+        world_text(ts.state.as_path()),
+        "world differs for {name}"
+    );
+    assert_eq!(
+        record_folder_snapshot(rust.records.as_path()),
+        record_folder_snapshot(ts.records.as_path()),
+        "records differ for {name}"
+    );
+}
+
+/// What a signalled create waits for before the signal is sent.
+enum ReadyFor {
+    NewStarted,
+    Text(&'static str),
+}
+
+/// Run one create on both programs,
+/// signal both at the named point,
+/// and compare.
+fn check_interruption(
+    name: &str,
+    signal: i32,
+    args: &[&str],
+    world_value: Value,
+    ready: ReadyFor,
+    extra_env: &[(&str, &str)],
+) {
+    let node: PathBuf = node_on_path();
+    let cli_path: PathBuf =
+        fs::canonicalize(Path::new(env!("CARGO_MANIFEST_DIR")).join("../cli/src/cli.ts"))
+            .expect("the checkout's TypeScript program must resolve");
+    let cli_text: String = cli_path
+        .to_str()
+        .expect("the checkout path must be UTF-8")
+        .to_owned();
+    let rust_sandbox = make_sandbox("mvm-beam-create-signal-", world_value.clone());
+    let mut ts_sandbox = make_sandbox("mvm-beam-create-signal-ts-", world_value);
+    ts_sandbox.home = rust_sandbox.home.clone();
+    write_price_list(ts_sandbox.home.as_path());
+    let mut rust_command =
+        program_command(Path::new(BIN), &[], args, &rust_sandbox, node.as_path());
+    let mut ts_command = program_command(
+        node.as_path(),
+        &[cli_text.as_str()],
+        args,
+        &ts_sandbox,
+        node.as_path(),
+    );
+    for (key, value) in extra_env {
+        rust_command.env(key, value);
+        ts_command.env(key, value);
+    }
+    let mut rust = start_running(rust_command);
+    let mut ts = start_running(ts_command);
+    match ready {
+        ReadyFor::NewStarted => {
+            wait_for_path(rust_sandbox.state.join("new-started").as_path());
+            wait_for_path(ts_sandbox.state.join("new-started").as_path());
+        }
+        ReadyFor::Text(text) => {
+            rust.wait_for_stdout(text);
+            ts.wait_for_stdout(text);
+        }
+    }
+    rust.signal(signal);
+    ts.signal(signal);
+    let rust_outcome = rust.finish();
+    let ts_outcome = ts.finish();
+    assert!(
+        !rust_sandbox.node_marker.exists(),
+        "the Rust program must answer {name} without starting Node"
+    );
+    assert_endings_alike(name, &rust_outcome, &ts_outcome);
+    assert_same_world(name, &rust_sandbox, &ts_sandbox);
+}
+
+/// Ctrl-C while Beam is creating removes nothing because none was made,
+/// and both end by SIGINT.
+#[test]
+fn ctrl_c_while_beam_creates_answers_alike() {
+    check_interruption(
+        "Ctrl-C while creating",
+        libc::SIGINT,
+        &["create", "dev-sigint"],
+        with_field(world(Vec::new()), "newHangs", Value::from(true)),
+        ReadyFor::NewStarted,
+        &[],
+    );
+}
+
+/// SIGTERM while Beam is creating removes nothing because none was made,
+/// and both end by SIGTERM.
+#[test]
+fn sigterm_while_beam_creates_answers_alike() {
+    check_interruption(
+        "SIGTERM while creating",
+        libc::SIGTERM,
+        &["create", "dev-sigterm"],
+        with_field(world(Vec::new()), "newHangs", Value::from(true)),
+        ReadyFor::NewStarted,
+        &[],
+    );
+}
+
+/// Ctrl-C while waiting for quota room ends both programs by SIGINT with today's lines.
+#[test]
+fn ctrl_c_while_waiting_for_room_answers_alike() {
+    check_interruption(
+        "Ctrl-C while waiting for room",
+        libc::SIGINT,
+        &[
+            "create",
+            "--vcpus",
+            "2",
+            "--memory",
+            "4",
+            "--quota-wait-seconds",
+            "30",
+            "dev-quota-int",
+        ],
+        with_field(
+            world(Vec::new()),
+            "quotaRefusalsBeforeRoom",
+            Value::from(100),
+        ),
+        ReadyFor::Text("waiting for room on Beam"),
+        &[("MVM_BEAM_QUOTA_RETRY_MS", "5000")],
+    );
+}
+
+/// SIGTERM while waiting for quota room ends both programs by SIGTERM with today's lines.
+#[test]
+fn sigterm_while_waiting_for_room_answers_alike() {
+    check_interruption(
+        "SIGTERM while waiting for room",
+        libc::SIGTERM,
+        &[
+            "create",
+            "--vcpus",
+            "2",
+            "--memory",
+            "4",
+            "--quota-wait-seconds",
+            "30",
+            "dev-quota-term",
+        ],
+        with_field(
+            world(Vec::new()),
+            "quotaRefusalsBeforeRoom",
+            Value::from(100),
+        ),
+        ReadyFor::Text("waiting for room on Beam"),
+        &[("MVM_BEAM_QUOTA_RETRY_MS", "5000")],
+    );
+}
+
+/// Two creates of one name started at once answer one success and one name-taken refusal alike.
+#[test]
+fn two_creates_of_one_name_at_once_answers_alike() {
+    let node = node_on_path();
+    let cli_path =
+        fs::canonicalize(Path::new(env!("CARGO_MANIFEST_DIR")).join("../cli/src/cli.ts"))
+            .expect("the checkout's TypeScript program must resolve");
+    let cli_text: String = cli_path
+        .to_str()
+        .expect("the checkout path must be UTF-8")
+        .to_owned();
+    let args = ["create", "dev-race"];
+    let rust_sandbox = make_sandbox("mvm-beam-create-race-", world(Vec::new()));
+    let mut ts_sandbox = make_sandbox("mvm-beam-create-race-ts-", world(Vec::new()));
+    ts_sandbox.home = rust_sandbox.home.clone();
+    write_price_list(ts_sandbox.home.as_path());
+    let rust_slow = {
+        let mut command =
+            program_command(Path::new(BIN), &[], &args, &rust_sandbox, node.as_path());
+        command.env("MVM_STAND_IN_PAUSE_MS", "1500");
+        command
+    };
+    let rust_fast = program_command(Path::new(BIN), &[], &args, &rust_sandbox, node.as_path());
+    let ts_slow = {
+        let mut command = program_command(
+            node.as_path(),
+            &[cli_text.as_str()],
+            &args,
+            &ts_sandbox,
+            node.as_path(),
+        );
+        command.env("MVM_STAND_IN_PAUSE_MS", "1500");
+        command
+    };
+    let ts_fast = program_command(
+        node.as_path(),
+        &[cli_text.as_str()],
+        &args,
+        &ts_sandbox,
+        node.as_path(),
+    );
+    let rust_slow = start_running(rust_slow);
+    let rust_fast = start_running(rust_fast);
+    let ts_slow = start_running(ts_slow);
+    let ts_fast = start_running(ts_fast);
+    let mut rust_outcomes = vec![rust_slow.finish(), rust_fast.finish()];
+    let mut ts_outcomes = vec![ts_slow.finish(), ts_fast.finish()];
+    rust_outcomes.sort_by_key(outcome_key);
+    ts_outcomes.sort_by_key(outcome_key);
+    assert!(
+        !rust_sandbox.node_marker.exists(),
+        "the Rust program must answer two creates without starting Node"
+    );
+    assert_eq!(rust_outcomes.len(), ts_outcomes.len());
+    for (index, (rust, ts)) in rust_outcomes.iter().zip(ts_outcomes.iter()).enumerate() {
+        assert_endings_alike(format!("concurrent create {index}").as_str(), rust, ts);
+    }
+    assert_same_world("two creates of one name", &rust_sandbox, &ts_sandbox);
+}
+
+/// Format a non-negative whole number in lower-case base 36 padded to eight characters.
+fn base36_text(mut value: u64) -> String {
+    let digits: &[u8] = b"0123456789abcdefghijklmnopqrstuvwxyz";
+    let mut reversed: Vec<char> = Vec::new();
+    if value == 0 {
+        reversed.push('0');
+    }
+    while value > 0 {
+        let at = usize::try_from(value % 36).expect("a base-36 digit fits");
+        reversed.push(digits[at] as char);
+        value /= 36;
+    }
+    reversed.reverse();
+    let mut text: String = reversed.into_iter().collect();
+    while text.len() < 8 {
+        text.insert(0, '0');
+    }
+    text
+}
+
+/// Build one well-formed Beam dev-tools template name for a made-at moment.
+fn dev_tools_template_name(
+    made_at_ms: i64,
+    digest_prefix: &str,
+) -> String {
+    let millis = u64::try_from(made_at_ms).expect("the template moment must be after 1970");
+    format!("mvm-dt-{}-{digest_prefix}", base36_text(millis))
+}
+
+/// An expired dev-tools template is swept and the fresh one is booted,
+/// alike in both programs.
+#[test]
+fn expired_dev_tools_template_is_removed_and_a_fresh_one_is_used() {
+    let now = now_ms();
+    let expired_at = now - (48 * 60 * 60 * 1_000);
+    let fresh_at = now - (2 * 60 * 60 * 1_000);
+    let expired_name = dev_tools_template_name(expired_at, "01234567");
+    let fresh_name = dev_tools_template_name(fresh_at, "89abcdef");
+    let mut expired_record = serde_json::Map::new();
+    expired_record.insert("createdAtMs".to_owned(), Value::from(expired_at));
+    let mut fresh_record = serde_json::Map::new();
+    fresh_record.insert("createdAtMs".to_owned(), Value::from(fresh_at));
+    let mut templates = serde_json::Map::new();
+    templates.insert(expired_name, Value::Object(expired_record));
+    templates.insert(fresh_name, Value::Object(fresh_record));
+    check_both(
+        "expired template swept and fresh template booted",
+        &["create", "dev-01"],
+        with_field(world(Vec::new()), "templates", Value::Object(templates)),
+    );
+}

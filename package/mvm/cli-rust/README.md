@@ -85,6 +85,9 @@ shared and performance tiers with today's words and deadlines,
 waits for room on the account processor quota,
 and removes any machine a failed or interrupted create left before ending with the signal that stopped it.
 `--disk-gib` and `--delete-after` are refused in today's words before Beam is asked.
+In this repository a plain create is always handed whole to today's TypeScript program,
+because a `chromapm.lock.json` stands at the repository root and the search climbs from wherever you type the command.
+
 A missing or stale price list (whose refresh talks to Beam's website),
 an image other than the plain one,
 a graphics card or other need,

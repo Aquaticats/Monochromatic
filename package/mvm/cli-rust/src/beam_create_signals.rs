@@ -637,3 +637,7 @@ pub(crate) fn run_beam_new(
         };
     });
 }
+
+#[cfg(test)]
+#[path = "beam_create_signals_tests.rs"]
+mod tests;
