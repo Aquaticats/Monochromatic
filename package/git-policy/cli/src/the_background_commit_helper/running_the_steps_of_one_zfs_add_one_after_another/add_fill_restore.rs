@@ -129,7 +129,10 @@ fn restore_and_name_what_was_kept(
     // ```
     input.stops.hold("restore")?;
     let questions: StageQuestions = match questions_before {
-        Some(found) => end_step_with(begin_step("zfsCleanList"), Ok(found))?,
+        Some(found) => end_step_with(
+            begin_step("zfsCleanList"),
+            Ok::<StageQuestions, String>(found),
+        )?,
         None => end_step_with(
             begin_step("zfsCleanList"),
             stage_questions(input.context, target, input.clone_root),
