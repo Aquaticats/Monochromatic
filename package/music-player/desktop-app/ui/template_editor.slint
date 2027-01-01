@@ -70,14 +70,19 @@ export component TemplateEditor inherits Rectangle {
     // The control goes away as it is used, by its button or by its shortcut. An element that goes away with the keyboard
     // leaves the window with none, so the template line, which is what has changed, takes it.
     property <bool> reset-has-keyboard: false;
+    // Set when Reset was activated from the keyboard, so its field gets the keyboard back after the button leaves.
+    property <bool> reset-returns-keyboard: false;
     changed can-reset => {
-        if (!root.can-reset && root.reset-has-keyboard) {
+        if (!root.can-reset && (root.reset-has-keyboard || root.reset-returns-keyboard)) {
             root.reset-has-keyboard = false;
+            root.reset-returns-keyboard = false;
             field-input.focus();
         }
     }
     // True when the page sits in Settings' right pane: no header band, divider or Back, just the pane title.
     in property <bool> embedded: false;
+    // Name assistive technology reads for the Back target: Back on the desktop, Back to Settings on Android.
+    in property <string> back-spoken-name: "Back";
     // Distance the template texts keep from the page's start edge: the fold clearance when an upright fold crosses here (E2).
     in property <length> start-inset: 0px;
     // Opacity of the whole page, 1 at rest. The host lowers it to 0 when the selected template changes and raises it
@@ -197,6 +202,7 @@ export component TemplateEditor inherits Rectangle {
             // Leave the 8 px end margin the Reset button has always kept from the window edge.
             end-padding: 8px;
             back-label: "editor-back";
+            back-spoken-name: root.back-spoken-name;
             back-takes-focus-on-open: true;
             // A template field that already has the keyboard keeps it when the wide pane becomes this page.
             back-keeps-text-field-focus: true;
@@ -253,6 +259,7 @@ export component TemplateEditor inherits Rectangle {
                     mouse-cursor: pointer;
                     clicked => {
                         Focus.ring-visible = false;
+                        root.reset-returns-keyboard = root.reset-has-keyboard;
                         root.reset();
                     }
                     Tooltip {
@@ -267,7 +274,10 @@ export component TemplateEditor inherits Rectangle {
                     // The stop fills the same target.
                     width: parent.width;
                     height: parent.height;
-                    activated => { root.reset(); }
+                    activated => {
+                        root.reset-returns-keyboard = true;
+                        root.reset();
+                    }
                     gained(reason) => { root.reset-has-keyboard = true; }
                     lost(reason) => { root.reset-has-keyboard = false; }
                 }

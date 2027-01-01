@@ -51,6 +51,9 @@ const val TEMPLATE_KEPT_NOTE: String = "Rows keep the last valid template."
 /** Note drawn under the preview while the kept last valid template shows no second line. */
 const val TEMPLATE_KEPT_EMPTY_NOTE: String = "Rows keep the last valid template, which shows no second line."
 
+/** Spoken name of the editor's Back target on Android. */
+const val TEMPLATE_EDITOR_BACK_DESCRIPTION: String = "Back to Settings"
+
 // What:     `const val TEMPLATE_FIELD_NO_VALUE_TEXT: String` is what the field list says for an empty field.
 // Why:      D137 makes that line say the example track has no such value, because "No value yet" read as a value
 //           still loading.

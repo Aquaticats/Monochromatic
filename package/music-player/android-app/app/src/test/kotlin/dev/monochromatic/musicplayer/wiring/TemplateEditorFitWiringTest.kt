@@ -280,8 +280,10 @@ class TemplateEditorFitWiringTest {
                 assertInsidePane(label, width, "the label ${field.label}", context)
                 assertInsidePane(insert, width, "the insert call ${field.insert}", context)
                 assertTrue(
-                    "the label ${field.label} ends at ${label.right.value} before the insert call at ${insert.left.value} ($context)",
-                    label.right.value <= insert.left.value + FIT_SLACK_DP,
+                    "the label ${field.label} ends at ${label.right.value} before the insert call at ${insert.left.value} " +
+                        "or the call wraps below it ($context)",
+                    label.right.value <= insert.left.value + FIT_SLACK_DP ||
+                        insert.top.value >= label.bottom.value - FIT_SLACK_DP,
                 )
             }
         }

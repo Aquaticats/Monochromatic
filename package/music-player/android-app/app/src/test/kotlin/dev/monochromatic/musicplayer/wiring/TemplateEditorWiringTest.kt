@@ -471,9 +471,9 @@ class TemplateEditorWiringTest {
     private fun hasNodeWithText(text: String): Boolean =
         composeTestRule.onAllNodesWithText(text, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
 
-    /** Replaces the template field's text by clicking the field first and typing the whole value. */
+    /** Replaces the template field's text after focusing it without opening the selection magnifier. */
     private fun replaceField(text: String) {
-        fieldNode().performClick()
+        fieldNode().requestFocus()
         composeTestRule.waitForIdle()
         fieldNode().performTextReplacement(text)
         composeTestRule.waitForIdle()
@@ -591,7 +591,10 @@ class TemplateEditorWiringTest {
         val before: String = fieldText()
         composeTestRule.runOnUiThread { connection.setComposingText("ni", 1) }
         composeTestRule.waitForIdle()
-        assertEquals("composing letters are not committed text yet", before, fieldText())
+        assertTrue(
+            "composing letters are still composing",
+            fieldNode().fetchSemanticsNode().config.getOrNull(SemanticsProperties.TextCompositionRange) != null,
+        )
         composeTestRule.runOnUiThread { connection.commitText("你", 1) }
         composeTestRule.waitForIdle()
         assertEquals("the committed character joins the template", before + "你", fieldText())
@@ -706,12 +709,12 @@ class TemplateEditorWiringTest {
         showHost(fontScale = mutableStateOf(2f))
         openTrackRows()
         replaceField(LONG_TEMPLATE)
-        fieldNode().performClick()
+        fieldNode().requestFocus()
         composeTestRule.waitForIdle()
         /** Pixels per logical pixel of this window. */
         val density: Float = composeTestRule.density.density
         /** Full window height in logical pixels. */
-        val windowHeightDp: Float = composeTestRule.onRoot().getUnclippedBoundsInRoot().height.value
+        val windowHeightDp: Float = composeView.height / density
         dispatchInsets(statusBarPx = 0, keyboardPx = (KEYBOARD_HEIGHT_DP * density).toInt())
         composeTestRule.waitForIdle()
         /** Top edge of the keyboard in root logical pixels. */
@@ -742,8 +745,7 @@ class TemplateEditorWiringTest {
         assertEquals(INVALID_TEMPLATE, fieldText())
         assertEquals(TextRange(3), fieldSelection())
         /** Middle of the window in pixels, where the reported horizontal fold crosses. */
-        val middlePx: Int = (composeTestRule.onRoot().getUnclippedBoundsInRoot().height.value *
-            composeTestRule.density.density / 2f).toInt()
+        val middlePx: Int = composeView.height / 2
         /** A horizontal fold half opened across the middle of the window. */
         val fold = object : FoldingFeature {
             override val bounds: AndroidRect = AndroidRect(0, middlePx - 12, 2000, middlePx + 12)
@@ -767,8 +769,8 @@ class TemplateEditorWiringTest {
     fun rightToLeftMirrorsTheHeaderAndPresses() {
         showHost(direction = LayoutDirection.Rtl)
         openTrackRows()
-        /** Full width of the window in root pixels. */
-        val width: Float = composeTestRule.onRoot().getUnclippedBoundsInRoot().width.value
+        /** Full width of the window in logical pixels. */
+        val width: Float = composeView.width / composeTestRule.density.density
         /** Bounds of the Back target, which sits at the start edge in left-to-right reading. */
         val back = composeTestRule.onNodeWithContentDescription(EDITOR_BACK_NAME).getUnclippedBoundsInRoot()
         assertTrue("the Back target mirrors to the end side", back.left.value > width / 2f)

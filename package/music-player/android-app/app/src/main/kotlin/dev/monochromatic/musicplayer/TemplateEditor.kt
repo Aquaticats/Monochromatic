@@ -102,6 +102,7 @@ import dev.monochromatic.musicplayer.core.CreaseState
 // ```ts
 // import type { TemplateEditorEdit } from "./core/TemplateEditorState";
 // ```
+import dev.monochromatic.musicplayer.core.TEMPLATE_EDITOR_BACK_DESCRIPTION
 import dev.monochromatic.musicplayer.core.TemplateEditorEdit
 
 // What:     `import dev.monochromatic.musicplayer.core.TemplateEditorState` names the shared editor state.
@@ -292,6 +293,7 @@ internal fun templateEditor(
         GeneratedTemplateEditorState().apply {
             this.title.value = title
             this.embedded.value = embedded
+            this.backSpokenName.value = TEMPLATE_EDITOR_BACK_DESCRIPTION
             this.startInset.value = startInsetPx
             // Android's keyboard leaves template text as typed, without suggestions or auto-capitalisation.
             this.plainKeyboard.value = true
@@ -331,6 +333,9 @@ internal fun templateEditor(
         // Copy what changed after composition, never while it runs.
         if (page.title.value != title) page.title.value = title
         if (page.embedded.value != embedded) page.embedded.value = embedded
+        if (page.backSpokenName.value != TEMPLATE_EDITOR_BACK_DESCRIPTION) {
+            page.backSpokenName.value = TEMPLATE_EDITOR_BACK_DESCRIPTION
+        }
         if (page.startInset.value != startInsetPx) page.startInset.value = startInsetPx
         if (page.plainKeyboard.value != true) page.plainKeyboard.value = true
         if (page.text.value != text) page.text.value = text
