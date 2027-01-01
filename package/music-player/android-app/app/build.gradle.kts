@@ -742,7 +742,8 @@ abstract class BuildComposeFromSlintTask @Inject constructor(
 }
 
 /**
- * Runs compose-from-slint over `app_window.slint` for each component in `components` and writes the generated Kotlin into [outputDir].
+ * Runs compose-from-slint once over `app_window.slint` with every component in `components` and writes one Kotlin file
+ * per reached component, global, enum and struct into [outputDir].
  */
 @CacheableTask
 abstract class GenerateComposeFromSlintKotlinTask @Inject constructor(
@@ -831,7 +832,7 @@ val buildComposeFromSlint: TaskProvider<BuildComposeFromSlintTask> = tasks.regis
     program.set(layout.buildDirectory.file("compose-from-slint/compose-from-slint$ending"))
 }
 
-// The generated Kotlin is never committed; each component named in `composeFromSlintScreens` is written into build/generated.
+// The generated Kotlin is never committed; one run writes the components named in `composeFromSlintScreens` and every reached declaration into build/generated.
 val generateComposeFromSlintKotlin: TaskProvider<GenerateComposeFromSlintKotlinTask> = tasks.register<GenerateComposeFromSlintKotlinTask>("generateComposeFromSlintKotlin") {
     dependsOn(buildComposeFromSlint)
     generator.set(buildComposeFromSlint.flatMap { it.program })

@@ -110,7 +110,7 @@ fn child_element_inline_properties_get_a_generated_state_class() {
     let (text, _support) = generate("child_inline_props.slint");
     // The child's field uses a generated class extending RectangleState.
     assert!(
-        text.contains("class Element_ChildInlineProps_0_rectangleState : RectangleState()"),
+        text.contains("class Element_ChildInlineProps_0_RectangleState : RectangleState()"),
         "text: {text}"
     );
     // The inline declarations are fields on that class.
@@ -121,7 +121,7 @@ fn child_element_inline_properties_get_a_generated_state_class() {
     assert!(text.contains("val edge = Prop<Float>(0f)"), "text: {text}");
     // The field's declared type is the generated class.
     assert!(
-        text.contains("val rectangle = Element_ChildInlineProps_0_rectangleState()"),
+        text.contains("val rectangle = Element_ChildInlineProps_0_RectangleState()"),
         "text: {text}"
     );
 }
@@ -134,7 +134,7 @@ fn repeater_item_name_avoids_inherited_component_property() {
     let (text, _support) = generate("repeater_item_name.slint");
     // The row item field avoids the inherited caption property and the row binds it to that property.
     assert!(
-        text.contains("val caption1 = Prop<String>(initialCaption)"),
+        text.contains("val caption1 = Prop<String>(initialCaption1)"),
         "text: {text}"
     );
     assert!(
@@ -165,7 +165,7 @@ fn text_input_text_links_two_way() {
     let (text, support) = generate("text_input_two_way.slint");
     // The generated init links the field text to the window property.
     assert!(
-        text.contains("text.linkTwoWay(outer.draft)"),
+        text.contains("field.text.linkTwoWay(draft)"),
         "text: {text}"
     );
     // The field's text property offers that link method.
