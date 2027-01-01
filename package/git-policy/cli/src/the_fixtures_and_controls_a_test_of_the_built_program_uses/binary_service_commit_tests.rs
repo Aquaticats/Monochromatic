@@ -811,6 +811,13 @@ fn the_fixture_service_takes_a_wrapped_commit_and_goes_with_its_owner() {
         .count();
     assert_eq!(finished, 1, "the fixture's service landed it");
     drop(service);
+    drop(
+        fixture
+            .service
+            .lock()
+            .expect("the fixture's service lock")
+            .take(),
+    );
     assert!(
         !runtime.exists(),
         "the runtime directory went with the service"

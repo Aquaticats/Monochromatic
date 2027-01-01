@@ -340,7 +340,9 @@ pub fn give_service_environment(
         .service_environment
         .lock()
         .expect("the service environment");
-    let present = service.is_some();
+    let present = service
+        .as_ref()
+        .is_some_and(|started| return !started.process_ids().is_empty());
     let already: bool = given.iter().any(|(held, text)| {
         return held == name && text == value;
     });
