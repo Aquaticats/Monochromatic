@@ -6921,7 +6921,7 @@ fn what_mends_a_file_written_before_the_add_snapshot() {
             size,
             paths,
             content.as_slice(),
-            || measure_sync_file_range(&fixture, paths, content.as_slice()),
+            || return measure_sync_file_range(&fixture, paths, content.as_slice()),
         );
         measure_and_report(
             &fixture,
@@ -6929,10 +6929,10 @@ fn what_mends_a_file_written_before_the_add_snapshot() {
             size,
             paths,
             content.as_slice(),
-            || measure_msync(&fixture, paths, content.as_slice()),
+            || return measure_msync(&fixture, paths, content.as_slice()),
         );
         measure_and_report(&fixture, "syncfs", size, paths, content.as_slice(), || {
-            measure_syncfs(&fixture, paths, content.as_slice())
+            return measure_syncfs(&fixture, paths, content.as_slice());
         });
         measure_and_report(
             &fixture,
@@ -6940,7 +6940,7 @@ fn what_mends_a_file_written_before_the_add_snapshot() {
             size,
             paths,
             content.as_slice(),
-            || measure_fdatasync(&fixture, paths, content.as_slice()),
+            || return measure_fdatasync(&fixture, paths, content.as_slice()),
         );
     }
 }
