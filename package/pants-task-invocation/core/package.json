@@ -1,0 +1,30 @@
+{
+  "license": "LGPL-3.0-or-later",
+  "name": "@monochromatic-dev/pants-task-invocation-core",
+  "description": "Builds the Pants invocation for one task line and reads the kind of Pants target a committed BUILD file declares.",
+  "type": "module",
+  "private": true,
+  "exports": {
+    "./ts": "./src/index.ts",
+    "./ts/*": "./src/*"
+  },
+  "files": [
+    "src",
+    "LICENSES"
+  ],
+  "dependencies": {},
+  "devDependencies": {
+    "@monochromatic-dev/config-typescript": "workspace:*",
+    "@monochromatic-dev/test-harness-core": "workspace:*",
+    "@monochromatic-dev/test-harness-core-expect": "workspace:*",
+    "@types/node": "catalog:"
+  },
+  "version": "0.0.1",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Aquaticats/Monochromatic.git",
+    "directory": "package/pants-task-invocation/core"
+  },
+  "sideEffects": false,
+  "homepage": "https://github.com/Aquaticats/Monochromatic/tree/main/package/pants-task-invocation/core"
+}

@@ -29,7 +29,7 @@ import {
   PANTS_CONFIG_FILE,
   pantsTargetKindOfAddress,
   repositoryRootOf,
-} from './pants-target-kind-of-build.ts';
+} from './pants-task-invocation.ts';
 import {
   shellWordAsPrintfQ,
 } from './shell-word-as-printf-q.ts';

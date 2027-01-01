@@ -79,6 +79,7 @@
     "@monochromatic-dev/github-actions-step-core": "workspace:*",
     "@monochromatic-dev/github-actions-step-test-fixture": "workspace:*",
     "@monochromatic-dev/installing-a-user-unit-core-ts": "workspace:*",
+    "@monochromatic-dev/pants-task-invocation-core": "workspace:*",
     "string-dedent": "catalog:",
     "nano-spawn": "catalog:",
     "yaml": "catalog:"

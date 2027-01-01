@@ -289,6 +289,35 @@ several hosts offer the backend,
 an SSH setting is malformed,
 or the socket folder is unusable.
 
+### `hyper-v exec`
+
+`--backend hyper-v exec <name> -- <command…>` is answered here for a machine whose ready note records it:
+a Linux machine runs the command through the PowerShell TCP relay and the local guest ssh client,
+and a Windows machine runs it through PowerShell Direct,
+streaming both streams while the command runs and exiting with the guest command's own status.
+A Linux machine refuses `--stdin` in today's words before the guest is asked,
+and a Windows machine forwards `--stdin` base64 in the host script.
+The program reads the same hosts file,
+notes,
+machine marker,
+PowerShell scripts,
+relay and guest ssh words as today's program,
+and the same failures keep today's sentences,
+including a command lost after it started,
+a relay or guest ssh connection that breaks in the middle,
+a machine whose VM is off,
+a name no ready note records,
+and a malformed marker.
+The call is handed over whole before any host is asked when the call is verbose,
+the command is empty,
+the host,
+guest ssh or upload command variable is malformed,
+the runtime folder is unusable,
+no home folder names the Hyper-V data folder,
+the provider records or a sweep line need today's program,
+the hosts file is damaged in a way this reader does not word,
+or several hosts offer the backend.
+
 ### `hyper-v destroy`
 
 `--backend hyper-v destroy <name>` and its hidden `rm` alias are answered here for one named machine:
@@ -351,6 +380,30 @@ the hosts file is damaged in a way this reader does not word,
 several hosts offer the backend,
 an SSH or `utmctl` setting is malformed,
 or the socket folder is unusable.
+
+### `utm exec`
+
+`--backend utm exec <name> -- <command…>` is answered here for a Linux guest of the one Mac offering the backend:
+the hosts file's host is chosen,
+the Mac's note naming the machine is read,
+UTM's `ip-address` question names the guest address,
+and one `ssh` call through the Mac's alias with the machine's key runs the words as today's line,
+its captured standard output,
+standard error and exit status printed apart and unchanged,
+with today's failure words when no note matches the name,
+the note has no identifier,
+or the Mac's kept connection breaks.
+The call is handed over whole before the host is asked for `--stdin`,
+an empty command,
+`--verbose`,
+another logger level or destination,
+a malformed `MVM_HOST_SSH_COMMAND`,
+`MVM_UTMCTL_COMMAND` or `MVM_UTM_SSH_COMMAND`,
+several hosts offering the backend,
+or an unusable socket folder;
+and before the guest is asked for a macOS or Windows starter note,
+or a guest UTM reports no address for.
+`--host` is ignored on exec as today's program ignores it.
 
 ### `gcloud list`
 
@@ -592,7 +645,10 @@ and `mvm --backend podman list`,
 `mvm --backend libvirt list`,
 `mvm --backend libvirt destroy`,
 `mvm --backend libvirt exec`,
-`mvm --backend hyper-v list`
+`mvm --backend hyper-v list`,
+`mvm --backend hyper-v exec`,
+`mvm --backend utm list`,
+`mvm --backend utm exec`
 and `mvm --backend aws list`
 and `mvm --backend aws destroy` with the same calls to `node package/mvm/cli/src/cli.ts` directly,
 in turns,

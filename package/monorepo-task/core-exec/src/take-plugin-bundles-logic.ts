@@ -20,7 +20,7 @@ import {
   join,
 } from 'node:path';
 
-import { repositoryRootOf, } from './pants-target-kind-of-build.ts';
+import { repositoryRootOf, } from './pants-task-invocation.ts';
 import {
   artifactFilesOf,
   artifactRootOf,

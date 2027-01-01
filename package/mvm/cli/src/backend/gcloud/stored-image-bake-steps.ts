@@ -12,6 +12,7 @@ import { VM_PREFIX, } from '../../config.ts';
 import {
   DELETE_TIMEOUT_MS,
   LIST_TIMEOUT_MS,
+  type GcloudNetworkRoute,
 } from './config.ts';
 import {
   GCLOUD_CREATE_TIMEOUT_MS,
@@ -165,7 +166,7 @@ export async function createBakeMachine({
   readonly fullName: string;
   readonly project: GcloudProject;
   readonly publicKey: string;
-  readonly route: 'external-ip' | 'iap-nat';
+  readonly route: GcloudNetworkRoute;
   readonly signal?: AbortSignal;
   readonly zone: string;
 },): Promise<void> {

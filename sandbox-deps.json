@@ -4033,6 +4033,10 @@
         "kind": "workspace",
         "path": "package/installing-a-user-unit/core-ts"
       },
+      "@monochromatic-dev/pants-task-invocation-core": {
+        "kind": "workspace",
+        "path": "package/pants-task-invocation/core"
+      },
       "@monochromatic-dev/terminal-recording-recorder": {
         "kind": "workspace",
         "path": "package/terminal-recording/recorder"
@@ -4990,6 +4994,24 @@
       "unified": {
         "kind": "store",
         "version": "11.0.6"
+      }
+    },
+    "package/pants-task-invocation/core": {
+      "@monochromatic-dev/config-typescript": {
+        "kind": "workspace",
+        "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/test-harness-core": {
+        "kind": "workspace",
+        "path": "package/test-harness/core"
+      },
+      "@monochromatic-dev/test-harness-core-expect": {
+        "kind": "workspace",
+        "path": "package/test-harness/core-expect"
+      },
+      "@types/node": {
+        "kind": "store",
+        "version": "26.6.12"
       }
     },
     "package/pi-plugin/agent-settled-notification": {

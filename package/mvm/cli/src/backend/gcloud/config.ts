@@ -151,29 +151,54 @@ export const GCLOUD_ZONES_ENV = 'MVM_GCLOUD_ZONES';
 export const GCLOUD_MACHINE_TYPE_ENV = 'MVM_GCLOUD_MACHINE_TYPE';
 
 /**
- Environment variable choosing how a machine reaches the network: `iap-nat` or
- `external-ip`.
+ Environment variable choosing how a machine reaches the network:
+ `iap-external-ip`, `iap-nat` or `external-ip`.
  */
 export const GCLOUD_NETWORK_ENV = 'MVM_GCLOUD_NETWORK';
 
 /**
  The network route a create takes when {@link GCLOUD_NETWORK_ENV} names none:
- an IAP tunnel for SSH and file transfer with Cloud NAT for egress, the owner's
- answer of 2026-12-19
- (`doc/decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md`,
- "The design's questions, answered at about 18:40").
+ an IAP tunnel for SSH and file transfer, and an external address of the
+ machine's own for what it downloads, because Cloud NAT bills every gibibyte
+ (`doc/decision/google-machines-have-their-own-address-instead-of-cloud-nat.md`).
  */
-export const DEFAULT_NETWORK_ROUTE: GcloudNetworkRoute = 'iap-nat';
+export const DEFAULT_NETWORK_ROUTE: GcloudNetworkRoute = 'iap-external-ip';
 
 /**
  How a rented Google Cloud machine reaches the network.
 
  @example
  ```ts
- const route: GcloudNetworkRoute = 'iap-nat';
+ const route: GcloudNetworkRoute = 'iap-external-ip';
  ```
  */
-export type GcloudNetworkRoute = 'external-ip' | 'iap-nat';
+export type GcloudNetworkRoute = 'external-ip' | 'iap-external-ip' | 'iap-nat';
+
+/**
+ Every route the variable may name.
+ */
+const NETWORK_ROUTES: readonly GcloudNetworkRoute[] = [
+  'external-ip',
+  'iap-external-ip',
+  'iap-nat',
+];
+
+/**
+ Whether SSH and file transfer go through an IAP tunnel on this route, so that
+ the machine needs no port open to the internet.
+
+ @param route - network route the backend uses
+
+ @returns whether an IAP tunnel carries them
+
+ @example
+ ```ts
+ gcloudRouteTunnels('iap-external-ip'); // true
+ ```
+ */
+export function gcloudRouteTunnels(route: GcloudNetworkRoute,): boolean {
+  return route !== 'external-ip';
+}
 
 /**
  Reads whether `c` separates entries of a zone list held as one string: a comma
@@ -299,11 +324,12 @@ export function gcloudMachineTypeOverride(override?: string,): string {
 
  @returns the chosen route
 
- @throws Error when the variable names anything but `iap-nat` or `external-ip`
+ @throws Error when the variable names anything but `iap-external-ip`,
+ `iap-nat` or `external-ip`
 
  @example
  ```ts
- gcloudNetworkRoute(); // 'iap-nat' unless MVM_GCLOUD_NETWORK says otherwise
+ gcloudNetworkRoute(); // 'iap-external-ip' unless MVM_GCLOUD_NETWORK says otherwise
  ```
  */
 export function gcloudNetworkRoute(): GcloudNetworkRoute {
@@ -314,11 +340,16 @@ export function gcloudNetworkRoute(): GcloudNetworkRoute {
   if (raw === '') {
     return DEFAULT_NETWORK_ROUTE;
   }
-  if ((raw === 'iap-nat') || (raw === 'external-ip')) {
-    return raw;
-  }
+  /**
+   The route the variable names, or nothing when it names none of them.
+   */
+  const named = NETWORK_ROUTES.find(function isNamed(route,) {
+    return route === raw;
+  },);
+  if (named !== undefined)
+    return named;
   throw new Error(
-    `${GCLOUD_NETWORK_ENV} names the route a machine reaches the network on, either "iap-nat" (no external address, SSH through IAP and egress through Cloud NAT) or "external-ip" (an ephemeral external address), and "${raw}" is neither`,
+    `${GCLOUD_NETWORK_ENV} names the route a machine reaches the network on, one of "iap-external-ip" (SSH through IAP, and an external address of its own for what it downloads), "iap-nat" (no external address, SSH through IAP and egress through Cloud NAT, which bills every gibibyte) or "external-ip" (SSH straight to an external address), and "${raw}" is none of them`,
   );
 }
 
