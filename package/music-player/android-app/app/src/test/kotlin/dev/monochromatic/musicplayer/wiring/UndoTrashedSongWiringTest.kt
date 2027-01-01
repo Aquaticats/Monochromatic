@@ -97,7 +97,6 @@ import dev.monochromatic.musicplayer.ChosenFolderWalks
 import dev.monochromatic.musicplayer.FakeDocument
 import dev.monochromatic.musicplayer.FeedbackHostState
 import dev.monochromatic.musicplayer.LibraryRoot
-import dev.monochromatic.musicplayer.MeasureInvalidation
 import dev.monochromatic.musicplayer.MusicFolderTestProvider
 import dev.monochromatic.musicplayer.PlayerController
 import dev.monochromatic.musicplayer.PrivateCacheCalls
@@ -107,6 +106,7 @@ import dev.monochromatic.musicplayer.SweepProgress
 import dev.monochromatic.musicplayer.TRACK_LIST_TAG
 import dev.monochromatic.musicplayer.TRANSPORT_DECK_TAG
 import dev.monochromatic.musicplayer.Track
+import dev.monochromatic.musicplayer.TrackCacheMetadata
 import dev.monochromatic.musicplayer.TrashUndoStore
 import dev.monochromatic.musicplayer.TruePeakGain
 import dev.monochromatic.musicplayer.core.EXTERNAL_STORAGE_DOCUMENTS_AUTHORITY
@@ -856,14 +856,16 @@ class UndoTrashedSongWiringTest {
                 hasText(TRASHED_TITLE) and hasAnyAncestor(hasTestTag(TRACK_LIST_TAG)),
             ).fetchSemanticsNodes().size,
         )
-        // What:     The next page read waits in the provider until after the stand-ins are put back.
+        // What:     The host takes a plain one-song library and the next page read waits in the provider until after
+        //           the stand-ins are put back.
         // Why:      The read still runs in the host's background when the case's tear-down runs.
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // const entered = latch(); const release = latch();
         // provider.entered = entered; provider.hangLatch = release;
-        // MeasureInvalidation.report([uriOf(OTHER_NAME)]);
+        // TrackCacheMetadata.clear();
+        // controller.reconcileLibrary([{ uri: uriOf(OTHER_NAME), displayPath: OTHER_PATH }]);
         // assertTrue(entered.await());
         // ```
         val queryEntered: CountDownLatch = CountDownLatch(1)
@@ -871,7 +873,12 @@ class UndoTrashedSongWiringTest {
         provider.entered = queryEntered
         provider.hangLatch = releaseQuery
         blockedProviderQuery = releaseQuery
-        composeTestRule.runOnIdle { MeasureInvalidation.report(listOf(uriOf("$ALBUM_ID/$OTHER_NAME"))) }
+        composeTestRule.runOnIdle {
+            TrackCacheMetadata.clear()
+            controller.reconcileLibrary(
+                listOf(Track(uri = uriOf("$ALBUM_ID/$OTHER_NAME"), displayPath = OTHER_PATH)),
+            )
+        }
         assertTrue("the page read reached the provider query", queryEntered.await(WAIT_LIMIT_MS, TimeUnit.MILLISECONDS))
     }
 }
