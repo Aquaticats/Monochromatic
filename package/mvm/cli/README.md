@@ -165,6 +165,17 @@ when none stands it says so in one line and succeeds,
 and a machine that could not be ended is named and the command fails.
 Other backends refuse `--by run-name` in one sentence.
 
+`mvm destroy --all` needs `--prefix <words>` to end only the machines whose name begins that round's prefix,
+with or without `mvm-` in front,
+or `--no-enforce-one-round` to end every machine the backend manages.
+A bare `mvm destroy --all` ends nothing:
+it prints the machines that stand as `mvm list` shows them,
+fails,
+and names both ways on.
+When no machine stands,
+a bare `--all` says so and exits 0.
+`rm` takes the same forms.
+
 `create`,
 `run`,
 `run-commit` and `sizes` take `--rental spot|on-demand` to rent only a machine billed that way:

@@ -2109,6 +2109,7 @@ await describe({
           args: [
             'destroy',
             '--all',
+            '--no-enforce-one-round',
           ],
           env: gcloudEnv({ state, }),
           sandbox,

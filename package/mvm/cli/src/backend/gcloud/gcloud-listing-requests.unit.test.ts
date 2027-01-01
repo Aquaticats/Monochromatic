@@ -511,6 +511,7 @@ await describe({
             const result = await made.run([
               'destroy',
               '--all',
+              '--no-enforce-one-round',
             ],);
             expect(result.exitCode,).not.toBe(0,);
             expect(await stands(folder,),).toBe(true,);

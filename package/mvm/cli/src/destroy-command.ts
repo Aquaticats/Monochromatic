@@ -67,6 +67,9 @@ export async function runDestroy({
       return;
     }
     if (args.prefix !== undefined) {
+      /**
+       The machines this round's prefix names, printed and then ended.
+       */
       const machines = await printListing({
         backend,
         prefix: args.prefix,
@@ -77,6 +80,9 @@ export async function runDestroy({
       }
       return;
     }
+    /**
+     The machines that stand, printed before refusing a bare --all.
+     */
     const machines = await printListing({ backend, },);
     if (machines.length === 0)
       return;

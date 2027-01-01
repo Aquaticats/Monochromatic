@@ -134,7 +134,7 @@ the run removes the oldest unused kept disk in that region and keeps the new one
 label
 and age,
 ending each line with `mvm --backend gcloud remove-template <template name>`,
-and `mvm --backend gcloud destroy --all` reports fresh ones as kept templates
+and `mvm --backend gcloud destroy --all --no-enforce-one-round` reports fresh ones as kept templates
 and ends expired ones.
 `mvm --backend gcloud remove-template <template name>` removes a disk carrying
 `mvm=true` and `mvm-template=<template name>` that no machine has attached,

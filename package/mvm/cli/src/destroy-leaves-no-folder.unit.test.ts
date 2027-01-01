@@ -221,6 +221,7 @@ await describe({
               args: [
                 'destroy',
                 '--all',
+                '--no-enforce-one-round',
               ],
               env: fakeVirshEnv(sandbox,),
               sandbox,
@@ -324,7 +325,7 @@ await describe({
             expect(listed.stdout,).toContain(templateFile,);
             expect(listed.stdout,).not.toContain(`vms/run-commit template`,);
             const swept = await runCli({
-              args: [ 'destroy', '--all', ],
+              args: [ 'destroy', '--all', '--no-enforce-one-round', ],
               env: fakeVirshEnv(sandbox,),
               sandbox,
             },);
@@ -532,6 +533,7 @@ await describe({
               args: [
                 'destroy',
                 '--all',
+                '--no-enforce-one-round',
               ],
               backendWords: ['--backend', 'ovh',],
               env: {
@@ -717,6 +719,7 @@ await describe({
               args: [
                 'destroy',
                 '--all',
+                '--no-enforce-one-round',
               ],
               backendWords: ['--backend', 'hetzner',],
               env: {

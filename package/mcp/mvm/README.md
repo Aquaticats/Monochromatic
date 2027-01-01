@@ -93,9 +93,13 @@ MCP server that exposes [mvm](../../mvm/cli/) VM management operations to AI age
    (see [ReactOS guests](../../mvm/cli/doc/the-images-and-how-they-are-baked.md#reactos-guests)).
 - destroy_vm:
    force-stops and deletes a VM by name,
-   or all managed VMs when `all` is true.
+   or the machines of one round when `all` is true and `prefix` names that round.
    Exactly one of the two:
    a call carrying both is refused before any backend is resolved.
+   A bare `all: true` ends nothing,
+   names every machine that stands and names both ways on:
+   `prefix` for one round's machines,
+   or `no_enforce_one_round: true` to end every managed VM on purpose.
    What one name ends is the selected backend's own reading of it:
    on OVHcloud every instance the project's listing holds under that name ends,
    so a name two machines carry ends both and frees the name,
@@ -250,7 +254,7 @@ all with the same `backend` argument on every follow-up call.
    Its `run-commit` keeps one qcow2 template per worktree under `~/.local/share/mvm/run-commit/`,
    named with the worktree's folder or branch words and a short hash,
    and `--prefix` takes words saying the work,
-   and `leftovers` names the kept templates while `destroy --all` reports them rather than deleting a warm cache;
+   and `leftovers` names the kept templates while `destroy --all --no-enforce-one-round` reports them rather than deleting a warm cache;
    the CLI's `mvm --backend libvirt remove-template <name>` removes one that no machine uses.
 - podman:
    local Podman containers on this workstation.

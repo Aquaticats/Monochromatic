@@ -576,7 +576,7 @@ and tries that region once more;
 with no unused kept disk there it moves to the next region as before.
 `mvm --backend gcloud leftovers` names each kept template disk with its zone,
 label and age,
-and `mvm --backend gcloud destroy --all` reports fresh ones as kept templates
+and `mvm --backend gcloud destroy --all --no-enforce-one-round` reports fresh ones as kept templates
 and ends expired ones.
 `mvm --backend gcloud remove-template <template name>` removes a kept disk that
 carries the `mvm=true` and `mvm-template=<template name>` labels and that no running machine has attached;
@@ -634,7 +634,7 @@ then shut the guest down
 convert the machine's disk into a hidden part file and rename it over the template while the worktree lock is held,
 so a failed conversion leaves the old template whole.
 `mvm --backend libvirt leftovers` names kept local templates,
-and `mvm --backend libvirt destroy --all` reports them as kept templates rather than deleting a warm cache.
+and `mvm --backend libvirt destroy --all --no-enforce-one-round` reports them as kept templates rather than deleting a warm cache.
 `mvm --backend libvirt remove-template <template name>` removes one kept local
 template from `~/.local/share/mvm/run-commit/`;
 it refuses a name that is not a file in that store or that names a machine,

@@ -9,7 +9,7 @@ the local `libvirt` port of the provider-neutral `run-commit` core keeps one
 qcow2 template per worktree under `~/.local/share/mvm/run-commit/`,
 boots from the Ubuntu base template on a first run and from a hidden backing link to that template on later runs,
 replaces the template atomically after stopping the guest,
-and reports the kept templates in `leftovers` and `destroy --all` without deleting a warm cache.
+and reports the kept templates in `leftovers` and `destroy --all --no-enforce-one-round` without deleting a warm cache.
 `mvm --backend libvirt remove-template <name>` removes one kept template that no machine still uses,
 refuses a name that is not a kept template in that folder or a template a
 machine's disk or hidden backing link still uses,
@@ -17,7 +17,7 @@ says what it removed,
 and exits nonzero when it removed nothing.
 What is checked:
 the stand-in controls in `src/backend/libvirt/run-commit.unit.test.ts` and `src/run-commit.unit.test.ts`,
-the `leftovers` and `destroy --all` cases in `src/destroy-leaves-no-folder.unit.test.ts`,
+the `leftovers` and `destroy --all --no-enforce-one-round` cases in `src/destroy-leaves-no-folder.unit.test.ts`,
 the removal and refusal cases in `src/remove-run-commit-template.unit.test.ts`,
 the package's build,
 `lint.types` and `lint`,
@@ -91,7 +91,7 @@ sentence naming `mvm --backend libvirt destroy <name>`.
 
 `mvm --backend libvirt leftovers` names every kept template with its path and
 ends the line with `mvm --backend libvirt remove-template <name>`.
-`mvm --backend libvirt destroy --all` reports each kept template as `keeping`
+`mvm --backend libvirt destroy --all --no-enforce-one-round` reports each kept template as `keeping`
 and deletes none of them,
 because a template is a warm cache and not a machine.
 `mvm --backend libvirt remove-template <name>` removes one kept template that no machine or live run still uses.
