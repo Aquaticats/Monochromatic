@@ -22,7 +22,12 @@ const CATALOG_FILES: [&str; 2] = ["theme.slint", "text_size.slint"];
 const SYSTEM_SIZE_PROBE: &str = "os-font-size";
 
 /// The properties that start with `font-` and are no size.
-const FONT_PROPERTIES_WITHOUT_A_SIZE: [&str; 3] = ["font-weight", "font-family", "font-italic"];
+const FONT_PROPERTIES_WITHOUT_A_SIZE: [&str; 4] = [
+    "font-weight",
+    "font-family",
+    "font-italic",
+    "font-variations",
+];
 
 /// Says whether a property of this name is a font size.
 /// Why:

@@ -397,6 +397,18 @@ mod main_startup_helpers;
 mod ui_text_scale;
 
 /// What:
+///      `mod ui_fold;` loads the sibling `ui_fold.rs` module.
+/// Why:
+///       The window's fold answer is written into the `Fold` global from one answer,
+///  and the track list measures again when it moves.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as uiFold from "./ui_fold";
+/// ```
+mod ui_fold;
+
+/// What:
 ///      `mod ui_deck_labels;` loads the sibling `ui_deck_labels.rs`,
 ///      which measures and middle-cuts the Shuffle label.
 /// Why:

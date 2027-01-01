@@ -978,11 +978,16 @@ fn a_background_install_answers_before_the_download_and_the_worker_connects() {
         .home()
         .join(".local/share/monochromatic-dev/toolchain/trimly/1.0.0/trimly");
     assert!(installed.is_file(), "{}", installed.display());
-    assert!(
-        fixture.fetch_files().is_empty(),
-        "a finished fetch leaves no record files: {:?}",
-        fixture.fetch_files()
-    );
+    // The record goes first and its log and lock right after it, so the status can be silent before they are gone.
+    let silent_since = Instant::now();
+    while !fixture.fetch_files().is_empty() {
+        assert!(
+            silent_since.elapsed() < Duration::from_secs(10),
+            "a finished fetch leaves no record files: {:?}",
+            fixture.fetch_files()
+        );
+        std::thread::sleep(Duration::from_millis(25));
+    }
     server.stop();
 }
 

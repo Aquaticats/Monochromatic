@@ -47,8 +47,15 @@ I believe not.
 If it's determined we really need it,
 remove the feature instead on flatpak."
 
-It is not needed.
-The player copies through `arboard`,
+It is not needed,
+and the feature stays.
+Since 2026-12-31T22:54:12-05:00 the player copies over its window's own connection.
+In a Flatpak built without `--socket=x11` and `--share=ipc`,
+run under KWin 5.27,
+"Copy file name" put the name on the clipboard from the keyboard and from the pointer,
+read outside the sandbox with `wl-paste`.
+Before,
+the player copied through `arboard`,
 which opens a connection of its own and asks for the protocol of clipboard managers.
 KWin keeps that one,
 `ext_data_control_manager_v1`,
@@ -62,8 +69,8 @@ Slint 1.19.1 already copies the second way for its text fields
 and says why there:
 "the core wl_data_device protocol works on every compositor and in sandboxes,
 unlike the data-control protocol that a separate connection needs."
-So "Copy file name" is to go through the window's own clipboard,
-and the permission goes.
+So "Copy file name" goes through the window's own clipboard,
+and the permission is gone.
 
 ## What stood against it on that day
 
@@ -72,10 +79,16 @@ and the permission goes.
   the IDE and the browser selector are built with `backend-winit`,
   the feature of Slint that brings Wayland and X11;
   `backend-winit-wayland` brings Wayland alone.
+  Changed the same night:
+  all four are built with it.
 - The desktop music player raises its window with X11 calls where there is no Wayland,
   and its Flatpak asks for `--socket=x11` and `--share=ipc`.
+  Changed the same night:
+  both are gone.
 - The game `package/game/gold-inside-out` turns on Bevy's `x11` feature beside `wayland`,
   and asks an X11 display which graphics card can draw to it.
+  Changed the same evening:
+  it opens its window on Wayland alone.
 - `package/nested-wayland-session/cli` took an X11 server for a session it can open its window in.
   Changed the same evening:
   it opens its window in a Wayland session or runs without one.

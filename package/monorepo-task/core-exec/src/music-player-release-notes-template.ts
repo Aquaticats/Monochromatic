@@ -65,6 +65,7 @@ export const RELEASE_NOTES_TEMPLATE: string = [
   "Music Player is licensed under the [GNU Lesser General Public License, version 3 or later](https://github.com/@REPO@/blob/@TAG@/LICENSE).",
   "The desktop programs are built with the [Slint](https://slint.dev) toolkit, which this project uses under the [Slint Royalty-free Desktop, Mobile, and Web Applications License, version 2.0](https://slint.dev/terms-and-conditions#royalty-free); the Licenses page in Settings shows the \"Made with Slint\" widget that license asks for, this page shows the #MadeWithSlint badge at the top (the license accepts either; this project does both), and the license text is in the desktop notices. The code of this repository stays LGPL-3.0-or-later.",
   "The [source tree at @TAG@](https://github.com/@REPO@/tree/@TAG@) includes the adapted Rust audio decoders and the File details tables derived from Symphonia.",
+  "The desktop player's Slint crates come from https://github.com/Aquaticat/slint.",
   "The notices identify the files covered by the Mozilla Public License and the upstream sources, including UniFFI for Android.",
   "",
   "Each program carries the license notices of everything built into it: the program's own license texts, the bundled typeface (desktop) and icons, the Rust standard library, every Rust crate and, for Android, every Android library.",

@@ -1,6 +1,7 @@
 // One place for the app's Compose font: Roboto Flex from package/font/roboto-flex, with its optical size following
-// each text style's own size and each weight through the weight axis. The material type ramp and the list names ask
-// here, so every text draws with the same file (D218).
+// each text style's own size and each weight through the weight axis, no letter spacing and fractional letter
+// positions like the desktop. The material type ramp and the list names ask here, so every text draws with the same
+// file (D218).
 
 // What:     `package` places this file beside the theme that hands the typography to Compose.
 // Why:      The theme and the list names both build Roboto Flex families, and they belong in the app module.
@@ -74,6 +75,16 @@ import androidx.compose.ui.text.font.FontVariation
 // ```
 import androidx.compose.ui.text.font.FontWeight
 
+// What:     `import androidx.compose.ui.text.style.TextMotion` selects how Compose places letters: `Static` snaps
+//           them to whole pixels and `Animated` keeps fractional positions so they move smoothly.
+// Why:      Slint draws fractional advances, so `TextMotion.Animated` makes the same words equally wide here.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { TextMotion } from "compose/ui/text/style";
+// ```
+import androidx.compose.ui.text.style.TextMotion
+
 // What:     `import androidx.compose.ui.unit.TextUnit` is the size unit a text style carries.
 // Why:      The optical size axis takes the role's text size in sp, as Compose states its roles.
 //
@@ -82,6 +93,16 @@ import androidx.compose.ui.text.font.FontWeight
 // import type { TextUnit } from "compose/ui/unit";
 // ```
 import androidx.compose.ui.unit.TextUnit
+
+// What:     `import androidx.compose.ui.unit.sp` builds a text size or spacing in scaled pixels; `dp`, `em` and
+//           `rem` are its unit siblings.
+// Why:      Zero letter spacing is spelled `0.sp`; without it Material's roles add their own tracking.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // Compose's sp constant is a number-with-unit helper, like `em(0)` in CSS-in-JS.
+// ```
+import androidx.compose.ui.unit.sp
 
 // What:     `ROBOTO_FLEX_WEIGHTS` lists every weight the app's styles ask of Material roles and list names.
 // Why:      Each weight needs an entry whose declared weight matches the request, so Compose never fakes bold.
@@ -132,17 +153,23 @@ internal fun robotoFlexFamily(fontSize: TextUnit, grade: Int = 0): FontFamily =
         },
     )
 
-// What:     `drawInRobotoFlex()` copies one text style with its role's size used as the optical size axis.
-// Why:      Every Material role keeps its own size, line height and weight and only draws with Roboto Flex.
+// What:     `drawInRobotoFlex()` copies one text style with its role's size used as the optical size axis, no letter
+//           spacing and fractional letter positions.
+// Why:      Every Material role keeps its own size, line height and weight, draws with Roboto Flex, and drops the
+//           tracking Material adds so the text is as wide as the desktop's.
 //
 // In TS you'd write (pseudocode):
 // ```ts
 // const drawInRobotoFlex = (style: TextStyle): TextStyle =>
-//   ({ ...style, fontFamily: robotoFlexFamily(style.fontSize) });
+//   ({ ...style, fontFamily: robotoFlexFamily(style.fontSize), letterSpacing: 0, textMotion: "Animated" });
 // ```
-/** Returns [this] style with its family replaced by Roboto Flex at the style's own text size. */
+/** Returns [this] style with Roboto Flex, zero letter spacing and fractional letter positions. */
 private fun TextStyle.drawInRobotoFlex(): TextStyle =
-    copy(fontFamily = robotoFlexFamily(fontSize))
+    copy(
+        fontFamily = robotoFlexFamily(fontSize),
+        letterSpacing = 0.sp,
+        textMotion = TextMotion.Animated,
+    )
 
 // What:     `playerTypography` is the Material type ramp with every role drawing in Roboto Flex.
 // Why:      Material 3's own roles name the platform font; replacing their families in one place makes every

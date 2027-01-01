@@ -21,7 +21,10 @@ import { parseArgs, } from 'node:util';
 
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
-import type { ImageUpdateFailureRecord, } from './daily-update-image-update-failures.ts';
+import {
+  IMAGE_UPDATE_FAILURE_REASON_CHARACTERS,
+  type ImageUpdateFailureRecord,
+} from './daily-update-image-update-failures.ts';
 
 //region Constants
 
@@ -111,6 +114,98 @@ function waitForCommand(child: ReturnType<typeof spawn>,): Promise<CommandEnding
 
 //endregion Waiting
 
+//region The failure reason
+
+/**
+ The standard-error line being collected and the last complete non-progress
+ line kept as the failure reason.
+ */
+type StderrReason = {
+  /**
+   Text of the line not yet ended by a newline or carriage return.
+   */
+  line: string;
+  /**
+   Last complete line that was not a download progress line.
+   */
+  lastLine: string;
+};
+
+/**
+ Keeps one complete standard-error line as the reason when it is not a download
+ progress line.
+
+ `writeWithProgress` in `package/mvm/cli/src/download-progress.ts` writes its
+ progress lines after a carriage return with two spaces, beginning `downloading:`
+ or `downloaded:`; the final one ends with spaces and a newline.
+
+ @param line - complete line text without its line end
+
+ @param state - reason state to update
+
+ @mutates state - sets lastLine when the line is kept
+ */
+function keepStderrLine({
+  line,
+  state,
+}: {
+  readonly line: string;
+  readonly state: StderrReason;
+},): void {
+  /**
+   The line without trailing spaces, which progress padding leaves.
+   */
+  const text = line.trimEnd();
+  /**
+   The line without leading spaces, which progress lines pad with two spaces.
+   */
+  const start = text.trimStart();
+  if ((start === '') || start.startsWith('downloading:',)
+    || start.startsWith('downloaded:',))
+    return;
+  state.lastLine = text.slice(
+    0,
+    IMAGE_UPDATE_FAILURE_REASON_CHARACTERS,
+  );
+}
+
+/**
+ Feeds one chunk of standard error into the reason state, splitting on carriage
+ returns as well as newlines because download progress uses carriage returns.
+
+ @param chunk - bytes the update wrote to standard error
+
+ @param state - reason state to update
+
+ @mutates state - advances line and sets lastLine
+ */
+function keepStderrChunk({
+  chunk,
+  state,
+}: {
+  readonly chunk: Buffer;
+  readonly state: StderrReason;
+},): void {
+  for (const character of chunk.toString('utf8',)) {
+    if ((character === '\n') || (character === '\r')) {
+      keepStderrLine({
+        line: state.line,
+        state,
+      },);
+      state.line = '';
+      continue;
+    }
+    /**
+     The line so far, whose length bounds what is kept.
+     */
+    const text = state.line;
+    if (text.length < IMAGE_UPDATE_FAILURE_REASON_CHARACTERS)
+      state.line += character;
+  }
+}
+
+//endregion The failure reason
+
 //region Running
 
 /**
@@ -118,35 +213,50 @@ function waitForCommand(child: ReturnType<typeof spawn>,): Promise<CommandEnding
 
  @param backend - backend whose update failed
 
+ @param endedAt - ISO 8601 instant the update ended
+
  @param exitCode - exit status the update ended with
 
  @param failureFile - absolute path of the record
 
+ @param lastStderrLine - last non-progress line the update printed on standard error
+
  @param signal - signal that ended the update, empty when it exited by itself
+
+ @param startedAt - ISO 8601 instant the update started
 
  @example
  ```ts
- await writeFailure({ backend: 'podman', exitCode: 1, failureFile: '/r/f.json', signal: '', },);
+ await writeFailure({ backend: 'podman', endedAt: '2027-01-01T00:01:00.000Z', exitCode: 1, failureFile: '/r/f.json', lastStderrLine: 'mvm: failed', signal: '', startedAt: '2027-01-01T00:00:00.000Z', },);
  ```
  */
 async function writeFailure({
   backend,
+  endedAt,
   exitCode,
   failureFile,
+  lastStderrLine,
   signal,
+  startedAt,
 }: {
   readonly backend: string;
+  readonly endedAt: string;
   readonly exitCode: number;
   readonly failureFile: string;
+  readonly lastStderrLine: string;
   readonly signal: string;
+  readonly startedAt: string;
 },): Promise<void> {
   /**
    The record written to disk.
    */
   const record: ImageUpdateFailureRecord = {
     backend,
+    endedAt,
     exitCode,
+    lastStderrLine,
     signal,
+    startedAt,
   };
   await mkdir(
     dirname(failureFile,),
@@ -204,6 +314,19 @@ export async function main(argv: readonly string[],): Promise<number> {
   if ((backend === '') || (failureFile === ''))
     throw new Error('the image update unit needs --backend and --failure-file',);
   /**
+   Instant the update started, in ISO 8601.
+   */
+  const startedAt = new Date()
+    .toISOString();
+  /**
+   Last non-progress standard-error line of this run, built while its output
+   still goes to the journal.
+   */
+  const stderrReason: StderrReason = {
+    lastLine: '',
+    line: '',
+  };
+  /**
    The mvm update command, with its output kept in the unit's journal.
    */
   const child = spawn(
@@ -214,20 +337,48 @@ export async function main(argv: readonly string[],): Promise<number> {
       'update',
       '--only-what-changed',
     ],
-    { stdio: 'inherit', },
+    { stdio: [
+      'inherit',
+      'inherit',
+      'pipe',
+    ], },
   );
+  child.stderr
+    ?.on(
+    'data',
+    function keepStandardError(chunk: Buffer,) {
+      process.stderr
+        .write(chunk,);
+      keepStderrChunk({
+        chunk,
+        state: stderrReason,
+      },);
+    },
+    );
   /**
    How the mvm update ended.
    */
   const ending = await waitForCommand(child,);
+  keepStderrLine({
+    line: stderrReason.line,
+    state: stderrReason,
+  },);
+  /**
+   Instant the update ended, in ISO 8601.
+   */
+  const endedAt = new Date()
+    .toISOString();
   if (ending.kind === 'unstarted') {
     process.stderr
       .write(`daily-update: the mvm image update for ${backend} could not be started: ${ending.reason}\n`,);
     await writeFailure({
       backend,
+      endedAt,
       exitCode: START_FAILURE_EXIT_CODE,
       failureFile,
+      lastStderrLine: stderrReason.lastLine,
       signal: '',
+      startedAt,
     },);
     return START_FAILURE_EXIT_CODE;
   }
@@ -240,9 +391,12 @@ export async function main(argv: readonly string[],): Promise<number> {
   }
   await writeFailure({
     backend,
+    endedAt,
     exitCode: ending.exitCode,
     failureFile,
+    lastStderrLine: stderrReason.lastLine,
     signal: ending.signal,
+    startedAt,
   },);
   return ending.exitCode;
 }

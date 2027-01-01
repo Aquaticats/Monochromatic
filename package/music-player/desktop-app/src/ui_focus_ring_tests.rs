@@ -38,8 +38,10 @@ use crate::ui_render_support::{
 };
 use crate::ui_test_support::{
     focus_label,
+    settle,
     tap,
 };
+use crate::ui_text_scale::set_text_scale;
 
 /// Counts what `check_ring` judged,
 /// so a test can see that it was not vacuous.
@@ -632,9 +634,12 @@ fn the_track_list_ring_is_on_the_edge_of_a_row_as_wide_as_its_pane() {
 /// and each layout rounds different corners.
 fn mode_ring_case(
     width: usize,
+    scale: f32,
     corners: [[f32; 4]; 4],
 ) {
     let rendered = Rendered::new(width, 900);
+    set_text_scale(&rendered.app, scale);
+    settle();
     tab_to(&rendered, "mode-group");
     for (mode, radii) in corners.into_iter().enumerate() {
         rendered
@@ -659,6 +664,7 @@ fn the_mode_ring_hugs_the_selected_segment_with_its_own_corners_in_one_row() {
     // segment is a rectangle with 2 px corners.
     mode_ring_case(
         1200,
+        1.0,
         [
             [24.0, 0.0, 0.0, 24.0],
             [0.0; 4],
@@ -673,6 +679,7 @@ fn the_mode_ring_hugs_the_selected_segment_with_its_own_corners_in_two_rows() {
     // Two rows of two: each segment rounds only the corner that is a corner of the group.
     mode_ring_case(
         400,
+        1.0,
         [
             [20.0, 0.0, 0.0, 0.0],
             [0.0, 20.0, 0.0, 0.0],
@@ -684,9 +691,11 @@ fn the_mode_ring_hugs_the_selected_segment_with_its_own_corners_in_two_rows() {
 
 #[test]
 fn the_mode_ring_hugs_the_selected_segment_with_its_own_corners_in_four_rows() {
-    // The narrowest window stacks the four segments: the top one rounds its upper corners and the bottom one its lower corners.
+    // At the narrowest window and 130 percent text the labels no longer fit two cells, so the four segments stack:
+    // the top one rounds its upper corners and the bottom one its lower corners.
     mode_ring_case(
         360,
+        1.3,
         [
             [20.0, 20.0, 0.0, 0.0],
             [0.0; 4],

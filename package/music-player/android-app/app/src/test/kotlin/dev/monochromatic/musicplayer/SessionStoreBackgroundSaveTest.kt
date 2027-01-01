@@ -10,6 +10,7 @@
 // // Module identity comes from the file path.
 // ```
 package dev.monochromatic.musicplayer
+import dev.monochromatic.musicplayer.core.playSession
 
 // What:     `import android.content.Context` supplies the context whose preference file the cases read.
 // Why:      `SessionStore` resolves its preference file from a context.
@@ -151,7 +152,7 @@ class SessionStoreBackgroundSaveTest {
         try {
             /** Monotonic time just before the save call, in nanoseconds. */
             val startedAt: Long = System.nanoTime()
-            SessionStore.save(context, Session(selected = FIRST_URI, positionSecs = FIRST_POSITION))
+            SessionStore.save(context, playSession(selected = FIRST_URI, positionSecs = FIRST_POSITION))
             /** Elapsed time of the save call alone, in milliseconds. */
             val saveCallMs: Long = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startedAt)
             assertTrue("the save call returned in ${saveCallMs} ms while sealing was blocked", saveCallMs < RETURN_LIMIT_MS)
@@ -189,15 +190,15 @@ class SessionStoreBackgroundSaveTest {
             plain.reversedArray()
         }
         try {
-            SessionStore.save(context, Session(selected = FIRST_URI, positionSecs = FIRST_POSITION))
+            SessionStore.save(context, playSession(selected = FIRST_URI, positionSecs = FIRST_POSITION))
             assertTrue("the writer entered the first seal", enteredSeal.await(5, TimeUnit.SECONDS))
             SessionStore.save(
                 context,
-                Session(selected = SECOND_URI, positionSecs = SECOND_POSITION),
+                playSession(selected = SECOND_URI, positionSecs = SECOND_POSITION),
             )
             SessionStore.save(
                 context,
-                Session(selected = null, positionSecs = 0.0, playbackMode = NEWEST_MODE),
+                playSession(selected = null, positionSecs = 0.0, playbackMode = NEWEST_MODE),
             )
             assertTrue(
                 "the newest capture is in memory before the older seal returns",
@@ -244,7 +245,7 @@ class SessionStoreBackgroundSaveTest {
             SessionStore.rememberSealedSelection(sealed = sealed, plaintext = plaintext)
             SessionStore.save(
                 context,
-                Session(selected = KNOWN_URI, selectedDisplay = KNOWN_DISPLAY, positionSecs = SAVED_POSITION),
+                playSession(selected = KNOWN_URI, selectedDisplay = KNOWN_DISPLAY, positionSecs = SAVED_POSITION),
             )
             assertEquals(
                 "the unchanged selection is in memory before the save returns",

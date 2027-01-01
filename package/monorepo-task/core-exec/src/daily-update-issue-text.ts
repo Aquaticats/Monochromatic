@@ -362,6 +362,8 @@ export function rerunCommand({
 
  @param historyUnavailable - prevents missing history from implying a verified absence of other changes
 
+ @param noLaterRunTested - says no later finished run recorded this check for the package
+
  @returns the title, body, comment and labels
 
  @example
@@ -379,6 +381,7 @@ export function renderIssue({
   moves,
   otherCommits = [],
   historyUnavailable = false,
+  noLaterRunTested = false,
 }: {
   readonly check: GithubCheckId;
   readonly package: string;
@@ -389,6 +392,7 @@ export function renderIssue({
   readonly moves: readonly MoveSource[];
   readonly otherCommits?: readonly LandedCommit[];
   readonly historyUnavailable?: boolean;
+  readonly noLaterRunTested?: boolean;
 },): RenderedIssue {
   /**
    The hidden line later runs search for.
@@ -434,6 +438,12 @@ export function renderIssue({
     package: packageDirectory,
   },);
   /**
+   Sentence saying no later finished run recorded this check for the package and naming how to run it again.
+   */
+  const noLater = noLaterRunTested
+    ? `No later finished run on \`main\` recorded this check for this package, so nothing says whether it is still red; \`${rerun}\` runs it again.`
+    : '';
+  /**
    Lines of the body.
    */
   const body = [
@@ -447,6 +457,7 @@ export function renderIssue({
     `- The check passed the package at \`${passedCommit}\`, pushed before them, and found it red at \`${resultCommit}\`.`,
     ...landedLines,
     ...(historyUnavailable ? ['- The daily update could not check for other commits.',] : []),
+    ...(noLaterRunTested ? [`- ${noLater}`,] : []),
     '',
     '## What moved',
     '',
@@ -481,6 +492,7 @@ export function renderIssue({
     `- Update commits: ${commits}.`,
     `- The check passed the package at \`${passedCommit}\` and found it red at \`${resultCommit}\`.`,
     ...landedLines,
+    ...(noLaterRunTested ? [noLater,] : []),
     '',
     `${fence}text`,
     excerpt,

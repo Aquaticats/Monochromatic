@@ -11,6 +11,8 @@
 
 /// Imports the republished layout.
 use super::track_layout::republish_layout_for_width;
+/// Imports the fold layout the window's fold answer gives the list.
+use super::track_layout_fold::fold_layout_for;
 /// Imports the idle cut refresh scheduler.
 use super::track_layout_refresh::schedule_visible_cut_refresh;
 /// Imports the published state.
@@ -139,7 +141,11 @@ pub(crate) fn pane_width_changed(
 ) {
     let state = crate::ui_screen::read_screen();
     let rows: &[ListRow] = &state.shown_rows;
-    let already_measured: bool = (published().borrow().pane_width - width).abs() < 0.01;
+    let fold_layout = fold_layout_for(window);
+    let already_measured: bool = {
+        let stored = published().borrow();
+        (stored.pane_width - width).abs() < 0.01 && stored.fold_layout == fold_layout
+    };
     if already_measured && !rows.is_empty() {
         return;
     }
