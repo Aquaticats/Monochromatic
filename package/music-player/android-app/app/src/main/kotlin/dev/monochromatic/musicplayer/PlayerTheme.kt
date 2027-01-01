@@ -158,6 +158,14 @@ internal object ThemeRolesSource {
 internal val LocalThemeRoles: ProvidableCompositionLocal<RoleSet> =
     staticCompositionLocalOf { FALLBACK_BASELINE_PALETTE.light }
 
+/** Both derived schemes of the current accent, for generated screens that read the dark and light roles. */
+internal val LocalThemePalette: ProvidableCompositionLocal<ThemePalette> =
+    staticCompositionLocalOf { FALLBACK_BASELINE_PALETTE }
+
+/** The system accent colour of the theme root, or transparent below API 31 where no system accent exists. */
+internal val LocalThemeAccentColor: ProvidableCompositionLocal<Color> =
+    staticCompositionLocalOf { Color.Transparent }
+
 // Byte packing for the shared record lives in the generated package beside the record; see `theme/ThemeSrgb.kt`.
 
 // What:     `@RequiresApi(S) private fun accentFromPlatform(context)` reads the middle tone of the system accent.
@@ -319,6 +327,8 @@ internal fun playerTheme(content: @Composable () -> Unit) {
     CompositionLocalProvider(
         LocalThemeInversion provides inversion,
         LocalThemeRoles provides if (dark) palette.dark else palette.light,
+        LocalThemePalette provides palette,
+        LocalThemeAccentColor provides (root?.toComposeColor() ?: Color.Transparent),
     ) {
         MaterialTheme(colorScheme = scheme, typography = playerTypography) { focusRingTheme(content) }
     }

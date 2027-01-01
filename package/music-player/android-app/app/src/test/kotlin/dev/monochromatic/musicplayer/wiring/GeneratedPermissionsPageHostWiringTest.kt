@@ -116,6 +116,15 @@ import dev.monochromatic.musicplayer.generated.PermissionsPage
 // ```
 import dev.monochromatic.musicplayer.generated.PermissionsPageState
 
+// What:     `import dev.monochromatic.musicplayer.GeneratedScreenHost` wraps the generated page in the app's host.
+// Why:      the page gets the app's font, theme, fold and system answers through this one place.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { GeneratedScreenHost } from '../GeneratedScreenHost';
+// ```
+import dev.monochromatic.musicplayer.GeneratedScreenHost
+
 // What:     `import dev.monochromatic.musicplayer.playerTheme` gives the page the app's derived colours.
 // Why:      the generated page must come out in the colours the handwritten page beside it has.
 //
@@ -281,7 +290,9 @@ class GeneratedPermissionsPageHostWiringTest {
         composeTestRule.setContent {
             playerTheme {
                 Box(modifier = Modifier.fillMaxSize().testTag(PERMISSIONS_PAGE_TAG)) {
-                    PermissionsPage(state, Modifier.fillMaxSize())
+                    GeneratedScreenHost {
+                        PermissionsPage(state, Modifier.fillMaxSize())
+                    }
                 }
             }
         }
