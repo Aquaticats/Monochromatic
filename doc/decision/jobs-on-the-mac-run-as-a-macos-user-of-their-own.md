@@ -94,8 +94,9 @@ or on the Mac together with GitHub's own Macs for what does not fit.
   A standard user of its own was not tried,
   because creating one needs an administrator.
   Measured permissions:
-  the owner's home folder is `drwxr-x---`,
-  so other users cannot read or traverse it,
+  the owner's home folder is `drwxr-x---` with the group `staff`,
+  so a user outside that group cannot read or traverse it,
+  but macOS puts every normal user into `staff`,
   while `/Volumes/MacData` is `drwxrwxr-x`,
   so another user can traverse and list it.
   This way gives the most jobs at once on the Mac.
