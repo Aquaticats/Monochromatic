@@ -198,6 +198,8 @@ fn read_entries(root: &Path) -> (Vec<InstalledFolderEntry>, Vec<PathBuf>) {
 /// }
 /// ```
 fn read_one_entry(file: &Path) -> Option<InstalledFolderEntry> {
+    #[cfg(test)]
+    super::super::the_calls_a_run_makes::one_folder_entry_read();
     let text: String = fs::read_to_string(file).ok()?;
     let value: Value = serde_json::from_str(&text).ok()?;
     let object: &Map<String, Value> = value.as_object()?;
