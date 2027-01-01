@@ -42,6 +42,11 @@ export type GcloudRefusedFamilyQuota = {
    Virtual CPUs the refused option asked for.
    */
   readonly vcpus: number;
+  /**
+   Whether the region has no external address left, which leaves out every
+   option of that region whatever its family and size.
+   */
+  readonly wholeRegion: boolean;
 };
 
 /**
@@ -61,6 +66,11 @@ export type GcloudFamilyQuotaPass = {
 //endregion Types
 
 //region Pass state
+
+/**
+ Name of the quota that counts the external addresses in use in one region.
+ */
+const ADDRESS_QUOTA = 'IN_USE_ADDRESSES';
 
 /**
  Starts one new pass with no refused quota and no left-out option.
@@ -131,6 +141,9 @@ function refusedFamilyQuotaOf({
       .toLowerCase()
       .includes('preemptible',),
     vcpus: attempt.vcpus,
+    wholeRegion: quota.metric
+      .toUpperCase()
+      .includes(ADDRESS_QUOTA,),
   };
 }
 
@@ -193,6 +206,8 @@ export function optionIsLeftOutByGcloudFamilyQuota({
   const { attempt, } = option;
   if (attempt.region !== refused.region)
     return false;
+  if (refused.wholeRegion)
+    return true;
   if (attempt.vcpus < refused.vcpus)
     return false;
   if (gcloudMachineFamilyOf(attempt.machineType,) !== refused.family)
