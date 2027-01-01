@@ -401,12 +401,3 @@ data class Padding(
     // Bottom inset in logical pixels.
     val bottom: Float,
 )
-
-// What: `fun stringToStyledText(text: String): String` keeps text plain.
-// Why: this piece draws styled text as plain text; the value carries its characters.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function stringToStyledText(text: string): string { return text; }
-// ```
-fun stringToStyledText(text: String): String = text

@@ -38,6 +38,8 @@ The supported subset of this piece:
   `Window`,
   `Rectangle`,
   `Text`,
+  `StyledText` (with `@markdown` plain text,
+  placeholders and `<u>` underline),
   `Image`,
   `TouchArea`,
   `Empty`,
@@ -45,6 +47,8 @@ The supported subset of this piece:
   `LineTo`,
   `ArcTo`,
   `CubicTo` and `Close` children,
+  `Flickable`,
+  std-widget `ScrollView`,
   user components,
   `if` elements and `for` elements
 - conditions and repeaters:
@@ -81,16 +85,35 @@ The supported subset of this piece:
   font,
   colour,
   alignment,
-  wrap and overflow,
+  wrap,
+  overflow and `max-lines`,
   letter spacing,
   picture source and fit,
-  touch `enabled` and `pressed`
+  touch `enabled` and `pressed`,
+  Flickable `content-x`,
+  `content-y`,
+  `content-width`,
+  `content-height`,
+  the `viewport-*` aliases,
+  `interactive`,
+  `mouse-drag-pan-enabled`,
+  `flicked`,
+  and `changed content-x` or `changed content-y` handlers,
+  ScrollView `enabled`,
+  `vertical-scrollbar-policy`,
+  `horizontal-scrollbar-policy`,
+  `visible-width`,
+  `visible-height` and `scrolled`
 - linear subpixel text advances (`TextMotion.Animated`) with zero inherited tracking and the default optical size,
   so a generated text's width matches Slint's to the pixel
 - bindings,
   constants,
   conditions,
   `min` and `max`,
+  an array's `length` as the Kotlin list's `size`,
+  a color's `.red`,
+  `.green`,
+  `.blue` and `.alpha` as bytes,
   user callbacks and callbacks invoked from them
 - bodies:
   `function` and `public pure function` with parameters and results,
@@ -125,12 +148,15 @@ The supported subset of this piece:
   `-decrement`,
   `-set-value` and `-expand`
 
+A `Text` limited by `max-lines` wraps as Slint wraps and trims its last kept line by whole letters until
+an ellipsis fits,
+so the cut lands at Slint's letter.
+
 Everything else is refused with its file and line,
 never skipped:
 
 - `GridLayout`,
   `ListView`,
-  `Flickable`,
   `Timer`,
   `TextInput` and `PopupWindow`
 - states,
@@ -142,7 +168,11 @@ never skipped:
   custom fonts,
   `QuadraticTo` path children and unwritten `Path` properties,
   drop-shadow spread,
-  embedded pictures and any element or function outside the list above
+  embedded pictures,
+  markdown features other than plain text,
+  placeholders and `<u>`,
+  StyledText selection and links,
+  and any element or function outside the list above
   (a function on a child element is refused by its name and line)
 
 ## Running it
@@ -326,9 +356,36 @@ and unwritten `Rectangle` shadow properties such as `drop-shadow-spread` are ref
 
 Unapproved and non-final (rule `SGO`).
 Written by Pi on 2027-01-01.
-Checked on the rented 4-vCPU Beam machine on 2027-01-01:
-`cargo test --locked --release --test writing_a_window` passed every test after the merged shared branch,
-and `GeneratedPathAndShadowTest` in `compile-test` compiled and drew both examples.
-Open:
-`Path.point-at` and `Path.angle-at` are refused as unsupported builtin functions,
-not yet written.
+
+## Flickable and ScrollView
+
+A `Flickable` writes a `FlickableElementState` field and calls `SlintFlickableElement` with its children.
+The state exposes `contentX`,
+`contentY`,
+`contentWidth`,
+`contentHeight`,
+`viewportX`,
+`viewportY`,
+`viewportWidth`,
+`viewportHeight`,
+`interactive`,
+`mouseDragPanEnabled` and `flicked`,
+and `changed content-x` or `changed content-y` handlers observe those live properties.
+Its runtime is `rememberSlintFlickableState()` from the support package,
+which uses Compose's `ScrollState` so a finger flings as Android flings,
+and adds wheel scrolling,
+Page Up,
+Page Down,
+Home and End keys,
+focus reveal,
+and screen-reader scroll actions.
+A std-widget `ScrollView` writes a `ScrollViewElementState` field and calls `SlintScrollViewElement`,
+which draws its vertical and horizontal bars over the same scrolling content.
+
+Slint's `Flickable.scroll-to` function is refused by name at its line:
+the compile-test fixture `flickable_scroll_to` shows the refusal.
+Other Flickable or ScrollView properties and functions outside the list above are refused by their name and line.
+
+`example/flickable.slint` is cut from the player's Settings page with invented words,
+and `example/scroll_view.slint` wraps an invented page body in a ScrollView with its bars.
+The compile test generates both.
