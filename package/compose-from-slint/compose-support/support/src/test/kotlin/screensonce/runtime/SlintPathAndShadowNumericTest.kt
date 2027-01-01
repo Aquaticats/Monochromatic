@@ -277,6 +277,8 @@ private fun comparePicture(
     var maxRaw = 0
     var overRaw = 0
     var maxBlurred = 0
+    var worstX = 0
+    var worstY = 0
     val totalPixels = expected.width * expected.height
     for (y in 0 until expected.height) {
         for (x in 0 until expected.width) {
@@ -296,7 +298,24 @@ private fun comparePicture(
                 abs(expectedBlur[1] - actualBlur[1]),
                 abs(expectedBlur[2] - actualBlur[2]),
             )
-            if (blurred > maxBlurred) maxBlurred = blurred
+            if (blurred > maxBlurred) {
+                maxBlurred = blurred
+                worstX = x
+                worstY = y
+            }
+        }
+    }
+    if (name == "path_commands@1x") {
+        println("PATH-WORST $worstX $worstY")
+        for (y in maxOf(0, worstY - 8)..minOf(expected.height - 1, worstY + 8)) {
+            val line = (0 until expected.width).joinToString("") { x ->
+                val expectedPixel = expected.pixels[y * expected.width + x]
+                val actualPixel = actualPixels[y * expected.width + x]
+                val expectedInk = maxOf(255 - ((expectedPixel ushr 16) and 0xFF), 255 - ((expectedPixel ushr 8) and 0xFF), 255 - (expectedPixel and 0xFF)) > 40
+                val actualInk = maxOf(255 - ((actualPixel ushr 16) and 0xFF), 255 - ((actualPixel ushr 8) and 0xFF), 255 - (actualPixel and 0xFF)) > 40
+                if (expectedInk && actualInk) "B" else if (expectedInk) "S" else if (actualInk) "C" else "."
+            }
+            println("PATH-ROW $y $line")
         }
     }
     val inkRatio = if (expectedShape.ink == 0.0) {
