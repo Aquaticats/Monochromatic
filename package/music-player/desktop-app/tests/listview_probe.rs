@@ -2,6 +2,7 @@
 //! removed before the branch lands.
 
 use std::io::Write;
+use std::rc::Rc;
 
 use slint::platform::{
     PointerEventButton,
@@ -10,6 +11,9 @@ use slint::platform::{
 use slint::{
     ComponentHandle,
     LogicalPosition,
+    Model,
+    ModelRc,
+    VecModel,
 };
 use slint_interpreter::{
     Compiler,
@@ -122,10 +126,11 @@ fn listview_probe() {
     force(&jump);
     writeln!(
         o,
-        "ensure-row-visible(90000, instant): content-y {:.1} content-height {:.1} top-row {} bottom-row {}",
+        "ensure-row-visible(90000, instant): content-y {:.1} content-height {:.1} top-row {} bottom-row {} row90000-at-bottom-row {}",
         number(&jump, "content-y"),
         number(&jump, "content-height"),
         click_at(&jump, 300.0, 2.0),
+        click_at(&jump, 300.0, 598.0),
         click_at(&jump, 300.0, 598.0)
     )
     .unwrap();
@@ -188,11 +193,8 @@ fn listview_probe() {
     bars.set_property("count", Value::Number(3000.0)).unwrap();
     force(&bars);
     writeln!(o, "== scroll steps, blocks pattern, 3000 rows ==").unwrap();
-    let mut last_thumb_top = 0.0;
-    let mut last_thumb_size = 0.0;
     let mut last_y = number(&bars, "content-y");
-    let mut previous_height = number(&bars, "content-height");
-    for step in 0..40 {
+    for step in 0..30 {
         let y = last_y - 240.0;
         bars.invoke("set-content-y", &[Value::Number(y)]).unwrap();
         force(&bars);
@@ -200,44 +202,48 @@ fn listview_probe() {
         let content_height = number(&bars, "content-height");
         let thumb_top = -content_y / content_height;
         let thumb_size = 600.0 / content_height;
-        if step < 6 || step % 6 == 0 {
-            writeln!(
-                o,
-                "step {step}: content-y {content_y:.1} content-height {content_height:.1} (was {previous_height:.1}) thumb-top {thumb_top:.5} (delta {:.5}) thumb-size {thumb_size:.5} (delta {:.5})",
-                thumb_top - last_thumb_top,
-                thumb_size - last_thumb_size
-            )
-            .unwrap();
-        }
-        last_thumb_top = thumb_top;
-        last_thumb_size = thumb_size;
+        writeln!(
+            o,
+            "step {step}: top-row {} bottom-row {} content-y {content_y:.1} content-height {content_height:.1} thumb-top {thumb_top:.5} thumb-size {thumb_size:.5}",
+            click_at(&bars, 300.0, 2.0),
+            click_at(&bars, 300.0, 598.0)
+        )
+        .unwrap();
         last_y = content_y;
-        previous_height = content_height;
     }
 
     // 3. Kept place across a model replacement and across a shape change.
     let model: Vec<Value> = (0..3000)
         .map(|v| return Value::Number(v as f64))
         .collect();
-    let model_value = Value::from(slint::ModelRc::new(slint::VecModel::from(model.clone())));
     let place = build("ModelProbe");
-    place.set_property("model", model_value.clone()).unwrap();
+    place
+        .set_property(
+            "model",
+            Value::from(ModelRc::new(VecModel::from(model.clone()))),
+        )
+        .unwrap();
     force(&place);
     place
         .invoke("set-content-y", &[Value::Number(-3000.0 * 60.0)])
         .unwrap();
     force(&place);
-    let top_before = click_at(&place, 300.0, 2.0);
-    let y_before = number(&place, "content-y");
-    let h_before = number(&place, "content-height");
     writeln!(o, "== kept place, model probe ==").unwrap();
     writeln!(
         o,
-        "before model replacement: content-y {y_before:.1} content-height {h_before:.1} top-row {top_before}"
+        "before model replacement: content-y {:.1} content-height {:.1} top-row {}",
+        number(&place, "content-y"),
+        number(&place, "content-height"),
+        click_at(&place, 300.0, 2.0)
     )
     .unwrap();
     // Same rows in a new model object, as a projection with the same length builds.
-    place.set_property("model", model_value).unwrap();
+    place
+        .set_property(
+            "model",
+            Value::from(ModelRc::new(VecModel::from(model.clone()))),
+        )
+        .unwrap();
     force(&place);
     writeln!(
         o,
@@ -249,8 +255,12 @@ fn listview_probe() {
     .unwrap();
     // Shape change: narrowing makes every other row taller.
     let place2 = build("ModelProbe");
-    let model_value2 = Value::from(slint::ModelRc::new(slint::VecModel::from(model)));
-    place2.set_property("model", model_value2).unwrap();
+    place2
+        .set_property(
+            "model",
+            Value::from(ModelRc::new(VecModel::from(model.clone()))),
+        )
+        .unwrap();
     force(&place2);
     place2
         .invoke("set-content-y", &[Value::Number(-3000.0 * 60.0)])
@@ -278,16 +288,10 @@ fn listview_probe() {
     .unwrap();
 
     // 4. A changed model row that stays in view is updated without resetting the layout.
-    let model: Vec<Value> = (0..3000)
-        .map(|v| return Value::Number(v as f64))
-        .collect();
-    let shared = std::rc::Rc::new(slint::VecModel::from(model));
+    let shared = Rc::new(VecModel::from(model));
     let place3 = build("ModelProbe");
     place3
-        .set_property(
-            "model",
-            Value::from(slint::ModelRc::from(shared.clone())),
-        )
+        .set_property("model", Value::from(ModelRc::from(shared.clone())))
         .unwrap();
     force(&place3);
     place3
@@ -296,7 +300,6 @@ fn listview_probe() {
     force(&place3);
     let top_before = click_at(&place3, 300.0, 2.0);
     let y_before = number(&place3, "content-y");
-    use slint::Model;
     let at = top_before.max(0) as usize;
     shared.set_row_data(at, Value::Number(7.0));
     force(&place3);

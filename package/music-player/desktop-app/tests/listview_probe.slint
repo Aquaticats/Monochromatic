@@ -17,7 +17,7 @@ export component JumpProbe inherits Window {
     public function set-content-y(y: length) {
         list.content-y = y;
     }
-    public function row-height(i: int) -> length {
+    pure function row-height(i: int) -> length {
         if (root.pattern == 0) {
             return (48 + Math.mod(i / 16, 3) * 24) * 1px;
         }
@@ -47,6 +47,7 @@ export component ModelProbe inherits Window {
     out property <length> content-y <=> list.content-y;
     out property <length> content-height <=> list.content-height;
     out property <int> clicked: -1;
+    out property <int> built: 0;
 
     public function jump(row: int) {
         list.ensure-row-visible(row, ScrollBehavior.instant);
