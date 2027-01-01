@@ -636,6 +636,10 @@ and 0.093 for a link with a running server:
 x64 0.054 to 0.061,
 arm64 0.053 to 0.062.
 The control's two arms differed by at most 1.069 over those runs.
+Work planted in the client turns the release red on both machines:
+with 100 ms more a first link took 2.08 times (x64) and 2.30 times (arm64) what the window takes
+(run 53128689595),
+and with 20 ms more 0.75 times and 0.87 times (run 53128696628).
 An earlier single measurement (run 51885606682) used the Fastest figure and is not in these bounds.
 The test needs `slint-viewer` and the libraries it links (`libgbm1`,
 `libinput10`);
