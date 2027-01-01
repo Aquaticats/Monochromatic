@@ -200,7 +200,10 @@ pub(crate) fn digest_of_checkout(root: &Path) -> Result<String, String> {
         // const bytes = readFileSync(path);
         // ```
         let bytes: Vec<u8> = fs::read(path.as_path()).map_err(|error| {
-            return format!("mvm: cannot read {} for its source digest: {error}", path.display());
+            return format!(
+                "mvm: cannot read {} for its source digest: {error}",
+                path.display()
+            );
         })?;
         digest.update(bytes);
         digest.update([0u8]);
