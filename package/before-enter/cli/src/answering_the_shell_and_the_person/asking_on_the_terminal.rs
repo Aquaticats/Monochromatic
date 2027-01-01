@@ -226,6 +226,21 @@ use rustix::termios::tcgetwinsize;
 use rustix::termios::tcsetattr;
 
 /// What:
+/// The line at the prompt after the shell has cleared it,
+/// and a function that lays it out again.
+/// Why:
+/// bash takes the line off the screen before it calls its hook.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ClearedLine, rowsOfClearedLine } from './fitting_text_into_rows.ts';
+/// ```
+use crate::answering_the_shell_and_the_person::fitting_text_into_rows::{
+    ClearedLine,
+    rows_of_cleared_line,
+};
+
+/// What:
 /// The typed text and how many of its characters are in front of the cursor.
 /// Why:
 /// fish leaves the cursor where it is,
@@ -418,6 +433,9 @@ pub struct Terminal {
     rows_below: usize,
     /// Whether this program asked the terminal to mark pasted texts.
     marks_pastes: bool,
+    /// How many rows the cursor is below the start of a line that this program drew,
+    /// or `None` when the shell drew the line itself.
+    rows_above: Option<usize>,
 }
 
 /// What:
@@ -444,6 +462,13 @@ impl Drop for Terminal {
         if self.marks_pastes {
             let _ = self.file.write_all(b"\x1b[?2004l");
         }
+        // The shell draws its line anew from here,
+        // so the one that was drawn for the question goes.
+        if let Some(rows) = self.rows_above {
+            let _ = self
+                .file
+                .write_all(format!("{}\r\x1b[J", up(rows)).as_bytes());
+        }
         let _ = self.file.flush();
         let _ = tcsetattr(&self.file, OptionalActions::Drain, &self.before);
     }
@@ -453,6 +478,7 @@ impl Drop for Terminal {
 /// Asks and waits for the answer.
 /// `typed` is the text at the prompt with the place of its cursor,
 /// or `None` when the cursor is at its end.
+/// `cleared` is the line at the prompt when the shell has taken it off the screen.
 /// Why:
 /// Every key counts as soon as the question stands,
 /// because a person who knows the answer should not have to wait.
@@ -462,6 +488,7 @@ pub fn ask(
     terminal: &mut Terminal,
     question: &Question,
     typed: Option<&CursorInText>,
+    cleared: Option<&ClearedLine>,
     shell: Shell,
 ) -> Result<Decision, String> {
     // fish lets the terminal mark pasted texts only while it reads keys itself.
@@ -490,6 +517,9 @@ pub fn ask(
     }
     if is_dropped {
         return Ok(Decision::Drop);
+    }
+    if let Some(line) = cleared {
+        draw_cleared_line(terminal, line)?;
     }
     let mut shown: Question = question.clone();
     // Lines that were typed ahead are lost,
@@ -560,10 +590,38 @@ pub fn open_terminal() -> Result<Terminal, String> {
         before,
         rows_below: 0,
         marks_pastes: false,
+        rows_above: None,
     };
     tcsetattr(&terminal.file, OptionalActions::Now, &raw)
         .map_err(|error| return format!("cannot change the settings of the terminal: {error}"))?;
     return Ok(terminal);
+}
+
+/// What:
+/// Draws the prompt and the typed text where the shell has cleared them,
+/// and remembers how far down that went.
+/// Why:
+/// The question is about this line,
+/// and without it a person sees a blank row in its place.
+fn draw_cleared_line(
+    terminal: &mut Terminal,
+    line: &ClearedLine,
+) -> Result<(), String> {
+    let (text, rows) = rows_of_cleared_line(line, screen_size(terminal)?.columns);
+    terminal.rows_above = Some(rows - 1);
+    return write_to(terminal, &format!("\r{text}"));
+}
+
+/// What:
+/// The sequence that moves the cursor up,
+/// or nothing for no rows.
+/// Why:
+/// A terminal reads 0 as 1 here.
+fn up(rows: usize) -> String {
+    if rows == 0 {
+        return String::new();
+    }
+    return format!("\x1b[{rows}A");
 }
 
 /// What:

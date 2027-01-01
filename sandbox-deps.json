@@ -3973,10 +3973,6 @@
         "kind": "workspace",
         "path": "package/config/typescript"
       },
-      "@monochromatic-dev/const-core": {
-        "kind": "workspace",
-        "path": "package/const/core"
-      },
       "@monochromatic-dev/container-limit-core": {
         "kind": "workspace",
         "path": "package/container-limit/core"
@@ -4005,14 +4001,6 @@
         "kind": "workspace",
         "path": "package/test-harness/core"
       },
-      "@optique/core": {
-        "kind": "store",
-        "version": "1.4.0"
-      },
-      "@optique/run": {
-        "kind": "store",
-        "version": "1.4.0"
-      },
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"
@@ -4024,14 +4012,6 @@
       "string-dedent": {
         "kind": "store",
         "version": "3.0.2"
-      },
-      "tiny-readdir-glob": {
-        "kind": "store",
-        "version": "2.0.1"
-      },
-      "ts-pattern": {
-        "kind": "store",
-        "version": "5.9.2"
       },
       "yaml": {
         "kind": "store",

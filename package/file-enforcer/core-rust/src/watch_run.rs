@@ -93,6 +93,7 @@ pub(crate) fn run_watch_detailed(
         };
     let (read_files, read_directories) = report.view.read_paths();
     paths.files = read_files;
+    paths.sources = report.view.source_files();
     paths.directories = read_directories;
     paths.unsettled_sources = report.view.unsettled_sources();
     emit_warnings(sink, &report);

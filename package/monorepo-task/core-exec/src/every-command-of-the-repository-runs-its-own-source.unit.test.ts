@@ -712,14 +712,6 @@ await describe({
         expect(sawStaleGuard,).toBe(true,);
         expect(sawCommittedBundle,).toBe(true,);
         expect(sawPublishedBuilt,).toBe(true,);
-        /**
-         Launcher that core-exec's own build wrote for the `task-command` shim an older install names.
-         */
-        const ownLauncher = await readFile(join(
-          import.meta.dirname,
-          '../dist/final/node/command.mjs',
-        ), 'utf8',);
-        expect(ownLauncher,).toContain(LAUNCHER_MARKER,);
       },
     },),
   ],

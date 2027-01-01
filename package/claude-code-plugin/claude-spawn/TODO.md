@@ -144,8 +144,7 @@ Runs inside the container as the entrypoint.
 ### Mise tasks
 
 - `test:e2e:prepare`:
-   builds container image,
-   cached via `task-depends`
+   builds container image
 - `test:e2e`:
    `podman run` with `ANTHROPIC_API_KEY` forwarded from `CLAUDE_CODE_TEST_CLAUDE_API_KEY`;
    no volume mounts needed since the plugin is installed from the marketplace inside the container

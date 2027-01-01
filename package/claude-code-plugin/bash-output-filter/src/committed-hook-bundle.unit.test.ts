@@ -1,5 +1,5 @@
 /**
- Starts the committed bundles of bash-output-filter the way its manifest does, and runs the command it rewrites.
+ Starts the committed bundle of bash-output-filter the way its manifest does.
 
  @module
  */
@@ -15,7 +15,6 @@ import {
   type HookFixture,
   makeHookFixture,
   runAsTheManifestDoes,
-  runHookCommand,
   expectAnswerWithinTimesOfDoingNothing,
 } from '@monochromatic-dev/claude-code-plugin-source/running-committed-hooks-in-tests';
 import { resolve, } from 'node:path';
@@ -82,93 +81,53 @@ function bashCall(
   } as const;
 }
 
-/**
- Sends a Bash call to the hook, then runs what the hook put in its place as the Bash tool would, under bash.
-
- @param fixture - fixture the hook and the command run in
-
- @param command - command the call would run
-
- @returns the hook's rewrite and what running it gave
-
- @example
- ```ts
- await rewrittenAndRun({ fixture, command: 'ls', });
- ```
- */
-async function rewrittenAndRun(
-  {
-    fixture,
-    command,
-  }: {
-    readonly fixture: HookFixture;
-    readonly command: string;
-  },
-) {
-  /**
-   The call as the hook gets it.
-   */
-  const event = bashCall({
-    fixture,
-    command,
-  },);
-  /**
-   What the hook answers.
-   */
-  const answer = answerOf(await runAsTheManifestDoes({
-    fixture,
-    pluginRoot: PLUGIN_ROOT,
-    event,
-  },),);
-  /**
-   The command the hook put in the call's place.
-   */
-  const rewritten = answer.hookSpecificOutput?.updatedInput?.command ?? '';
-  return {
-    rewritten,
-    timeout: answer.hookSpecificOutput?.updatedInput?.timeout,
-    ran: await runHookCommand({
-      fixture,
-      command: 'exec bash -c "$REWRITTEN_COMMAND"',
-      event,
-      extraEnvironment: { REWRITTEN_COMMAND: rewritten, },
-    },),
-  };
-}
-
 await describe({
   name: 'committed bash-output-filter bundle',
   concurrency: 1,
   children: [
     it({
-      name: 'rewrites a command so that running it gives the filtered output, within a one-second timeout',
-      fn: async function testFilters(): Promise<void> {
+      name: 'gives a command a one-second timeout and leaves its text alone',
+      fn: async function testTimeout(): Promise<void> {
         await using fixture = await makeHookFixture();
-        const {
-          rewritten,
-          timeout,
-          ran,
-        } = await rewrittenAndRun({
+        const command = String.raw`printf 'same\nsame\nsame\nsame\n'`;
+        const answer = answerOf(await runAsTheManifestDoes({
           fixture,
-          command: String.raw`printf 'same\nsame\nsame\nsame\n'`,
-        },);
-        expect(rewritten,).toContain('filter.mjs',);
-        expect(timeout,).toBe(ONE_SECOND_MS,);
-        expect(ran.exitCode,).toBe(0,);
-        expect(ran.answerText,).toContain('same (x4 repeated lines)',);
-        expect(ran.answerText,).not.toContain('same\nsame',);
+          pluginRoot: PLUGIN_ROOT,
+          event: bashCall({
+            fixture,
+            command,
+          },),
+        },),);
+        expect(answer.hookSpecificOutput?.updatedInput?.command,).toBe(command,);
+        expect(answer.hookSpecificOutput?.updatedInput?.timeout,).toBe(ONE_SECOND_MS,);
       },
     },),
     it({
-      name: 'keeps the status of a command that fails, and its standard error, through the filter',
-      fn: async function testKeepsStatus(): Promise<void> {
+      name: 'filters the output of a command that ended',
+      fn: async function testFilters(): Promise<void> {
         await using fixture = await makeHookFixture();
-        const { ran, } = await rewrittenAndRun({
+        const result = {
+          stdout: 'same\nsame\nsame\nsame\n',
+          stderr: '',
+          interrupted: false,
+          isImage: false,
+        } as const;
+        const answer = answerOf(await runAsTheManifestDoes({
           fixture,
-          command: 'ls no-such-file',
+          pluginRoot: PLUGIN_ROOT,
+          event: {
+            ...bashCall({
+              fixture,
+              command: 'printf x',
+            },),
+            hook_event_name: 'PostToolUse',
+            tool_response: result,
+          },
+        },),);
+        expect(answer.hookSpecificOutput?.updatedToolOutput,).toStrictEqual({
+          ...result,
+          stdout: 'same (x4 repeated lines)\n',
         },);
-        expect(ran.exitCode,).not.toBe(0,);
-        expect(ran.answerText,).toContain('no-such-file',);
       },
     },),
     it({
@@ -212,7 +171,7 @@ await describe({
       },
     },),
     it({
-      name: `rewrites within ${String(MOST_TIMES_DOING_NOTHING,)} times a Node hook that does nothing`,
+      name: `answers within ${String(MOST_TIMES_DOING_NOTHING,)} times a Node hook that does nothing`,
       fn: async function testHowFast(): Promise<void> {
         await using fixture = await makeHookFixture();
         const event = bashCall({

@@ -57,6 +57,7 @@ const realConsumers: Readonly<Record<string, string>> = {
  */
 const fixtureTextExceptions: Readonly<Record<string, string>> = {
   'package/toml-edit/core/src/normalize-table-header-key-quoting.unit.test.ts': 'The test builds a sample tasks file whose task command is the string tsc; the test never runs it.',
+  'package/before-enter/cli/tests/rules_from_the_owners_history.rs': 'The test gives typed lines such as tsc to the rules and compares the line that comes out; it starts no program.',
   'package/monorepo-task/core-exec/src/typescript-compiler-callers.unit.test.ts': 'This guard names the compiler and package patterns it searches for.',
 };
 

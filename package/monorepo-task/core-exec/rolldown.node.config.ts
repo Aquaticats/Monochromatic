@@ -4,12 +4,12 @@ import {
 } from '@monochromatic-dev/config-rolldown/.node.ts';
 
 /**
- Node-side rolldown build for `dev-script-task-util`.
+ Node-side rolldown build for `monorepo-task-core-exec`.
  
- Sixteen entries: four internal testing seams plus one per declared `bin`
- (task-command, task-append, task-depends, task-oxlint, task-pnpm,
- task-tsrs, task-playwright-image, task-chromapm, task-daily-update,
- task-daily-update-status, task-daily-update-timer-install, task-take-plugin-bundles). The second seam
+ Its entries are the command-line programs (oxlint-wrapper, tsrs-filter,
+ playwright-image, chromapm, daily-update, daily-update-status,
+ daily-update-timer-install, take-plugin-bundles), the internal testing seams
+ and the other programs the tasks run. The second seam
  carries the build that runs before a package's check, because the first is at
  the file's line limit, the third carries the music-player release programs'
  platform table and selection rule, and the fourth carries the toolchain
@@ -26,19 +26,14 @@ import {
  `land-a-branch-testing.ts` carries the landing command's entry for its unit tests, and
 `testing-harness-first.ts` carries the harness-first import-order check for its unit test.
  node-only (node:fs/node:path, shells out to oxlint/tsrs/pnpm).
- `package.json#bin` names the source command-line files, and the build writes
- launchers at the old built paths for shims from older installs. Bootstrap-critical
- Pants targets use inline `node -e` dispatch (runWorkspaceNode) to call the built
- file directly when present, otherwise the matching TypeScript source, so they
- do not depend on pnpm `.bin` shims.
+ The package declares no `bin` entries; Pants tasks and people start each program
+ by its file path. Bootstrap-critical Pants targets use inline `node -e` dispatch
+ (runWorkspaceNode) to call the built file directly when present, otherwise the
+ matching TypeScript source, so they do not depend on pnpm `.bin` shims.
  */
 const config: NodeFlavorConfig = nodeConfig({
   input: [
-    './src/command.ts',
-    './src/append.ts',
-    './src/depends.ts',
     './src/oxlint-wrapper.ts',
-    './src/pnpm-filter.ts',
     './src/tsrs-filter.ts',
     './src/playwright-image.ts',
     './src/chromapm.ts',

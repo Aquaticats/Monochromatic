@@ -145,6 +145,8 @@ export function manifestLinesOf({
       .release,
     'openssh': pins.openssh
       .release,
+    'pwsh': pins.pwsh
+      .release,
     'packages': devToolsPackagesOf(system,)
       .join(' ',),
   };

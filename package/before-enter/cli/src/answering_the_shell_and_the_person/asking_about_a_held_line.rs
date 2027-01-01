@@ -80,7 +80,10 @@ use crate::answering_the_shell_and_the_person::answer_for_the_hook::print_answer
 /// ```ts
 /// import { CursorInText } from './fitting_text_into_rows.ts';
 /// ```
-use crate::answering_the_shell_and_the_person::fitting_text_into_rows::CursorInText;
+use crate::answering_the_shell_and_the_person::fitting_text_into_rows::{
+    ClearedLine,
+    CursorInText,
+};
 
 /// What:
 /// Everything the question shows:
@@ -167,6 +170,7 @@ pub fn ask_about(
     messages: &[String],
     floor: usize,
     cursor: Option<usize>,
+    prompt: Option<&str>,
     shell: Shell,
 ) -> Result<String, String> {
     // What:
@@ -197,6 +201,12 @@ pub fn ask_about(
             cursor: place,
         };
     });
+    let cleared: Option<ClearedLine> = prompt.map(|text| {
+        return ClearedLine {
+            prompt: text.to_string(),
+            text: typed.to_string(),
+        };
+    });
     let mut terminal: Terminal = open_terminal()?;
     // The hook reads this only when no answer follows:
     // then the program was ended while it asked,
@@ -205,24 +215,27 @@ pub fn ask_about(
     // Only a line that runs leaves something to say:
     // an edited one is checked again,
     // and a dropped one did nothing.
-    let (word, text, told): (AnswerWord, &str, Vec<String>) =
-        match ask(&mut terminal, &question, text_at_prompt.as_ref(), shell) {
-            Ok(Decision::Run(place)) => (
-                AnswerWord::Run,
-                &question.choices[place].line,
-                told_afterwards(offers, place),
-            ),
-            Ok(Decision::Edit(place)) => {
-                (AnswerWord::Edit, &question.choices[place].line, Vec::new())
-            }
-            Ok(Decision::Drop) => (AnswerWord::Drop, "", Vec::new()),
-            // The question was open and has no answer,
-            // so the line goes back to the prompt and does not run.
-            Err(problem) => {
-                let failure: String = format!("before-enter: {problem}");
-                return Ok(answer_text(AnswerWord::Edit, &[failure], line));
-            }
-        };
+    let (word, text, told): (AnswerWord, &str, Vec<String>) = match ask(
+        &mut terminal,
+        &question,
+        text_at_prompt.as_ref(),
+        cleared.as_ref(),
+        shell,
+    ) {
+        Ok(Decision::Run(place)) => (
+            AnswerWord::Run,
+            &question.choices[place].line,
+            told_afterwards(offers, place),
+        ),
+        Ok(Decision::Edit(place)) => (AnswerWord::Edit, &question.choices[place].line, Vec::new()),
+        Ok(Decision::Drop) => (AnswerWord::Drop, "", Vec::new()),
+        // The question was open and has no answer,
+        // so the line goes back to the prompt and does not run.
+        Err(problem) => {
+            let failure: String = format!("before-enter: {problem}");
+            return Ok(answer_text(AnswerWord::Edit, &[failure], line));
+        }
+    };
     return Ok(answer_text(word, &told, &format!("{earlier}{text}")));
 }
 
