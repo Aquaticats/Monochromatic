@@ -90,11 +90,13 @@ fn with_git(root: &Path) -> ResolutionInputs {
     return inputs;
 }
 
-/// Plan management text arguments with `-C <directory>` as the Git global prefix and these controls.
-fn plan_with(
+/// Plan management text arguments with `-C <directory>` as the Git global prefix,
+/// these controls and these names set over the test process's own environment.
+fn plan_in(
     values: &[&str],
     directory: &Path,
     controls: &Controls,
+    environment: &[(OsString, OsString)],
     inputs: &ResolutionInputs,
 ) -> Action {
     let mut arguments: Vec<OsString> = Vec::<OsString>::new();
@@ -106,10 +108,20 @@ fn plan_with(
         arguments.as_slice(),
         global.as_slice(),
         controls,
-        &[],
+        environment,
         inputs,
         &crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory::at(inputs.current_directory.as_path()),
     );
+}
+
+/// Plan management text arguments with these controls in the test process's own environment.
+fn plan_with(
+    values: &[&str],
+    directory: &Path,
+    controls: &Controls,
+    inputs: &ResolutionInputs,
+) -> Action {
+    return plan_in(values, directory, controls, &[], inputs);
 }
 
 /// Plan management text arguments without any wrapper control before `monochromatic-git-policy-cli`.
