@@ -16,16 +16,6 @@
 //! so a larger system text size could not grow its rows,
 //! and a lying fold had no row hop at all.
 
-use i_slint_backend_testing::ElementHandle;
-use music_player::fold::{
-    Fold,
-    FoldAnswer,
-    FoldBounds,
-    FoldOcclusion,
-    FoldOrientation,
-};
-use slint::ComponentHandle;
-
 use crate::AppWindow;
 use crate::ui_settings::open_settings;
 use crate::ui_test_support::{
@@ -35,6 +25,14 @@ use crate::ui_test_support::{
     load_library,
     settle,
     tap,
+};
+use i_slint_backend_testing::ElementHandle;
+use music_player::fold::{
+    Fold,
+    FoldAnswer,
+    FoldBounds,
+    FoldOcclusion,
+    FoldOrientation,
 };
 
 /// Widths of the three layouts the brief names:
