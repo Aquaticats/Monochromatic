@@ -6,9 +6,11 @@ import android.app.Application
 import android.graphics.Rect as AndroidRect
 import android.provider.Settings
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.Role
@@ -30,6 +32,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import dev.monochromatic.musicplayer.FILE_DETAILS_DIALOG_TAG
@@ -95,6 +98,7 @@ class FileDetailsWiringTest {
     )
     private val open = mutableStateOf(false)
     private val crease = mutableStateOf(FLAT_CREASE)
+    private val direction = mutableStateOf(LayoutDirection.Ltr)
 
     @Before
     fun setUp() {
@@ -132,9 +136,11 @@ class FileDetailsWiringTest {
 
     private fun showRoute() {
         composeTestRule.setContent {
-            playerTheme {
-                if (open.value) {
-                    fileDetailsDialog(track, null, crease.value) { open.value = false }
+            CompositionLocalProvider(LocalLayoutDirection provides direction.value) {
+                playerTheme {
+                    if (open.value) {
+                        fileDetailsDialog(track, null, crease.value) { open.value = false }
+                    }
                 }
             }
         }
@@ -242,9 +248,12 @@ class FileDetailsWiringTest {
         openThroughRoute()
         val card = cardNode().boundsInRoot
         val clearancePx = maxOf(CREASE_FLOOR_WIDTH_PX, creasePx.toFloat()) / 2f
+        val widthDp = widthPx / density
+        val splitDp = kotlin.math.round(minOf(widthDp, centrePx / density))
+        val expectedLeftPx = (splitDp + maxOf(16f, clearancePx / density)) * density
         assertTrue(
-            "card starts at ${card.left}, inside crease clearance ${centrePx + clearancePx}",
-            card.left >= centrePx + clearancePx - 1f,
+            "card starts at ${card.left}, expected at least $expectedLeftPx",
+            card.left >= expectedLeftPx - 1f,
         )
         assertTrue("card stays inside the window", card.right <= widthPx - 16f * density + 1f)
         composeTestRule.onNodeWithTag(CLOSE_TAG, useUnmergedTree = true)
@@ -311,8 +320,8 @@ class FileDetailsWiringTest {
     }
 
     @Test(timeout = CASE_LIMIT_MS)
-    @Config(qualifiers = "ldrtl-w411dp-h891dp-xxhdpi")
     fun rightToLeftMirrorsTheCellsAndStillPresses() {
+        direction.value = LayoutDirection.Rtl
         openThroughRoute()
         val first = composeTestRule.onNode(hasContentDescription("Format", substring = true), useUnmergedTree = true)
             .fetchSemanticsNode().boundsInRoot

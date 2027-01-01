@@ -410,7 +410,7 @@ fun SlintListViewElement(
         return
     }
     // The list fills its written box before authored semantics or an explicit none apply.
-    val sizedModifier = modifier.fillMaxSize()
+    val sizedModifier = modifier.fillMaxSize().slintAssignedSize(element).slintTestTag(element)
     // An explicit accessible-role: none removes the list's semantics; otherwise authored semantics apply.
     val semanticsModifier = if (element.accessibleRole.value == AccessibleRole.None) {
         sizedModifier.clearAndSetSemantics { }

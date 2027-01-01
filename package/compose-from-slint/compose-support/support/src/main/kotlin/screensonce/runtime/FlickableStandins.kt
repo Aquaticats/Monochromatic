@@ -16,6 +16,7 @@ package screensonce.runtime
 // ```ts
 // // Kotlin property delegation
 // ```
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 // What: `mutableStateOf` creates Compose state.
 // Why: a changed property notifies its readers.
@@ -41,6 +42,9 @@ import androidx.compose.runtime.setValue
 // import { Modifier, contentDescription, role, semantics } from '@compose/ui';
 // ```
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -126,6 +130,28 @@ open class ItemState {
     val accessibleValue = Prop<String?>(null)
     // Whether a checkable element is checked.
     val accessibleChecked = Prop<Boolean?>(null)
+    // Width Compose assigned in logical pixels.
+    var assignedWidth: Float by mutableStateOf(0f)
+    // Height Compose assigned in logical pixels.
+    var assignedHeight: Float by mutableStateOf(0f)
+    // The written element id used as a test tag.
+    val slintTestId = Prop("")
+}
+
+/** Records the size Compose assigned to the element in logical pixels. */
+@Composable
+fun Modifier.slintAssignedSize(state: ItemState): Modifier {
+    val density = LocalDensity.current
+    return this.onSizeChanged { size ->
+        state.assignedWidth = size.width / density.density
+        state.assignedHeight = size.height / density.density
+    }
+}
+
+/** Attaches the element id as a test tag when one is written. */
+fun Modifier.slintTestTag(state: ItemState): Modifier {
+    val id = state.slintTestId.value
+    return if (id.isEmpty()) this else this.testTag(id)
 }
 
 // What: `fun Modifier.slintSemantics(state)` attaches authored role and label semantics.

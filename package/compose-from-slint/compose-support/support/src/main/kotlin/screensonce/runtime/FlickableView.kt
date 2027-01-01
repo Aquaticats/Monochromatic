@@ -360,6 +360,8 @@ private fun SlintFlickableSurface(
         }
         .bringIntoViewResponder(responder)
         .then(baseSemantics)
+        .slintAssignedSize(element)
+        .slintTestTag(element)
         .semantics {
             verticalScrollAxisRange = ScrollAxisRange(
                 value = { scrollY.value.toFloat() / density.density },
