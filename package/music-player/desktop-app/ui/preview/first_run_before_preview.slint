@@ -1,0 +1,79 @@
+// Temporary preview windows of the first-run pane as it was before the shared FirstRunPane took Android's changes,
+// drawn only for the before-and-after desktop pictures. Removed again with the comparison.
+import { Theme } from "../theme.slint";
+import { Sp } from "../sp.slint";
+import { FirstRunPane } from "../first_run_before.slint";
+
+component BeforeCoverDeclined inherits Window {
+    default-font-family: "Roboto Flex";
+    width: 443px;
+    height: 620px;
+    background: Theme.canvas;
+    FirstRunPane {
+        state: 0;
+        title: "The device music library can't be read";
+        body: "It is open as your library, but access to music on this device was not granted. Allow access, or open a folder instead.";
+        primary-label: "Allow access";
+    }
+}
+
+export component BeforeDeclinedCoverLight100 inherits BeforeCoverDeclined {
+    init => { Theme.scheme-override = 1; }
+}
+
+export component BeforeDeclinedCoverLight200 inherits BeforeCoverDeclined {
+    init => {
+        Theme.scheme-override = 1;
+        Sp.to = [16, 20, 24, 26, 30, 34, 36, 38, 100];
+    }
+}
+
+export component BeforeDeclinedCoverDark100 inherits BeforeCoverDeclined {
+    init => { Theme.scheme-override = 2; }
+}
+
+export component BeforeDeclinedCoverDark200 inherits BeforeCoverDeclined {
+    init => {
+        Theme.scheme-override = 2;
+        Sp.to = [16, 20, 24, 26, 30, 34, 36, 38, 100];
+    }
+}
+
+component BeforeInnerDeclined inherits BeforeCoverDeclined {
+    width: 851px;
+}
+
+export component BeforeDeclinedInnerLight100 inherits BeforeInnerDeclined {
+    init => { Theme.scheme-override = 1; }
+}
+
+export component BeforeDeclinedInnerLight200 inherits BeforeInnerDeclined {
+    init => {
+        Theme.scheme-override = 1;
+        Sp.to = [16, 20, 24, 26, 30, 34, 36, 38, 100];
+    }
+}
+
+component BeforeCoverNoAudio inherits Window {
+    default-font-family: "Roboto Flex";
+    width: 443px;
+    height: 620px;
+    background: Theme.canvas;
+    FirstRunPane {
+        state: 1;
+        title: "No audio found in the device music library";
+        body: "The device music library was checked completely. You can open a folder that is not listed there.";
+        primary-label: "Open a folder";
+    }
+}
+
+export component BeforeNoAudioCoverLight100 inherits BeforeCoverNoAudio {
+    init => { Theme.scheme-override = 1; }
+}
+
+export component BeforeNoAudioCoverLight200 inherits BeforeCoverNoAudio {
+    init => {
+        Theme.scheme-override = 1;
+        Sp.to = [16, 20, 24, 26, 30, 34, 36, 38, 100];
+    }
+}

@@ -1,0 +1,177 @@
+// The message of a player without tracks (D148, D149, D150): the headline and the sentence under it start at the left
+// edge and at the height of the first track title, so the list takes their place without a jump, with one button or
+// none. The words come from the Rust module `first_run`.
+import { Theme } from "theme.slint";
+import { HeadingText } from "heading_text.slint";
+import { TextSize } from "text_size.slint";
+import { StateLayer } from "state_layer.slint";
+import { Focus, PlayerStop, FocusRing } from "focus.slint";
+import { DeckLabels } from "deck_labels.slint";
+
+// A headline as drawn: broken so that its lines are about equally long, or left as written in a preview without Rust.
+// The Rust side shapes the text once per change of text, room or size; nothing is measured per frame.
+export component EvenHeadline inherits Text {
+    font-variations: Theme.variations(self.font-size, 0);
+    // The headline as written.
+    in property <string> headline;
+    // Width the lines have, and the weight the text is drawn with.
+    in property <length> room;
+    in property <int> weight: 400;
+    property <string> broken: DeckLabels.even-headline(root.headline, root.room, root.font-size, root.weight);
+    text: root.broken == "" ? root.headline : root.broken;
+    font-weight: root.weight;
+    wrap: word-wrap;
+    accessible-role: none;
+    // Without this the Text's own default label still makes a named node, and the headline is read twice.
+    accessible-label: "";
+}
+
+// One node for assistive technology holding the whole message, read when it appears.
+export component FirstRunAnnouncement inherits HeadingText {
+    in property <string> title;
+    in property <string> body;
+    accessible-role: text;
+    accessible-label: root.title + "\n" + root.body;
+    accessible-live-region: AccessibleLiveness.polite;
+}
+
+// The headline and the sentence as the list's place shows them.
+export component FirstRunWords inherits VerticalLayout {
+    in property <string> title;
+    in property <string> body;
+    // Width of the place the words stand in.
+    in property <length> place-width;
+    // The inset of a track title from its pane's left edge (tracks.slint).
+    out property <length> inset: 16px;
+    // The headline's line height is 1.21 of its size.
+    property <length> headline-line: Theme.title-large * 1.21;
+    // The gap above the button, twice the gap between the headline and the sentence.
+    out property <length> button-gap: 24px;
+
+    padding-left: root.inset;
+    padding-right: root.inset;
+    // Puts the middle of the headline's first line on the middle of the first track title, whose top gap is 12px.
+    padding-top: max(0px, 12px + TextSize.line-height(TextSize.track-title) / 2 - root.headline-line / 2);
+    spacing: 12px;
+    alignment: start;
+
+    headline := EvenHeadline {
+        headline: root.title;
+        room: root.place-width - 2 * root.inset;
+        color: Theme.on-surface;
+        font-size: Theme.title-large;
+    }
+    body-line := Text {
+        font-variations: Theme.variations(self.font-size, 0);
+        text: root.body;
+        color: Theme.on-surface-variant;
+        font-size: Theme.body-large;
+        wrap: word-wrap;
+        accessible-role: none;
+    }
+}
+
+// The list's place while the player has no tracks.
+export component FirstRunPane inherits Rectangle {
+    // First-run screen: 0 none, otherwise the pane is shown. The copy already differs per state, so the layout does not
+    // branch on it.
+    in property <int> state: 0;
+    // Headline that names the source the state is about.
+    in property <string> title: "";
+    // Explanation of the open source and what the button does.
+    in property <string> body: "";
+    // Label of the filled button; an empty string draws no button.
+    in property <string> primary-label: "";
+    // Extra scroll room below the button, clear of the round button that floats over the foot in a short window (D162).
+    in property <length> bottom-inset: 0px;
+
+    // Fired when the button is pressed.
+    callback primary();
+
+    background: Theme.canvas;
+    clip: true;
+
+    Flickable {
+        width: parent.width;
+        height: parent.height;
+        content-width: parent.width;
+        content-height: content.preferred-height;
+
+        content := VerticalLayout {
+            width: root.width;
+            padding-bottom: 24px + root.bottom-inset;
+            alignment: start;
+
+            VerticalLayout {
+                alignment: start;
+                words := FirstRunWords {
+                    title: root.title;
+                    body: root.body;
+                    place-width: root.width;
+                }
+            }
+
+            // Filled button, content width with a 48px minimum target, on the words' left edge.
+            if root.primary-label != "" : HorizontalLayout {
+                padding-left: words.inset;
+                padding-top: words.button-gap;
+                alignment: start;
+                primary-pill := Rectangle {
+                    width: primary-row.preferred-width;
+                    height: max(48px, primary-row.preferred-height);
+                    background: Theme.primary;
+                    border-radius: 24px;
+
+                    // Hover and pressed layer over the filled pill, in the content color of the primary fill.
+                    StateLayer {
+                        radius: 24px;
+                        tint: Theme.on-primary;
+                        hovered: primary-touch.has-hover;
+                        pressed: primary-touch.pressed;
+                    }
+                    primary-row := HorizontalLayout {
+                        padding-left: 24px;
+                        padding-right: 24px;
+                        alignment: center;
+                        primary-label-text := Text {
+                            font-variations: Theme.variations(self.font-size, 0);
+                            text: root.primary-label;
+                            color: Theme.on-primary;
+                            font-size: Theme.label-large;
+                            font-weight: 500;
+                            vertical-alignment: center;
+                            accessible-role: none;
+                        }
+                    }
+                    primary-touch := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => {
+                            Focus.ring-visible = false;
+                            root.primary();
+                        }
+                    }
+                    primary-stop := PlayerStop {
+                        label: "first-run-primary";
+                        spoken-name: root.primary-label;
+                        activated => { root.primary(); }
+                    }
+                    // The ring is outside the pill, flush with its edge. Its near ring is the same primary role as the
+                    // pill's fill, so the 1 px on-primary ring around it is what sets the ring apart from the canvas.
+                    FocusRing {
+                        radius: 24px;
+                        active: primary-stop.ring;
+                    }
+                }
+            }
+        }
+    }
+
+    FirstRunAnnouncement {
+        x: 0px;
+        y: 0px;
+        width: parent.width;
+        height: 1px;
+        title: root.title;
+        body: root.body;
+    }
+}
