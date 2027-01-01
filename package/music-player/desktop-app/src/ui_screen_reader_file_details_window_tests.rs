@@ -399,10 +399,10 @@ fn a_lying_fold_keeps_the_keyboard_close_target_and_spoken_facts_unchanged() {
     let before_label = focus_label(&app);
     let before_spoken = focused_accessible(&app);
     let expected = expected_fact_texts(&app);
-    let card = ElementHandle::find_by_element_id(&app, "FileDetailsDialog::card")
+    let header = ElementHandle::find_by_element_id(&app, "FileDetailsDialog::header")
         .next()
-        .expect("the File details card");
-    let centre = card.absolute_position().y + card.size().height / 2.0;
+        .expect("the File details header");
+    let centre = header.absolute_position().y + header.size().height / 2.0;
     let fold = music_player::fold::FoldAnswer::Fold(music_player::fold::Fold {
         bounds: music_player::fold::FoldBounds {
             left: 0.0,

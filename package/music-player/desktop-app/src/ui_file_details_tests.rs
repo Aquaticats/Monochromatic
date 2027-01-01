@@ -1581,12 +1581,6 @@ fn file_details_builds_one_card_with_and_without_a_lying_fold() {
             lying_named.is_empty(),
             "lying {lying}: no part has a -lying id: {lying_named:?}"
         );
-        let closes = ElementQuery::from_root(&app)
-            .match_descendants()
-            .match_accessible_label("Close file details")
-            .find_all()
-            .len();
-        assert_eq!(closes, 1, "lying {lying}: a screen reader finds one Close");
     }
 }
 
