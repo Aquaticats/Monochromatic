@@ -3150,9 +3150,10 @@ and its title stands level with the Back arrow at 100,
 `GeneratedPermissionsPageParityTest` reads both pages' spoken texts,
 roles,
 states and actions and finds them equal,
-`GeneratedPermissionsPagePicturesTest` writes the side-by-side pictures at 100 and 200 percent,
+`GeneratedPermissionsPagePicturesTest` draws the side-by-side pages at 100 and 200 percent,
 light and dark,
 right to left and with each permission denied,
+and writes their pictures when the shots folder is named,
 and `GeneratedPermissionsPageGeometryTest` measures every spoken node's drawn bounds in dp.
 The wiring tests
 [`GeneratedScreenFromSlintWiringTest`](app/src/test/kotlin/dev/monochromatic/musicplayer/wiring/GeneratedScreenFromSlintWiringTest.kt)
