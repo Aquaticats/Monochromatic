@@ -211,7 +211,7 @@ class GeneratedTemplateEditorRowHeightTest {
         println("HEIGHTS standing equal list $afterEqual")
         assertEquals("rows after an equal text-size list", freshAtBase, afterEqual)
 
-        for (width in listOf(360f, 320f, 280f, 240f)) {
+        for (width in listOf(360f, 320f, 280f, 240f, 300f, 411f, 500f, 280f, 411f)) {
             rule.runOnIdle { pageWidth.value = width }
             rule.waitForIdle()
             val standing = rowHeights()
@@ -219,6 +219,15 @@ class GeneratedTemplateEditorRowHeightTest {
             println("HEIGHTS standing width $width $standing fresh $fresh")
             assertEquals("rows after the window narrowed to $width", fresh, standing)
         }
+
+        rule.runOnIdle {
+            Sp.to.value = largeTable()
+            Sp.to.value = baseTable()
+        }
+        rule.waitForIdle()
+        val afterSameTurn = rowHeights()
+        println("HEIGHTS standing same-turn back $afterSameTurn")
+        assertEquals("rows after the text sizes changed and returned in one turn", freshAtBase, afterSameTurn)
 
         rule.runOnIdle {
             pageWidth.value = 300f
