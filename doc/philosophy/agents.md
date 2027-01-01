@@ -442,6 +442,20 @@ moved rules keep their codes there.
    Destroy as soon as idle",
    and "Spot's reclaim risk raises with time."
    A machine kept for later costs money and may be gone when it is needed.
+   A machine for a whole task waits between its runs since 2027-01-01,
+   and is not a spot machine for that reason
+   ([decision](../decision/a-rented-machine-that-stays-for-a-task-is-not-a-spot-machine.md)).
+- `OMT`:
+   The owner,
+   2027-01-01:
+   "Whenever we want some persistent machines to do everything
+   (this wording is vague but you get what you mean now
+   but agents wouldn't get what this means if you keep this exact wording),
+   no spot.
+   Otherwise,
+   auto."
+   Until then an agent rented a machine for every test run and built everything from nothing on it,
+   five times per task at the median.
 - `PVQ`:
    A summary reads as a placeholder left in the draft.
 - `QRX`:

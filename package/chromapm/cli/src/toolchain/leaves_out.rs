@@ -34,25 +34,22 @@ mod shared;
 mod the_cargo_leave_outs;
 /// Imports the reader of the tracked list and the Cargo files.
 mod the_files_the_answer_reads;
+/// Imports the tracked folders the walk may skip opening.
+mod the_folders_a_walk_can_skip;
+/// Imports the walk over the folders.
+mod the_walk_over_the_folders;
 
+/// Imports the lock record the Cargo reads keep.
+use self::shared::PackageLock;
 /// Imports the one cache rule for reuse by `package-links`.
 pub(crate) use self::shared::matches_cache_rule;
-/// Imports the path helpers and the shared names used here.
-use self::shared::{
-    ListedEntry,
-    PackageLock,
-    file_name_bytes,
-    holds_git_marker,
-    listed_entries,
-    path_of,
-};
-/// Imports the Cargo target scanner.
-use self::the_cargo_leave_outs::scan_target;
 /// Imports the files reader and the tracked-paths reader.
 use self::the_files_the_answer_reads::{
     read_cargo_files,
     read_tracked_paths,
 };
+/// Imports the tracked folders the walk may skip opening.
+use self::the_folders_a_walk_can_skip::FoldersTheWalkCanSkip;
 
 /// Imports the rule a path inside a printed sentence obeys.
 use crate::a_path_in_a_printed_line::shown_in_a_sentence;
@@ -68,6 +65,8 @@ struct LeavesOut {
     /// The sorted tracked paths,
     /// used to keep every tracked path out of the answer.
     tracked: Vec<Vec<u8>>,
+    /// The tracked folders and the immediate tracked child folders they hold.
+    folders_the_walk_can_skip: FoldersTheWalkCanSkip,
     /// The package name of every readable tracked `Cargo.toml`,
     /// by its folder's relative path.
     manifests: BTreeMap<Vec<u8>, String>,
@@ -79,9 +78,6 @@ struct LeavesOut {
     /// The path-dependency folders of each tracked `Cargo.toml`,
     /// by its folder's relative path.
     path_dependencies: BTreeMap<Vec<u8>, Vec<Vec<u8>>>,
-    /// The paths the walk found,
-    /// sorted and without duplicates.
-    found: BTreeSet<Vec<u8>>,
     /// Whether a Cargo build folder is named whole instead of the parts inside it.
     whole_build_folders: bool,
 }
@@ -121,36 +117,15 @@ fn is_protected(
 /// Why:
 /// Every rule goes through this one gate so no rule can name a tracked path.
 fn emit(
-    state: &mut LeavesOut,
+    state: &LeavesOut,
+    found: &mut BTreeSet<Vec<u8>>,
     relative: &[u8],
 ) -> bool {
     if is_protected(state, relative) {
         return false;
     }
-    state.found.insert(relative.to_vec());
+    found.insert(relative.to_vec());
     return true;
-}
-
-/// What:
-/// Adds every child folder that is not `.git` to the pending walk.
-/// Why:
-/// The walk does not enter a nested checkout's Git folder.
-fn push_children(
-    entries: &[ListedEntry],
-    relative: &[u8],
-    pending: &mut Vec<Vec<u8>>,
-) {
-    for entry in entries {
-        if !entry.is_dir || entry.name == b".git" {
-            continue;
-        }
-        let mut child: Vec<u8> = relative.to_vec();
-        if !child.is_empty() {
-            child.push(b'/');
-        }
-        child.extend_from_slice(entry.name.as_slice());
-        pending.push(child);
-    }
 }
 
 /// What:
@@ -176,70 +151,23 @@ pub fn paths_a_copy_may_leave_out(
             shown_in_a_sentence(folder)
         );
     })?;
+    let folders_the_walk_can_skip: FoldersTheWalkCanSkip =
+        FoldersTheWalkCanSkip::from_tracked(tracked.as_slice());
     let mut state: LeavesOut = LeavesOut {
         root,
         tracked,
+        folders_the_walk_can_skip,
         manifests: BTreeMap::new(),
         unreadable_manifests: BTreeSet::new(),
         locks: BTreeMap::new(),
         path_dependencies: BTreeMap::new(),
-        found: BTreeSet::new(),
         whole_build_folders,
     };
     read_cargo_files(&mut state);
-    let mut pending: Vec<Vec<u8>> = vec![Vec::new()];
-    while let Some(relative) = pending.pop() {
-        let full: PathBuf = path_of(state.root.as_path(), relative.as_slice());
-        let entries: Vec<ListedEntry> = match listed_entries(full.as_path()) {
-            Ok(found) => found,
-            Err(error) if relative.is_empty() => {
-                return Err(format!(
-                    "cannot read the folder {}: {error}",
-                    shown_in_a_sentence(full.as_path())
-                ));
-            }
-            Err(_unreadable) => continue,
-        };
-        if !relative.is_empty() && holds_git_marker(entries.as_slice()) {
-            continue;
-        }
-        let name: &[u8] = file_name_bytes(relative.as_slice());
-        if !relative.is_empty() && name == b"target" {
-            if state.whole_build_folders
-                && the_cargo_leave_outs::nearest_manifest_folder(&state, relative.as_slice())
-                    .is_some()
-                && emit(&mut state, relative.as_slice())
-            {
-                continue;
-            }
-            for child in scan_target(&state, relative.as_slice(), entries.as_slice()) {
-                emit(&mut state, child.as_slice());
-            }
-            continue;
-        }
-        if !relative.is_empty() && the_cargo_leave_outs::is_profile(entries.as_slice()) {
-            if state.whole_build_folders
-                && the_cargo_leave_outs::nearest_manifest_folder(&state, relative.as_slice())
-                    .is_some()
-                && emit(&mut state, relative.as_slice())
-            {
-                continue;
-            }
-            for child in
-                the_cargo_leave_outs::scan_profile(&state, relative.as_slice(), entries.as_slice())
-            {
-                emit(&mut state, child.as_slice());
-            }
-            continue;
-        }
-        if !relative.is_empty() && matches_cache_rule(relative.as_slice()) {
-            emit(&mut state, relative.as_slice());
-            continue;
-        }
-        push_children(entries.as_slice(), relative.as_slice(), &mut pending);
-    }
+    let mut found: BTreeSet<Vec<u8>> = BTreeSet::new();
+    the_walk_over_the_folders::walk(&state, &mut found)?;
     let mut answer: Vec<u8> = Vec::new();
-    for relative in state.found {
+    for relative in found {
         answer.extend_from_slice(relative.as_slice());
         answer.push(0);
     }

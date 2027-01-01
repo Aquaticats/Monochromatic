@@ -1,8 +1,8 @@
 {
   "extends": "@monochromatic-dev/config-typescript/dom",
   "compilerOptions": {
-    // The step support and the download retry policy live in packages of their own, imported by path so a step runs
-    // before any install; the project root has to contain those packages' sources.
+    // The step support, the download retry policy and the Pants task invocation helper live in packages of their own,
+    // imported by path so a step runs before any install; the project root has to contain those packages' sources.
     "rootDir": "../..",
   },
   "include": [
@@ -17,5 +17,8 @@
     "../../github-actions-step/core/src/github-actions-step-support-windows-program.ts",
     "../../github-actions-step/core/src/github-actions-step-support-windows-quoting.ts",
     "../../github-actions-step/core/src/index.ts",
+    "../../pants-task-invocation/core/src/index.ts",
+    "../../pants-task-invocation/core/src/pants-target-kind-of-build.ts",
+    "../../pants-task-invocation/core/src/pants-task-invocation.ts",
   ]
 }
