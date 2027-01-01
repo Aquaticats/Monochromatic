@@ -65,6 +65,7 @@ import dev.monochromatic.musicplayer.core.SearchResultKind
 import dev.monochromatic.musicplayer.core.SearchState
 import dev.monochromatic.musicplayer.core.SearchTextPiece
 import dev.monochromatic.musicplayer.core.isCurrentTrackResult
+import dev.monochromatic.musicplayer.core.leftPaneClearance
 import dev.monochromatic.musicplayer.core.searchRowHeightDp
 import dev.monochromatic.musicplayer.core.searchRowSecondLine
 import dev.monochromatic.musicplayer.core.searchRowSemantics
@@ -409,7 +410,9 @@ internal fun searchRoute(
                 back.f = { onBack() }
                 clear.f = { onClear() }
                 queryEdited.f = { text -> onQueryChange(text) }
-                open.f = { position -> resultItems.getOrNull(position)?.let { result -> latestOpenResult.value(result) } }
+                open.f = { position ->
+                    resultItems.getOrNull(position)?.let { result -> latestOpenResult.value(result) }
+                }
                 this.query.value = query
                 field.text.set(query)
                 if (hasSavedSelection && savedQuery == query) {
@@ -520,7 +523,8 @@ internal fun searchRoute(
             }.distinctUntilChanged().collect { visible -> latestReportRows.value(visible) }
         }
         Box(modifier = Modifier.fillMaxSize().onPreviewKeyEvent { event ->
-            // Arrow keys move the active-descendant highlight while the field keeps typing; Enter opens it (D106, D217).
+            // Arrow keys move the active-descendant highlight while the field keeps typing;
+            // Enter opens it (D106, D217).
             if (event.type != KeyEventType.KeyDown) {
                 return@onPreviewKeyEvent false
             }

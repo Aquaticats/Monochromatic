@@ -15,6 +15,7 @@ package dev.monochromatic.musicplayer
 // import { clickable } from "compose/foundation";
 // ```
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -378,7 +379,16 @@ private fun settingsButton(onSettings: () -> Unit) {
 /** Draws the search icon button with a 48dp target and the spoken label Search music. */
 @Composable
 private fun searchButton(onSearch: () -> Unit) {
-    IconButton(onClick = onSearch, modifier = Modifier.size(TOUCH_TARGET).focusRing(CircleShape)) {
+    val searchButtonFocus = HostKeyLocalSearchButtonFocus.current
+    val modifier = Modifier.size(TOUCH_TARGET)
+    IconButton(
+        onClick = onSearch,
+        modifier = if (searchButtonFocus != null) {
+            modifier.focusRequester(searchButtonFocus).focusRing(CircleShape)
+        } else {
+            modifier.focusRing(CircleShape)
+        },
+    ) {
         Icon(imageVector = SEARCH_ICON, contentDescription = "Search music")
     }
 }
