@@ -198,6 +198,9 @@ a single watched Source Root and broad codec coverage.
    at a refresh and in the visible lookup without asking the private cache or opening the music file;
    a track with a level but no length is opened once and its length stored in the file.
    The Settings line shows the decided text while a write fails and is cleared when a write works.
+   After a failed write the folder is asked again five minutes later,
+   trying the kept levels and the last place kept on this computer,
+   so a folder that takes writes again clears the warning and receives them even while the listener does nothing.
    True-peak decisions are kept in an encrypted cache under `config_dir/peak-cache/`,
    sealed by the operating system keystore and by time and Opus locks built from the scan's listings and the content IDs the cache already holds;
    building or renewing a lock opens no music file.
