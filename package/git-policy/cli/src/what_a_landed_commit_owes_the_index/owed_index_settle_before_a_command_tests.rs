@@ -42,6 +42,7 @@ fn a_record_that_cannot_be_settled_keeps_only_its_own_debt() {
         new: head.clone(),
         paths: Vec::new(),
         derived: false,
+        cleanup: false,
         corrections: vec![CorrectionDebt {
             path: b"a.txt".to_vec(),
             git_mode: String::from("100644"),
@@ -59,6 +60,7 @@ fn a_record_that_cannot_be_settled_keeps_only_its_own_debt() {
         new: head,
         paths: Vec::new(),
         derived: false,
+        cleanup: false,
         corrections: vec![CorrectionDebt {
             path: b"b.txt".to_vec(),
             git_mode: String::from("100644"),
@@ -165,6 +167,7 @@ fn an_owed_derived_update_clears_an_unmerged_path_the_landing_left_as_the_old_tr
         new,
         paths: Vec::new(),
         derived: true,
+        cleanup: true,
         corrections: Vec::new(),
     };
     assert!(
@@ -260,6 +263,7 @@ fn an_owed_update_of_an_ordinary_commit_leaves_a_stash_pop_conflict_alone() {
         new,
         paths: Vec::new(),
         derived: true,
+        cleanup: false,
         corrections: Vec::new(),
     };
     assert!(
@@ -295,6 +299,75 @@ fn an_owed_update_of_an_ordinary_commit_leaves_a_stash_pop_conflict_alone() {
         git_text(repo.as_path(), &["show", ":a.txt"]),
         "landed",
         "the commit's own path takes its content"
+    );
+    remove(root.as_path());
+}
+
+/// An owed record written before the cleanup word clears no unmerged entry:
+/// the word's absence says the commit concluded no operation.
+#[test]
+fn an_owed_record_without_the_cleanup_word_clears_no_unmerged_entry() {
+    let (root, repo, old, new) =
+        a_repository_with_a_stash_pop_conflict("settle-owed-legacy-record");
+    let git_dir: PathBuf = repo.join(".git");
+    let owed: Owed = Owed {
+        seq: 1,
+        repository: repo.clone(),
+        git_dir: git_dir.clone(),
+        index: git_dir.join("index"),
+        reference: String::from("refs/heads/main"),
+        old,
+        new,
+        paths: Vec::new(),
+        derived: true,
+        cleanup: false,
+        corrections: Vec::new(),
+    };
+    let encoded: String =
+        crate::what_a_landed_commit_owes_the_index::the_record_of_an_owed_index_update::encode(
+            &owed,
+        );
+    let mut value: serde_json::Value = serde_json::from_str(encoded.as_str()).expect("JSON");
+    let removed: Option<serde_json::Value> =
+        value.as_object_mut().expect("object").remove("cleanup");
+    assert_eq!(
+        removed,
+        Some(serde_json::Value::Bool(false)),
+        "the encoder writes the cleanup word"
+    );
+    let path: PathBuf =
+        crate::what_a_landed_commit_owes_the_index::the_record_of_an_owed_index_update::path_of(
+            git_dir.as_path(),
+            owed.seq,
+        );
+    std::fs::create_dir_all(path.parent().expect("the record folder"))
+        .expect("the record folder is made");
+    std::fs::write(path.as_path(), format!("{value}\n").as_str())
+        .expect("the legacy record is written");
+    let context = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context();
+    let settled: usize = settle_owed_index_updates(
+        &context,
+        repo.as_path(),
+        git_dir.as_path(),
+        git_dir.join("index").as_path(),
+    )
+    .expect("settled");
+    assert_eq!(settled, 1, "the record is settled");
+    assert_eq!(
+        git_text(
+            repo.as_path(),
+            &[
+                "ls-files",
+                "--unmerged",
+                "--format=%(stage)",
+                "--",
+                "conflict.txt"
+            ]
+        )
+        .lines()
+        .collect::<Vec<_>>(),
+        vec!["1", "2", "3"],
+        "all three stages of the stash pop's conflict stand"
     );
     remove(root.as_path());
 }

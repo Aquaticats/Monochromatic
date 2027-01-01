@@ -1553,8 +1553,7 @@ fn held_batch_with_a_stash_pop_conflict(name: &str) -> (PathBuf, PathBuf, GitCon
 }
 
 /// What:
-///  A held ordinary commit settles without touching a `git stash pop` conflict
-///  on a file it does not change.
+///  A held ordinary commit settles without touching a `git stash pop` conflict on a file it does not change.
 /// Why:
 ///   The settlement's paths come from the commit it carries,
 ///  so a conflict somebody else made in between keeps all three stages.
@@ -1594,6 +1593,128 @@ fn a_held_ordinary_commit_leaves_a_stash_pop_conflict_alone() {
         git_text(repo.as_path(), &["show", format!("HEAD:{EDITED}").as_str()]),
         "the edit",
         "the held commit's path takes its content"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A held commit that concluded a merge clears the unmerged entry of a path it leaves as the old branch held it.
+/// Why:
+///   Only a commit that concluded an operation may clear its conflict stages,
+///  and this control keeps that arm of the settlement green.
+#[test]
+fn a_held_commit_that_concluded_a_merge_clears_its_unmerged_entry() {
+    let (root, repo, context) = repository("held-settle-concluded-unmerged");
+    std::fs::write(repo.join("a.txt"), b"base\n").expect("write base");
+    git(repo.as_path(), &["add", "--", "a.txt"]);
+    git(repo.as_path(), &["commit", "--quiet", "--message=base"]);
+    git(repo.as_path(), &["switch", "--quiet", "--create", "other"]);
+    std::fs::write(repo.join("a.txt"), b"other\n").expect("write other");
+    git(
+        repo.as_path(),
+        &["commit", "--quiet", "--all", "--message=other"],
+    );
+    git(repo.as_path(), &["switch", "--quiet", "main"]);
+    std::fs::write(repo.join("a.txt"), b"main\n").expect("write main");
+    git(
+        repo.as_path(),
+        &["commit", "--quiet", "--all", "--message=main"],
+    );
+    let old: String = head_of(repo.as_path());
+    let tree: String = git_text(repo.as_path(), &["rev-parse", "HEAD^{tree}"]);
+    let merged = git_output(
+        repo.as_path(),
+        &["merge", "--no-commit", "--no-ff", "other"],
+    );
+    assert_eq!(merged.status.code(), Some(1), "the merge conflicts");
+    let new: String = git_text(
+        repo.as_path(),
+        &[
+            "commit-tree",
+            tree.as_str(),
+            "-p",
+            old.as_str(),
+            "-p",
+            "other",
+            "-m",
+            "merge",
+        ],
+    );
+    git(
+        repo.as_path(),
+        &[
+            "update-ref",
+            "--no-deref",
+            kept_reference(1).as_str(),
+            new.as_str(),
+        ],
+    );
+    let git_dir: PathBuf = repo.join(".git");
+    let scratch: PathBuf = root.join("scratch");
+    let copies: PathBuf = scratch.join(crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::conclusion_cleanup::CONCLUSION_COPY_DIRECTORY);
+    std::fs::create_dir_all(scratch.join("shadow").as_path()).expect("shadow");
+    std::fs::create_dir_all(copies.as_path()).expect("copies");
+    for name in ["MERGE_HEAD", "MERGE_MSG", "MERGE_MODE"] {
+        let source: PathBuf = git_dir.join(name);
+        if source.exists() {
+            std::fs::copy(source.as_path(), copies.join(name).as_path()).expect("state copy");
+        }
+    }
+    std::fs::write(
+        copies.join(crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::conclusion_cleanup::STORE_RECORD_FILENAME),
+        "{}\n",
+    )
+    .expect("store record");
+    let cleanup = crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::Cleanup {
+        git_dir: git_dir.clone(),
+        scratch,
+        reftable: false,
+    };
+    let intent: Intent = Intent {
+        seq: 1,
+        repository: repo.clone(),
+        common_dir: git_dir.clone(),
+        reference: crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("refs/heads/main"),
+        old,
+        new: new.clone(),
+        ids: vec![String::from("request-1")],
+        commits: vec![new.clone()],
+        holders: vec![String::new()],
+        paths: Vec::new(),
+        derived: true,
+        cleanup: Some(cleanup),
+        index: git_dir.join("index"),
+        git_dir,
+        transports: Vec::new(),
+        staging_index: None,
+        captures: Vec::new(),
+        corrections: Vec::new(),
+    };
+    assert!(
+        crate::what_a_landed_commit_owes_the_index::the_record_of_an_owed_index_update::of_intent(
+            &intent
+        )
+        .cleanup,
+        "the owed record carries the commit's cleanup"
+    );
+    let held: Held = hold_intent(root.as_path(), repo.as_path(), &intent);
+    let settled: Settled = one(&context, &held, Clearing::Never);
+    assert_eq!(
+        settled,
+        Settled::Landed {
+            commit: new.clone()
+        },
+        "the held commit lands"
+    );
+    assert_eq!(
+        git_text(repo.as_path(), &["ls-files", "--unmerged"]),
+        "",
+        "no unmerged entry is left"
+    );
+    assert_eq!(
+        git_text(repo.as_path(), &["show", ":a.txt"]),
+        "main",
+        "the path takes the commit's content"
     );
     remove(root.as_path());
 }

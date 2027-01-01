@@ -27505,9 +27505,11 @@ as `git add --all` stages it.
 A tracked file without a conflict that the person deleted by hand is not staged:
 the commit keeps the indexed file,
 and standard error says in one line that the deletion stays out and names the path.
-After the commit lands,
-the index holds no unmerged entry and equals the commit for every path of the merge,
-including a path the merge resolved to the content the old branch held;
+After a commit that concluded a merge,
+cherry-pick or revert lands,
+the index holds no unmerged entry and equals the commit for every path of that operation,
+including a path the operation resolved to the content the old branch held;
+a commit that concluded no operation leaves unmerged entries alone;
 an index update the landing still owes writes the same entries later.
 
 #### The commit's scratch directory

@@ -20,7 +20,7 @@ use crate::what_a_landed_commit_owes_the_index::owed_index_entries::{
     tree_entries,
 };
 use crate::what_a_landed_commit_owes_the_index::service_land_follow_index_reset_paths::derived_names;
-use crate::what_a_landed_commit_owes_the_index::service_land_follow_index_reset::conclusion_state_left;
+use crate::what_a_landed_commit_owes_the_index::service_land_follow_index_reset::clears_unmerged_entries;
 use crate::what_a_landed_commit_owes_the_index::owed_index_entries::names_with_unmerged;
 use crate::what_a_landed_commit_owes_the_index::owed_index_entries::unmerged_paths_of_index_file;
 use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat;
@@ -81,7 +81,8 @@ pub(crate) fn narrow_to_unchanged(
     git: &GitContext,
     intent: &Intent,
 ) -> Result<(Intent, Vec<Vec<u8>>), FailureCode> {
-    let clears_unmerged: bool = !conclusion_state_left(intent.git_dir.as_path());
+    let clears_unmerged: bool =
+        clears_unmerged_entries(intent.cleanup.is_some(), intent.git_dir.as_path());
     let names: Vec<Vec<u8>> = names_of(git, intent, clears_unmerged)?;
     let old_entries: BTreeMap<Vec<u8>, Entry> = tree_entries(
         git,

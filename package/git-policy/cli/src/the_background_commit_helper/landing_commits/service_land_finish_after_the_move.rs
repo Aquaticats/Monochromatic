@@ -34,7 +34,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_o
 use std::time::Instant;
 use crate::what_a_landed_commit_owes_the_index::service_land_follow_index_reset::{
     IndexPaths,
-    conclusion_state_left,
+    clears_unmerged_entries,
 };
 use crate::the_background_commit_helper::landing_commits::service_journal::mark_indexed;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::service_journal_intent_text_and_parse::Intent;
@@ -156,7 +156,7 @@ fn follow_up_with(
     // The state files went before the index reset above ([`cleanup_done`], called just before this).
     //  If they still stand, the operation is open and no unmerged entry is cleared.
     let clears_unmerged: bool =
-        intent.cleanup.is_some() && !conclusion_state_left(intent.git_dir.as_path());
+        clears_unmerged_entries(intent.cleanup.is_some(), intent.git_dir.as_path());
     if crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::fails("build-index") {
         return false;
     }

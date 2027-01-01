@@ -18,7 +18,7 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
 use crate::what_a_landed_commit_owes_the_index::owed_index_entries::Entry;
 use crate::what_a_landed_commit_owes_the_index::owed_index_entries::is_unmerged;
 use crate::what_a_landed_commit_owes_the_index::service_land_follow_index_reset_paths::derived_names;
-use crate::what_a_landed_commit_owes_the_index::service_land_follow_index_reset::conclusion_state_left;
+use crate::what_a_landed_commit_owes_the_index::service_land_follow_index_reset::clears_unmerged_entries;
 use crate::what_a_landed_commit_owes_the_index::owed_index_entries::names_with_unmerged;
 use crate::what_a_landed_commit_owes_the_index::owed_index_entries::unmerged_paths_of_index_file;
 use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat;
@@ -189,7 +189,7 @@ fn settle_one(
     live_index: &Path,
     owed: &Owed,
 ) -> Result<(), String> {
-    let clears_unmerged: bool = !conclusion_state_left(owed.git_dir.as_path());
+    let clears_unmerged: bool = clears_unmerged_entries(owed.cleanup, owed.git_dir.as_path());
     let names: Vec<Vec<u8>> = names_of(git, repository, owed, clears_unmerged)?;
     for debt in &owed.corrections {
         let _updated: bool = update_correction_debt(git, repository, debt)?;

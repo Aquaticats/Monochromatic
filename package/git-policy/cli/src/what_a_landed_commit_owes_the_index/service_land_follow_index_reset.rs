@@ -91,6 +91,25 @@ pub(crate) fn conclusion_state_left(git_dir: &Path) -> bool {
     return false;
 }
 
+/// What:
+///  Whether a landing clears unmerged entries on behalf of its commit:
+///  only a commit that concluded an operation,
+///  and only once its state files are gone.
+/// Why:
+///   Unmerged entries without a state file can be somebody else's `git stash pop` or `git apply --3way`,
+///  which a commit that ended no operation must leave alone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// clearsUnmergedEntries(concludedOperation, gitDir) // concludedOperation && !conclusionStateLeft(gitDir)
+/// ```
+pub(crate) fn clears_unmerged_entries(
+    concluded_operation: bool,
+    git_dir: &Path,
+) -> bool {
+    return concluded_operation && !conclusion_state_left(git_dir);
+}
+
 /// One try of the index update.
 pub(crate) fn reset_once(
     git: &GitContext,
