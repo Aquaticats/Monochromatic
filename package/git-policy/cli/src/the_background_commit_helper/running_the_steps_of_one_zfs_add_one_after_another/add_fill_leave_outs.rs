@@ -30,7 +30,12 @@ use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_wi
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_frozen_proof::prove_the_clone;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_snapshot_placeholders_hand_over::HandOver;
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_leaves_out::PackageLeaveOuts;
-use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_trash::prune_snapshot_beside_destination_with;
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_dirty_restore_stage_git_questions::{
+    StageQuestions,
+    stage_questions,
+};
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_trash::prune_snapshot_beside_destination_with_candidates;
+use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_ladder_target::Target;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_trash_shared::{
     Pruned,
 };
@@ -39,6 +44,7 @@ use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_
     is_trash_name,
 };
 use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_own_manifest;
+use std::os::unix::ffi::OsStrExt;
 use std::path::{
     Path,
     PathBuf,
@@ -57,17 +63,80 @@ pub(super) fn prove_clone_beside(job: ProofBeside<'_>) -> Result<(), String> {
     return prove_the_clone(job.capture, job.clone_root);
 }
 
+/// What:
+///  Ask the clone's own status and untracked listing
+///  before anything in it moves,
+///  so the leave-out walk starts at the paths this clone holds now.
+/// Why:
+///  The source's status was taken before the snapshot;
+///  a folder made between it and the snapshot is in the clone and not in that answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const questions = stageQuestions({ context, target: { admin, index: join(clone, '.git/index'), commit }, stage: clone });
+/// ```
+pub(super) fn clone_questions(input: &FillInput<'_>) -> Result<StageQuestions, String> {
+    let target: Target = Target {
+        admin: input.admin_path.to_path_buf(),
+        index: Some(input.clone_root.join(".git/index")),
+        pointer: input.pointer.to_vec(),
+        commit: input.capture.head.clone(),
+        differs: false,
+        line: String::new(),
+    };
+    return stage_questions(input.context, &target, input.clone_root);
+}
+
+/// The clone's untracked and ignored folders,
+/// which the leave-out walk begins at.
+fn candidate_folders_of(
+    questions: &StageQuestions,
+    clone_root: &Path,
+) -> Vec<Vec<u8>> {
+    let mut folders: Vec<Vec<u8>> = Vec::new();
+    for path in &questions.ignored {
+        if let Some(folder) = path.strip_suffix(b"/")
+            && !folder.is_empty()
+        {
+            folders.push(folder.to_vec());
+        }
+    }
+    for path in &questions.untracked {
+        let full: PathBuf = clone_root.join(std::ffi::OsStr::from_bytes(path));
+        if !path.is_empty()
+            && std::fs::symlink_metadata(full).is_ok_and(|facts| return facts.is_dir())
+        {
+            folders.push(path.clone());
+        }
+    }
+    folders.sort();
+    folders.dedup();
+    return folders;
+}
+
 /// The trash the leave-out makes for the clone,
 /// written so a kill after it leaves a record of what it set aside.
 pub(super) fn leave_out_the_clone(
     input: &FillInput<'_>,
     package_leave_outs: Arc<PackageLeaveOuts>,
 ) -> Result<Option<TrashManifest>, String> {
-    let pruned: Pruned = prune_snapshot_beside_destination_with(
+    return leave_out_the_clone_with(input, package_leave_outs, None);
+}
+
+/// The leave-out that also reuses the clone's questions already asked before it.
+pub(super) fn leave_out_the_clone_with(
+    input: &FillInput<'_>,
+    package_leave_outs: Arc<PackageLeaveOuts>,
+    questions: Option<&StageQuestions>,
+) -> Result<Option<TrashManifest>, String> {
+    let candidates: Option<Vec<Vec<u8>>> =
+        questions.map(|found| return candidate_folders_of(found, input.clone_root));
+    let pruned: Pruned = prune_snapshot_beside_destination_with_candidates(
         input.clone_root,
         input.source,
         input.plan.destination.as_path(),
         Some(package_leave_outs),
+        candidates.as_deref(),
     )?;
     let mut hand_over: HandOver = HandOver::starting(pruned.trash);
     let root: std::fs::File = match open_root(input.clone_root) {

@@ -110,7 +110,13 @@ fn read_the_fence((source, context): (&SnapshotSource, &GitContext)) -> Result<F
 /// The clean,
 /// the reset or its own proof refused.
 fn restore_and_name_what_was_kept(
-    (input, target, fresh_proof, carried): (&FillInput<'_>, &Target, bool, Option<TrashManifest>)
+    (input, target, fresh_proof, carried, questions_before): (
+        &FillInput<'_>,
+        &Target,
+        bool,
+        Option<TrashManifest>,
+        Option<StageQuestions>,
+    )
 ) -> Result<Option<TrashManifest>, String> {
     // What: what the clean is about to remove is asked and written down before the clean runs.
     //  `?` returns at once when Git or the record refuses, with the clone as it was.
@@ -122,10 +128,13 @@ fn restore_and_name_what_was_kept(
     // if (freshProof) publishCleanRemoves(home, slot, nonce, stageQuestions(...).untracked);
     // ```
     input.stops.hold("restore")?;
-    let questions: StageQuestions = end_step_with(
-        begin_step("zfsCleanList"),
-        stage_questions(input.context, target, input.clone_root),
-    )?;
+    let questions: StageQuestions = match questions_before {
+        Some(found) => end_step_with(begin_step("zfsCleanList"), Ok(found))?,
+        None => end_step_with(
+            begin_step("zfsCleanList"),
+            stage_questions(input.context, target, input.clone_root),
+        )?,
+    };
     if fresh_proof {
         publish_clean_removes(
             input.home,
@@ -197,6 +206,16 @@ pub(super) fn restore_the_clone(
     fresh_proof: bool,
     carried: Option<TrashManifest>,
 ) -> Result<Option<TrashManifest>, String> {
+    return restore_the_clone_asking(input, fresh_proof, carried, None);
+}
+
+/// The restore that reuses the questions already asked before the leave-out.
+pub(super) fn restore_the_clone_asking(
+    input: &FillInput<'_>,
+    fresh_proof: bool,
+    carried: Option<TrashManifest>,
+    questions_before: Option<StageQuestions>,
+) -> Result<Option<TrashManifest>, String> {
     let target: Target = Target {
         admin: input.admin_path.to_path_buf(),
         index: Some(input.admin_path.join(PENDING_INDEX_NAME)),
@@ -212,7 +231,7 @@ pub(super) fn restore_the_clone(
     ) = run_beside_caller(
         ((input.source, input.context), read_the_fence),
         (
-            (input, &target, fresh_proof, carried),
+            (input, &target, fresh_proof, carried, questions_before),
             restore_and_name_what_was_kept,
         ),
     );

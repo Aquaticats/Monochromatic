@@ -3193,9 +3193,11 @@ fn killed_snapshot_add(name: &str) -> Option<(PathBuf, PathBuf, PathBuf)> {
         &plan,
         container.as_path(),
         &bound.admin,
+        bound.binding.admin.as_path(),
         bound.binding.pointer.as_slice(),
         &crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::fixture_content_decision::content_environment(),
         &std::collections::HashSet::new(),
+        &git_context(),
     )
     .expect("the snapshot");
     assert!(

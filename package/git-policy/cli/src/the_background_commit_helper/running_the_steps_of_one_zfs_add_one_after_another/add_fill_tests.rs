@@ -391,6 +391,7 @@ fn a_clones_leave_out_moves_an_earlier_adds_trash_the_source_carried() {
         nested: Vec::new(),
         config: repo_config,
         trash_ignored: true,
+        left_out_candidates: None,
         dirty: None,
     };
     let plan = plan_to(clone.clone());
@@ -580,6 +581,7 @@ fn child_repeats_an_add_cut_after_leave_outs_and_after_restore() {
         nested: Vec::new(),
         config: repo_config,
         trash_ignored: true,
+        left_out_candidates: None,
         dirty: None,
     };
     let plan = plan_to(slot.clone());

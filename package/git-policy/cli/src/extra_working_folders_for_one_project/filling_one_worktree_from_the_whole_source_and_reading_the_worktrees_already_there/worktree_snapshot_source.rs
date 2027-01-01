@@ -97,6 +97,10 @@ pub struct SnapshotSource {
     /// when it is snapshotted anyway and restored to its `HEAD`;
     ///  nothing for a clean source.
     pub dirty: Option<ChangedPaths>,
+    /// The untracked and ignored folders Git named in the source,
+    /// which the leave-out walk starts at;
+    ///  nothing when no status answered for this source.
+    pub left_out_candidates: Option<Vec<Vec<u8>>>,
 }
 
 /// What:
@@ -214,7 +218,7 @@ pub fn source_or_dirty(
     context: &GitContext,
     identity: &WorktreeIdentity,
 ) -> Result<SnapshotSource, Refusal> {
-    return match checked_source(context, identity, true, false) {
+    return match checked_source(context, identity, true, true) {
         Ok((source, _tracked_proof_passed)) => Ok(source),
         Err(refusal) => Err(refusal),
     };
@@ -358,6 +362,7 @@ fn checked_source(
                 config: found.config,
                 trash_ignored: found.trash_ignored,
                 dirty: found.dirty,
+                left_out_candidates: Some(found.left_out_candidates),
             },
             found.tracked_proof_passed,
         ));
@@ -414,6 +419,7 @@ fn checked_source(
             config: snapshot,
             trash_ignored,
             dirty,
+            left_out_candidates: None,
         },
         tracked_proof_passed,
     ));

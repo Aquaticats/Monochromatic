@@ -226,6 +226,12 @@ struct Share<'a> {
     tracked: &'a HashSet<Vec<u8>>,
     /// The leave-out rules.
     prune: &'a Prune,
+    /// The untracked and ignored folders Git named,
+    /// or none to read every folder.
+    candidates: Option<&'a HashSet<Vec<u8>>>,
+    /// The folders above a named folder,
+    /// which must be read to reach it.
+    ancestors: Option<&'a HashSet<Vec<u8>>>,
     /// The folders of this depth.
     folders: &'a [Vec<u8>],
     /// The index of the next folder nobody has taken.
@@ -345,7 +351,7 @@ fn read_one_folder(
                 relative: child,
                 checkout: false,
             });
-        } else {
+        } else if needed_in_walk(child.as_slice(), share.candidates, share.ancestors) {
             found.deeper.push(child);
         }
     }
@@ -379,6 +385,31 @@ fn is_a_stand_in(facts: std::fs::Metadata) -> bool {
     return facts.ino() == BTRFS_STAND_IN_INODE;
 }
 
+/// Whether the walk must read `folder`:
+/// every folder when Git named none,
+/// otherwise the named folders,
+/// their ancestors and the folders below them.
+fn needed_in_walk(
+    folder: &[u8],
+    candidates: Option<&HashSet<Vec<u8>>>,
+    ancestors: Option<&HashSet<Vec<u8>>>,
+) -> bool {
+    let Some(candidates) = candidates else {
+        return true;
+    };
+    if candidates.contains(folder) || ancestors.is_some_and(|known| return known.contains(folder)) {
+        return true;
+    }
+    let mut end: usize = folder.len();
+    while let Some(at) = folder[..end].iter().rposition(|byte| return *byte == b'/') {
+        if candidates.contains(&folder[..at]) {
+            return true;
+        }
+        end = at;
+    }
+    return false;
+}
+
 /// One reader thread:
 /// takes folders of this depth until none is left.
 /// `fetch_add` hands out each index once;
@@ -401,7 +432,28 @@ pub(super) fn walk_for_left_out(
     stage: &Path,
     tracked: &HashSet<Vec<u8>>,
     prune: Prune,
+    candidates: Option<&HashSet<Vec<u8>>>,
 ) -> Result<Walk, String> {
+    let mut ancestors: HashSet<Vec<u8>> = HashSet::new();
+    if let Some(candidates) = candidates {
+        for candidate in candidates {
+            let mut end: usize = candidate.len();
+            while let Some(at) = candidate[..end]
+                .iter()
+                .rposition(|byte| return *byte == b'/')
+            {
+                if at > 0 {
+                    ancestors.insert(candidate[..at].to_vec());
+                }
+                end = at;
+            }
+        }
+    }
+    let ancestors_tied: Option<&HashSet<Vec<u8>>> = if candidates.is_some() {
+        Some(&ancestors)
+    } else {
+        None
+    };
     let host: HostResources = HostResources::read();
     let mut walk = Walk::default();
     let mut depth: Vec<Vec<u8>> = vec![Vec::new()];
@@ -413,6 +465,8 @@ pub(super) fn walk_for_left_out(
                 stage,
                 tracked,
                 prune: &prune,
+                candidates,
+                ancestors: ancestors_tied,
                 folders: depth.as_slice(),
                 next: &next,
             };

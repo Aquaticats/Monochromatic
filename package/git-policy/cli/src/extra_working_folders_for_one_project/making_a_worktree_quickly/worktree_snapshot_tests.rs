@@ -65,9 +65,11 @@ fn take(
         plan,
         stage,
         &held,
+        admin,
         pointer,
         &crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::fixture_content_decision::content_environment(),
         &std::collections::HashSet::new(),
+        &git_context(),
     )
     .map(|made: Snapshotted| {
         return made.state;
@@ -855,9 +857,11 @@ fn btrfs_the_stage_a_snapshot_made_is_identified_even_when_the_snapshot_fails() 
         &plan,
         stage.as_path(),
         &held,
+        admin.as_path(),
         pointer.as_slice(),
         &crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::fixture_content_decision::content_environment(),
         &std::collections::HashSet::new(),
+        &git_context(),
     )
     .expect_err("refused");
     assert_eq!(
@@ -872,9 +876,11 @@ fn btrfs_the_stage_a_snapshot_made_is_identified_even_when_the_snapshot_fails() 
         &plan,
         stage_two.as_path(),
         &held,
+        admin.as_path(),
         pointer.as_slice(),
         &crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::fixture_content_decision::content_environment(),
         &std::collections::HashSet::new(),
+        &git_context(),
     )
     .expect("snapshot")
     .stage;
@@ -983,9 +989,11 @@ fn btrfs_the_snapshots_own_git_copy_goes_into_the_trash() {
             &plan,
             stage.as_path(),
             &held,
+            admin.as_path(),
             pointer.as_slice(),
             &crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::fixture_content_decision::content_environment(),
             &std::collections::HashSet::new(),
+            &git_context(),
         )
         .expect("snapshot")
     };

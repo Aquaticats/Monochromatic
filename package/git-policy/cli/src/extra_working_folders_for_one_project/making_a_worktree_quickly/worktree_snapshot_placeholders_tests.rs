@@ -112,8 +112,8 @@ fn snapshot_into(
     );
     let made: PathBuf = std::fs::canonicalize(repo.join(destination)).expect("destination");
     let pointer: Vec<u8> = std::fs::read(made.join(".git")).expect("pointer");
-    let admin: File =
-        open_root(repo.join(".git/worktrees/topic").as_path()).expect("administrative directory");
+    let admin_path: PathBuf = repo.join(".git/worktrees/topic");
+    let admin: File = open_root(admin_path.as_path()).expect("administrative directory");
     let plan = plan_to(made);
     let mut source: SnapshotSource =
         choose_snapshot_source(&git_context(), &main_identity(repo), &plan)
@@ -125,9 +125,11 @@ fn snapshot_into(
         &plan,
         stage.as_path(),
         &admin,
+        admin_path.as_path(),
         pointer.as_slice(),
         &content_environment(),
         &std::collections::HashSet::new(),
+        &git_context(),
     )
     .map_err(|failure| {
         return failure.reason;
@@ -228,6 +230,7 @@ fn source_of(
         config: crate::running_the_real_git_program::reading_every_git_setting_once_and_looking_them_up::config_snapshot::ConfigSnapshot::parse(&[], true)
             .expect("an empty listing"),
         trash_ignored,
+        left_out_candidates: None,
         dirty: None,
     };
 }

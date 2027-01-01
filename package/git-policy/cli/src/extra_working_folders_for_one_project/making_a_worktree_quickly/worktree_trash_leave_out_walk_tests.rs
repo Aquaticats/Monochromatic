@@ -128,6 +128,7 @@ fn main_source(
         )
         .expect("configuration"),
         trash_ignored: true,
+        left_out_candidates: None,
         dirty: None,
     };
 }
@@ -173,7 +174,10 @@ fn the_walk_reads_only_folders_where_something_to_leave_out_can_lie() {
         )
         .expect("a clean source");
     let pruned: Pruned = prune_snapshot(repo.as_path(), &source).expect("the leave-out");
-    assert_eq!(pruned.count, 1, "the ignored cache is the one folder set aside");
+    assert_eq!(
+        pruned.count, 1,
+        "the ignored cache is the one folder set aside"
+    );
     assert!(!ignored.exists(), "the ignored cache is left out");
     assert!(
         pruned.walked.folders_listed <= 4,

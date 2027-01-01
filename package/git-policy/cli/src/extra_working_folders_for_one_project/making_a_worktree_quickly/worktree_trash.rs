@@ -161,7 +161,13 @@ pub fn prune_snapshot(
     stage: &Path,
     source: &SnapshotSource,
 ) -> Result<Pruned, String> {
-    return prune_snapshot_beside_destination(stage, source, source.root.as_path());
+    return prune_snapshot_with(
+        stage,
+        source,
+        source.root.as_path(),
+        None,
+        source.left_out_candidates.as_deref(),
+    );
 }
 
 /// What:
@@ -180,7 +186,13 @@ pub(crate) fn prune_snapshot_beside_destination(
     source: &SnapshotSource,
     destination: &Path,
 ) -> Result<Pruned, String> {
-    return prune_snapshot_with(stage, source, destination, None);
+    return prune_snapshot_with(
+        stage,
+        source,
+        destination,
+        None,
+        source.left_out_candidates.as_deref(),
+    );
 }
 
 /// What:
@@ -199,7 +211,34 @@ pub(crate) fn prune_snapshot_beside_destination_with(
     destination: &Path,
     package_leave_outs: Option<Arc<PackageLeaveOuts>>,
 ) -> Result<Pruned, String> {
-    return prune_snapshot_with(stage, source, destination, package_leave_outs);
+    return prune_snapshot_with(
+        stage,
+        source,
+        destination,
+        package_leave_outs,
+        source.left_out_candidates.as_deref(),
+    );
+}
+
+/// What:
+///  The leave-out with the folders the walk may begin at named by the caller.
+/// Why:
+///   The clone or snapshot holds what Git names now,
+///  so a folder made after the source's own status is still found;
+///  nothing reads a folder that holds only tracked files.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const pruned = pruneSnapshotBesideDestinationWithCandidates({ stage, source, destination, packageLeaveOuts, candidates });
+/// ```
+pub(crate) fn prune_snapshot_beside_destination_with_candidates(
+    stage: &Path,
+    source: &SnapshotSource,
+    destination: &Path,
+    package_leave_outs: Option<Arc<PackageLeaveOuts>>,
+    candidates: Option<&[Vec<u8>]>,
+) -> Result<Pruned, String> {
+    return prune_snapshot_with(stage, source, destination, package_leave_outs, candidates);
 }
 
 /// The kept trash a previous attempt of this add left in the snapshot,
@@ -243,6 +282,7 @@ fn prune_snapshot_with(
     source: &SnapshotSource,
     destination: &Path,
     package_leave_outs: Option<Arc<PackageLeaveOuts>>,
+    candidates: Option<&[Vec<u8>]>,
 ) -> Result<Pruned, String> {
     // A linked or bare source hands over everything it ignores, so the main checkout's cache and run-record rule is not its own;
     //  the stage-container exclusion is, because such a container is never state of any source.
@@ -270,7 +310,14 @@ fn prune_snapshot_with(
     // const walkBegan = performance.now();
     // ```
     let walk_began: std::time::Instant = std::time::Instant::now();
-    let found = worktree_trash_leave_out_walk::walk_for_left_out(stage, &tracked, prune)?;
+    let candidate_set: Option<HashSet<Vec<u8>>> =
+        candidates.map(|folders| return folders.iter().cloned().collect());
+    let found = worktree_trash_leave_out_walk::walk_for_left_out(
+        stage,
+        &tracked,
+        prune,
+        candidate_set.as_ref(),
+    )?;
     let mut left_out_found: Vec<worktree_trash_leave_out_walk::LeftOut> = found.left_out;
     let walked: WalkWork = found.work;
     let walk_ms: u64 = walk_began.elapsed().as_millis() as u64;

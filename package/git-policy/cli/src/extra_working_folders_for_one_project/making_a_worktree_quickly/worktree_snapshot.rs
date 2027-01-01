@@ -52,7 +52,10 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_snapshot_stubs::replace_git_pointer;
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_chromapm_question::package_leave_outs_from_index_in_thread;
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_leaves_out::PackageLeaveOuts;
-use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_trash::prune_snapshot_beside_destination_with;
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_dirty_restore_stage_git_questions::untracked_and_ignored_folders;
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_trash::prune_snapshot_beside_destination_with_candidates;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_trash_shared::{
     Pruned,
 };
@@ -167,9 +170,11 @@ pub fn take_snapshot(
     plan: &AddPlan,
     stage: &Path,
     admin: &File,
+    admin_path: &Path,
     pointer: &[u8],
     environment: &ConversionEnvironment,
     written: &std::collections::HashSet<Vec<u8>>,
+    context: &GitContext,
 ) -> Result<Snapshotted, SnapshotFailure> {
     // The record comes first, and names the container, the instant, and the source and transaction the snapshot below must
     // follow, while it holds no object yet: the identity of an object cannot be read before it exists, and a kill between
@@ -248,12 +253,29 @@ pub fn take_snapshot(
         Err(payload) => std::panic::resume_unwind(payload),
     };
     let state: CopyState = failing(install_index_outcome, made)?;
+    let candidates: Option<Vec<Vec<u8>>> = match untracked_and_ignored_folders(
+        context,
+        admin_path,
+        admin_path.join("index").as_path(),
+        stage,
+    ) {
+        Ok(found) => Some(found),
+        Err(error) => {
+            debug(
+                TAG,
+                format!("the snapshot's leave-out folders cannot be listed ({error}); the walk reads every folder")
+                    .as_str(),
+            );
+            None
+        }
+    };
     let prune_entered = begin_step("prune");
-    let prune_outcome = prune_snapshot_beside_destination_with(
+    let prune_outcome = prune_snapshot_beside_destination_with_candidates(
         stage,
         source,
         plan.destination.as_path(),
         Some(package_leave_outs),
+        candidates.as_deref(),
     );
     end_step(prune_entered);
     let pruned: Pruned = failing(prune_outcome, made)?;

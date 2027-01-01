@@ -39,6 +39,7 @@
 
 use super::add_route_report::end_step_with;
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::begin_step;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_chromapm_question::{
     package_leave_outs_from_index,
     package_leave_outs_from_index_in_thread,
@@ -52,14 +53,16 @@ use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_wi
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_fill_check::check_the_result;
 use super::add_fill_leave_outs::{
     ProofBeside,
-    leave_out_the_clone,
+    clone_questions,
+    leave_out_the_clone_with,
     prove_clone_beside,
     the_existing_trash,
 };
 use super::add_fill_restore::{
-    restore_the_clone,
+    restore_the_clone_asking,
     the_restore_still_runs,
 };
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_dirty_restore_stage_git_questions::StageQuestions;
 use super::add_proof_origin_records::publish_left_out_changes;
 use super::add_proof_tree::{
     copied_git_before_fill,
@@ -264,6 +267,7 @@ pub(crate) fn fill_the_clone_telling_a_proof_refusal(
             input.clone_root,
         )?)
     };
+    let mut questions_before: Option<StageQuestions> = None;
     let mut manifest: Option<TrashManifest> = if only_exchange {
         the_existing_trash(input.clone_root)?
     } else {
@@ -275,9 +279,23 @@ pub(crate) fn fill_the_clone_telling_a_proof_refusal(
                 input.source.clean.hash_length,
             ),
         };
+        if input.clone_root.join(".git/index").is_file() {
+            match clone_questions(input) {
+                Ok(found) => questions_before = Some(found),
+                Err(error) => {
+                    debug(
+                        "addFill",
+                        format!(
+                            "the clone's questions were not asked before the leave-out ({error})"
+                        )
+                        .as_str(),
+                    );
+                }
+            }
+        }
         let left_out: Option<TrashManifest> = end_step_with(
             begin_step("zfsLeaveOuts"),
-            leave_out_the_clone(input, package_leave_outs),
+            leave_out_the_clone_with(input, package_leave_outs, questions_before.as_ref()),
         )?;
         if fresh_proof {
             publish_left_out_changes(
@@ -353,7 +371,7 @@ pub(crate) fn fill_the_clone_telling_a_proof_refusal(
     if !only_exchange
         && the_restore_still_runs(input.admin_path, input.clone_root, already_exchanged)
     {
-        manifest = restore_the_clone(input, fresh_proof, manifest)?;
+        manifest = restore_the_clone_asking(input, fresh_proof, manifest, questions_before)?;
         if !fresh_proof && let Some(administration) = original_git.as_deref() {
             record_fill_change(
                 input.home,
