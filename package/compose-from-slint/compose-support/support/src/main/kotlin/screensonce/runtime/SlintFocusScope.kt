@@ -389,9 +389,6 @@ fun SlintFocusScope(
         LocalSlintFocusParent provides state,
     ) {
         Box(modifier = wrapper) {
-            if (ownsHost) {
-                SlintFocusSink(hostState)
-            }
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -411,6 +408,10 @@ fun SlintFocusScope(
                     .focusable(),
             ) {
                 content()
+            }
+            if (ownsHost) {
+                // The hidden sink comes last, so Compose's own Tab walk from outside the scope reaches this scope first.
+                SlintFocusSink(hostState)
             }
         }
     }
