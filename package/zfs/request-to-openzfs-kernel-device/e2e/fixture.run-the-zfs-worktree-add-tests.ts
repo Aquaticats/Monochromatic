@@ -210,6 +210,7 @@ export const asRoot = [
   'grants::the_whole_delegation_prints_no_line',
   'grants::the_adds_writes_succeed_for_the_account_with_each_removal_permission_withheld',
   'a_cargo_target_folder_written_before_the_add_snapshot_does_not_reach_the_worktree',
+  'an_add_through_the_zfs_route_starts_no_cargo',
   'a_plain_file_written_before_the_add_snapshot_arrives_whole_in_the_worktree',
 ] as const;
 

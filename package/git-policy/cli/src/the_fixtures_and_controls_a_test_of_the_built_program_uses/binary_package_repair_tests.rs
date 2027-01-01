@@ -188,6 +188,21 @@ fn fake_pnpm(
     return record;
 }
 
+/// A fixture `cargo` that records every start and exits 0,
+/// and the file where it records them.
+fn fake_cargo_recording_starts(fixture: &Fixture) -> PathBuf {
+    let record: PathBuf = fixture.root.join("cargo-record");
+    executable(
+        bin(fixture).join("cargo").as_path(),
+        format!(
+            "#!/bin/sh\nprintf '%s\\n' \"$*\" >> '{}'\nexit 0\n",
+            record.display()
+        )
+        .as_bytes(),
+    );
+    return record;
+}
+
 /// A repository whose tracked files hold a lockfile and whose ignored directory holds a `node_modules` to copy.
 fn repository_with_node_modules(fixture: &Fixture) -> PathBuf {
     let repo: PathBuf = repository(fixture, OsStr::new("repo"));
@@ -1560,6 +1575,40 @@ fn a_merge_in_the_main_checkout_with_no_service_prints_the_manual_command() {
         recorded(record.as_path()).is_empty(),
         "the merge itself starts no relink tool: {:?}",
         recorded(record.as_path())
+    );
+    remove(&fixture);
+}
+
+/// What:
+///  A worktree added through the btrfs snapshot rung starts no Cargo.
+/// Why:
+///  The Git program has no Cargo work for a worktree it makes,
+///  so a tracked Cargo.toml and a cargo on the add's path must cost no Cargo start on this route too.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const record = fakeCargo(); add(repo); expect(readFileSync(record, 'utf8')).toBe('');
+/// ```
+#[test]
+fn an_add_on_the_snapshot_rung_starts_no_cargo() {
+    let fixture: Fixture = fixture("repair-cargo-snapshot");
+    if !on_btrfs_or_acknowledged(&fixture, "an_add_on_the_snapshot_rung_starts_no_cargo") {
+        remove(&fixture);
+        return;
+    }
+    let repo: PathBuf = subvolume_repository(&fixture);
+    std::fs::write(
+        repo.join("Cargo.toml"),
+        b"[package]\nname = \"fixture\"\nversion = \"0.0.0\"\nedition = \"2024\"\n",
+    )
+    .expect("manifest");
+    commit_all(&fixture, repo.as_path(), "manifest");
+    let record: PathBuf = fake_cargo_recording_starts(&fixture);
+    add(&fixture, repo.as_path(), &[], "one", "../one");
+    let started: Vec<String> = recorded(record.as_path());
+    assert!(
+        started.is_empty(),
+        "the add through the snapshot rung started Cargo: {started:?}"
     );
     remove(&fixture);
 }
@@ -2979,16 +3028,18 @@ fn an_add_copies_no_cargo_build_folder_and_keeps_another_target_folder() {
 }
 
 /// What:
-///  An add queues the relink record alone and no `prewarm` record.
+///  An add queues the relink record alone,
+///  queues no `prewarm` record,
+///  and starts no Cargo,
+///  even with a tracked `Cargo.toml` and a `cargo` on the add's path.
 /// Why:
 ///  The commit service copies no Cargo build folder for a new worktree,
-///  so the work an add hands to its queue is the relink of the copied package state and nothing else.
-///  The fixture's cargo answers `cargo metadata` with a build directory outside the worktree,
-///  which is the state the old Cargo look record named.
+///  and the add has no Cargo look or clean of its own,
+///  so the work it hands to its queue is the relink of the copied package state and nothing else.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// add(repo); expect(kindsOfQueuedItemsFor(one)).toEqual(['relink']);
+/// const record = fakeCargo(); add(repo); expect(kindsOfQueuedItemsFor(one)).toEqual(['relink']); expect(readFileSync(record, 'utf8')).toBe('');
 /// ```
 #[test]
 fn an_add_queues_only_the_relink_work_item() {
@@ -3007,33 +3058,20 @@ fn an_add_queues_only_the_relink_work_item() {
         b"[package]\nname = \"fixture\"\nversion = \"0.0.0\"\nedition = \"2024\"\n",
     )
     .expect("manifest");
-    std::fs::create_dir_all(repo.join(".cargo").as_path()).expect("cargo config folder");
-    let outside: PathBuf = fixture.root.join("outside-build");
-    std::fs::write(
-        repo.join(".cargo/config.toml"),
-        format!("[build]\nbuild-dir = {:?}\n", outside.display().to_string()),
-    )
-    .expect("cargo config");
-    git(
-        &fixture,
-        repo.as_path(),
-        &["add", "--", ".cargo/config.toml", "Cargo.toml"],
-    );
+    git(&fixture, repo.as_path(), &["add", "--", "Cargo.toml"]);
     git(
         &fixture,
         repo.as_path(),
         &["commit", "--quiet", "--message=manifest"],
     );
     let _pnpm: PathBuf = fake_pnpm(&fixture, 0);
-    let outside_text: String = outside.display().to_string();
-    executable(
-        bin(&fixture).join("cargo").as_path(),
-        format!(
-            "#!/bin/sh\nif [ \"$1\" = \"metadata\" ]; then\n  here=$(pwd -P)\n  printf '{{\"packages\":[{{\"name\":\"tiny\"}}],\"workspace_root\":\"%s\",\"build_directory\":\"{outside_text}\",\"target_directory\":\"{outside_text}/target\"}}\\n' \"$here\"\nfi\nexit 0\n"
-        )
-        .as_bytes(),
-    );
+    let cargo_record: PathBuf = fake_cargo_recording_starts(&fixture);
     add(&fixture, repo.as_path(), &[], "one", "../one");
+    let started: Vec<String> = recorded(cargo_record.as_path());
+    assert!(
+        started.is_empty(),
+        "the add started Cargo for its worktree: {started:?}"
+    );
     let worktree: PathBuf = fixture.root.join("one");
     let work: PathBuf =
         git_policy_cli::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::work_directory(
