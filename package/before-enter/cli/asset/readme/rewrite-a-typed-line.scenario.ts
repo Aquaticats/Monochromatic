@@ -11,14 +11,27 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell.
+ Lines that load the hook the way the README tells a person to, in the start
+ file of each shell.
  */
-const PROMPT = 'recorder@recording:~$ ';
-
-/**
- Line that loads the hook the way the README tells a person to.
- */
-const HOME_BASHRC = 'eval "$(before-enter init bash)"\n';
+const START_FILES = [
+  {
+    path: '.bashrc',
+    content: 'eval "$(before-enter init bash)"\n',
+  },
+  {
+    path: '.zshrc',
+    content: 'eval "$(before-enter init zsh)"\n',
+  },
+  {
+    path: '.config/fish/config.fish',
+    content: 'before-enter init fish | source\n',
+  },
+  {
+    path: '.config/powershell/Microsoft.PowerShell_profile.ps1',
+    content: 'Invoke-Expression (& before-enter init pwsh | Out-String)\n',
+  },
+] as const;
 
 /**
  File whose numbers the rule's command sorts.
@@ -54,10 +67,7 @@ const scenario: Scenario = {
   columns: 80,
   rows: 21,
   sampleFiles: [
-    {
-      path: '.bashrc',
-      content: HOME_BASHRC,
-    },
+    ...START_FILES,
     {
       path: NUMBERS_FILE,
       content: '10\n2\n31\n',
@@ -69,13 +79,12 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
     },
     {
       kind: 'type',
-      text: `cat ${NUMBERS_FILE}`,
+      text: `bat ${NUMBERS_FILE}`,
     },
     {
       kind: 'waitFor',
@@ -83,13 +92,12 @@ const scenario: Scenario = {
       label: 'numbers file contents',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after reading the numbers file',
     },
     {
       kind: 'type',
-      text: `cat ${RULE_FILE}`,
+      text: `bat ${RULE_FILE}`,
     },
     {
       kind: 'waitFor',
@@ -97,8 +105,7 @@ const scenario: Scenario = {
       label: 'rule file contents',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after reading the rule file',
       readingPauseMs: 1_500,
     },
@@ -107,18 +114,13 @@ const scenario: Scenario = {
       text: 'sort numbers.txt',
     },
     {
+      // Where the message and the rewritten line stand differs from shell to shell; the numbers come last in each.
       kind: 'waitFor',
-      text: 'before-enter: you typed: sort numbers.txt',
-      label: 'message naming the typed line',
+      text: '10\r\n31',
+      label: 'sorted numbers',
     },
     {
-      kind: 'waitFor',
-      text: 'sort --numeric-sort numbers.txt',
-      label: 'rewritten line at the prompt',
-    },
-    {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the rewritten command',
       readingPauseMs: 1_500,
     },

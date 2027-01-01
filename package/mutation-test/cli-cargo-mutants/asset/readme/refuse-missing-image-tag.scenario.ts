@@ -13,11 +13,6 @@ import type {
 } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell in the invented project folder.
- */
-const PROMPT = 'recorder@recording:~/Projects/calc$ ';
-
-/**
  Length of a full content-addressed Podman image ID, as `isContentAddressedId`
  in `src/campaign-files.ts` checks it.
  */
@@ -132,13 +127,12 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
     },
     {
       kind: 'type',
-      text: 'cat ~/stand-in/podman-images.json',
+      text: 'bat ~/stand-in/podman-images.json',
     },
     {
       kind: 'waitFor',
@@ -147,18 +141,23 @@ const scenario: Scenario = {
       readingPauseMs: 800,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the image registry',
       readingPauseMs: 300,
     },
     {
       kind: 'type',
       text: 'cargo-mutants-parallel --task //demo/calc:mutation \\',
+      inShell: {
+        pwsh: "cargo-mutants-parallel --task //demo/calc:mutation `",
+      },
     },
     {
       kind: 'waitFor',
       text: '> ',
+      inShell: {
+        fish: '\n',
+      },
       label: 'continuation prompt after the task',
       readingPauseMs: 150,
     },
@@ -173,14 +172,17 @@ const scenario: Scenario = {
       readingPauseMs: 1_500,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the refusal',
       readingPauseMs: 200,
     },
     {
       kind: 'type',
       text: 'echo "exit status: $?"',
+      inShell: {
+        fish: 'echo "exit status: $status"',
+        pwsh: 'echo "exit status: $LASTEXITCODE"',
+      },
     },
     {
       kind: 'waitFor',

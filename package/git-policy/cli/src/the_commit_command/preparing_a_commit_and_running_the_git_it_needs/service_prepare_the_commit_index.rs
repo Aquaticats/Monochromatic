@@ -71,7 +71,7 @@ pub(crate) enum IndexBuilt {
         word_merge_events: Option<PolicyEvent>,
         /// The named worktree files the staging wrote into the private index in process,
         /// with the elements it took and the bytes each entry names.
-        staged: StagedNamedFiles,
+        staged: Box<StagedNamedFiles>,
     },
     /// The commit ends here,
     /// with the ending the index build found.
@@ -258,7 +258,7 @@ pub(crate) fn the_commit_index(
     // ```
     return Ok(IndexBuilt::Ready {
         word_merge_events,
-        staged,
+        staged: Box::new(staged),
     });
 }
 

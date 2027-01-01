@@ -25,7 +25,6 @@
 /package/ide/app/asset/font/* !filter !diff !merge
 /package/system-monitor/app/font/* !filter !diff !merge
 /package/font/roboto-flex/android-res/font/* !filter !diff !merge
-/package/game/gold-inside-out/assets/fonts/* !filter !diff !merge
 /package/wc/app/public/* !filter !diff !merge
 /package/music-player/desktop-app/ui/fonts/* !filter !diff !merge
 /package/music-player/desktop-app/fixture/* !filter !diff !merge

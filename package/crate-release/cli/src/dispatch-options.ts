@@ -52,6 +52,10 @@ export type DispatchOptions = {
    */
   readonly dryRun: boolean;
   /**
+   True for a rehearsal that starts only the archive builds and crate tests, never the two Git wrapper checks.
+   */
+  readonly buildAndTestOnly?: boolean;
+  /**
    Commit to release, as named; absent to release the head of origin's default branch at the dispatch.
    */
   readonly commit?: string;
@@ -82,6 +86,7 @@ const dispatchOptionDefinitions = {
   'crate': { type: 'string' },
   'repo': { type: 'string' },
   'dry-run': { type: 'boolean' },
+  'build-and-test-only': { type: 'boolean' },
   'commit': { type: 'string' },
   'ref': { type: 'string' },
 } as const;
@@ -228,6 +233,15 @@ export function parseDispatchArguments({
     name: 'dry-run'
   });
   /**
+   Whether a rehearsal starts only the archive builds and crate tests, without the two Git wrapper checks.
+   */
+  const buildAndTestOnly = switchGiven({
+    raw,
+    name: 'build-and-test-only'
+  });
+  if (buildAndTestOnly && (!dryRun))
+    throw new CrateReleaseError('--build-and-test-only only applies to a --dry-run rehearsal: a published version keeps all its checks.');
+  /**
    The commit named, when one was.
    */
   const commit = optionValue({
@@ -250,6 +264,7 @@ export function parseDispatchArguments({
     to,
     note,
     dryRun,
+    ...(buildAndTestOnly ? { buildAndTestOnly: true } : {}),
     hasGithubRelease: entry.publishSettings
       .githubRelease
       !== undefined,

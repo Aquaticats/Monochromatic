@@ -91,6 +91,8 @@ No owner review of this revision is recorded.
   `oxideav-opus`,
   `rusty-aac-decoder`,
   `rusty_mp3` and `rusty_vorbis`.
+  The AAC crate has since moved to `package/audio-decode/aac` with package name
+  `monochromatic-audio-decode-aac` on 2026-12-31.
   The player fallback and the independent File details reader still use Symphonia.
 
 At 09:15 Toronto time Codex estimated four to eight additional hours of active work.

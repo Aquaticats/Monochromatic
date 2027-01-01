@@ -95,6 +95,10 @@ mod ui_screen_pages;
 /// and to which row.
 mod ui_screen_scroll;
 
+/// The pixel height of a text's lines,
+/// rounded the way Slint rounds a text's preferred height.
+mod ui_screen_text_height;
+
 /// Coalesced projection for updates that arrive in bursts.
 mod ui_screen_throttle;
 

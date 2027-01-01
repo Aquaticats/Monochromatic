@@ -1,0 +1,17 @@
+// Numeric case: a popup authored past the left and top edges stops at zero.
+export component PopupClampLeftTop inherits Window {
+    width: 400px;
+    height: 300px;
+    background: white;
+    popup := PopupWindow {
+        x: -40px;
+        y: -30px;
+        width: 180px;
+        height: 120px;
+        card := Rectangle {
+            background: #ffff00;
+            label := Text { text: "Song menu"; color: #000000; }
+        }
+    }
+    init => { popup.show(); }
+}

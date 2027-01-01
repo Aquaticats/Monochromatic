@@ -209,6 +209,38 @@ await describe({
           },
         }),
         it({
+          name: 'reads --build-and-test-only as a switch of a dry run',
+          fn: async () => {
+            const options = parse([
+              '--crate',
+              'forbidden-strings',
+              '--dry-run',
+              '--build-and-test-only',
+              '0.6.0',
+              '0.6.1',
+              'n',
+            ]);
+            expect(options.dryRun).toBe(true);
+            expect(options.buildAndTestOnly).toBe(true);
+          },
+        }),
+        it({
+          name: 'refuses --build-and-test-only without --dry-run, because a published version keeps all its checks',
+          fn: async () => {
+            expectRefusal({
+              argv: [
+                '--crate',
+                'forbidden-strings',
+                '--build-and-test-only',
+                '0.6.0',
+                '0.6.1',
+                'n',
+              ],
+              mention: 'published version keeps all its checks',
+            });
+          },
+        }),
+        it({
           name: 'says of a crate with a GitHub release that it has one, and of a library that it has none',
           fn: async () => {
             const released = parseCrateRegistry(JSON.stringify({

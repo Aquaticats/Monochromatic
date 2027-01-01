@@ -24,84 +24,11 @@ use super::{
     Writer,
     element::ComponentCtx,
     element_ptr,
-    literals::binary_operator,
     names,
 };
 use i_slint_compiler::expression_tree::Expression;
 
 impl Writer {
-    // What: `statements(expression, ctx)` renders a callback or block expression as Kotlin statements.
-    // Why: a callback body runs statements that assign properties or call callbacks, not produce one value.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // statements(expression: Expression, ctx: ComponentCtx): string
-    // ```
-    pub(super) fn statements(
-        &mut self,
-        expression: &Expression,
-        ctx: &ComponentCtx,
-    ) -> String {
-        // A code block runs its statements in order.
-        if let Expression::CodeBlock(statements) = expression {
-            let mut rendered: Vec<String> = Vec::new();
-            for statement in statements {
-                let text = self.statements(statement, ctx);
-                if !text.is_empty() {
-                    rendered.push(text);
-                }
-            }
-            return rendered.join("; ");
-        }
-        // A property assignment writes through the property's setter, clearing any binding as Slint does.
-        if let Expression::SelfAssignment {
-            lhs,
-            rhs,
-            op,
-            ..
-        } = expression
-        {
-            if let Expression::PropertyReference(reference) = lhs.as_ref() {
-                let path = self.property_path(reference, ctx);
-                let value = self.ex(rhs, ctx);
-                if *op == '=' {
-                    return format!("{path}.set({value})");
-                }
-                let current = format!("{path}.value");
-                let kotlin_op = binary_operator(*op);
-                return format!("{path}.set({current} {kotlin_op} {value})");
-            }
-            self.refuse(
-                "an assignment to a non-property can't be written as Compose yet".to_string(),
-            );
-            return "Unit".to_string();
-        }
-        // A conditional runs one branch as statements.
-        if let Expression::Condition {
-            condition,
-            true_expr,
-            false_expr,
-            ..
-        } = expression
-        {
-            let test = self.ex(condition, ctx);
-            let on_true = self.statements(true_expr, ctx);
-            let on_false = self.statements(false_expr, ctx);
-            return format!("if ({test}) {{ {on_true} }} else {{ {on_false} }}");
-        }
-        // A return statement carries its optional value.
-        if let Expression::ReturnStatement(value) = expression {
-            if let Some(returned) = value {
-                let text = self.ex(returned, ctx);
-                return format!("return {text}");
-            }
-            return "return".to_string();
-        }
-        // Any other expression is a statement by its value.
-        let text = self.ex(expression, ctx);
-        return format!("{text}; Unit");
-    }
-
     // What: `property_value(reference, ctx)` reads a property's `Prop` value, or calls an info function.
     // Why: `preferred-width` and `preferred-height` are pure info functions, not stored properties.
     //
@@ -147,7 +74,7 @@ impl Writer {
         }
         // A global property reads from its Kotlin object.
         let element = reference.element();
-        if let Some(object_name) = self.global_objects.get(&element_ptr(&element)) {
+        if let Some(object_name) = self.global_object_for(&element) {
             return format!("{object_name}.{}.value", names::property_field(&name));
         }
         // A component element property reads from its state field, possibly through enclosing scopes.
@@ -214,7 +141,7 @@ impl Writer {
         // The element that declares the property.
         let element = reference.element();
         // A global property lives on its Kotlin object.
-        if let Some(object_name) = self.global_objects.get(&element_ptr(&element)) {
+        if let Some(object_name) = self.global_object_for(&element) {
             return format!("{object_name}.{}", names::property_field(&name));
         }
         // A component element property lives on its state field.
@@ -235,16 +162,75 @@ impl Writer {
     // ```ts
     // elementPrefix(element: ElementRc, ctx: ComponentCtx): string | undefined
     // ```
-    fn element_prefix(
+    pub(super) fn element_prefix(
         &self,
         element: &i_slint_compiler::object_tree::ElementRc,
         ctx: &ComponentCtx,
     ) -> Option<String> {
         // A global element's prefix is its object name.
-        if let Some(object_name) = self.global_objects.get(&element_ptr(element)) {
+        if let Some(object_name) = self.global_object_for(element) {
             return Some(format!("{object_name}."));
         }
         return Some(self.resolved_element_prefix(element, ctx)?.0);
+    }
+
+    // What: `global_object_for(element)` names the Kotlin object holding a global element, by address or by its owner.
+    // Why: a reference may come from the raw snapshot with another element address, while the global's id still names it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // globalObjectFor(element: ElementRc): string | undefined
+    // ```
+    pub(super) fn global_object_for(
+        &self,
+        element: &i_slint_compiler::object_tree::ElementRc,
+    ) -> Option<String> {
+        // The selected component table answers by address for most references.
+        if let Some(object_name) = self.global_objects.get(&element_ptr(element)) {
+            return Some(object_name.clone());
+        }
+        // Otherwise the owning component's written name still names the global object.
+        let owner = element.borrow().enclosing_component.upgrade();
+        if let Some(component) = owner
+            && component.is_global()
+        {
+            return Some(names::type_name(&component.id));
+        }
+        return None;
+    }
+
+    // What: `element_state_path(element, ctx)` names the Kotlin state object of one element as a value.
+    // Why: an element reference hands the element's state to a builtin or a function call.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // elementStatePath(element: ElementRc, ctx: ComponentCtx): string | undefined {
+    //   const p = resolvedElementPrefix(element, ctx); return p.isRoot ? (inComposable ? 'state' : 'this') : p.prefix.replace(/\.$/, '');
+    // }
+    // ```
+    pub(super) fn element_state_path(
+        &self,
+        element: &i_slint_compiler::object_tree::ElementRc,
+        ctx: &ComponentCtx,
+    ) -> Option<String> {
+        // A global element is its singleton object.
+        if let Some(object_name) = self.global_object_for(element) {
+            return Some(object_name);
+        }
+        // Resolve the element inside the current scope chain.
+        let (mut prefix, is_root) = self.resolved_element_prefix(element, ctx)?;
+        // A scope root is the state object itself.
+        if is_root {
+            if self.in_composable {
+                return Some("state".to_string());
+            }
+            return Some("this".to_string());
+        }
+        // A child field path ends with a dot because property paths add a property name; drop it here.
+        if prefix.ends_with('.') {
+            prefix.pop();
+        }
+        return Some(prefix);
     }
 
     // What: `resolved_element_prefix(element, ctx)` builds the access path and says whether it is a scope root.
@@ -254,13 +240,13 @@ impl Writer {
     // ```ts
     // resolvedElementPrefix(element: ElementRc, ctx: ComponentCtx): [string, boolean] | undefined
     // ```
-    fn resolved_element_prefix(
+    pub(super) fn resolved_element_prefix(
         &self,
         element: &i_slint_compiler::object_tree::ElementRc,
         ctx: &ComponentCtx,
     ) -> Option<(String, bool)> {
         // Find the element from the scope whose code is being written, walking up enclosing scopes.
-        let resolved = ctx.resolve_element(self.current_scope, element_ptr(element))?;
+        let resolved = ctx.resolve_element(self.current_scope, element)?;
         // The composable names its own state `state`; the state class names it directly.
         let mut prefix = String::new();
         if self.in_composable {

@@ -330,6 +330,8 @@ pub fn private_checks<'a, F: RepositoryFacts>(
     rebuilt.markdown = markdown;
     // A policy of this commit that adds a path compares the real index with the commit's own entries before it writes one.
     rebuilt.real_index = Some(real_index.to_path_buf());
+    // The command's own real-home answer stands for this transaction too, so the check reads nothing a second time.
+    rebuilt.real_home_outcome = checks.real_home_outcome.clone();
     return rebuilt;
 }
 

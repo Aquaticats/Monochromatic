@@ -230,6 +230,7 @@ fn stage_items(
             indexes,
             named_files.as_slice(),
             pathspecs.as_slice(),
+            false,
         )?;
     }
     // A directory or a pattern stages the tracked paths it matches (`--update`), never a file nothing staged. The start is
@@ -314,11 +315,16 @@ fn stage_named_files(
     indexes: &CaptureIndexes,
     named: &[&OsString],
     pathspecs: &[u8],
+    renormalize: bool,
 ) -> Result<(), SelectionStagingFailure> {
-    let arguments: Vec<OsString> = ["add", "--pathspec-from-file=-", "--pathspec-file-nul"]
-        .iter()
-        .map(OsString::from)
-        .collect();
+    let mut arguments: Vec<OsString> = vec![
+        OsString::from("add"),
+        OsString::from("--pathspec-from-file=-"),
+        OsString::from("--pathspec-file-nul"),
+    ];
+    if renormalize {
+        arguments.push(OsString::from("--renormalize"));
+    }
     let mut request: GitRequest = caller_pathspec_request(
         context,
         cwd,
@@ -337,6 +343,44 @@ fn stage_named_files(
     }
     checked_from(outcome, request.arguments.as_slice()).map_err(explain_a_git_failure)?;
     return Ok(());
+}
+
+/// What:
+///  Stages exact named paths with `git add --renormalize`,
+///  so a clean filter runs even when stat data matches.
+/// Why:
+///  A changed `.gitattributes` makes rules rewrite bytes an index entry still records under the old rules.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await git(['add', '--renormalize', '--pathspec-from-file=-', '--pathspec-file-nul'], { input: paths });
+/// ```
+pub(crate) fn add_renormalized_selected_paths(
+    context: &GitContext,
+    cwd: &Path,
+    indexes: &CaptureIndexes,
+    selection: &IndexSelection,
+) -> Result<(), SelectionStagingFailure> {
+    let Selected::Items(items) = selection_items(selection) else {
+        return Ok(());
+    };
+    let named: Vec<&OsString> = items.iter().collect();
+    if named.is_empty() {
+        return Ok(());
+    }
+    let mut pathspecs: Vec<u8> = Vec::new();
+    for name in &named {
+        pathspecs.extend_from_slice(name.as_encoded_bytes());
+        pathspecs.push(0);
+    }
+    return stage_named_files(
+        context,
+        cwd,
+        indexes,
+        named.as_slice(),
+        pathspecs.as_slice(),
+        true,
+    );
 }
 
 /// What:

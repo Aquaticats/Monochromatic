@@ -11,11 +11,6 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell.
- */
-const PROMPT = 'recorder@recording:~$ ';
-
-/**
  File name of the invented module in the recorded home.
  */
 const MODULE_FILE = 'basket.mjs';
@@ -45,7 +40,7 @@ const scenario: Scenario = {
   name: 'unknown-export',
   title: 'cli-fy refuses an unknown export and lists the available ones',
   columns: 110,
-  rows: 22,
+  rows: 23,
   sampleFiles: [
     {
       path: MODULE_FILE,
@@ -54,13 +49,12 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
     },
     {
       kind: 'type',
-      text: `cat ${MODULE_FILE}`,
+      text: `bat ${MODULE_FILE}`,
     },
     {
       kind: 'waitFor',
@@ -68,8 +62,7 @@ const scenario: Scenario = {
       label: 'invented module shown before the refused lookup',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after showing the module',
     },
     {
@@ -82,13 +75,16 @@ const scenario: Scenario = {
       label: 'available export names in the refusal',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the refused lookup',
     },
     {
       kind: 'type',
       text: 'exit',
+      inShell: {
+        // Plain `exit` ends PowerShell with 0 whatever the last command returned.
+        pwsh: 'exit $LASTEXITCODE',
+      },
     },
     {
       kind: 'waitForExit',

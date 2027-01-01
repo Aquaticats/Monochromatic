@@ -248,8 +248,8 @@ Its consumers (`build`,
 so a fresh checkout builds and type-checks without a missing-import trace;
 `check:generated` still refuses a checkout that has no file,
 naming `build:generate` in one line.
-It reads the file as part of `build_outputs`,
-since `sources` leaves `src/generated` out.
+It runs in the checkout and reads the file there,
+because Pants is given no generated file.
 When the installed Pi cannot answer (it is not installed,
 its exported catalog module moved,
 or a row states no fact the table needs),

@@ -58,6 +58,20 @@ A child made by `fork` leaves the folder to its parent.
 The fresh folder is removed when the process ends,
 also after a failed test.
 
+A `git` on `PATH` that is this repository's Git wrapper is skipped:
+when a wrapper stands first on `PATH` and another `git` stands after it,
+the fresh root gets a `bin` folder holding a link to that other `git`,
+and `PATH` starts with that folder.
+A `git` whose links end at a file whose name starts with `monochromatic-git-policy-cli` is the wrapper.
+The lookup makes no folder and changes nothing when `PATH` already finds another `git` first,
+when only the wrapper stands on `PATH`,
+or when no `git` stands there.
+On Windows this crate leaves `PATH` alone:
+the wrapper is installed on Linux alone,
+and nothing on a Windows `PATH` is its file.
+A test about the wrapper asks for the `PATH` of its start with `real_search_path()` and hands it to the programs it starts.
+A child process started with a cleared environment isolates as before and makes no wrapper folder.
+
 A test that asks the service manager of the person's session calls `reach_the_real_session()` first.
 It gives the process the `XDG_RUNTIME_DIR` and `DBUS_SESSION_BUS_ADDRESS` it was started with,
 and the home stays the empty one.
@@ -96,7 +110,9 @@ removal after passing and failing processes,
 the folder a killed process leaves,
 inheritance by child processes,
 `--list` runs,
-and `real_home_path`.
+`real_home_path`,
+the real Git behind the wrapper,
+and `real_search_path`.
 
 ## Licence
 

@@ -17,6 +17,7 @@ import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import {
   isAbortSignalAborted,
 } from './abort-signal-state.ts';
+import type { BashCommandPartsReader, } from './bash-command-coloring.ts';
 import {
   compareCasts,
 } from './compare.ts';
@@ -29,6 +30,8 @@ import {
 import type {
   PrivateDataScanOptions,
 } from './private-data-scan.ts';
+import type { RecordedShellName, } from './recorded-shell.ts';
+import { defaultRecordingImage, } from './recording-image.ts';
 import {
   loadReplayManifest,
   type ReplayManifest,
@@ -43,6 +46,14 @@ import {
 import {
   loadScenarioFile,
 } from './record.ts';
+import {
+  scenarioInShell,
+} from './scenario-in-shell.ts';
+import {
+  castOfShownText,
+  createShownTextReader,
+  type ShownTextReader,
+} from './shown-cast-text.ts';
 
 /**
  Inputs one scenario replay task needs.
@@ -52,6 +63,7 @@ export type ScenarioReplayTask = {
   readonly packageDirectory: string;
   readonly scenarioPath: string;
   readonly castPath: string;
+  readonly shell: RecordedShellName;
   readonly manifest: ReplayManifest;
   readonly repositoryRoot: string;
   readonly recorderBundlePath: string;
@@ -60,6 +72,14 @@ export type ScenarioReplayTask = {
   readonly scanOptions?: PrivateDataScanOptions;
   readonly stagedCommandFiles: readonly string[];
   readonly signal?: AbortSignal;
+  /**
+   Reads what a terminal shows; defaults to asciinema in the recording image.
+   */
+  readonly readShownText?: ShownTextReader;
+  /**
+   Names the parts of typed bash commands; defaults to this repository's program.
+   */
+  readonly readBashCommandParts?: BashCommandPartsReader;
 };
 
 /**
@@ -87,18 +107,14 @@ export async function manifestOrFailure(packageDirectory: string,): Promise<{
 }
 
 /**
- Replays one scenario and turns every failure into its own reported result.
+ Replays one scenario a single time and turns every failure into its own
+ reported result.
 
  @param task - package, scenario, manifest and replay options
 
  @returns match, changed, missing-requirement or unreplayable result
-
- @example
- ```ts
- const result = await replayOneScenario(task);
- ```
  */
-export async function replayOneScenario(
+async function replayScenarioOnce(
   task: ScenarioReplayTask,
 ): Promise<RecordingReplayResult> {
   /**
@@ -129,9 +145,12 @@ export async function replayOneScenario(
   );
   try {
     /**
-     Validated scenario whose unordered lines guide the comparison.
+     Scenario in this shell, whose unordered lines guide the comparison.
      */
-    const scenario = await loadScenarioFile(scenarioFilePath,);
+    const scenario = scenarioInShell({
+      scenario: await loadScenarioFile(scenarioFilePath,),
+      shell: task.shell,
+    },);
     /**
      Committed cast text that the replay is compared with.
      */
@@ -175,13 +194,27 @@ export async function replayOneScenario(
         ? {}
         : { stagePackageSource: manifest.stagePackageSource, },
       ...task.signal === undefined ? {} : { signal: task.signal, },
+      ...task.readBashCommandParts === undefined
+        ? {}
+        : { readBashCommandParts: task.readBashCommandParts, },
     },);
     /**
-     Masked comparison between committed and replayed casts.
+     Reads what the terminal shows in both casts.
+     */
+    const readShownText = task.readShownText
+      ?? createShownTextReader({ image: await defaultRecordingImage(), },);
+    /**
+     Masked comparison between what the committed and the replayed cast show.
      */
     const comparison = compareCasts({
-      left: committedText,
-      right: replayedText,
+      left: castOfShownText({
+        castText: committedText,
+        shownText: await readShownText(committedText,),
+      },),
+      right: castOfShownText({
+        castText: replayedText,
+        shownText: await readShownText(replayedText,),
+      },),
       stagedCommandFiles: task.stagedCommandFiles,
       leftName: castPath,
       rightName: `replay of ${castPath}`,
@@ -243,4 +276,31 @@ export async function replayOneScenario(
       reason: caughtValueText(error,),
     },);
   }
+}
+
+/**
+ Replays one scenario, and a second time when the first replay did not match.
+ Programs in a terminal race with each other, so that one replay can go wrong;
+ PowerShell, for one, sometimes drops the prompt program on Ctrl+C. What really
+ changed differs in the second replay too.
+
+ @param task - package, scenario, manifest and replay options
+
+ @returns match, changed, missing-requirement or unreplayable result
+
+ @example
+ ```ts
+ const result = await replayOneScenario(task);
+ ```
+ */
+export async function replayOneScenario(
+  task: ScenarioReplayTask,
+): Promise<RecordingReplayResult> {
+  /**
+   Result of the first replay.
+   */
+  const first = await replayScenarioOnce(task,);
+  if (((first.kind !== 'changed') && (first.kind !== 'unreplayable')) || isAbortSignalAborted(task.signal,))
+    return first;
+  return await replayScenarioOnce(task,);
 }

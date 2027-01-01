@@ -1,8 +1,6 @@
 # Pants task definitions for this package.
 
 files(name="sources", sources=["**/*", "!dist/**", "!target/**"])
-files(name="build_outputs", sources=["dist/**"])
-
 # task //package/logger/core.fuzz:bundle:browser-properties
 # Workspace: runs after another package build task whose outputs stay in the checkout
 adhoc_tool(
@@ -167,12 +165,11 @@ adhoc_tool(
         "//:gitignore",
         ":lint.oxlint",
         ":lint.types",
-        ":build_outputs",
         "//:sandbox_deps_manifest",
         "//:sandbox_setup",
         "//:sandbox_root_inputs",
-        "//:sandbox_tools_without_built_config_oxlint",
-        "//:workspace_sources_package_logger_core.fuzz_without_built_logger_core",
+        "//:sandbox_tools",
+        "//:workspace_sources_package_logger_core.fuzz",
     ],
     workdir=".",
     cache_scope="success",
@@ -195,9 +192,8 @@ adhoc_tool(
     execution_dependencies=[
         ":sources",
         "//:gitignore",
-        ":build_outputs",
         "//package/logger/core:build",
-        "//:workspace_sources_package_logger_core.fuzz_without_built_logger_core",
+        "//:workspace_sources_package_logger_core.fuzz",
     ],
     workdir=".",
     environment="workspace",
@@ -379,9 +375,8 @@ adhoc_tool(
     execution_dependencies=[
         ":sources",
         "//:gitignore",
-        ":build_outputs",
         "//package/logger/core:build",
-        "//:workspace_sources_package_logger_core.fuzz_without_built_logger_core",
+        "//:workspace_sources_package_logger_core.fuzz",
     ],
     workdir=".",
     environment="workspace",
@@ -544,8 +539,7 @@ adhoc_tool(
         ":sources",
         "//:gitignore",
         "//package/logger/core:build",
-        ":build_outputs",
-        "//:workspace_sources_package_logger_core.fuzz_without_built_logger_core",
+        "//:workspace_sources_package_logger_core.fuzz",
     ],
     workdir=".",
     environment="workspace",
@@ -710,7 +704,6 @@ run_shell_command(
     execution_dependencies=[
         ":sources",
         "//:gitignore",
-        ":build_outputs",
         "//:sandbox_deps_manifest",
         "//:sandbox_setup",
         "//:sandbox_root_inputs",

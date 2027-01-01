@@ -57,6 +57,11 @@ on:
         description: 'Start the two Git wrapper release checks in a dry run'
         type: boolean
         default: false
+      # A rehearsal of an install skips both checks: its release run builds and tests only. A real release ignores it.
+      build-and-test-only:
+        description: 'Skip the two Git wrapper release checks in a dry run'
+        type: boolean
+        default: false
       # Read by the detect job's guard only. Every checkout, the archives, the .crate and the attestations use github.sha,
       # the commit this run was dispatched on, and each release tag names that same commit. A run on a release branch is
       # refused without it.
@@ -591,7 +596,7 @@ jobs:
   # input asks. Its contents: read is the least the called workflow needs and the only permission it is given.
   git-wrapper-release-check:
     needs: detect
-    if: ${{ needs.detect.result == 'success' && contains(needs.detect.outputs.build_binaries, '"crate":"monochromatic-git-policy-cli"') && (!inputs.dry-run || inputs.run-git-wrapper-release-checks) }}
+    if: ${{ needs.detect.result == 'success' && contains(needs.detect.outputs.build_binaries, '"crate":"monochromatic-git-policy-cli"') && (!inputs.dry-run || (inputs.run-git-wrapper-release-checks && !inputs.build-and-test-only)) }}
     permissions:
       contents: read
     uses: ./.github/workflows/git-wrapper-release-check.yml
@@ -601,7 +606,7 @@ jobs:
   # The Git wrapper's ZFS worktree-add suite beside its release, called and bounded like the release check.
   git-wrapper-zfs-worktree-tests:
     needs: detect
-    if: ${{ needs.detect.result == 'success' && contains(needs.detect.outputs.build_binaries, '"crate":"monochromatic-git-policy-cli"') && (!inputs.dry-run || inputs.run-git-wrapper-release-checks) }}
+    if: ${{ needs.detect.result == 'success' && contains(needs.detect.outputs.build_binaries, '"crate":"monochromatic-git-policy-cli"') && (!inputs.dry-run || (inputs.run-git-wrapper-release-checks && !inputs.build-and-test-only)) }}
     permissions:
       contents: read
     uses: ./.github/workflows/git-wrapper-zfs-worktree-tests.yml

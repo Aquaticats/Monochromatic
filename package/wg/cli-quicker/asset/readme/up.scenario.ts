@@ -10,22 +10,10 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell.
- */
-const PROMPT = 'recorder@recording:~$ ';
-
-/**
  Start notice the process writes to stderr while the logger file sink
  verifies concurrently in the parent and the privileged child.
  */
 const CONFIG_NOTICE = 'Config for wg0.conf has no ExemptMark; Ghostty, Steam, Helium, Pale Moon, Firefox, Firefox Nightly, ChatGPT, Interpreter, Qure, OdyTTY and Pi will use the tunnel. So will toolchain update runs. POLICY NOT IN FORCE: process watch: update entry points, toolchain install roots and Pi stay outside the tunnel; clearnet hosts: traffic to the update-host and provider-host lists stays outside the tunnel for every program. No ExemptMark is configured, so the bypass table that carries them does not exist and update and provider traffic uses the tunnel. Add `ExemptMark = 100` under `[Interface]`, then bring this interface down and up again so application exemptions attach.';
-
-/**
- Logger error the non-root parent prints after the root child created the
- fallback day directory; the path's changing file name is masked.
- */
-const LOGGER_INTERNAL_ERROR =
-  "logger internal error: file sink batch append failed: EACCES: permission denied, open '/home/recorder/.local/state/monochromatic/log/<log-file>'";
 
 /**
  What the recorder types, waits for and checks.
@@ -48,17 +36,9 @@ const scenario: Scenario = {
     },
   ],
   unorderedLines: [CONFIG_NOTICE,],
-  knownDefectLines: [
-    {
-      issue: 7_184,
-      text: LOGGER_INTERNAL_ERROR,
-      maxOccurrences: 1,
-    },
-  ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
     },
     {
@@ -66,8 +46,7 @@ const scenario: Scenario = {
       text: 'wg-quicker up wg0.conf',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after up',
       timeoutMs: 60_000,
     },
@@ -76,8 +55,7 @@ const scenario: Scenario = {
       text: 'wg show wg0',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after wg show',
     },
     {
@@ -85,8 +63,7 @@ const scenario: Scenario = {
       text: 'ip -4 rule show',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after ip rule',
     },
     {

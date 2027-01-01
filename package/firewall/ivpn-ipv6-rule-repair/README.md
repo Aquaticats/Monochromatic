@@ -29,14 +29,52 @@ and the IPv4 chains hold it.
 Run one pass by hand;
 it names the right interface in the nat chain and adds the group's drop rule to both IPv6 filter chains:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/firewall/ivpn-ipv6-rule-repair/asset/readme/repair-rule-and-blocks.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/firewall/ivpn-ipv6-rule-repair/asset/readme/repair-rule-and-blocks-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/repair-rule-and-blocks-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/repair-rule-and-blocks-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/repair-rule-and-blocks-still-light.svg">
-<img src="asset/readme/repair-rule-and-blocks-animated-light.svg" width="1024" height="574" alt="Terminal recording: ip6tables shows a nat rule naming the missing interface 1, ivpn-ipv6-rule-repair replaces it with wg0 and adds the group drop rule to IVPN_ST_OUTPUT, and the listings after the repair show both rules.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/repair-rule-and-blocks-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/repair-rule-and-blocks-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/repair-rule-and-blocks-in-zsh-still-light.svg">
+<img src="asset/readme/repair-rule-and-blocks-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: ip6tables shows a nat rule naming the missing interface 1, ivpn-ipv6-rule-repair replaces it with wg0 and adds the group drop rule to IVPN_ST_OUTPUT, and the listings after the repair show both rules.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/firewall/ivpn-ipv6-rule-repair/asset/readme/repair-rule-and-blocks-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/repair-rule-and-blocks-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/repair-rule-and-blocks-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/repair-rule-and-blocks-in-bash-still-light.svg">
+<img src="asset/readme/repair-rule-and-blocks-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: ip6tables shows a nat rule naming the missing interface 1, ivpn-ipv6-rule-repair replaces it with wg0 and adds the group drop rule to IVPN_ST_OUTPUT, and the listings after the repair show both rules.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/firewall/ivpn-ipv6-rule-repair/asset/readme/repair-rule-and-blocks-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/repair-rule-and-blocks-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/repair-rule-and-blocks-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/repair-rule-and-blocks-in-fish-still-light.svg">
+<img src="asset/readme/repair-rule-and-blocks-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: ip6tables shows a nat rule naming the missing interface 1, ivpn-ipv6-rule-repair replaces it with wg0 and adds the group drop rule to IVPN_ST_OUTPUT, and the listings after the repair show both rules.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/firewall/ivpn-ipv6-rule-repair/asset/readme/repair-rule-and-blocks-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/repair-rule-and-blocks-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/repair-rule-and-blocks-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/repair-rule-and-blocks-in-pwsh-still-light.svg">
+<img src="asset/readme/repair-rule-and-blocks-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: ip6tables shows a nat rule naming the missing interface 1, ivpn-ipv6-rule-repair replaces it with wg0 and adds the group drop rule to IVPN_ST_OUTPUT, and the listings after the repair show both rules.">
+</picture>
+</a>
+
+</details>
 
 Each picture opens the recording in a player where you can pause,
 seek and copy the text.
@@ -50,14 +88,52 @@ rather than the one journal line the text below describes
 Ask first what the pass would change,
 and it changes nothing:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/firewall/ivpn-ipv6-rule-repair/asset/readme/check-what-it-would-do.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/firewall/ivpn-ipv6-rule-repair/asset/readme/check-what-it-would-do-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/check-what-it-would-do-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/check-what-it-would-do-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/check-what-it-would-do-still-light.svg">
-<img src="asset/readme/check-what-it-would-do-animated-light.svg" width="1024" height="332" alt="Terminal recording: ip6tables shows the broken nat rule naming interface 1, ivpn-ipv6-rule-repair --check reports the repair it would make, and the nat rule still names 1 afterwards.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/check-what-it-would-do-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/check-what-it-would-do-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/check-what-it-would-do-in-zsh-still-light.svg">
+<img src="asset/readme/check-what-it-would-do-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: ip6tables shows the broken nat rule naming interface 1, ivpn-ipv6-rule-repair --check reports the repair it would make, and the nat rule still names 1 afterwards.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/firewall/ivpn-ipv6-rule-repair/asset/readme/check-what-it-would-do-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/check-what-it-would-do-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/check-what-it-would-do-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/check-what-it-would-do-in-bash-still-light.svg">
+<img src="asset/readme/check-what-it-would-do-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: ip6tables shows the broken nat rule naming interface 1, ivpn-ipv6-rule-repair --check reports the repair it would make, and the nat rule still names 1 afterwards.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/firewall/ivpn-ipv6-rule-repair/asset/readme/check-what-it-would-do-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/check-what-it-would-do-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/check-what-it-would-do-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/check-what-it-would-do-in-fish-still-light.svg">
+<img src="asset/readme/check-what-it-would-do-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: ip6tables shows the broken nat rule naming interface 1, ivpn-ipv6-rule-repair --check reports the repair it would make, and the nat rule still names 1 afterwards.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/firewall/ivpn-ipv6-rule-repair/asset/readme/check-what-it-would-do-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/check-what-it-would-do-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/check-what-it-would-do-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/check-what-it-would-do-in-pwsh-still-light.svg">
+<img src="asset/readme/check-what-it-would-do-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: ip6tables shows the broken nat rule naming interface 1, ivpn-ipv6-rule-repair --check reports the repair it would make, and the nat rule still names 1 afterwards.">
+</picture>
+</a>
+
+</details>
 
 Known issue:
 the sentences after `would ` are in the past tense,

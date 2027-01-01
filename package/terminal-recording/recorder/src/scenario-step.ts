@@ -21,6 +21,9 @@ import {
   validateWriteFileStep,
 } from './scenario-sample-files.ts';
 import {
+  validateShellTexts,
+} from './scenario-shell-texts.ts';
+import {
   isUnknownRecord,
 } from './unknown-record.ts';
 
@@ -96,15 +99,54 @@ export function validateStep({
       field: 'readingPauseMs',
       where,
     },);
+    /**
+     Texts for shells that print something else.
+     */
+    const inShell = validateShellTexts({
+      value: value.inShell,
+      where,
+    },);
     return {
       kind: 'waitFor',
       text,
+      ...inShell === ABSENT ? {} : { inShell, },
+      ...labelField,
+      ...timeoutMs === ABSENT ? {} : { timeoutMs, },
+      ...readingPauseMs === ABSENT ? {} : { readingPauseMs, },
+    };
+  }
+  if (kind === 'waitForPrompt') {
+    /**
+     Optional wait deadline in milliseconds.
+     */
+    const timeoutMs = optionalPositiveInteger({
+      record: value,
+      field: 'timeoutMs',
+      where,
+    },);
+    /**
+     Optional pause after the prompt appears.
+     */
+    const readingPauseMs = optionalNonNegativeInteger({
+      record: value,
+      field: 'readingPauseMs',
+      where,
+    },);
+    return {
+      kind: 'waitForPrompt',
       ...labelField,
       ...timeoutMs === ABSENT ? {} : { timeoutMs, },
       ...readingPauseMs === ABSENT ? {} : { readingPauseMs, },
     };
   }
   if (kind === 'type') {
+    /**
+     Texts for shells whose command reads differently.
+     */
+    const inShell = validateShellTexts({
+      value: value.inShell,
+      where,
+    },);
     /**
      Text the step types into the terminal.
      */
@@ -138,6 +180,7 @@ export function validateStep({
     return {
       kind: 'type',
       text,
+      ...inShell === ABSENT ? {} : { inShell, },
       ...labelField,
       ...enter === undefined ? {} : { enter, },
       ...characterIntervalMs === ABSENT ? {} : { characterIntervalMs, },
@@ -210,6 +253,6 @@ export function validateStep({
     };
   }
   throw new ScenarioError(
-    `${where}: unknown kind "${kind}"; expected waitFor, type, key, writeFile or waitForExit`,
+    `${where}: unknown kind "${kind}"; expected waitFor, waitForPrompt, type, key, writeFile or waitForExit`,
   );
 }

@@ -66,7 +66,7 @@ fn shadow_bin_dir(rig: &Rig) -> std::path::PathBuf {
     return current_link(&rig.scope.toolchain_root, "monochromatic-chromapm").join("bin");
 }
 
-/// The programs started for this test that are not the repository's worktree list.
+/// The programs started for this test.
 /// Why:
 /// a full sync reads the record of every worktree Git reports,
 /// which asks `git` once,
