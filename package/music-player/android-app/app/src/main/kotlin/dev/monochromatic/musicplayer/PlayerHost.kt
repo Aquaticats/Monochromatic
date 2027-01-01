@@ -107,6 +107,8 @@ import androidx.compose.runtime.SideEffect
 // ```ts
 // // A state hook whose value survives a configuration change.
 // ```
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 
 // What:     Imports for the track menu, its actions, and the trash Undo flow.
@@ -506,6 +508,44 @@ internal object PlayerRouteRules {
 private fun loadStoredTemplates(context: Context): Map<TemplateKind, String> =
     TemplateKind.entries.associateWith { kind -> SessionStore.loadTemplate(context, kind) }
 
+/** Saves the open editor's templates, caret and focus across an activity rebuild, as a rotation does. */
+private val EDITOR_STATE_SAVER: Saver<TemplateEditorState, Any> = listSaver(
+    save = { state ->
+        listOf(
+            state.kind.name,
+            state.drafts.getValue(TemplateKind.TRACK_ROWS),
+            state.drafts.getValue(TemplateKind.PLAYING_TRACK),
+            state.lastValid.getValue(TemplateKind.TRACK_ROWS),
+            state.lastValid.getValue(TemplateKind.PLAYING_TRACK),
+            state.selectionStart,
+            state.selectionEnd,
+            state.fieldFocused,
+        )
+    },
+    restore = { saved ->
+        /** Template kind named by the saved state, or null when the name is unknown. */
+        val kind: TemplateKind? = TemplateKind.entries.firstOrNull { entry -> entry.name == saved[0] as String }
+        if (kind == null) {
+            null
+        } else {
+            TemplateEditorState.initial(emptyList()).copy(
+                kind = kind,
+                drafts = mapOf(
+                    TemplateKind.TRACK_ROWS to (saved[1] as String),
+                    TemplateKind.PLAYING_TRACK to (saved[2] as String),
+                ),
+                lastValid = mapOf(
+                    TemplateKind.TRACK_ROWS to (saved[3] as String),
+                    TemplateKind.PLAYING_TRACK to (saved[4] as String),
+                ),
+                selectionStart = saved[5] as Int,
+                selectionEnd = saved[6] as Int,
+                fieldFocused = saved[7] as Boolean,
+            )
+        }
+    },
+)
+
 // What:     `private val TRACK_MENU_INNER_INSET: Dp = 12.dp` is the track menu's start inset on the inner panes.
 // Why:      The inner panes keep 12dp at their start edge, so the menu's leftmost position leaves that inset clear.
 //
@@ -650,8 +690,8 @@ fun playerHost(
     val rootFocusRequester: FocusRequester = remember { FocusRequester() }
     /** Callback that the Search query field reports its focus through, kept across frames so readers stay valid. */
     val reportSearchFieldFocus: (Boolean) -> Unit = remember { { focused: Boolean -> searchFieldFocused = focused } }
-    /** Both templates as typed and as last applied, loaded from the store when the host first composes. */
-    var templates: TemplateEditorState by remember {
+    /** Both templates as typed and as last applied, kept across a turn of the device. */
+    var templates: TemplateEditorState by rememberSaveable(stateSaver = EDITOR_STATE_SAVER) {
         mutableStateOf(PlayerHostModel.restoredEditor(stored = loadStoredTemplates(context)))
     }
     /** Auto-play on select (D129): whether selecting a track also starts it, loaded from the store on first compose. */
