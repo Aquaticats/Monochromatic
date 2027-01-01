@@ -20,6 +20,7 @@ import {
   WORKSTATION_PROVIDERS,
   type ProviderRefusalKind,
 } from './run-commit-quota-refusals.ts';
+import { runCommitRefusedForNoMachine, } from '../run-commit/no-machine-refusal.ts';
 
 /**
  Holds this offer's template lock names and lists the provider's templates.
@@ -82,6 +83,11 @@ export type OfferPass = {
    What the last refused create threw.
    */
   readonly lastError?: unknown;
+  /**
+   Whether every offer that refused in this pass refused for lack of machines,
+   so no machine could be had and no command started.
+   */
+  readonly everyRefusalHadNoMachine: boolean;
   /**
    Whether the last refusal ends the run, so no wait follows it.
    */
@@ -152,12 +158,17 @@ export async function askOffers({
    */
   const kinds: ProviderRefusalKind[] = [];
   /**
-   Offers still to ask, and what the last refusal threw.
+   Offers still to ask, what the last refusal threw, and whether every refusal
+   so far left no machine to rent.
    */
   const state: {
     queue: readonly RunCommitAttempt[];
     lastError?: unknown;
-  } = { queue: attempts, };
+    allNoMachine: boolean;
+  } = {
+    allNoMachine: true,
+    queue: attempts,
+  };
   while (state.queue
     .length
     > 0) {
@@ -219,6 +230,7 @@ export async function askOffers({
         },);
       return {
         ended: false,
+        everyRefusalHadNoMachine: state.allNoMachine,
         made: {
           attempt: {
             ...attempt,
@@ -259,6 +271,10 @@ export async function askOffers({
         kind,
         provider: attempt.provider,
       },);
+      state.allNoMachine &&= runCommitRefusedForNoMachine({
+        error,
+        provider: attempt.provider,
+      },);
       /**
        Whether a signal ended the create. Whoever sent it wants the job nowhere
        else, this workstation included.
@@ -289,6 +305,7 @@ export async function askOffers({
         }
         return {
           ended: true,
+          everyRefusalHadNoMachine: (kinds.length > 0) && state.allNoMachine,
           kinds,
           lastError: error,
           quotaRefused,
@@ -309,6 +326,7 @@ export async function askOffers({
   }
   return {
     ended: false,
+    everyRefusalHadNoMachine: (kinds.length > 0) && state.allNoMachine,
     kinds,
     lastError: state.lastError,
     quotaRefused,

@@ -23,7 +23,10 @@ import spawn from 'nano-spawn';
 
 import type { DesktopNotification, } from '@monochromatic-dev/desktop-notification-core/ts';
 
-import type { GcloudPricedOffer, } from '../../../dist/final/node/index.mjs';
+import {
+  RUN_COMMIT_NO_MACHINE_EXIT_STATUS,
+  type GcloudPricedOffer,
+} from '../../../dist/final/node/index.mjs';
 import {
   checkedSandboxEnvironment,
   createSandbox,
@@ -139,8 +142,12 @@ type Ran = {
  ```
  */
 async function runOver({
+  awsListingFails = false,
   beamRefusals,
+  diskGiB,
   gcloud,
+  location,
+  needs,
   offers = [
     offerIn(ZONE_A,),
     offerIn(ZONE_B,),
@@ -148,8 +155,12 @@ async function runOver({
   quotaWaitSeconds,
   notifier = 'written-down',
 }: {
+  readonly awsListingFails?: boolean;
   readonly beamRefusals: number;
+  readonly diskGiB?: number;
   readonly gcloud: GcloudWorld;
+  readonly location?: string;
+  readonly needs?: readonly ('kvm' | 'nested-podman')[];
   readonly offers?: FullProviderCase['gcloudOffers'];
   readonly quotaWaitSeconds?: number;
   readonly notifier?: 'written-down' | 'the-real-library';
@@ -189,6 +200,10 @@ async function runOver({
    */
   const given: FullProviderCase = {
     gcloudOffers: offers,
+    ...((awsListingFails) ? { awsListingFails: true, } : {}),
+    ...((diskGiB === undefined) ? {} : { diskGiB, }),
+    ...((location === undefined) ? {} : { location, }),
+    ...((needs === undefined) ? {} : { needs, }),
     ...((quotaWaitSeconds === undefined) ? {} : { quotaWaitSeconds, }),
     ...((notifier === 'written-down') ? { notificationsFile: told, } : {}),
   };
@@ -335,7 +350,7 @@ await describe({
         expect(refusal,).toContain('gcloud: creating',);
         expect(refusal,).toContain('beam: creating',);
         expect(refusal,).toContain('this workstation (libvirt): local backend cannot run: virsh is not installed here',);
-        expect(ran.exitCode,).toBe(1,);
+        expect(ran.exitCode,).toBe(RUN_COMMIT_NO_MACHINE_EXIT_STATUS,);
         // One quota covers every Beam tier and every Google Cloud offer of the project.
         expect(ran.beamCreates,).toBe(1,);
         expect(ran.gcloudZones,).toEqual([ZONE_A,],);
@@ -356,7 +371,7 @@ await describe({
         // The library was opened and tried the bus: a library that is missing or not built says so instead.
         expect(ran.stderr,).toContain('the desktop notification was not shown',);
         expect(ran.stderr,).not.toContain('cannot be opened',);
-        expect(ran.exitCode,).toBe(1,);
+        expect(ran.exitCode,).toBe(RUN_COMMIT_NO_MACHINE_EXIT_STATUS,);
       },
     },),
     it({
@@ -393,7 +408,7 @@ await describe({
         expect(ran.stderr,).toContain('It waited 1 seconds for room before the deadline passed',);
         expect(ran.beamCreates,).toBeGreaterThan(1,);
         expect(ran.toldOn,).toEqual([NO_ROOM_LEFT,],);
-        expect(ran.exitCode,).toBe(1,);
+        expect(ran.exitCode,).toBe(RUN_COMMIT_NO_MACHINE_EXIT_STATUS,);
       },
     },),
     it({
@@ -437,7 +452,42 @@ await describe({
         expect(ran.stderr,).toContain(
           'the gcloud provider: its offers could not be listed: the stand-in listing is down',
         );
-        expect(ran.exitCode,).toBe(1,);
+        expect(ran.exitCode,).toBe(RUN_COMMIT_NO_MACHINE_EXIT_STATUS,);
+      },
+    },),
+    it({
+      name: 'ends with the no-machine status when every offer was passed over because its listing could not be read',
+      fn: async () => {
+        const ran = await runOver({
+          awsListingFails: true,
+          beamRefusals: 0,
+          gcloud: {},
+          location: 'us-east1-b',
+          needs: ['kvm',],
+          offers: 'the stand-in listing is down',
+          quotaWaitSeconds: 0,
+        },);
+        expect(ran.stderr,).toContain('no provider offer can run this job',);
+        expect(ran.stderr,).toContain('its offers could not be listed',);
+        expect(ran.exitCode,).toBe(RUN_COMMIT_NO_MACHINE_EXIT_STATUS,);
+      },
+    },),
+    it({
+      name: 'ends with the no-machine status when a listing could not be read although the size left another provider out',
+      fn: async () => {
+        const ran = await runOver({
+          awsListingFails: true,
+          beamRefusals: 0,
+          diskGiB: 100,
+          gcloud: {},
+          location: 'us-east1-b',
+          needs: ['kvm',],
+          offers: 'the stand-in listing is down',
+          quotaWaitSeconds: 0,
+        },);
+        expect(ran.stderr,).toContain('no provider offer can run this job',);
+        expect(ran.stderr,).toContain('cannot choose a disk size',);
+        expect(ran.exitCode,).toBe(RUN_COMMIT_NO_MACHINE_EXIT_STATUS,);
       },
     },),
   ],

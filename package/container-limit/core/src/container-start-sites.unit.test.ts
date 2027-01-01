@@ -718,6 +718,7 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/mvm/cli/src/backend/podman/runner.ts',
     'package/mvm/cli/src/backend/provider-record-types.ts',
     'package/mvm/cli/src/backend/run-commit/backend-run-commit-port.ts',
+    'package/mvm/cli/src/backend/run-commit/no-machine-refusal.ts',
     'package/mvm/cli/src/backend/types.ts',
     'package/mvm/cli/src/backend/podman/default-image.ts',
     'package/mvm/cli/src/backend/podman/dev-tools-image-bake-start.ts',
