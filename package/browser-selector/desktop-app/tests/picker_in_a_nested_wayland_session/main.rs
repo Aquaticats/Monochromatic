@@ -8,6 +8,8 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
+//! - `font_thread_of_the_server.rs`:
+//!   which thread opens the installed fonts.
 //! - `fixtures.rs`:
 //!   the fixture browsers of a disposable home.
 //! - `running_server.rs`:
@@ -67,6 +69,8 @@ mod choosing_a_row;
 mod client_file_in_memory;
 /// The fixture browsers.
 mod fixtures;
+/// Which thread of the server reads the fonts.
+mod font_thread_of_the_server;
 /// A desktop for the real client.
 mod running_client;
 /// A server in its compositor.
