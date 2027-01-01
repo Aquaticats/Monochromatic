@@ -301,7 +301,12 @@ fn wrap_in_cache(
     if !cache.names.contains_key(&key) {
         let clusters: Vec<ClusterMetric> =
             shape_clusters(&mut cache.fonts, &mut cache.layouts, name, size_px);
-        cache.names.insert(key.clone(), CachedName { clusters });
+        cache.names.insert(
+            key.clone(),
+            CachedName {
+                clusters,
+            },
+        );
     }
     let ellipsis: f32 = match cache.ellipsis_widths.get(&size_px.to_bits()).copied() {
         Some(width) => width,

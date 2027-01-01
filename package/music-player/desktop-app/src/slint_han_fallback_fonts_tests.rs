@@ -53,7 +53,8 @@ use slint::fontique_013::fontique::{
 /// ```ts
 /// const bundledFontBytes = readFileSync("../../../font/roboto-flex/android-res/font/roboto_flex.ttf");
 /// ```
-const BUNDLED_FONT_BYTES: &[u8] = include_bytes!("../../../font/roboto-flex/android-res/font/roboto_flex.ttf");
+const BUNDLED_FONT_BYTES: &[u8] =
+    include_bytes!("../../../font/roboto-flex/android-res/font/roboto_flex.ttf");
 
 /// What:
 /// `register_family` registers `BUNDLED_FONT_BYTES` in `collection` under the family name `name`

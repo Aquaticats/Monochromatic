@@ -9,6 +9,8 @@
 //! the one-line widths and line breaks must agree with the drawn text,
 //! and only a row in view asks Parley whether its second line was cut for the tooltip.
 
+/// Imports the shared vector type that carries the variation settings of a font request.
+use i_slint_core::SharedVector;
 /// Imports the Slint context type through which the window fonts are reached.
 use i_slint_core::context::SlintContext;
 /// Reaches the window's Slint font context without creating a platform.
@@ -24,8 +26,6 @@ use i_slint_core::textlayout::sharedparley::{
 };
 /// Imports the shared string type that names the bundled font family.
 use slint::SharedString;
-/// Imports the shared vector type that carries the variation settings of a font request.
-use i_slint_core::SharedVector;
 /// Imports the borrowed family list that the shaping builder takes.
 use std::borrow::Cow;
 
