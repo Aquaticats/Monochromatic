@@ -93,6 +93,20 @@ The read end of the sample ring comes back to the worker when a stream closes
 so the new stream goes on with the next sample and nothing is decoded again;
 only what AAudio itself still buffered is lost.
 
+An opened stream rests.
+Opening it does not start it:
+the worker starts it on Play and pauses it with AAudio's `request_pause` when the player is paused,
+only opened or at the end of a track
+(`src/engine_worker.rs`,
+`src/engine_worker_aaudio_output.rs`).
+Pause keeps what AAudio buffered,
+so Play goes on with the next sample without a lost or repeated one;
+starting and pausing are asked for on the worker's thread,
+never in the audio callback.
+While resting,
+the worker waits on its command channel with a one second timeout instead of taking a 5 ms timer turn,
+while a command wakes it at once.
+
 A track that plays stays silent for the settle time before the output is opened,
 so the pause that follows pulled headphones arrives first.
 The play wish is written only by the engine's caller,
@@ -172,8 +186,11 @@ A test that cannot run on the host is named there with its reason.
 
 ### What only a device shows
 
-- Opening and starting the AAudio stream (`src/engine_worker_aaudio_output.rs`),
+- Opening,
+  starting on Play and pausing the AAudio stream (`src/engine_worker_aaudio_output.rs`),
   what AAudio refuses,
+  the time from Play to the first sample,
+  that a resting stream leaves Android's audio-service wake lock unheld,
   and whether the callback keeps up without a dropout.
 - That the system reports a disconnected stream,
   as when headphones are unplugged or Bluetooth headphones connect,

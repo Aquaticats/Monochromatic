@@ -1911,6 +1911,15 @@ In one case nothing is reported:
 the system's audio service is away for longer than Android's own retries,
 and the stream stays open without ever asking for samples again.
 
+Opening a stream does not start it.
+The worker starts it on Play and pauses it with AAudio's `request_pause` when the player is paused,
+only opened or at the end of a track,
+so a resting player runs no callback and the audio service's wake lock can go.
+Starting and pausing are asked for on the worker's thread,
+never in the callback.
+Pause freezes the stream without flushing its buffers,
+so Play goes on with the next sample and nothing is lost or repeated.
+
 So the output's callback counts every time it is asked,
 with one relaxed atomic add,
 and the worker calls the output lost when the app is playing and that count stood still for a second.
@@ -1919,10 +1928,13 @@ close,
 settle,
 open again with growing waits,
 tell once.
-A paused stream,
+A resting stream,
 one that plays out its last samples and one that waits for a slow drive are never called lost,
 because the first two are asked about by their own state
 and the third is still asked for samples and answers with silence.
+A paused player waits on its command channel with a one second timeout rather than taking a timer turn every few milliseconds,
+so a paused player in the foreground service uses next to nothing;
+a command wakes it at once.
 One second is **Written by Claude**.
 
 Closing the dead stream waits inside Android until the audio service is back,
