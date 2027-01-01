@@ -131,25 +131,47 @@ fn assert_shows_names_of(
 /// a change of track,
 /// and a typed letter.
 fn drawn_costs(folders: usize) -> [u64; 4] {
+    let start = std::time::Instant::now();
     let (folded, _host) = fresh_window_at(400.0, 800.0);
-    show_list(&folded, &tagged_updates(folders));
+    let fresh_folded = start.elapsed();
+    let t = std::time::Instant::now();
+    let folded_updates = tagged_updates(folders);
+    let tagged_folded = t.elapsed();
+    let t = std::time::Instant::now();
+    show_list(&folded, &folded_updates);
+    let show_folded = t.elapsed();
+    let t = std::time::Instant::now();
     let open: Cost = cost_of(|| {
         folded.invoke_toggle_picker(false);
         settle();
         wait_for_the_picker(&folded);
         let _built: usize = names_built(&folded);
     });
+    let open_time = t.elapsed();
+    let t = std::time::Instant::now();
     assert_shows_names_of(&folded, folders);
+    let assert_folded = t.elapsed();
+    let t = std::time::Instant::now();
     drop(folded);
+    let drop_folded = t.elapsed();
     let (wide, host) = fresh_window_at(1280.0, 800.0);
     // A small list before it, so the step is the new list's and the test makes each large one once.
+    let t = std::time::Instant::now();
     show_list(&wide, &tagged_updates(50));
+    let show_small_wide = t.elapsed();
+    let t = std::time::Instant::now();
     let list: [Update; 2] = tagged_updates(folders);
+    let tagged_wide = t.elapsed();
+    let t = std::time::Instant::now();
     let new_list: Cost = cost_of(|| {
         show_list(&wide, &list);
         let _built: usize = names_built(&wide);
     });
+    let new_list_time = t.elapsed();
+    let t = std::time::Instant::now();
     assert_shows_names_of(&wide, folders);
+    let assert_wide = t.elapsed();
+    let t = std::time::Instant::now();
     let change: Cost = cost_of(|| {
         apply_update(
             &wide,
@@ -163,6 +185,8 @@ fn drawn_costs(folders: usize) -> [u64; 4] {
         advance(64);
         let _built: usize = names_built(&wide);
     });
+    let change_time = t.elapsed();
+    let t = std::time::Instant::now();
     let letter: Cost = cost_of(|| {
         let _taken: bool = crate::ui_lists::apply(
             &wide,
@@ -174,6 +198,11 @@ fn drawn_costs(folders: usize) -> [u64; 4] {
         advance(64);
         let _built: usize = names_built(&wide);
     });
+    let letter_time = t.elapsed();
+    eprintln!(
+        "DRAWN {folders}: fresh_folded={fresh_folded:?} tagged_folded={tagged_folded:?} show_folded={show_folded:?} open={open_time:?} assert_folded={assert_folded:?} drop_folded={drop_folded:?} show_small_wide={show_small_wide:?} tagged_wide={tagged_wide:?} new_list={new_list_time:?} assert_wide={assert_wide:?} change={change_time:?} letter={letter_time:?} total={:?}",
+        start.elapsed()
+    );
     return [
         open.allocations,
         new_list.allocations,

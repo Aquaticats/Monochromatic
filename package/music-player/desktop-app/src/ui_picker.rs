@@ -137,7 +137,9 @@ fn make(mut order: Order) -> Made {
         Some(pages) => pages,
         None => Arc::new(PageIndex::build(&order.names)),
     };
+    let after_pages = started.elapsed();
     let data = PickerData::build(&pages, &mut order.widths);
+    let after_data = started.elapsed();
     let mut lines: Option<Arc<flow::Flow>> = None;
     if let Some((line_width, heading_height, name_line_height)) = order.lines_at {
         let rows = flow::Rows {
@@ -151,6 +153,14 @@ fn make(mut order: Order) -> Made {
             name_line_height,
         )));
     }
+    eprintln!(
+        "MAKE rows={} pages={:?} data={:?} lines={:?} total={:?}",
+        data.rows.len(),
+        after_pages,
+        after_data - after_pages,
+        started.elapsed() - after_data,
+        started.elapsed()
+    );
     tracing::debug!(
         rows = data.rows.len(),
         total_ms = started.elapsed().as_millis(),
