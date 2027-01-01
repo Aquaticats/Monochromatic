@@ -138,6 +138,9 @@ async function execute(argv: readonly string[]): Promise<number> {
      Repository as the runner names it, absent on a machine where gh reads it from the checkout.
      */
     const repo = process.env[repositoryVariable];
+    /**
+     The reporter, loaded only for a crate with release checks.
+     */
     const { reportLastChecksForCrate } = await import('../src/last-checks-runtime.ts');
     await reportLastChecksForCrate({
       root: options.root,

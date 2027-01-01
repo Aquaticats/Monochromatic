@@ -222,7 +222,13 @@ export async function readRepositoryReleaseFiles({
   } = await readRepositoryReleaseFileTexts({ root });
   return {
     speedTasksOf: async function speedTasksOf({ crateDirectory, }): Promise<readonly string[]> {
-      const { speedSidecarOf, speedTasksIn } = await import(
+      /**
+       The speed task readers, loaded only when a command asks for speed tasks.
+       */
+      const {
+        speedSidecarOf,
+        speedTasksIn,
+      } = await import(
         '@monochromatic-dev/monorepo-task-core-exec/ts/crate-publish-speed-tasks.ts'
       );
       return [
