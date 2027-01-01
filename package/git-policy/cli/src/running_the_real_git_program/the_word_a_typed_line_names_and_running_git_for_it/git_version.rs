@@ -28,6 +28,7 @@
 use crate::waits_logs_names_and_checksums_used_everywhere::the_chain_of_starts_and_the_cached_git_version::git_version_cache::{
     binary_identity,
     cache_directory,
+    parse_git_version,
     read_version_text,
     store_version_text,
 };
@@ -63,46 +64,6 @@ pub type GitRelease = (u64, u64, u64);
 
 /// The answer of this process's one check.
 static CHECKED: OnceLock<Result<GitRelease, String>> = OnceLock::new();
-
-/// What:
-///  The release numbers of `git version` output,
-///  such as `git version 2.56.0.windows.1`.
-/// Why:
-///   Only the first three dotted numbers decide support;
-///  platform suffixes vary.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function parseGitVersion(output: string): [number, number, number] | undefined;
-/// ```
-pub fn parse_git_version(output: &[u8]) -> Option<(u64, u64, u64)> {
-    let text: &str = std::str::from_utf8(output).ok()?;
-    let release: &str = text
-        .strip_prefix("git version ")?
-        .split_whitespace()
-        .next()?;
-    let mut parts: std::str::Split<'_, char> = release.split('.');
-    let major: u64 = parts.next()?.parse::<u64>().ok()?;
-    let minor: u64 = parts.next()?.parse::<u64>().ok()?;
-    let patch_text: &str = parts.next()?;
-    // A release candidate such as `2.56.0-rc1` keeps its leading digits.
-    let digits: &str = &patch_text[..patch_text.find(not_digit).unwrap_or(patch_text.len())];
-    let patch: u64 = digits.parse::<u64>().ok()?;
-    return Some((major, minor, patch));
-}
-
-/// What:
-///  Whether a character is not an ASCII digit.
-/// Why:
-///   A named predicate keeps the search free of closures.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// (character: string) => !/[0-9]/.test(character)
-/// ```
-fn not_digit(character: char) -> bool {
-    return !character.is_ascii_digit();
-}
 
 /// What:
 ///  The message for a Git whose release cannot be read.
