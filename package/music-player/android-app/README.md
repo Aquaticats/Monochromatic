@@ -1566,7 +1566,8 @@ which is active only while a size was chosen.
 Minus and plus move to the next smaller or larger power of two in MB.
 A tap selects the old number;
 Done,
-Enter or leaving the field applies it;
+Enter,
+leaving the field or another Settings row applies it;
 Escape and Back put the old one back;
 only digits are accepted,
 an out-of-range number becomes the nearest allowed one,
@@ -3271,6 +3272,8 @@ keeps Tab on the number at rest as the hand-written row did,
 and keeps the control above the software keyboard while typing.
 [`MemoryWiringTest`](app/src/test/kotlin/dev/monochromatic/musicplayer/wiring/MemoryWiringTest.kt)
 opens it through the real app and checks those actions,
+that another Settings row in the wide form applies an open draft and opens that row's page,
+that no generated page object exists before the row opens it,
 TalkBack's words and roles,
 a lying and an upright fold,
 right to left,
