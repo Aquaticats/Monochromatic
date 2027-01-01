@@ -270,12 +270,22 @@ export component TrackMenu inherits Rectangle {
                         property <bool> ringed: index == root.ring;
                         // The gap between a label and a shortcut beside it: the two 12 px row gaps and the old 12 px spacer.
                         property <length> shortcut-gap: 3 * row.spacing;
+                        // The width the row's text column has inside the card: the card less the row's paddings, glyph and gap.
+                        property <length> text-room: max(0px, root.width - row.padding-left - row.padding-right
+                            - glyph-cell.width - row.spacing);
+                        // The shortcut's natural width, zero when the action has no shortcut.
+                        property <length> shortcut-width: item.shortcut == "" ? 0px : shortcut-measure.preferred-width;
                         // The width the row's paddings, glyph, gap and texts take on one line, with the shortcut beside the label.
                         property <length> natural-width: row.padding-left + row.padding-right + glyph-cell.width + row.spacing
                             + label-measure.preferred-width + value-measure.preferred-width
-                            + (item.shortcut == "" ? 0px : self.shortcut-gap + shortcut-measure.preferred-width);
+                            + (item.shortcut == "" ? 0px : self.shortcut-gap + self.shortcut-width);
                         // True when the shortcut does not fit beside the label in the widest card the window allows, so it wraps under the label.
                         property <bool> shortcut-below: item.shortcut != "" && self.natural-width > root.card-max-width;
+                        // The label and value column fills the line alone when the shortcut is below, and leaves its room beside
+                        // the label when the shortcut stands on the same line; the free room stays after the value as before.
+                        property <length> label-width: self.shortcut-below || item.shortcut == ""
+                            ? self.text-room
+                            : max(0px, self.text-room - self.shortcut-gap - self.shortcut-width);
                         // The row's preferred width keeps the card as wide as its rows ask for, or the widest card when a row wraps.
                         preferred-width: self.shortcut-below ? root.card-max-width : self.natural-width;
                         // The row is at least the 48 px touch target and grows with the lines its flexbox lays out.
@@ -292,12 +302,11 @@ export component TrackMenu inherits Rectangle {
                             // The hidden box takes no height so the row's layout ignores it.
                             height: 0px;
                             visible: false;
-                            label-measure := Text {
-                                font-variations: Theme.variations(self.font-size, 0);
-                                text: item.label;
+                            label-measure := StyledText {
+                                default-font-variations: Theme.variations(Theme.label-large, 0);
+                                default-font-size: Theme.label-large;
+                                text: @markdown("\{item.label-before}<u>\{item.access}</u>\{item.label-after}");
                                 accessible-role: none;
-                                font-size: Theme.label-large;
-                                wrap: no-wrap;
                             }
                             value-measure := Text {
                                 font-variations: Theme.variations(self.font-size, 0);
@@ -366,14 +375,15 @@ export component TrackMenu inherits Rectangle {
                                 flex-wrap: row-card.shortcut-below ? wrap : no-wrap;
                                 alignment: stretch;
                                 // The gap between the label and the shortcut: the old spacer's distance, so the ordinary-size
-                                // shortcut stays at the same pixel; none when the row has no shortcut.
-                                spacing-horizontal: item.shortcut == "" ? 0px : row-card.shortcut-gap;
+                                // shortcut stays at the same pixel; none when the row has no shortcut or wraps its shortcut.
+                                spacing-horizontal: item.shortcut == "" || row-card.shortcut-below ? 0px : row-card.shortcut-gap;
                                 // A wrapped shortcut stands one small gap below the label's last line.
                                 spacing-vertical: 4px;
 
                                 // Label and inline value share a zero-spacing row so the middle dot sits tight to the label.
                                 label-group := HorizontalLayout {
-                                    horizontal-stretch: 1;
+                                    // The width the label column takes: the line alone, or the room the shortcut leaves it.
+                                    width: row-card.label-width;
                                     spacing: 0px;
                                     alignment: start;
 
@@ -403,6 +413,8 @@ export component TrackMenu inherits Rectangle {
                                 // The shortcut's place, empty when the action has none so its width stays zero and contributes
                                 // nothing to the row's one-line width. Under a wrapped label it starts at the label's column.
                                 shortcut-slot := HorizontalLayout {
+                                    // The shortcut cell is as wide as its text, or nothing when the action has none.
+                                    width: row-card.shortcut-width;
                                     horizontal-stretch: 0;
                                     spacing: 0px;
                                     alignment: start;
