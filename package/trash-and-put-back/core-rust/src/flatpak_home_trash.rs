@@ -116,18 +116,32 @@ use crate::flatpak_put_back;
 #[path = "flatpak_home_trash_outside_paths.rs"]
 mod flatpak_home_trash_outside_paths;
 /// What:
-///     `pub(crate) use self::flatpak_home_trash_outside_paths::{...};`
-///     brings the path helpers back under the `flatpak_home_trash` module name.
+///     `#[cfg(test)] pub(crate) use self::flatpak_home_trash_outside_paths::{...};`
+///     brings the test-only path helpers back under the `flatpak_home_trash` module name.
 /// Why:
-///     `flatpak_trash.rs` and the tests still name them through `flatpak_home_trash`.
+///     `flatpak_trash_tests.rs` names the extended attribute and the host-path check through `flatpak_home_trash`,
+///     while the library itself uses them only inside their own module.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export * from "./flatpak_home_trash_outside_paths";
+/// export { HOST_PATH_ATTRIBUTE, hasTheSamePathOutside } from "./flatpak_home_trash_outside_paths";
 /// ```
+#[cfg(test)]
 pub(crate) use self::flatpak_home_trash_outside_paths::{
     HOST_PATH_ATTRIBUTE,
     has_the_same_path_outside,
+};
+/// What:
+///     `pub(crate) use self::flatpak_home_trash_outside_paths::{...};`
+///     brings the path helpers back under the `flatpak_home_trash` module name.
+/// Why:
+///     `flatpak_trash.rs` still names them through `flatpak_home_trash`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { hostPath, isThePersons, liesBelowDocumentPortal, pathOutside } from "./flatpak_home_trash_outside_paths";
+/// ```
+pub(crate) use self::flatpak_home_trash_outside_paths::{
     host_path,
     is_the_persons,
     lies_below_document_portal,
