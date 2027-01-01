@@ -4363,7 +4363,11 @@ fn a_mounted_clean_clone_removal_asks_about_its_files_once() {
             ));
         }
     }
-    assert!(wrong.is_empty(), "one mounted clean clone removal:\n{}\nGit starts: {total_starts}\nstatus: {status_starts}\nls-files: {listing_starts}\nthe trace:\n{trace_text}", wrong.join("\n"));
+    assert!(
+        wrong.is_empty(),
+        "one mounted clean clone removal:\n{}\nGit starts: {total_starts}\nstatus: {status_starts}\nls-files: {listing_starts}\nthe trace:\n{trace_text}",
+        wrong.join("\n")
+    );
     remove(clone.root.as_path());
 }
 

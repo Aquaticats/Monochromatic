@@ -393,7 +393,7 @@ pub(crate) fn a_typed_removal_of_git_work_refused(
 /// const refusal = aTypedRemovalOfGitWorkRefusedWithMounts(realGit, overlay, facts, mounts);
 /// ```
 #[cfg(all(unix, target_os = "linux"))]
-pub(super) fn a_typed_removal_of_git_work_refused_with_mounts(
+pub(crate) fn a_typed_removal_of_git_work_refused_with_mounts(
     real_git: &Path,
     overlay: &[(OsString, OsString)],
     facts: &CopyFacts,
