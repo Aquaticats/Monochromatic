@@ -124,6 +124,12 @@ export component TrackListPane inherits Rectangle {
     property <length> title-font: Sp.of(TextSize.track-title / 1px);
     property <length> small-font: Theme.body-small;
     property <length> label-font: Theme.label-large;
+    // The font settings of the row texts are built once per pane, not once per row, so rebuilding visible rows allocates
+    // no strings for them.
+    property <[string]> title-variations: Theme.variations(root.title-font, 0);
+    property <[string]> title-current-variations: Theme.variations(root.title-font, 150);
+    property <[string]> small-variations: Theme.variations(root.small-font, 0);
+    property <[string]> label-variations: Theme.variations(root.label-font, 0);
     // Heights of one line of each text: the title line grows from 24 px with the title size, and the caption and label
     // lines follow their own sizes (D205).
     property <length> title-line: TextSize.line-height(TextSize.track-title);
@@ -496,7 +502,7 @@ export component TrackListPane inherits Rectangle {
                         // title is the tooltip while it is cut and always the row's accessible label.
                         // A track row already says its title and second line, so the drawn lines add no accessible text.
                         title-text := Text {
-                            font-variations: Theme.variations(self.font-size, entry.current ? 150 : 0);
+                            font-variations: entry.current ? root.title-current-variations : root.title-variations;
                             text: entry.title;
                             accessible-role: none;
                             // 24 px at the default size, and a line that grows with a larger title size (Text size setting).
@@ -517,7 +523,7 @@ export component TrackListPane inherits Rectangle {
                             }
                         }
                         if entry.supporting != "" : supporting-text := Text {
-                            font-variations: Theme.variations(self.font-size, 0);
+                            font-variations: root.small-variations;
                             text: entry.supporting;
                             accessible-role: none;
                             min-height: root.small-line;
@@ -550,7 +556,7 @@ export component TrackListPane inherits Rectangle {
 
                         // Nothing else says the subfolder's name and its number of songs, so both lines keep their own words.
                         header-text := Text {
-                            font-variations: Theme.variations(self.font-size, 0);
+                            font-variations: root.label-variations;
                             text: entry.title;
                             accessible-role: text;
                             min-height: root.label-line;
@@ -569,7 +575,7 @@ export component TrackListPane inherits Rectangle {
                             }
                         }
                         header-count := Text {
-                            font-variations: Theme.variations(self.font-size, 0);
+                            font-variations: root.small-variations;
                             text: entry.supporting;
                             accessible-role: text;
                             min-height: root.small-line;
