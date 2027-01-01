@@ -61,13 +61,8 @@ process.env[PROVIDER_RECORDS_DIR_ENV] = await mkdtemp(join(
  What the parser read from some words, or `'refused'`.
  */
 function parsed(words: readonly string[],): unknown {
-  try {
-    const result = parseSync(parser, words,);
-    return result.success ? result.value : 'refused';
-  }
-  catch {
-    return 'refused';
-  }
+  const result = parseSync(parser, words,);
+  return result.success ? result.value : 'refused';
 }
 
 /**

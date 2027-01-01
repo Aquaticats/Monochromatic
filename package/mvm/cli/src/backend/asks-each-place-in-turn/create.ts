@@ -180,9 +180,9 @@ export async function createOverChain({
    */
   const notAboutRoom: string[] = [];
   /**
-   Why a host computer may take this job as one only it offers, or empty text.
+   Rental kind the create asked for, or undefined when it asked for none.
    */
-  const rental = args.rental;
+  const { rental, } = args;
   if ((rental !== undefined) && (localOnly !== '')) {
     throw new Error(
       `creating ${name} failed: ${noRentedPlaceIsLeftReason(rental,)}: ${localOnly}`,
@@ -358,7 +358,9 @@ export async function createOverChain({
     gcloudKinds: kinds.gcloud,
     localCapacityRefusal: last.capacityRefusal,
   },);
-  if ((rental === undefined) && (hostReason === '') && allFull) {
+  if ((rental === undefined)
+    && (hostReason === '')
+    && allFull) {
     /**
      What the host places answered when every cloud and this workstation refused.
      */

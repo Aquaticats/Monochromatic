@@ -32,7 +32,10 @@ import {
 import {
   VIRTUAL_MACHINE_NEEDS,
 } from './backend/machine-kind.ts';
-import { rentalOfCliOptions, } from './backend/rental-kind.ts';
+import {
+  NO_RENTAL_KIND,
+  rentalOfCliOptions,
+} from './backend/rental-kind.ts';
 import {
   MINIMUM_MEMORY_GIB,
   MINIMUM_VCPUS,
@@ -272,6 +275,9 @@ export const runCommitCmd: SubcommandParser = command(
       args: multiple(argument(commandToken,),),
     },),
     function toRunCommitArgs(v,): MvmArgs {
+      /**
+       Rental kind the parsed words ask for, or the no-rental sentinel.
+       */
       const rental = rentalOfCliOptions(v,);
       return {
         cmd: 'runCommit',
@@ -286,7 +292,7 @@ export const runCommitCmd: SubcommandParser = command(
         ...(v.locationOption === undefined ? {} : { location: v.locationOption, }),
         ...(v.prefixOption === undefined ? {} : { prefix: v.prefixOption, }),
         ...(v.quotaWaitSeconds === undefined ? {} : { quotaWaitSeconds: v.quotaWaitSeconds, }),
-        ...(rental === undefined ? {} : { rental, }),
+        ...(rental === NO_RENTAL_KIND ? {} : { rental, }),
         ...(v.vcpus === undefined ? {} : { vcpus: v.vcpus, }),
         ...(v.memory === undefined ? {} : { memoryGiB: v.memory, }),
         ...(v.disk === undefined ? {} : { diskGiB: v.disk, }),

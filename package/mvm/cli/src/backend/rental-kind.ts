@@ -46,6 +46,17 @@ export const RENTAL_KINDS: readonly RentalKind[] = [
   'on-demand',
 ];
 
+/**
+ Returned when neither `--rental` nor `--no-spot` was given: a unique symbol
+ models "no rental kind asked for" without a nullish union.
+
+ @example
+ ```ts
+ const rental = NO_RENTAL_KIND;
+ ```
+ */
+export const NO_RENTAL_KIND: unique symbol = Symbol('neither --rental nor --no-spot was given',);
+
 //endregion Names
 
 //region What each backend sells
@@ -69,15 +80,17 @@ export function isRentalKind(value: unknown,): value is RentalKind {
 /**
  Turns the `--rental` and `--no-spot` words into one rental kind.
 
- @param options - parsed words, with `rental` the value of `--rental` when given and `noSpot` whether `--no-spot` was given
+ @param noSpot - whether `--no-spot` was given
 
- @returns the rental kind asked for, or nothing when neither word was given
+ @param rental - value of `--rental` when given
+
+ @returns the rental kind asked for, or {@link NO_RENTAL_KIND} when neither word was given
 
  @throws Error when `--no-spot` stands beside `--rental spot`
 
  @example
  ```ts
- rentalOfCliOptions({ noSpot: true, rental: undefined }); // 'on-demand'
+ rentalOfCliOptions({ noSpot: true }); // 'on-demand'
  ```
  */
 export function rentalOfCliOptions({
@@ -86,11 +99,11 @@ export function rentalOfCliOptions({
 }: {
   readonly noSpot?: unknown;
   readonly rental?: unknown;
-},): RentalKind | undefined {
+},): RentalKind | typeof NO_RENTAL_KIND {
   /**
-   Word `--rental` named, when it names one of the two kinds.
+   Word `--rental` named, or the sentinel when it names neither kind.
    */
-  const asked = isRentalKind(rental,) ? rental : undefined;
+  const asked = isRentalKind(rental,) ? rental : NO_RENTAL_KIND;
   if (noSpot !== true)
     return asked;
   if (asked === 'spot') {

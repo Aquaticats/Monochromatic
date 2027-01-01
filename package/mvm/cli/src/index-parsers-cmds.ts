@@ -34,7 +34,10 @@ import {
 } from '@optique/core/valueparser';
 
 import { VIRTUAL_MACHINE_NEEDS, } from './backend/machine-kind.ts';
-import { rentalOfCliOptions, } from './backend/rental-kind.ts';
+import {
+  NO_RENTAL_KIND,
+  rentalOfCliOptions,
+} from './backend/rental-kind.ts';
 import {
   MINIMUM_MEMORY_GIB,
   MINIMUM_VCPUS,
@@ -47,8 +50,11 @@ import {
   noSpotOption,
   rentalOption,
   screenOption,
-  standardInputOption,
 } from './index-parsers-run-options.ts';
+import {
+  commandToken,
+  name,
+} from './index-parsers-shell-and-exec.ts';
 import { isScreenMode, } from './screen-mode.ts';
 import type {
   MvmArgs,
@@ -57,12 +63,6 @@ import type {
 import { NETWORK_MODES, } from './network-mode.ts';
 
 //region Shared value parsers: reusable metavar-labeled string parsers
-
-/**
- TODO: deprecate Optique
- Value parser for VM name arguments, displayed as NAME in help
- */
-const name = string({ metavar: 'NAME', },);
 
 /**
  TODO: deprecate Optique
@@ -230,12 +230,6 @@ const networkOption = optional(
   ),
 );
 
-/**
- TODO: deprecate Optique
- Value parser for individual command tokens after `--`, displayed as COMMAND in help
- */
-const commandToken = string({ metavar: 'COMMAND', },);
-
 //endregion Shared value parsers
 
 //region Subcommand parsers
@@ -266,6 +260,9 @@ export const createCmd: SubcommandParser = command(
       disk: diskOption,
     },),
     function toCreateArgs(v,): MvmArgs {
+      /**
+       Rental kind the parsed words ask for, or the no-rental sentinel.
+       */
       const rental = rentalOfCliOptions(v,);
       return {
         cmd: 'create',
@@ -281,7 +278,7 @@ export const createCmd: SubcommandParser = command(
         ...(v.location !== undefined ? { location: v.location, } : {}),
         ...(v.network !== undefined ? { network: v.network, } : {}),
         ...(v.quotaWaitSeconds !== undefined ? { quotaWaitSeconds: v.quotaWaitSeconds, } : {}),
-        ...(rental !== undefined ? { rental, } : {}),
+        ...((rental === NO_RENTAL_KIND ? {} : { rental, })),
         ...(isScreenMode(v.screen,) ? { screen: v.screen, } : {}),
         ...(v.vcpus !== undefined ? { vcpus: v.vcpus, } : {}),
         ...(v.memory !== undefined ? { memoryGiB: v.memory, } : {}),
@@ -312,6 +309,9 @@ export const sizesCmd: SubcommandParser = command(
       disk: diskOption,
     },),
     function toSizesArgs(v,): MvmArgs {
+      /**
+       Rental kind the parsed words ask for, or the no-rental sentinel.
+       */
       const rental = rentalOfCliOptions(v,);
       return {
         cmd: 'sizes',
@@ -321,7 +321,7 @@ export const sizesCmd: SubcommandParser = command(
         ...(v.image !== undefined ? { image: v.image, } : {}),
         ...(v.serverType !== undefined ? { serverType: v.serverType, } : {}),
         ...(v.location !== undefined ? { location: v.location, } : {}),
-        ...(rental !== undefined ? { rental, } : {}),
+        ...((rental === NO_RENTAL_KIND ? {} : { rental, })),
         ...(v.vcpus !== undefined ? { vcpus: v.vcpus, } : {}),
         ...(v.memory !== undefined ? { memoryGiB: v.memory, } : {}),
         ...(v.disk !== undefined ? { diskGiB: v.disk, } : {}),
@@ -329,56 +329,6 @@ export const sizesCmd: SubcommandParser = command(
     },
   ),
   { brief: message`Print what a create with the same arguments would take, and what it costs, without making anything; with no numbers it prints the size the default floors of 4 vCPUs and 8 GiB select`, },
-);
-
-/**
- TODO: deprecate Optique
- Parser for `shell <name>`
- */
-export const shellCmd: SubcommandParser = command(
-  'shell',
-  map(
-    object({ name: argument(name,), },),
-    function toShellArgs(v: { readonly name: string; },): MvmArgs {
-      return {
-        cmd: 'shell',
-        ...v,
-      };
-    },
-  ),
-  { brief: message`Open a serial console to a running VM`, },
-);
-
-
-/**
- TODO: deprecate Optique
- Parser for `exec [--stdin] <name> -- <words...>` -- run a command in an existing VM
-
- The words stay words here: the backend that knows the guest's shell builds the
- line it reads, from one word the whole line or from several words of their own.
- */
-export const execCmd: SubcommandParser = command(
-  'exec',
-  map(
-    object({
-      name: argument(name,),
-      standardInput: standardInputOption,
-      args: multiple(argument(commandToken,),),
-    },),
-    function toExecArgs(v: {
-      readonly name: string;
-      readonly standardInput: boolean;
-      readonly args: readonly string[];
-    },): MvmArgs {
-      return {
-        cmd: 'exec',
-        name: v.name,
-        standardInput: v.standardInput,
-        words: v.args,
-      };
-    },
-  ),
-  { brief: message`Run a command inside a named VM: one word is the whole shell line the guest reads, several words are that command's words`, },
 );
 
 /**
@@ -406,6 +356,9 @@ export const runCmd: SubcommandParser = command(
       args: multiple(argument(commandToken,),),
     },),
     function toRunArgs(v,): MvmArgs {
+      /**
+       Rental kind the parsed words ask for, or the no-rental sentinel.
+       */
       const rental = rentalOfCliOptions(v,);
       return {
         cmd: 'run',
@@ -419,7 +372,7 @@ export const runCmd: SubcommandParser = command(
         ...(v.network !== undefined ? { network: v.network, } : {}),
         ...(isScreenMode(v.screen,) ? { screen: v.screen, } : {}),
         ...(v.quotaWaitSeconds !== undefined ? { quotaWaitSeconds: v.quotaWaitSeconds, } : {}),
-        ...(rental !== undefined ? { rental, } : {}),
+        ...((rental === NO_RENTAL_KIND ? {} : { rental, })),
         ...(v.vcpus !== undefined ? { vcpus: v.vcpus, } : {}),
         ...(v.memory !== undefined ? { memoryGiB: v.memory, } : {}),
       };
