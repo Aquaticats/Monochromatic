@@ -35,8 +35,6 @@ const BOUNDARY_MAPPING = [
   '    1:2:void trackRow():10:10 -> x',
   'dev.monochromatic.musicplayer.FolderNameListKt -> bbb:',
   '    1:2:void folderNameLine():20:20 -> y',
-  'dev.monochromatic.musicplayer.SearchPageKt -> ccc:',
-  '    1:2:void searchResultRow():30:30 -> z',
 ].join('\n',);
 
 /**
@@ -46,11 +44,10 @@ const BOUNDARY_MAPPING = [
 const BOUNDARY_PROFILE = [
   'HSPLaaa;->x()V',
   'HSPLbbb;->y()V',
-  'HSPLccc;->z()V',
 ].join('\n',);
 
 test('reads obfuscated class and method pairs from a built profile', () => {
-  assert.deepEqual([...namedPairsOfBuiltProfile(BOUNDARY_PROFILE,),], ['aaa|x', 'bbb|y', 'ccc|z',],);
+  assert.deepEqual([...namedPairsOfBuiltProfile(BOUNDARY_PROFILE,),], ['aaa|x', 'bbb|y',],);
 });
 
 test('declares the original method of each mapping pair and ignores inline frames', () => {
@@ -61,16 +58,13 @@ test('declares the original method of each mapping pair and ignores inline frame
   },);
 });
 
-test('names every row source when all three declared classes are in the profile', () => {
+test('names every row source when all declared classes are in the profile', () => {
   assert.deepEqual(missingRowSources(BOUNDARY_PROFILE, BOUNDARY_MAPPING,), [],);
   assert.equal(rowProfileSamples(BOUNDARY_PROFILE, BOUNDARY_MAPPING,).length, ROW_SOURCES.length,);
 });
 
 test('reports a row source whose declared class the profile lacks', () => {
-  assert.deepEqual(missingRowSources('HSPLaaa;->x()V', BOUNDARY_MAPPING,), [
-    'FolderNameList.kt',
-    'SearchPage.kt',
-  ],);
+  assert.deepEqual(missingRowSources('HSPLaaa;->x()V', BOUNDARY_MAPPING,), ['FolderNameList.kt',],);
 });
 
 /**
@@ -82,8 +76,6 @@ const HELPER_ONLY_MAPPING = [
   '    1:2:void rowWithLine():10:10 -> x',
   'dev.monochromatic.musicplayer.FolderNameListKt -> bbb:',
   '    1:2:void folderNameLine():20:20 -> y',
-  'dev.monochromatic.musicplayer.SearchPageKt -> ccc:',
-  '    1:2:void searchResultRow():30:30 -> z',
 ].join('\n',);
 
 test('reports a row source whose profile names only a helper of the file', () => {
@@ -91,16 +83,14 @@ test('reports a row source whose profile names only a helper of the file', () =>
 });
 
 /**
- Made-up boundary input where the Search row function carries the hyphenated suffix Kotlin gives a value-class
- parameter, not a capture of a real mapping file.
+ Made-up boundary input where a row function carries the hyphenated suffix Kotlin gives a value-class parameter,
+ not a capture of a real mapping file.
  */
 const MANGLED_ROW_MAPPING = [
   'dev.monochromatic.musicplayer.TrackListPaneKt -> aaa:',
-  '    1:2:void trackRow():10:10 -> x',
+  '    1:2:void trackRow-tOXsyB8():10:10 -> x',
   'dev.monochromatic.musicplayer.FolderNameListKt -> bbb:',
   '    1:2:void folderNameLine():20:20 -> y',
-  'dev.monochromatic.musicplayer.SearchPageKt -> ccc:',
-  '    1:2:void searchResultRow-tOXsyB8():30:30 -> z',
 ].join('\n',);
 
 test('accepts a row function whose Kotlin value-class name has a suffix', () => {

@@ -1,10 +1,11 @@
 // Wiring cases of Roboto Flex (D218): every Material text role draws in the shared font at its own optical size,
-// a chosen folder, the playing song's title and the playing Search result turn bold by the grade without changing a
-// letter's width or a line break, a script the font lacks keeps its line breaks and height while its song plays, a
-// line that mixes scripts keeps the height of a Latin-only line, and the clocks keep their width as the digits change.
+// a chosen folder and the playing song's title turn bold by the grade without changing a letter's width or a line
+// break, a script the font lacks keeps its line breaks and height while its song plays, a line that mixes scripts
+// keeps the height of a Latin-only line, and the clocks keep their width as the digits change. The generated Search
+// page's result text is checked by the desktop Slint tests and the picture comparison.
 
 // What:     `package ...wiring` places these Robolectric Compose tests beside the other rendered app tests.
-// Why:      The cases render the real folder picker, Search page, track list and transport deck with native graphics.
+// Why:      The cases render the real folder picker, track list and transport deck with native graphics.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -34,10 +35,8 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -53,11 +52,6 @@ import dev.monochromatic.musicplayer.TemplateEditorActions
 import dev.monochromatic.musicplayer.TransportDeckActions
 import dev.monochromatic.musicplayer.TransportDeckModel
 import dev.monochromatic.musicplayer.queue.PlaybackMode
-import dev.monochromatic.musicplayer.core.SEARCH_FIELD_LABEL
-import dev.monochromatic.musicplayer.core.SearchHighlight
-import dev.monochromatic.musicplayer.core.SearchResult
-import dev.monochromatic.musicplayer.core.SearchResultKind
-import dev.monochromatic.musicplayer.core.SearchState
 import dev.monochromatic.musicplayer.core.TemplateEditorEdit
 import dev.monochromatic.musicplayer.core.TemplateEditorState
 import dev.monochromatic.musicplayer.core.TrackListEntry
@@ -66,7 +60,6 @@ import dev.monochromatic.musicplayer.core.railFor
 import dev.monochromatic.musicplayer.folderPickerPane
 import dev.monochromatic.musicplayer.listNameStyle
 import dev.monochromatic.musicplayer.playerTheme
-import dev.monochromatic.musicplayer.searchPage
 import dev.monochromatic.musicplayer.templateEditor
 import dev.monochromatic.musicplayer.trackListPane
 import dev.monochromatic.musicplayer.transportDeck
@@ -115,18 +108,6 @@ private const val LATIN_ROW_TITLE: String = "Invoiced 89 song"
 
 /** Invented body text whose Slint width was measured at the default text size. */
 private const val SLINT_SAMPLE_TEXT: String = "42% done"
-
-/** Invented Latin name with an accented middle match, so the letters after the match and their width are tested. */
-private const val LATIN_ACCENTED_NAME: String = "Clé Émilie Chanson"
-
-/** Invented Cyrillic name with a middle match, so a script Roboto Flex carries is checked beside Latin. */
-private const val CYRILLIC_NAME: String = "Мой Иван Жар"
-
-/** Invented Greek name with a middle match, so a third Roboto Flex script is checked. */
-private const val GREEK_NAME: String = "Νέο Γάμμα Λόγος"
-
-/** Invented Japanese name with a middle match, a script Roboto Flex lacks and the platform font draws. */
-private const val JAPANESE_NAME: String = "夜明けの向こう側 曲名"
 
 /** Invented template whose help signature holds the arguments whose bold span moves with the caret. */
 private const val HELP_TEMPLATE_TEXT: String = "\$tf(mi(len), m:ss)\$"
@@ -267,34 +248,6 @@ private fun lineEnds(layout: TextLayoutResult): List<Int> =
 /** Returns the left edge of every character's drawn box, so a width change in one span moves later characters. */
 private fun characterLefts(layout: TextLayoutResult): List<Float> =
     (0 until layout.layoutInput.text.length).map { offset -> layout.getBoundingBox(offset).left }
-
-/** Returns the context line that holds the same match as the title of [name]. */
-private fun searchContextFor(name: String): String = "P$name"
-
-/** Returns the highlight range of [query] inside [text], or an empty list when it does not match. */
-private fun highlightsFor(text: String, query: String): List<SearchHighlight> {
-    val start = text.indexOf(query, ignoreCase = true)
-    return if (query.isNotEmpty() && start >= 0) {
-        listOf(SearchHighlight(start, start + query.length))
-    } else {
-        emptyList()
-    }
-}
-
-/** Returns the one invented result for [query] in [name] and its context, with each middle match highlighted. */
-private fun searchResultFor(name: String, query: String, index: Int): SearchResult {
-    val context = searchContextFor(name)
-    return SearchResult(
-        kind = SearchResultKind.TRACK,
-        name = name,
-        parentContext = context,
-        indexInLibrary = index,
-        folderName = null,
-        tier = 0,
-        nameHighlights = highlightsFor(name, query),
-        parentHighlights = highlightsFor(context, query),
-    )
-}
 
 /** Counts dark pixels of the drawn node, which shows how heavy its letters are. */
 private fun inkPixels(node: SemanticsNodeInteraction): Int {
@@ -446,49 +399,6 @@ class RobotoFlexTextWiringTest {
         assertTrue("chosen folder name draws heavier: before=$beforeInk after=$afterInk", afterInk > beforeInk)
     }
 
-    /** Making a Search result current turns its name bold without moving its letters or its line breaks. */
-    @Test(timeout = CASE_LIMIT_MS)
-    fun aPlayingSearchResultTurnsBoldWithoutChangingItsWidthOrLineBreak() {
-        val result = SearchResult(
-            kind = SearchResultKind.TRACK,
-            name = SONG_TITLE,
-            parentContext = FOLDER_NAME,
-            indexInLibrary = 1000,
-            folderName = FOLDER_NAME,
-            tier = 0,
-            nameHighlights = emptyList(),
-            parentHighlights = emptyList(),
-        )
-        val current = mutableStateOf<Int?>(null)
-        composeTestRule.setContent {
-            playerTheme {
-                searchPage(
-                    creaseWidthPx = null,
-                    state = SearchState.Results(items = listOf(result), truncated = false),
-                    query = "invoiced",
-                    onQueryChange = { },
-                    onBack = { },
-                    onClear = { },
-                    onOpenResult = { },
-                    currentTrackIndex = current.value,
-                    deck = { Box(modifier = Modifier) },
-                )
-            }
-        }
-        composeTestRule.waitForIdle()
-        val before = layoutOfText(SONG_TITLE)
-        val beforeEnds: List<Int> = lineEnds(before)
-        val beforeInk: Int = inkPixels(textNode(SONG_TITLE))
-        composeTestRule.runOnIdle { current.value = 1000 }
-        composeTestRule.waitForIdle()
-        val after = layoutOfText(SONG_TITLE)
-        assertEquals("playing Search result name width", before.size.width, after.size.width)
-        assertEquals("playing Search result name height", before.size.height, after.size.height)
-        assertEquals("playing Search result name line breaks", beforeEnds, lineEnds(after))
-        val afterInk: Int = inkPixels(textNode(SONG_TITLE))
-        assertTrue("playing Search result name draws heavier: before=$beforeInk after=$afterInk", afterInk > beforeInk)
-    }
-
     /** A script Roboto Flex lacks keeps its line breaks and height when its song starts; mixed lines keep height. */
     @Test(timeout = CASE_LIMIT_MS)
     fun aPlayingTitleInAScriptRobotoFlexLacksKeepsItsLineBreaksAndHeight() {
@@ -540,95 +450,6 @@ class RobotoFlexTextWiringTest {
         val nodes = composeTestRule.onAllNodes(hasText(label), useUnmergedTree = true).fetchSemanticsNodes()
         val railNode = nodes.minBy { node -> node.boundsInRoot.left }
         return layoutOfNode(railNode)
-    }
-
-    /** Types [query] into the Search field one character at a time, checking plain widths and steady letters. */
-    private fun assertSearchMatchKeepsWidthAndSuffix(name: String, query: String) {
-        val context = searchContextFor(name)
-        val keptQuery = mutableStateOf("")
-        val state = mutableStateOf<SearchState>(SearchState.EmptyQuery)
-        val plainTitleWidth = IntArray(1)
-        val plainContextWidth = IntArray(1)
-        composeTestRule.setContent {
-            playerTheme {
-                val measurer = rememberTextMeasurer()
-                val plainTitleStyle = listNameStyle(emphasised = false)
-                val plainContextStyle = MaterialTheme.typography.bodyMedium
-                plainTitleWidth[0] = with(LocalDensity.current) { measurer.measure(name, plainTitleStyle).size.width }
-                plainContextWidth[0] = with(LocalDensity.current) {
-                    measurer.measure(context, plainContextStyle).size.width
-                }
-                searchPage(
-                    creaseWidthPx = null,
-                    state = state.value,
-                    query = keptQuery.value,
-                    onQueryChange = { text ->
-                        keptQuery.value = text
-                        state.value = if (text.isEmpty()) {
-                            SearchState.EmptyQuery
-                        } else {
-                            SearchState.Results(items = listOf(searchResultFor(name, text, 1000)), truncated = false)
-                        }
-                    },
-                    onBack = { },
-                    onClear = { },
-                    onOpenResult = { },
-                    currentTrackIndex = null,
-                    deck = { Box(modifier = Modifier) },
-                )
-            }
-        }
-        composeTestRule.waitForIdle()
-        var previousTitleLefts: List<Float>? = null
-        var previousContextLefts: List<Float>? = null
-        for (end in 1..query.length) {
-            composeTestRule.onNodeWithContentDescription(SEARCH_FIELD_LABEL)
-                .performTextInput(query.substring(end - 1, end))
-            composeTestRule.waitForIdle()
-            val step = query.substring(0, end)
-            val titleLayout = layoutOfText(name)
-            val contextLayout = layoutOfText(context)
-            assertEquals("$name width with match \"$step\"", plainTitleWidth[0], titleLayout.size.width)
-            assertEquals(
-                "$context context width with match \"$step\"",
-                plainContextWidth[0],
-                contextLayout.size.width,
-            )
-            val titleLefts = characterLefts(titleLayout)
-            val contextLefts = characterLefts(contextLayout)
-            previousTitleLefts?.let { before ->
-                assertEquals("$name letters after the match at \"$step\"", before, titleLefts)
-            }
-            previousContextLefts?.let { before ->
-                assertEquals("$context context letters after the match at \"$step\"", before, contextLefts)
-            }
-            previousTitleLefts = titleLefts
-            previousContextLefts = contextLefts
-        }
-    }
-
-    /** A match in a Latin accented name keeps the plain width and the letters after it as one types. */
-    @Test(timeout = CASE_LIMIT_MS)
-    fun aSearchMatchInALatinAccentedNameKeepsItsWidth() {
-        assertSearchMatchKeepsWidthAndSuffix(LATIN_ACCENTED_NAME, "Émi")
-    }
-
-    /** A match in a Cyrillic name keeps the plain width and the letters after it as one types. */
-    @Test(timeout = CASE_LIMIT_MS)
-    fun aSearchMatchInACyrillicNameKeepsItsWidth() {
-        assertSearchMatchKeepsWidthAndSuffix(CYRILLIC_NAME, "Ива")
-    }
-
-    /** A match in a Greek name keeps the plain width and the letters after it as one types. */
-    @Test(timeout = CASE_LIMIT_MS)
-    fun aSearchMatchInAGreekNameKeepsItsWidth() {
-        assertSearchMatchKeepsWidthAndSuffix(GREEK_NAME, "Γάμ")
-    }
-
-    /** A match in a Japanese name keeps the plain width where the platform fallback draws it. */
-    @Test(timeout = CASE_LIMIT_MS)
-    fun aSearchMatchInAJapaneseNameKeepsItsWidth() {
-        assertSearchMatchKeepsWidthAndSuffix(JAPANESE_NAME, "向こ")
     }
 
     /** Making a rail cell current turns its label bold by grade without moving its letters in any script. */

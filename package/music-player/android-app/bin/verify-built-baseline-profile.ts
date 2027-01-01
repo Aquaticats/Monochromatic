@@ -26,11 +26,10 @@ export interface RowSource {
   readonly functionName: string;
 }
 
-/** Rows the song list, the folder list and Search draw, whose drawing functions the built profile must name. */
+/** Rows the song list and the folder list draw, whose drawing functions the built profile must name. */
 export const ROW_SOURCES: readonly RowSource[] = [
   { row: 'song row', source: 'TrackListPane.kt', functionName: 'trackRow', },
   { row: 'folder row', source: 'FolderNameList.kt', functionName: 'folderNameLine', },
-  { row: 'Search result row', source: 'SearchPage.kt', functionName: 'searchResultRow', },
 ];
 
 /**
@@ -120,7 +119,7 @@ export function declaredMethodsOfMapping(mapping: string,): Map<string, { classN
  Whether a method R8's mapping declares is the Kotlin function that draws a row.
 
  Kotlin mangles a function with a value-class parameter by adding a hyphen and a hash, such as
- `searchResultRow-tOXsyB8`, and R8's mapping keeps that suffix, so the function is matched before the hyphen.
+ `trackRow-tOXsyB8`, and R8's mapping keeps that suffix, so the function is matched before the hyphen.
 
  @param declaredName - method name in R8's mapping
  @param functionName - Kotlin function declared in the row source file

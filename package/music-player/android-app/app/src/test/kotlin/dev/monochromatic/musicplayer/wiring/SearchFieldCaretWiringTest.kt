@@ -1,9 +1,9 @@
-// Wiring cases of the Search query field's caret, rendered for real under Robolectric: the query is kept by the host
-// across a fold change, so the rebuilt header must put the caret after the kept text and typing must continue there;
-// the Search shortcut must do the same in its own event, before any later character is read.
+// Wiring cases of the generated Search query field's caret, rendered for real under Robolectric: the query is kept by
+// the host across a fold change, so the field keeps the caret after the kept text and typing continues there; the
+// Search shortcut must do the same in its own event, before any later character is read.
 
 // What:     `package ...wiring` groups the Robolectric Compose tests, which share the fixtures of this package.
-// Why:      The cases reach `searchPage` and the shortcut port of the host keyboard.
+// Why:      The cases reach `searchRoute` and the shortcut port of the host keyboard.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -13,7 +13,6 @@ package dev.monochromatic.musicplayer.wiring
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -42,7 +41,8 @@ import dev.monochromatic.musicplayer.SearchFocusPort
 import dev.monochromatic.musicplayer.core.SEARCH_CLEAR_LABEL
 import dev.monochromatic.musicplayer.core.SEARCH_FIELD_LABEL
 import dev.monochromatic.musicplayer.core.SearchState
-import dev.monochromatic.musicplayer.searchPage
+import dev.monochromatic.musicplayer.playerTheme
+import dev.monochromatic.musicplayer.searchRoute
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Rule
@@ -64,7 +64,7 @@ private const val COVER_WIDTH_DP: Int = 411
 // ```ts
 // describe("Search field caret", () => { /* type, rebuild the header, type again, read the text and the caret */ });
 // ```
-/** Renders [searchPage] over a kept query and asserts where typed text lands after a rebuild or a shortcut press. */
+/** Renders [searchRoute] over a kept query and asserts where typed text lands after a rebuild or a shortcut press. */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = INNER_PANEL)
 class SearchFieldCaretWiringTest {
@@ -87,14 +87,14 @@ class SearchFieldCaretWiringTest {
     /** Focus manager of the composition, captured so a case can take focus away from the field. */
     private var focusManager: FocusManager? = null
 
-    /** Draws the page over the kept query, with a header that a width change rebuilds. */
+    /** Draws the generated page over the kept query, with a layout that a width change rebuilds. */
     @Composable
     private fun page(keptQuery: String, onQuery: (String) -> Unit) {
         focusManager = LocalFocusManager.current
-        MaterialTheme {
+        playerTheme {
             CompositionLocalProvider(HostKeyLocalSearchFocus provides shortcutPort) {
                 Box(modifier = if (onCover) Modifier.width(COVER_WIDTH_DP.dp) else Modifier) {
-                    if (pageOpen) searchPage(
+                    if (pageOpen) searchRoute(
                         creaseWidthPx = null,
                         state = SearchState.EmptyQuery,
                         query = keptQuery,
@@ -104,6 +104,7 @@ class SearchFieldCaretWiringTest {
                         onOpenResult = { },
                         currentTrackIndex = null,
                         deck = { Box(modifier = Modifier) },
+                        fold = flatCrease(),
                     )
                 }
             }

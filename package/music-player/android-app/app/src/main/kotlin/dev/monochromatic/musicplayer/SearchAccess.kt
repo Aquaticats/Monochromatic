@@ -25,7 +25,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -55,6 +57,8 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import dev.monochromatic.musicplayer.core.CreaseState
 import dev.monochromatic.musicplayer.core.SEARCH_BACK_LABEL
 import dev.monochromatic.musicplayer.core.SEARCH_CLEAR_LABEL
@@ -67,6 +71,7 @@ import dev.monochromatic.musicplayer.core.SearchResult
 import dev.monochromatic.musicplayer.core.SearchResultKind
 import dev.monochromatic.musicplayer.core.SearchState
 import dev.monochromatic.musicplayer.core.SearchTextPiece
+import dev.monochromatic.musicplayer.core.creaseHalfClearanceDp
 import dev.monochromatic.musicplayer.core.isCurrentTrackResult
 import dev.monochromatic.musicplayer.core.leftPaneClearance
 import dev.monochromatic.musicplayer.core.searchRowHeightDp
@@ -84,6 +89,33 @@ import dev.monochromatic.musicplayer.generated.SearchPage
 import dev.monochromatic.musicplayer.generated.SearchPageState
 import dev.monochromatic.musicplayer.generated.support.LocalSlintFocusWholeWindow
 import kotlinx.coroutines.flow.distinctUntilChanged
+
+/** Standard inset from the screen or pane edge to header and row content. */
+internal val SEARCH_EDGE_INSET: Dp = 16.dp
+
+/** Thrown when a layout input is outside its measurable range. */
+class SearchLayoutException(message: String) : IllegalArgumentException(message)
+
+/**
+ * Returns the clear zone on each side of the crease in density-independent pixels.
+ *
+ * @param densityPerDp physical pixels per dp of the current display.
+ * @param creaseWidthPx crease width in physical pixels as the platform reports it (zero when only its presence is
+ *   known), or null when the window has no crease, which keeps no extra clearance.
+ * @throws SearchLayoutException when the density is not positive.
+ */
+internal fun searchCreaseHalfDp(densityPerDp: Float, creaseWidthPx: Float?): Float {
+    if (densityPerDp <= 0f) {
+        throw SearchLayoutException("Density must be positive to convert the crease width, but was $densityPerDp.")
+    }
+    if (creaseWidthPx == null) {
+        return 0f
+    }
+    return creaseHalfClearanceDp(creaseWidthPx = creaseWidthPx, density = densityPerDp)
+}
+
+/** Composition local holding whether activating another track's result also starts it; false by default. */
+internal val LocalAutoPlayOnSelect: ProvidableCompositionLocal<Boolean> = compositionLocalOf { false }
 
 /** One wrapped line of a search result's title or parent folder. */
 private data class WrappedSearchLine(

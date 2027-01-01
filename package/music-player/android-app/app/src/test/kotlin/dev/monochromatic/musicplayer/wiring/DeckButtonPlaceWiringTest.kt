@@ -78,8 +78,9 @@ import dev.monochromatic.musicplayer.core.leftPaneClearance
 import dev.monochromatic.musicplayer.deckBesideSearch
 import dev.monochromatic.musicplayer.playerContent
 import dev.monochromatic.musicplayer.playerHost
+import dev.monochromatic.musicplayer.playerTheme
 import dev.monochromatic.musicplayer.reportsDeckHeader
-import dev.monochromatic.musicplayer.searchPage
+import dev.monochromatic.musicplayer.searchRoute
 import dev.monochromatic.musicplayer.core.trashUndoMessage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -557,9 +558,9 @@ class DeckButtonPlaceWiringTest {
             truncated = false,
         )
         rule.setContent {
-            MaterialTheme {
+            playerTheme {
                 CompositionLocalProvider(LocalDeckButton provides state) {
-                    searchPage(
+                    searchRoute(
                         creaseWidthPx = null,
                         state = results,
                         query = "track",
@@ -569,6 +570,7 @@ class DeckButtonPlaceWiringTest {
                         onOpenResult = { },
                         currentTrackIndex = null,
                         deck = { },
+                        fold = flatCrease(),
                     )
                 }
             }
@@ -582,7 +584,8 @@ class DeckButtonPlaceWiringTest {
             }
         }
         rule.waitForIdle()
-        val last: Rect = rule.onNodeWithText(titleOf(MANY - 1), substring = true).fetchSemanticsNode().boundsInRoot
+        val last: Rect = rule.onNodeWithContentDescription(titleOf(MANY - 1), substring = true)
+            .fetchSemanticsNode().boundsInRoot
         assertTrue("the last result ends at ${last.bottom}", last.bottom > rule.onRoot()
             .fetchSemanticsNode().boundsInRoot.bottom - clearance)
     }

@@ -1,7 +1,8 @@
-// Android accessibility-node checks for the Search query field: TalkBack is given its name once, empty and filled.
+// Android accessibility-node checks for the generated Search query field: TalkBack is given its name once, empty and
+// filled.
 
 // What:     `package ...wiring` groups the Robolectric Compose tests, which share the fixtures of this package.
-// Why:      The cases reach `searchPage` and the node helper beside the slider wiring tests.
+// Why:      The cases reach `searchRoute` and the node helper beside the slider wiring tests.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -19,7 +20,7 @@ package dev.monochromatic.musicplayer.wiring
 import android.view.View
 
 // What:     `import androidx.compose.foundation.layout.Box` gives the Search page an empty deck slot.
-// Why:      `searchPage` takes a deck composable, and these cases draw the page alone.
+// Why:      `searchRoute` takes a deck composable, and these cases draw the page alone.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -90,14 +91,14 @@ import dev.monochromatic.musicplayer.core.SearchState
 // ```
 import dev.monochromatic.musicplayer.playerTheme
 
-// What:     `import dev.monochromatic.musicplayer.searchPage` draws the Search page under test.
-// Why:      Rendering the real page makes Compose emit the same accessibility nodes the app emits.
+// What:     `import dev.monochromatic.musicplayer.searchRoute` draws the generated Search page under test.
+// Why:      Rendering the real route makes Compose emit the same accessibility nodes the app emits.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { searchPage } from "./SearchPage";
+// import { searchRoute } from "./SearchAccess";
 // ```
-import dev.monochromatic.musicplayer.searchPage
+import dev.monochromatic.musicplayer.searchRoute
 
 // What:     `import org.junit.Assert.assertEquals` compares node counts and text.
 // Why:      The cases assert the label appears once and the field still carries the typed value.
@@ -201,7 +202,7 @@ class SearchFieldSpeechWiringTest {
     private fun showSearch(query: String): View {
         composeTestRule.setContent {
             playerTheme {
-                searchPage(
+                searchRoute(
                     creaseWidthPx = null,
                     state = SearchState.EmptyQuery,
                     query = query,
@@ -211,6 +212,7 @@ class SearchFieldSpeechWiringTest {
                     onOpenResult = { },
                     currentTrackIndex = null,
                     deck = { Box(modifier = Modifier) },
+                    fold = flatCrease(),
                 )
             }
         }

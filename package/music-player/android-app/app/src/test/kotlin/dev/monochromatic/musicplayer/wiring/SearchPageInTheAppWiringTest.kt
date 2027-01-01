@@ -55,6 +55,9 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.height
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.test.core.app.ApplicationProvider
 import androidx.window.layout.FoldingFeature
 import androidx.window.layout.WindowInfoTracker
@@ -67,6 +70,7 @@ import dev.monochromatic.musicplayer.ReportingAudioEngine
 import dev.monochromatic.musicplayer.SearchHost
 import dev.monochromatic.musicplayer.SessionStore
 import dev.monochromatic.musicplayer.SweepProgress
+import dev.monochromatic.musicplayer.Track
 import dev.monochromatic.musicplayer.core.SEARCH_BACK_LABEL
 import dev.monochromatic.musicplayer.core.SEARCH_CLEAR_LABEL
 import dev.monochromatic.musicplayer.core.SEARCH_FIELD_LABEL
@@ -79,6 +83,7 @@ import dev.monochromatic.musicplayer.core.SEARCH_SCANNING_TITLE
 import dev.monochromatic.musicplayer.core.SEARCH_STATE_PLAYING
 import dev.monochromatic.musicplayer.core.CREASE_FLOOR_WIDTH_PX
 import dev.monochromatic.musicplayer.core.SEARCH_TRACK_PAUSE_ACTION
+import dev.monochromatic.musicplayer.core.SEARCH_TRACK_SELECT_ACTION
 import dev.monochromatic.musicplayer.core.TemplateKind
 import dev.monochromatic.musicplayer.playerHost
 import dev.monochromatic.musicplayer.playerTheme
@@ -103,6 +108,14 @@ private const val SEARCH_BUTTON_LABEL: String = "Search music"
 
 /** Template that shows only the file extension, so every track row has a supporting line. */
 private const val EXTENSION_TEMPLATE: String = "\$mi(ext)\$"
+
+/** An invented result name that needs more than two lines on the cover. */
+private const val LONG_RESULT_NAME: String =
+    "An invented song title that keeps going across the pane and needs more than two lines to show every word of it"
+
+/** An invented parent folder that needs more than two lines on the cover. */
+private const val LONG_RESULT_FOLDER: String =
+    "An invented folder name that keeps going across the pane and needs more than two lines to show all of it"
 
 /** Fake input method session that opens the field's real Android InputConnection and holds it until focus leaves. */
 @OptIn(ExperimentalTestApi::class)
@@ -278,11 +291,16 @@ class SearchPageInTheAppWiringTest {
 
     /** The field is one editable Android node named Search music once, focused as the page opens. */
     @Test(timeout = CASE_LIMIT_MS)
-    fun theFieldIsOneEditableNodeNamedOnceAndFocusedOnOpen() {
+    fun theFieldIsOneTypeableNodeNamedOnceAndFocusedOnOpen() {
         controller.openLibrary(alpha(count = 3))
         showHost()
         openSearch()
         composeTestRule.onNodeWithContentDescription(SEARCH_FIELD_LABEL).assertIsFocused()
+        val emptyTree = talkBackNodes(rootView())
+        val emptyBoxes = emptyTree.filter { node -> node.info.className?.toString() == "android.widget.EditText" }
+        assertEquals("one typeable edit box", 1, emptyBoxes.size)
+        assertEquals("the empty field has no typed word", "", emptyBoxes.single().info.text?.toString().orEmpty())
+        assertEquals("TalkBack hears Search music once when empty", 1, labelOccurrences(emptyTree, SEARCH_FIELD_LABEL))
         typeQuery("Aurora")
         val tree = talkBackNodes(rootView())
         val boxes = tree.filter { node -> node.info.className?.toString() == "android.widget.EditText" }
@@ -292,6 +310,95 @@ class SearchPageInTheAppWiringTest {
         assertTrue("the field is enabled", field.info.isEnabled)
         assertEquals("the field carries the typed word", "Aurora", field.info.text?.toString())
         assertEquals("TalkBack hears Search music once", 1, labelOccurrences(tree, SEARCH_FIELD_LABEL))
+    }
+
+    /** A result row is one list stop carrying its title, kind, folder and action word once, with no text stops. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun aResultRowIsOneStopWithItsWordsOnce() {
+        controller.searchHost = SearchHost()
+        controller.openLibrary(alpha(count = 3))
+        showHost()
+        openSearch()
+        typeQuery("Track")
+        val row = awaitResultRow("Track 02")
+        val config = row.fetchSemanticsNode().config
+        val spoken = "Track 02, Track, Alpha, $SEARCH_TRACK_SELECT_ACTION"
+        assertEquals(listOf(spoken), config.getOrNull(SemanticsProperties.ContentDescription))
+        assertTrue(
+            "the row is an item of the result list",
+            config.getOrNull(SemanticsProperties.CollectionItemInfo) != null,
+        )
+        assertEquals("the row carries its action once", SEARCH_TRACK_SELECT_ACTION, actionOf(row))
+        assertEquals(
+            "TalkBack hears the row's title once",
+            1,
+            labelOccurrences(talkBackNodes(rootView()), "Track 02"),
+        )
+        assertTrue(
+            "the title pieces add no text stop of their own",
+            composeTestRule.onAllNodesWithText("Track 02", substring = true, useUnmergedTree = true)
+                .fetchSemanticsNodes().isEmpty(),
+        )
+    }
+
+    /** A long result name and folder wrap onto two lines each and still reach TalkBack whole once. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun aLongResultNameAndFolderWrapAndReachTalkBackWhole() {
+        controller.searchHost = SearchHost()
+        /** One invented track whose display path holds the long title and parent folder. */
+        val longTrack = Track(
+            uri = "content://invented/alpha/0",
+            displayPath = "$LONG_RESULT_FOLDER/$LONG_RESULT_NAME.mp3",
+        )
+        controller.openLibrary(listOf(longTrack))
+        showHost()
+        openSearch()
+        typeQuery("invented")
+        val row = awaitResultRow(LONG_RESULT_NAME)
+        assertTrue(
+            "the result name takes a second line",
+            composeTestRule.onAllNodesWithTag("title-second-text", useUnmergedTree = true)
+                .fetchSemanticsNodes().isNotEmpty(),
+        )
+        assertTrue(
+            "the parent folder takes a second line",
+            composeTestRule.onAllNodesWithTag("parent-second-text", useUnmergedTree = true)
+                .fetchSemanticsNodes().isNotEmpty(),
+        )
+        assertTrue("the row grows past one line", row.getUnclippedBoundsInRoot().height.value > 72f)
+        val tree = talkBackNodes(rootView())
+        assertEquals("TalkBack hears the long result name once", 1, labelOccurrences(tree, LONG_RESULT_NAME))
+        assertEquals("TalkBack hears the long result folder once", 1, labelOccurrences(tree, LONG_RESULT_FOLDER))
+    }
+
+    /** The Search shortcut keeps the query, puts the caret at its end and still reaches typing in a real event. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun theSearchShortcutPutsTheCaretAtTheEndAndKeepsTheQuery() {
+        controller.searchHost = SearchHost()
+        controller.openLibrary(alpha(count = 4))
+        showHost()
+        openSearch()
+        typeQuery("lan")
+        composeTestRule.onNodeWithContentDescription(SEARCH_FIELD_LABEL)
+            .performTextInputSelection(TextRange(0))
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithContentDescription(SEARCH_FIELD_LABEL).performKeyInput {
+            keyDown(Key.CtrlLeft)
+            pressKey(Key.F)
+            keyUp(Key.CtrlLeft)
+        }
+        composeTestRule.waitForIdle()
+        assertEquals(
+            "the shortcut puts the caret at the end and selects nothing",
+            TextRange(3),
+            composeTestRule.onNodeWithContentDescription(SEARCH_FIELD_LABEL).fetchSemanticsNode().config
+                .getOrNull(SemanticsProperties.TextSelectionRange),
+        )
+        composeTestRule.onNodeWithContentDescription(SEARCH_FIELD_LABEL).performTextInput("x")
+        composeTestRule.waitForIdle()
+        val box = talkBackNodes(rootView())
+            .filter { node -> node.info.className?.toString() == "android.widget.EditText" }.single()
+        assertEquals("typing continues after the kept query", "lanx", box.info.text?.toString())
     }
 
     /** Typing shows the results, and Clear empties the query while the field keeps typing focus. */
@@ -468,6 +575,92 @@ class SearchPageInTheAppWiringTest {
         assertEquals("the committed letter grows the field", "你", committedBox.info.text?.toString())
     }
 
+    /** At 200 percent text the empty prompt still ends above a 300 dp keyboard. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun emptyStateStaysAboveTheKeyboardAtTwoHundredPercentText() {
+        showHost(fontScale = 2f)
+        openSearch()
+        /** Pixels per logical pixel of this window. */
+        val density = composeTestRule.density.density
+        /** Height in pixels of the invented 300 dp keyboard. */
+        val keyboardPx = (300f * density).toInt()
+        composeTestRule.runOnUiThread {
+            ViewCompat.dispatchApplyWindowInsets(
+                rootView(),
+                WindowInsetsCompat.Builder()
+                    .setInsets(WindowInsetsCompat.Type.ime(), Insets.of(0, 0, 0, keyboardPx))
+                    .setVisible(WindowInsetsCompat.Type.ime(), true)
+                    .build(),
+            )
+        }
+        composeTestRule.waitForIdle()
+        /** Height of the root in logical pixels. */
+        val rootHeight = composeTestRule.onRoot().getUnclippedBoundsInRoot().height.value
+        /** Bounds of the prompt's support line. */
+        val detail = composeTestRule.onAllNodesWithTag("status-detail-text", useUnmergedTree = true)[0]
+            .getUnclippedBoundsInRoot()
+        assertTrue(
+            "the prompt ends above the keyboard: ${detail.bottom.value} against ${rootHeight - 300f}",
+            detail.bottom.value <= rootHeight - 300f + 0.5f,
+        )
+    }
+
+    /** A lying fold moves the status block's lines out of its band on the real host. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun aLyingFoldMovesTheStatusTextOffItsBand() {
+        /** Window layout reports this test sends to the host. */
+        val reports = MutableStateFlow(WindowLayoutInfo(emptyList()))
+        reportFolds(reports)
+        controller.openLibrary(alpha(count = 3))
+        showHost()
+        openSearch()
+        /** First status line box before any fold. */
+        val placed = composeTestRule.onAllNodesWithTag("status-title-text", useUnmergedTree = true)[0]
+            .getUnclippedBoundsInRoot()
+        /** Pixels per logical pixel of this window. */
+        val density = composeTestRule.density.density
+        /** Middle of the drawn status title in root pixels, where the reported fold crosses it. */
+        val middlePx = ((placed.top + placed.bottom) / 2f).value * density
+        /** Top edge in root pixels of the horizontal fold across the middle of the title. */
+        val foldTopPx = (middlePx - 12f).toInt()
+        /** Bottom edge in root pixels of that horizontal fold. */
+        val foldBottomPx = (middlePx + 12f).toInt()
+        /** The horizontal fold the platform reports across the title. */
+        val fold = object : FoldingFeature {
+            override val bounds: AndroidRect = AndroidRect(0, foldTopPx, 2000, foldBottomPx)
+            override val isSeparating: Boolean = true
+            override val occlusionType: FoldingFeature.OcclusionType = FoldingFeature.OcclusionType.FULL
+            override val orientation: FoldingFeature.Orientation = FoldingFeature.Orientation.HORIZONTAL
+            override val state: FoldingFeature.State = FoldingFeature.State.HALF_OPENED
+        }
+        reports.value = WindowLayoutInfo(listOf(fold))
+        composeTestRule.waitForIdle()
+        /** Middle of the reported fold in logical pixels. */
+        val centreDp = (foldTopPx + foldBottomPx) / 2f / density
+        /** The physical crease floor in logical pixels. */
+        val floorDp = CREASE_FLOOR_WIDTH_PX / density
+        /** Half of the taller of the physical floor and the reported fold band in logical pixels. */
+        val halfDp = maxOf(floorDp, (foldBottomPx - foldTopPx) / density) / 2f
+        /** Top of the widened band in logical pixels, rounded as the Fold global rounds it. */
+        val topDp = floor(centreDp - halfDp)
+        /** Bottom of the widened band in logical pixels, rounded as the Fold global rounds it. */
+        val bottomDp = ceil(centreDp + halfDp)
+        for (tag in listOf("status-title-text", "status-detail-text")) {
+            for (node in composeTestRule.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes()) {
+                /** Bounds in logical pixels of one drawn line after the fold arrived. */
+                val bounds = node.boundsInRoot
+                /** Top edge in logical pixels. */
+                val top = bounds.top / density
+                /** Bottom edge in logical pixels. */
+                val bottom = bounds.bottom / density
+                assertTrue(
+                    "$tag at $top..$bottom lies on the fold band $topDp..$bottomDp",
+                    bottom <= topDp + 0.5f || top >= bottomDp - 0.5f,
+                )
+            }
+        }
+    }
+
     /** A lying fold moves the result lines out of its band on the real host. */
     @Test(timeout = CASE_LIMIT_MS)
     fun aLyingFoldMovesResultTextOffItsBand() {
@@ -580,7 +773,7 @@ class SearchPageInTheAppWiringTest {
         composeTestRule.onNodeWithContentDescription(SEARCH_BUTTON_LABEL).assertExists()
     }
 
-    /** Arrow keys move the highlight through the results while the field keeps typing and Enter opens the ringed row. */
+    /** Arrow keys move the highlight through the results while the field keeps typing and Enter opens the ring. */
     @Test(timeout = CASE_LIMIT_MS)
     fun arrowKeysMoveThroughTheResultsAndEnterOpensTheRingedOne() {
         controller.searchHost = SearchHost()

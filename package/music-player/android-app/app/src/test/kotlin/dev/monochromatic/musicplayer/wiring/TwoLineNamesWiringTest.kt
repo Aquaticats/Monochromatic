@@ -1,9 +1,10 @@
 // Wiring cases for D207: names in the Android player's lists take two lines at most and then an ellipsis, a cut name
 // still reaches TalkBack whole, rows of different heights still open and reveal correctly, and the playing row keeps
-// its height and line break when its song starts.
+// its height and line break when its song starts. The generated Search page's two-line result row is checked in
+// SearchPageInTheAppWiringTest.
 
 // What:     `package ...wiring` groups the Robolectric Compose tests, which share the fixtures of this package.
-// Why:      The cases render the real track list, folder picker, Search page and template editor.
+// Why:      The cases render the real track list, folder picker and template editor.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -50,9 +51,6 @@ import dev.monochromatic.musicplayer.LocalTabletopBand
 import dev.monochromatic.musicplayer.NAME_TARGET_MIN
 import dev.monochromatic.musicplayer.TemplateEditorActions
 import dev.monochromatic.musicplayer.core.PlayingTrackFields
-import dev.monochromatic.musicplayer.core.SearchResult
-import dev.monochromatic.musicplayer.core.SearchResultKind
-import dev.monochromatic.musicplayer.core.SearchState
 import dev.monochromatic.musicplayer.core.TabletopBand
 import dev.monochromatic.musicplayer.core.TemplateEditorEdit
 import dev.monochromatic.musicplayer.core.TemplateEditorState
@@ -61,7 +59,6 @@ import dev.monochromatic.musicplayer.core.TrackListEntry
 import dev.monochromatic.musicplayer.core.TrackRowModel
 import dev.monochromatic.musicplayer.core.railFor
 import dev.monochromatic.musicplayer.folderPickerPane
-import dev.monochromatic.musicplayer.searchPage
 import dev.monochromatic.musicplayer.templateEditor
 import dev.monochromatic.musicplayer.trackListPane
 import org.junit.Assert.assertEquals
@@ -304,50 +301,6 @@ class TwoLineNamesWiringTest {
         /** Texts TalkBack receives under the real accessibility provider. */
         val spoken: List<String> = accessibilityTexts(rootView())
         assertEquals("TalkBack hears the long folder name once", 1, spoken.count { text -> text == LONG_FOLDER })
-    }
-
-    /** A long Search result name and its long folder line take two lines, end in ellipses and reach TalkBack whole. */
-    @Test(timeout = CASE_LIMIT_MS)
-    fun aLongSearchResultNameAndFolderTakeTwoLinesThenEllipsis() {
-        /** One invented search result with a long name and a long folder context. */
-        val result = SearchResult(
-            kind = SearchResultKind.TRACK,
-            name = LONG_TITLE,
-            parentContext = LONG_FOLDER,
-            indexInLibrary = 1000,
-            folderName = "Aster Vale",
-            tier = 0,
-            nameHighlights = emptyList(),
-            parentHighlights = emptyList(),
-        )
-        composeTestRule.setContent {
-            MaterialTheme {
-                searchPage(
-                    creaseWidthPx = null,
-                    state = SearchState.Results(items = listOf(result), truncated = false),
-                    query = "invented",
-                    onQueryChange = { },
-                    onBack = { },
-                    onClear = { },
-                    onOpenResult = { },
-                    currentTrackIndex = null,
-                    deck = { Box(modifier = Modifier) },
-                )
-            }
-        }
-        composeTestRule.waitForIdle()
-        /** Layout of the long result name. */
-        val name: TextLayoutResult = layoutOfTitle(LONG_TITLE)
-        assertEquals("long result name lines", 2, name.lineCount)
-        assertTrue("long result name ends in an ellipsis", name.isLineEllipsized(1))
-        /** Layout of the long result folder line. */
-        val folder: TextLayoutResult = layoutOfTitle(LONG_FOLDER)
-        assertEquals("long result folder lines", 2, folder.lineCount)
-        assertTrue("long result folder ends in an ellipsis", folder.isLineEllipsized(1))
-        /** Texts TalkBack receives under the real accessibility provider. */
-        val spoken: List<String> = accessibilityTexts(rootView())
-        assertEquals("TalkBack hears the long result name once", 1, spoken.count { text -> text == LONG_TITLE })
-        assertEquals("TalkBack hears the long result folder once", 1, spoken.count { text -> text == LONG_FOLDER })
     }
 
     /** The template editor's preview title and supporting line take two lines and then an ellipsis. */
