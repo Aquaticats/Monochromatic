@@ -10,7 +10,8 @@
 //! and the relative links of the packages below the root lead to the virtual store it names too.
 //! The direct links under `node_modules` can look right,
 //! as a copy made file by file rewrites a link into the store to its absolute path,
-//! while `pnpm run` fails with `ERR_PNPM_UNEXPECTED_VIRTUAL_STORE`.
+//! while pnpm's compatibility check rejects the recorded virtual store with `ERR_PNPM_UNEXPECTED_VIRTUAL_STORE`
+//! (`pnpm/crates/package-manager/src/install/modules_state/settings_diff.rs`).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

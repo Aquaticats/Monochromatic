@@ -392,7 +392,7 @@ fn pnpm_that_writes_the_virtual_store(
 /// and an unparsable file does not refuse one.
 /// Why:
 /// Such a copy keeps no direct link outside the folder and pnpm's store,
-/// so the direct-link check misses it while `pnpm run` fails with `ERR_PNPM_UNEXPECTED_VIRTUAL_STORE`.
+/// so the direct-link check misses it while pnpm's compatibility check rejects the old virtual store.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

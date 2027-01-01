@@ -2749,7 +2749,9 @@ and either a symbolic link directly under `node_modules` leads outside the folde
 (`$PNPM_HOME` or `$HOME/.local/share/pnpm`),
 or `node_modules/.modules.yaml` records a `virtualStoreDir` that,
 resolved from where the folder stands now,
-leads outside the folder and outside pnpm's store,
+leads outside the folder,
+outside pnpm's store,
+and to no directory that stands there,
 the same background worker also relinks the copied folder's pnpm links.
 It runs the copied-folder repair library's pnpm relink:
 `pnpm install --offline --frozen-lockfile`,
@@ -2759,7 +2761,9 @@ The command prints:
 `chromapm install: relinking packages in the background; status: chromapm fetch status --folder <folder>`
 
 A folder whose links already lead into the folder itself or into pnpm's store,
-and whose `.modules.yaml` names a virtual store inside the folder or under pnpm's store,
+and whose `.modules.yaml` names a virtual store inside the folder,
+under pnpm's store,
+or a directory that stands where it says,
 is only read,
 and no relink is scheduled.
 A missing,
