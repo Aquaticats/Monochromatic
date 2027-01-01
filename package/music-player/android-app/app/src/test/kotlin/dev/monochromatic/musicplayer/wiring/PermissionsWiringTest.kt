@@ -610,6 +610,15 @@ class PermissionsWiringTest {
         assertEquals(Manifest.permission.POST_NOTIFICATIONS, prompted())
     }
 
+    /** The page title is a heading, so TalkBack's heading navigation stops on it. */
+    @Test
+    fun thePageTitleIsAHeading() {
+        openPage()
+        composeTestRule.onNode(
+            hasText(PERMISSIONS_TITLE) and SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading),
+        ).assertExists()
+    }
+
     @Test
     fun eachControlSaysWhatItIsAndIsLargeEnoughToHit() {
         openPage()

@@ -251,8 +251,8 @@ export component NumberStepper inherits HorizontalLayout {
             number-stop.focus();
         }
     }
-    // Escape puts the old number back and leaves the field.
-    function cancel-editing() {
+    // Escape and the host's Back button put the old number back and leave the field.
+    public function cancel-editing() {
         root.editing = false;
         root.editing-changed(false);
         root.field-has-focus = false;
@@ -327,6 +327,7 @@ export component NumberStepper inherits HorizontalLayout {
                 font-size: Theme.body-large;
                 color: Theme.on-surface;
                 single-line: true;
+                input-type: number;
                 horizontal-alignment: center;
                 vertical-alignment: center;
                 selection-background-color: Theme.primary;

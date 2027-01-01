@@ -97,9 +97,10 @@ async function expectWindowClipboardUsed(session: Session,): Promise<void> {
   const lines = await session.lines();
   /**
    The first line that binds a clipboard-manager global, when one exists.
+   The compositor announces its globals to every client (`wl_registry.global`), so a name alone says nothing.
    */
   const managerLine = lines.find(function namesClipboardManager(line,): boolean {
-    return CLIPBOARD_MANAGER_GLOBALS.some(function isManagerGlobal(name,): boolean {
+    return line.includes('.bind(',) && CLIPBOARD_MANAGER_GLOBALS.some(function isManagerGlobal(name,): boolean {
       return line.includes(name,);
     },);
   },);

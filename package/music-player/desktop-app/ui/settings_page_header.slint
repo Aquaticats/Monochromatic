@@ -1,6 +1,7 @@
 // The header shared by the Settings pages: the Back target when the page is not embedded in the right pane and the page
 // title, drawn on the canvas with no band and no divider. Its title line grows the header with the system text size.
 import { Theme } from "theme.slint";
+import { HeadingText } from "heading_text.slint";
 import { StateLayer } from "state_layer.slint";
 import { Focus, FocusStop, FocusRing, Keys } from "focus.slint";
 import { Tip } from "tip.slint";
@@ -107,7 +108,7 @@ export component SettingsPageHeader inherits HorizontalLayout {
             active: back-stop.ring;
         }
     }
-    title := Text {
+    title := HeadingText {
         font-variations: Theme.variations(self.font-size, 0);
         horizontal-stretch: 1;
         min-height: Theme.title-large-line;

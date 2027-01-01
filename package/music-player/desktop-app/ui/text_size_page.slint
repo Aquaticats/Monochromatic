@@ -123,6 +123,10 @@ component TextSizeRow inherits Rectangle {
     public function commit-editing() {
         controls.commit-editing();
     }
+    // Puts this row's open field's old number back without applying its draft.
+    public function cancel-editing() {
+        controls.cancel-editing();
+    }
 }
 
 // The Text size page: its header with Back when not embedded, and its four rows and Reset below.
@@ -151,6 +155,13 @@ export component TextSizePage inherits Rectangle {
         group-heading-row.commit-editing();
         folder-name-row.commit-editing();
         track-title-row.commit-editing();
+    }
+    // Puts any open number field's old number back, as Android's system Back does while typing.
+    public function cancel-number-editing() {
+        pane-title-row.cancel-editing();
+        group-heading-row.cancel-editing();
+        folder-name-row.cancel-editing();
+        track-title-row.cancel-editing();
     }
     // The Settings Back arrow beside the page applies the draft and leaves as this page's own Back does.
     changed leave-tick => {

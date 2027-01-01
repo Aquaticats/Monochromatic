@@ -100,6 +100,15 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 // ```
 import androidx.compose.ui.platform.LocalDensity
 
+// What: `import androidx.compose.ui.semantics.SemanticsPropertyReceiver` names the receiver of a semantics block.
+// Why: a limited text passes extra semantics, such as the heading role, through its measured semantics.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { SemanticsPropertyReceiver } from '@compose/ui/semantics';
+// ```
+import androidx.compose.ui.semantics.SemanticsPropertyReceiver
+
 // What: `import androidx.compose.ui.text.AnnotatedString` is Compose's text with spans.
 // Why: the text measurer takes an AnnotatedString and the state holds plain characters here.
 //
@@ -191,12 +200,12 @@ private data class ElisionPlan(
     val cutX: Float,
 )
 
-// What: `fun MaxLinesText(state, text, style, color, softWrap, maxLines)` draws text cut the way Slint cuts it.
+// What: `fun MaxLinesText(state, text, style, color, softWrap, maxLines, modifier, extraSemantics)` draws text cut the way Slint cuts it.
 // Why: Slint wraps text normally, keeps max-lines lines and appends an ellipsis to the last kept line, trimming whole letters until it fits; Compose's ellipsis fills mid-word instead.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// @Composable function MaxLinesText(state: TextState, text: string, style: TextStyle, color: Color, softWrap: boolean, maxLines: int) { ... }
+// @Composable function MaxLinesText(state: TextState, text: string, style: TextStyle, color: Color, softWrap: boolean, maxLines: int, modifier?: Modifier, extraSemantics?: (receiver: SemanticsPropertyReceiver) => void) { ... }
 // ```
 @Composable
 fun MaxLinesText(
@@ -206,11 +215,15 @@ fun MaxLinesText(
     color: Color,
     softWrap: Boolean,
     maxLines: Int,
+    // The caller's placement and size configuration.
+    modifier: Modifier = Modifier,
+    // Extra semantics, such as the heading role, applied inside the measured text's semantics node.
+    extraSemantics: (SemanticsPropertyReceiver.() -> Unit)? = null,
 ) {
     // The box gives this text the width its parent assigned before the one measure runs.
     BoxWithConstraints(
         // Fill the layout cell's height before placing the measured canvas at the written vertical alignment.
-        modifier = Modifier.alpha(state.opacity.value).fillMaxHeight(),
+        modifier = modifier.alpha(state.opacity.value).fillMaxHeight(),
         // Keep the canvas at the start edge horizontally while placing it at the written vertical alignment.
         contentAlignment = when (state.verticalAlignment.value) {
             VerticalAlignment.Top -> Alignment.TopStart
@@ -306,6 +319,7 @@ fun MaxLinesText(
                                 layoutResult
                             }
                         },
+                        extraSemantics = extraSemantics,
                     ),
                 )
                 .slintTestTag(state),
