@@ -183,6 +183,12 @@ export component NumberStepper inherits HorizontalLayout {
     property <length> unit-gap: 4px;
     // Height one line of the number needs, never under the 48 px touch target.
     property <length> control-height: max(Theme.touch-target, Theme.body-large-line);
+    // Draft text shown in the field while typing.
+    property <string> draft-text: "0";
+    // True when the field selects its whole text as it opens.
+    property <bool> select-old-on-open: true;
+    // True while the typed field holds keyboard focus.
+    property <bool> field-has-focus: false;
 
     // True when every character of `text` is an ASCII digit (an empty text has none to reject).
     pure function only-digits(text: string) -> bool {
@@ -205,15 +211,10 @@ export component NumberStepper inherits HorizontalLayout {
     // Starts typing `start`; `select-old` selects all of it so the first typed character replaces the old number.
     function start-editing-with(start: string, select-old: bool) {
         root.last-valid = start;
-        field.text = start;
+        root.draft-text = start;
+        root.select-old-on-open = select-old;
         root.editing = true;
         root.editing-changed(true);
-        field.focus();
-        if (select-old) {
-            field.select-all();
-        } else {
-            field.set-selection-offsets(field.text.character-count, field.text.character-count);
-        }
     }
     // Starts typing the applied number with all of it selected.
     function start-editing() {
@@ -226,7 +227,7 @@ export component NumberStepper inherits HorizontalLayout {
     // Applies the open field's draft as leaving the field does, so a Back arrow keeps what was typed.
     public function commit-editing() {
         if (root.editing) {
-            root.finish-editing(field.text, false);
+            root.finish-editing(root.draft-text, false);
         }
     }
     // Ends typing; `raw` is the typed text, empty keeps the old value, anything else is held inside the limits and
@@ -234,14 +235,15 @@ export component NumberStepper inherits HorizontalLayout {
     function finish-editing(raw: string, return-focus: bool) {
         root.editing = false;
         root.editing-changed(false);
+        root.field-has-focus = false;
         if (raw != "") {
             let held = round(min(root.maximum, max(root.minimum, raw.to-float())));
             if (held != root.value) {
                 root.edited(held);
             }
-            field.text = "\{held}";
+            root.draft-text = "\{held}";
         } else {
-            field.text = root.applied-text;
+            root.draft-text = root.applied-text;
         }
         if (return-focus) {
             number-stop.focus();
@@ -251,7 +253,8 @@ export component NumberStepper inherits HorizontalLayout {
     function cancel-editing() {
         root.editing = false;
         root.editing-changed(false);
-        field.text = root.applied-text;
+        root.field-has-focus = false;
+        root.draft-text = root.applied-text;
         number-stop.focus();
     }
     // A host cancel ends typing and drops the draft, as Escape does.
@@ -272,7 +275,7 @@ export component NumberStepper inherits HorizontalLayout {
         focused => { root.touched(); }
         clicked => {
             if (root.editing) {
-                root.finish-editing(field.text, true);
+                root.finish-editing(root.draft-text, true);
             }
             root.decrease();
         }
@@ -287,7 +290,9 @@ export component NumberStepper inherits HorizontalLayout {
         min-width: root.number-width;
         min-height: root.control-height;
         // The cell grows wider when the number and unit pair outgrows that least width.
-        preferred-width: pair-row.preferred-width;
+        preferred-width: max(root.number-width, pair-row.preferred-width);
+        // The cell asks for its full line height so the row and its buttons grow with the text.
+        preferred-height: root.control-height;
         border-radius: root.number-radius;
         border-width: root.editing ? 2px : 1px;
         border-color: root.editing ? Theme.primary : Theme.outline;
@@ -300,30 +305,18 @@ export component NumberStepper inherits HorizontalLayout {
             padding-left: 2px;
             padding-right: 2px;
             spacing: root.unit-gap;
-            value-text := Text {
+            if !root.editing : value-text := Text {
                 font-variations: Theme.variations(self.font-size, 0);
                 text: root.applied-text;
                 font-size: Theme.body-large;
                 color: Theme.on-surface;
                 horizontal-alignment: center;
                 vertical-alignment: center;
-                visible: !root.editing;
                 accessible-role: none;
             }
-            unit-text := Text {
+            if root.editing : field := TextInput {
                 font-variations: Theme.variations(self.font-size, 0);
-                text: root.unit;
-                font-size: Theme.body-large;
-                color: Theme.on-surface;
-                horizontal-alignment: center;
-                vertical-alignment: center;
-                accessible-role: none;
-            }
-            field := TextInput {
-                font-variations: Theme.variations(self.font-size, 0);
-                visible: root.editing;
-                enabled: root.editing;
-                text: root.applied-text;
+                text <=> root.draft-text;
                 font-size: Theme.body-large;
                 color: Theme.on-surface;
                 single-line: true;
@@ -333,6 +326,14 @@ export component NumberStepper inherits HorizontalLayout {
                 selection-foreground-color: Theme.on-primary;
                 accessible-role: text-input;
                 accessible-label: root.label;
+                init => {
+                    self.focus();
+                    if (root.select-old-on-open) {
+                        self.select-all();
+                    } else {
+                        self.set-selection-offsets(self.text.character-count, self.text.character-count);
+                    }
+                }
                 key-pressed(event) => {
                     if (event.text == Key.Escape) {
                         root.cancel-editing();
@@ -361,6 +362,7 @@ export component NumberStepper inherits HorizontalLayout {
                     root.finish-editing(self.text, true);
                 }
                 changed has-focus => {
+                    root.field-has-focus = self.has-focus;
                     if (self.has-focus) {
                         Focus.zone = 7;
                         Focus.label = root.focus-prefix + "-field";
@@ -376,6 +378,15 @@ export component NumberStepper inherits HorizontalLayout {
                         }
                     }
                 }
+            }
+            unit-text := Text {
+                font-variations: Theme.variations(self.font-size, 0);
+                text: root.unit;
+                font-size: Theme.body-large;
+                color: Theme.on-surface;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                accessible-role: none;
             }
         }
         number-stop := FocusStop {
@@ -461,7 +472,7 @@ export component NumberStepper inherits HorizontalLayout {
             width: parent.width;
             height: parent.height;
             radius: root.number-radius;
-            active: number-stop.ring || (field.has-focus && Focus.ring-visible);
+            active: number-stop.ring || (root.field-has-focus && Focus.ring-visible);
         }
     }
 
@@ -473,7 +484,7 @@ export component NumberStepper inherits HorizontalLayout {
         focused => { root.touched(); }
         clicked => {
             if (root.editing) {
-                root.finish-editing(field.text, true);
+                root.finish-editing(root.draft-text, true);
             }
             root.increase();
         }
