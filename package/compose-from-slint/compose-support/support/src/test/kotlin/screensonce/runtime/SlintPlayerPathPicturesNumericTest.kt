@@ -1625,7 +1625,7 @@ private fun comparePlayerCell(
 // What: `PlayerPathGrid` draws every player Path case in its cell on the fixture's grey background.
 // Why: generated screen Paths call SlintPath with these same properties.
 @Composable
-private fun PlayerPathGrid(cases: List<PlayerPathCase>) {
+private fun PlayerPathGrid(cases: List<PlayerPathCase>, shiftX: Float) {
     Box(
         modifier = Modifier
             .requiredSize(384.dp, 224.dp)
@@ -1641,7 +1641,7 @@ private fun PlayerPathGrid(cases: List<PlayerPathCase>) {
                 for (item in case.items) {
                     SlintPath(
                         modifier = Modifier
-                            .absoluteOffset(item.dx.dp, item.dy.dp)
+                            .absoluteOffset((item.dx + shiftX).dp, item.dy.dp)
                             .requiredSize(item.width.dp, item.height.dp),
                         commands = item.commands ?: "",
                         elements = item.elements ?: emptyList(),
@@ -1665,7 +1665,7 @@ private fun PlayerPathGrid(cases: List<PlayerPathCase>) {
 // What: `PlayerShadowGrid` draws the two deck shadow cases on the fixture's grey background.
 // Why: generated Rectangle views draw their shadow with the same modifier before their fill.
 @Composable
-private fun PlayerShadowGrid(cases: List<PlayerShadowCase>) {
+private fun PlayerShadowGrid(cases: List<PlayerShadowCase>, shiftX: Float) {
     Box(
         modifier = Modifier
             .requiredSize(480.dp, 496.dp)
@@ -1675,7 +1675,7 @@ private fun PlayerShadowGrid(cases: List<PlayerShadowCase>) {
         for (case in cases) {
             Box(
                 modifier = Modifier
-                    .absoluteOffset(case.x.dp, case.y.dp)
+                    .absoluteOffset((case.x + shiftX).dp, case.y.dp)
                     .requiredSize(case.width.dp, case.height.dp)
                     .slintDropShadow(
                         blur = case.blur,
@@ -1688,6 +1688,14 @@ private fun PlayerShadowGrid(cases: List<PlayerShadowCase>) {
             )
         }
     }
+}
+
+// What: `bitmapToPlayerPixels(bitmap)` copies one Compose capture into the decoded picture shape.
+// Why: the subpixel-shift calibration compares two Compose pictures with the same cell comparison.
+private fun bitmapToPlayerPixels(bitmap: Bitmap): PlayerPicturePixels {
+    val pixels = IntArray(bitmap.width * bitmap.height)
+    bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+    return PlayerPicturePixels(width = bitmap.width, height = bitmap.height, pixels = pixels)
 }
 
 // What: `SlintPlayerPathPicturesNumericTest` draws every player Path and the two shadow states at three densities.
@@ -1727,9 +1735,9 @@ class SlintPlayerPathPicturesNumericTest {
                     LocalDensity provides Density(currentScale.value, 1f),
                 ) {
                     if (currentKind.value == 0) {
-                        PlayerPathGrid(pathCases)
+                        PlayerPathGrid(pathCases, 0f)
                     } else {
-                        PlayerShadowGrid(shadowCases)
+                        PlayerShadowGrid(shadowCases, 0f)
                     }
                 }
             }
@@ -1768,6 +1776,87 @@ class SlintPlayerPathPicturesNumericTest {
                         cellHeight = bounds[3],
                         scale = scale,
                         limits = limits,
+                    )
+                    if (failure != null) failures.add(failure)
+                }
+            }
+        }
+        if (failures.isNotEmpty()) {
+            throw AssertionError(failures.joinToString(separator = "\n"))
+        }
+    }
+
+    // What: `aTenthOfAPixelShiftStaysInsideTheLimits` draws each fixture again shifted by a tenth of a logical pixel.
+    // Why: the limits come from two pictures of the same renderer a tenth of a pixel apart, not from a passing run.
+    @Test
+    fun aTenthOfAPixelShiftStaysInsideTheLimits() {
+        // Which fixture is currently drawn: 0 paths, 1 shadows.
+        val currentKind = mutableStateOf(0)
+        // The output density currently drawn.
+        val currentScale = mutableStateOf(1f)
+        // The horizontal shift of every drawn shape.
+        val currentShift = mutableStateOf(0f)
+        val pathCases = playerPathCases()
+        val shadowCases = playerShadowCases()
+        rule.setContent {
+            MaterialTheme {
+                CompositionLocalProvider(
+                    LocalDensity provides Density(currentScale.value, 1f),
+                ) {
+                    if (currentKind.value == 0) {
+                        PlayerPathGrid(pathCases, currentShift.value)
+                    } else {
+                        PlayerShadowGrid(shadowCases, currentShift.value)
+                    }
+                }
+            }
+        }
+        val failures = ArrayList<String>()
+        for (kind in 0..1) {
+            val cells: List<Pair<String, IntArray>> = if (kind == 0) {
+                pathCases.map { case ->
+                    case.name to intArrayOf(case.cellX, case.cellY, case.cellWidth, case.cellHeight)
+                }
+            } else {
+                shadowCases.map { case ->
+                    case.name to intArrayOf(case.cellX, case.cellY, case.cellWidth, case.cellHeight)
+                }
+            }
+            for (scale in listOf(1f, 1.5f, 2f)) {
+                currentKind.value = kind
+                currentScale.value = scale
+                currentShift.value = 0f
+                rule.waitForIdle()
+                val unshifted = bitmapToPlayerPixels(
+                    rule.onNodeWithTag("player-picture-root", useUnmergedTree = true)
+                        .captureToImage()
+                        .asAndroidBitmap(),
+                )
+                currentShift.value = 0.1f
+                rule.waitForIdle()
+                val shifted = rule.onNodeWithTag("player-picture-root", useUnmergedTree = true)
+                    .captureToImage()
+                    .asAndroidBitmap()
+                val scaleName = if (scale == 1.5f) "1.5" else if (scale == 2f) "2" else "1"
+                for (cell in cells) {
+                    val bounds = cell.second
+                    val failure = comparePlayerCell(
+                        caseName = cell.first,
+                        scaleName = "${scaleName}x-shift",
+                        expected = unshifted,
+                        actual = shifted,
+                        cellX = bounds[0],
+                        cellY = bounds[1],
+                        cellWidth = bounds[2],
+                        cellHeight = bounds[3],
+                        scale = scale,
+                        limits = PlayerCompareLimits(
+                            bbox = 1000f,
+                            center = 1000f,
+                            inkRatio = 10.0,
+                            rawMismatchRatio = 10.0,
+                            maxBlurred = 1000,
+                        ),
                     )
                     if (failure != null) failures.add(failure)
                 }
