@@ -118,6 +118,14 @@ import androidx.compose.foundation.layout.windowInsetsTopHeight
 // // a React component
 // ```
 import androidx.compose.runtime.Composable
+// What:     `import androidx.compose.runtime.CompositionLocalProvider` supplies a value to the generated page below.
+// Why:      The route tells the generated focus host whether it fills the window or sits in the wide right pane.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { CompositionLocalProvider } from '@compose/runtime';
+// ```
+import androidx.compose.runtime.CompositionLocalProvider
 
 // What:     `import androidx.compose.runtime.DisposableEffect` runs the holder cleanup when the page leaves.
 // Why:      Leaving the page drops the holder's pointer so a Settings row press commits nothing stale.
@@ -244,6 +252,14 @@ import dev.monochromatic.musicplayer.generated.TextSizePage
 // import { TextSizePageState } from './generated/TextSizePage';
 // ```
 import dev.monochromatic.musicplayer.generated.TextSizePageState
+// What:     `import dev.monochromatic.musicplayer.generated.support.LocalSlintFocusWholeWindow` names the host's window decision.
+// Why:      A wide pane hands Tab back to the Settings list, while a narrow page keeps Slint's wrapping.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { LocalSlintFocusWholeWindow } from './generated/support/SlintFocusHost';
+// ```
+import dev.monochromatic.musicplayer.generated.support.LocalSlintFocusWholeWindow
 
 /** Holds the open Text size page's state so the host can apply its draft before switching rows. */
 internal class TextSizeAccess {
@@ -374,8 +390,11 @@ internal fun textSizeRoute(
     ) {
         Box(modifier = Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars))
         Box(modifier = Modifier.weight(1f).fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars)) {
-            generatedScreenHost(fold = fold) {
-                TextSizePage(page, Modifier.fillMaxSize())
+            // The embedded wide page is an area beside the Settings list, while the narrow page is the whole window.
+            CompositionLocalProvider(LocalSlintFocusWholeWindow provides !isEmbedded) {
+                generatedScreenHost(fold = fold) {
+                    TextSizePage(page, Modifier.fillMaxSize())
+                }
             }
         }
     }

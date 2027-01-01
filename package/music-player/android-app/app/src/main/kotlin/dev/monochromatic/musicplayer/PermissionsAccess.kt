@@ -199,6 +199,14 @@ import androidx.activity.result.contract.ActivityResultContracts
 // // a React component
 // ```
 import androidx.compose.runtime.Composable
+// What:     `import androidx.compose.runtime.CompositionLocalProvider` supplies a value to the generated page below.
+// Why:      The route tells the generated focus host whether it fills the window or sits in the wide right pane.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { CompositionLocalProvider } from '@compose/runtime';
+// ```
+import androidx.compose.runtime.CompositionLocalProvider
 
 // What:     `import androidx.compose.runtime.DisposableEffect` brings in an effect with a cleanup.
 // Why:      The resume observer is added once and removed with the page.
@@ -432,6 +440,14 @@ import dev.monochromatic.musicplayer.generated.PermissionsPage
 // import { PermissionsPageState } from "./generated/PermissionsPage";
 // ```
 import dev.monochromatic.musicplayer.generated.PermissionsPageState
+// What:     `import dev.monochromatic.musicplayer.generated.support.LocalSlintFocusWholeWindow` names the host's window decision.
+// Why:      A wide pane hands Tab back to the Settings list, while a narrow page keeps Slint's wrapping.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { LocalSlintFocusWholeWindow } from './generated/support/SlintFocusHost';
+// ```
+import dev.monochromatic.musicplayer.generated.support.LocalSlintFocusWholeWindow
 
 /** Log tag of the Permissions page. */
 private const val PERMISSIONS_LOG_TAG: String = "PermissionsPage"
@@ -644,8 +660,11 @@ internal fun permissionsRoute(
     ) {
         Box(modifier = Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars))
         Box(modifier = Modifier.weight(1f).fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars)) {
-            generatedScreenHost(fold = fold) {
-                PermissionsPage(page, Modifier.fillMaxSize())
+            // The embedded wide page is an area beside the Settings list, while the narrow page is the whole window.
+            CompositionLocalProvider(LocalSlintFocusWholeWindow provides !isEmbedded) {
+                generatedScreenHost(fold = fold) {
+                    PermissionsPage(page, Modifier.fillMaxSize())
+                }
             }
         }
     }
