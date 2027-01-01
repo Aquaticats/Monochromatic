@@ -375,6 +375,8 @@ In PowerShell:
   `"line"` looks at the whole line.
 - `warn`:
   text to print.
+  Say why the line is not what you want and what to type instead,
+  with the exact text where there is one.
 - `hold`:
   `true` asks before the line runs.
   When you know the better line,

@@ -497,6 +497,11 @@ The owner wrote:
 I believe not.
 If not,
 ban --init."
+Its message gives the text to write instead,
+because the owner asked for that:
+"You gotta always give good specific messages.
+That's part of the reason we just built more message emitting stuff into before-enter.
+The --init one should get a specific message."
 `tsrs` was installed with `pnpm add --global tsrs`,
 because it was on `PATH` only inside this repository.
 

@@ -178,7 +178,7 @@ fn shelly_and_pnpm_lines_say_what_was_meant() {
 
 /// tsrs takes the options of tsc and has no list of them.
 /// It refuses `--init`,
-/// which is how the owner wants it.
+/// so the changed line never writes a file.
 #[test]
 fn tsc_runs_tsrs() {
     check_lines(
@@ -190,10 +190,24 @@ fn tsc_runs_tsrs() {
             ("tsc --help", "tsc --help"),
             ("tsc --help --all", "tsc --help --all"),
             ("tsc --init", "tsrs --init"),
+            ("tsrs --init", "tsrs --init"),
             ("tsc-alias", "tsc-alias"),
         ],
         false,
     );
+}
+
+/// The owner wants to read what to do instead,
+/// and one message is enough for that.
+#[test]
+fn a_banned_init_says_what_to_write_instead() {
+    let rule = include_str!("fixtures/owner-rules/tsc.jsonc");
+    for line in ["tsc --init", "tsrs --init", "tsc -p . --init"] {
+        let result = common::evaluate_inline(&[("tsc.jsonc", rule)], line, Shell::Fish, None);
+        let told: Vec<String> = result.warnings.into_iter().filter_map(|warning| return warning.text).collect();
+        assert_eq!(told.len(), 1, "{line}: {told:?}");
+        assert!(told[0].contains("\"extends\": \"@monochromatic-dev/config-typescript/dom\""), "{line}: {told:?}");
+    }
 }
 
 /// Neither Spectacle nor Konsole is on the owner's machine any more.
