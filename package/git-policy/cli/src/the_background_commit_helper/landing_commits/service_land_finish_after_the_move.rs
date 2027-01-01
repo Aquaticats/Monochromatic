@@ -32,7 +32,10 @@ use crate::the_background_commit_helper::landing_commits::service_land_copy::{
 };
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_records::IndexSplit;
 use std::time::Instant;
-use crate::what_a_landed_commit_owes_the_index::service_land_follow_index_reset::IndexPaths;
+use crate::what_a_landed_commit_owes_the_index::service_land_follow_index_reset::{
+    IndexPaths,
+    conclusion_state_left,
+};
 use crate::the_background_commit_helper::landing_commits::service_journal::mark_indexed;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::service_journal_intent_text_and_parse::Intent;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::FailureCode;
@@ -41,10 +44,14 @@ use std::path::Path;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::error;
 
 /// The index entries a batch's intent names.
-pub(crate) fn intent_paths(intent: &Intent) -> IndexPaths<'_> {
+pub(crate) fn intent_paths(
+    intent: &Intent,
+    clears_unmerged: bool,
+) -> IndexPaths<'_> {
     return if intent.derived {
         IndexPaths::Derived {
             old: intent.old.as_str(),
+            clears_unmerged,
         }
     } else {
         IndexPaths::Named(intent.paths.as_slice())
@@ -146,6 +153,10 @@ fn follow_up_with(
             git, repository, intent, journal,
         );
     split.cleanup += began.elapsed();
+    // The state files went before the index reset above ([`cleanup_done`], called just before this).
+    //  If they still stand, the operation is open and no unmerged entry is cleared.
+    let clears_unmerged: bool =
+        intent.cleanup.is_some() && !conclusion_state_left(intent.git_dir.as_path());
     if crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::fails("build-index") {
         return false;
     }
@@ -155,7 +166,7 @@ fn follow_up_with(
             git,
             repository,
             intent.new.as_str(),
-            intent_paths(intent),
+            intent_paths(intent, clears_unmerged),
             &lock,
             intent.seq,
             intent.staging_index.as_deref(),
@@ -166,7 +177,7 @@ fn follow_up_with(
             git,
             repository,
             intent.new.as_str(),
-            intent_paths(intent),
+            intent_paths(intent, clears_unmerged),
             &lock,
             intent.seq,
             intent.staging_index.as_deref(),

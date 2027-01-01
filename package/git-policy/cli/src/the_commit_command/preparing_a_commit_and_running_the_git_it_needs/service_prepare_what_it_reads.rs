@@ -130,18 +130,21 @@ impl Preparation {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// preparation.stageUnmergedAndNoteDeletions(context, cwd, retryIsNone)
+    /// preparation.stageUnmergedAndNoteDeletions(context, cwd)
     /// ```
     pub(crate) fn stage_unmerged_and_note_deletions(
         &self,
         context: &GitContext,
         cwd: &Path,
-        _fresh: bool,
     ) -> Result<(Vec<Vec<u8>>, Vec<Vec<u8>>), TransactionStop> {
         let unmerged_files: Vec<Vec<u8>> =
             list_unmerged_index_paths(context, cwd, self.indexes.commit_index.as_path())?;
         stage_the_unmerged_files(context, cwd, &self.indexes, unmerged_files.as_slice())?;
-        let note_deletions: bool = !self.named && !self.selection.staged_all;
+        let note_deletions: bool = matches!(
+            self.capture.layout.conclusion,
+            Conclusion::Merge | Conclusion::CherryPick | Conclusion::Revert
+        ) && !self.named
+            && !self.selection.staged_all;
         let left_out_deletions: Vec<Vec<u8>> = if note_deletions {
             list_unstaged_deletions(context, cwd, self.indexes.commit_index.as_path())?
         } else {

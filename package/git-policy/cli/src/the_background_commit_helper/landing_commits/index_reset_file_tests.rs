@@ -462,6 +462,7 @@ fn a_derived_reset_clears_an_unmerged_path_unchanged_from_the_old_tree() {
         copy.as_path(),
         scene.new.as_str(),
         IndexPaths::Derived {
+            clears_unmerged: true,
             old: scene.old.as_str(),
         },
     );
@@ -799,6 +800,7 @@ fn paths_derived_from_two_commits_equal_git() {
         copy.as_path(),
         scene.new.as_str(),
         IndexPaths::Derived {
+            clears_unmerged: true,
             old: scene.old.as_str()
         }
     ));
@@ -843,6 +845,7 @@ fn a_root_commit_resets_every_path_it_holds() {
     same_as_git_but_for_the_recorded_stat_data(
         &scene,
         IndexPaths::Derived {
+            clears_unmerged: true,
             old: zero.as_str(),
         },
         names.as_slice(),

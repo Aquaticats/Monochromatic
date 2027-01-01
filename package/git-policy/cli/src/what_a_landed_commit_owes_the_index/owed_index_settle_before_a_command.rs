@@ -17,7 +17,11 @@
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::mount_check_before_a_service_writes::wait_line_before_a_service_write;
 use crate::what_a_landed_commit_owes_the_index::owed_index_entries::Entry;
 use crate::what_a_landed_commit_owes_the_index::owed_index_entries::is_unmerged;
-use crate::what_a_landed_commit_owes_the_index::service_land_follow_index_reset_paths::derived_names_with_unmerged;
+use crate::what_a_landed_commit_owes_the_index::service_land_follow_index_reset_paths::derived_names;
+use crate::what_a_landed_commit_owes_the_index::service_land_follow_index_reset::conclusion_state_left;
+use crate::what_a_landed_commit_owes_the_index::owed_index_entries::names_with_unmerged;
+use crate::what_a_landed_commit_owes_the_index::owed_index_entries::unmerged_paths_of_index_file;
+use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat;
 use crate::what_a_landed_commit_owes_the_index::owed_index_entries::names_in;
 use crate::what_a_landed_commit_owes_the_index::owed_index_entries::tree_entries;
 use crate::what_a_landed_commit_owes_the_index::owed_index_entries::index_entries;
@@ -57,19 +61,25 @@ fn names_of(
     git: &GitContext,
     repository: &Path,
     owed: &Owed,
+    clears_unmerged: bool,
 ) -> Result<Vec<Vec<u8>>, String> {
     if !owed.derived {
         return Ok(owed.paths.clone());
     }
-    let names: Vec<u8> = derived_names_with_unmerged(
-        git,
-        repository,
-        owed.old.as_str(),
-        owed.new.as_str(),
-        Some(owed.index.as_path()),
-    )
-    .map_err(|code| format!("the paths of batch {} cannot be read ({code:?})", owed.seq))?;
-    return Ok(names_in(names.as_slice()));
+    let names: Vec<u8> = derived_names(git, repository, owed.old.as_str(), owed.new.as_str())
+        .map_err(|code| format!("the paths of batch {} cannot be read ({code:?})", owed.seq))?;
+    let mut found: Vec<Vec<u8>> = names_in(names.as_slice());
+    if clears_unmerged {
+        let format: ObjectFormat = if owed.new.len() == 64 {
+            ObjectFormat::Sha256
+        } else {
+            ObjectFormat::Sha1
+        };
+        if let Some(unmerged) = unmerged_paths_of_index_file(owed.index.as_path(), format) {
+            found = names_with_unmerged(found, unmerged);
+        }
+    }
+    return Ok(found);
 }
 
 fn blob_bytes(
@@ -179,7 +189,8 @@ fn settle_one(
     live_index: &Path,
     owed: &Owed,
 ) -> Result<(), String> {
-    let names: Vec<Vec<u8>> = names_of(git, repository, owed)?;
+    let clears_unmerged: bool = !conclusion_state_left(owed.git_dir.as_path());
+    let names: Vec<Vec<u8>> = names_of(git, repository, owed, clears_unmerged)?;
     for debt in &owed.corrections {
         let _updated: bool = update_correction_debt(git, repository, debt)?;
     }
@@ -205,7 +216,7 @@ fn settle_one(
     for name in &names {
         let old: Option<&Entry> = old_entries.get(name);
         let held: Option<&Entry> = live_entries.get(name);
-        if held == old || is_unmerged(held) {
+        if held == old || (clears_unmerged && is_unmerged(held)) {
             reset_names.push(name.clone());
         }
     }

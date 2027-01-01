@@ -234,7 +234,7 @@ pub(crate) fn prepare<F: RepositoryFacts>(
     //  it, and the commit that follows is the one Git would have built for a resolved merge. The files are named in the warning.
     part.next("unmergedFiles");
     let (unmerged_files, left_out_deletions): (Vec<Vec<u8>>, Vec<Vec<u8>>) =
-        setup.stage_unmerged_and_note_deletions(context, cwd, retry.is_none())?;
+        setup.stage_unmerged_and_note_deletions(context, cwd)?;
     part.next("changedPaths");
     // A test removes the private index here, between the staging's own question and the change list below.
     reach_service_phase(Phase::ServiceChangedPathsRead)?;

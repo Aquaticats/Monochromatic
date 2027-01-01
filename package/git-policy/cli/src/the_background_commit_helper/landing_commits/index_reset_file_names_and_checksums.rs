@@ -28,6 +28,8 @@ use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repository_l
 use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::object_shapes_and_zlib::name_length;
 /// The parsed index whose unmerged paths a derived update also resets.
 use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::the_whole_index_in_memory::FullIndex;
+use std::collections::BTreeSet;
+use crate::what_a_landed_commit_owes_the_index::owed_index_entries::names_with_unmerged;
 /// Where the repository is,
 /// and the object hash its names are spelled in.
 use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat;
@@ -91,6 +93,7 @@ pub(super) fn names_of(
         IndexPaths::Named(named) => Some(named.to_vec()),
         IndexPaths::Derived {
             old,
+            clears_unmerged,
         } => {
             let old_tree: Option<Vec<u8>> = if is_zero_object(old) {
                 None
@@ -103,12 +106,25 @@ pub(super) fn names_of(
                 new_tree,
                 layout.object_format,
             )?;
-            for entry in index.entries.iter() {
-                if entry.stage() != 0 && !names.contains(&entry.path) {
-                    names.push(entry.path.clone());
-                }
+            if clears_unmerged {
+                names = names_with_unmerged(names, unmerged_paths_of_index(index));
             }
             Some(names)
         }
     };
+}
+
+/// What:
+///  The paths the index holds at a stage above zero,
+///  each once.
+/// Why:
+///  A concluded operation clears the unmerged entries its commit took.
+pub(super) fn unmerged_paths_of_index(index: &FullIndex) -> Vec<Vec<u8>> {
+    let mut paths: BTreeSet<Vec<u8>> = BTreeSet::new();
+    for entry in index.entries.iter() {
+        if entry.stage() != 0 {
+            paths.insert(entry.path.clone());
+        }
+    }
+    return paths.into_iter().collect();
 }

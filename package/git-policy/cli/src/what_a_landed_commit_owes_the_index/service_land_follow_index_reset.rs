@@ -19,9 +19,13 @@
 //! ```ts
 //! await resetEntriesAwaiting(git, repository, index, newCommit, names);
 //! ```
+use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat;
+use crate::what_a_landed_commit_owes_the_index::owed_index_entries::names_in;
+use crate::what_a_landed_commit_owes_the_index::owed_index_entries::names_with_unmerged;
+use crate::what_a_landed_commit_owes_the_index::owed_index_entries::unmerged_paths_of_index_file;
 use crate::what_a_landed_commit_owes_the_index::service_land_follow_index_reset_git_questions::classify;
-use crate::what_a_landed_commit_owes_the_index::service_land_follow_index_reset_paths::derived_names_with_unmerged;
-use crate::what_a_landed_commit_owes_the_index::service_land_follow_index_reset_paths::derived_names_with_unmerged_awaiting;
+use crate::what_a_landed_commit_owes_the_index::service_land_follow_index_reset_paths::derived_names;
+use crate::what_a_landed_commit_owes_the_index::service_land_follow_index_reset_paths::derived_names_awaiting;
 
 use crate::what_a_landed_commit_owes_the_index::service_land_follow_index_reset_git_questions::{
     run,
@@ -52,7 +56,39 @@ pub enum IndexPaths<'a> {
         /// The branch before the landing;
         /// the all-zero name when the branch did not exist.
         old: &'a str,
+        /// Whether the concluded operation's state is gone,
+        ///  so unmerged entries are cleared.
+        clears_unmerged: bool,
     },
+}
+
+/// What:
+///  Whether a merge,
+///  a cherry-pick or a revert state file still stands in a worktree's Git directory.
+/// Why:
+///  If the state files still stand when the index is reset,
+///  nothing is unmerged to clear.
+///  An unreadable directory counts as standing,
+///  so the unmerged entries stay.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// conclusionStateLeft(gitDir) // true when a state file stands or cannot be looked at
+/// ```
+pub(crate) fn conclusion_state_left(git_dir: &Path) -> bool {
+    for name in [
+        "MERGE_HEAD",
+        "MERGE_MSG",
+        "MERGE_MODE",
+        "CHERRY_PICK_HEAD",
+        "REVERT_HEAD",
+        "sequencer",
+    ] {
+        if git_dir.join(name).try_exists().unwrap_or(true) {
+            return true;
+        }
+    }
+    return false;
 }
 
 /// One try of the index update.
@@ -110,6 +146,59 @@ fn reset_answered(output: GitOutput) -> Result<(), FailureCode> {
 }
 
 /// What:
+///  The NUL-terminated names a derived reset clears.
+/// Why:
+///  The Git fallback takes the derived diff,
+///  plus the unmerged paths read from the index file in process,
+///  with no extra Git start.
+fn derived_reset_names(
+    git: &GitContext,
+    repository: &Path,
+    old: &str,
+    new: &str,
+    index: Option<&Path>,
+    clears_unmerged: bool,
+) -> Result<Vec<u8>, FailureCode> {
+    let derived: Vec<u8> = derived_names(git, repository, old, new)?;
+    return Ok(joined_reset_names(
+        names_in(derived.as_slice()),
+        index,
+        new,
+        clears_unmerged,
+    ));
+}
+
+/// What:
+///  The reset names with the unmerged ones joined when the operation has concluded.
+/// Why:
+///  One place joins them for the Git fallback,
+///  and the in-process way uses the same helpers on its parsed index.
+fn joined_reset_names(
+    derived: Vec<Vec<u8>>,
+    index: Option<&Path>,
+    new: &str,
+    clears_unmerged: bool,
+) -> Vec<u8> {
+    let mut names: Vec<Vec<u8>> = derived;
+    if clears_unmerged && let Some(index_path) = index {
+        let format: ObjectFormat = if new.len() == 64 {
+            ObjectFormat::Sha256
+        } else {
+            ObjectFormat::Sha1
+        };
+        if let Some(unmerged) = unmerged_paths_of_index_file(index_path, format) {
+            names = names_with_unmerged(names, unmerged);
+        }
+    }
+    let mut listing: Vec<u8> = Vec::new();
+    for name in names {
+        listing.extend_from_slice(name.as_slice());
+        listing.push(0);
+    }
+    return listing;
+}
+
+/// What:
 ///  The reset one try asks Git for,
 ///  whatever shape the paths take.
 /// Why:
@@ -164,9 +253,10 @@ fn reset_once_asked(
         }
         IndexPaths::Derived {
             old,
+            clears_unmerged,
         } => {
             let input: Vec<u8> = pathspec_input(
-                derived_names_with_unmerged(git, repository, old, new, index)?.as_slice(),
+                derived_reset_names(git, repository, old, new, index, clears_unmerged)?.as_slice(),
             );
             if input.is_empty() {
                 return Ok(None);
@@ -235,10 +325,11 @@ async fn reset_once_asked_awaiting(
         }
         IndexPaths::Derived {
             old,
+            clears_unmerged,
         } => {
+            let derived: Vec<u8> = derived_names_awaiting(git, repository, old, new).await?;
             let input: Vec<u8> = pathspec_input(
-                derived_names_with_unmerged_awaiting(git, repository, old, new, index)
-                    .await?
+                joined_reset_names(names_in(derived.as_slice()), index, new, clears_unmerged)
                     .as_slice(),
             );
             if input.is_empty() {

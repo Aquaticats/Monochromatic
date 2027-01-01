@@ -91,6 +91,7 @@ fn derived_paths_cover_names_that_are_not_text_and_lists_past_the_request_limit(
         repo.join(".git/index").as_path(),
         second.as_str(),
         IndexPaths::Derived {
+            clears_unmerged: true,
             old: first.as_str(),
         },
     )
@@ -155,6 +156,7 @@ fn a_derived_update_clears_an_unmerged_path_the_commit_leaves_as_the_old_tree_ha
         repo.join(".git/index").as_path(),
         new.as_str(),
         IndexPaths::Derived {
+            clears_unmerged: true,
             old: old.as_str(),
         },
     )
@@ -185,6 +187,7 @@ fn a_root_commit_is_updated_from_the_all_zero_old_value() {
         repo.join(".git/index").as_path(),
         first.as_str(),
         IndexPaths::Derived {
+            clears_unmerged: true,
             old: zero.as_str(),
         },
     )
@@ -213,6 +216,7 @@ fn an_empty_list_leaves_the_index_alone() {
         repo.join(".git/index").as_path(),
         second.as_str(),
         IndexPaths::Derived {
+            clears_unmerged: true,
             old: second.as_str(),
         },
     )
@@ -358,6 +362,7 @@ fn the_index_update_of_derived_paths_survives_an_inherited_literal_pathspec_mode
         index.as_path(),
         second.as_str(),
         IndexPaths::Derived {
+            clears_unmerged: true,
             old: first.as_str(),
         },
     )
@@ -505,6 +510,7 @@ fn the_index_update_of_derived_paths_leaves_an_unselected_case_twin_alone() {
         index.as_path(),
         second.as_str(),
         IndexPaths::Derived {
+            clears_unmerged: true,
             old: old.as_str(),
         },
     )
@@ -782,6 +788,7 @@ fn the_index_update_starts_reset_without_quiet_in_every_form() {
         IndexPaths::Listed(listed.as_slice()),
         IndexPaths::Named(named.as_slice()),
         IndexPaths::Derived {
+            clears_unmerged: true,
             old: first.as_str(),
         },
     ] {
@@ -873,6 +880,7 @@ fn the_follow_up_starts_no_git_reset_and_no_git_diff_tree() {
             "listed" => IndexPaths::Listed(listed.as_slice()),
             "named" => IndexPaths::Named(files.as_slice()),
             _ => IndexPaths::Derived {
+                clears_unmerged: true,
                 old: first.as_str(),
             },
         };

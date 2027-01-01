@@ -557,6 +557,43 @@ fn a_merge_commit_warns_about_a_file_deleted_by_hand_without_committing_its_dele
     remove_settled(&fixture);
 }
 
+/// An ordinary index commit beside an unstaged deletion prints no deletion warning
+/// and leaves the deletion in the working tree only.
+#[test]
+fn an_ordinary_commit_beside_an_unstaged_deletion_prints_no_deletion_warning() {
+    let fixture: Fixture = fixture("ordinary-commit-delete");
+    let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
+    std::fs::write(repo.join("tracked.txt"), "base\n").expect("tracked");
+    std::fs::write(repo.join("other.txt"), "base\n").expect("other");
+    git(&fixture, &repo, &["add", "--", "tracked.txt", "other.txt"]);
+    git(&fixture, &repo, &["commit", "--quiet", "--message=base"]);
+    std::fs::write(repo.join("other.txt"), "changed\n").expect("edit");
+    git(&fixture, &repo, &["add", "--", "other.txt"]);
+    std::fs::remove_file(repo.join("tracked.txt")).expect("delete");
+    let name: String = format!("ocd-{}", std::process::id());
+    let mut service: Running = start(&fixture, name.as_str());
+    let landed: Output = through_service(
+        &fixture,
+        &repo,
+        name.as_str(),
+        &["commit", "--no-enforce-only", "--message=ordinary"],
+    );
+    let stderr: String = String::from_utf8_lossy(&landed.stderr).into_owned();
+    assert_eq!(landed.status.code(), Some(0), "the commit lands: {stderr}");
+    assert!(
+        !stderr.contains("deleted in the working tree"),
+        "an ordinary commit prints no deletion warning: {stderr}"
+    );
+    assert_eq!(
+        git_text(&fixture, &repo, &["show", "HEAD:tracked.txt"]),
+        "base\n",
+        "the commit keeps the indexed file"
+    );
+    let _killed = service.kill();
+    drop(service);
+    remove_settled(&fixture);
+}
+
 /// The owner (2026-11-03,
 /// question tool):
 /// "Warn and finish the merge (Recommended)".
