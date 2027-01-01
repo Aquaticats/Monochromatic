@@ -3,7 +3,7 @@
 //! hand the trash a snapshot left there to the commit service,
 //! and repair the package-manager state.
 //! Why:
-//!  A copy or a snapshot keeps links and build state exactly as the source had them,
+//!  A copy or a snapshot keeps links exactly as the source had them,
 //! so each tool's own offline repair makes them work at the new location;
 //! and the trash of the leave-out is the service's work,
 //! not the add's:
@@ -93,36 +93,21 @@ fn repair_created(
     after: &AfterLock,
     stderr: &mut dyn Write,
 ) {
-    let Some(source) = after.source_root.as_deref() else {
+    if after.source_root.is_none() {
         return;
-    };
+    }
     // What: the environment this command hands every repair it starts.
     // Why:  one add repairs every worktree it created, and each is handed the one value, so the process's directory is
     //       read once per environment built here and no file of the repair reads it.
     let environment: RepairEnvironment =
         crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_job::the_environment_of_this_process();
     for root in &after.created {
-        // What: the person's switches, read before Git is asked for the repair's manifests.
-        // Why:  a `--no-checkout` add's repair returns before it reads either fact, so this add lists no manifest for it
-        //       and starts no process nothing reads an answer from.
+        // What: the person's switches, which tell the repair whether the worktree has a checkout to repair.
+        // Why:  a `--no-checkout` add's repair returns before it reads the common directory, so the ask below stays unasked.
         let switch: monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairSwitch = invocation.repair;
-        // The manifests are listed with Git here, before the repair is called, so no file of the repair runs Git
-        //  (`doc/planning/cli-git-source-layout-target-tree.md`, "The repair is given the manifest folders"), and only
-        //  where the repair will read them. The common directory is the ask below, which starts no process until a
-        //  reader of the repair reads it, so an ordinary add whose repair reads none pays no Git process at all.
-        let manifest_directories: Option<Result<Vec<PathBuf>, String>> = if switch.no_checkout {
-            None
-        } else {
-            Some(
-                crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::the_git_facts_a_package_repair_is_given::manifest_directories(
-                    &invocation.context,
-                    root.as_path(),
-                ),
-            )
-        };
         // What: the one ask the repair makes for the repository's common Git directory,
         //       written here because this folder is where the Git call belongs and the repair runs none.
-        // Why:  the two facts are copied into the closure, so the wait it makes borrows nothing of this frame.
+        // Why:  the facts are copied into the closure, so the wait it makes borrows nothing of this frame.
         let the_git = invocation.context.clone();
         let the_destination: PathBuf = root.clone();
         let common_directory_ask = crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::the_git_facts_a_package_repair_is_given::boxed_common_directory_ask(move || {
@@ -142,17 +127,11 @@ fn repair_created(
         let common_directory: monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::CommonDirectoryAskedAtMostOnce =
             monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::CommonDirectoryAskedAtMostOnce::of(common_directory_ask);
         let request: RepairRequest<'_> = RepairRequest {
-            manifest_directories: monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::lent_manifest_directories(
-                &manifest_directories,
-            ),
             common_directory: &common_directory,
             git_program: invocation.context.real_git.as_path(),
-            source,
             destination: root.as_path(),
             switch,
             environment: &environment,
-            exclusive_write: crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_exclusive_synced,
-            encoded_name_of_a_path: crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::hex_of_path,
         };
         // What: the program's own part of the repair, which the commit service's hand-over and the notice of a given-up
         //       relink are asked of.

@@ -65,6 +65,7 @@ import {
   MVM_UNDER_TEST,
   runCli,
   systemdRunCalls,
+  writeExecutable,
   type Sandbox,
 } from '../../fixture.cli-harness.ts';
 import {
@@ -80,6 +81,7 @@ import {
   gcloudEnv,
   prepareGcloudWorld,
   readGcloudWorld,
+  updateGcloudWorld,
   type WorldImage,
 } from './fixture.gcloud-world.ts';
 import { it, } from '../../fixture.test-limits.ts';
@@ -221,6 +223,15 @@ const DIGEST = '0123456789abcdef0123456789abcdef';
 const REPOSITORY_ROOT = await findRootCached({ marker: PNPM_WORKSPACE, },);
 
 /**
+ Digest of the Ubuntu recipe this checkout makes, with the virtualization tools
+ the Google Cloud bake adds.
+ */
+const CURRENT_DIGEST = withVirtualizationTools({
+  recipe: await devToolsRecipeOf({ root: REPOSITORY_ROOT, }),
+  system: 'ubuntu',
+},).digest;
+
+/**
  Machine types the stand-in worlds offer, a small E2 type first that the bake
  machine asks for.
  */
@@ -285,11 +296,13 @@ const POLL_MS = 20;
 function devToolsImageOfAge({
   ageMs,
   base = GCLOUD_DEFAULT_IMAGE_FAMILY,
+  digest = CURRENT_DIGEST,
   name,
   nowMs,
 }: {
   readonly ageMs: number;
   readonly base?: string;
+  readonly digest?: string;
   readonly name: string;
   readonly nowMs: number;
 },): WorldImage {
@@ -297,7 +310,7 @@ function devToolsImageOfAge({
     diskSizeGb: 50,
     labels: Object.fromEntries(storedImageLabels({
       base,
-      digest: DIGEST,
+      digest,
       madeAtMs: nowMs - ageMs,
     },)
       .split(',',)
@@ -377,6 +390,10 @@ async function runGcloudCli({
   readonly env: Readonly<Record<string, string>>;
   readonly sandbox: Sandbox;
 },) {
+  await writeFile(
+    join(sandbox.home, 'chromapm.lock.json',),
+    await readFile(join(REPOSITORY_ROOT, 'chromapm.lock.json',), 'utf8',),
+  );
   return await runCli({
     args,
     backendWords: ['--backend', 'gcloud',],
@@ -1021,6 +1038,324 @@ await describe({
       },
     },),
     it({
+      name: 'takes the image of this recipe before a newer one of another recipe and starts no bake',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        await installFakeSystemdRunForBake({ sandbox, },);
+        /**
+         Fixed time both images are aged against.
+         */
+        const nowMs = Date.now();
+        /**
+         Newer image made from another recipe.
+         */
+        const other = devToolsImageOfAge({
+          ageMs: 3_600_000,
+          digest: DIGEST,
+          name: 'mvm-devtools-newer-other',
+          nowMs,
+        },);
+        /**
+         Older image of this checkout's recipe.
+         */
+        const current = devToolsImageOfAge({
+          ageMs: 7_200_000,
+          name: 'mvm-devtools-current',
+          nowMs,
+        },);
+        /**
+         State directory holding both images.
+         */
+        const state = await prepareGcloudWorld({
+          sandbox,
+          world: {
+            images: [other, current,],
+            machineTypes: MACHINE_TYPES,
+            project: 'blue-example-project',
+            zones: ZONES,
+          },
+        },);
+        /**
+         What this create printed.
+         */
+        const result = await runGcloudCli({
+          args: ['create', 'dev', '--location', 'northamerica-northeast1-a',],
+          env: {
+            ...gcloudEnv({ state, }),
+            ...await hostKeyEnv({ sandbox, }),
+          },
+          sandbox,
+        },);
+        expect(result.exitCode,).toBe(0,);
+        expect(result.stdout,).toContain('booting the stored Google Cloud dev-tools image mvm-devtools-current',);
+        expect(result.stdout,).not.toContain('booting the stored Google Cloud dev-tools image mvm-devtools-newer-other',);
+        const createCall = (await gcloudCalls({ state, },))
+          .find(function isCreate(call,) {
+            return (call[0] === 'compute') && (call[1] === 'instances') && (call[2] === 'create');
+          },);
+        expect(createCall,).toContain('--image=mvm-devtools-current',);
+        expect(await systemdRunCalls(sandbox,),).toEqual([],);
+      },
+    },),
+    it({
+      name: 'boots an image of another recipe, says why, starts a bake, and removes no fresh image of another recipe',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        await installFakeSystemdRunForBake({ sandbox, },);
+        /**
+         Fresh image made from another recipe.
+         */
+        const other = devToolsImageOfAge({
+          ageMs: 3_600_000,
+          digest: DIGEST,
+          name: 'mvm-devtools-other-recipe',
+          nowMs: Date.now(),
+        },);
+        /**
+         State directory holding only that image.
+         */
+        const state = await prepareGcloudWorld({
+          sandbox,
+          world: {
+            images: [other,],
+            machineTypes: MACHINE_TYPES,
+            project: 'blue-example-project',
+            zones: ZONES,
+          },
+        },);
+        /**
+         What this create printed.
+         */
+        const result = await runGcloudCli({
+          args: ['create', 'dev', '--location', 'northamerica-northeast1-a',],
+          env: {
+            ...gcloudEnv({ state, }),
+            ...await hostKeyEnv({ sandbox, }),
+            MVM_FAKE_VIRSH_DIR: sandbox.state,
+            [CLAIM_DELAY_ENV]: '10',
+          },
+          sandbox,
+        },);
+        expect(result.exitCode,).toBe(0,);
+        expect(result.stdout,).toContain('booting the stored Google Cloud dev-tools image mvm-devtools-other-recipe',);
+        expect(result.stdout,).toContain('made from another recipe',);
+        expect(result.stdout,).toContain('starts a dev-tools image bake beside itself',);
+        const createCall = (await gcloudCalls({ state, },))
+          .find(function isCreate(call,) {
+            return (call[0] === 'compute') && (call[1] === 'instances') && (call[2] === 'create');
+          },);
+        expect(createCall,).toContain('--image=mvm-devtools-other-recipe',);
+        const unitArgs = await waitForSystemdRunCalls({
+          sandbox,
+          unitName: GCLOUD_BAKE_UNIT,
+        },);
+        expect(unitArgs,).toContain('bake-stored-image',);
+        expect((await readGcloudWorld({ state, },)).images
+          ?.map(function nameOf(image,) {
+            return image.name;
+          },),).toEqual(['mvm-devtools-other-recipe',],);
+      },
+    },),
+    it({
+      name: 'boots the machine and says no bake started when there is no systemd user manager',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         Text a systemd-run without a user manager prints.
+         */
+        const noManager = 'Failed to connect to user scope bus via local transport: $DBUS_SESSION_BUS_ADDRESS and $XDG_RUNTIME_DIR not defined';
+        await writeExecutable({
+          body: [
+            `process.stderr.write(${JSON.stringify(`${noManager}\n`,)});`,
+            'process.exitCode = 1;',
+          ].join('\n',),
+          name: 'systemd-run',
+          sandbox,
+        },);
+        /**
+         State directory holding no stored image.
+         */
+        const state = await prepareGcloudWorld({
+          sandbox,
+          world: {
+            images: [],
+            machineTypes: MACHINE_TYPES,
+            project: 'blue-example-project',
+            zones: ZONES,
+          },
+        },);
+        /**
+         What this create printed.
+         */
+        const result = await runGcloudCli({
+          args: ['create', 'dev', '--location', 'northamerica-northeast1-a',],
+          env: {
+            ...gcloudEnv({ state, }),
+            ...await hostKeyEnv({ sandbox, }),
+            MVM_FAKE_VIRSH_DIR: sandbox.state,
+            [CLAIM_DELAY_ENV]: '10',
+          },
+          sandbox,
+        },);
+        expect(result.exitCode,).toBe(0,);
+        expect(result.stdout,).toContain('the Google Cloud dev-tools image bake could not start: the user service manager did not start its unit',);
+        expect((await readGcloudWorld({ state, },)).instances,).toHaveLength(1,);
+      },
+    },),
+    it({
+      name: 'two checkouts with different recipes that take turns start one bake each and no more',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        await installFakeSystemdRunForBake({
+          outcomes: ['accepted', 'accepted',],
+          sandbox,
+        },);
+        /**
+         Folder holding the first checkout's recipe lock.
+         */
+        const folderA = join(sandbox.state, 'checkout-a',);
+        /**
+         Folder holding the second checkout's recipe lock.
+         */
+        const folderB = join(sandbox.state, 'checkout-b',);
+        await writeLockNamingRust({ folder: folderA, rust: RUST_IN_WORKING_FOLDER, },);
+        await writeLockNamingRust({ folder: folderB, rust: RUST_ON_MAIN, },);
+        /**
+         Recipe digest of the first checkout.
+         */
+        const digestA = withVirtualizationTools({
+          recipe: await devToolsRecipeOf({ root: folderA, }),
+          system: 'ubuntu',
+        },).digest;
+        /**
+         Recipe digest of the second checkout.
+         */
+        const digestB = withVirtualizationTools({
+          recipe: await devToolsRecipeOf({ root: folderB, }),
+          system: 'ubuntu',
+        },).digest;
+        /**
+         State directory shared by both checkouts.
+         */
+        const state = await prepareGcloudWorld({
+          sandbox,
+          world: {
+            images: [],
+            machineTypes: MACHINE_TYPES,
+            project: 'blue-example-project',
+            zones: ZONES,
+          },
+        },);
+        /**
+         Runs one create from a checkout's lock folder.
+
+         @param name - machine name of this turn
+
+         @param folder - checkout lock folder
+
+         @returns what the create printed
+         */
+        async function turn({ folder, name, }: {
+          readonly folder: string;
+          readonly name: string;
+        },) {
+          return await runGcloudCli({
+            args: ['create', name, '--location', 'northamerica-northeast1-a',],
+            env: {
+              ...gcloudEnv({ state, }),
+              ...await hostKeyEnv({ sandbox, }),
+              MVM_DEV_TOOLS_LOCK_ROOT: folder,
+              MVM_FAKE_VIRSH_DIR: sandbox.state,
+              [CLAIM_DELAY_ENV]: '10',
+            },
+            sandbox,
+          },);
+        }
+        /**
+         Plants one finished bake's image in the shared world.
+
+         @param digest - recipe digest of the image
+
+         @param name - image name
+
+         @param ageMs - milliseconds since the image was made
+         */
+        async function plantImage({ ageMs, digest, name, }: {
+          readonly ageMs: number;
+          readonly digest: string;
+          readonly name: string;
+        },): Promise<void> {
+          const image = devToolsImageOfAge({
+            ageMs,
+            digest,
+            name,
+            nowMs: Date.now(),
+          },);
+          await updateGcloudWorld({
+            state,
+            change: function addImage(current,) {
+              return {
+                ...current,
+                images: [...(current.images ?? []), image,],
+              };
+            },
+          },);
+        }
+        /**
+         Last instances create call recorded so far.
+         */
+        async function lastCreateCall() {
+          const calls = (await gcloudCalls({ state, },))
+            .filter(function isCreate(call,) {
+              return (call[0] === 'compute') && (call[1] === 'instances') && (call[2] === 'create');
+            },);
+          return calls.at(-1,) ?? [];
+        }
+
+        // Turn one: no image stands, so the first checkout starts one bake.
+        const first = await turn({ folder: folderA, name: 'dev-a1', },);
+        expect(first.exitCode,).toBe(0,);
+        expect(first.stdout,).toContain('starts a dev-tools image bake beside itself',);
+        await plantImage({
+          ageMs: 3_600_000,
+          digest: digestA,
+          name: 'mvm-devtools-from-a',
+        },);
+
+        // Turn two: the second checkout boots the first's image and starts its own bake.
+        const second = await turn({ folder: folderB, name: 'dev-b1', },);
+        expect(second.exitCode,).toBe(0,);
+        expect(second.stdout,).toContain('booting the stored Google Cloud dev-tools image mvm-devtools-from-a',);
+        expect(second.stdout,).toContain('made from another recipe',);
+        expect(await lastCreateCall(),).toContain('--image=mvm-devtools-from-a',);
+        await plantImage({
+          ageMs: 1_800_000,
+          digest: digestB,
+          name: 'mvm-devtools-from-b',
+        },);
+
+        // Turn three: the first checkout takes its own older image and starts no bake.
+        const third = await turn({ folder: folderA, name: 'dev-a2', },);
+        expect(third.exitCode,).toBe(0,);
+        expect(third.stdout,).toContain('booting the stored Google Cloud dev-tools image mvm-devtools-from-a',);
+        expect(third.stdout,).not.toContain('made from another recipe',);
+        expect(await lastCreateCall(),).toContain('--image=mvm-devtools-from-a',);
+
+        // Turn four: the second checkout takes its own image and starts no bake.
+        const fourth = await turn({ folder: folderB, name: 'dev-b2', },);
+        expect(fourth.exitCode,).toBe(0,);
+        expect(fourth.stdout,).toContain('booting the stored Google Cloud dev-tools image mvm-devtools-from-b',);
+        expect(fourth.stdout,).not.toContain('made from another recipe',);
+        expect(await lastCreateCall(),).toContain('--image=mvm-devtools-from-b',);
+
+        expect(await systemdRunCalls(sandbox,),).toHaveLength(2,);
+        expect((await readGcloudWorld({ state, },)).images
+          ?.map(function nameOf(image,) {
+            return image.name;
+          },),).toEqual(['mvm-devtools-from-a', 'mvm-devtools-from-b',],);
+      },
+    },),
+    it({
       name: 'falls back to the plain family with a line saying why when the image listing cannot be read',
       fn: async () => {
         await using sandbox = await createSandbox({},);
@@ -1627,7 +1962,7 @@ await describe({
   concurrency: 1,
   children: [
     it({
-      name: 'bakes an image from the plain family with mvm\'s label, time and digest and destroys the machine',
+      name: 'bakes an image from the plain family with mvm\'s label, time and digest, destroys the machine, and the next create recognizes that digest with no bake',
       fn: async () => {
         await using sandbox = await createSandbox({},);
         /**
@@ -1706,6 +2041,22 @@ await describe({
           return (call[0] === 'compute') && (call[1] === 'instances') && (call[2] === 'stop');
         },),).toBe(false,);
         expect(calls.find(isImageCreateCall,),).toContain('--force',);
+        await installFakeSystemdRunForBake({ sandbox, },);
+        /**
+         What the create after the bake printed.
+         */
+        const after = await runGcloudCli({
+          args: ['create', 'dev-after', '--location', 'northamerica-northeast1-a',],
+          env: {
+            ...gcloudEnv({ state, }),
+            ...await hostKeyEnv({ sandbox, }),
+          },
+          sandbox,
+        },);
+        expect(after.exitCode,).toBe(0,);
+        expect(after.stdout,).toContain(`booting the stored Google Cloud dev-tools image ${image?.name ?? ''}`,);
+        expect(after.stdout,).not.toContain('starts a dev-tools image bake beside itself',);
+        expect(await systemdRunCalls(sandbox,),).toEqual([],);
       },
     },),
     it({

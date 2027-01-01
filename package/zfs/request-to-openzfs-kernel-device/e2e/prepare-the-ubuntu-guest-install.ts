@@ -77,9 +77,10 @@ export type UbuntuGuestInstallOptions = {
    */
   readonly openZfsTarballPath: string;
   /**
-   The kernel release the guest must still answer before anything is built for it.
+   The kernel release the guest must still answer before anything is built for it, or absent when the script runs on
+   the machine whose own release it prepares and takes.
    */
-  readonly expectedKernelRelease: string;
+  readonly expectedKernelRelease?: string;
   /**
    The fixture root the later arms use, made by this phase.
    */
@@ -249,7 +250,7 @@ export function ubuntuGuestInstallLines({
     'else',
     `  printf '%s\\n' synthetic > ${btfModeMarker}`,
     'fi',
-    `test "$(uname --kernel-release)" = ${expectedKernelRelease}`,
+    ...((expectedKernelRelease === undefined) ? [] : [`test "$(uname --kernel-release)" = ${expectedKernelRelease}`]),
     `curl --fail --location --retry ${String(downloadRetries,)} --max-time ${String(downloadTimeoutSeconds,)} --output ${openZfsTarballPath} ${openZfsTarballUrl} >> ${prepareLog} 2>&1`,
     `printf '%s  %s\\n' ${openZfsTarballSha256} ${openZfsTarballPath} | sha256sum --check --strict -`,
     `tar --extract --gzip --file ${openZfsTarballPath} --directory ${rootDirectory}`,

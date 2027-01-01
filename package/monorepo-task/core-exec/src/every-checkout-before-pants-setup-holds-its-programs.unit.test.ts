@@ -28,6 +28,8 @@ import {
 import { fileURLToPath, } from 'node:url';
 import { parse, } from 'yaml';
 
+import { importedSpecifiers, } from '../dist/final/node/testing.mjs';
+
 import { createStepFixture, } from './github-actions-step-fixture.ts';
 
 //region What is read
@@ -193,7 +195,59 @@ function faulty(found: readonly { readonly job: string; readonly faults: readonl
 
 const setupAction = actions.get(SETUP_ACTION,) ?? {};
 const programs = programsOf(setupAction,);
-const programFolders = [...new Set(programs.map(function folderOf(program,) {
+
+/**
+ Every file the action's programs load through relative imports.
+
+ @param entries - the programs the action runs
+
+ @returns the programs and every relative file they load
+
+ @example
+ ```ts
+ await loadedFilesOf(['package/a/src/x.ts']);
+ ```
+ */
+async function loadedFilesOf(entries: readonly string[],): Promise<readonly string[]> {
+  /**
+   Every file reached so far.
+   */
+  const reached = new Set(entries,);
+  /**
+   The files still to read.
+   */
+  const pending = [...entries,];
+  while (pending.length > 0) {
+    /**
+     The file read now.
+     */
+    const current = pending.pop() ?? '';
+    /**
+     Its text.
+     */
+    // oxlint-disable-next-line eslint/no-await-in-loop -- the queue follows imports from the file just read, so the next file is not known until this read finishes.
+    const sourceText = await readFile(
+      join(repositoryRoot, current,),
+      'utf8',
+    );
+    for (const { specifier, } of importedSpecifiers({ sourceText, },)) {
+      if (!specifier.startsWith('.',))
+        continue;
+      /**
+       The repository-relative file the specifier names.
+       */
+      const target = join(dirname(current,), specifier,);
+      if (reached.has(target,))
+        continue;
+      reached.add(target,);
+      pending.push(target,);
+    }
+  }
+  return [...reached,];
+}
+
+const loadedFiles = await loadedFilesOf(programs,);
+const programFolders = [...new Set(loadedFiles.map(function folderOf(program,) {
   return dirname(program,);
 },),),];
 
@@ -281,26 +335,29 @@ await describe({
       },
     },),
     it({
-      name: 'the action\'s program runs from a checkout that holds the program folder and, as cone mode does, the files above it',
+      name: 'the action\'s program runs from a checkout that holds the program folders and, as cone mode does, the files above them',
       fn: async () => {
         await using fixture = await createStepFixture();
         const [program,] = programs;
-        const folder = dirname(program ?? '',);
-        // Cone mode: the whole folder, and the files directly in each folder above it up to the root.
-        const above = folder.split('/',)
-          .map(function prefix(_part, index, parts,) {
-            return parts.slice(0, index,)
-              .join('/',);
-          },);
-        await mkdir(
-          join(fixture.checkout, folder,),
-          { recursive: true, },
-        );
-        await cp(
-          join(repositoryRoot, folder,),
-          join(fixture.checkout, folder,),
-          { recursive: true, },
-        );
+        // Cone mode: the whole folders, and the files directly in each folder above them up to the root.
+        const above = [...new Set(programFolders.flatMap(function prefixesOf(folder,) {
+          return folder.split('/',)
+            .map(function prefix(_part, index, parts,) {
+              return parts.slice(0, index,)
+                .join('/',);
+            },);
+        },),),];
+        await Promise.all(programFolders.map(async function copyFolder(folder,) {
+          await mkdir(
+            join(fixture.checkout, folder,),
+            { recursive: true, },
+          );
+          await cp(
+            join(repositoryRoot, folder,),
+            join(fixture.checkout, folder,),
+            { recursive: true, },
+          );
+        },),);
         await Promise.all(above.map(async function filesOf(parent,) {
           const entries = await readdir(
             join(repositoryRoot, parent,),

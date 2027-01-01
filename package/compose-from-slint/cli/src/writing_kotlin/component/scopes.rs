@@ -224,6 +224,8 @@ impl Writer {
         self.emit_scope_instance_members(ctx, scope_index, &mut *out, "    ");
         // Install the popup's own bindings, every child binding, changed callbacks and init bodies.
         out.push_str("\n    init {\n");
+        // Allocate place state only for elements whose x or y is read.
+        self.emit_layout_place_reads(ctx, scope_index, out, "        ");
         if kind == ScopeKind::PopupContent && is_popup_window(&owner) {
             if !owner.borrow().change_callbacks.is_empty() {
                 self.current_location = location_of_element(&owner.borrow());
@@ -251,6 +253,7 @@ impl Writer {
         }
         self.emit_change_callbacks_for_scope(ctx, scope_index, out, "        ");
         self.emit_init_callbacks_for_scope(ctx, scope_index, out, "        ");
+        self.emit_absolute_position_readers(ctx, scope_index, out, "        ");
         if kind == ScopeKind::PopupContent && is_popup_window(&owner) {
             self.emit_popup_element_init_callback(&owner, ctx, out, "        ");
         }
@@ -399,6 +402,8 @@ impl Writer {
         self.emit_scope_instance_members(ctx, scope_index, &mut *out, "    ");
         // Install every binding of this scope once when the row or conditional element exists.
         out.push_str("\n    init {\n");
+        // Allocate place state only for elements whose x or y is read.
+        self.emit_layout_place_reads(ctx, scope_index, out, "        ");
         // Link two-way properties before ordinary bindings, as Slint does.
         self.emit_two_way_links_for_scope(ctx, scope_index, out, "        ", false);
         for index in 0..field_count {
@@ -407,6 +412,7 @@ impl Writer {
         // Register changed callbacks after the bindings and run init callbacks inside out.
         self.emit_change_callbacks_for_scope(ctx, scope_index, out, "        ");
         self.emit_init_callbacks_for_scope(ctx, scope_index, out, "        ");
+        self.emit_absolute_position_readers(ctx, scope_index, out, "        ");
         out.push_str("    }\n");
         out.push_str("}\n\n");
         // Write the view composable that draws the scope's root element and its children.
@@ -437,9 +443,15 @@ impl Writer {
         if !is_popup_window(&owner) && !scope.is_list_view_delegate {
             let cell_view_name = format!("{view_name}_LayoutCell");
             let constraints = cell_constraint_arguments("state", &owner, None);
+            // A scope root whose x or y is read records the place its layout cell receives.
+            let place_argument = if self.place_read(&owner) {
+                ", onPlaced = { x, y -> state.placeFromLayout(x, y) }".to_string()
+            } else {
+                String::new()
+            };
             writeln!(
                 out,
-                "@Composable\nprivate fun SlintBoxScope.{cell_view_name}(state: {state_class}, focusOrder: List<Int>) {{\n    Cell(source = state, visible = state.visible.value, layoutOrder = state.layoutOrder.value, {constraints}) {{\n        {view_name}(state, focusOrder)\n    }}\n}}\n"
+                "@Composable\nprivate fun SlintBoxScope.{cell_view_name}(state: {state_class}, focusOrder: List<Int>) {{\n    Cell(source = state, visible = state.visible.value, layoutOrder = state.layoutOrder.value, {constraints}{place_argument}) {{\n        {view_name}(state, focusOrder)\n    }}\n}}\n"
             )
             .expect("writing into a String cannot fail");
         }

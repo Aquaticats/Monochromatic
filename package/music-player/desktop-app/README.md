@@ -198,6 +198,9 @@ a single watched Source Root and broad codec coverage.
    at a refresh and in the visible lookup without asking the private cache or opening the music file;
    a track with a level but no length is opened once and its length stored in the file.
    The Settings line shows the decided text while a write fails and is cleared when a write works.
+   After a failed write the folder is asked again five minutes later,
+   trying the kept levels and the last place kept on this computer,
+   so a folder that takes writes again clears the warning and receives them even while the listener does nothing.
    True-peak decisions are kept in an encrypted cache under `config_dir/peak-cache/`,
    sealed by the operating system keystore and by time and Opus locks built from the scan's listings and the content IDs the cache already holds;
    building or renewing a lock opens no music file.
@@ -1241,6 +1244,7 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    driving CoreAudio on macOS and WASAPI on Windows).
    Both expose the identical `Output` surface (`new`,
    `set_playing`,
+   `rest_when_quiet`,
    `open`,
    `is_lost`);
    `open` builds an output stream at a track's native format around the read end of a lock-free ring buffer
@@ -1250,6 +1254,22 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
   and opens it again after a loss through `OutputKeeper`
   (`package/sound-engine/core-rust/src/output_keeper.rs`);
   `src/controller_lost_output.rs` builds the ring and maps its notices to window messages.
+  An output opened while paused rests at once:
+   PipeWire connects the stream inactive and cpal leaves it
+  unstarted.
+   A pause keeps the stream running until half a second of silence has been written,
+   so the
+  sound already handed to the system has played out and nothing is cut off,
+   then calls PipeWire's
+  `set_active(false)` or cpal's `pause()`;
+   Play calls `set_active(true)` or cpal's `play()` again.
+  A resting stream keeps its place,
+   name and mixer volume and is not taken for a lost output.
+   On an ALSA
+  device whose PCM cannot pause,
+   the paused stream keeps running and the refusal is logged once
+  (`src/output_pipewire_rest.rs`,
+   `src/output_cpal_rest.rs`).
   Everything outside this boundary is platform-agnostic and only ever touches the ring's producer,
    so adding the cpal backend changed no engine,
    controller,
@@ -3391,6 +3411,7 @@ Up,
 Enter,
 Escape and the access letter D,
 dismisses with a click outside,
+chooses Copy filename with the pointer after copying another song's name by keyboard and reads that song's name from the clipboard,
 leaves Shift+F10 unbound (D114),
 and checks that the main window gets the keyboard back after each menu closes.
 The tests need `kwin_wayland`,
@@ -3398,7 +3419,7 @@ The tests need `kwin_wayland`,
 `fc-cache`
 and,
 for the song-menu test,
-`gdbus`,
+`gdbus` and `wl-paste` (`wl-clipboard`),
 and are left out of an ordinary `nextest` run.
 
 ## Environment overrides

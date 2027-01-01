@@ -172,6 +172,8 @@ const TREE = importGraphOf({
     'package/b/core/src/user.ts',
     'package/c/core/package.json',
     'package/c/core/src/index.ts',
+    'package/d/core/package.json',
+    'package/d/core/src/index.ts',
   ],
   manifests: [
     {
@@ -198,6 +200,13 @@ const TREE = importGraphOf({
         exports: { '.': './src/index.ts', },
       },),
     },
+    {
+      path: 'package/d/core/package.json',
+      text: JSON.stringify({
+        name: '@scope/d',
+        exports: { '.': './src/index.ts', },
+      },),
+    },
   ],
   texts: new Map<string, string>([
     ['package/a/core/src/index.ts', 'export const a = 1;\n',],
@@ -206,6 +215,7 @@ const TREE = importGraphOf({
     ['package/b/core/src/index.ts', "export { user, } from './user.ts';\n",],
     ['package/b/core/src/user.ts', "import '@scope/a/ts/helper.ts';\n",],
     ['package/c/core/src/index.ts', "import '@scope/b';\n",],
+    ['package/d/core/src/index.ts', "import { helper, } from '../../../a/core/src/helper.ts';\n",],
   ],),
 },);
 
@@ -287,7 +297,14 @@ await describe({
               'package/a/core',
               'package/b/core',
               'package/c/core',
+              'package/d/core',
             ],);
+          },
+        },),
+        it({
+          name: 'chooses a package whose file imports another package by a relative path',
+          fn: async () => {
+            expect(selectFolders({ changedPaths: ['package/a/core/src/helper.ts',], }),).toContain('package/d/core',);
           },
         },),
         it({
@@ -301,7 +318,7 @@ await describe({
           name: 'chooses no package that neither changed nor imports a changed file',
           fn: async () => {
             expect(selectFolders({ changedPaths: ['package/a/core/src/helper.ts',], }),)
-              .not.toContain('package/d/core',);
+              .not.toContain('package/e/core',);
           },
         },),
         it({

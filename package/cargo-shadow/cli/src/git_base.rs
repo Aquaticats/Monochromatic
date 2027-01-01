@@ -122,6 +122,9 @@ pub(crate) use crate::git_base_resolution::run_git;
 /// The environment variable that names the base revision.
 pub const BASE_VARIABLE: &str = "CARGO_SHADOW_TRUST_BASE";
 
+/// Lists every lockfile path a base revision holds (split out of the git base module).
+#[path = "git_base_lockfile_roots.rs"]
+mod git_base_lockfile_roots;
 /// The group of base lockfiles a comparison needs,
 /// after filtering remembered passes.
 #[path = "git_base_lockfiles.rs"]

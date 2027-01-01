@@ -1,5 +1,23 @@
 package screensonce.runtime
 
+// What: `import androidx.compose.runtime.State` names the read-only holder of a value Compose readers observe.
+// Why: each element's cached layout budget is kept as a State so unchanged inputs reuse it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { State } from '@compose/runtime';
+// ```
+import androidx.compose.runtime.State
+
+// What: `import androidx.compose.runtime.derivedStateOf` builds a value that recomputes only when what it read changes.
+// Why: layout info queried repeatedly with the same inputs must not walk the nested tree again.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { derivedStateOf } from '@compose/runtime';
+// ```
+import androidx.compose.runtime.derivedStateOf
+
 // What: `import androidx.compose.runtime.getValue` brings the `by` delegate operator for Compose state.
 // Why: `ItemState.assignedWidth` and `assignedHeight` are Compose state.
 //
@@ -96,6 +114,27 @@ class Img(
     }
 }
 
+// What: `private class SlintLayoutPlace(initialX, initialY)` holds the place one layout child last received.
+// Why: only an element whose x or y is read allocates this state and its Compose state, so an unread element
+// writes nothing and allocates no place state at all.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// class SlintLayoutPlace {
+//   lastX: number; lastY: number; position: MutableState<{ x: number; y: number }>;
+//   constructor(x: number, y: number) { this.lastX = x; this.lastY = y; this.position = mutableStateOf({ x, y }); }
+// }
+// ```
+private class SlintLayoutPlace(
+    // The last x written to the state, so an unchanged place writes nothing.
+    var lastX: Float,
+    // The last y written to the state, so an unchanged place writes nothing.
+    var lastY: Float,
+) {
+    // The Compose state holding the place both x and y reads observe.
+    val position = mutableStateOf(LogicalPosition(lastX, lastY))
+}
+
 // What: `open class ItemState` holds the properties every Slint element has: place, size, visibility,
 // opacity, accessibility and the assigned Compose size.
 // Why: every element state extends it, so the drawing helpers read those properties uniformly.
@@ -119,6 +158,24 @@ open class ItemState : SlintLayoutInfoSource {
     val width = Prop(0f)
     // Height in logical pixels.
     val height = Prop(0f)
+    // What: `var widthFillsParent` marks a layout child whose width binding follows its parent's cross size.
+    // Why: a layout solves that child's width itself, so reading that binding back as its fixed width would cap the
+    // parent's cross axis at an old assigned size.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // widthFillsParent = false;
+    // ```
+    var widthFillsParent: Boolean = false
+    // What: `var heightFillsParent` marks a layout child whose height binding follows its parent's cross size.
+    // Why: a layout solves that child's height itself, so reading that binding back as its fixed height would cap the
+    // parent's cross axis at an old assigned size.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // heightFillsParent = false;
+    // ```
+    var heightFillsParent: Boolean = false
     // What: `val minWidth` is the written `min-width` of this element, or NaN when the source wrote none.
     // Why: a parent layout keeps the cell at least this wide and its own info reports the limit.
     val minWidth = Prop(Float.NaN)
@@ -216,6 +273,98 @@ open class ItemState : SlintLayoutInfoSource {
     var assignedWidth: Float by mutableStateOf(0f)
     // Height Compose actually assigned to this element, in logical pixels.
     var assignedHeight: Float by mutableStateOf(0f)
+    // What: `private var layoutPlace` holds the place state once a layout places this element, or null while none
+    // has.
+    // Why: one nullable reference costs an unread element no state allocation, and a read element gets one shared
+    // state for both coordinates.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let layoutPlace: SlintLayoutPlace | undefined = undefined;
+    // ```
+    private var layoutPlace: SlintLayoutPlace? = null
+    // What: `fun readPlace()` allocates the one place state for an element whose bindings read its x or y.
+    // Why: a getter that read a plain null field would not recompose when the layout first wrote a place,
+    // so a reader allocates its state before composition and an unread element allocates nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function readPlace(): void { if (!layoutPlace) layoutPlace = new SlintLayoutPlace(NaN, NaN); }
+    // ```
+    fun readPlace() {
+        if (layoutPlace == null) {
+            layoutPlace = SlintLayoutPlace(Float.NaN, Float.NaN)
+        }
+    }
+    // What: `val placedX` reads the x the layout gave this element, or its written x before a layout places it.
+    // Why: generated expressions reading `x` use this one read, so a layout child and a free element both read right.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // get placedX(): number {
+    //   const place = layoutPlace; if (!place) return this.x.value;
+    //   const position = place.position.value; return Number.isNaN(position.x) ? this.x.value : position.x;
+    // }
+    // ```
+    val placedX: Float
+        get() {
+            val place = layoutPlace ?: return x.value
+            val position = place.position.value
+            return if (position.x.isNaN()) x.value else position.x
+        }
+    // What: `val placedY` reads the y the layout gave this element, or its written y before a layout places it.
+    // Why: generated expressions reading `y` use this one read, so a layout child and a free element both read right.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // get placedY(): number {
+    //   const place = layoutPlace; if (!place) return this.y.value;
+    //   const position = place.position.value; return Number.isNaN(position.y) ? this.y.value : position.y;
+    // }
+    // ```
+    val placedY: Float
+        get() {
+            val place = layoutPlace ?: return y.value
+            val position = place.position.value
+            return if (position.y.isNaN()) y.value else position.y
+        }
+    // What: `fun placeFromLayout(newX, newY)` records the place a layout gave this element, writing only when the
+    // place changed.
+    // Why: a layout child's x and y read the layout's place, and a still layout writes no state again.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function placeFromLayout(newX: number, newY: number): void {
+    //   const place = layoutPlace;
+    //   if (!place) { layoutPlace = new SlintLayoutPlace(newX, newY); return; }
+    //   if (place.lastX === newX && place.lastY === newY) return;
+    //   place.lastX = newX; place.lastY = newY; place.position.value = { x: newX, y: newY };
+    // }
+    // ```
+    fun placeFromLayout(newX: Float, newY: Float) {
+        // The first placement allocates the state one time for a reader element.
+        val existing = layoutPlace
+        if (existing == null) {
+            layoutPlace = SlintLayoutPlace(newX, newY)
+            return
+        }
+        // An unchanged place writes nothing, so a still layout invalidates no reader.
+        if (newX == existing.lastX && newY == existing.lastY) {
+            return
+        }
+        // Record both axes in one state write so x and y readers see the same place.
+        existing.lastX = newX
+        existing.lastY = newY
+        existing.position.value = LogicalPosition(newX, newY)
+    }
+    // What: `var tracksAbsolutePosition: Boolean = false` says whether this element's written code reads its window place.
+    // Why: recording every element's place on every layout pass cost work that no screen without `absolute-position` uses.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let tracksAbsolutePosition = false;
+    // ```
+    var tracksAbsolutePosition: Boolean = false
     // What: `val absoluteX` is this element's left edge in the window in logical pixels.
     // Why: Slint's `absolute-position.x` places a menu at a touch area's pointer in the window.
     val absoluteX = Prop(0f)
@@ -240,6 +389,25 @@ open class ItemState : SlintLayoutInfoSource {
     // What: `var slintTextMetrics: SlintTextMetrics?` is the measurer the composable installed for this state and its rows.
     // Why: a layout size read outside the row's own composable needs the same font metrics the row draws with.
     internal var slintTextMetrics: SlintTextMetrics? = null
+    // What: `private val layoutInfoCache = LayoutInfoCache()` remembers this element's budgets for one pass.
+    // Why: a layout asks this element for the same budget many times inside one pass, and each answer walked the nested tree.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const layoutInfoCache = new LayoutInfoCache();
+    // ```
+    private val layoutInfoCache = LayoutInfoCache()
+    // What: `private var derivedLayoutInfoH: State<LayoutInfo>?` caches the horizontal budget.
+    // Why: no element kind here changes its horizontal budget with the parent's own height, so one cached value serves every caller.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let derivedLayoutInfoH: State<LayoutInfo> | undefined = undefined;
+    // ```
+    private var derivedLayoutInfoH: State<LayoutInfo>? = null
+    // What: `private var derivedLayoutInfoV: HashMap<Int, State<LayoutInfo>>?` caches vertical info per assigned width.
+    // Why: a height-for-width layout asks for several assigned widths, and each one must compute once.
+    private var derivedLayoutInfoV: HashMap<Int, State<LayoutInfo>>? = null
 
     // What: `open fun applyTextMetrics` installs the composition's text measurer on this state and everything below it.
     // Why: the generated state classes override it to reach their child states and row states before a layout asks sizes.
@@ -337,6 +505,25 @@ open class ItemState : SlintLayoutInfoSource {
     // }
     // ```
     fun layoutInfoH(ownHeight: Float = Float.NaN): LayoutInfo {
+        // Compute this budget once and reuse it while its inputs stay equal.
+        var state = derivedLayoutInfoH
+        if (state == null) {
+            val requestedHeight = ownHeight
+            state = derivedStateOf { computeLayoutInfoH(requestedHeight) }
+            derivedLayoutInfoH = state
+        }
+        return state.value
+    }
+
+    // What: `private fun computeLayoutInfoH(ownHeight)` calculates one horizontal content budget.
+    // Why: the derived state calls it again only when a property it read has changed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function computeLayoutInfoH(ownHeight: number): LayoutInfo { ... }
+    // ```
+    private fun computeLayoutInfoH(ownHeight: Float): LayoutInfo = SlintLayoutPass.run {
+        if (SlintPropEvaluations.enabled) SlintPropEvaluations.recordLayoutHorizontal(this)
         var info = if (layoutInfoAppliesOwnConstraints) {
             withHorizontalConstraints(baseInfoH(ownHeight), includeFixedSize = false)
         } else {
@@ -347,7 +534,7 @@ open class ItemState : SlintLayoutInfoSource {
                 info = mergeLayoutInfo(info, child.layoutInfoH(ownHeight))
             }
         }
-        return info
+        info
     }
 
     // What: `fun layoutInfoV(assignedWidth)` answers Slint's vertical layout-info value of this element.
@@ -362,6 +549,28 @@ open class ItemState : SlintLayoutInfoSource {
     // }
     // ```
     fun layoutInfoV(assignedWidth: Float): LayoutInfo {
+        // The width as raw bits lets NaN compare equal to itself.
+        val bits = java.lang.Float.floatToRawIntBits(assignedWidth)
+        // Create the per-width table on first use.
+        var states = derivedLayoutInfoV
+        if (states == null) {
+            states = HashMap<Int, State<LayoutInfo>>()
+            derivedLayoutInfoV = states
+        }
+        // Compute this width's budget once and reuse it while its inputs stay equal.
+        val requestedWidth = assignedWidth
+        return states.getOrPut(bits) { derivedStateOf { computeLayoutInfoV(requestedWidth) } }.value
+    }
+
+    // What: `private fun computeLayoutInfoV(assignedWidth)` calculates one vertical content budget.
+    // Why: the derived state calls it again only when a property it read has changed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function computeLayoutInfoV(assignedWidth: number): LayoutInfo { ... }
+    // ```
+    private fun computeLayoutInfoV(assignedWidth: Float): LayoutInfo = SlintLayoutPass.run {
+        if (SlintPropEvaluations.enabled) SlintPropEvaluations.recordLayoutVertical(this)
         var info = if (layoutInfoAppliesOwnConstraints) {
             withVerticalConstraints(baseInfoV(assignedWidth), includeFixedSize = false)
         } else {
@@ -372,7 +581,7 @@ open class ItemState : SlintLayoutInfoSource {
                 info = mergeLayoutInfo(info, child.layoutInfoV(assignedWidth))
             }
         }
-        return info
+        info
     }
 
     // What: `override fun infoH(ownHeight)` merges the written horizontal constraints over this element's layout info.
@@ -382,8 +591,11 @@ open class ItemState : SlintLayoutInfoSource {
     // ```ts
     // infoH(ownHeight = NaN): LayoutInfo { return withHorizontalConstraints(layoutInfoH(ownHeight), true); }
     // ```
-    override fun infoH(ownHeight: Float): LayoutInfo =
-        withHorizontalConstraints(layoutInfoH(ownHeight), includeFixedSize = true)
+    override fun infoH(ownHeight: Float): LayoutInfo = SlintLayoutPass.run {
+        layoutInfoCache.fixedHorizontal(SlintLayoutPass.currentId, ownHeight) {
+            withHorizontalConstraints(layoutInfoH(ownHeight), includeFixedSize = true)
+        }
+    }
 
     // What: `override fun infoV(assignedWidth)` merges the written vertical constraints over this element's layout info.
     // Why: a parent layout solves heights after widths, through this pure function.
@@ -392,8 +604,11 @@ open class ItemState : SlintLayoutInfoSource {
     // ```ts
     // infoV(assignedWidth: number): LayoutInfo { return withVerticalConstraints(layoutInfoV(assignedWidth), true); }
     // ```
-    override fun infoV(assignedWidth: Float): LayoutInfo =
-        withVerticalConstraints(layoutInfoV(assignedWidth), includeFixedSize = true)
+    override fun infoV(assignedWidth: Float): LayoutInfo = SlintLayoutPass.run {
+        layoutInfoCache.fixedVertical(SlintLayoutPass.currentId, assignedWidth) {
+            withVerticalConstraints(layoutInfoV(assignedWidth), includeFixedSize = true)
+        }
+    }
 
     // What: `fun intrinsicInfoH(ownHeight)` answers the element's horizontal budget without its own width binding.
     // Why: Slint's `preferred-width` is the content's preferred width, not the element's own written width, so a
@@ -435,7 +650,7 @@ open class ItemState : SlintLayoutInfoSource {
         var maxPercent = info.maxPercent
         var stretch = info.stretch
         // A written fixed width sets all three absolute bounds when the caller asks for placement size.
-        if (includeFixedSize) {
+        if (includeFixedSize && !widthFillsParent) {
             val fixed = width.value
             if (fixed > 0f) {
                 min = fixed
@@ -488,7 +703,7 @@ open class ItemState : SlintLayoutInfoSource {
         var maxPercent = info.maxPercent
         var stretch = info.stretch
         // A written fixed height sets all three absolute bounds when the caller asks for placement size.
-        if (includeFixedSize) {
+        if (includeFixedSize && !heightFillsParent) {
             val fixed = height.value
             if (fixed > 0f) {
                 min = fixed

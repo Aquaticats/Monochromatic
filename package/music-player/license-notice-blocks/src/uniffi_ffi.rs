@@ -104,19 +104,6 @@ pub fn split_license_notice_texts(notices: String) -> LicenseNoticeTexts {
 }
 
 /// What:
-/// `pub fn split_license_notices(notices: String) -> Vec<LicenseBlock>` exposes the splitter to Kotlin.
-/// Why:
-/// UniFFI passes Kotlin's `String` by value as an owned `String`,
-/// and returns the whole block list in one boundary call.
-/// `String` is owned text (sibling `&str`,
-/// which borrows);
-/// `Vec<LicenseBlock>` is the growable block list.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export function splitLicenseNotices(notices: string): LicenseBlock[] { return splitLicenseNoticesImpl(notices); }
-/// ```
-/// What:
 /// `pub fn license_block_max_lines() -> u32` exposes the block line limit to Kotlin.
 /// Why:
 /// Android's instrumented notice check asserts that no block exceeds the limit without copying its number;
@@ -140,6 +127,19 @@ pub fn license_block_max_lines() -> u32 {
     return crate::LICENSE_BLOCK_MAX_LINES as u32;
 }
 
+/// What:
+/// `pub fn split_license_notices(notices: String) -> Vec<LicenseBlock>` exposes the splitter to Kotlin.
+/// Why:
+/// UniFFI passes Kotlin's `String` by value as an owned `String`,
+/// and returns the whole block list in one boundary call.
+/// `String` is owned text (sibling `&str`,
+/// which borrows);
+/// `Vec<LicenseBlock>` is the growable block list.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function splitLicenseNotices(notices: string): LicenseBlock[] { return splitLicenseNoticesImpl(notices); }
+/// ```
 #[uniffi::export]
 pub fn split_license_notices(notices: String) -> Vec<LicenseBlock> {
     // What: delegate to the crate's own splitter with the borrowed text.

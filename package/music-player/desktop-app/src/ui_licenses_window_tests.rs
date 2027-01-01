@@ -206,10 +206,7 @@ const BLOCK_NOTICES: &str = "========================================\nInvented 
 const BLOCK_PROSE: &str = "This invented paragraph is long enough to count as a wrapped line of prose. Its second line is also long enough to count in the page's reader. end.";
 
 /// The element ids of the four text kinds a notice block can draw.
-const NOTICE_TEXT_IDS: [&str; 2] = [
-    "LicensesPage::section-heading",
-    "LicensesPage::lines-text",
-];
+const NOTICE_TEXT_IDS: [&str; 2] = ["LicensesPage::section-heading", "LicensesPage::lines-text"];
 
 /// Every notice block text element the page has built,
 /// of all four kinds.
@@ -451,11 +448,15 @@ fn the_page_shows_notice_blocks_as_titles_prose_and_preformatted_lines() {
         .map(|label| return label.to_string())
         .collect();
     assert!(
-        headings.iter().any(|label| return label == "Invented section title"),
+        headings
+            .iter()
+            .any(|label| return label == "Invented section title"),
         "the section title is a heading text: {headings:?}"
     );
     assert!(
-        headings.iter().any(|label| return label == "Invented subsection title"),
+        headings
+            .iter()
+            .any(|label| return label == "Invented subsection title"),
         "the subsection title is a heading text: {headings:?}"
     );
     let prose = page_text_labelled(&app, BLOCK_PROSE);
@@ -529,7 +530,11 @@ fn the_arrow_and_page_keys_scroll_the_notices_and_home_returns_to_the_top() {
     app.set_licenses_blocks(ModelRc::new(NoticeBlocks::new(text)));
     settle();
     let top = y_of_first_notice_line(&app);
-    assert_eq!(licenses_scroll_value(&app), 0.0, "the list starts at its top");
+    assert_eq!(
+        licenses_scroll_value(&app),
+        0.0,
+        "the list starts at its top"
+    );
     tap(&app, "Down");
     let after_down = licenses_scroll_value(&app);
     assert!(after_down > 0.0, "Down scrolls down: {after_down}");
@@ -541,18 +546,17 @@ fn the_arrow_and_page_keys_scroll_the_notices_and_home_returns_to_the_top() {
     );
     tap(&app, "Up");
     let after_up = licenses_scroll_value(&app);
-    assert!(after_up < after_page, "Up scrolls back: {after_page} to {after_up}");
+    assert!(
+        after_up < after_page,
+        "Up scrolls back: {after_page} to {after_up}"
+    );
     tap(&app, "End");
     assert!(
         licenses_scroll_value(&app) > after_up + 1.0,
         "End scrolls to the end"
     );
     tap(&app, "Home");
-    assert_eq!(
-        licenses_scroll_value(&app),
-        0.0,
-        "Home returns to the top"
-    );
+    assert_eq!(licenses_scroll_value(&app), 0.0, "Home returns to the top");
     assert_eq!(
         y_of_first_notice_line(&app),
         top,

@@ -114,6 +114,10 @@ impl Controller {
             PausedOutput::KeepTrying,
         );
         self.apply_output_notices(notices);
+        // A paused output stops being called once its last sound has left it.
+        if let Some(output) = self.keeper.output() {
+            output.rest_when_quiet();
+        }
     }
 
     /// Do and tell what the keeper asked for after one call,

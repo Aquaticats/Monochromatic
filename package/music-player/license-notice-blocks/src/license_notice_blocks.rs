@@ -62,6 +62,24 @@ const RULE_LENGTH: usize = 40;
 const WRAPPED_LINE_MIN: usize = 45;
 
 /// What:
+/// `const WIDEST_TEXT_COLUMN: usize = 80` is the widest column a plain text file is usually cut to.
+/// Why:
+/// a paragraph that is one line longer than that was never cut,
+/// such as the introduction this repository writes itself,
+/// and reads as prose;
+/// a list entry or a centered title stays below it.
+/// In the notices of 2027-01-01 no single line above it is anything else.
+/// `usize` counts characters (siblings `u32`,
+/// `u64` and `i32`),
+/// the same unit as the trimmed length it bounds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const WIDEST_TEXT_COLUMN = 80;
+/// ```
+const WIDEST_TEXT_COLUMN: usize = 80;
+
+/// What:
 /// `const SECTION_HEADING_LINES: usize = 3` is how many lines a section heading takes.
 /// Why:
 /// a section heading is a rule,
@@ -158,6 +176,7 @@ fn is_rule(
 /// Why:
 /// hard-wrapped prose reads badly when each source line breaks again at the screen width,
 /// so it is joined;
+/// a paragraph written as one long line is prose as well;
 /// anything shorter keeps its line breaks with the indentation all its lines share removed.
 /// `&[&str]` is a borrowed slice of borrowed lines (siblings `Vec<&str>` and `Vec<String>`),
 /// so the paragraph needs no copy while it is read.
@@ -166,7 +185,8 @@ fn is_rule(
 /// ```ts
 /// function blockOf(lines: string[]): LicenseBlock {
 ///   const wrapped = lines.length >= 2 && lines.slice(0, -1).every((l) => l.trim().length >= WRAPPED_LINE_MIN);
-///   return wrapped
+///   const neverCut = lines.length === 1 && lines[0].trim().length > WIDEST_TEXT_COLUMN && /\s/.test(lines[0].trim());
+///   return wrapped || neverCut
 ///     ? { kind: "prose", text: lines.map((l) => l.trim()).join(" ") }
 ///     : { kind: "lines", text: lines.join("\n") };
 /// }
@@ -177,7 +197,11 @@ fn block_of(lines: &[&str]) -> LicenseBlock {
         && lines[..lines.len() - 1]
             .iter()
             .all(|line| return line.trim().chars().count() >= WRAPPED_LINE_MIN);
-    if wrapped {
+    // Whether the paragraph is one line of several words that no column would hold; a long line without a space is no prose.
+    let never_cut: bool = lines.len() == 1
+        && lines[0].trim().chars().count() > WIDEST_TEXT_COLUMN
+        && lines[0].trim().contains(char::is_whitespace);
+    if wrapped || never_cut {
         // Trimmed lines joined with one space make one paragraph that wraps to the screen.
         let joined: String = lines
             .iter()

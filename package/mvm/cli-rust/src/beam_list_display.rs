@@ -285,11 +285,23 @@ pub(crate) fn show_rows(
         }
         let size: String = size_parts.join(", ");
         // What: the size clause with parentheses, empty when there is no size.
-        // Why:  today's row omits the clause when Beam gave neither number.
+        // Why:  today's row omits the clause when the backend gave neither number.
         let size_clause: String = if size.is_empty() {
             String::new()
         } else {
             format!("  ({size})")
+        };
+        // What: the region clause, empty when the backend lists no region.
+        // Why:  today's row says where the machine stands when the backend has more than one place.
+        let region_clause: String = match machine.region.as_ref() {
+            Some(region) => format!("  in {region}"),
+            None => String::new(),
+        };
+        // What: the deletion-time clause, empty when the provider sets no end.
+        // Why:  today's row names when the provider will delete the machine by itself.
+        let gone_clause: String = match machine.terminates_at.as_ref() {
+            Some(terminates_at) => format!("  gone at {terminates_at}"),
+            None => String::new(),
         };
         // What: the worktree words a record names for this machine.
         // Why:  today's row prints a `made in` clause only when a record carries one.
@@ -299,7 +311,7 @@ pub(crate) fn show_rows(
         };
         stdout.push_str(
             format!(
-                "{name_cell}{}{size_clause}{from_worktree}\n",
+                "{name_cell}{}{size_clause}{region_clause}{gone_clause}{from_worktree}\n",
                 machine.status
             )
             .as_str(),

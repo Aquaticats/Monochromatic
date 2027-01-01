@@ -85,6 +85,12 @@ const KEY_RETURN: u32 = 0xff0d;
 const KEY_ESCAPE: u32 = 0xff1b;
 /// The letter D's X11 keysym (`XK_d`).
 const KEY_D: u32 = 0x64;
+/// The letter C's X11 keysym (`XK_c`).
+const KEY_C: u32 = 0x63;
+/// The left Ctrl key's X11 keysym (`XK_Control_L`).
+const KEY_CTRL_L: u32 = 0xffe3;
+/// Home's X11 keysym (`XK_Home`).
+const KEY_HOME: u32 = 0xff50;
 /// The digit 2's X11 keysym (`XK_2`).
 const KEY_2: u32 = 0x32;
 
@@ -100,6 +106,16 @@ const TRACK_ROW_POINT_X: f64 = 100.0;
 /// The vertical middle of the first track row inside the folded player window,
 /// in logical pixels.
 const TRACK_ROW_POINT_Y: f64 = 92.0;
+/// How tall one track row is when its two lines are shown,
+/// in logical pixels (`row-two-line-height` in `ui/tracks.slint`).
+const TRACK_ROW_HEIGHT: f64 = 72.0;
+/// Height in pixels of one row of the track menu card,
+/// from `ui/menu.slint`'s `max(48px, row.preferred-height)`.
+const MENU_ROW_HEIGHT: f64 = 48.0;
+/// Distance in pixels from the menu card's bottom edge to the middle of the `Copy filename` row,
+/// which sits directly above `Move to trash`:
+/// the last row's height plus half of the `Copy filename` row.
+const COPY_ROW_FROM_CARD_BOTTOM: f64 = MENU_ROW_HEIGHT + (MENU_ROW_HEIGHT / 2.0);
 
 /// A point on the virtual desktop outside the player window,
 /// in logical pixels,
@@ -314,6 +330,163 @@ fn wait_for(
 }
 
 /// What:
+///     Waits until the popup surface `popup` has attached a buffer and committed it in the player's messages.
+/// Why:
+///     A pointer click lands on a popup only after its first frame is mapped;
+///     clicking earlier hits the main window behind it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function waitForPopupDrawn(popup: number, logPath: string, player: ChildProcess, what: string): string;
+/// ```
+fn wait_for_popup_drawn(
+    popup: u32,
+    before_messages: usize,
+    log_path: &Path,
+    player: &mut Child,
+    what: &str,
+) -> String {
+    return wait_for(log_path, player, what, |log| {
+        let mut attached = false;
+        for message in wayland_messages(log).into_iter().skip(before_messages) {
+            if !message.sent || message.kind != "wl_surface" || message.object != popup {
+                continue;
+            }
+            if message.name == "attach" {
+                attached = true;
+            }
+            if attached && message.name == "commit" {
+                return true;
+            }
+        }
+        return false;
+    });
+}
+
+/// What:
+///     Asserts that after `before_messages` the player sent `wl_data_device.set_selection`
+///     with a nonzero serial that matches a pointer button event in the player's messages.
+/// Why:
+///     A clipboard write on Wayland names the input event that asked for it;
+///     a serial that named no input event would be refused by the compositor.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function assert_selection_set(log: string, beforeMessages: number, what: string): void;
+/// ```
+fn assert_selection_set(
+    log: &str,
+    before_messages: usize,
+    what: &str,
+) -> u32 {
+    let messages = wayland_messages(log);
+    let found = messages
+        .iter()
+        .enumerate()
+        .skip(before_messages)
+        .find(|(_, message)| {
+            return message.sent
+                && message.kind == "wl_data_device"
+                && message.name == "set_selection";
+        });
+    let Some((at, selection)) = found else {
+        panic!("{what}: no wl_data_device.set_selection was sent; the player's log:\n{log}");
+    };
+    let serial = selection
+        .arguments
+        .get(1)
+        .and_then(|text| return text.parse::<u32>().ok())
+        .expect("wl_data_device.set_selection carries a source and a numeric serial");
+    assert_ne!(
+        serial, 0,
+        "{what}: wl_data_device.set_selection carried serial 0"
+    );
+    let named_by_a_button = messages[..at].iter().rev().any(|message| {
+        return !message.sent
+            && message.kind == "wl_pointer"
+            && message.name == "button"
+            && message
+                .arguments
+                .first()
+                .and_then(|text| return text.parse::<u32>().ok())
+                == Some(serial);
+    });
+    assert!(
+        named_by_a_button,
+        "{what}: the selection serial {serial} named no pointer button event; the player's log:\n{log}"
+    );
+    return serial;
+}
+
+/// What:
+///     Runs `wl-paste --no-newline` in the hidden KWin session and answers its text on success,
+///     or nothing when the clipboard could not be read yet.
+/// Why:
+///     The test checks what a listener pasting on that display would receive,
+///     without touching the owner's clipboard.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function clipboardText(kwin: HiddenKwin, name: string): string | undefined;
+/// ```
+fn clipboard_text(kwin: &HiddenKwin) -> Option<String> {
+    let output_path = kwin.test_folder().join("clipboard-read.txt");
+    let output = File::create(&output_path).expect("make the clipboard read's output file");
+    let mut reader = kwin
+        .command("wl-paste")
+        .args(["--no-newline"])
+        .stdout(Stdio::from(output))
+        .stderr(Stdio::null())
+        .spawn()
+        .expect("start wl-paste in the hidden KWin session");
+    let began = Instant::now();
+    loop {
+        if let Some(status) = reader.try_wait().expect("ask whether wl-paste ended") {
+            if !status.success() {
+                return None;
+            }
+            return Some(fs::read_to_string(&output_path).unwrap_or_default());
+        }
+        if began.elapsed() >= STEP_LIMIT {
+            let _ = reader.kill();
+            let _ = reader.wait();
+            panic!("wl-paste did not answer within {STEP_LIMIT:?}");
+        }
+        std::thread::sleep(POLL_INTERVAL);
+    }
+}
+
+/// What:
+///     Waits until the hidden KWin session's clipboard holds `expected` and answers the text read.
+/// Why:
+///     A clipboard write and a reader's answer are two clients of the compositor;
+///     the test waits for the listener's side to show the name rather than sleeping a fixed time.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function waitForClipboard(kwin: HiddenKwin, expected: string, what: string): string;
+/// ```
+fn wait_for_clipboard(
+    kwin: &HiddenKwin,
+    expected: &str,
+    what: &str,
+) -> String {
+    let began = Instant::now();
+    loop {
+        let read = clipboard_text(kwin);
+        if read.as_deref() == Some(expected) {
+            return read.expect("the clipboard text just matched");
+        }
+        assert!(
+            began.elapsed() < STEP_LIMIT,
+            "{what}: the clipboard did not hold {expected:?} within {STEP_LIMIT:?}; the last read was {read:?}; KWin wrote:\n{}",
+            kwin.log()
+        );
+        std::thread::sleep(POLL_INTERVAL);
+    }
+}
+
+/// What:
 ///     Waits until the keyboard is on `surface` in the player's messages and answers the log.
 /// Why:
 ///     The popup taking the keyboard and the main window getting it back are Wayland events
@@ -473,9 +646,9 @@ fn player_client_origin(
 /// test.skip('the song menu takes the keyboard in a hidden KWin', () => { ... });
 /// ```
 #[test]
-#[ignore = "needs kwin_wayland and gdbus; run with --run-ignored ignored-only"]
+#[ignore = "needs kwin_wayland, gdbus and wl-paste; run with --run-ignored ignored-only"]
 fn the_song_menu_takes_the_keyboard_in_a_hidden_kwin() {
-    require_programs(&["gdbus"]);
+    require_programs(&["gdbus", "wl-paste"]);
     let kwin = HiddenKwin::start(
         env!("CARGO_TARGET_TMPDIR"),
         "song-menu-keyboard",
@@ -902,6 +1075,103 @@ fn the_song_menu_takes_the_keyboard_in_a_hidden_kwin() {
                         .is_some_and(|ring| return ring != ring_before);
             });
         },
+    );
+
+    // Copying one name by keyboard, then choosing another song's Copy filename with the pointer,
+    // puts the second song's name on the clipboard.
+    kwin.press_keysym(KEY_HOME);
+    wait_for(
+        &log_path,
+        &mut player,
+        "Home moving the track list's ring to the first song",
+        |log| {
+            return last_state(log).is_some_and(|state| {
+                return state["menu_open"] == false && state["ring_track_title"] == "First Tone";
+            });
+        },
+    );
+    kwin.press_keysym_chord(&[KEY_CTRL_L, KEY_SHIFT_L], KEY_C);
+    wait_for_clipboard(&kwin, "First Tone.wav", "the first copy");
+
+    // The player lists files by name, so the second row under `First Tone.wav` is `Fourth Tone.wav`.
+    let second_row_point = (
+        client_x + TRACK_ROW_POINT_X,
+        client_y + TRACK_ROW_POINT_Y + TRACK_ROW_HEIGHT,
+    );
+    let log_before_pointer_copy = fs::read_to_string(&log_path).unwrap_or_default();
+    let messages_before_pointer_copy = wayland_messages(&log_before_pointer_copy).len();
+    let menus_before_pointer_copy = log_before_pointer_copy.matches("track menu filled").count();
+    kwin.click(second_row_point.0, second_row_point.1, PointerButton::Right);
+    let opened_for_pointer_copy = wait_for(
+        &log_path,
+        &mut player,
+        "a right click on the second song opening the song menu's popup window",
+        |log| {
+            if log.matches("track menu filled").count() <= menus_before_pointer_copy {
+                return false;
+            }
+            let messages = wayland_messages(log);
+            let current = keyboard_surface(&messages);
+            return current.is_some() && current != Some(window_surface);
+        },
+    );
+    let popup_surface = keyboard_surface(&wayland_messages(&opened_for_pointer_copy))
+        .expect("the popup surface that took the keyboard");
+    let drawn_for_pointer_copy = wait_for_popup_drawn(
+        popup_surface,
+        messages_before_pointer_copy,
+        &log_path,
+        &mut player,
+        "the pointer menu's popup drawing its first frame",
+    );
+    let pointer_menu = last_state(&drawn_for_pointer_copy).expect("the pointer menu's open state");
+    let copy_menu_x = pointer_menu["menu_x"]
+        .as_f64()
+        .expect("the pointer menu's x");
+    let copy_menu_y = pointer_menu["menu_y"]
+        .as_f64()
+        .expect("the pointer menu's y");
+    let copy_menu_width = pointer_menu["menu_width"]
+        .as_f64()
+        .expect("the pointer menu's width");
+    let copy_menu_height = pointer_menu["menu_height"]
+        .as_f64()
+        .expect("the pointer menu's height");
+    let copy_point = (
+        client_x + copy_menu_x + (copy_menu_width / 2.0),
+        client_y + copy_menu_y + copy_menu_height - COPY_ROW_FROM_CARD_BOTTOM,
+    );
+    let log_before_copy_click = fs::read_to_string(&log_path).unwrap_or_default();
+    let messages_before_copy_click = wayland_messages(&log_before_copy_click).len();
+    assert_eq!(
+        keyboard_surface(&wayland_messages(&log_before_copy_click)),
+        Some(popup_surface),
+        "the popup surface did not keep the keyboard before the Copy filename click"
+    );
+    kwin.click(copy_point.0, copy_point.1, PointerButton::Left);
+    wait_for(
+        &log_path,
+        &mut player,
+        "the left click on Copy filename closing the song menu",
+        |log| {
+            return last_state(log).is_some_and(|state| return state["menu_open"] == false);
+        },
+    );
+    wait_for_keyboard_on(
+        window_surface,
+        &log_path,
+        &mut player,
+        "the main window getting the keyboard back after choosing Copy filename",
+    );
+    let copied = wait_for_clipboard(&kwin, "Fourth Tone.wav", "the pointer menu's Copy filename");
+    let after_pointer_copy = fs::read_to_string(&log_path).unwrap_or_default();
+    let selection_serial = assert_selection_set(
+        &after_pointer_copy,
+        messages_before_copy_click,
+        "from the Copy filename click",
+    );
+    eprintln!(
+        "Copy filename by pointer put {copied:?} on the clipboard: the popup surface {popup_surface} had the keyboard (main surface {window_surface}), and wl_data_device.set_selection carried serial {selection_serial}"
     );
 
     // Shift+F10 is unbound (D114): it opens nothing and changes no ring.

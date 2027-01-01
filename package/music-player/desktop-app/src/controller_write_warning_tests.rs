@@ -3,12 +3,27 @@
 use super::*;
 use crate::command::Update;
 
+/// Import the wait after a refused write before the folder is asked again.
+/// What:
+///     `WAIT_AFTER_A_FAILED_WRITE` is the shared five-minute wait truepeak-core uses after a failed write.
+/// Why:
+///     the test moves its clock by this same wait,
+/// so it states no second wait of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { WAIT_AFTER_A_FAILED_WRITE } from "truepeak-core/music_folder_library/when_a_write_is_due";
+/// ```
+use truepeak_core::music_folder_library::when_a_write_is_due::WAIT_AFTER_A_FAILED_WRITE;
+
 /// A folder with a complete library,
 /// and a controller that records whether each warning update said something.
-/// `refused` is the switch that refuses the listening writes.
+/// `refused` is the switch that refuses writes while it is set,
+/// and `refuses_every_write` says whether it refuses every path or only listening writes.
 fn controller_over_a_complete_library(
     tag: &str,
     refused: &Arc<AtomicBool>,
+    refuses_every_write: bool,
 ) -> (
     TempTree,
     PathBuf,
@@ -35,8 +50,9 @@ fn controller_over_a_complete_library(
     );
     controller.music_folder_test_paths = Some((app, home));
     let (append_flag, new_flag) = (Arc::clone(refused), Arc::clone(refused));
-    let answer = |flag: &AtomicBool, path: &Path| {
-        if flag.load(Ordering::SeqCst) && path.to_string_lossy().contains("listening") {
+    let answer = |flag: &AtomicBool, refuse_all: bool, path: &Path| {
+        let refused_path: bool = refuse_all || is_listening_file(path);
+        if flag.load(Ordering::SeqCst) && refused_path {
             return Err(std::io::Error::new(
                 std::io::ErrorKind::PermissionDenied,
                 "stand-in",
@@ -46,8 +62,12 @@ fn controller_over_a_complete_library(
     };
     controller.music_folder_test_hooks = Some(Arc::new(DesktopTestHooks {
         on_open_read: None,
-        before_append: Some(Box::new(move |path| return answer(&append_flag, path))),
-        before_new_file: Some(Box::new(move |path| return answer(&new_flag, path))),
+        before_append: Some(Box::new(move |path| {
+            return answer(&append_flag, refuses_every_write, path);
+        })),
+        before_new_file: Some(Box::new(move |path| {
+            return answer(&new_flag, refuses_every_write, path);
+        })),
         on_cache_operation: None,
     }));
     return (tree, root, controller, notices);
@@ -57,7 +77,7 @@ fn controller_over_a_complete_library(
 fn a_listening_write_that_fails_warns_and_one_that_works_clears_the_warning() {
     let refused = Arc::new(AtomicBool::new(true));
     let (_tree, root, mut controller, notices) =
-        controller_over_a_complete_library("warn-listening", &refused);
+        controller_over_a_complete_library("warn-listening", &refused, false);
     controller.handle_command(Command::OpenRoot {
         root: root.clone(),
         select: Some(root.join("b.wav")),
@@ -99,7 +119,7 @@ fn a_listening_write_that_fails_warns_and_one_that_works_clears_the_warning() {
 fn an_opening_that_writes_nothing_says_nothing_about_the_folder_and_lets_measuring_begin() {
     let refused = Arc::new(AtomicBool::new(false));
     let (_tree, root, mut controller, notices) =
-        controller_over_a_complete_library("warn-empty-flush", &refused);
+        controller_over_a_complete_library("warn-empty-flush", &refused, false);
     controller.handle_command(Command::OpenRoot {
         root: root.clone(),
         select: None,
@@ -118,5 +138,187 @@ fn an_opening_that_writes_nothing_says_nothing_about_the_folder_and_lets_measuri
     assert!(
         controller.music_folder_start.folder_writable.is_some(),
         "measuring does not wait for a write"
+    );
+}
+
+/// What:
+///     `facts_and_listening_records` reads every fact and listening-state record in `cache_folder`.
+/// Why:
+///     the test checks what reached the folder's own files,
+///     not only what the controller remembers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function factsAndListeningRecords(cacheFolder: string): { facts: TrackFact[]; listening: ListeningState[] }
+/// ```
+fn facts_and_listening_records(
+    cache_folder: &Path
+) -> (
+    Vec<truepeak_core::appended_records::TrackFact>,
+    Vec<ListeningState>,
+) {
+    let mut facts: Vec<truepeak_core::appended_records::TrackFact> = Vec::new();
+    let mut listening: Vec<ListeningState> = Vec::new();
+    // What:     `read_dir(...).ok()` gives the entries or nothing when the folder was not made.
+    // Why:      a refused first write may leave no cache folder yet; the wait then sees no records.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const entries = fs.existsSync(cacheFolder) ? fs.readdirSync(cacheFolder) : [];
+    // ```
+    let Some(entries) = std::fs::read_dir(cache_folder).ok() else {
+        return (facts, listening);
+    };
+    for entry in entries.flatten() {
+        let name = entry.file_name();
+        let Some(parsed) = parse_file_name(&name) else {
+            continue;
+        };
+        let file = match std::fs::File::open(entry.path()) {
+            Ok(file) => file,
+            Err(_) => continue,
+        };
+        let outcome = read_records(&file, |record| match record {
+            truepeak_core::appended_records::Record::Fact(fact) => facts.push(fact),
+            truepeak_core::appended_records::Record::ListeningState(state) => {
+                listening.push(state);
+            }
+        });
+        assert!(outcome.is_ok(), "the cache file {parsed:?} was read");
+    }
+    return (facts, listening);
+}
+
+/// What:
+///     `has_levels` says whether every named track has a gain in the facts file of `cache_folder`.
+/// Why:
+///     the test proves the levels kept in the private cache reached the folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function hasLevels(cacheFolder: string, names: string[]): boolean
+/// ```
+fn has_levels(
+    cache_folder: &Path,
+    names: &[String],
+) -> bool {
+    let (facts, _listening) = facts_and_listening_records(cache_folder);
+    return names.iter().all(|name| {
+        return facts
+            .iter()
+            .any(|fact| return fact.path == name.as_bytes() && fact.gain.is_some());
+    });
+}
+
+/// What:
+///     `listening_last_is` says whether `cache_folder` holds the state of `path` at `position_secs`.
+/// Why:
+///     the test proves the last place reached the folder without the listener acting again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function listeningLastIs(cacheFolder: string, path: Uint8Array, positionSecs: number): boolean
+/// ```
+fn listening_last_is(
+    cache_folder: &Path,
+    path: &[u8],
+    position_secs: f64,
+) -> bool {
+    let (_facts, listening) = facts_and_listening_records(cache_folder);
+    return listening.iter().any(|state| {
+        return state.path == path && state.position_secs == position_secs;
+    });
+}
+
+/// What:
+///     `a_folder_that_refuses_the_levels_and_the_place_writes_them_when_it_takes_writes_again`
+///     refuses every write for a while,
+///     then lets the folder take writes without the listener acting again.
+/// Why:
+///     a listener must not be left with the warning,
+///     nor with kept levels or a kept place that never reach the folder.
+#[test]
+fn a_folder_that_refuses_the_levels_and_the_place_writes_them_when_it_takes_writes_again() {
+    let refused = Arc::new(AtomicBool::new(true));
+    let (_tree, root, mut controller, notices) =
+        controller_over_a_complete_library("warn-refuses-everything", &refused, true);
+    controller.listening_test_now_ns = Some(START_NS);
+    let cache_folder = root.join(crate::music_folder_cache::CACHE_FOLDER_NAME);
+    controller.handle_command(Command::OpenRoot {
+        root: root.clone(),
+        select: Some(root.join("b.wav")),
+        play: false,
+    });
+    wait_until(
+        &mut controller,
+        |state| {
+            return state.source.is_some()
+                && state.music_folder_start.integrated_looks > 0
+                && state.music_folder_start.folder_writable == Some(false)
+                && !state.music_folder_start.kept_in_private.is_empty();
+        },
+        "a level kept in the private cache after a refused write",
+    );
+    controller.handle_command(Command::Seek(12.0));
+    controller.handle_command(Command::WindowLostFront);
+    wait_until(
+        &mut controller,
+        |state| {
+            return state.listening_owed.is_some()
+                && state.music_folder_start.folder_writable == Some(false);
+        },
+        "the kept place after a refused listening write",
+    );
+    assert_eq!(
+        notices.lock().expect("the notices").last(),
+        Some(&true),
+        "the warning is shown"
+    );
+    let kept_levels: Vec<String> = controller
+        .music_folder_start
+        .kept_in_private
+        .iter()
+        .map(|path| {
+            return path
+                .strip_prefix(&root)
+                .expect("a kept level lies below the library root")
+                .to_string_lossy()
+                .into_owned();
+        })
+        .collect();
+    assert!(!kept_levels.is_empty(), "a level was kept privately");
+    refused.store(false, Ordering::SeqCst);
+    controller.listening_test_now_ns = Some(
+        START_NS.saturating_add(
+            u64::try_from(WAIT_AFTER_A_FAILED_WRITE.as_nanos())
+                .expect("the failed-write wait fits in nanoseconds"),
+        ),
+    );
+    wait_until(
+        &mut controller,
+        |state| {
+            return state.music_folder_start.folder_writable == Some(true)
+                && state.listening_owed.is_none()
+                && state.music_folder_start.last_flush_failure.is_none();
+        },
+        "the warning gone",
+    );
+    assert_eq!(
+        notices.lock().expect("the notices").last(),
+        Some(&false),
+        "the warning is gone"
+    );
+    let (facts, _listening) = facts_and_listening_records(&cache_folder);
+    assert!(
+        has_levels(&cache_folder, &kept_levels),
+        "the kept levels reached the facts file: kept {kept_levels:?}, facts {:?}",
+        facts
+            .iter()
+            .map(|fact| return (String::from_utf8_lossy(&fact.path).into_owned(), fact.gain))
+            .collect::<Vec<_>>()
+    );
+    assert!(
+        listening_last_is(&cache_folder, b"b.wav", 12.0),
+        "the last place reached the listening-state file"
     );
 }

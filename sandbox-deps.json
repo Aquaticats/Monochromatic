@@ -3256,6 +3256,24 @@
         "path": "package/terminal-recording/recorder"
       }
     },
+    "package/github-actions-step/core": {
+      "@monochromatic-dev/config-typescript": {
+        "kind": "workspace",
+        "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/test-harness-core": {
+        "kind": "workspace",
+        "path": "package/test-harness/core"
+      },
+      "@monochromatic-dev/test-harness-core-expect": {
+        "kind": "workspace",
+        "path": "package/test-harness/core-expect"
+      },
+      "@types/node": {
+        "kind": "store",
+        "version": "26.6.12"
+      }
+    },
     "package/gradle/switch-library-sites": {
       "@monochromatic-dev/config-typescript": {
         "kind": "workspace",
@@ -3988,6 +4006,10 @@
       "@monochromatic-dev/environment-checkout-folders-on-search-path": {
         "kind": "workspace",
         "path": "package/environment/checkout-folders-on-search-path"
+      },
+      "@monochromatic-dev/github-actions-step-core": {
+        "kind": "workspace",
+        "path": "package/github-actions-step/core"
       },
       "@monochromatic-dev/installing-a-user-unit-core-ts": {
         "kind": "workspace",

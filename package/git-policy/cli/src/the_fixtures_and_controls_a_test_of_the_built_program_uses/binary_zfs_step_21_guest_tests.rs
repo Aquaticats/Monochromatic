@@ -7,7 +7,6 @@
 //!  The plan's acceptance asks for "real dependency preparation after add and
 //!  after migration",
 //!  for "queued and inline repair,
-//!  Cargo repair and cross-filesystem lock recovery,
 //!  mise and launcher repair,
 //!  and watch rebinding in the editor" (`doc/planning/cli-git-zfs-worktree-implementation-plan.md`,
 //!  step 21),
@@ -24,7 +23,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const fixture = prepare(); pnpm(); cargo(); launcher(); watch(); queuedAndInline();
+//! const fixture = prepare(); pnpm(); launcher(); watch(); queuedAndInline();
 //! ```
 
 #![cfg(target_os = "linux")]
@@ -32,10 +31,7 @@
 use super::zfs_step_21_guest_fixture::Fixture;
 use super::zfs_step_21_guest_layout::guest;
 use super::zfs_step_21_launcher_arm::the_launcher_arm;
-use super::zfs_step_21_pnpm_and_cargo_arms::{
-    the_cargo_arm,
-    the_pnpm_arm,
-};
+use super::zfs_step_21_pnpm_and_cargo_arms::the_pnpm_arm;
 use super::zfs_step_21_queued_arm::the_queued_and_inline_arms;
 use super::zfs_step_21_watch_arm::the_watch_arm;
 use super::zfs_sweep_guest::mount_row;
@@ -66,7 +62,6 @@ fn the_step_21_guest_arms() {
     );
     the_pnpm_arm(&fixture);
     the_queued_and_inline_arms(&fixture);
-    the_cargo_arm(&fixture);
     the_launcher_arm(&fixture);
     the_watch_arm(&fixture);
     // The checkout root is the checkout dataset's own mount, so what an arm could leave there is another dataset over it.

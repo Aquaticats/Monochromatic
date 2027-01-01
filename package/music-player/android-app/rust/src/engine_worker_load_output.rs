@@ -216,6 +216,7 @@ impl<O: AudioOutput> LoadOutput for NativeLoadOutput<'_, O> {
         // ```
         self.state.stream = None;
         self.state.lost = None;
+        self.state.stream_started = false;
         self.state.asks_unchanged_since = None;
         self.state.ring_home = None;
         // What:     `self.state.producer.clear_track();` forgets the format, staged song, ring and carryover.
@@ -370,7 +371,8 @@ impl<O: AudioOutput> LoadOutput for NativeLoadOutput<'_, O> {
     ///      `fn start_new_output(&mut self, prepared: PreparedNativeSource) -> Result<(), ()>` publishes the new
     ///           track's facts,
     ///      stores the decoder,
-    ///      and builds and starts the AAudio output.
+    ///      and opens the AAudio output,
+    ///      starting it when the player is to play.
     /// Why:
     ///       The starting gain is already stored when this step runs,
     ///      so the first new callback plays at it.
@@ -479,7 +481,8 @@ impl<O: AudioOutput> LoadOutput for NativeLoadOutput<'_, O> {
         // ```
         self.state.source = Some(source);
         // What:     `if reconfigure_output(self.state, self.control, spec.rate, spec.channels).is_err() { return
-        //           Err(()); }` builds and starts the AAudio output and returns a load failure when it fails.
+        //           Err(()); }` opens the AAudio output, starting it when the player is to play,
+        //           and returns a load failure when the opening fails.
         // Why:      A failed output start leaves no stream or ring producer; `perform_load` abandons the load.
         //
         // In TS you'd write (pseudocode):

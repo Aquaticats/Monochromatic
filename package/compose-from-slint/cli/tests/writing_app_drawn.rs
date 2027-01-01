@@ -110,7 +110,7 @@ fn app_drawn_component_gets_a_state_and_an_app_interface() {
         pane.contains("val caption = Prop<String>(\"\")"),
         "pane: {pane}"
     );
-    assert!(pane.contains("caption.bind { \"plain\" }"), "pane: {pane}");
+    assert!(pane.contains("caption.init(\"plain\")"), "pane: {pane}");
     assert!(
         pane.contains("val accent = Prop<Boolean>(false)"),
         "pane: {pane}"
@@ -136,9 +136,9 @@ fn app_drawn_component_gets_a_state_and_an_app_interface() {
         "pane: {pane}"
     );
     // The component root's own preferred and least width remain state bindings the layout reads.
-    assert!(pane.contains("minWidth.bind { 50f }"), "pane: {pane}");
-    assert!(pane.contains("preferredWidth.bind { 80f }"), "pane: {pane}");
-    assert!(pane.contains("height.bind { 36f }"), "pane: {pane}");
+    assert!(pane.contains("minWidth.init(50f)"), "pane: {pane}");
+    assert!(pane.contains("preferredWidth.init(80f)"), "pane: {pane}");
+    assert!(pane.contains("height.init(36f)"), "pane: {pane}");
     // The app interface takes the state, a modifier for its drawing and every public function.
     let app_file = file_named(&files, "DrawnPaneApp.kt");
     assert!(

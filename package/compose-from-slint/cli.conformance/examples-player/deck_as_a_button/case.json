@@ -2,13 +2,16 @@
   "component": "DeckAsAButtonBench",
   "width": 411,
   "height": 891,
-  "entry": "examples.player.DeckAsAButtonExample",
+  "entry": "examples.deck_as_a_button.DeckAsAButtonExample",
   "slint": "deck_as_a_button_bench.slint",
-  "generateSlint": "../../../../music-player/desktop-app/ui/app_window.slint",
-  "generateComponent": "DeckAsAButton",
+  "generateSlint": "deck_as_a_button_bench.slint",
+  "generateComponent": "DeckAsAButtonPanel",
   "generated": true,
   "variants": [
-    "text-100-light-ltr"
+    "text-100-light-ltr",
+    "text-200-light-ltr",
+    "text-100-dark-ltr",
+    "text-200-dark-ltr"
   ],
   "edition": "1.20",
   "experimentalFeatures": [

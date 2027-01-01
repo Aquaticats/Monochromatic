@@ -203,3 +203,14 @@ fn a_sink_given_up_for_a_new_plug_raises_no_doubt_and_no_silence() {
     watch.removed(HEADPHONE_SINK, now);
     assert!(!watch.in_doubt());
 }
+
+#[test]
+fn a_stream_playing_to_a_sink_again_forgets_the_old_doubt() {
+    let now = Instant::now();
+    let mut watch = into_a_card(now);
+    watch.route_listed(CARD, "headphones", Plugged::No, now);
+    assert!(watch.in_doubt());
+    watch.forget_doubt();
+    assert!(!watch.in_doubt());
+    assert_eq!(watch.verdict(now + SETTLE_BEFORE_VERDICT * 2), None);
+}

@@ -1,9 +1,45 @@
 // Draws the player's DeckAsAButton for the conformance bench with invented content, inside a window of 411 by
-// 891 logical pixels.
+// 891 logical pixels. The panel carries a real deck body so the card has height and the closed button draws on
+// both sides.
 import "../../../../font/roboto-flex/android-res/font/roboto_flex.ttf";
 import { Theme } from "../../../../music-player/desktop-app/ui/theme.slint";
+import { Sp } from "../../../../music-player/desktop-app/ui/sp.slint";
+import { BenchText } from "../../shared/bench_text_scale.slint";
 import { DeckAsAButton } from "../../../../music-player/desktop-app/ui/deck_as_a_button.slint";
 import { DeckStatus } from "../../../../music-player/desktop-app/ui/round_button_face.slint";
+import { TransportDeck } from "../../../../music-player/desktop-app/ui/deck.slint";
+
+// The generated part of the example: the round deck button with the deck body a host supplies.
+export component DeckAsAButtonPanel inherits Rectangle {
+    width: 411px;
+    height: 891px;
+    background: Theme.canvas;
+    DeckAsAButton {
+        x: 0px;
+        y: 0px;
+        width: parent.width;
+        height: parent.height;
+        open: false;
+        reduced-motion: true;
+        deck-width: 411px;
+        kept-above: 58px;
+        album: "Lantern Harbour";
+        track: "Bright Tide";
+        status: DeckStatus.playing;
+        mode: 1;
+        card := TransportDeck {
+            title: "Bright Tide";
+            folder: "Lantern Harbour";
+            subtitle: "1 of 3";
+            position-seconds: 60;
+            duration-seconds: 215;
+            playing: true;
+            mode: 1;
+            shuffle-folder-label: "Lantern Harbour";
+            reveal-enabled: true;
+        }
+    }
+}
 
 export component DeckAsAButtonBench inherits Window {
     in property <bool> bench-dark: false;
@@ -15,19 +51,21 @@ export component DeckAsAButtonBench inherits Window {
     background: Theme.canvas;
     init => {
         Theme.scheme-override = root.bench-dark ? 2 : 1;
+        Sp.to = root.bench-text-scale > 1.5 ? BenchText.at200
+            : root.bench-text-scale > 1.0 ? BenchText.at130 : BenchText.from;
     }
-    DeckAsAButton {
+    DeckAsAButtonPanel {
         x: 0px;
         y: 0px;
         width: root.width;
         height: root.height;
-        open: false;
-        reduced-motion: true;
-        deck-width: 411px;
-        kept-above: 58px;
-        album: "Lantern Harbour";
-        track: "Bright Tide";
-        status: DeckStatus.playing;
-        mode: 1;
+    }
+    // The viewer loads the bench properties after init, so the handlers apply them too.
+    changed bench-dark => {
+        Theme.scheme-override = root.bench-dark ? 2 : 1;
+    }
+    changed bench-text-scale => {
+        Sp.to = root.bench-text-scale > 1.5 ? BenchText.at200
+            : root.bench-text-scale > 1.0 ? BenchText.at130 : BenchText.from;
     }
 }

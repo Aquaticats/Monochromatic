@@ -188,6 +188,21 @@ fn fake_pnpm(
     return record;
 }
 
+/// A fixture `cargo` that records every start and exits 0,
+/// and the file where it records them.
+fn fake_cargo_recording_starts(fixture: &Fixture) -> PathBuf {
+    let record: PathBuf = fixture.root.join("cargo-record");
+    executable(
+        bin(fixture).join("cargo").as_path(),
+        format!(
+            "#!/bin/sh\nprintf '%s\\n' \"$*\" >> '{}'\nexit 0\n",
+            record.display()
+        )
+        .as_bytes(),
+    );
+    return record;
+}
+
 /// A repository whose tracked files hold a lockfile and whose ignored directory holds a `node_modules` to copy.
 fn repository_with_node_modules(fixture: &Fixture) -> PathBuf {
     let repo: PathBuf = repository(fixture, OsStr::new("repo"));
@@ -1564,6 +1579,40 @@ fn a_merge_in_the_main_checkout_with_no_service_prints_the_manual_command() {
     remove(&fixture);
 }
 
+/// What:
+///  A worktree added through the btrfs snapshot rung starts no Cargo.
+/// Why:
+///  The Git program has no Cargo work for a worktree it makes,
+///  so a tracked Cargo.toml and a cargo on the add's path must cost no Cargo start on this route too.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const record = fakeCargo(); add(repo); expect(readFileSync(record, 'utf8')).toBe('');
+/// ```
+#[test]
+fn an_add_on_the_snapshot_rung_starts_no_cargo() {
+    let fixture: Fixture = fixture("repair-cargo-snapshot");
+    if !on_btrfs_or_acknowledged(&fixture, "an_add_on_the_snapshot_rung_starts_no_cargo") {
+        remove(&fixture);
+        return;
+    }
+    let repo: PathBuf = subvolume_repository(&fixture);
+    std::fs::write(
+        repo.join("Cargo.toml"),
+        b"[package]\nname = \"fixture\"\nversion = \"0.0.0\"\nedition = \"2024\"\n",
+    )
+    .expect("manifest");
+    commit_all(&fixture, repo.as_path(), "manifest");
+    let record: PathBuf = fake_cargo_recording_starts(&fixture);
+    add(&fixture, repo.as_path(), &[], "one", "../one");
+    let started: Vec<String> = recorded(record.as_path());
+    assert!(
+        started.is_empty(),
+        "the add through the snapshot rung started Cargo: {started:?}"
+    );
+    remove(&fixture);
+}
+
 /// The same add through the snapshot rung,
 /// which carries the ignored state itself,
 /// still starts pnpm in the new worktree.
@@ -1633,15 +1682,8 @@ fn no_checkout_and_the_opt_out_start_nothing() {
     remove(&fixture);
 }
 
-/// The words the ask for the worktree's tracked manifests carries.
-/// Why a copy and not a reference to the ask:
-///  the record is text a stand-in wrote,
-///  and this control reads it as text.
-const THE_MANIFEST_ASK: &str = "ls-files -z --full-name -- *Cargo.toml";
-
 /// The words the ask for the repository's common Git directory carries.
-/// Why a copy and not a reference to the ask,
-///  as `THE_MANIFEST_ASK` says:
+/// Why a copy and not a reference to the ask:
 ///  the control reads a record,
 ///  not the request's own arguments.
 const THE_COMMON_DIRECTORY_ASK: &str = "rev-parse --path-format=absolute --git-common-dir";
@@ -1744,81 +1786,6 @@ fn add_with_a_counted_git(
 }
 
 /// What:
-///  The recorded Git starts that ask for one of the package repair's two facts.
-/// Why:
-///  A fact a repair never reads costs a process,
-///  so a control reads the record for the two asks and for nothing else;
-///  a record that is not there yet holds no start.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const asked = readFileSync(record, 'utf8').split('\n').filter((line) => line.includes(MANIFEST_ASK) || line.includes(COMMON_ASK));
-/// ```
-fn the_repair_facts_asked(record: &Path) -> Vec<String> {
-    return std::fs::read_to_string(record)
-        .map(|text: String| {
-            return text
-                .lines()
-                .filter(|line: &&str| {
-                    return line.contains(THE_MANIFEST_ASK)
-                        || line.contains(THE_COMMON_DIRECTORY_ASK);
-                })
-                .map(str::to_owned)
-                .collect();
-        })
-        .unwrap_or_default();
-}
-
-/// What:
-///  A `--no-checkout` add asks Git for neither of the package repair's facts.
-/// Why:
-///  The repair of a `--no-checkout` add returns before it reads either fact,
-///  so a caller that asks Git for either before it calls starts a process nothing reads an answer from;
-///  the arm that is checked out is the proof that this reading sees an ask at all,
-///  and the common directory's own ask is held by two controls:
-///  `an_add_that_needs_no_repair_fact_asks_no_common_directory`
-///  and `a_repair_that_reads_the_common_directory_asks_it_once`,
-///  because only a reader of the repair asks it now.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// add({}); expect(asked(record)).toContain(MANIFEST_ASK);
-/// writeFileSync(record, '');
-/// add({ '--no-checkout': true }); expect(asked(record)).toEqual([]);
-/// ```
-#[test]
-fn a_no_checkout_add_asks_git_for_no_repair_fact() {
-    let fixture: Fixture = fixture("repair-facts-not-asked");
-    let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
-    let record: PathBuf = record_every_git_start(&fixture);
-    // What: the arm that is checked out, whose repair reads the worktree's manifests.
-    // Why:  it shows this reading sees an ask, so the arm below that finds none has a probe behind it.
-    add_with_a_counted_git(&fixture, repo.as_path(), &[], "one", "../one");
-    let asked_by_the_repair: Vec<String> = the_repair_facts_asked(record.as_path());
-    let the_manifests_were_asked: bool = asked_by_the_repair
-        .iter()
-        .any(|line: &String| return line.contains(THE_MANIFEST_ASK));
-    assert!(
-        the_manifests_were_asked,
-        "an add that is checked out asks Git for the worktree's manifests, so this reading can see an ask: {asked_by_the_repair:?}"
-    );
-    std::fs::write(record.as_path(), b"").expect("the record of the checked-out add is cleared");
-    add_with_a_counted_git(
-        &fixture,
-        repo.as_path(),
-        &["--no-checkout"],
-        "two",
-        "../two",
-    );
-    let asked_by_the_bare_add: Vec<String> = the_repair_facts_asked(record.as_path());
-    assert!(
-        asked_by_the_bare_add.is_empty(),
-        "a --no-checkout add's repair returns before it reads a fact, and this add asked Git for {asked_by_the_bare_add:?}"
-    );
-    remove(&fixture);
-}
-
-/// What:
 ///  Every Git start the stand-in recorded,
 ///  in the order the add ran them.
 /// Why:
@@ -1840,13 +1807,10 @@ fn every_git_start(record: &Path) -> Vec<String> {
 }
 
 /// What:
-///  An ordinary add in a repository with no `Cargo.toml` and no relink need asks Git for no common directory.
+///  An ordinary add in a repository with no relink need asks Git for no common directory.
 /// Why:
-///  The package repair reads that fact in two places only:
-///  the Cargo lane,
-///  once the worktree has a manifest and `cargo` is on the search path,
-///  and the relink hand-over,
-///  once a tool is needed.
+///  The package repair reads that fact once a relink tool is needed,
+///  so an add that needs none reads no common directory.
 ///  Until this round every checked-out add asked for it before the repair started,
 ///  one Git process in series that nothing read
 ///  (`5e5ac9f2ce` and `72a175c61b`,
@@ -1871,7 +1835,7 @@ fn an_add_that_needs_no_repair_fact_asks_no_common_directory() {
         .collect();
     assert!(
         asked.is_empty(),
-        "a repository with no Cargo.toml and no relink need reads no common directory, and this add asked Git for it:\n{}\n\nthe whole record of this add's Git starts:\n{}",
+        "a repository with no relink need reads no common directory, and this add asked Git for it:\n{}\n\nthe whole record of this add's Git starts:\n{}",
         asked.join("\n"),
         every_git_start(record.as_path()).join("\n")
     );
@@ -1879,45 +1843,59 @@ fn an_add_that_needs_no_repair_fact_asks_no_common_directory() {
 }
 
 /// What:
-///  A repository that needs both readers of the common directory:
-///  a tracked `Cargo.toml`,
-///  so the Cargo lane is past its manifest check,
-///  and a tracked `pnpm-lock.yaml` with a `node_modules`,
-///  so the relink hand-over is reached too.
+///  A `--no-checkout` add asks Git for no common directory,
+///  even where a checked-out add relinks the worktree and reads one.
 /// Why:
-///  The control below counts the asks the two lanes make of one value,
-///  and one lane alone cannot show that the second reads the first's answer.
+///  A `--no-checkout` add's repair returns before it reads the common directory,
+///  so the ask stays unasked;
+///  the checked-out arm is the proof that this reading sees an ask at all.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const repo = repositoryWithNodeModules(fixture); writeFileSync(`${repo}/Cargo.toml`, MANIFEST); git(repo, ['add', '--', 'Cargo.toml']); git(repo, ['commit', '--quiet', '--message=manifest']);
+/// add(repo); expect(asked(record)).toContain(COMMON_ASK);
+/// writeFileSync(record, ''); add(repo, ['--no-checkout']); expect(asked(record)).toEqual([]);
 /// ```
-fn repository_with_a_manifest_and_node_modules(fixture: &Fixture) -> PathBuf {
-    let repo: PathBuf = repository_with_node_modules(fixture);
-    std::fs::write(
-        repo.join("Cargo.toml"),
-        b"[package]\nname = \"fixture\"\nversion = \"0.0.0\"\nedition = \"2024\"\n",
-    )
-    .expect("manifest");
-    git(fixture, repo.as_path(), &["add", "--", "Cargo.toml"]);
-    git(
-        fixture,
-        repo.as_path(),
-        &["commit", "--quiet", "--message=manifest"],
+#[test]
+fn a_no_checkout_add_asks_git_for_no_common_directory() {
+    let fixture: Fixture = fixture("repair-no-checkout-common-directory");
+    let repo: PathBuf = repository_with_node_modules(&fixture);
+    let _pnpm: PathBuf = fake_pnpm(&fixture, 0);
+    let record: PathBuf = record_every_git_start(&fixture);
+    add_with_a_counted_git(&fixture, repo.as_path(), &[], "one", "../one");
+    let asked_by_the_checked_out_add: Vec<String> = every_git_start(record.as_path())
+        .into_iter()
+        .filter(|line: &String| return line.contains(THE_COMMON_DIRECTORY_ASK))
+        .collect();
+    assert_eq!(
+        asked_by_the_checked_out_add.len(),
+        1,
+        "a checked-out add that relinks reads the common directory, so this reading sees an ask: {asked_by_the_checked_out_add:?}"
     );
-    return repo;
+    std::fs::write(record.as_path(), b"").expect("the record of the checked-out add is cleared");
+    add_with_a_counted_git(
+        &fixture,
+        repo.as_path(),
+        &["--no-checkout"],
+        "two",
+        "../two",
+    );
+    let asked_by_the_bare_add: Vec<String> = every_git_start(record.as_path())
+        .into_iter()
+        .filter(|line: &String| return line.contains(THE_COMMON_DIRECTORY_ASK))
+        .collect();
+    assert!(
+        asked_by_the_bare_add.is_empty(),
+        "a --no-checkout add's repair returns before it reads the common directory, and this add asked Git for {asked_by_the_bare_add:?}"
+    );
+    remove(&fixture);
 }
 
 /// What:
 ///  An add whose repair does read the common directory asks Git for it exactly once.
 /// Why:
-///  Two lanes of one repair read the fact:
-///  the Cargo lane,
-///  here past its manifest check because a `cargo` stands on the add's search path,
-///  and the relink hand-over,
-///  which the lockfile and the copied `node_modules` ask for.
-///  The value both are given answers the second lane from the first lane's ask,
-///  so a second `git rev-parse` here is the defect this control exists for.
+///  The relink hand-over reads that fact,
+///  which the lockfile and the copied `node_modules` need,
+///  and a second `git rev-parse` here is the defect this control exists for.
 ///  The stand-in records one line per ask,
 ///  and the failure prints every line it wrote.
 ///
@@ -1928,14 +1906,7 @@ fn repository_with_a_manifest_and_node_modules(fixture: &Fixture) -> PathBuf {
 #[test]
 fn a_repair_that_reads_the_common_directory_asks_it_once() {
     let fixture: Fixture = fixture("repair-common-directory-asked-once");
-    let repo: PathBuf = repository_with_a_manifest_and_node_modules(&fixture);
-    // What: a `cargo` on the add's search path, which answers nothing: the Cargo lane reads the common directory once the
-    //       program is found, and the workspace's own line is this stand-in's failure.
-    // Why:  the machine's own Cargo would run for real, and this control measures Git starts rather than a build.
-    executable(
-        bin(&fixture).join("cargo").as_path(),
-        b"#!/bin/sh\nexit 1\n",
-    );
+    let repo: PathBuf = repository_with_node_modules(&fixture);
     let _pnpm: PathBuf = fake_pnpm(&fixture, 0);
     let record: PathBuf = record_every_git_start(&fixture);
     add_with_a_counted_git(&fixture, repo.as_path(), &[], "one", "../one");
@@ -1946,7 +1917,7 @@ fn a_repair_that_reads_the_common_directory_asks_it_once() {
     assert_eq!(
         asked.len(),
         1,
-        "the Cargo lane and the relink hand-over read one value, so the add asks Git for the common directory once:\n{}\n\nthe whole record of this add's Git starts:\n{}",
+        "the relink hand-over reads one value, so the add asks Git for the common directory once:\n{}\n\nthe whole record of this add's Git starts:\n{}",
         asked.join("\n"),
         every_git_start(record.as_path()).join("\n")
     );
@@ -2713,24 +2684,20 @@ fn real_cargo_rebuilds_own_crates_with_an_external_build_directory() {
 
 /// What:
 ///  A build started at once in a new worktree is correct,
-/// and the add starts no `cargo clean` for a workspace whose build directory the worktree does not have.
+/// and the add starts no Cargo for any workspace.
 /// Why:
 ///   The copy carries each workspace's `target/`,
-/// so the plan used to clean every workspace whose source checkout had never been built:
-/// 34 of 35 workspaces on 2026-11-12,
-/// 32.8 to 47.7 s of workspace resolutions that deleted nothing
-/// (`doc/planning/cli-git-worktree-add-package-repair-off-the-waiting-path.md`).
-/// Cargo keeps the fingerprints that make an artifact fresh inside the build directory,
-/// so a worktree that starts without one rebuilds its own crates by itself,
+/// so the add has no Cargo look or clean to run,
+/// and a worktree that starts without a build directory rebuilds its own crates by itself,
 /// which this control checks by building right after the add returned.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const created = add(fixture, repo, ['--quiet'], 'at-once', '../deeper/at-once'); expect(record).not.toContain('clean'); expect(compiled(outside)).toEqual(['app', 'lib'])
+/// const created = add(fixture, repo, ['--quiet'], 'at-once', '../deeper/at-once'); expect(recordedCargo).toEqual(''); expect(compiled(outside)).toEqual(['app', 'lib'])
 /// ```
 #[test]
-fn a_build_started_at_once_is_correct_and_the_add_starts_no_clean() {
-    let name: &str = "a_build_started_at_once_is_correct_and_the_add_starts_no_clean";
+fn a_build_started_at_once_is_correct_and_the_add_starts_no_cargo() {
+    let name: &str = "a_build_started_at_once_is_correct_and_the_add_starts_no_cargo";
     let fixture: Fixture = fixture("repair-at-once");
     record_chromapm_leaves_out(&fixture, &["other/target"]);
     if !prepare_cargo(&fixture, name) {
@@ -2778,6 +2745,8 @@ fn a_build_started_at_once_is_correct_and_the_add_starts_no_clean() {
         &["commit", "--quiet", "--message=the second workspace"],
     );
     std::fs::create_dir_all(fixture.root.join("deeper")).expect("deeper");
+    std::fs::write(record.as_path(), b"")
+        .expect("the preparation's build is cleared from the record");
     let created: Observed = add(
         &fixture,
         repo.as_path(),
@@ -2792,15 +2761,9 @@ fn a_build_started_at_once_is_correct_and_the_add_starts_no_clean() {
         stderr_of(&created)
     );
     let recorded: String = std::fs::read_to_string(record.as_path()).unwrap_or_default();
-    // The add's own clean never passes `--locked` (the worktree was just made and nobody has it); the filling's clean of its
-    //  staging copy always does, so a locked line is the service's work and not the add's wait.
-    let cleaned: Vec<&str> = recorded
-        .lines()
-        .filter(|line: &&str| return line.starts_with("clean ") && !line.contains("--locked"))
-        .collect();
     assert!(
-        cleaned.is_empty(),
-        "the add starts no clean for a workspace whose build directory the worktree does not have; it ran:\n{recorded}"
+        recorded.is_empty(),
+        "the add starts no Cargo for its worktree; it ran:\n{recorded}"
     );
     // The build the person starts at once: the worktree's own crates rebuild and name the worktree's own paths.
     let first: Vec<String> = compiled(&fixture, worktree.as_path());
@@ -2855,14 +2818,12 @@ fn build_folders_in(place: &Path) -> usize {
 }
 
 /// An add on a file-by-file route copies nothing of a Cargo build folder,
-/// the folder is filled from the source by the commit service,
 /// a build started at once is still right,
 /// and copies a `target` folder that no Cargo manifest stands beside,
 /// in both Cargo layouts.
 /// Why:
-///   A copied `target` beside a `Cargo.toml` was either moved aside and filled back from its staging copy,
-///  or left where Cargo keeps its build directory outside the worktree;
-///  the add no longer copies it and the commit service fills the absent build directory from the source.
+///   A copied `target` beside a `Cargo.toml` is left out,
+///  and `cargo-shadow` fills a package's build folder at its first build.
 ///  A `target` folder of another tool is ordinary ignored state and stays copied.
 #[test]
 fn an_add_copies_no_cargo_build_folder_and_keeps_another_target_folder() {
@@ -2979,16 +2940,18 @@ fn an_add_copies_no_cargo_build_folder_and_keeps_another_target_folder() {
 }
 
 /// What:
-///  An add queues the relink record alone and no `prewarm` record.
+///  An add queues the relink record alone,
+///  queues no `prewarm` record,
+///  and starts no Cargo,
+///  even with a tracked `Cargo.toml` and a `cargo` on the add's path.
 /// Why:
 ///  The commit service copies no Cargo build folder for a new worktree,
-///  so the work an add hands to its queue is the relink of the copied package state and nothing else.
-///  The fixture's cargo answers `cargo metadata` with a build directory outside the worktree,
-///  which is the state the old Cargo look record named.
+///  and the add has no Cargo look or clean of its own,
+///  so the work it hands to its queue is the relink of the copied package state and nothing else.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// add(repo); expect(kindsOfQueuedItemsFor(one)).toEqual(['relink']);
+/// const record = fakeCargo(); add(repo); expect(kindsOfQueuedItemsFor(one)).toEqual(['relink']); expect(readFileSync(record, 'utf8')).toBe('');
 /// ```
 #[test]
 fn an_add_queues_only_the_relink_work_item() {
@@ -3007,33 +2970,20 @@ fn an_add_queues_only_the_relink_work_item() {
         b"[package]\nname = \"fixture\"\nversion = \"0.0.0\"\nedition = \"2024\"\n",
     )
     .expect("manifest");
-    std::fs::create_dir_all(repo.join(".cargo").as_path()).expect("cargo config folder");
-    let outside: PathBuf = fixture.root.join("outside-build");
-    std::fs::write(
-        repo.join(".cargo/config.toml"),
-        format!("[build]\nbuild-dir = {:?}\n", outside.display().to_string()),
-    )
-    .expect("cargo config");
-    git(
-        &fixture,
-        repo.as_path(),
-        &["add", "--", ".cargo/config.toml", "Cargo.toml"],
-    );
+    git(&fixture, repo.as_path(), &["add", "--", "Cargo.toml"]);
     git(
         &fixture,
         repo.as_path(),
         &["commit", "--quiet", "--message=manifest"],
     );
     let _pnpm: PathBuf = fake_pnpm(&fixture, 0);
-    let outside_text: String = outside.display().to_string();
-    executable(
-        bin(&fixture).join("cargo").as_path(),
-        format!(
-            "#!/bin/sh\nif [ \"$1\" = \"metadata\" ]; then\n  here=$(pwd -P)\n  printf '{{\"packages\":[{{\"name\":\"tiny\"}}],\"workspace_root\":\"%s\",\"build_directory\":\"{outside_text}\",\"target_directory\":\"{outside_text}/target\"}}\\n' \"$here\"\nfi\nexit 0\n"
-        )
-        .as_bytes(),
-    );
+    let cargo_record: PathBuf = fake_cargo_recording_starts(&fixture);
     add(&fixture, repo.as_path(), &[], "one", "../one");
+    let started: Vec<String> = recorded(cargo_record.as_path());
+    assert!(
+        started.is_empty(),
+        "the add started Cargo for its worktree: {started:?}"
+    );
     let worktree: PathBuf = fixture.root.join("one");
     let work: PathBuf =
         git_policy_cli::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::work_directory(
@@ -3152,13 +3102,12 @@ fn shared_target_repository(fixture: &Fixture) -> (PathBuf, PathBuf, PathBuf) {
 }
 
 /// What:
-///  A copied `target` that is a link leaving the worktree is never cleaned,
+///  An add starts no Cargo to clean a copied `target` link that leaves the worktree,
 ///  so the checkout the link names keeps its build output.
 /// Why:
-///   The worktree's `cargo clean --package` would run through the link and delete the source's built artifacts,
-/// which is a directory outside the worktree the repair serves.
-/// The add still succeeds:
-/// the worktree's own crates are cleaned only where a clean reaches nothing else.
+///   The add starts no Cargo at all,
+/// and a `cargo clean --package` through the link would delete the source's built artifacts,
+/// which is outside the worktree.
 #[test]
 fn a_shared_target_a_link_carries_out_of_the_worktree_is_left_built() {
     let fixture: Fixture = fixture("repair-shared-target");
@@ -3196,8 +3145,8 @@ fn a_shared_target_a_link_carries_out_of_the_worktree_is_left_built() {
         "the source's build artifact was deleted through the copied link: {}",
         artifact.display()
     );
-    // The control that proves this fixture is the hazard: the very clean the repair would have run, by hand in the
-    //  worktree, deletes the source's artifact through the link.
+    // The control that proves this fixture is the hazard: a clean by hand in the worktree deletes the source's artifact
+    //  through the link.
     let _cleaned: String = run_tool(
         &fixture,
         "cargo",
@@ -3276,7 +3225,7 @@ fn an_external_build_directory_never_cleans_through_a_linked_target() {
     remove(&fixture);
     assert!(
         survived,
-        "the add's Cargo repair deleted the source artifact through the copied target link: {reported}"
+        "the add deleted the source artifact through the copied target link: {reported}"
     );
 }
 
@@ -3285,150 +3234,6 @@ fn an_external_build_directory_never_cleans_through_a_linked_target() {
 #[test]
 fn real_cargo_rebuilds_own_crates_with_the_default_layout() {
     cargo_control("repair-real-cargo-default", false);
-}
-
-/// The workspace member the committed lock lacks,
-/// which Cargo's rewrite of that lock adds.
-const LATE_MEMBER: &str = "extra";
-
-/// What:
-///  The bytes kept for each `Cargo.lock` a repair's clean displaced,
-/// under the repository's Git directory.
-/// Why:
-///   The copies sit under a directory named by the lock's own path in hexadecimal,
-/// whose names are split to fit a file system,
-///  so the control reads them by walking rather than by rebuilding that name.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const keptLockCopies = (repo) => walk(join(repo, '.git', DISPLACED_DIRECTORY)).map(readFile);
-/// ```
-fn kept_lock_copies(repo: &Path) -> Vec<Vec<u8>> {
-    let mut found: Vec<Vec<u8>> = Vec::new();
-    let mut pending: Vec<PathBuf> = vec![
-        repo.join(".git")
-            .join(monochromatic_cargo_build_folder_copy::copying_a_build_folder::cargo_lock_names::DISPLACED_DIRECTORY),
-    ];
-    while let Some(directory) = pending.pop() {
-        let Ok(entries) = std::fs::read_dir(directory) else {
-            continue;
-        };
-        for entry in entries.flatten() {
-            let path: PathBuf = entry.path();
-            if path.is_dir() {
-                pending.push(path);
-            } else if let Ok(bytes) = std::fs::read(path.as_path()) {
-                found.push(bytes);
-            }
-        }
-    }
-    return found;
-}
-
-/// With real Cargo and a committed `Cargo.lock` that no longer matches a manifest (the state of several workspaces of this
-///  repository),
-/// the clean needs Cargo to resolve and Cargo would rewrite the lock;
-/// the add must leave the tracked file as checked out,
-/// so `git status` of the new worktree stays clean,
-/// must keep the bytes that rewrite displaced,
-/// and must not report a failure.
-#[test]
-fn real_cargo_leaves_a_stale_lockfile_as_checked_out() {
-    let fixture: Fixture = fixture("repair-real-cargo-stale-lock");
-    if !prepare_cargo(
-        &fixture,
-        "real_cargo_leaves_a_stale_lockfile_as_checked_out",
-    ) {
-        remove(&fixture);
-        return;
-    }
-    let repo: PathBuf = cargo_repository(&fixture, false);
-    // A new member that `app` now depends on, committed without regenerating the lock.
-    std::fs::create_dir_all(repo.join(LATE_MEMBER).join("src")).expect("the late member");
-    std::fs::write(
-        repo.join(LATE_MEMBER).join("Cargo.toml"),
-        format!("[package]\nname = \"{LATE_MEMBER}\"\nversion = \"0.1.0\"\nedition = \"2024\"\n"),
-    )
-    .expect("the late member's manifest");
-    std::fs::write(
-        repo.join(LATE_MEMBER).join("src/lib.rs"),
-        format!("pub const {}: u8 = 1;\n", LATE_MEMBER.to_uppercase()),
-    )
-    .expect("the late member's source");
-    std::fs::write(
-        repo.join("Cargo.toml"),
-        format!("[workspace]\nmembers = [\"app\", \"lib\", \"{LATE_MEMBER}\"]\nresolver = \"3\"\n"),
-    )
-    .expect("workspace");
-    let app: String = std::fs::read_to_string(repo.join("app/Cargo.toml")).expect("app manifest");
-    std::fs::write(
-        repo.join("app/Cargo.toml"),
-        format!("{app}{LATE_MEMBER} = {{ path = \"../{LATE_MEMBER}\" }}\n"),
-    )
-    .expect("app manifest with the late member");
-    git(
-        &fixture,
-        repo.as_path(),
-        &["add", "--", "Cargo.toml", "app/Cargo.toml", LATE_MEMBER],
-    );
-    git(
-        &fixture,
-        repo.as_path(),
-        &["commit", "--quiet", "--message=a member the lock lacks"],
-    );
-    let before: Vec<u8> = std::fs::read(repo.join("Cargo.lock")).expect("lock");
-    std::fs::create_dir_all(fixture.root.join("deeper")).expect("deeper");
-    let created: Observed = add(
-        &fixture,
-        repo.as_path(),
-        &["--quiet"],
-        "stale",
-        "../deeper/stale",
-    );
-    let worktree: PathBuf = fixture.root.join("deeper/stale");
-    assert!(
-        !stderr_of(&created).contains(PENDING_WORDS),
-        "{}",
-        stderr_of(&created)
-    );
-    assert_eq!(
-        std::fs::read(worktree.join("Cargo.lock")).expect("worktree lock"),
-        before,
-        "the worktree's lock was rewritten"
-    );
-    let status = git(&fixture, worktree.as_path(), &["status", "--porcelain"]);
-    assert!(
-        status.stdout.is_empty(),
-        "the new worktree is dirty: {}",
-        String::from_utf8_lossy(&status.stdout)
-    );
-    assert_eq!(
-        std::fs::read(repo.join("Cargo.lock")).expect("source lock"),
-        before,
-        "the source's lock changed"
-    );
-    // The bytes the clean displaced are kept rather than dropped: they are the only record of what stood in the worktree,
-    // and nothing read after a clean can tell Cargo's rewrite from a newer write of the person's
-    // (`package_repair_cargo_lock.rs`).
-    let kept: Vec<Vec<u8>> = kept_lock_copies(repo.as_path());
-    assert_eq!(
-        kept.len(),
-        1,
-        "the bytes the clean displaced were not kept: {kept:?}"
-    );
-    let written: &[u8] = kept[0].as_slice();
-    assert_ne!(
-        written,
-        before.as_slice(),
-        "the kept copy is the checked-out lock itself, so no rewrite was kept"
-    );
-    let late_member_line: String = format!("name = \"{LATE_MEMBER}\"");
-    assert!(
-        String::from_utf8_lossy(written).contains(late_member_line.as_str()),
-        "the kept copy is not the lock the clean wrote: {}",
-        String::from_utf8_lossy(written)
-    );
-    remove(&fixture);
 }
 
 /// The words of the line an add prints for work it handed over and did not do itself.

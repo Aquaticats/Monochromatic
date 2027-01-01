@@ -103,11 +103,11 @@ fn a_component_with_contents_in_a_popup_keeps_its_slot_and_child_sizes() {
     assert!(text.contains("val rowText = TextState()"), "text: {text}");
     // A percent width stays a percent value and is not written as a fixed length override.
     assert!(
-        text.contains("frame.widthPercent.bind { 100f }"),
+        text.contains("frame.widthPercent.init(100f)"),
         "text: {text}"
     );
     assert!(
-        text.contains("frame.horizontalStretch.bind { 1f }"),
+        text.contains("frame.horizontalStretch.init(1f)"),
         "text: {text}"
     );
     assert!(
@@ -115,16 +115,13 @@ fn a_component_with_contents_in_a_popup_keeps_its_slot_and_child_sizes() {
         "text: {text}"
     );
     // The layout cells under the popup's child carry minimum sizes, stretch and percent sizes as layout_cell writes.
+    assert!(text.contains("rowText.minWidth.init(80f)"), "text: {text}");
     assert!(
-        text.contains("rowText.minWidth.bind { 80f }"),
+        text.contains("rowText.horizontalStretch.init(1f)"),
         "text: {text}"
     );
     assert!(
-        text.contains("rowText.horizontalStretch.bind { 1f }"),
-        "text: {text}"
-    );
-    assert!(
-        text.contains("choose.widthPercent.bind { 100f }"),
+        text.contains("choose.widthPercent.init(100f)"),
         "text: {text}"
     );
     assert!(

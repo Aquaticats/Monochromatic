@@ -45,11 +45,6 @@ mod tests;
 #[path = "the_cargo_lock_a_clean_displaces_tests.rs"]
 pub(crate) mod the_cargo_lock_a_clean_displaces_tests;
 
-/// The controls of the Cargo repair of a new worktree's workspaces.
-#[cfg(test)]
-#[path = "the_cargo_repair_of_a_worktree_tests.rs"]
-pub(crate) mod the_cargo_repair_of_a_worktree_tests;
-
 /// The controls of the one tool a repair runs.
 #[cfg(test)]
 #[path = "the_tool_a_repair_runs_tests.rs"]

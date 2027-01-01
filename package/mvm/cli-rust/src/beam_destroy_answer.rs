@@ -133,7 +133,7 @@ use crate::beam_list_reading::{
 /// ```ts
 /// import { validateBeamName } from './backend/beam/config.ts';
 /// ```
-use crate::beam_destroy_checks::{
+use crate::destroy_checks::{
     folder_stands,
     home_folder,
     logging_differs_from_plain,
@@ -154,7 +154,7 @@ use crate::beam_destroy_checks::{
 /// ```ts
 /// import { createProviderRecordStore } from './backend/provider-records.ts';
 /// ```
-use crate::beam_destroy_records::{
+use crate::provider_record_removal::{
     record_wants_removal,
     remove_record,
 };
@@ -163,7 +163,7 @@ use crate::beam_destroy_records::{
 /// refusals and sentences today's destroy prints.
 /// What:
 ///     `destroy_not_confirmed` names a destroy that could not confirm the machine gone,
-///     `say_line` writes one logged line with its timestamp and flushes it,
+///     `say_info_line` writes one logged line with its timestamp and flushes it,
 ///     `refused` builds a failure answer,
 ///     and `rm_failure_reason` words a failed or unanswered delete.
 ///     Their sibling is the answer itself,
@@ -175,11 +175,11 @@ use crate::beam_destroy_records::{
 /// ```ts
 /// import { destroyNotConfirmedMessage } from './backend/beam/machine-presence.ts';
 /// ```
-use crate::beam_destroy_text::{
+use crate::destroy_text::{
     destroy_not_confirmed,
     refused,
     rm_failure_reason,
-    say_line,
+    say_info_line,
 };
 
 /// Import the gone wait that confirms the machine left Beam's listing.
@@ -428,7 +428,10 @@ pub(crate) fn answer(
         }
         // What: today's info line saying the full name is no longer listed.
         // Why:  today's program logs it before the no-machine refusal.
-        say_line(format!("no Beam machine is named {full_name} any more"));
+        say_info_line(
+            "beamDestroy",
+            format!("no Beam machine is named {full_name} any more"),
+        );
         // What: today's refusal when no machine matched and no folder stood.
         // Why:  the sentence names the exact folder path this host would keep.
         return refused(format!(
@@ -438,7 +441,7 @@ pub(crate) fn answer(
     }
     // What: today's info line saying which full name is being destroyed.
     // Why:  today's program logs it before asking Beam to delete.
-    say_line(format!("destroying {full_name}"));
+    say_info_line("beamDestroy", format!("destroying {full_name}"));
     // What: what `beam vm rm` answered, or the missing-program sentence.
     // Why:  a failed or unanswered delete is reported with today's not-confirmed sentence.
     let remove_answer: ProgramAnswer =
@@ -460,12 +463,13 @@ pub(crate) fn answer(
     }
     // What: today's info line saying the machine is destroyed.
     // Why:  today's program logs it just after the confirmation.
-    say_line(format!(
-        "VM {name} destroyed: Beam's listing no longer names {full_name}"
-    ));
+    say_info_line(
+        "beamDestroy",
+        format!("VM {name} destroyed: Beam's listing no longer names {full_name}"),
+    );
     // What: whether a valid provider record of this backend stands under the name.
     // Why:  today's wrapper reads the record after the destroy and removes only a Beam record.
-    if record_wants_removal(records_dir.as_path(), name.as_str()) {
+    if record_wants_removal(records_dir.as_path(), name.as_str(), "beam") {
         match remove_record(records_dir.as_path(), name.as_str()) {
             Ok(()) => {}
             Err(error) => return refused(format!("{error}")),
