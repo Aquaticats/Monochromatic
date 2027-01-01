@@ -375,7 +375,11 @@ class SearchPageInTheAppWiringTest {
         assertTrue("the row grows past one line", row.getUnclippedBoundsInRoot().height.value > 72f)
         val tree = talkBackNodes(rootView())
         assertEquals("TalkBack hears the long result name once", 1, labelOccurrences(tree, LONG_RESULT_NAME))
-        assertEquals("TalkBack hears the long result folder once", 1, labelOccurrences(tree, LONG_RESULT_FOLDER))
+        assertEquals(
+            "TalkBack hears the long result folder once",
+            1,
+            labelOccurrences(tree, LONG_RESULT_FOLDER),
+        )
     }
 
     /** The Search shortcut keeps the query, puts the caret at its end and still reaches typing in a real event. */

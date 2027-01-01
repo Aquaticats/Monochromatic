@@ -1849,7 +1849,7 @@ so the band is first said in that window's pixels
 (`tabletopBandInPopup`),
 or its rows would be placed against another window's zero.
 A surface that draws one block and has no rows to move one by one
-(the search status block) takes `tabletopHoppedBlock`,
+can take `tabletopHoppedBlock`,
 which moves the block whole.
 A container whose children change forgets the ones it no longer draws
 (`TabletopChildHop.retain`),
