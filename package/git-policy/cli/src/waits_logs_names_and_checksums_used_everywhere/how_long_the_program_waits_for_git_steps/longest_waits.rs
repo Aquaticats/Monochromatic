@@ -1279,10 +1279,10 @@ pub const WARNING_WRITE_CEILING: Duration = Duration::from_millis(250);
 ///  Why this value:
 /// the stop line is the whole of what the person gets when a signal ends a commit,
 /// so this wait is longer than `WARNING_WRITE_CEILING`;
-/// the control that holds standard error unread keeps it unread for four ceilings before draining it,
+/// the control that holds standard error unread keeps it unread for two ceilings before draining it,
 /// and this wait outlasts that hold.
 /// Two seconds is eight ceilings,
-/// twice that hold,
+/// four times that hold,
 /// and still below the five seconds a commit may add over native Git (`native:perf`,
 /// "commits vs native git should not take 5s longer"),
 /// leaving three seconds of that slack.

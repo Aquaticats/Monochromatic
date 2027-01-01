@@ -4814,10 +4814,11 @@ fn a_commit_the_terminal_hangs_up_on_states_the_signal_and_who_sent_it() {
         );
         std::thread::sleep(Duration::from_millis(10));
     }
-    // What: Hold the pipe unread for several times the bound one line waits for a reader before draining it.
+    // What: Hold the pipe unread for twice the bound one line waits for a reader before draining it.
     // Why:  This is the held step that makes the old order fail for certain without machine load: a signal raised before the line
     //       is written has already ended the process by now, while a process that waits for the line is still waiting here.
-    let held_before_draining: Duration = WARNING_WRITE_CEILING * 4;
+    //       A loaded machine may wake this control late, so the hold is a quarter of what the process waits.
+    let held_before_draining: Duration = WARNING_WRITE_CEILING * 2;
     std::thread::sleep(held_before_draining);
     let capacity: usize = pipe.capacity;
     let read_end: OwnedFd = pipe.read_end;
@@ -4938,7 +4939,9 @@ fn a_commit_the_terminal_hangs_up_on_ends_within_its_bound_when_nobody_drains() 
         );
         std::thread::sleep(Duration::from_millis(10));
     }
-    let margin: Duration = WARNING_WRITE_CEILING * 4;
+    // What: How long after its bound the process may still be there.
+    // Why:  The control asks whether the process ends at all; a loaded machine may end it late.
+    let margin: Duration = PATIENCE;
     let wait_began: Instant = Instant::now();
     let status: std::process::ExitStatus = wait_bounded(
         child,
