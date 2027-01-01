@@ -144,7 +144,8 @@ impl Pass<'_> {
                 rustix::fs::CWD,
                 partial.as_path(),
                 rustix::fs::Mode::from_raw_mode(metadata.mode() & 0o7777),
-            ),
+            )
+            .map_err(std::io::Error::from),
             "create the named pipe",
             self.shown(relative).as_path(),
         )?;
