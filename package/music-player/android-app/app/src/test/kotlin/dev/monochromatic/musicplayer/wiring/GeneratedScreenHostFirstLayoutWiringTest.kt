@@ -382,7 +382,7 @@ private fun verticalFold(): CreaseState = CreaseState(
         occluding = false,
         leftPx = FOLD_LEFT_PX,
         rightPx = FOLD_RIGHT_PX,
-        topPx = 0f,
+        topPx = 0,
         bottomPx = FOLD_BOTTOM_PX,
     ),
     source = CreaseSource.FOLDING_FEATURE,
