@@ -664,6 +664,8 @@ export component AppWindow inherits Window {
         if root.first-run-state == 0 && root.picker-open : FolderPickerPane {
             vertical-stretch: 1;
             bottom-inset: root.under-button;
+            band-top: Fold.band-top(root.width, root.height);
+            band-bottom: Fold.band-bottom(root.width, root.height);
             opacity: root.picker-enter;
             cells: root.rail-cells;
             current-folder: root.current-folder;
@@ -750,6 +752,8 @@ export component AppWindow inherits Window {
             y: root.top-row-height;
             width: root.pane-split-x;
             end-clearance: root.pane-clearance;
+            band-top: Fold.band-top(root.width, root.height);
+            band-bottom: Fold.band-bottom(root.width, root.height);
             height: max(0px, root.height - root.top-row-height - (root.deck-short ? 0px : side-deck.full-height));
             bottom-inset: root.under-button;
             cells: root.rail-cells;

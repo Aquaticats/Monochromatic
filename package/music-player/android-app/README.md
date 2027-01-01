@@ -3116,7 +3116,7 @@ which no person sees,
 and `PermissionsPage`,
 which the generated-screen host tests draw.
 Every generated screen is wrapped in
-[`generatedScreenHost`](app/src/main/kotlin/dev/monochromatic/musicplayer/generatedScreenHost.kt),
+[`generatedScreenHost`](app/src/main/kotlin/dev/monochromatic/musicplayer/GeneratedScreenHost.kt),
 the one place that answers what it asks its host for:
 the shared theme colours and system accent,
 Roboto Flex by size and axes,
@@ -3128,7 +3128,12 @@ insets and reading direction.
 The host writes the generated `Theme`,
 `Sp` and `Fold` globals,
 the line-height factors of Material's text roles,
-and follows each platform change while the screen stands.
+and follows each platform change while the screen stands,
+including the motion scales,
+the reading direction and the text size.
+The generated Permissions page mirrors its rows when the reading direction changes while it stands,
+and its title stands level with the Back arrow at 100,
+130 and 200 percent text.
 `GeneratedPermissionsPageParityTest` reads both pages' spoken texts,
 roles,
 states and actions and finds them equal.
