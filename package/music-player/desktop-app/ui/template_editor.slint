@@ -286,21 +286,18 @@ export component TemplateEditor inherits Rectangle {
             width: root.width;
             spacing: 0px;
 
-            // The whole body is one block for the lying fold: a band touching any of its text moves the block down
-            // below the band so every row of the editor stays clear of the hinge. Its own height is read from the content
-            // before any strip, so its answer never feeds back into the rule.
+            // The whole body is one block for the lying fold: a band touching the body's viewport moves the block
+            // down below the band so every row of the editor stays clear of the hinge. The viewport height is read on
+            // its own, so its answer never feeds back into the rule.
             body-fold := RowClearOfLyingFold {
                 // The folded body fills the page width.
                 width: parent.width;
                 band-top: Fold.band-top(root.width, root.height);
                 band-bottom: Fold.band-bottom(root.width, root.height);
                 text-top: header-row.height + flick.content-y;
-                text-height: body-content.preferred-height;
-                body-content := VerticalLayout {
-                    // The body content fills the folded body's width.
-                    width: parent.width;
-                    // Heading above the preview rows.
-                    preview-heading-fold := VerticalLayout {
+                text-height: flick.height;
+                // Heading above the preview rows.
+                preview-heading-fold := VerticalLayout {
                 preview-heading-content := PageBodyPadding {
                     start-inset: root.start-inset;
                     inner-start-padding: 0px;
@@ -725,7 +722,6 @@ export component TemplateEditor inherits Rectangle {
             Rectangle {
                 height: 16px;
             }
-                }
             }
         }
     }
