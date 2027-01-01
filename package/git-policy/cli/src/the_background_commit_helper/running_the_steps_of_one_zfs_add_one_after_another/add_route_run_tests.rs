@@ -215,9 +215,10 @@ fn the_route_finishes_every_add_it_serves_after_the_fill() {
         attempts.contains("step_fill("),
         "the attempt loop fills the clone it mounted"
     );
-    let run: usize = code
-        .find("run_attempts_and_finish(")
-        .expect("the route runs the proof attempts and finishes the worktree they filled");
+    assert!(
+        code.contains("run_attempts_and_finish("),
+        "the route runs the proof attempts and finishes the worktree they filled"
+    );
     let finished: usize = attempts
         .find("finish_the_add(")
         .expect("the attempt loop finishes the worktree after its fill");

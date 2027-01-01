@@ -9141,8 +9141,8 @@ fn how_many_write_rounds_one_add_waits_for() {
     );
     let set_prop_starts: Vec<usize> = calls
         .iter()
-        .filter(|call| call.name == "ioctl" && call.ioctl_code == Some(set_prop_code))
-        .map(|call| call.entry_order)
+        .filter(|call| return call.name == "ioctl" && call.ioctl_code == Some(set_prop_code))
+        .map(|call| return call.entry_order)
         .collect();
     assert_eq!(
         set_prop_starts.len(),
