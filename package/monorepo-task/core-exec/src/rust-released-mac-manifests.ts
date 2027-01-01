@@ -12,7 +12,10 @@
 
 import { posix, } from 'node:path';
 
-import { followsTable, quotedValueAfter, } from './ci-push-checks-cargo-tables.ts';
+import {
+  followsTable,
+  quotedValueAfter,
+} from './ci-push-checks-cargo-tables.ts';
 import { cargoFolderOf, } from './ci-push-checks-manifests.ts';
 import { excuseListOf, } from './package-test-kinds-excuses.ts';
 import { rustTokensOf, } from './package-test-kinds-rust-tokens.ts';
@@ -33,12 +36,6 @@ import {
  The folder a crate manifest sits in.
  */
 const MANIFEST_NAME = 'Cargo.toml';
-
-/**
- The macOS target whose `cfg` facts decide which target table holds.
- */
-const MACOS = OTHER_SYSTEMS.find(system => system.id === 'macos',);
-if (MACOS === undefined) throw new Error('the table of other systems holds no macOS',);
 
 //endregion Constants
 
@@ -73,7 +70,14 @@ function isMacDependencyTable(table: string,): boolean {
  ```
  */
 function targetHoldsForMac(condition: string,): boolean {
-  if (!condition.startsWith('cfg(',)) return condition.includes(MACOS.tripleMarker,);
+  /**
+   The macOS target whose `cfg` facts decide the table.
+   */
+  const macos = OTHER_SYSTEMS.find(function isMac(system,): boolean {
+    return system.id === 'macos';
+  },);
+  if (macos === undefined) throw new Error('the table of other systems holds no macOS',);
+  if (!condition.startsWith('cfg(',)) return condition.includes(macos.tripleMarker,);
   /**
    The predicate's tokens.
    */
@@ -81,7 +85,9 @@ function targetHoldsForMac(condition: string,): boolean {
   /**
    The parenthesis of `cfg(`.
    */
-  const openAt = tokens.findIndex(token => token.text === '(',);
+  const openAt = tokens.findIndex(function isOpen(token,): boolean {
+    return token.text === '(';
+  },);
   if (openAt === (-1)) return false;
   /**
    What the predicate holds for the Mac.
@@ -89,7 +95,7 @@ function targetHoldsForMac(condition: string,): boolean {
   const { truths, } = predicateAt({
     tokens,
     at: openAt,
-    targets: [MACOS.facts,],
+    targets: [macos.facts,],
   },);
   return truths[0] !== 'no';
 }
@@ -123,12 +129,20 @@ function headerHoldsForMac(header: string,): boolean {
   /**
    Where the condition ends and the dot before the table begins.
    */
-  const end = quoted ? rest.indexOf(quote, 1,) : rest.indexOf('.',);
+  const end = quoted
+    ? rest.indexOf(
+      quote,
+      1,
+    )
+    : rest.indexOf('.',);
   if (end <= 0) return false;
   /**
    The condition.
    */
-  const condition = rest.slice(quoted ? 1 : 0, end,);
+  const condition = rest.slice(
+    quoted ? 1 : 0,
+    end,
+  );
   /**
    The table after the condition.
    */
@@ -183,7 +197,10 @@ export function releasedMacClosureOfManifests({
   const textOfFolder = new Map<string, string>();
   for (const manifest of manifests) {
     if (posix.basename(manifest.path,) !== MANIFEST_NAME) continue;
-    textOfFolder.set(posix.dirname(manifest.path,), manifest.text,);
+    textOfFolder.set(
+      posix.dirname(manifest.path,),
+      manifest.text,
+    );
   }
   /**
    Each crate's Mac path dependencies, by crate folder.
@@ -208,14 +225,26 @@ export function releasedMacClosureOfManifests({
         /**
          The header's own text between its brackets.
          */
-        const header = trimmed.slice(1, -1,)
+        const header = trimmed
+          .slice(
+            1,
+            -1,
+          )
           .trim();
         active = (!trimmed.startsWith('[[',)) && headerHoldsForMac(header,);
         continue;
       }
       if (!active) continue;
       // An optional dependency is only reached when a feature turns it on, which a manifest alone does not say.
-      if (/optional\s*=\s*true/u.test(trimmed,)) continue;
+      /**
+       The line split into its space-separated parts.
+       */
+      const parts = trimmed.split(' ',);
+      /**
+       The line without spaces, so a spacing difference does not hide an optional dependency.
+       */
+      const squashed = parts.join('',);
+      if ((squashed === 'optional=true') || (squashed.includes(',optional=true',))) continue;
       /**
        The path this line declares, or an empty string.
        */
@@ -233,7 +262,10 @@ export function releasedMacClosureOfManifests({
       },);
       if (declared !== '') folders.push(declared,);
     }
-    declares.set(folder, [...new Set(folders,),],);
+    declares.set(
+      folder,
+      [...new Set(folders,),],
+    );
   }
   /**
    Each reached crate with its program and way, the first program in order winning.
@@ -244,11 +276,22 @@ export function releasedMacClosureOfManifests({
     /**
      The way to each folder reached from this program, as crate folders.
      */
-    const wayOf = new Map<string, readonly string[]>([[program, [program,],],],);
+    const wayOf = new Map<string, readonly string[]>([
+      [
+        program,
+        [program,],
+      ],
+    ],);
     for (const [folder, way,] of wayOf) {
       for (const next of declares.get(folder,) ?? []) {
         if (wayOf.has(next,)) continue;
-        wayOf.set(next, [...way, next,],);
+        wayOf.set(
+          next,
+          [
+            ...way,
+            next,
+          ],
+        );
       }
     }
     for (const [folder, way,] of wayOf) {

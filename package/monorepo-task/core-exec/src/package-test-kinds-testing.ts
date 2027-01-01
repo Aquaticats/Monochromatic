@@ -82,8 +82,16 @@ export {
   excuseListOf,
   ownTestsExcuseOf,
 } from './package-test-kinds-excuses.ts';
-export { excuseKeepsMacReach, RELEASE_REGISTRY_PATH, releasedProgramFoldersOf } from './rust-released-mac-programs.ts';
-export { releasedMacClosureOfManifests, releasedMacRefusalsOf, type ManifestText } from './rust-released-mac-manifests.ts';
+export {
+  excuseKeepsMacReach,
+  RELEASE_REGISTRY_PATH,
+  releasedProgramFoldersOf,
+} from './rust-released-mac-programs.ts';
+export {
+  releasedMacClosureOfManifests,
+  releasedMacRefusalsOf,
+  type ManifestText,
+} from './rust-released-mac-manifests.ts';
 export { kotlinFactsOf, } from './package-test-kinds-kotlin.ts';
 export { messageOf, } from './package-test-kinds-messages.ts';
 export { rustTokensOf, } from './package-test-kinds-rust-tokens.ts';
