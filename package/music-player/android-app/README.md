@@ -182,7 +182,7 @@ and the Cargo environment variables that change the result.
 Test tasks are never cached,
 so their JUnit reports always come from the run.
 For the app's own host tests run `pants --no-pantsd export-codegen //package/music-player/android-app:test.unit.app`,
-which runs the whole `:app:testDebugUnitTest`.
+which runs the whole `:app:testDebugUnitTest` and then the compile-test player-screen check.
 The Pants `test.unit` task covers the TypeScript runner alone.
 
 ## Permissions
@@ -484,6 +484,9 @@ counts as neither a finished walk in `FolderWalkGate` nor a complete look in `Sw
 and never tells the cache locks or registered views that files are gone;
 an incomplete walk that read nothing is not shown as an empty folder.
 Only a whole walk removes tracks or marks files gone.
+A folder read is left out when the app itself moved a file into or out of the folder after that read began:
+a move to the trash and a put back each count once,
+and the folder read that follows them brings the list up to date.
 
 Only rows below the chosen folder on its own volume count,
 compared as path parts,
@@ -3115,8 +3118,18 @@ It holds `QuarterMark`,
 which no person sees,
 and `PermissionsPage`,
 which the generated-screen host tests draw.
+One generator run receives every name in that list;
+the generator writes one Kotlin file for each reached `.slint` component,
+global,
+enum and struct,
+so a component shared by screens exists once and a global keeps one Kotlin object for the whole window.
+Gradle tracks the list and every output file as the task's inputs and output folder.
+`TrackListPane` does not become an Android screen:
+the app draws the list itself with the shared row in it,
+so a whole-window generation names it with the generator's `--app-drawn` option.
+It still compiles in the compile-test check below so nothing in its file is lost unseen.
 Every generated screen is wrapped in
-[`GeneratedScreenHost`](app/src/main/kotlin/dev/monochromatic/musicplayer/GeneratedScreenHost.kt),
+[`generatedScreenHost`](app/src/main/kotlin/dev/monochromatic/musicplayer/GeneratedScreenHost.kt),
 the one place that answers what it asks its host for:
 the shared theme colours and system accent,
 Roboto Flex by size and axes,
@@ -3126,7 +3139,12 @@ reduced motion,
 window size,
 insets and reading direction.
 The host writes the generated `Theme`,
-`Sp` and `Fold` globals and follows each platform change while the screen stands.
+`Sp` and `Fold` globals and follows each platform change while the screen stands,
+including the motion scales,
+the reading direction and the text size.
+The generated Permissions page mirrors its notification row when the reading direction changes while it stands,
+and its title stands level with the Back arrow at 100,
+130 and 200 percent text.
 The wiring tests
 [`GeneratedScreenFromSlintWiringTest`](app/src/test/kotlin/dev/monochromatic/musicplayer/wiring/GeneratedScreenFromSlintWiringTest.kt)
 and
@@ -3141,7 +3159,15 @@ To put a screen onto the list:
     An empty listing means the generator refuses no place in that component.
 3.  Add the component name to `composeFromSlintScreens` in `app/build.gradle.kts`.
     Delete no generated file:
-    the task regenerates every listed component into the build folder.
+    the task regenerates every listed component into the build folder in one run,
+    one file per reached component,
+    global,
+    enum and struct.
+
+The compile-test module `package/compose-from-slint/compile-test` writes all twenty player screens
+from the repository's `.slint` files into one Kotlin package and compiles them together.
+Its `GeneratedPlayerScreensCompileTest` checks the twenty were written and compiled,
+and `//package/music-player/android-app:test.unit.app` runs it after the app suite in a push run.
 
 `:app:buildComposeFromSlint` builds the generator from
 `package/compose-from-slint/cli` and the support code in `package/compose-from-slint/compose-support`.

@@ -12,7 +12,7 @@
 //!  "Messages as printed").
 //!  This decides no spelling of its own:
 //!  it takes the path's bytes to the crate's one owner of that spelling,
-//!  `monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes`.
+//!  `monochromatic_quoting_a_word_for_every_shell::shell_quotes`.
 //!  It is here because a folder that prints one of the wrapper's own root modes may not name the quoter's folder
 //!  (`rust/folder-uses-links`),
 //!  and this is the shared building block those folders may name instead.
@@ -46,5 +46,5 @@ pub(crate) fn as_a_shell_word(path: &Path) -> String {
     // const bytes: Buffer = Buffer.from(path.asEncodedBytes());
     // ```
     let bytes: &[u8] = path.as_os_str().as_encoded_bytes();
-    return monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::shell_quote(bytes);
+    return monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote(bytes);
 }

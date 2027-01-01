@@ -168,6 +168,11 @@ mod ui_control_names_window_tests;
 #[path = "ui_seek_bar_speech_window_tests.rs"]
 mod ui_seek_bar_speech_window_tests;
 
+/// Window tests of the seek row placed by layouts (D214).
+#[cfg(test)]
+#[path = "ui_seek_row_window_tests.rs"]
+mod ui_seek_row_window_tests;
+
 /// Window tests of the row the keyboard ring is on being the element a screen reader hears (D197).
 #[cfg(test)]
 #[path = "ui_screen_reader_rows_window_tests.rs"]

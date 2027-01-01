@@ -141,7 +141,7 @@ pub fn checkout_state(
     };
     if !mount.is_shared() {
         let operand: String =
-            monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::operand_under_a_dot_slash(
+            monochromatic_quoting_a_word_for_every_shell::shell_quotes::operand_under_a_dot_slash(
                 checkout.as_os_str().as_encoded_bytes(),
             );
         return (

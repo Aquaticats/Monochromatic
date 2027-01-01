@@ -1319,6 +1319,10 @@ mod push_stops_before_a_refused_commit;
 #[path = "binary_reconcile_report_shown_once_tests.rs"]
 mod reconcile_report_shown_once;
 
+/// A fetch that met another fetch of the same repository:
+/// it asks again and ends with Git's own success.
+#[path = "binary_fetch_overtaken_by_another_fetch_tests.rs"]
+mod fetch_overtaken_by_another_fetch;
 /// Merge,
 /// pull's merge,
 /// cherry-pick,
@@ -1327,6 +1331,7 @@ mod reconcile_report_shown_once;
 /// a rebase does not.
 #[path = "binary_push_trigger_tests.rs"]
 mod push_trigger;
+
 /// A fetch after a Git was killed while it held reference locks:
 /// removed on a proof,
 /// described and kept otherwise.

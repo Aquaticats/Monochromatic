@@ -115,6 +115,17 @@ class ListViewProperty<T>(
         binding = null
         write(newValue)
     }
+
+    // What: `fun linkTwoWay(other)` links this list property with a generated `Prop`.
+    // Why: a `.slint` `results.content-y <=> root.scroll-y` keeps both sides one value.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // linkTwoWay(other: Prop<T>) { other.linkTwoWay(this); }
+    // ```
+    fun linkTwoWay(other: Prop<T>) {
+        other.linkTwoWay(this)
+    }
 }
 
 // What: `open class ListViewElementState` holds one Slint ListView element's properties over the runtime list state.

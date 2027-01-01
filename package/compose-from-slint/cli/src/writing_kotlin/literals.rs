@@ -15,24 +15,30 @@ use i_slint_compiler::expression_tree::Expression;
 
 // What: `runtime_variant` helpers below spell Kotlin literals and operators.
 
-// What: `kotlin_string(text)` escapes a string literal for Kotlin.
-// Why: quotes, backslashes, newlines and `$` must not break or interpolate a generated string.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function kotlinString(text: string): string { return JSON.stringify(text).replace('$', '\\$'); }
-// ```
+/// What:
+/// `kotlin_string(text)` escapes a string literal for Kotlin.
+/// Why:
+/// quotes,
+/// backslashes,
+/// newlines and `$` must not break or interpolate a generated string.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function kotlinString(text: string): string { return JSON.stringify(text).replace('$', '\\$'); }
+/// ```
 pub(super) fn kotlin_string(text: &str) -> String {
     return format!("\"{}\"", kotlin_escape(text));
 }
 
-// What: `kotlin_escape(text)` escapes characters Kotlin treats specially inside a string literal.
-// Why: both string literals and picture names use the same escaping rule.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function kotlinEscape(text: string): string { return text.replace(/[\\"$\\n\\r\\t]/g, ...); }
-// ```
+/// What:
+/// `kotlin_escape(text)` escapes characters Kotlin treats specially inside a string literal.
+/// Why:
+/// both string literals and picture names use the same escaping rule.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function kotlinEscape(text: string): string { return text.replace(/[\\"$\\n\\r\\t]/g, ...); }
+/// ```
 pub(super) fn kotlin_escape(text: &str) -> String {
     // Collect the escaped characters.
     let mut out = String::new();
@@ -50,25 +56,31 @@ pub(super) fn kotlin_escape(text: &str) -> String {
     return out;
 }
 
-// What: `float_literal(value)` formats a Float literal for Kotlin.
-// Why: Kotlin needs the `f` suffix for every Float number in generated expressions.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function floatLiteral(value: number): string { return `${value}f`; }
-// ```
+/// What:
+/// `float_literal(value)` formats a Float literal for Kotlin.
+/// Why:
+/// Kotlin needs the `f` suffix for every Float number in generated expressions.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function floatLiteral(value: number): string { return `${value}f`; }
+/// ```
 pub(super) fn float_literal(value: f64) -> String {
     // Rust's Display prints integral values without a trailing `.0`, which Kotlin accepts with `f`.
     return format!("{value}f");
 }
 
-// What: `binary_operator(op)` maps a Slint binary operator character to Kotlin.
-// Why: Slint spells equality `=`, boolean and `&` and `|`, which differ from Kotlin.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function binaryOperator(op: string): string { return ({'=': '==', '&': '&&', '|': '||', '≤': '<='})[op] ?? op; }
-// ```
+/// What:
+/// `binary_operator(op)` maps a Slint binary operator character to Kotlin.
+/// Why:
+/// Slint spells equality `=`,
+/// boolean and `&` and `|`,
+/// which differ from Kotlin.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function binaryOperator(op: string): string { return ({'=': '==', '&': '&&', '|': '||', '≤': '<='})[op] ?? op; }
+/// ```
 pub(super) fn binary_operator(op: char) -> String {
     // Return the Kotlin operator text for each Slint operator.
     match op {
@@ -83,25 +95,30 @@ pub(super) fn binary_operator(op: char) -> String {
     }
 }
 
-// What: `unary_operator(op)` maps a Slint unary operator character to Kotlin.
-// Why: negation and logical not have one Kotlin spelling each.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function unaryOperator(op: string): string { return op; }
-// ```
+/// What:
+/// `unary_operator(op)` maps a Slint unary operator character to Kotlin.
+/// Why:
+/// negation and logical not have one Kotlin spelling each.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function unaryOperator(op: string): string { return op; }
+/// ```
 pub(super) fn unary_operator(op: char) -> String {
     // Kotlin spells unary minus and not the same as Slint.
     return op.to_string();
 }
 
-// What: `variant_name(expression)` names an expression variant for a refusal.
-// Why: debug formatting prints inner data; only the leading variant name is readable.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function variantName(expression: Expression): string { return String(expression.constructor.name); }
-// ```
+/// What:
+/// `variant_name(expression)` names an expression variant for a refusal.
+/// Why:
+/// debug formatting prints inner data;
+/// only the leading variant name is readable.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function variantName(expression: Expression): string { return String(expression.constructor.name); }
+/// ```
 pub(super) fn variant_name(expression: &Expression) -> String {
     // Take the leading alphanumeric word of the debug text.
     let text = format!("{expression:?}");

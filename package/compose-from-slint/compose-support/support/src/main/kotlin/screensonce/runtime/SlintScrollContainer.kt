@@ -72,7 +72,6 @@ fun SlintScrollContainer(
                     state.scrollBy(deltaY)
                 }
             }
-            Unit
         }
     }
     CompositionLocalProvider(LocalSlintWheelScroll provides wheelScroll) {

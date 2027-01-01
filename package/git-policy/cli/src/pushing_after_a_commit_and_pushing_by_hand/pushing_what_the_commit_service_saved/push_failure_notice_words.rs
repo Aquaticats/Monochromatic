@@ -216,7 +216,7 @@ pub(crate) fn worded_no_remote_address(
          The commit is saved in this repository and nothing was lost.\n{detail}\n\
          Give this clone an address that can take a push, which is the address of the repository you back up to, with `git remote set-url --push <remote> <address>`; or push this commit yourself with `git push <remote> {operand_branch}`. A commit made in this clone after the address changes is pushed by the service as any other, and a commit made while it still stands is tried once and then reported here again.",
         operand_branch =
-            monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::operand_after_the_end_of_options(branch.as_bytes())
+            monochromatic_quoting_a_word_for_every_shell::shell_quotes::operand_after_the_end_of_options(branch.as_bytes())
     );
 }
 
@@ -338,7 +338,7 @@ pub(crate) fn worded_skipped(
          Either give the branch a destination the commit service can name (the `push.default` setting of `git help config` says \
          which values do), or push it yourself with `git push <remote> {operand_branch}`.",
         operand_branch =
-            monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::operand_after_the_end_of_options(branch.as_bytes())
+            monochromatic_quoting_a_word_for_every_shell::shell_quotes::operand_after_the_end_of_options(branch.as_bytes())
     );
 }
 
@@ -360,7 +360,7 @@ pub(crate) fn worded_lost(
          removed, so that commit may exist only on this computer for now. It is saved in this repository and nothing was lost. \
          Run `git push` in a worktree that has branch {branch} checked out, or `git push <remote> {operand_branch}` from any worktree.",
         operand_branch =
-            monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::operand_after_the_end_of_options(branch.as_bytes())
+            monochromatic_quoting_a_word_for_every_shell::shell_quotes::operand_after_the_end_of_options(branch.as_bytes())
     );
 }
 
@@ -458,12 +458,8 @@ pub(crate) fn worded_record_on_another_remote_branch(
     };
     let command: String = format!(
         "git push -- {} {}",
-        monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::shell_quote(
-            remote.as_bytes()
-        ),
-        monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::shell_quote(
-            operand.as_slice()
-        )
+        monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote(remote.as_bytes()),
+        monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote(operand.as_slice())
     );
     return format!(
         "The backup push of branch {branch} for commit {shown} was not pushed to {destination}: the branch {branch} was not published there. The commit itself is on the remote branch {remote_branch}, so no work is at risk. It is saved in this repository and nothing was lost.\n{detail}\nPublish branch {branch} with `{command}`."

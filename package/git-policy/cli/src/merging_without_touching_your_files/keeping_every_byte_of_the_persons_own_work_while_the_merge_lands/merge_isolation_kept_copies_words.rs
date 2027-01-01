@@ -59,11 +59,11 @@ pub(crate) fn say_the_copy_stays<W: Write + ?Sized>(
     // const quotedAside = shellQuote(aside); const quotedLocation = shellQuote(location);
     // ```
     let quoted_aside: String =
-        monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::shell_quote(
+        monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote(
             copy.aside.as_os_str().as_encoded_bytes(),
         );
     let quoted_location: String =
-        monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::shell_quote(
+        monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote(
             copy.location.as_os_str().as_encoded_bytes(),
         );
     let _said = out.write_all(
@@ -157,11 +157,11 @@ fn the_copy_stays_sentence(
     ends_when: &str,
 ) -> String {
     let quoted_aside: String =
-        monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::shell_quote(
+        monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote(
             copy.aside.as_os_str().as_encoded_bytes(),
         );
     let quoted_location: String =
-        monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::shell_quote(
+        monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote(
             copy.location.as_os_str().as_encoded_bytes(),
         );
     return format!(

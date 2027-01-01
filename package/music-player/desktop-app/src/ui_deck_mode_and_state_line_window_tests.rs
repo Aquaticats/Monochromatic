@@ -421,10 +421,10 @@ fn a_screen_reader_hears_the_same_state_line_and_mode_buttons() {
             }
             let deck_box = box_of(&deck);
             for element in ElementHandle::find_by_element_id(&app, "ModeSegment::segment-touch") {
-                let (x, y, width, height) = box_of(&element);
+                let (x, y, segment_width, segment_height) = box_of(&element);
                 if x < -0.5
-                    || width <= 0.0
-                    || height <= 0.0
+                    || segment_width <= 0.0
+                    || segment_height <= 0.0
                     || y < deck_box.1 - 1.0
                     || y > deck_box.1 + deck_box.3 + 1.0
                 {
@@ -454,12 +454,12 @@ fn a_screen_reader_hears_the_same_state_line_and_mode_buttons() {
             }
         }
     }
-    let first_heard = heard.expect("the first width gave what a screen reader hears");
+    let heard_everywhere = heard.expect("the first width gave what a screen reader hears");
     assert!(
-        first_heard
+        heard_everywhere
             .iter()
             .any(|name| return name.contains("No sound output")),
-        "the state line's words are heard: {first_heard:?}"
+        "the state line's words are heard: {heard_everywhere:?}"
     );
     for expected in [
         "radio-button:Repeat track",
@@ -467,8 +467,8 @@ fn a_screen_reader_hears_the_same_state_line_and_mode_buttons() {
         "radio-button:Shuffle all folders",
     ] {
         assert!(
-            first_heard.iter().any(|name| return name == expected),
-            "a screen reader hears {expected}: {first_heard:?}"
+            heard_everywhere.iter().any(|name| return name == expected),
+            "a screen reader hears {expected}: {heard_everywhere:?}"
         );
     }
 }
@@ -493,25 +493,25 @@ fn the_mode_group_selects_another_mode_from_the_keyboard() {
         let before = host.sent_texts().len();
         tap(&app, "Right");
         settle();
-        let after_right_sent = host.sent_texts();
+        let sent_after_right = host.sent_texts();
         assert!(
-            after_right_sent
+            sent_after_right
                 .iter()
                 .skip(before)
                 .any(|text| return text.starts_with("mode ")),
-            "at {width} px Right asks for the next mode, sent {after_right_sent:?}"
+            "at {width} px Right asks for the next mode, sent {sent_after_right:?}"
         );
         assert_eq!(focus_label(&app), "mode-group", "at {width} px after Right");
-        let after_right = after_right_sent.len();
+        let after_right = sent_after_right.len();
         tap(&app, "Left");
         settle();
-        let after_left_sent = host.sent_texts();
+        let sent_after_left = host.sent_texts();
         assert!(
-            after_left_sent
+            sent_after_left
                 .iter()
                 .skip(after_right)
                 .any(|text| return text.starts_with("mode ")),
-            "at {width} px Left asks for the previous mode, sent {after_left_sent:?}"
+            "at {width} px Left asks for the previous mode, sent {sent_after_left:?}"
         );
     }
 }

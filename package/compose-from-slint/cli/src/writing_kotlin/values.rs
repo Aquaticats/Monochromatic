@@ -13,13 +13,16 @@
 //! // methods on Writer resolving property references
 //! ```
 
-// What: `use super::{Writer, element_ptr, names};` imports the writer state, address helper and naming helpers.
-// Why: resolving a reference compares element addresses and spells Kotlin field names.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { Writer, elementPtr, names } from './mod';
-// ```
+/// What:
+/// `use super::{Writer, element_ptr, names};` imports the writer state,
+/// address helper and naming helpers.
+/// Why:
+/// resolving a reference compares element addresses and spells Kotlin field names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Writer, elementPtr, names } from './mod';
+/// ```
 use super::{
     Writer,
     element::ComponentCtx,
@@ -28,24 +31,30 @@ use super::{
     names,
     source_binding_is_length,
 };
-// What: `use std::rc::Rc;` imports the shared pointer compiler components live in.
-// Why: a repeated or conditional root is told from the component root by pointer equality.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// // Objects are garbage collected; no reference-count type is needed.
-// ```
+/// What:
+/// `use std::rc::Rc;` imports the shared pointer compiler components live in.
+/// Why:
+/// a repeated or conditional root is told from the component root by pointer equality.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Objects are garbage collected; no reference-count type is needed.
+/// ```
 use i_slint_compiler::expression_tree::Expression;
 use std::rc::Rc;
 
 impl Writer {
-    // What: `property_value(reference, ctx)` reads a property's `Prop` value, or calls an info function.
-    // Why: `preferred-width` and `preferred-height` are pure info functions, not stored properties.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // propertyValue(reference: NamedReference, ctx: ComponentCtx): string
-    // ```
+    /// What:
+    /// `property_value(reference, ctx)` reads a property's `Prop` value,
+    /// or calls an info function.
+    /// Why:
+    /// `preferred-width` and `preferred-height` are pure info functions,
+    /// not stored properties.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// propertyValue(reference: NamedReference, ctx: ComponentCtx): string
+    /// ```
     pub(super) fn property_value(
         &mut self,
         reference: &i_slint_compiler::namedreference::NamedReference,
@@ -187,13 +196,15 @@ impl Writer {
         return format!("{prefix}{}.value", names::property_field(&name));
     }
 
-    // What: `scope_value_path(outer_chain, field)` reads one row model or index Prop from an enclosing scope.
-    // Why: a nested `if` reads the item and index of the `for` scope that encloses it.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // scopeValuePath(outerChain: string[], field: string): string
-    // ```
+    /// What:
+    /// `scope_value_path(outer_chain, field)` reads one row model or index Prop from an enclosing scope.
+    /// Why:
+    /// a nested `if` reads the item and index of the `for` scope that encloses it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// scopeValuePath(outerChain: string[], field: string): string
+    /// ```
     pub(super) fn scope_value_path(
         &self,
         outer_chain: &[String],
@@ -215,13 +226,16 @@ impl Writer {
         return path;
     }
 
-    // What: `property_path(reference, ctx)` names the Kotlin property field without `.value`.
-    // Why: assignments call `.set(...)` on the field, and callback calls read `.f`.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // propertyPath(reference: NamedReference, ctx: ComponentCtx): string
-    // ```
+    /// What:
+    /// `property_path(reference, ctx)` names the Kotlin property field without `.value`.
+    /// Why:
+    /// assignments call `.set(...)` on the field,
+    /// and callback calls read `.f`.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// propertyPath(reference: NamedReference, ctx: ComponentCtx): string
+    /// ```
     pub(super) fn property_path(
         &mut self,
         reference: &i_slint_compiler::namedreference::NamedReference,
@@ -245,14 +259,16 @@ impl Writer {
         return format!("{prefix}{}", names::property_field(&name));
     }
 
-    // What: `element_prefix(element, ctx)` returns the Kotlin path prefix to an element's state object.
-    // Why: root properties are fields of the scope class itself and child properties sit on the child's field,
-    // while an enclosing scope is reached through its `outer` property.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // elementPrefix(element: ElementRc, ctx: ComponentCtx): string | undefined
-    // ```
+    /// What:
+    /// `element_prefix(element, ctx)` returns the Kotlin path prefix to an element's state object.
+    /// Why:
+    /// root properties are fields of the scope class itself and child properties sit on the child's field,
+    /// while an enclosing scope is reached through its `outer` property.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// elementPrefix(element: ElementRc, ctx: ComponentCtx): string | undefined
+    /// ```
     pub(super) fn element_prefix(
         &self,
         element: &i_slint_compiler::object_tree::ElementRc,
@@ -265,13 +281,17 @@ impl Writer {
         return Some(self.resolved_element_prefix(element, ctx)?.0);
     }
 
-    // What: `global_object_for(element)` names the Kotlin object holding a global element, by address or by its owner.
-    // Why: a reference may come from the raw snapshot with another element address, while the global's id still names it.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // globalObjectFor(element: ElementRc): string | undefined
-    // ```
+    /// What:
+    /// `global_object_for(element)` names the Kotlin object holding a global element,
+    /// by address or by its owner.
+    /// Why:
+    /// a reference may come from the raw snapshot with another element address,
+    /// while the global's id still names it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// globalObjectFor(element: ElementRc): string | undefined
+    /// ```
     pub(super) fn global_object_for(
         &self,
         element: &i_slint_compiler::object_tree::ElementRc,
@@ -290,15 +310,17 @@ impl Writer {
         return None;
     }
 
-    // What: `element_state_path(element, ctx)` names the Kotlin state object of one element as a value.
-    // Why: an element reference hands the element's state to a builtin or a function call.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // elementStatePath(element: ElementRc, ctx: ComponentCtx): string | undefined {
-    //   const p = resolvedElementPrefix(element, ctx); return p.isRoot ? (inComposable ? 'state' : 'this') : p.prefix.replace(/\.$/, '');
-    // }
-    // ```
+    /// What:
+    /// `element_state_path(element, ctx)` names the Kotlin state object of one element as a value.
+    /// Why:
+    /// an element reference hands the element's state to a builtin or a function call.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// elementStatePath(element: ElementRc, ctx: ComponentCtx): string | undefined {
+    ///   const p = resolvedElementPrefix(element, ctx); return p.isRoot ? (inComposable ? 'state' : 'this') : p.prefix.replace(/\.$/, '');
+    /// }
+    /// ```
     pub(super) fn element_state_path(
         &self,
         element: &i_slint_compiler::object_tree::ElementRc,
@@ -324,13 +346,15 @@ impl Writer {
         return Some(prefix);
     }
 
-    // What: `resolved_element_prefix(element, ctx)` builds the access path and says whether it is a scope root.
-    // Why: a scope root's width and height read the size Compose assigned rather than a Prop binding.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // resolvedElementPrefix(element: ElementRc, ctx: ComponentCtx): [string, boolean] | undefined
-    // ```
+    /// What:
+    /// `resolved_element_prefix(element, ctx)` builds the access path and says whether it is a scope root.
+    /// Why:
+    /// a scope root's width and height read the size Compose assigned rather than a Prop binding.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// resolvedElementPrefix(element: ElementRc, ctx: ComponentCtx): [string, boolean] | undefined
+    /// ```
     pub(super) fn resolved_element_prefix(
         &self,
         element: &i_slint_compiler::object_tree::ElementRc,

@@ -1,0 +1,52 @@
+[package]
+name = "monochromatic-quoting-a-word-for-every-shell"
+version = "0.1.0-alpha.1"
+authors = ["Aquaticat"]
+categories = ["development-tools", "text-processing"]
+documentation = "https://docs.rs/monochromatic-quoting-a-word-for-every-shell"
+edition = "2024"
+homepage = "https://github.com/Aquaticats/Monochromatic/tree/main/package/quoting-a-word-for-every-shell/core-rust"
+include = [
+  "src/**/*.rs",
+  "Cargo.toml",
+  "Cargo.lock",
+  "README.md",
+  "LICENSES/*.txt",
+]
+keywords = ["shell", "quote", "quoting", "pwsh"]
+license = "LGPL-3.0-or-later"
+publish = false
+readme = "README.md"
+repository = "https://github.com/Aquaticats/Monochromatic.git"
+description = "Quotes a word for bash, zsh, ksh and fish, and says what to type in pwsh where the shells differ."
+
+[lints.clippy]
+complexity = { level = "allow", priority = -1 }
+disallowed_methods = "deny"
+implicit_return = "deny"
+needless_return = "allow"
+shadow_reuse = "deny"
+shadow_same = "deny"
+shadow_unrelated = "deny"
+
+# The switch a test target of another crate turns on and no release does, so its controls can ask for the one
+# ceiling a real-shell control runs under.
+[features]
+test-only-switches = []
+
+[lib]
+name = "monochromatic_quoting_a_word_for_every_shell"
+path = "src/lib.rs"
+
+# Only the standard library.
+[dependencies]
+
+[dev-dependencies]
+# Every test binary starts with an empty home, its own XDG folders and its own temporary folder before main.
+monochromatic-empty-home = { path = "../../test-harness/empty-home-rust", version = "=0.1.0-alpha.1" }
+# A sidecar asks a real shell for the words of a printed command through the started program's own bounded capture.
+monochromatic-starting-and-watching-programs = { path = "../../starting-and-watching-programs/core-rust", version = "=0.1.0-alpha.1" }
+
+# Standalone crate: its own workspace root, so no ancestor Cargo.toml can absorb it.
+# Enforced by file-enforcer (doc/planning/cargo-toml-file-enforcer.md).
+[workspace]

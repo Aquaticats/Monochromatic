@@ -292,7 +292,7 @@ fun cosValue(value: Float): Float =
 // ```
 fun powValue(base: Float, exponent: Float): Float =
     // `pow` returns a Double, so it converts back to Float.
-    base.pow(exponent).toFloat()
+    base.pow(exponent)
 
 // What: `fun stringCharacterCount(text: String): Int` counts characters as Slint does.
 // Why: Slint's `text.length` counts Unicode code points, not UTF-16 units.

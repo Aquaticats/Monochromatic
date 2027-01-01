@@ -152,6 +152,9 @@ export component TemplateEditor inherits Rectangle {
     // Height of the area under the template field: never under 64 px (four lines), so typing does not move the Fields
     // list up and down under the user's hands; only longer content grows it.
     property <length> supporting-height: max(64px, root.supporting-text-height);
+    // Height of the drawn field block from the floating label's top to the end of any supporting text, for the fold hop.
+    property <length> field-text-height: root.field-top + field-box.height
+        + (root.supporting-text-height > 0px ? 4px + root.supporting-text-height : 0px);
 
     // The header row keeps the Settings header's geometry and carries Reset at the right end while the template differs
     // from its default. The row's strip above it moves the whole body with it when a lying fold crosses the header.
@@ -290,128 +293,155 @@ export component TemplateEditor inherits Rectangle {
             width: root.width;
             spacing: 0px;
 
-            // The whole body is one block for the lying fold: a band touching the body's viewport moves the block
-            // down below the band so every row of the editor stays clear of the hinge. The viewport height is read on
-            // its own, so its answer never feeds back into the rule.
-            body-fold := RowClearOfLyingFold {
-                // The folded body fills the page width.
-                width: parent.width;
+            // Heading above the preview rows. Every body row learns its own place, so the fold moves only the first
+            // row it cuts and the rows after it, also for the preview, note and field rows a `for` makes.
+            RowClearOfLyingFold {
+                at-layout-place: true;
                 band-top: Fold.band-top(root.width, root.height);
                 band-bottom: Fold.band-bottom(root.width, root.height);
-                // The block starts at the top of the scrolled body and covers the body viewport.
-                row-top: header-row.height + flick.content-y;
-                row-height: flick.height;
-                text-inset: 0px;
-                text-height: flick.height;
-                // Heading above the preview rows.
+                text-inset: preview-heading-content.padding-top;
+                text-height: preview-heading-content.preferred-height - preview-heading-content.padding-top
+                    - preview-heading-content.padding-bottom;
                 preview-heading-fold := VerticalLayout {
-                preview-heading-content := PageBodyPadding {
-                    start-inset: root.start-inset;
-                    inner-start-padding: 0px;
-                    padding-top: 16px;
-                    padding-bottom: 4px;
-                    alignment: start;
-                    preview-heading-text := Text {
-                        font-variations: Theme.variations(self.font-size, 0);
-                        min-height: Theme.label-large-line;
-                        // While the typed text does not apply, the rows show the last valid template, and the heading says so, in
-                        // words, so a kept preview never reads as a broken one.
-                        text: root.kept-note == "" ? "Preview" : "Preview of the last valid template";
-                        font-size: Theme.label-large;
-                        font-weight: 500;
-                        color: Theme.on-surface-variant;
-                        wrap: word-wrap;
+                    preview-heading-content := PageBodyPadding {
+                        start-inset: root.start-inset;
+                        inner-start-padding: 0px;
+                        padding-top: 16px;
+                        padding-bottom: 4px;
+                        alignment: start;
+                        preview-heading-text := Text {
+                            font-variations: Theme.variations(self.font-size, 0);
+                            min-height: Theme.label-large-line;
+                            // While the typed text does not apply, the rows show the last valid template, and the heading says so, in
+                            // words, so a kept preview never reads as a broken one.
+                            text: root.kept-note == "" ? "Preview" : "Preview of the last valid template";
+                            font-size: Theme.label-large;
+                            font-weight: 500;
+                            color: Theme.on-surface-variant;
+                            wrap: word-wrap;
+                        }
                     }
                 }
             }
 
             // One preview row: the title, and under it the applied line when the template yields one, then a divider.
-            for row in root.preview-rows : preview-fold := VerticalLayout {
-                preview-content := PageBodyPadding {
-                    start-inset: root.start-inset;
-                    inner-start-padding: 0px;
-                    padding-top: row.supporting == "" ? 16px : 8px;
-                    padding-bottom: 8px;
-                    spacing: 0px;
-                    alignment: start;
-                    title-text := Text {
-                        font-variations: Theme.variations(self.font-size, 0);
-                        // Same line rule as the song list's track title (D207, D205): two lines at most, ellipsis on the
-                        // second when it needs more.
-                        min-height: TextSize.line-height(Theme.body-large);
-                        text: row.title;
-                        font-size: Theme.body-large;
-                        color: Theme.on-surface;
-                        wrap: word-wrap;
-                        max-lines: 2;
-                        overflow: elide;
-                        line-height-factor: root.preview-title-factor;
+            for row in root.preview-rows : RowClearOfLyingFold {
+                at-layout-place: true;
+                band-top: Fold.band-top(root.width, root.height);
+                band-bottom: Fold.band-bottom(root.width, root.height);
+                text-inset: preview-content.padding-top;
+                text-height: preview-content.preferred-height - preview-content.padding-top
+                    - preview-content.padding-bottom;
+                preview-fold := VerticalLayout {
+                    preview-content := PageBodyPadding {
+                        start-inset: root.start-inset;
+                        inner-start-padding: 0px;
+                        padding-top: row.supporting == "" ? 16px : 8px;
+                        padding-bottom: 8px;
+                        spacing: 0px;
+                        alignment: start;
+                        title-text := Text {
+                            font-variations: Theme.variations(self.font-size, 0);
+                            // Same line rule as the song list's track title (D207, D205): two lines at most, ellipsis on the
+                            // second when it needs more.
+                            min-height: TextSize.line-height(Theme.body-large);
+                            text: row.title;
+                            font-size: Theme.body-large;
+                            color: Theme.on-surface;
+                            wrap: word-wrap;
+                            max-lines: 2;
+                            overflow: elide;
+                            line-height-factor: root.preview-title-factor;
+                        }
+                        if row.supporting != "" : supporting-text := Text {
+                            font-variations: Theme.variations(self.font-size, 0);
+                            min-height: Theme.body-small-line;
+                            text: row.supporting;
+                            font-size: Theme.body-small;
+                            color: Theme.on-surface-variant;
+                            wrap: word-wrap;
+                            max-lines: 2;
+                            overflow: elide;
+                            line-height-factor: root.preview-supporting-factor;
+                        }
                     }
-                    if row.supporting != "" : supporting-text := Text {
-                        font-variations: Theme.variations(self.font-size, 0);
-                        min-height: Theme.body-small-line;
-                        text: row.supporting;
-                        font-size: Theme.body-small;
-                        color: Theme.on-surface-variant;
-                        wrap: word-wrap;
-                        max-lines: 2;
-                        overflow: elide;
-                        line-height-factor: root.preview-supporting-factor;
+                    // The hairline spans the page width under the row.
+                    Rectangle {
+                        width: parent.width;
+                        height: 1px;
+                        background: Theme.outline-variant;
                     }
-                }
-                // The hairline spans the page width under the row.
-                Rectangle {
-                    width: parent.width;
-                    height: 1px;
-                    background: Theme.outline-variant;
                 }
             }
 
             // Notes under the preview, each wrapped under the page inset with 8 px above it.
-            for note in root.notes : note-fold := VerticalLayout {
-                note-content := PageBodyPadding {
-                    start-inset: root.start-inset;
-                    inner-start-padding: 0px;
-                    padding-top: 8px;
-                    padding-bottom: 0px;
-                    alignment: start;
-                    note-text := Text {
-                        font-variations: Theme.variations(self.font-size, 0);
-                        text: note;
-                        wrap: word-wrap;
-                        font-size: Theme.body-small;
-                        color: Theme.on-surface-variant;
+            for note in root.notes : RowClearOfLyingFold {
+                at-layout-place: true;
+                band-top: Fold.band-top(root.width, root.height);
+                band-bottom: Fold.band-bottom(root.width, root.height);
+                text-inset: note-content.padding-top;
+                text-height: note-content.preferred-height - note-content.padding-top - note-content.padding-bottom;
+                note-fold := VerticalLayout {
+                    note-content := PageBodyPadding {
+                        start-inset: root.start-inset;
+                        inner-start-padding: 0px;
+                        padding-top: 8px;
+                        padding-bottom: 0px;
+                        alignment: start;
+                        note-text := Text {
+                            font-variations: Theme.variations(self.font-size, 0);
+                            text: note;
+                            wrap: word-wrap;
+                            font-size: Theme.body-small;
+                            color: Theme.on-surface-variant;
+                        }
                     }
                 }
             }
 
             // The kept-template note. Its line is always there, empty or not, so the note appearing the moment the text
             // stops applying moves nothing: the field and everything under it used to drop by the height of a note.
-            kept-note-fold := VerticalLayout {
-                kept-note-content := PageBodyPadding {
-                    start-inset: root.start-inset;
-                    inner-start-padding: 0px;
-                    padding-top: 8px;
-                    padding-bottom: 0px;
-                    alignment: start;
-                    kept-note-text := Text {
-                        font-variations: Theme.variations(self.font-size, 0);
-                        min-height: Theme.body-small-line;
-                        text: root.kept-note;
-                        font-size: Theme.body-small;
-                        color: Theme.on-surface-variant;
-                        overflow: elide;
+            RowClearOfLyingFold {
+                at-layout-place: true;
+                band-top: Fold.band-top(root.width, root.height);
+                band-bottom: Fold.band-bottom(root.width, root.height);
+                text-inset: kept-note-content.padding-top;
+                // An empty kept note holds no glyph, so the band moves nothing there.
+                text-height: root.kept-note == "" ? 0px : kept-note-content.preferred-height
+                    - kept-note-content.padding-top - kept-note-content.padding-bottom;
+                kept-note-fold := VerticalLayout {
+                    kept-note-content := PageBodyPadding {
+                        start-inset: root.start-inset;
+                        inner-start-padding: 0px;
+                        padding-top: 8px;
+                        padding-bottom: 0px;
+                        alignment: start;
+                        kept-note-text := Text {
+                            font-variations: Theme.variations(self.font-size, 0);
+                            min-height: Theme.body-small-line;
+                            text: root.kept-note;
+                            font-size: Theme.body-small;
+                            color: Theme.on-surface-variant;
+                            overflow: elide;
+                        }
                     }
                 }
             }
 
             // Template field with its notched label, then the mistake lines or help under it.
-            field-fold := VerticalLayout {
-                PageBodyPadding {
-                    start-inset: root.start-inset;
-                    inner-start-padding: 0px;
-                    padding-top: root.field-top;
-                    spacing: 4px;
+            RowClearOfLyingFold {
+                at-layout-place: true;
+                band-top: Fold.band-top(root.width, root.height);
+                band-bottom: Fold.band-bottom(root.width, root.height);
+                // The floating label starts at the field block's top edge; the block ends after any supporting text.
+                text-inset: 0px;
+                text-height: root.field-text-height;
+                field-fold := VerticalLayout {
+                    PageBodyPadding {
+                        start-inset: root.start-inset;
+                        inner-start-padding: 0px;
+                        padding-top: root.field-top;
+                        spacing: 4px;
 
                     // Outline of the field, 4 px corners. The mistake state draws the error role at 2 px. Focus changes
                     // nothing here: the outline keeps its width and color, and the ring below shows the focus (D117).
@@ -604,29 +634,44 @@ export component TemplateEditor inherits Rectangle {
                         }
                     }
                 }
+                }
             }
 
             // Heading above the insertable field rows.
-            fields-heading-fold := VerticalLayout {
-                fields-heading-content := PageBodyPadding {
-                    start-inset: root.start-inset;
-                    inner-start-padding: 0px;
-                    padding-top: 16px;
-                    padding-bottom: 4px;
-                    alignment: start;
-                    Text {
-                        font-variations: Theme.variations(self.font-size, 0);
-                        min-height: Theme.label-large-line;
-                        text: "Fields";
-                        font-size: Theme.label-large;
-                        font-weight: 500;
-                        color: Theme.on-surface-variant;
+            RowClearOfLyingFold {
+                at-layout-place: true;
+                band-top: Fold.band-top(root.width, root.height);
+                band-bottom: Fold.band-bottom(root.width, root.height);
+                text-inset: fields-heading-content.padding-top;
+                text-height: fields-heading-content.preferred-height - fields-heading-content.padding-top
+                    - fields-heading-content.padding-bottom;
+                fields-heading-fold := VerticalLayout {
+                    fields-heading-content := PageBodyPadding {
+                        start-inset: root.start-inset;
+                        inner-start-padding: 0px;
+                        padding-top: 16px;
+                        padding-bottom: 4px;
+                        alignment: start;
+                        Text {
+                            font-variations: Theme.variations(self.font-size, 0);
+                            min-height: Theme.label-large-line;
+                            text: "Fields";
+                            font-size: Theme.label-large;
+                            font-weight: 500;
+                            color: Theme.on-surface-variant;
+                        }
                     }
                 }
             }
 
             // One field row: name and value on the left, the call to insert on the right. A tap inserts the call.
-            for field[index] in root.fields : field-fold-row := VerticalLayout {
+            for field[index] in root.fields : RowClearOfLyingFold {
+                at-layout-place: true;
+                band-top: Fold.band-top(root.width, root.height);
+                band-bottom: Fold.band-bottom(root.width, root.height);
+                text-inset: row-content.padding-top;
+                text-height: row-content.preferred-height - row-content.padding-top - row-content.padding-bottom;
+                field-fold-row := VerticalLayout {
                 field-row := Rectangle {
                     // The row is at least 64 px tall and grows with its content, plus its 1 px divider.
                     height: max(64px, row-content.preferred-height) + 1px;
@@ -727,12 +772,12 @@ export component TemplateEditor inherits Rectangle {
                         active: field-stop.ring;
                     }
                 }
+                }
             }
 
             // Space after the last section so the page can scroll past it.
             Rectangle {
                 height: 16px;
-            }
             }
         }
     }

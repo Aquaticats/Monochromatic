@@ -152,19 +152,6 @@
             "--offline",
             "--locked",
             "--manifest-path",
-            "<CONTEXT>/package/catalog-specifier/core-rust/Cargo.toml"
-          ],
-          "role": "cargo"
-        },
-        {
-          "args": [
-            "metadata",
-            "--no-deps",
-            "--format-version",
-            "1",
-            "--offline",
-            "--locked",
-            "--manifest-path",
             "<CONTEXT>/package/dependent-version-bump-check/core-rust/Cargo.toml"
           ],
           "role": "cargo"
@@ -205,6 +192,32 @@
             "--locked",
             "--manifest-path",
             "<CONTEXT>/package/fix-packages-after-copying-a-folder/core-rust/Cargo.toml"
+          ],
+          "role": "cargo"
+        },
+        {
+          "args": [
+            "metadata",
+            "--no-deps",
+            "--format-version",
+            "1",
+            "--offline",
+            "--locked",
+            "--manifest-path",
+            "<CONTEXT>/package/cargo-build-folder-copy/core-rust/Cargo.toml"
+          ],
+          "role": "cargo"
+        },
+        {
+          "args": [
+            "metadata",
+            "--no-deps",
+            "--format-version",
+            "1",
+            "--offline",
+            "--locked",
+            "--manifest-path",
+            "<CONTEXT>/package/quoting-a-word-for-every-shell/core-rust/Cargo.toml"
           ],
           "role": "cargo"
         },
@@ -318,14 +331,14 @@
       "contextRemoved": true,
       "context": {
         "cargoConfig": "[source.crates-io]\nreplace-with = \"vendored-sources\"\n\n[source.vendored-sources]\ndirectory = \"/work/vendor\"\n",
-        "containerfile": "FROM 3f4aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\nRUN [\"sh\",\"-c\",\"mkdir --parents /opt/tester-home/.cargo && chown --recursive 1000:1000 /opt/tester-home\"]\nENV HOME=/opt/tester-home CARGO_HOME=/opt/tester-home/.cargo CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=4 CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0 CLI_GIT_BTRFS_ABSENT_ACKNOWLEDGED=1 CLI_GIT_ZFS_ABSENT_ACKNOWLEDGED=1 CLI_GIT_PID_NAMESPACE_CONTROLS_RAN_ELSEWHERE=1 CLI_GIT_REQUIRE_REAL_GIT_LFS=1\nUSER 1000:1000\nCOPY --chown=1000:1000 image-root /work\nWORKDIR /work/package/git-policy/cli\nCMD [\"cargo\",\"nextest\",\"run\",\"--offline\",\"--locked\",\"--features\",\"test-only-switches\",\"--all-targets\",\"--no-fail-fast\",\"--success-output=final\"]\nRUN [\"cargo\",\"nextest\",\"run\",\"--offline\",\"--locked\",\"--features\",\"test-only-switches\",\"--all-targets\",\"--no-run\"]\nCOPY clippy.toml monochromatic-git-policy-cli.config.jsonc /work/\nCOPY --chown=1000:1000 package/disposable-test-folders /work/package/disposable-test-folders\nCOPY --chown=1000:1000 package/jsonc-edit /work/package/jsonc-edit\nCOPY --chown=1000:1000 package/catalog-specifier /work/package/catalog-specifier\nCOPY --chown=1000:1000 package/dependent-version-bump-check /work/package/dependent-version-bump-check\nCOPY --chown=1000:1000 package/parallel-work-within-a-budget /work/package/parallel-work-within-a-budget\nCOPY --chown=1000:1000 package/starting-and-watching-programs /work/package/starting-and-watching-programs\nCOPY --chown=1000:1000 package/fix-packages-after-copying-a-folder /work/package/fix-packages-after-copying-a-folder\nCOPY --chown=1000:1000 package/forbidden-strings /work/package/forbidden-strings\nCOPY --chown=1000:1000 package/linter /work/package/linter\nCOPY --chown=1000:1000 package/zfs /work/package/zfs\nRUN [\"sh\",\"-c\",\"find '/work/package/disposable-test-folders/core-rust' '/work/package/jsonc-edit/core-rust' '/work/package/catalog-specifier/core-rust' '/work/package/dependent-version-bump-check/core-rust' '/work/package/parallel-work-within-a-budget/core-rust' '/work/package/starting-and-watching-programs/core-rust' '/work/package/fix-packages-after-copying-a-folder/core-rust' '/work/package/forbidden-strings/cli' '/work/package/forbidden-strings/core' '/work/package/linter/monochromatic-lint' '/work/package/zfs/request-to-openzfs-kernel-device' -type f -exec touch {} + && cargo 'nextest' 'run' '--offline' '--locked' '--features' 'test-only-switches' '--all-targets' '--no-run'\"]\nCOPY --chown=1000:1000 package/git-policy/cli /work/package/git-policy/cli\nRUN [\"sh\",\"-c\",\"find '/work/package/git-policy/cli/src' '/work/package/git-policy/cli/README.md' -type f -exec touch {} + && cargo 'nextest' 'run' '--offline' '--locked' '--features' 'test-only-switches' '--all-targets' '--no-run'\"]\n",
+        "containerfile": "FROM 3f4aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\nRUN [\"sh\",\"-c\",\"mkdir --parents /opt/tester-home/.cargo && chown --recursive 1000:1000 /opt/tester-home\"]\nENV HOME=/opt/tester-home CARGO_HOME=/opt/tester-home/.cargo CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=4 CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0 CLI_GIT_BTRFS_ABSENT_ACKNOWLEDGED=1 CLI_GIT_ZFS_ABSENT_ACKNOWLEDGED=1 CLI_GIT_PID_NAMESPACE_CONTROLS_RAN_ELSEWHERE=1 CLI_GIT_REQUIRE_REAL_GIT_LFS=1\nUSER 1000:1000\nCOPY --chown=1000:1000 image-root /work\nWORKDIR /work/package/git-policy/cli\nCMD [\"cargo\",\"nextest\",\"run\",\"--offline\",\"--locked\",\"--features\",\"test-only-switches\",\"--all-targets\",\"--no-fail-fast\",\"--success-output=final\"]\nRUN [\"cargo\",\"nextest\",\"run\",\"--offline\",\"--locked\",\"--features\",\"test-only-switches\",\"--all-targets\",\"--no-run\"]\nCOPY clippy.toml monochromatic-git-policy-cli.config.jsonc /work/\nCOPY --chown=1000:1000 package/disposable-test-folders /work/package/disposable-test-folders\nCOPY --chown=1000:1000 package/jsonc-edit /work/package/jsonc-edit\nCOPY --chown=1000:1000 package/dependent-version-bump-check /work/package/dependent-version-bump-check\nCOPY --chown=1000:1000 package/parallel-work-within-a-budget /work/package/parallel-work-within-a-budget\nCOPY --chown=1000:1000 package/starting-and-watching-programs /work/package/starting-and-watching-programs\nCOPY --chown=1000:1000 package/fix-packages-after-copying-a-folder /work/package/fix-packages-after-copying-a-folder\nCOPY --chown=1000:1000 package/cargo-build-folder-copy /work/package/cargo-build-folder-copy\nCOPY --chown=1000:1000 package/quoting-a-word-for-every-shell /work/package/quoting-a-word-for-every-shell\nCOPY --chown=1000:1000 package/forbidden-strings /work/package/forbidden-strings\nCOPY --chown=1000:1000 package/linter /work/package/linter\nCOPY --chown=1000:1000 package/zfs /work/package/zfs\nRUN [\"sh\",\"-c\",\"find '/work/package/disposable-test-folders/core-rust' '/work/package/jsonc-edit/core-rust' '/work/package/dependent-version-bump-check/core-rust' '/work/package/parallel-work-within-a-budget/core-rust' '/work/package/starting-and-watching-programs/core-rust' '/work/package/fix-packages-after-copying-a-folder/core-rust' '/work/package/cargo-build-folder-copy/core-rust' '/work/package/quoting-a-word-for-every-shell/core-rust' '/work/package/forbidden-strings/cli' '/work/package/forbidden-strings/core' '/work/package/linter/monochromatic-lint' '/work/package/zfs/request-to-openzfs-kernel-device' -type f -exec touch {} + && cargo 'nextest' 'run' '--offline' '--locked' '--features' 'test-only-switches' '--all-targets' '--no-run'\"]\nCOPY --chown=1000:1000 package/git-policy/cli /work/package/git-policy/cli\nRUN [\"sh\",\"-c\",\"find '/work/package/git-policy/cli/src' '/work/package/git-policy/cli/README.md' -type f -exec touch {} + && cargo 'nextest' 'run' '--offline' '--locked' '--features' 'test-only-switches' '--all-targets' '--no-run'\"]\n",
         "stubFiles": [
           {
-            "path": "image-root/package/catalog-specifier/core-rust/src/lib.rs",
+            "path": "image-root/package/cargo-build-folder-copy/core-rust/src/lib.rs",
             "text": ""
           },
           {
-            "path": "image-root/package/catalog-specifier/core-rust/src/main.rs",
+            "path": "image-root/package/cargo-build-folder-copy/core-rust/src/main.rs",
             "text": "fn main() {}\n"
           },
           {
@@ -398,6 +411,14 @@
           },
           {
             "path": "image-root/package/parallel-work-within-a-budget/core-rust/src/main.rs",
+            "text": "fn main() {}\n"
+          },
+          {
+            "path": "image-root/package/quoting-a-word-for-every-shell/core-rust/src/lib.rs",
+            "text": ""
+          },
+          {
+            "path": "image-root/package/quoting-a-word-for-every-shell/core-rust/src/main.rs",
             "text": "fn main() {}\n"
           },
           {
@@ -540,19 +561,6 @@
             "--offline",
             "--locked",
             "--manifest-path",
-            "<CONTEXT>/package/catalog-specifier/core-rust/Cargo.toml"
-          ],
-          "role": "cargo"
-        },
-        {
-          "args": [
-            "metadata",
-            "--no-deps",
-            "--format-version",
-            "1",
-            "--offline",
-            "--locked",
-            "--manifest-path",
             "<CONTEXT>/package/dependent-version-bump-check/core-rust/Cargo.toml"
           ],
           "role": "cargo"
@@ -593,6 +601,32 @@
             "--locked",
             "--manifest-path",
             "<CONTEXT>/package/fix-packages-after-copying-a-folder/core-rust/Cargo.toml"
+          ],
+          "role": "cargo"
+        },
+        {
+          "args": [
+            "metadata",
+            "--no-deps",
+            "--format-version",
+            "1",
+            "--offline",
+            "--locked",
+            "--manifest-path",
+            "<CONTEXT>/package/cargo-build-folder-copy/core-rust/Cargo.toml"
+          ],
+          "role": "cargo"
+        },
+        {
+          "args": [
+            "metadata",
+            "--no-deps",
+            "--format-version",
+            "1",
+            "--offline",
+            "--locked",
+            "--manifest-path",
+            "<CONTEXT>/package/quoting-a-word-for-every-shell/core-rust/Cargo.toml"
           ],
           "role": "cargo"
         },
@@ -706,14 +740,14 @@
       "contextRemoved": true,
       "context": {
         "cargoConfig": "[source.crates-io]\nreplace-with = \"vendored-sources\"\n\n[source.vendored-sources]\ndirectory = \"/work/vendor\"\n",
-        "containerfile": "FROM 3f4aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\nRUN [\"sh\",\"-c\",\"mkdir --parents /opt/tester-home/.cargo && chown --recursive 1000:1000 /opt/tester-home\"]\nENV HOME=/opt/tester-home CARGO_HOME=/opt/tester-home/.cargo CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=4 CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0 CLI_GIT_BTRFS_ABSENT_ACKNOWLEDGED=1 CLI_GIT_ZFS_ABSENT_ACKNOWLEDGED=1 CLI_GIT_PID_NAMESPACE_CONTROLS_RAN_ELSEWHERE=1 CLI_GIT_REQUIRE_REAL_GIT_LFS=1\nUSER 1000:1000\nCOPY --chown=1000:1000 image-root /work\nWORKDIR /work/package/git-policy/cli\nCMD [\"cargo\",\"nextest\",\"run\",\"--offline\",\"--locked\",\"--features\",\"test-only-switches\",\"--all-targets\",\"--no-fail-fast\",\"--success-output=final\"]\nRUN [\"cargo\",\"nextest\",\"run\",\"--offline\",\"--locked\",\"--features\",\"test-only-switches\",\"--all-targets\",\"--no-run\"]\nCOPY clippy.toml monochromatic-git-policy-cli.config.jsonc /work/\nCOPY --chown=1000:1000 package/disposable-test-folders /work/package/disposable-test-folders\nCOPY --chown=1000:1000 package/jsonc-edit /work/package/jsonc-edit\nCOPY --chown=1000:1000 package/catalog-specifier /work/package/catalog-specifier\nCOPY --chown=1000:1000 package/dependent-version-bump-check /work/package/dependent-version-bump-check\nCOPY --chown=1000:1000 package/parallel-work-within-a-budget /work/package/parallel-work-within-a-budget\nCOPY --chown=1000:1000 package/starting-and-watching-programs /work/package/starting-and-watching-programs\nCOPY --chown=1000:1000 package/fix-packages-after-copying-a-folder /work/package/fix-packages-after-copying-a-folder\nCOPY --chown=1000:1000 package/forbidden-strings /work/package/forbidden-strings\nCOPY --chown=1000:1000 package/linter /work/package/linter\nCOPY --chown=1000:1000 package/zfs /work/package/zfs\nRUN [\"sh\",\"-c\",\"find '/work/package/disposable-test-folders/core-rust' '/work/package/jsonc-edit/core-rust' '/work/package/catalog-specifier/core-rust' '/work/package/dependent-version-bump-check/core-rust' '/work/package/parallel-work-within-a-budget/core-rust' '/work/package/starting-and-watching-programs/core-rust' '/work/package/fix-packages-after-copying-a-folder/core-rust' '/work/package/forbidden-strings/cli' '/work/package/forbidden-strings/core' '/work/package/linter/monochromatic-lint' '/work/package/zfs/request-to-openzfs-kernel-device' -type f -exec touch {} + && cargo 'nextest' 'run' '--offline' '--locked' '--features' 'test-only-switches' '--all-targets' '--no-run'\"]\nCOPY --chown=1000:1000 package/git-policy/cli /work/package/git-policy/cli\nRUN [\"sh\",\"-c\",\"find '/work/package/git-policy/cli/src' '/work/package/git-policy/cli/README.md' -type f -exec touch {} + && cargo 'nextest' 'run' '--offline' '--locked' '--features' 'test-only-switches' '--all-targets' '--no-run'\"]\n",
+        "containerfile": "FROM 3f4aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\nRUN [\"sh\",\"-c\",\"mkdir --parents /opt/tester-home/.cargo && chown --recursive 1000:1000 /opt/tester-home\"]\nENV HOME=/opt/tester-home CARGO_HOME=/opt/tester-home/.cargo CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=4 CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0 CLI_GIT_BTRFS_ABSENT_ACKNOWLEDGED=1 CLI_GIT_ZFS_ABSENT_ACKNOWLEDGED=1 CLI_GIT_PID_NAMESPACE_CONTROLS_RAN_ELSEWHERE=1 CLI_GIT_REQUIRE_REAL_GIT_LFS=1\nUSER 1000:1000\nCOPY --chown=1000:1000 image-root /work\nWORKDIR /work/package/git-policy/cli\nCMD [\"cargo\",\"nextest\",\"run\",\"--offline\",\"--locked\",\"--features\",\"test-only-switches\",\"--all-targets\",\"--no-fail-fast\",\"--success-output=final\"]\nRUN [\"cargo\",\"nextest\",\"run\",\"--offline\",\"--locked\",\"--features\",\"test-only-switches\",\"--all-targets\",\"--no-run\"]\nCOPY clippy.toml monochromatic-git-policy-cli.config.jsonc /work/\nCOPY --chown=1000:1000 package/disposable-test-folders /work/package/disposable-test-folders\nCOPY --chown=1000:1000 package/jsonc-edit /work/package/jsonc-edit\nCOPY --chown=1000:1000 package/dependent-version-bump-check /work/package/dependent-version-bump-check\nCOPY --chown=1000:1000 package/parallel-work-within-a-budget /work/package/parallel-work-within-a-budget\nCOPY --chown=1000:1000 package/starting-and-watching-programs /work/package/starting-and-watching-programs\nCOPY --chown=1000:1000 package/fix-packages-after-copying-a-folder /work/package/fix-packages-after-copying-a-folder\nCOPY --chown=1000:1000 package/cargo-build-folder-copy /work/package/cargo-build-folder-copy\nCOPY --chown=1000:1000 package/quoting-a-word-for-every-shell /work/package/quoting-a-word-for-every-shell\nCOPY --chown=1000:1000 package/forbidden-strings /work/package/forbidden-strings\nCOPY --chown=1000:1000 package/linter /work/package/linter\nCOPY --chown=1000:1000 package/zfs /work/package/zfs\nRUN [\"sh\",\"-c\",\"find '/work/package/disposable-test-folders/core-rust' '/work/package/jsonc-edit/core-rust' '/work/package/dependent-version-bump-check/core-rust' '/work/package/parallel-work-within-a-budget/core-rust' '/work/package/starting-and-watching-programs/core-rust' '/work/package/fix-packages-after-copying-a-folder/core-rust' '/work/package/cargo-build-folder-copy/core-rust' '/work/package/quoting-a-word-for-every-shell/core-rust' '/work/package/forbidden-strings/cli' '/work/package/forbidden-strings/core' '/work/package/linter/monochromatic-lint' '/work/package/zfs/request-to-openzfs-kernel-device' -type f -exec touch {} + && cargo 'nextest' 'run' '--offline' '--locked' '--features' 'test-only-switches' '--all-targets' '--no-run'\"]\nCOPY --chown=1000:1000 package/git-policy/cli /work/package/git-policy/cli\nRUN [\"sh\",\"-c\",\"find '/work/package/git-policy/cli/src' '/work/package/git-policy/cli/README.md' -type f -exec touch {} + && cargo 'nextest' 'run' '--offline' '--locked' '--features' 'test-only-switches' '--all-targets' '--no-run'\"]\n",
         "stubFiles": [
           {
-            "path": "image-root/package/catalog-specifier/core-rust/src/lib.rs",
+            "path": "image-root/package/cargo-build-folder-copy/core-rust/src/lib.rs",
             "text": ""
           },
           {
-            "path": "image-root/package/catalog-specifier/core-rust/src/main.rs",
+            "path": "image-root/package/cargo-build-folder-copy/core-rust/src/main.rs",
             "text": "fn main() {}\n"
           },
           {
@@ -786,6 +820,14 @@
           },
           {
             "path": "image-root/package/parallel-work-within-a-budget/core-rust/src/main.rs",
+            "text": "fn main() {}\n"
+          },
+          {
+            "path": "image-root/package/quoting-a-word-for-every-shell/core-rust/src/lib.rs",
+            "text": ""
+          },
+          {
+            "path": "image-root/package/quoting-a-word-for-every-shell/core-rust/src/main.rs",
             "text": "fn main() {}\n"
           },
           {
@@ -928,19 +970,6 @@
             "--offline",
             "--locked",
             "--manifest-path",
-            "<CONTEXT>/package/catalog-specifier/core-rust/Cargo.toml"
-          ],
-          "role": "cargo"
-        },
-        {
-          "args": [
-            "metadata",
-            "--no-deps",
-            "--format-version",
-            "1",
-            "--offline",
-            "--locked",
-            "--manifest-path",
             "<CONTEXT>/package/dependent-version-bump-check/core-rust/Cargo.toml"
           ],
           "role": "cargo"
@@ -981,6 +1010,32 @@
             "--locked",
             "--manifest-path",
             "<CONTEXT>/package/fix-packages-after-copying-a-folder/core-rust/Cargo.toml"
+          ],
+          "role": "cargo"
+        },
+        {
+          "args": [
+            "metadata",
+            "--no-deps",
+            "--format-version",
+            "1",
+            "--offline",
+            "--locked",
+            "--manifest-path",
+            "<CONTEXT>/package/cargo-build-folder-copy/core-rust/Cargo.toml"
+          ],
+          "role": "cargo"
+        },
+        {
+          "args": [
+            "metadata",
+            "--no-deps",
+            "--format-version",
+            "1",
+            "--offline",
+            "--locked",
+            "--manifest-path",
+            "<CONTEXT>/package/quoting-a-word-for-every-shell/core-rust/Cargo.toml"
           ],
           "role": "cargo"
         },
@@ -1086,14 +1141,14 @@
       "contextRemoved": true,
       "context": {
         "cargoConfig": "[source.crates-io]\nreplace-with = \"vendored-sources\"\n\n[source.vendored-sources]\ndirectory = \"/work/vendor\"\n",
-        "containerfile": "FROM 3f4aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\nRUN [\"sh\",\"-c\",\"mkdir --parents /opt/tester-home/.cargo && chown --recursive 1000:1000 /opt/tester-home\"]\nENV HOME=/opt/tester-home CARGO_HOME=/opt/tester-home/.cargo CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=4 CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0 CLI_GIT_BTRFS_ABSENT_ACKNOWLEDGED=1 CLI_GIT_ZFS_ABSENT_ACKNOWLEDGED=1 CLI_GIT_PID_NAMESPACE_CONTROLS_RAN_ELSEWHERE=1 CLI_GIT_REQUIRE_REAL_GIT_LFS=1\nUSER 1000:1000\nCOPY --chown=1000:1000 image-root /work\nWORKDIR /work/package/git-policy/cli\nCMD [\"cargo\",\"nextest\",\"run\",\"--offline\",\"--locked\",\"--features\",\"test-only-switches\",\"--all-targets\",\"--no-fail-fast\",\"--success-output=final\"]\nRUN [\"cargo\",\"nextest\",\"run\",\"--offline\",\"--locked\",\"--features\",\"test-only-switches\",\"--all-targets\",\"--no-run\"]\nCOPY clippy.toml monochromatic-git-policy-cli.config.jsonc /work/\nCOPY --chown=1000:1000 package/disposable-test-folders /work/package/disposable-test-folders\nCOPY --chown=1000:1000 package/jsonc-edit /work/package/jsonc-edit\nCOPY --chown=1000:1000 package/catalog-specifier /work/package/catalog-specifier\nCOPY --chown=1000:1000 package/dependent-version-bump-check /work/package/dependent-version-bump-check\nCOPY --chown=1000:1000 package/parallel-work-within-a-budget /work/package/parallel-work-within-a-budget\nCOPY --chown=1000:1000 package/starting-and-watching-programs /work/package/starting-and-watching-programs\nCOPY --chown=1000:1000 package/fix-packages-after-copying-a-folder /work/package/fix-packages-after-copying-a-folder\nCOPY --chown=1000:1000 package/forbidden-strings /work/package/forbidden-strings\nCOPY --chown=1000:1000 package/linter /work/package/linter\nCOPY --chown=1000:1000 package/zfs /work/package/zfs\nRUN [\"sh\",\"-c\",\"find '/work/package/disposable-test-folders/core-rust' '/work/package/jsonc-edit/core-rust' '/work/package/catalog-specifier/core-rust' '/work/package/dependent-version-bump-check/core-rust' '/work/package/parallel-work-within-a-budget/core-rust' '/work/package/starting-and-watching-programs/core-rust' '/work/package/fix-packages-after-copying-a-folder/core-rust' '/work/package/forbidden-strings/cli' '/work/package/forbidden-strings/core' '/work/package/linter/monochromatic-lint' '/work/package/zfs/request-to-openzfs-kernel-device' -type f -exec touch {} + && cargo 'nextest' 'run' '--offline' '--locked' '--features' 'test-only-switches' '--all-targets' '--no-run'\"]\nCOPY --chown=1000:1000 package/git-policy/cli /work/package/git-policy/cli\nRUN [\"sh\",\"-c\",\"find '/work/package/git-policy/cli/src' '/work/package/git-policy/cli/README.md' -type f -exec touch {} + && cargo 'nextest' 'run' '--offline' '--locked' '--features' 'test-only-switches' '--all-targets' '--no-run'\"]\n",
+        "containerfile": "FROM 3f4aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\nRUN [\"sh\",\"-c\",\"mkdir --parents /opt/tester-home/.cargo && chown --recursive 1000:1000 /opt/tester-home\"]\nENV HOME=/opt/tester-home CARGO_HOME=/opt/tester-home/.cargo CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=4 CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0 CLI_GIT_BTRFS_ABSENT_ACKNOWLEDGED=1 CLI_GIT_ZFS_ABSENT_ACKNOWLEDGED=1 CLI_GIT_PID_NAMESPACE_CONTROLS_RAN_ELSEWHERE=1 CLI_GIT_REQUIRE_REAL_GIT_LFS=1\nUSER 1000:1000\nCOPY --chown=1000:1000 image-root /work\nWORKDIR /work/package/git-policy/cli\nCMD [\"cargo\",\"nextest\",\"run\",\"--offline\",\"--locked\",\"--features\",\"test-only-switches\",\"--all-targets\",\"--no-fail-fast\",\"--success-output=final\"]\nRUN [\"cargo\",\"nextest\",\"run\",\"--offline\",\"--locked\",\"--features\",\"test-only-switches\",\"--all-targets\",\"--no-run\"]\nCOPY clippy.toml monochromatic-git-policy-cli.config.jsonc /work/\nCOPY --chown=1000:1000 package/disposable-test-folders /work/package/disposable-test-folders\nCOPY --chown=1000:1000 package/jsonc-edit /work/package/jsonc-edit\nCOPY --chown=1000:1000 package/dependent-version-bump-check /work/package/dependent-version-bump-check\nCOPY --chown=1000:1000 package/parallel-work-within-a-budget /work/package/parallel-work-within-a-budget\nCOPY --chown=1000:1000 package/starting-and-watching-programs /work/package/starting-and-watching-programs\nCOPY --chown=1000:1000 package/fix-packages-after-copying-a-folder /work/package/fix-packages-after-copying-a-folder\nCOPY --chown=1000:1000 package/cargo-build-folder-copy /work/package/cargo-build-folder-copy\nCOPY --chown=1000:1000 package/quoting-a-word-for-every-shell /work/package/quoting-a-word-for-every-shell\nCOPY --chown=1000:1000 package/forbidden-strings /work/package/forbidden-strings\nCOPY --chown=1000:1000 package/linter /work/package/linter\nCOPY --chown=1000:1000 package/zfs /work/package/zfs\nRUN [\"sh\",\"-c\",\"find '/work/package/disposable-test-folders/core-rust' '/work/package/jsonc-edit/core-rust' '/work/package/dependent-version-bump-check/core-rust' '/work/package/parallel-work-within-a-budget/core-rust' '/work/package/starting-and-watching-programs/core-rust' '/work/package/fix-packages-after-copying-a-folder/core-rust' '/work/package/cargo-build-folder-copy/core-rust' '/work/package/quoting-a-word-for-every-shell/core-rust' '/work/package/forbidden-strings/cli' '/work/package/forbidden-strings/core' '/work/package/linter/monochromatic-lint' '/work/package/zfs/request-to-openzfs-kernel-device' -type f -exec touch {} + && cargo 'nextest' 'run' '--offline' '--locked' '--features' 'test-only-switches' '--all-targets' '--no-run'\"]\nCOPY --chown=1000:1000 package/git-policy/cli /work/package/git-policy/cli\nRUN [\"sh\",\"-c\",\"find '/work/package/git-policy/cli/src' '/work/package/git-policy/cli/README.md' -type f -exec touch {} + && cargo 'nextest' 'run' '--offline' '--locked' '--features' 'test-only-switches' '--all-targets' '--no-run'\"]\n",
         "stubFiles": [
           {
-            "path": "image-root/package/catalog-specifier/core-rust/src/lib.rs",
+            "path": "image-root/package/cargo-build-folder-copy/core-rust/src/lib.rs",
             "text": ""
           },
           {
-            "path": "image-root/package/catalog-specifier/core-rust/src/main.rs",
+            "path": "image-root/package/cargo-build-folder-copy/core-rust/src/main.rs",
             "text": "fn main() {}\n"
           },
           {
@@ -1166,6 +1221,14 @@
           },
           {
             "path": "image-root/package/parallel-work-within-a-budget/core-rust/src/main.rs",
+            "text": "fn main() {}\n"
+          },
+          {
+            "path": "image-root/package/quoting-a-word-for-every-shell/core-rust/src/lib.rs",
+            "text": ""
+          },
+          {
+            "path": "image-root/package/quoting-a-word-for-every-shell/core-rust/src/main.rs",
             "text": "fn main() {}\n"
           },
           {
@@ -1306,19 +1369,6 @@
             "--offline",
             "--locked",
             "--manifest-path",
-            "<CONTEXT>/package/catalog-specifier/core-rust/Cargo.toml"
-          ],
-          "role": "cargo"
-        },
-        {
-          "args": [
-            "metadata",
-            "--no-deps",
-            "--format-version",
-            "1",
-            "--offline",
-            "--locked",
-            "--manifest-path",
             "<CONTEXT>/package/dependent-version-bump-check/core-rust/Cargo.toml"
           ],
           "role": "cargo"
@@ -1359,6 +1409,32 @@
             "--locked",
             "--manifest-path",
             "<CONTEXT>/package/fix-packages-after-copying-a-folder/core-rust/Cargo.toml"
+          ],
+          "role": "cargo"
+        },
+        {
+          "args": [
+            "metadata",
+            "--no-deps",
+            "--format-version",
+            "1",
+            "--offline",
+            "--locked",
+            "--manifest-path",
+            "<CONTEXT>/package/cargo-build-folder-copy/core-rust/Cargo.toml"
+          ],
+          "role": "cargo"
+        },
+        {
+          "args": [
+            "metadata",
+            "--no-deps",
+            "--format-version",
+            "1",
+            "--offline",
+            "--locked",
+            "--manifest-path",
+            "<CONTEXT>/package/quoting-a-word-for-every-shell/core-rust/Cargo.toml"
           ],
           "role": "cargo"
         },
@@ -1558,19 +1634,6 @@
             "--offline",
             "--locked",
             "--manifest-path",
-            "<CONTEXT>/package/catalog-specifier/core-rust/Cargo.toml"
-          ],
-          "role": "cargo"
-        },
-        {
-          "args": [
-            "metadata",
-            "--no-deps",
-            "--format-version",
-            "1",
-            "--offline",
-            "--locked",
-            "--manifest-path",
             "<CONTEXT>/package/dependent-version-bump-check/core-rust/Cargo.toml"
           ],
           "role": "cargo"
@@ -1611,6 +1674,32 @@
             "--locked",
             "--manifest-path",
             "<CONTEXT>/package/fix-packages-after-copying-a-folder/core-rust/Cargo.toml"
+          ],
+          "role": "cargo"
+        },
+        {
+          "args": [
+            "metadata",
+            "--no-deps",
+            "--format-version",
+            "1",
+            "--offline",
+            "--locked",
+            "--manifest-path",
+            "<CONTEXT>/package/cargo-build-folder-copy/core-rust/Cargo.toml"
+          ],
+          "role": "cargo"
+        },
+        {
+          "args": [
+            "metadata",
+            "--no-deps",
+            "--format-version",
+            "1",
+            "--offline",
+            "--locked",
+            "--manifest-path",
+            "<CONTEXT>/package/quoting-a-word-for-every-shell/core-rust/Cargo.toml"
           ],
           "role": "cargo"
         },
@@ -1794,19 +1883,6 @@
             "--offline",
             "--locked",
             "--manifest-path",
-            "<CONTEXT>/package/catalog-specifier/core-rust/Cargo.toml"
-          ],
-          "role": "cargo"
-        },
-        {
-          "args": [
-            "metadata",
-            "--no-deps",
-            "--format-version",
-            "1",
-            "--offline",
-            "--locked",
-            "--manifest-path",
             "<CONTEXT>/package/dependent-version-bump-check/core-rust/Cargo.toml"
           ],
           "role": "cargo"
@@ -1847,6 +1923,32 @@
             "--locked",
             "--manifest-path",
             "<CONTEXT>/package/fix-packages-after-copying-a-folder/core-rust/Cargo.toml"
+          ],
+          "role": "cargo"
+        },
+        {
+          "args": [
+            "metadata",
+            "--no-deps",
+            "--format-version",
+            "1",
+            "--offline",
+            "--locked",
+            "--manifest-path",
+            "<CONTEXT>/package/cargo-build-folder-copy/core-rust/Cargo.toml"
+          ],
+          "role": "cargo"
+        },
+        {
+          "args": [
+            "metadata",
+            "--no-deps",
+            "--format-version",
+            "1",
+            "--offline",
+            "--locked",
+            "--manifest-path",
+            "<CONTEXT>/package/quoting-a-word-for-every-shell/core-rust/Cargo.toml"
           ],
           "role": "cargo"
         },
@@ -2056,19 +2158,6 @@
             "--offline",
             "--locked",
             "--manifest-path",
-            "<CONTEXT>/package/catalog-specifier/core-rust/Cargo.toml"
-          ],
-          "role": "cargo"
-        },
-        {
-          "args": [
-            "metadata",
-            "--no-deps",
-            "--format-version",
-            "1",
-            "--offline",
-            "--locked",
-            "--manifest-path",
             "<CONTEXT>/package/dependent-version-bump-check/core-rust/Cargo.toml"
           ],
           "role": "cargo"
@@ -2109,6 +2198,32 @@
             "--locked",
             "--manifest-path",
             "<CONTEXT>/package/fix-packages-after-copying-a-folder/core-rust/Cargo.toml"
+          ],
+          "role": "cargo"
+        },
+        {
+          "args": [
+            "metadata",
+            "--no-deps",
+            "--format-version",
+            "1",
+            "--offline",
+            "--locked",
+            "--manifest-path",
+            "<CONTEXT>/package/cargo-build-folder-copy/core-rust/Cargo.toml"
+          ],
+          "role": "cargo"
+        },
+        {
+          "args": [
+            "metadata",
+            "--no-deps",
+            "--format-version",
+            "1",
+            "--offline",
+            "--locked",
+            "--manifest-path",
+            "<CONTEXT>/package/quoting-a-word-for-every-shell/core-rust/Cargo.toml"
           ],
           "role": "cargo"
         },
@@ -2307,19 +2422,6 @@
             "--offline",
             "--locked",
             "--manifest-path",
-            "<CONTEXT>/package/catalog-specifier/core-rust/Cargo.toml"
-          ],
-          "role": "cargo"
-        },
-        {
-          "args": [
-            "metadata",
-            "--no-deps",
-            "--format-version",
-            "1",
-            "--offline",
-            "--locked",
-            "--manifest-path",
             "<CONTEXT>/package/dependent-version-bump-check/core-rust/Cargo.toml"
           ],
           "role": "cargo"
@@ -2360,6 +2462,32 @@
             "--locked",
             "--manifest-path",
             "<CONTEXT>/package/fix-packages-after-copying-a-folder/core-rust/Cargo.toml"
+          ],
+          "role": "cargo"
+        },
+        {
+          "args": [
+            "metadata",
+            "--no-deps",
+            "--format-version",
+            "1",
+            "--offline",
+            "--locked",
+            "--manifest-path",
+            "<CONTEXT>/package/cargo-build-folder-copy/core-rust/Cargo.toml"
+          ],
+          "role": "cargo"
+        },
+        {
+          "args": [
+            "metadata",
+            "--no-deps",
+            "--format-version",
+            "1",
+            "--offline",
+            "--locked",
+            "--manifest-path",
+            "<CONTEXT>/package/quoting-a-word-for-every-shell/core-rust/Cargo.toml"
           ],
           "role": "cargo"
         },
@@ -2543,19 +2671,6 @@
             "--offline",
             "--locked",
             "--manifest-path",
-            "<CONTEXT>/package/catalog-specifier/core-rust/Cargo.toml"
-          ],
-          "role": "cargo"
-        },
-        {
-          "args": [
-            "metadata",
-            "--no-deps",
-            "--format-version",
-            "1",
-            "--offline",
-            "--locked",
-            "--manifest-path",
             "<CONTEXT>/package/dependent-version-bump-check/core-rust/Cargo.toml"
           ],
           "role": "cargo"
@@ -2596,6 +2711,32 @@
             "--locked",
             "--manifest-path",
             "<CONTEXT>/package/fix-packages-after-copying-a-folder/core-rust/Cargo.toml"
+          ],
+          "role": "cargo"
+        },
+        {
+          "args": [
+            "metadata",
+            "--no-deps",
+            "--format-version",
+            "1",
+            "--offline",
+            "--locked",
+            "--manifest-path",
+            "<CONTEXT>/package/cargo-build-folder-copy/core-rust/Cargo.toml"
+          ],
+          "role": "cargo"
+        },
+        {
+          "args": [
+            "metadata",
+            "--no-deps",
+            "--format-version",
+            "1",
+            "--offline",
+            "--locked",
+            "--manifest-path",
+            "<CONTEXT>/package/quoting-a-word-for-every-shell/core-rust/Cargo.toml"
           ],
           "role": "cargo"
         },
@@ -2780,19 +2921,6 @@
             "--offline",
             "--locked",
             "--manifest-path",
-            "<CONTEXT>/package/catalog-specifier/core-rust/Cargo.toml"
-          ],
-          "role": "cargo"
-        },
-        {
-          "args": [
-            "metadata",
-            "--no-deps",
-            "--format-version",
-            "1",
-            "--offline",
-            "--locked",
-            "--manifest-path",
             "<CONTEXT>/package/dependent-version-bump-check/core-rust/Cargo.toml"
           ],
           "role": "cargo"
@@ -2833,6 +2961,32 @@
             "--locked",
             "--manifest-path",
             "<CONTEXT>/package/fix-packages-after-copying-a-folder/core-rust/Cargo.toml"
+          ],
+          "role": "cargo"
+        },
+        {
+          "args": [
+            "metadata",
+            "--no-deps",
+            "--format-version",
+            "1",
+            "--offline",
+            "--locked",
+            "--manifest-path",
+            "<CONTEXT>/package/cargo-build-folder-copy/core-rust/Cargo.toml"
+          ],
+          "role": "cargo"
+        },
+        {
+          "args": [
+            "metadata",
+            "--no-deps",
+            "--format-version",
+            "1",
+            "--offline",
+            "--locked",
+            "--manifest-path",
+            "<CONTEXT>/package/quoting-a-word-for-every-shell/core-rust/Cargo.toml"
           ],
           "role": "cargo"
         },
@@ -3042,19 +3196,6 @@
             "--offline",
             "--locked",
             "--manifest-path",
-            "<CONTEXT>/package/catalog-specifier/core-rust/Cargo.toml"
-          ],
-          "role": "cargo"
-        },
-        {
-          "args": [
-            "metadata",
-            "--no-deps",
-            "--format-version",
-            "1",
-            "--offline",
-            "--locked",
-            "--manifest-path",
             "<CONTEXT>/package/dependent-version-bump-check/core-rust/Cargo.toml"
           ],
           "role": "cargo"
@@ -3095,6 +3236,32 @@
             "--locked",
             "--manifest-path",
             "<CONTEXT>/package/fix-packages-after-copying-a-folder/core-rust/Cargo.toml"
+          ],
+          "role": "cargo"
+        },
+        {
+          "args": [
+            "metadata",
+            "--no-deps",
+            "--format-version",
+            "1",
+            "--offline",
+            "--locked",
+            "--manifest-path",
+            "<CONTEXT>/package/cargo-build-folder-copy/core-rust/Cargo.toml"
+          ],
+          "role": "cargo"
+        },
+        {
+          "args": [
+            "metadata",
+            "--no-deps",
+            "--format-version",
+            "1",
+            "--offline",
+            "--locked",
+            "--manifest-path",
+            "<CONTEXT>/package/quoting-a-word-for-every-shell/core-rust/Cargo.toml"
           ],
           "role": "cargo"
         },

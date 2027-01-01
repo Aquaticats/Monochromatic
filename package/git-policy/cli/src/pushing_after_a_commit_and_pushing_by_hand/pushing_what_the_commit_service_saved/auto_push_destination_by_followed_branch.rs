@@ -104,13 +104,11 @@ pub(super) fn followed_branch_elsewhere_note(
     let remote: &str = settings.push_remote.as_str();
     let branch: &str = settings.branch.as_str();
     let quoted_branch: String =
-        monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::shell_quote(
-            branch.as_bytes(),
-        );
+        monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote(branch.as_bytes());
     let origin_advice: String = match settings.holds_origin {
         true => format!(
             " Push it to `origin` with `git push {operand_origin} {quoted_branch}` and set `branch.{branch}.pushRemote` to `origin` to make that choice permanent, or set `push.default` to `current` to push it under its own name on `{remote}` instead; `git help config` describes both.",
-            operand_origin = monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::operand_after_the_end_of_options(b"origin"),
+            operand_origin = monochromatic_quoting_a_word_for_every_shell::shell_quotes::operand_after_the_end_of_options(b"origin"),
         ),
         false => format!(
             " Set `branch.{branch}.pushRemote` to the remote you want to make that choice permanent, or set `push.default` to `current` to push it under its own name on `{remote}` instead; `git help config` describes both."

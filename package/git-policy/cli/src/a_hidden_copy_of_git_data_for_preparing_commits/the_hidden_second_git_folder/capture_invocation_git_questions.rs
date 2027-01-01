@@ -104,7 +104,7 @@ pub(crate) fn probe<S: AsRef<OsStr>>(
             // The words are a message here, so a name that is not text is shown as the shell reads it back.
             let mut shown: Vec<String> = Vec::with_capacity(arguments.len());
             for argument in arguments {
-                shown.push(monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::shell_quote(
+                shown.push(monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote(
                     crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::argument_bytes(argument.as_ref()),
                 ));
             }

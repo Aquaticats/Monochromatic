@@ -1,0 +1,14 @@
+// A TextInput's text property linked two-way to a window property compiles through the field's link method.
+export component TextInputTwoWay inherits Window {
+    width: 160px;
+    height: 60px;
+    in-out property <string> draft: "Harbour";
+
+    field := TextInput {
+        x: 4px;
+        y: 4px;
+        width: 120px;
+        height: 32px;
+        text <=> root.draft;
+    }
+}
