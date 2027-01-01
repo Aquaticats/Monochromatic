@@ -19,14 +19,15 @@ import androidx.compose.foundation.background
 // import { focusable } from '@compose/foundation';
 // ```
 import androidx.compose.foundation.focusable
-// What: `Box`, `fillMaxSize`, `height`, `offset`, `requiredSize`, `size` and `width` lay out test nodes.
+// What: `Box`, `absoluteOffset`, `fillMaxSize`, `height`, `offset`, `requiredSize`, `size` and `width` lay out test nodes.
 // Why: each fixture window and content child is drawn at exact logical sizes.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { Box, fillMaxSize, height, offset, requiredSize, size, width } from '@compose/foundation/layout';
+// import { Box, absoluteOffset, fillMaxSize, height, offset, requiredSize, size, width } from '@compose/foundation/layout';
 // ```
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -287,7 +288,8 @@ private fun FlickableChild(
 ) {
     Box(
         Modifier
-            .offset(x.dp, y.dp)
+            // Slint's x is physical left to right even in a right-to-left reading direction.
+            .absoluteOffset(x.dp, y.dp)
             .size(width.dp, height.dp)
             .background(color)
             .testTag(tag),
@@ -929,7 +931,8 @@ class SlintFlickableNumericTest {
                                 val readingDirection = LocalLayoutDirection.current
                                 Box(
                                     Modifier
-                                        .offset(x = if (readingDirection == LayoutDirection.Rtl) 180.dp else 0.dp)
+                                        // Slint's x is physical left to right even in a right-to-left reading direction.
+                                        .absoluteOffset(x = if (readingDirection == LayoutDirection.Rtl) 180.dp else 0.dp)
                                         .size(20.dp)
                                         .testTag("marker"),
                                 )

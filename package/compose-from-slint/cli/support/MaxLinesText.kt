@@ -210,10 +210,11 @@ fun MaxLinesText(
     BoxWithConstraints(
         modifier = Modifier.alpha(state.opacity.value),
         // Keep the canvas at the start edge horizontally while placing it at the written vertical alignment.
-        contentAlignment = Alignment(
-            horizontal = Alignment.Start,
-            vertical = verticalAlignmentOf(state.verticalAlignment.value),
-        ),
+        contentAlignment = when (state.verticalAlignment.value) {
+            VerticalAlignment.Top -> Alignment.TopStart
+            VerticalAlignment.Center -> Alignment.CenterStart
+            VerticalAlignment.Bottom -> Alignment.BottomStart
+        },
     ) {
         // The current density converts pixels and Compose units.
         val density = LocalDensity.current
