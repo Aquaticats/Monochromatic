@@ -81,6 +81,14 @@ const REGION_C: &str = "us-east1";
 /// The zone list both programs read from `MVM_GCLOUD_ZONES`.
 const ZONES_TEXT: &str = "northamerica-northeast1-a,us-central1-a";
 
+/// Entries naming a region and one of its zones and another region's zone,
+/// to check region expansion,
+/// order and deduplication.
+const REGION_AND_ZONE_TEXT: &str = "us-central1,us-central1-a,us-east1-b";
+
+/// A region no kept zone belongs to.
+const UNKNOWN_REGION: &str = "nowhere-nowhere1";
+
 /// Milliseconds in one second.
 const ONE_SECOND_MS: i64 = 1_000;
 
@@ -292,6 +300,127 @@ const SCENARIOS: [Scenario; 17] = [
     },
 ];
 
+/// What the kept zone list holds in a kept-zones case.
+#[derive(Clone, Copy)]
+enum KeptZonesState {
+    /// Older than its limit by this many milliseconds,
+    /// negative for a moment in the future.
+    Aged(i64),
+    /// Same as `Aged`,
+    /// with the third zone's status set to `DOWN`.
+    DownZoneAged(i64),
+    /// The file holds truncated JSON.
+    Damaged,
+    /// The file holds a zone without its status.
+    WrongShape,
+    /// No kept zone list file stands.
+    Missing,
+}
+
+/// One kept-zones scenario both programs must answer alike.
+struct ZoneScenario {
+    /// The case's name in failure messages.
+    name: &'static str,
+    /// Arguments to the `sizes` command after `--backend gcloud sizes`.
+    args: &'static [&'static str],
+    /// `MVM_GCLOUD_ZONES` text when the environment names the entries.
+    zones_env: Option<&'static str>,
+    /// What the kept zone list holds.
+    kept_zones: KeptZonesState,
+    /// Whether the Rust program must hand the call over to Node.
+    expect_handover: bool,
+}
+
+/// The kept zone list cases both programs answer.
+const ZONE_SCENARIOS: [ZoneScenario; 12] = [
+    ZoneScenario {
+        name: "no zones named from a fresh kept zone list",
+        args: &[],
+        zones_env: None,
+        kept_zones: KeptZonesState::Aged(FRESH_AGE_MS),
+        expect_handover: false,
+    },
+    ZoneScenario {
+        name: "a region in --location",
+        args: &["--location", REGION_A],
+        zones_env: None,
+        kept_zones: KeptZonesState::Aged(FRESH_AGE_MS),
+        expect_handover: false,
+    },
+    ZoneScenario {
+        name: "a region in MVM_GCLOUD_ZONES",
+        args: &[],
+        zones_env: Some(REGION_A),
+        kept_zones: KeptZonesState::Aged(FRESH_AGE_MS),
+        expect_handover: false,
+    },
+    ZoneScenario {
+        name: "a region and a zone together",
+        args: &["--location", REGION_AND_ZONE_TEXT],
+        zones_env: None,
+        kept_zones: KeptZonesState::Aged(FRESH_AGE_MS),
+        expect_handover: false,
+    },
+    ZoneScenario {
+        name: "a zone that is not up",
+        args: &["--location", REGION_C],
+        zones_env: None,
+        kept_zones: KeptZonesState::DownZoneAged(FRESH_AGE_MS),
+        expect_handover: false,
+    },
+    ZoneScenario {
+        name: "a region nobody knows",
+        args: &["--location", UNKNOWN_REGION],
+        zones_env: None,
+        kept_zones: KeptZonesState::Aged(FRESH_AGE_MS),
+        expect_handover: false,
+    },
+    ZoneScenario {
+        name: "kept zone list exactly at its limit",
+        args: &[],
+        zones_env: None,
+        kept_zones: KeptZonesState::Aged(DAY_MS),
+        expect_handover: true,
+    },
+    ZoneScenario {
+        name: "kept zone list one second past its limit",
+        args: &[],
+        zones_env: None,
+        kept_zones: KeptZonesState::Aged(DAY_MS + ONE_SECOND_MS),
+        expect_handover: true,
+    },
+    ZoneScenario {
+        name: "kept zone list from the future",
+        args: &[],
+        zones_env: None,
+        // An hour ahead,
+        // so the list is still from the future after both programs ran on a slow machine.
+        kept_zones: KeptZonesState::Aged(-FRESH_AGE_MS),
+        expect_handover: true,
+    },
+    ZoneScenario {
+        name: "damaged kept zone list",
+        args: &[],
+        zones_env: None,
+        kept_zones: KeptZonesState::Damaged,
+        expect_handover: true,
+    },
+    ZoneScenario {
+        name: "kept zone list of another shape",
+        args: &[],
+        zones_env: None,
+        kept_zones: KeptZonesState::WrongShape,
+        expect_handover: true,
+    },
+    ZoneScenario {
+        name: "missing kept zone list",
+        args: &[],
+        zones_env: None,
+        kept_zones: KeptZonesState::Missing,
+        expect_handover: true,
+    },
+];
+
 /// One case's disposable folder and the programs' environment.
 struct Sandbox {
     /// The root kept alive while the case runs.
@@ -432,6 +561,19 @@ fn kept_type(
     return Value::Object(record);
 }
 
+/// Build one kept zone record.
+fn kept_zone_record(
+    name: &str,
+    region: &str,
+    status: &str,
+) -> serde_json::Value {
+    let mut record = serde_json::Map::new();
+    record.insert("name".to_owned(), Value::String(name.to_owned()));
+    record.insert("region".to_owned(), Value::String(region.to_owned()));
+    record.insert("status".to_owned(), Value::String(status.to_owned()));
+    return Value::Object(record);
+}
+
 /// Build one normalized price rate record.
 fn rate(
     family: &str,
@@ -565,6 +707,91 @@ fn write_price_list(
         .expect("the price list file must be writable");
 }
 
+/// Write one whole kept zone list when its state gives zones.
+fn write_zone_list(
+    path: &Path,
+    age_ms: i64,
+    third_status: &str,
+) {
+    let zones: Vec<serde_json::Value> = vec![
+        kept_zone_record(ZONE_A, REGION_A, "UP"),
+        kept_zone_record(ZONE_B, REGION_B, "UP"),
+        kept_zone_record(ZONE_C, REGION_C, third_status),
+    ];
+    let mut file_map = serde_json::Map::new();
+    file_map.insert("readAt".to_owned(), Value::String(iso_ago(age_ms)));
+    file_map.insert("zones".to_owned(), Value::Array(zones));
+    fs::write(path, Value::Object(file_map).to_string())
+        .expect("the kept zones file must be writable");
+}
+
+/// Write the made-up kept zone list in the case's state.
+fn write_kept_zones(
+    home: &Path,
+    state: KeptZonesState,
+) {
+    let dir: PathBuf = home.join(".cache").join("mvm").join("gcloud-machine-types");
+    fs::create_dir_all(dir.as_path()).expect("the kept types folder must be creatable");
+    let path: PathBuf = dir.join(format!("zones-{}.shape-1.json", project_digest()));
+    match state {
+        KeptZonesState::Aged(age_ms) => write_zone_list(path.as_path(), age_ms, "UP"),
+        KeptZonesState::DownZoneAged(age_ms) => write_zone_list(path.as_path(), age_ms, "DOWN"),
+        KeptZonesState::Damaged => {
+            fs::write(path.as_path(), "{\"readAt\":")
+                .expect("the damaged kept zones file must be writable");
+        }
+        KeptZonesState::WrongShape => {
+            let mut file_map = serde_json::Map::new();
+            file_map.insert("readAt".to_owned(), Value::String(iso_ago(FRESH_AGE_MS)));
+            let mut without_status = serde_json::Map::new();
+            without_status.insert("name".to_owned(), Value::String(ZONE_A.to_owned()));
+            without_status.insert("region".to_owned(), Value::String(REGION_A.to_owned()));
+            file_map.insert(
+                "zones".to_owned(),
+                Value::Array(vec![Value::Object(without_status)]),
+            );
+            fs::write(path.as_path(), Value::Object(file_map).to_string())
+                .expect("the wrong-shape kept zones file must be writable");
+        }
+        KeptZonesState::Missing => {
+            if path.exists() {
+                fs::remove_file(path.as_path()).expect("the kept zones file must be removable");
+            }
+        }
+    }
+}
+
+/// Run one program with the case's arguments and environment.
+fn run_sizes_program(
+    program: &Path,
+    pre_words: &[&str],
+    args: &[&str],
+    project_from_config: bool,
+    zones_env: Option<&str>,
+    stand_in_gcloud: bool,
+    sandbox: &Sandbox,
+) -> Output {
+    let mut command = Command::new(program);
+    command.args(pre_words);
+    command.args(["--backend", "gcloud", "sizes"]);
+    command.args(args);
+    command.env_clear();
+    command.env("HOME", sandbox.home.as_os_str());
+    command.env("PATH", sandbox.bin.as_os_str());
+    if project_from_config {
+        command.env("CLOUDSDK_CONFIG", sandbox.gcloud_config.as_os_str());
+    } else {
+        command.env("MVM_GCLOUD_PROJECT", PROJECT);
+    }
+    if let Some(text) = zones_env {
+        command.env("MVM_GCLOUD_ZONES", text);
+    }
+    if stand_in_gcloud {
+        command.env("MVM_GCLOUD_COMMAND", sandbox.gcloud_command.as_str());
+    }
+    return command.output().expect("the program under test must start");
+}
+
 /// Run one program with the case's environment.
 fn run_program(
     program: &Path,
@@ -572,25 +799,20 @@ fn run_program(
     scenario: &Scenario,
     sandbox: &Sandbox,
 ) -> Output {
-    let mut command = Command::new(program);
-    command.args(pre_words);
-    command.args(["--backend", "gcloud", "sizes"]);
-    command.args(scenario.args);
-    command.env_clear();
-    command.env("HOME", sandbox.home.as_os_str());
-    command.env("PATH", sandbox.bin.as_os_str());
-    if scenario.project_from_config {
-        command.env("CLOUDSDK_CONFIG", sandbox.gcloud_config.as_os_str());
+    let zones_env: Option<&str> = if scenario.zones_from_env {
+        Some(ZONES_TEXT)
     } else {
-        command.env("MVM_GCLOUD_PROJECT", PROJECT);
-    }
-    if scenario.zones_from_env {
-        command.env("MVM_GCLOUD_ZONES", ZONES_TEXT);
-    }
-    if scenario.stand_in_gcloud {
-        command.env("MVM_GCLOUD_COMMAND", sandbox.gcloud_command.as_str());
-    }
-    return command.output().expect("the program under test must start");
+        None
+    };
+    return run_sizes_program(
+        program,
+        pre_words,
+        scenario.args,
+        scenario.project_from_config,
+        zones_env,
+        scenario.stand_in_gcloud,
+        sandbox,
+    );
 }
 
 /// Remove the trap `node` marker between runs.
@@ -668,6 +890,89 @@ fn both_programs_answer_gcloud_sizes_scenarios_byte_for_byte() {
         clear_marker(&sandbox);
         let ts_output: Output =
             run_program(node.as_path(), &[cli_text.as_str()], &scenario, &sandbox);
+        let rust_stdout: String =
+            String::from_utf8_lossy(rust_output.stdout.as_slice()).into_owned();
+        let rust_stderr: String =
+            String::from_utf8_lossy(rust_output.stderr.as_slice()).into_owned();
+        let ts_stdout: String = String::from_utf8_lossy(ts_output.stdout.as_slice()).into_owned();
+        let ts_stderr: String = String::from_utf8_lossy(ts_output.stderr.as_slice()).into_owned();
+        assert_eq!(
+            (
+                rust_output.status.code(),
+                rust_stdout.as_str(),
+                rust_stderr.as_str()
+            ),
+            (
+                ts_output.status.code(),
+                ts_stdout.as_str(),
+                ts_stderr.as_str()
+            ),
+            "the two programs must answer the {} case alike",
+            scenario.name
+        );
+    }
+}
+
+/// Both programs print the same streams and status for every kept-zones case,
+/// and the Rust one starts Node and asks gcloud nothing while the kept zone list is fresh.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('answers sizes from a fresh kept zone list and hands over on a missing or stale one', () => { ... });
+/// ```
+#[test]
+fn both_programs_answer_kept_zones_byte_for_byte() {
+    let node: PathBuf = node_on_path();
+    let cli_path: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR")).join("../cli/src/cli.ts");
+    let cli_text: String = cli_path
+        .to_str()
+        .expect("the checkout path must be UTF-8")
+        .to_owned();
+    for scenario in ZONE_SCENARIOS {
+        let sandbox: Sandbox = make_sandbox("mvm-gcloud-kept-zones-");
+        write_kept_types(sandbox.home.as_path(), FRESH_AGE_MS);
+        write_price_list(sandbox.home.as_path(), FRESH_AGE_MS);
+        write_kept_zones(sandbox.home.as_path(), scenario.kept_zones);
+        clear_marker(&sandbox);
+        let rust_output: Output = run_sizes_program(
+            Path::new(BIN),
+            &[],
+            scenario.args,
+            false,
+            scenario.zones_env,
+            scenario.expect_handover,
+            &sandbox,
+        );
+        let rust_started_node: bool = sandbox.node_marker.exists();
+        let rust_asked_gcloud: bool = sandbox.gcloud_log.exists();
+        if scenario.expect_handover {
+            assert!(
+                rust_started_node,
+                "mvm must hand the {} case over to Node",
+                scenario.name
+            );
+        } else {
+            assert!(
+                !rust_started_node,
+                "mvm must answer the {} case without starting Node",
+                scenario.name
+            );
+            assert!(
+                !rust_asked_gcloud,
+                "mvm must ask gcloud nothing for the {} case",
+                scenario.name
+            );
+        }
+        clear_marker(&sandbox);
+        let ts_output: Output = run_sizes_program(
+            node.as_path(),
+            &[cli_text.as_str()],
+            scenario.args,
+            false,
+            scenario.zones_env,
+            scenario.expect_handover,
+            &sandbox,
+        );
         let rust_stdout: String =
             String::from_utf8_lossy(rust_output.stdout.as_slice()).into_owned();
         let rust_stderr: String =
