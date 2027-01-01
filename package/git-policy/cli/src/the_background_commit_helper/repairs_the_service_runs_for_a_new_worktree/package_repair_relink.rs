@@ -48,12 +48,14 @@ use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_work
     hand_over_to_the_service_awaiting as hand_over_on_the_runtime,
     hand_over_with as hand_over_with_a_reach,
     queue_and_wake_install,
+    queue_and_wake_install_with,
 };
 use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_record::{
     RelinkEntry,
     RelinkProof,
     SearchPathOfTheAdd,
 };
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_relink_here::RelinkTool;
 use crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_hand_over::Reach;
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_the_programs_own_part::TakingBackTheRecord;
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
@@ -80,15 +82,64 @@ pub(crate) fn hand_over_install_to_the_service(
     search_path: SearchPathOfTheAdd,
     start: &Result<PathBuf, String>,
 ) -> Result<WrittenRecord, String> {
-    let entry: RelinkEntry = RelinkEntry {
+    let entry: RelinkEntry = install_entry(destination, source, search_path);
+    let (work_dir, id): (PathBuf, String) =
+        queue_and_wake_install(real_git, common_dir, destination, &entry, start)?;
+    return Ok(WrittenRecord {
+        work_dir,
+        id,
+    });
+}
+
+/// What:
+///  The record one new worktree's add queues.
+/// Why:
+///  This release's service hands the folder to chromapm and ignores the tool list;
+///  the previous release's service reads the list and refuses a record of no tool,
+///  so both tools stand there for it to run its own repair.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const entry = { root: destination, searchPath, tools: ['pnpm', 'toolchain'], proof: 'linked-worktree', sameAllowanceAs: source };
+/// ```
+fn install_entry(
+    destination: &Path,
+    source: &Path,
+    search_path: SearchPathOfTheAdd,
+) -> RelinkEntry {
+    return RelinkEntry {
         root: destination.to_path_buf(),
         search_path,
-        tools: Vec::new(),
+        tools: vec![RelinkTool::Pnpm, RelinkTool::Toolchain],
         proof: RelinkProof::LinkedWorktree,
         same_allowance_as: Some(source.to_path_buf()),
     };
+}
+
+/// What:
+///  The new worktree's hand-over with the reach a control injected,
+///  so a control reads its record and start without a real session.
+/// Why:
+///  The reach is the one seam a hand-over has,
+///  as the add's older hand-over has.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const record = handOverInstallWith({ realGit, commonDir, destination, source, searchPath, reach, start });
+/// ```
+#[cfg(test)]
+pub(crate) fn hand_over_install_with(
+    real_git: &Path,
+    common_dir: &Path,
+    destination: &Path,
+    source: &Path,
+    search_path: SearchPathOfTheAdd,
+    reach: &Reach<'_>,
+    start: &Result<PathBuf, String>,
+) -> Result<WrittenRecord, String> {
+    let entry: RelinkEntry = install_entry(destination, source, search_path);
     let (work_dir, id): (PathBuf, String) =
-        queue_and_wake_install(real_git, common_dir, destination, &entry, start)?;
+        queue_and_wake_install_with(real_git, common_dir, destination, &entry, start, reach)?;
     return Ok(WrittenRecord {
         work_dir,
         id,

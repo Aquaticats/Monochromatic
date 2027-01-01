@@ -43,6 +43,7 @@ use crate::support_fixture_directories::{
     remove,
 };
 use crate::support_fixture_service::Fixture;
+use crate::support_resource_limits::ServiceLaunch;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_alive::while_test_lives;
 use crate::support_observation::{
     Observed,
@@ -1948,6 +1949,26 @@ fn an_old_chromapm_never_fails_the_add() {
         "{}",
         notices[0]
     );
+    remove_settled(&fixture);
+}
+
+/// A new worktree whose service is not running starts it itself,
+/// and the started service calls chromapm once for the record the add left.
+#[test]
+fn an_add_where_no_service_is_running_starts_it_and_installs_once() {
+    let fixture: Fixture = fixture("repair-chromapm-no-service");
+    *fixture.service_launch.lock().expect("the service launch") = ServiceLaunch {
+        the_command_starts_it: true,
+        ..ServiceLaunch::default()
+    };
+    let repo: PathBuf = repository_with_node_modules(&fixture);
+    let record: PathBuf = recording_chromapm_for_an_add(&fixture, 0);
+    let created: Observed = add(&fixture, repo.as_path(), &[], "one", "../one");
+    assert_eq!(created.code, Some(0), "{}", stderr_of(&created));
+    settle_service_work(repo.as_path());
+    let lines: Vec<String> = recorded(record.as_path());
+    assert_eq!(lines.len(), 1, "{lines:?}\n{}", stderr_of(&created));
+    assert!(fixture.root.join("one").is_dir(), "the worktree is made");
     remove_settled(&fixture);
 }
 

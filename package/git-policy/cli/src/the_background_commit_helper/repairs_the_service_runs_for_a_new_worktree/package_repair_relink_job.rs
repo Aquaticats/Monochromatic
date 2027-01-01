@@ -77,12 +77,14 @@ const TAG: &str = "packageRepairRelinkJob";
 
 /// The program,
 /// folder,
-/// source folder and start directory one chromapm install call carries.
+/// source folder,
+/// start directory and search path one chromapm install call carries.
 type ChromapmInstallAsk = (
     std::path::PathBuf,
     std::path::PathBuf,
     std::path::PathBuf,
     Result<std::path::PathBuf, String>,
+    Option<std::ffi::OsString>,
 );
 
 /// What:
@@ -381,7 +383,7 @@ fn chromapm_failure_words(output: &Output) -> String {
 ///  The start is bounded and off the runtime's tasks,
 ///  as every tool of the service is.
 fn run_chromapm_install(
-    (program, root, source, start_directory): ChromapmInstallAsk
+    (program, root, source, start_directory, search_path): ChromapmInstallAsk
 ) -> Result<Output, String> {
     let mut command: Command = Command::new(program.as_path());
     command
@@ -395,6 +397,14 @@ fn run_chromapm_install(
         .stdin(Stdio::null());
     if let Ok(directory) = start_directory {
         command.current_dir(directory.as_path());
+    }
+    match search_path {
+        Some(path) => {
+            command.env(PATH_VARIABLE, path);
+        }
+        None => {
+            command.env_remove(PATH_VARIABLE);
+        }
     }
     return match output_of_within_bound(&mut command, PLUMBING_STEP_CEILING) {
         Ok(output) => Ok(output),
@@ -442,6 +452,7 @@ async fn install_new_worktree_with_chromapm(
         entry.root.clone(),
         source.to_path_buf(),
         environment.start_directory.clone(),
+        environment.search_path.clone(),
     );
     let output: Output = match run_a_job_or_in_turn(state, run_chromapm_install).await {
         Ok(Ok(output)) => output,

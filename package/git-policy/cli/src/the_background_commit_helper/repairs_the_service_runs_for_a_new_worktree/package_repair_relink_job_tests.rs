@@ -11,6 +11,7 @@ use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_work
     RelinkEntry,
     RelinkProof,
     SearchPathOfTheAdd,
+    encode,
 };
 use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_work_item::item_of;
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairEnvironment;
@@ -1300,14 +1301,14 @@ fn two_relinks_side_by_side_both_finish_with_their_package_note() {
 
 /// What:
 ///  The record a new worktree's add queues names its folder and the source folder it may borrow from,
-///  with no tool list.
+///  with the tool names the previous release's service reads.
 /// Why:
-///  The add no longer decides which package tools a folder needs;
-///  chromapm decides that from the folder and the source's allowance.
+///  This release's service hands the folder to chromapm,
+///  while a service of the previous release still running reads its own tools.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const item = newWorktreeItem(scene, source); // parent = { root, searchPath, tools: [], sameAllowanceAs: source }
+/// const item = newWorktreeItem(scene, source); // parent = { root, searchPath, tools: ['pnpm', 'toolchain'], sameAllowanceAs: source }
 /// ```
 fn new_worktree_item(
     scene: &Scene,
@@ -1320,13 +1321,14 @@ fn new_worktree_item(
         .expect("the scene's search path")
         .to_string_lossy()
         .into_owned();
-    let parent: String = serde_json::json!({
-        "root": scene.worktree.to_string_lossy(),
-        "tools": Vec::<String>::new(),
-        "searchPath": search_path,
-        "sameAllowanceAs": source.to_string_lossy(),
-    })
-    .to_string();
+    let entry: RelinkEntry = RelinkEntry {
+        root: scene.worktree.clone(),
+        search_path: SearchPathOfTheAdd::Set(std::ffi::OsString::from(search_path)),
+        tools: vec![RelinkTool::Pnpm, RelinkTool::Toolchain],
+        proof: RelinkProof::LinkedWorktree,
+        same_allowance_as: Some(source.to_path_buf()),
+    };
+    let parent: String = encode(&entry).expect("the new worktree's payload");
     return WorkItem {
         kind: crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind::Relink,
         repository: scene.worktree.clone(),

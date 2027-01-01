@@ -310,7 +310,7 @@ pub fn notice_for_given_up(
         item.git_dir.as_path(),
         item.id().as_str(),
     );
-    if entry.tools.is_empty() && entry.same_allowance_as.is_some() {
+    if entry.same_allowance_as.is_some() {
         return Some(the_unrepaired_package_state_line(
             item.repository.as_path(),
             last_failure

@@ -95,6 +95,28 @@ pub(super) fn queue_and_wake_install(
     entry: &RelinkEntry,
     start: &Result<PathBuf, String>,
 ) -> Result<(PathBuf, String), String> {
+    let reach: Reach<'_> = session_reach();
+    return queue_and_wake_install_with(real_git, common_dir, destination, entry, start, &reach);
+}
+
+/// What:
+///  Write a new worktree's record and wake the service through the reach a caller injected.
+/// Why:
+///  A control reaches no service and no session bus,
+///  and reads the order of the one start and the wake without a real session.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const record = queueAndWakeInstallWith(realGit, commonDir, destination, entry, start, reach); // { workDir, id }
+/// ```
+pub(super) fn queue_and_wake_install_with(
+    real_git: &Path,
+    common_dir: &Path,
+    destination: &Path,
+    entry: &RelinkEntry,
+    start: &Result<PathBuf, String>,
+    reach: &Reach<'_>,
+) -> Result<(PathBuf, String), String> {
     let item: WorkItem = item_of(common_dir, destination, entry, start)?;
     let work_dir: PathBuf = work_directory(common_dir);
     let id: String = item.id();
@@ -109,7 +131,7 @@ pub(super) fn queue_and_wake_install(
             return Ok((work_dir, id));
         }
     }
-    let Some(route) = route_from_environment(real_git, common_dir) else {
+    let Some(route) = (reach.router)(real_git, common_dir) else {
         return Err(String::from(
             "no commit service can be started from this session",
         ));
@@ -119,16 +141,34 @@ pub(super) fn queue_and_wake_install(
         host,
     } = route;
     let reached: Result<(), String> = match host.as_ref() {
-        Some(setup) => match crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_server_start_by_the_wrapper::start_the_server_of(setup) {
-            Ok(()) => wake_the_service(address.clone(), Some(setup), common_dir, HAND_OVER_GREETING_WAIT),
+        Some(setup) => match (reach.starter)(setup) {
+            Ok(()) => wake_the_service(address.clone(), Some(setup), common_dir, reach.start_wait),
             Err(failure) => Err(render(&failure)),
         },
-        None => wake_the_service(address.clone(), None, common_dir, HAND_OVER_GREETING_WAIT),
+        None => wake_the_service(address.clone(), None, common_dir, reach.start_wait),
     };
-    match reached {
+    return match reached {
         Ok(()) => Ok((work_dir, id)),
         Err(reason) => Err(reason),
-    }
+    };
+}
+
+/// What:
+///  The reach this session has to its commit service.
+/// Why:
+///  One value names the route finder,
+///  the starter and the greeting wait for every hand-over of an add.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const reach = { router: routeFromEnvironment, starter: startTheServerOf, startWait: HAND_OVER_GREETING_WAIT };
+/// ```
+pub(super) fn session_reach() -> Reach<'static> {
+    return Reach {
+        router: &route_from_environment,
+        starter: &crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_server_start_by_the_wrapper::start_the_server_of,
+        start_wait: HAND_OVER_GREETING_WAIT,
+    };
 }
 
 /// What:
@@ -361,11 +401,7 @@ async fn finish_after_prepare(
 /// as a job of the blocking pool.
 fn hand_over_prepare_in_a_job(state: TheHandOver) -> Prepared {
     let (real_git, common_dir, destination, entry, start): TheHandOver = state;
-    let reach: Reach<'_> = Reach {
-        router: &route_from_environment,
-        starter: &crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_server_start_by_the_wrapper::start_the_server_of,
-        start_wait: HAND_OVER_GREETING_WAIT,
-    };
+    let reach: Reach<'_> = session_reach();
     return prepare_the_hand_over(
         real_git.as_path(),
         common_dir.as_path(),

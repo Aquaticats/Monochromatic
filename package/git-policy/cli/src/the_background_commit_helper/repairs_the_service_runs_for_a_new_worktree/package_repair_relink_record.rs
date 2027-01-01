@@ -151,8 +151,11 @@ pub struct RelinkEntry {
     /// Which proof of the worktree the service asks before every tool.
     pub proof: RelinkProof,
     /// The source folder a new worktree may borrow its allowance from;
-    /// `Some` marks a record the service hands to chromapm in one call,
+    /// `Some` marks a record this release's service hands to chromapm in one call,
     /// and `None` one that runs the library's tools for a merge.
+    /// The tool list of a record with `Some` names the previous release's two tools,
+    /// which its service reads and runs,
+    /// and this release's service ignores.
     pub same_allowance_as: Option<PathBuf>,
 }
 
@@ -184,7 +187,7 @@ fn name_of_tool(tool: &RelinkTool) -> serde_json::Value {
 /// and an entry that asks for no tool,
 /// which would be a record of nothing.
 pub fn encode(entry: &RelinkEntry) -> Result<String, String> {
-    if entry.tools.is_empty() && entry.same_allowance_as.is_none() {
+    if entry.tools.is_empty() {
         return Err(String::from("a relink of no tool is no work"));
     }
     let Some(root) = entry.root.to_str() else {
@@ -294,7 +297,7 @@ pub fn decode(payload: &str) -> Result<RelinkEntry, String> {
             return Err(String::from("the source folder of the install is not text"));
         }
     };
-    if tools.is_empty() && same_allowance_as.is_none() {
+    if tools.is_empty() {
         return Err(String::from("the relink names no tools"));
     }
     let search_path: SearchPathOfTheAdd = match parsed.get("searchPath") {
