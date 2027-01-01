@@ -244,9 +244,10 @@ class GeneratedTextRoomTest {
             node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(results)
         }
         assertEquals("$tag layout results", 1, results.size)
-        if (tag == "plainChineseOneText") {
+        if (tag == "plainChineseOneText" || tag == "plainLatinOneText") {
             val style = results[0].layoutInput.style
-            println("DEBUG style lineHeight=${style.lineHeight} style=${style.lineHeightStyle} fontSize=${style.fontSize} metricsRatio=${composeTestRule.density.density}")
+            val layout = results[0]
+            println("DEBUG $tag lineHeight=${style.lineHeight} style=${style.lineHeightStyle} fontSize=${style.fontSize} lines=${layout.lineCount} lineBottom0=${layout.getLineBottom(0)} lineTop0=${layout.getLineTop(0)} mpHeight=${layout.multiParagraph.height} sizeHeight=${layout.size.height}")
         }
         return results[0].multiParagraph.height.toDouble() / composeTestRule.density.density
     }
