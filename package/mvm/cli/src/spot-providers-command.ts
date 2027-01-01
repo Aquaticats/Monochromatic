@@ -30,7 +30,7 @@ export async function printSpotProviders(): Promise<void> {
   /**
    Moment the summaries are judged at: the test's fixed moment when it named one, else now.
    */
-  const at = (clockMs === undefined || clockMs === '')
+  const at = ((clockMs === undefined) || (clockMs === ''))
     ? new Date()
     : new Date(Number(clockMs,),);
   /**

@@ -320,10 +320,17 @@ fn spot_provider_summaries(
         let naughty: bool = newest.taken_away
             && newest_age_ms >= 0
             && newest_age_ms < SPOT_PROVIDER_NAUGHTY_WINDOW_MS;
-        let last_taken_away_at: Option<String> = newest_taken_away.map(|end| end.ended_at.clone());
+        let last_taken_away_at: Option<String> = match newest_taken_away {
+            Some(end) => Some(end.ended_at.clone()),
+            None => None,
+        };
         let naughty_until: Option<String> = if naughty {
-            newest_taken_away
-                .map(|end| format_iso_millis(end.ended_at_ms + SPOT_PROVIDER_NAUGHTY_WINDOW_MS))
+            match newest_taken_away {
+                Some(end) => Some(format_iso_millis(
+                    end.ended_at_ms + SPOT_PROVIDER_NAUGHTY_WINDOW_MS,
+                )),
+                None => None,
+            }
         } else {
             None
         };

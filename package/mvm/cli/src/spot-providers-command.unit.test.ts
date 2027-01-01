@@ -28,12 +28,18 @@ import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-ro
 import { MS_PER_DAY, MS_PER_HOUR, } from '@monochromatic-dev/const-core/ts';
 import spawn, { SubprocessError, } from 'nano-spawn';
 
-import {
-  SPOT_MACHINE_LOG_FILE_NAME,
-  SPOT_MACHINE_LOG_OLDER_FILE_NAME,
-} from './backend/run-report/spot-machine-log.ts';
 import { it, } from './fixture.test-limits.ts';
 import { finishedInTime, } from './fixture.wait-with-an-end.ts';
+
+/**
+ The log file name today's spot-machine log uses.
+ */
+const SPOT_MACHINE_LOG_FILE_NAME = 'spot-machine-log.jsonl';
+
+/**
+ The older log file name today's spot-machine log rotates to.
+ */
+const SPOT_MACHINE_LOG_OLDER_FILE_NAME = 'spot-machine-log.1.jsonl';
 
 /**
  Built `mvm` launcher under test.
@@ -229,7 +235,7 @@ await describe({
         expect(result.nodeStarted,).toBe(false,);
         expect(result.stdout,).toBe([
           `aws: good; last day 1 kept, 0 taken away; all lines 1 kept, 1 taken away; last taken away ${olderAt}`,
-          `beam: naughty; last day 1 kept, 1 taken away; all lines 2 kept, 2 taken away; last taken away ${recentTakenAt}, naughty until ${new Date(FIXED_NOW_MS - (MS_PER_HOUR / 2) + MS_PER_HOUR,).toISOString()}`,
+          `beam: naughty; last day 1 kept, 1 taken away; all lines 2 kept, 2 taken away; last taken away ${recentTakenAt}, naughty until ${new Date((FIXED_NOW_MS - (MS_PER_HOUR / 2)) + MS_PER_HOUR,).toISOString()}`,
           'gcloud: good; last day 0 kept, 0 taken away; all lines 1 kept, 0 taken away; no machine taken away',
         ].join('\n',),);
       },
@@ -348,13 +354,12 @@ await describe({
           JSON.stringify({ endedAt: keptAt, end: 'kept', provider: 'beam', readyAt: keptAt, },),
         ],);
         await chmod(logDir, 0o000,);
-        let result: Awaited<ReturnType<typeof runSpotProviders>>;
-        try {
-          result = await runSpotProviders({ logDir, world, },);
-        }
-        finally {
-          await chmod(logDir, 0o755,);
-        }
+        await using restore = {
+          async [Symbol.asyncDispose](): Promise<void> {
+            await chmod(logDir, 0o755,);
+          },
+        };
+        const result = await runSpotProviders({ logDir, world, },);
         expect(result.exitCode,).toBe(0,);
         expect(result.stderr,).toBe('',);
         expect(result.nodeStarted,).toBe(false,);

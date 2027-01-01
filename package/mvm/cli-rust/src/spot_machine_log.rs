@@ -547,11 +547,12 @@ pub(crate) fn newest_end_of<'a>(
         // ```ts
         // if (best === undefined || end.endedAtMs >= best.endedAtMs) best = end;
         // ```
-        if best.is_none()
-            || end.ended_at_ms >= best.map(|found| found.ended_at_ms).unwrap_or(i64::MIN)
+        if let Some(found) = best
+            && end.ended_at_ms < found.ended_at_ms
         {
-            best = Some(end);
+            continue;
         }
+        best = Some(end);
     }
     return best;
 }
