@@ -1544,7 +1544,8 @@ notification or another app,
 reads the kept value before its first sample.
 Every target is at least 48 dp high;
 a vertical scroll of the page over the slider scrolls the page and leaves the volume alone;
-TalkBack reaches the slider once and reads it as a slider named **Volume** with its percentage.
+TalkBack reaches the slider once and reads it as a slider named **Volume** with its percentage,
+and changes it by five whole percent per step.
 
 ## Memory for track levels in Settings
 
@@ -1671,9 +1672,10 @@ The Settings rows carry the Material Symbols `queue_music`,
 `license`,
 `shield`,
 `library_music` and `notifications` icons,
-the memory stepper's buttons carry `remove` and `add`,
+the shared number stepper draws its minus and plus bars,
 and the switch thumb carries `check` and `close`,
-embedded as vector path data in [`SettingsIcons.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/SettingsIcons.kt).
+embedded as vector path data in the shared Slint files under
+[`../desktop-app/ui/`](../desktop-app/ui/settings.slint).
 The icons are Apache License 2.0 material from `google/material-design-icons`,
 and the license text is `LICENSES/Apache-2.0.txt` at the repository root.
 The source files,
@@ -1824,8 +1826,8 @@ widens to the floor and provides.
 Every other surface that draws text in the tabletop window moves its text out of the same band,
 and `TabletopTextCoverageWiringTest` holds one case per surface it renders:
 `theSettingsFormHopsTheRowTheBandCuts` for the Settings form on the single page and in the wide form's list pane
-([`SettingsPage.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/SettingsPage.kt),
-whose three headings and four rows are numbered as one run of children),
+([`SettingsAccess.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/SettingsAccess.kt),
+which wraps the generated [`settings.slint`](../desktop-app/ui/settings.slint) form),
 `theTemplateEditorHopsTheBlockTheBandCuts` for the template editor on its page and in the wide form's right pane
 ([`TemplateEditor.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/TemplateEditor.kt),
 whose headings,
@@ -1958,8 +1960,8 @@ is in [the record of the trial](../../../doc/audit/music-player-android-a-sound-
 The texts and situations for a folder the app cannot write to live in
 [`core/ReadOnlyFolderNotice.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/ReadOnlyFolderNotice.kt),
 and the Settings line with its link lives in
-[`ReadOnlyFolderNoticeView.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/ReadOnlyFolderNoticeView.kt)
-and [`SettingsPage.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/SettingsPage.kt).
+[`SettingsAccess.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/SettingsAccess.kt)
+and the shared [`folder_write_failure_notice.slint`](../desktop-app/ui/folder_write_failure_notice.slint).
 The wording follows the design in
 [`doc/planning/music-player-cache-in-the-music-folder.md`](../../../doc/planning/music-player-cache-in-the-music-folder.md):
 Android's media library,
@@ -2561,7 +2563,7 @@ the spoken time stays at the moment focus arrived while the song plays on;
 a seek,
 another song or a jump from the media controls puts the new time there once,
 and without TalkBack's focus the time follows the song.
-A TalkBack slider step moves the position by a twentieth of the song and the volume in whole percentages.
+A TalkBack slider step moves the position by a twentieth of the song and the volume by five whole percent.
 The drawing is [`FocusRing.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/FocusRing.kt) and the geometry,
 a spec of widths,
 gap and square-corner radius,
@@ -2617,6 +2619,10 @@ The cover Search page keeps only its full-width destination.
 The wide Settings page reads the whole left half first:
 Back,
 the heading and the settings list.
+The chosen row reports selected to TalkBack,
+and Tab moves the keyboard ring through the Settings rows;
+in the wide layout Tab leaves the last row for the right pane,
+and returns to the list after the pane's last stop.
 It then reads the whole right half,
 with that pane's own heading first
 (`Track rows`,

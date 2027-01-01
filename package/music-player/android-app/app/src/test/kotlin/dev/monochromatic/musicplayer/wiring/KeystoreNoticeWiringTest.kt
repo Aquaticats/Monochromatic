@@ -21,8 +21,6 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import dev.monochromatic.musicplayer.SETTINGS_KEYSTORE_NOTICE_ICON_TAG
-import dev.monochromatic.musicplayer.SETTINGS_KEYSTORE_NOTICE_TAG
 import dev.monochromatic.musicplayer.core.KEYSTORE_NOTICE_NO_KEYSTORE_TEXT
 import dev.monochromatic.musicplayer.core.TemplateKind
 import dev.monochromatic.musicplayer.core.TrackLevelMemoryLimit
@@ -33,6 +31,12 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+
+/** Test tag of the generated broken-keystore warning card. */
+private const val KEYSTORE_CARD_TAG: String = "keystore-notice-card"
+
+/** Test tag of the warning glyph inside the generated broken-keystore card. */
+private const val KEYSTORE_ICON_TAG: String = "keystore-notice-icon"
 
 /** Renders the settings-only line in the real theme. */
 @RunWith(RobolectricTestRunner::class)
@@ -71,8 +75,8 @@ class KeystoreNoticeWiringTest {
     @Test(timeout = CASE_LIMIT_MS)
     fun theSettingsLineShowsTextAndWarningIconOnlyWhenFlagged() {
         showSettings(showNoKeystoreNotice = true)
-        composeTestRule.onNodeWithTag(SETTINGS_KEYSTORE_NOTICE_TAG).assertExists()
-        composeTestRule.onNodeWithTag(SETTINGS_KEYSTORE_NOTICE_ICON_TAG, useUnmergedTree = true).assertExists()
+        composeTestRule.onNodeWithTag(KEYSTORE_CARD_TAG).assertExists()
+        composeTestRule.onNodeWithTag(KEYSTORE_ICON_TAG, useUnmergedTree = true).assertExists()
         composeTestRule.onNodeWithText(KEYSTORE_NOTICE_NO_KEYSTORE_TEXT).assertExists()
     }
 
@@ -81,8 +85,8 @@ class KeystoreNoticeWiringTest {
     @Config(qualifiers = COVER_DARK)
     fun theSettingsLineShowsInTheDarkSchemeToo() {
         showSettings(showNoKeystoreNotice = true)
-        composeTestRule.onNodeWithTag(SETTINGS_KEYSTORE_NOTICE_TAG).assertExists()
-        composeTestRule.onNodeWithTag(SETTINGS_KEYSTORE_NOTICE_ICON_TAG, useUnmergedTree = true).assertExists()
+        composeTestRule.onNodeWithTag(KEYSTORE_CARD_TAG).assertExists()
+        composeTestRule.onNodeWithTag(KEYSTORE_ICON_TAG, useUnmergedTree = true).assertExists()
         composeTestRule.onNodeWithText(KEYSTORE_NOTICE_NO_KEYSTORE_TEXT).assertExists()
     }
 
@@ -90,8 +94,8 @@ class KeystoreNoticeWiringTest {
     @Test(timeout = CASE_LIMIT_MS)
     fun theSettingsLineIsAbsentWhenFlaggedFalse() {
         showSettings(showNoKeystoreNotice = false)
-        composeTestRule.onNodeWithTag(SETTINGS_KEYSTORE_NOTICE_TAG).assertDoesNotExist()
-        composeTestRule.onNodeWithTag(SETTINGS_KEYSTORE_NOTICE_ICON_TAG, useUnmergedTree = true).assertDoesNotExist()
+        composeTestRule.onNodeWithTag(KEYSTORE_CARD_TAG).assertDoesNotExist()
+        composeTestRule.onNodeWithTag(KEYSTORE_ICON_TAG, useUnmergedTree = true).assertDoesNotExist()
         composeTestRule.onAllNodes(hasText(KEYSTORE_NOTICE_NO_KEYSTORE_TEXT)).assertCountEquals(0)
     }
 }

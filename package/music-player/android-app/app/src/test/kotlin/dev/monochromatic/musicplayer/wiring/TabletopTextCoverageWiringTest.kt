@@ -52,6 +52,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 // What:     `private const val SURFACE_QUALIFIER` sizes every rendered surface.
 // Why:      At one physical pixel per dp a band's pixels are the dp the case reads from a node, so no conversion hides
@@ -63,6 +64,16 @@ import org.robolectric.annotation.Config
 // ```
 /** Device qualifiers of the rendered surface: 400 dp wide, 800 dp tall, one physical pixel per dp. */
 private const val SURFACE_QUALIFIER = "w400dp-h800dp-mdpi"
+
+// What:     `private const val SURFACE_WIDTH_PX: Int = 400` is the width of the rendered surface in pixels.
+// Why:      the invented horizontal fold spans the whole surface, so its right edge is that width.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const SURFACE_WIDTH_PX = 400;
+// ```
+/** Width in pixels of the rendered surface, which [SURFACE_QUALIFIER] sets at one pixel per dp. */
+private const val SURFACE_WIDTH_PX: Int = 400
 
 // What:     `private const val HOP_FLOOR_PX: Int = 110` is the crease floor the player screen widens a band by.
 // Why:      The screen widens every band it is handed to the project's physical floor (E2, D110), so a case that
@@ -87,6 +98,7 @@ private const val HOP_FLOOR_PX: Int = 110
 /** Renders each text surface with a tabletop hinge band and reads the text boxes back. */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = SURFACE_QUALIFIER)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class TabletopTextCoverageWiringTest {
     /** Compose test rule that hosts each case's content in an empty activity. */
     @get:Rule
@@ -206,6 +218,8 @@ class TabletopTextCoverageWiringTest {
     fun theSettingsFormHopsTheRowTheBandCuts() {
         /** Band the case hands the page after measuring. */
         val band: MutableState<TabletopBand?> = mutableStateOf(null)
+        /** Fold report the generated page reads, which carries the same hinge band. */
+        val fold: MutableState<CreaseState> = mutableStateOf(flatCrease())
         /** Template lines the rows show, one invented line per template. */
         val lines: Map<TemplateKind, String> = TemplateKind.entries.associateWith { kind -> "line of ${kind.name}" }
         show(band = band) {
@@ -220,12 +234,32 @@ class TabletopTextCoverageWiringTest {
                 trackLevelMemoryLimit = TrackLevelMemoryLimit.Automatic,
                 deviceMemoryMb = 2048,
                 modifier = Modifier.fillMaxSize(),
+                fold = fold.value,
             )
         }
         /** The band over the text box in the middle of the form, widened to the floor. */
         val cut: TabletopBand = dodgedBandOver(text = textBoxes()[2])
         assertTrue("control: the band cuts a Settings text", boxesIn(band = cut).isNotEmpty())
-        handOver(band = band, next = cut)
+        composeTestRule.runOnIdle {
+            band.value = cut
+            fold.value = CreaseState(
+                present = false,
+                reportedWidthPx = 0f,
+                fold = null,
+                source = CreaseSource.FOLDING_FEATURE,
+                tabletopBand = cut,
+                horizontalFold = FoldReading(
+                    vertical = false,
+                    separating = true,
+                    occluding = false,
+                    leftPx = 0,
+                    rightPx = SURFACE_WIDTH_PX,
+                    topPx = cut.topPx,
+                    bottomPx = cut.bottomPx,
+                ),
+            )
+        }
+        composeTestRule.waitForIdle()
         assertNoTextIn(band = cut)
     }
 

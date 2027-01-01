@@ -33,6 +33,7 @@ import androidx.compose.ui.test.isNotSelected
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -42,7 +43,6 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import androidx.test.core.app.ApplicationProvider
-import dev.monochromatic.musicplayer.AUTO_PLAY_SWITCH_TAG
 import dev.monochromatic.musicplayer.FeedbackHostState
 import dev.monochromatic.musicplayer.PlayerController
 import dev.monochromatic.musicplayer.ReportingAudioEngine
@@ -74,6 +74,12 @@ private const val ROW_TITLE = "Auto-play on select"
 
 /** Spoken label of the top bar's Search button. */
 private const val SEARCH_BUTTON_LABEL = "Search music"
+
+/** Test tag of the generated drawn switch control. */
+private const val SWITCH_CONTROL_TAG: String = "switch-control"
+
+/** Test tag of the generated switch row's supporting line. */
+private const val SWITCH_LINE_TAG: String = "switch-line"
 
 /** Renders the real host and the Settings switch row, and checks the setting through what the screen shows. */
 @RunWith(RobolectricTestRunner::class)
@@ -125,7 +131,7 @@ class AutoPlaySettingWiringTest {
         showHost()
         composeTestRule.openSettings()
         val original = scheme.surface
-        val invert = composeTestRule.onNode(isToggleable() and hasText("Invert theme"))
+        val invert = composeTestRule.onNode(isToggleable() and hasContentDescription("Invert theme"))
         composeTestRule.onNodeWithText("Appearance").assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
         invert.assertIsOff().performClick()
         invert.assertIsOn()
@@ -141,7 +147,16 @@ class AutoPlaySettingWiringTest {
     }
 
     /** The playback switch stays independent of the appearance switch. */
-    private fun switchRow(): SemanticsNodeInteraction = composeTestRule.onNode(isToggleable() and hasText(ROW_TITLE))
+    private fun switchRow(): SemanticsNodeInteraction =
+        composeTestRule.onNode(isToggleable() and hasContentDescription(ROW_TITLE))
+
+    /** The generated drawn switch control of the Auto-play row, the first switch on the page. */
+    private fun autoPlaySwitchControl(): SemanticsNodeInteraction =
+        composeTestRule.onAllNodesWithTag(SWITCH_CONTROL_TAG, useUnmergedTree = true)[0]
+
+    /** The generated supporting line of the Auto-play row, the first switch line on the page. */
+    private fun autoPlaySupportingLine(): SemanticsNodeInteraction =
+        composeTestRule.onAllNodesWithTag(SWITCH_LINE_TAG, useUnmergedTree = true)[0]
 
     /** The list row titled for [track], found inside the track list rather than among the deck's controls. */
     private fun trackRow(track: Int): SemanticsNodeInteraction =
@@ -162,7 +177,7 @@ class AutoPlaySettingWiringTest {
         showHost()
         composeTestRule.openSettings()
         switchRow().assertIsOn()
-        composeTestRule.onNodeWithText("Select and play at once").assertExists()
+        switchRow().assert(hasContentDescription("Select and play at once", substring = true))
         assertTrue(SessionStore.loadAutoPlayOnSelect(context))
     }
 
@@ -173,7 +188,7 @@ class AutoPlaySettingWiringTest {
         composeTestRule.openSettings()
         switchRow().assertIsOff()
         switchRow().assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Switch))
-        switchRow().assert(hasText(ROW_TITLE))
+        switchRow().assert(hasContentDescription(ROW_TITLE))
         composeTestRule.onNodeWithText("Playback").assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
         assertFalse(SessionStore.loadAutoPlayOnSelect(context))
     }
@@ -183,9 +198,10 @@ class AutoPlaySettingWiringTest {
     fun theSupportingTextFollowsTheState() {
         showHost()
         composeTestRule.openSettings()
-        composeTestRule.onNodeWithText("Select first, then Play").assertExists()
+        switchRow().assert(hasContentDescription("Select first, then Play", substring = true))
         switchRow().performClick()
-        composeTestRule.onNodeWithText("Select and play at once").assertExists()
+        composeTestRule.waitForIdle()
+        switchRow().assert(hasContentDescription("Select and play at once", substring = true))
     }
 
     /** A tap flips the switch in place, saves the choice, and a second tap flips it back. */
@@ -237,15 +253,22 @@ class AutoPlaySettingWiringTest {
         showHost()
         composeTestRule.openSettings()
         composeTestRule.useKeyboard(inputModes)
-        switchRow().requestFocus()
-        switchRow().assertIsFocused()
-        switchRow().performKeyInput { pressKey(Key.Spacebar) }
+        val list = composeTestRule.onNodeWithContentDescription("Settings")
+        list.requestFocus()
+        composeTestRule.waitForIdle()
+        list.performKeyInput { pressKey(Key.MoveHome) }
+        composeTestRule.waitForIdle()
+        repeat(2) {
+            list.performKeyInput { pressKey(Key.DirectionDown) }
+            composeTestRule.waitForIdle()
+        }
+        list.performKeyInput { pressKey(Key.Spacebar) }
         composeTestRule.waitForIdle()
         switchRow().assertIsOn()
-        switchRow().performKeyInput { pressKey(Key.Enter) }
+        list.performKeyInput { pressKey(Key.Enter) }
         composeTestRule.waitForIdle()
         switchRow().assertIsOff()
-        switchRow().performKeyInput { pressKey(Key.Spacebar) }
+        list.performKeyInput { pressKey(Key.Spacebar) }
         composeTestRule.waitForIdle()
         switchRow().assertIsOn()
         assertTrue(SessionStore.loadAutoPlayOnSelect(context))
@@ -253,17 +276,24 @@ class AutoPlaySettingWiringTest {
         assertTrue(engine.loads.isEmpty())
     }
 
-    /** Tab reaches the row from the last template row, in order, and the arrows are not needed to find it. */
+    /** The Settings list moves its ring onto the switch row with the arrow keys and Enter flips it. */
     @Test(timeout = CASE_LIMIT_MS)
-    fun tabReachesTheRowAfterTheTemplateRows() {
+    fun theListReachesTheSwitchRowWithTheArrowKeys() {
         showHost()
         composeTestRule.openSettings()
         composeTestRule.useKeyboard(inputModes)
-        composeTestRule.onNode(hasClickAction() and hasText("Playing track", substring = true)).requestFocus()
-        composeTestRule.onNode(hasClickAction() and hasText("Playing track", substring = true))
-            .performKeyInput { pressKey(Key.Tab) }
+        val list = composeTestRule.onNodeWithContentDescription("Settings")
+        list.requestFocus()
         composeTestRule.waitForIdle()
-        switchRow().assertIsFocused()
+        list.performKeyInput { pressKey(Key.MoveHome) }
+        composeTestRule.waitForIdle()
+        repeat(2) {
+            list.performKeyInput { pressKey(Key.DirectionDown) }
+            composeTestRule.waitForIdle()
+        }
+        list.performKeyInput { pressKey(Key.Enter) }
+        composeTestRule.waitForIdle()
+        switchRow().assertIsOn()
     }
 
     /** With keyboard focus the row carries the two rings outside its edge, and without it none. */
@@ -279,8 +309,15 @@ class AutoPlaySettingWiringTest {
         val bare = composeTestRule.onRoot().captureToImage().toPixelMap()
         assertEquals("no ring before keyboard focus", canvas, bare[nearX, middleY].toArgb())
         composeTestRule.useKeyboard(inputModes)
-        switchRow().requestFocus()
+        val list = composeTestRule.onNodeWithContentDescription("Settings")
+        list.requestFocus()
         composeTestRule.waitForIdle()
+        list.performKeyInput { pressKey(Key.MoveHome) }
+        composeTestRule.waitForIdle()
+        repeat(2) {
+            list.performKeyInput { pressKey(Key.DirectionDown) }
+            composeTestRule.waitForIdle()
+        }
         val image = composeTestRule.onRoot().captureToImage().toPixelMap()
         assertEquals("near ring touches the edge", scheme.primary.toArgb(), image[nearX, middleY].toArgb())
         assertEquals("outer ring around it", scheme.onPrimary.toArgb(), image[outerX, middleY].toArgb())
@@ -291,12 +328,11 @@ class AutoPlaySettingWiringTest {
     fun theSwitchShowsTheStateByThumbPositionAndFill() {
         showHost()
         composeTestRule.openSettings()
-        val bounds = switchRow().getUnclippedBoundsInRoot()
-        val middleY: Int = ((bounds.top.value + bounds.bottom.value) / 2f * PIXELS_PER_DP).toInt()
-        val switchRight: Float = bounds.right.value - 16f
-        val leftProbe: Int = ((switchRight - 52f + 6f) * PIXELS_PER_DP).toInt()
-        val rightProbe: Int = ((switchRight - 6f) * PIXELS_PER_DP).toInt()
-        val leftThumbEdge: Int = ((switchRight - 52f + 6f) * PIXELS_PER_DP).toInt()
+        val switchBounds = autoPlaySwitchControl().getUnclippedBoundsInRoot()
+        val middleY: Int = ((switchBounds.top.value + switchBounds.bottom.value) / 2f * PIXELS_PER_DP).toInt()
+        val leftProbe: Int = ((switchBounds.left.value + 6f) * PIXELS_PER_DP).toInt()
+        val rightProbe: Int = ((switchBounds.right.value - 6f) * PIXELS_PER_DP).toInt()
+        val leftThumbEdge: Int = ((switchBounds.left.value + 6f) * PIXELS_PER_DP).toInt()
         val off = composeTestRule.onRoot().captureToImage().toPixelMap()
         assertEquals("off: thumb on the left", scheme.outline.toArgb(), off[leftThumbEdge, middleY].toArgb())
         assertEquals("off: the track is the canvas", scheme.surface.toArgb(), off[rightProbe, middleY].toArgb())
@@ -331,10 +367,8 @@ class AutoPlaySettingWiringTest {
     fun theThumbHoldsACrossWhenOffAndACheckMarkWhenOn() {
         showHost()
         composeTestRule.openSettings()
-        val bounds = switchRow().getUnclippedBoundsInRoot()
-        val switchBounds = composeTestRule.onNode(hasTestTag(AUTO_PLAY_SWITCH_TAG), useUnmergedTree = true)
-            .getUnclippedBoundsInRoot()
-        val switchLeft: Float = bounds.right.value - 16f - 52f
+        val switchBounds = autoPlaySwitchControl().getUnclippedBoundsInRoot()
+        val switchLeft: Float = switchBounds.left.value
         val switchTop: Float = switchBounds.top.value
         val crossStroke: Int = upperLeftMarkPixels(switchLeft + 4f, switchTop, scheme.surface.toArgb())
         assertTrue("off: a cross has a stroke in the upper left of the mark, found $crossStroke", crossStroke > 3)
@@ -350,11 +384,10 @@ class AutoPlaySettingWiringTest {
     fun theDarkRowStaysOnTrueBlackWithBothStatesVisible() {
         showHost()
         composeTestRule.openSettings()
-        val bounds = switchRow().getUnclippedBoundsInRoot()
-        val middleY: Int = ((bounds.top.value + bounds.bottom.value) / 2f * PIXELS_PER_DP).toInt()
-        val switchRight: Float = bounds.right.value - 16f
-        val leftProbe: Int = ((switchRight - 52f + 6f) * PIXELS_PER_DP).toInt()
-        val rightProbe: Int = ((switchRight - 6f) * PIXELS_PER_DP).toInt()
+        val switchBounds = autoPlaySwitchControl().getUnclippedBoundsInRoot()
+        val middleY: Int = ((switchBounds.top.value + switchBounds.bottom.value) / 2f * PIXELS_PER_DP).toInt()
+        val leftProbe: Int = ((switchBounds.left.value + 6f) * PIXELS_PER_DP).toInt()
+        val rightProbe: Int = ((switchBounds.right.value - 6f) * PIXELS_PER_DP).toInt()
         val off = composeTestRule.onRoot().captureToImage().toPixelMap()
         assertEquals("the page is pure black", 0xFF000000.toInt(), off[4, middleY].toArgb())
         assertEquals("off: the track is pure black", 0xFF000000.toInt(), off[rightProbe, middleY].toArgb())
@@ -372,27 +405,26 @@ class AutoPlaySettingWiringTest {
     fun onTheTwoPaneSettingsTheSwitchLeavesTheSelectedTemplateAndItsEditor() {
         showHost()
         composeTestRule.openSettings()
-        composeTestRule.onNode(hasText("Track rows") and isSelected() and hasClickAction()).assertExists()
+        val trackRows = hasContentDescription("Track rows", substring = true) and hasClickAction()
+        val playingTrack = hasContentDescription("Playing track", substring = true) and hasClickAction()
+        composeTestRule.onNode(trackRows).assertExists()
         composeTestRule.onAllNodes(hasSetTextAction()).assertCountEquals(1)
         switchRow().assert(!SemanticsMatcher.keyIsDefined(SemanticsProperties.Selected))
         switchRow().performClick()
         composeTestRule.waitForIdle()
         switchRow().assertIsOn()
-        composeTestRule.onNode(hasText("Track rows") and isSelected() and hasClickAction()).assertExists()
-        composeTestRule.onNode(hasText("Playing track", substring = true) and isNotSelected() and hasClickAction())
-            .assertExists()
+        composeTestRule.onNode(trackRows).assert(hasContentDescription("Current page", substring = true))
+        composeTestRule.onNode(playingTrack).assert(!hasContentDescription("Current page", substring = true))
         composeTestRule.onAllNodes(hasSetTextAction()).assertCountEquals(1)
         // Choosing the other template still works and the switch keeps its state across that.
-        composeTestRule.onNode(hasText("Playing track", substring = true) and hasClickAction()).performClick()
+        composeTestRule.onNode(playingTrack).performClick()
         composeTestRule.waitForIdle()
-        composeTestRule.onNode(hasText("Playing track", substring = true) and isSelected() and hasClickAction())
-            .assertExists()
+        composeTestRule.onNode(playingTrack).assert(hasContentDescription("Current page", substring = true))
         switchRow().assertIsOn()
         switchRow().performClick()
         composeTestRule.waitForIdle()
         switchRow().assertIsOff()
-        composeTestRule.onNode(hasText("Playing track", substring = true) and isSelected() and hasClickAction())
-            .assertExists()
+        composeTestRule.onNode(playingTrack).assert(hasContentDescription("Current page", substring = true))
         composeTestRule.onAllNodes(hasSetTextAction()).assertCountEquals(1)
     }
 
@@ -401,10 +433,8 @@ class AutoPlaySettingWiringTest {
     fun theSwitchSitsAfterTheTextOnTheCoverAndUnderItInTheNarrowListPane() {
         showHost()
         composeTestRule.openSettings()
-        val coverSwitch = composeTestRule.onNode(hasTestTag(AUTO_PLAY_SWITCH_TAG), useUnmergedTree = true)
-            .getUnclippedBoundsInRoot()
-        val coverLine = composeTestRule.onNode(hasText("Select first, then Play"), useUnmergedTree = true)
-            .getUnclippedBoundsInRoot()
+        val coverSwitch = autoPlaySwitchControl().getUnclippedBoundsInRoot()
+        val coverLine = autoPlaySupportingLine().getUnclippedBoundsInRoot()
         assertTrue("beside the text on the cover: $coverSwitch and $coverLine", coverSwitch.left >= coverLine.right)
         val rowBounds = switchRow().getUnclippedBoundsInRoot()
         val rowHeight: Float = rowBounds.bottom.value - rowBounds.top.value
@@ -417,10 +447,8 @@ class AutoPlaySettingWiringTest {
     fun inTheNarrowListPaneTheSwitchSitsUnderTheSupportingLine() {
         showHost()
         composeTestRule.openSettings()
-        val narrowSwitch = composeTestRule.onNode(hasTestTag(AUTO_PLAY_SWITCH_TAG), useUnmergedTree = true)
-            .getUnclippedBoundsInRoot()
-        val narrowLine = composeTestRule.onNode(hasText("Select first, then Play"), useUnmergedTree = true)
-            .getUnclippedBoundsInRoot()
+        val narrowSwitch = autoPlaySwitchControl().getUnclippedBoundsInRoot()
+        val narrowLine = autoPlaySupportingLine().getUnclippedBoundsInRoot()
         assertTrue("under the line in the pane: $narrowSwitch and $narrowLine", narrowSwitch.top >= narrowLine.bottom)
         assertTrue("and it starts where the text starts", narrowSwitch.left == narrowLine.left)
     }

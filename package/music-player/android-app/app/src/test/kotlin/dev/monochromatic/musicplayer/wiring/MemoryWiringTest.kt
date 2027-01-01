@@ -35,12 +35,10 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
@@ -232,7 +230,7 @@ class MemoryWiringTest {
 
     /** The Memory for track levels row of the Settings list. */
     private fun rowNode(): SemanticsNodeInteraction = composeTestRule.onNode(
-        hasText(TRACK_LEVEL_MEMORY_SETTING_TITLE) and hasClickAction(),
+        hasContentDescription(TRACK_LEVEL_MEMORY_SETTING_TITLE) and hasClickAction(),
     )
 
     /** Opens Settings and the Memory for track levels page. */
@@ -357,10 +355,6 @@ class MemoryWiringTest {
             "Scope_NumberStepper_fieldState",
             "Scope_NumberStepper_valueTextState",
             "Scope_NumberStepButton_verticalLayoutState",
-            "SettingsPageHeaderState",
-            "ScrollbarState",
-            "Element_Scrollbar_0_ThumbState",
-            "PageBodyPaddingState",
         ).map { simple -> "dev.monochromatic.musicplayer.generated.$simple" }
         showHost()
         composeTestRule.openSettings()
@@ -386,7 +380,9 @@ class MemoryWiringTest {
         composeTestRule.onNodeWithContentDescription(RESET_LINE_AUTOMATIC).assertExists()
         backNode().performClick()
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithText("Automatic, up to $TEST_AUTOMATIC_MB MB on this device").assertExists()
+        composeTestRule.onNode(
+            hasContentDescription("Automatic, up to $TEST_AUTOMATIC_MB MB on this device", substring = true),
+        ).assertExists()
     }
 
     @Test
@@ -422,12 +418,32 @@ class MemoryWiringTest {
         showHost()
         assertEquals(listOf("apply track level memory limit given=64 MB"), applyLogLines())
         composeTestRule.openSettings()
-        composeTestRule.onNodeWithText("Up to 64 MB").assertExists()
+        composeTestRule.onNode(hasContentDescription("Up to 64 MB", substring = true)).assertExists()
         rowNode().performScrollTo().performClick()
         composeTestRule.waitForIdle()
         numberNode(64).assertExists()
         composeTestRule.onNodeWithContentDescription(resetLineChosen(TEST_AUTOMATIC_MB)).assertExists()
-        assertEquals("recomposition applies nothing else", listOf("apply track level memory limit given=64 MB"), applyLogLines())
+        assertEquals(
+            "recomposition applies nothing else",
+            listOf("apply track level memory limit given=64 MB"),
+            applyLogLines(),
+        )
+    }
+
+    /** Typing the unchanged number or an empty field applies nothing else through the host. */
+    @Test
+    fun typingTheUnchangedNumberOrAnEmptyFieldAppliesNothingElse() {
+        openPage()
+        startTyping()
+        fieldNode().performKeyInput { pressKey(Key.Enter) }
+        composeTestRule.waitForIdle()
+        startTyping()
+        fieldNode().performKeyInput { pressKey(Key.Backspace) }
+        composeTestRule.waitForIdle()
+        fieldNode().performKeyInput { pressKey(Key.Enter) }
+        composeTestRule.waitForIdle()
+        numberNode(TEST_AUTOMATIC_MB).assertExists()
+        assertEquals(listOf("apply track level memory limit given=automatic"), applyLogLines())
     }
 
     @Test
@@ -548,7 +564,7 @@ class MemoryWiringTest {
         backNode().performClick()
         composeTestRule.waitForIdle()
         rowNode().assertExists()
-        composeTestRule.onNodeWithText("Up to 25 MB").assertExists()
+        composeTestRule.onNode(hasContentDescription("Up to 25 MB", substring = true)).assertExists()
         assertEquals(
             TrackLevelMemoryLimit.Chosen(megabytes = 25),
             SessionStore.loadTrackLevelMemoryLimit(context, TEST_DEVICE_MEMORY_MB),
@@ -832,7 +848,7 @@ class MemoryWiringTest {
         val minus = minusNode(8).getUnclippedBoundsInRoot()
         val plus = plusNode(32).getUnclippedBoundsInRoot()
         val top = root.bottom.value - KEYBOARD_HEIGHT_DP
-        assertTrue("number cell bottom ${number.bottom} stays above keyboard top $top", number.bottom.value <= top + 0.5f)
+        assertTrue("number cell bottom stays above keyboard top $top", number.bottom.value <= top + 0.5f)
         assertTrue("minus bottom ${minus.bottom} stays above keyboard top $top", minus.bottom.value <= top + 0.5f)
         assertTrue("plus bottom ${plus.bottom} stays above keyboard top $top", plus.bottom.value <= top + 0.5f)
         assertTrue("number cell stays inside the screen", sitsInside(number, root))
@@ -852,11 +868,11 @@ class MemoryWiringTest {
         fieldNode().assertTextEquals("25")
         // The list is scrolled to the Memory row, so the higher Track rows row is offscreen;
         // tap the visible Text size row.
-        composeTestRule.onNode(hasText("Text size") and hasClickAction()).performClick()
+        composeTestRule.onNode(hasContentDescription("Text size") and hasClickAction()).performClick()
         composeTestRule.waitForIdle()
         numberNode(25).assertDoesNotExist()
         numberNode(TEST_AUTOMATIC_MB).assertDoesNotExist()
-        composeTestRule.onNode(hasText("Text size") and hasClickAction())
+        composeTestRule.onNode(hasContentDescription("Text size") and hasClickAction())
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.Selected, true))
         composeTestRule.onNode(hasContentDescription("Pane titles, 22 sp")).assertExists()
         assertEquals(

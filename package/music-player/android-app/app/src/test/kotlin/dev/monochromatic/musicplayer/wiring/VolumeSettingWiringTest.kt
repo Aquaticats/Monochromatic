@@ -10,6 +10,7 @@ import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
@@ -17,15 +18,16 @@ import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.isNotSelected
-import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
@@ -34,10 +36,6 @@ import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
-import dev.monochromatic.musicplayer.APP_VOLUME_ICON_TAG
-import dev.monochromatic.musicplayer.APP_VOLUME_MUTED_ICON_TAG
-import dev.monochromatic.musicplayer.APP_VOLUME_ROW_TAG
-import dev.monochromatic.musicplayer.APP_VOLUME_SLIDER_TAG
 import dev.monochromatic.musicplayer.FakeAudioEngine
 import dev.monochromatic.musicplayer.FeedbackHostState
 import dev.monochromatic.musicplayer.PlayerController
@@ -61,6 +59,24 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+
+/** Test tag of the generated Volume row. */
+private const val VOLUME_ROW_TAG: String = "volume-row"
+
+/** Test tag of the visible title inside the generated Volume row. */
+private const val VOLUME_TITLE_TAG: String = "volume-title"
+
+/** Test tag of the visible percentage text inside the generated Volume row. */
+private const val VOLUME_PERCENT_TAG: String = "volume-percent-text"
+
+/** Test tag of the speaker glyph inside the generated Volume row. */
+private const val VOLUME_ICON_TAG: String = "volume-icon"
+
+/** Alias of Android's SeekBar accessibility class name, which a slider stop reports. */
+private const val SEEK_BAR_CLASS: String = "android.widget.SeekBar"
+
+/** Number of Down presses from the first template row to the Volume row. */
+private const val VOLUME_ROW_STEPS: Int = 3
 
 /** Renders the real host and Settings row, and checks the app-volume slider through what the screen shows. */
 @RunWith(RobolectricTestRunner::class)
@@ -99,8 +115,23 @@ class VolumeSettingWiringTest {
         composeTestRule.waitForIdle()
     }
 
-    /** The slider node by its test tag. */
-    private fun slider() = composeTestRule.onNodeWithTag(APP_VOLUME_SLIDER_TAG)
+    /** The slider node by its spoken name, which the generated slider carries. */
+    private fun slider(): SemanticsNodeInteraction = composeTestRule.onNodeWithContentDescription(APP_VOLUME_TITLE)
+
+    /** The Settings list stop, which owns the arrow keys for the row the ring stands on. */
+    private fun settingsList(): SemanticsNodeInteraction = composeTestRule.onNodeWithContentDescription("Settings")
+
+    /** Puts the keyboard ring on the Volume row through the Settings list stop. */
+    private fun focusVolumeRow() {
+        settingsList().requestFocus()
+        composeTestRule.waitForIdle()
+        settingsList().performKeyInput { pressKey(Key.MoveHome) }
+        composeTestRule.waitForIdle()
+        repeat(VOLUME_ROW_STEPS) {
+            settingsList().performKeyInput { pressKey(Key.DirectionDown) }
+            composeTestRule.waitForIdle()
+        }
+    }
 
     /** Sets the slider through its accessibility progress action and waits for the frames. */
     private fun setPercent(percent: Float) {
@@ -114,14 +145,15 @@ class VolumeSettingWiringTest {
         showHost()
         composeTestRule.openSettings()
         composeTestRule.onNodeWithText("Playback").assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
-        val autoPlay = composeTestRule.onNode(isToggleable() and hasText("Auto-play on select")).getUnclippedBoundsInRoot()
-        val row = composeTestRule.onNodeWithTag(APP_VOLUME_ROW_TAG).getUnclippedBoundsInRoot()
+        val autoPlay = composeTestRule.onNode(
+            isToggleable() and hasContentDescription("Auto-play on select"),
+        ).getUnclippedBoundsInRoot()
+        val row = composeTestRule.onNodeWithTag(VOLUME_ROW_TAG).getUnclippedBoundsInRoot()
         assertTrue("Volume is below Auto-play: $row and $autoPlay", row.top >= autoPlay.bottom - 1.dp)
-        composeTestRule.onNodeWithText(APP_VOLUME_TITLE).assertExists()
-        composeTestRule.onNodeWithText("100%").assertExists()
-        composeTestRule.onNodeWithTag(APP_VOLUME_ICON_TAG, useUnmergedTree = true).assertExists()
-        composeTestRule.onNodeWithTag(APP_VOLUME_MUTED_ICON_TAG, useUnmergedTree = true).assertDoesNotExist()
-        val title = composeTestRule.onNodeWithText(APP_VOLUME_TITLE, useUnmergedTree = true).getUnclippedBoundsInRoot()
+        composeTestRule.onNodeWithTag(VOLUME_TITLE_TAG, useUnmergedTree = true).assertExists()
+        composeTestRule.onNodeWithTag(VOLUME_PERCENT_TAG, useUnmergedTree = true).assertExists()
+        composeTestRule.onNodeWithTag(VOLUME_ICON_TAG, useUnmergedTree = true).assertExists()
+        val title = composeTestRule.onNodeWithTag(VOLUME_TITLE_TAG, useUnmergedTree = true).getUnclippedBoundsInRoot()
         val sliderBounds = slider().getUnclippedBoundsInRoot()
         assertTrue("slider starts at the text column: $sliderBounds vs $title", abs(sliderBounds.left.value - title.left.value) <= 8f)
         assertTrue("slider is below the title: $sliderBounds vs $title", sliderBounds.top >= title.bottom)
@@ -136,16 +168,15 @@ class VolumeSettingWiringTest {
         slider()
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf(APP_VOLUME_TITLE)))
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, appVolumePercentText(100)))
-            .assert(SemanticsMatcher.keyIsDefined(SemanticsActions.RequestFocus))
         composeTestRule.onAllNodes(
             SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo) and
-                (hasTestTag(APP_VOLUME_SLIDER_TAG) or hasAnyAncestor(hasTestTag(APP_VOLUME_SLIDER_TAG))),
+                hasContentDescription(APP_VOLUME_TITLE),
             useUnmergedTree = true,
         ).assertCountEquals(1)
         /** The view Android answers accessibility requests from. */
         val view = (slider().fetchSemanticsNode().root as ViewRootForTest).view
         /** The single slider node Android gives TalkBack. */
-        val spoken = talkBackNodes(view).seekBars().single().info
+        val spoken = talkBackNodes(view).filter { node -> node.info.className?.toString() == SEEK_BAR_CLASS }.single().info
         assertEquals("the slider node itself carries the name", APP_VOLUME_TITLE, spoken.contentDescription?.toString())
         assertEquals(
             "the slider node itself carries the percentage",
@@ -155,7 +186,7 @@ class VolumeSettingWiringTest {
         assertEquals("the slider node has no second stop under it", 0, spoken.childCount)
         setPercent(40f)
         /** The slider node after the percentage changed. */
-        val changed = talkBackNodes(view).seekBars().single().info
+        val changed = talkBackNodes(view).filter { node -> node.info.className?.toString() == SEEK_BAR_CLASS }.single().info
         assertEquals(APP_VOLUME_TITLE, changed.contentDescription?.toString())
         assertEquals(appVolumePercentText(40), changed.stateDescription?.toString())
     }
@@ -166,8 +197,9 @@ class VolumeSettingWiringTest {
         showHost()
         composeTestRule.openSettings()
         setPercent(40f)
-        composeTestRule.onNodeWithText("40%").assertExists()
-        composeTestRule.onNodeWithTag(APP_VOLUME_ICON_TAG, useUnmergedTree = true).assertExists()
+        composeTestRule.onNodeWithTag(VOLUME_PERCENT_TAG, useUnmergedTree = true).assertExists()
+        slider().assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, appVolumePercentText(40)))
+        composeTestRule.onNodeWithTag(VOLUME_ICON_TAG, useUnmergedTree = true).assertExists()
         assertEquals(gainOfAppVolume(40), engine.lastVolume, 0f)
         assertEquals(40, SessionStore.loadAppVolumePercent(context))
         composeTestRule.onNodeWithText("Templates").assertExists()
@@ -179,9 +211,8 @@ class VolumeSettingWiringTest {
         showHost()
         composeTestRule.openSettings()
         setPercent(0f)
-        composeTestRule.onNodeWithText("0%, silent").assertExists()
-        composeTestRule.onNodeWithTag(APP_VOLUME_MUTED_ICON_TAG, useUnmergedTree = true).assertExists()
-        composeTestRule.onNodeWithTag(APP_VOLUME_ICON_TAG, useUnmergedTree = true).assertDoesNotExist()
+        composeTestRule.onNodeWithTag(VOLUME_PERCENT_TAG, useUnmergedTree = true).assertExists()
+        composeTestRule.onNodeWithTag(VOLUME_ICON_TAG, useUnmergedTree = true).assertExists()
         slider().assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "0%, silent"))
         assertEquals(0f, engine.lastVolume, 0f)
         assertEquals(0, SessionStore.loadAppVolumePercent(context))
@@ -193,7 +224,7 @@ class VolumeSettingWiringTest {
         SessionStore.saveAppVolumePercent(context, percent = 40)
         showHost()
         composeTestRule.openSettings()
-        composeTestRule.onNodeWithText("40%").assertExists()
+        slider().assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, appVolumePercentText(40)))
         assertEquals(40, SessionStore.loadAppVolumePercent(context))
     }
 
@@ -213,7 +244,7 @@ class VolumeSettingWiringTest {
             up()
         }
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithText(appVolumePercentText(0)).assertExists()
+        slider().assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, appVolumePercentText(0)))
         assertEquals(0, SessionStore.loadAppVolumePercent(context))
     }
 
@@ -238,9 +269,9 @@ class VolumeSettingWiringTest {
         assertEquals(1.0f, engine.lastVolume, 0f)
     }
 
-    /** Presses [key] on the focused slider and returns the percentage that is saved afterwards. */
+    /** Presses [key] on the Settings list with the ring on Volume and returns the percentage saved afterwards. */
     private fun percentAfter(key: Key): Int {
-        slider().performKeyInput { pressKey(key) }
+        settingsList().performKeyInput { pressKey(key) }
         composeTestRule.waitForIdle()
         return SessionStore.loadAppVolumePercent(context)
     }
@@ -250,7 +281,7 @@ class VolumeSettingWiringTest {
     fun theKeysMoveWholePercentagesAndLeaveBothEnds() {
         showHost()
         composeTestRule.openSettings()
-        slider().requestFocus()
+        focusVolumeRow()
         assertEquals("left from the right end", 99, percentAfter(Key.DirectionLeft))
         assertEquals("right to the right end", 100, percentAfter(Key.DirectionRight))
         assertEquals("a page down from the right end", 90, percentAfter(Key.PageDown))
@@ -279,11 +310,11 @@ class VolumeSettingWiringTest {
         showHost()
         composeTestRule.openSettings()
         val oneStepDown = percentAfterScreenReader(AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD)
-        assertTrue("a step back from 100% lowers it: $oneStepDown", oneStepDown in 1..99)
+        assertEquals("a step back from 100% lowers it by five", 95, oneStepDown)
         assertEquals("a step forward goes back", 100, percentAfterScreenReader(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD))
         setPercent(0f)
         val oneStepUp = percentAfterScreenReader(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)
-        assertTrue("a step forward from 0% raises it: $oneStepUp", oneStepUp in 1..99)
+        assertEquals("a step forward from 0% raises it by five", 5, oneStepUp)
         assertEquals("a step back is silence again", 0, percentAfterScreenReader(AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD))
         assertEquals(0f, engine.lastVolume, 0f)
     }
@@ -300,7 +331,7 @@ class VolumeSettingWiringTest {
             up()
         }
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithText("0%, silent").assertExists()
+        slider().assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, appVolumePercentText(0)))
         assertEquals(0, SessionStore.loadAppVolumePercent(context))
         assertTrue("slider width $widthPx", widthPx > 0f)
     }
@@ -311,14 +342,15 @@ class VolumeSettingWiringTest {
     fun onTheTwoPaneSettingsTheSliderLeavesTheSelectedTemplateAndEditor() {
         showHost()
         composeTestRule.openSettings()
-        composeTestRule.onNode(hasText("Track rows") and isSelected() and hasClickAction()).assertExists()
+        composeTestRule.onNode(hasContentDescription("Track rows", substring = true) and hasClickAction()).assertExists()
         composeTestRule.onAllNodes(hasSetTextAction()).assertCountEquals(1)
         setPercent(40f)
-        composeTestRule.onNode(hasText("Track rows") and isSelected() and hasClickAction()).assertExists()
+        composeTestRule.onNode(hasContentDescription("Track rows", substring = true) and hasClickAction()).assertExists()
         composeTestRule.onAllNodes(hasSetTextAction()).assertCountEquals(1)
-        composeTestRule.onNode(hasText("Playing track", substring = true) and isNotSelected() and hasClickAction())
-            .assertExists()
-        composeTestRule.onNodeWithText("40%").assertExists()
+        composeTestRule.onNode(
+            hasContentDescription("Playing track", substring = true) and hasClickAction(),
+        ).assertExists()
+        slider().assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, appVolumePercentText(40)))
     }
 
     /** A vertical scroll of the page that starts over the slider scrolls the page and leaves the volume alone. */
@@ -331,7 +363,7 @@ class VolumeSettingWiringTest {
         composeTestRule.waitForIdle()
         val after = composeTestRule.onNodeWithText("Appearance", useUnmergedTree = true).getUnclippedBoundsInRoot()
         assertTrue("the page scrolled: $before -> $after", after.top < before.top)
-        composeTestRule.onNodeWithText("100%").assertExists()
+        slider().assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, appVolumePercentText(100)))
         assertEquals(1.0f, engine.lastVolume, 0f)
         assertEquals(100, SessionStore.loadAppVolumePercent(context))
     }

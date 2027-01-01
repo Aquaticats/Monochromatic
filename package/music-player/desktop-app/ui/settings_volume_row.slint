@@ -16,6 +16,15 @@ export component SettingsVolumeRow inherits Rectangle {
     in property <int> percent: 100;
     // The percentage as text, such as 100% or 0%, silent.
     in property <string> volume-text: "100%";
+    // Spoken value of the slider: the number alone on the desktop, the percentage words on Android.
+    in property <string> volume-spoken: "\{root.percent}";
+    // Width of the left and right end of the track that count as 0% and 100%.
+    in property <length> left-end: Theme.touch-target / 4;
+    in property <length> right-end: 0px;
+    // Step in whole percent assistive technology's increment and decrement actions use.
+    in property <int> step: 5;
+    // Distance a finger moves sideways before a drag changes the volume, keeping a vertical page scroll from it.
+    in property <length> drag-slop: 0px;
     // Place of the Volume row among the Settings rows and the whole count, for assistive technology's delegated focus.
     in property <int> item-index: 0;
     in property <int> item-count: 0;
@@ -45,7 +54,7 @@ export component SettingsVolumeRow inherits Rectangle {
     callback reveal();
     // True when the system text size is larger than the ordinary 100 percent: the name and percentage then wrap onto the
     // lines they need instead of ending in dots.
-    property <bool> enlarged: Sp.to[0] > Sp.from[0];
+    in property <bool> enlarged: Sp.to[0] > Sp.from[0];
     // Top of the title text below the row's top edge and the bottom of the wrapped text block, as the layout placed
     // them, for the row's lying fold strip (E3).
     out property <length> text-top: volume-content.y + volume-text-column.y + volume-title.y;
@@ -143,6 +152,11 @@ export component SettingsVolumeRow inherits Rectangle {
             }
             volume-slider := SettingsVolumeSlider {
                 percent: root.percent;
+                spoken-value: root.volume-spoken;
+                left-end: root.left-end;
+                right-end: root.right-end;
+                step: root.step;
+                drag-slop: root.drag-slop;
                 item-index: root.item-index;
                 item-count: root.item-count;
                 changed(value) => { root.changed(value); }

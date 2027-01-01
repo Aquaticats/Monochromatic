@@ -190,7 +190,7 @@ class PermissionsWiringTest {
 
     /** The Permissions row of the Settings list. */
     private fun permissionsRow(): SemanticsNodeInteraction = composeTestRule.onNode(
-        hasText(PERMISSIONS_TITLE) and hasText(PERMISSIONS_ROW_SUPPORTING_TEXT) and hasClickAction(),
+        hasContentDescription(PERMISSIONS_TITLE) and hasClickAction(),
     )
 
     /** Opens Settings and then the page, at [direction] and [fontScale]. */
@@ -610,8 +610,16 @@ class PermissionsWiringTest {
     fun theKeyboardReachesTheRowAndEveryEntry() {
         openSettings()
         composeTestRule.runOnUiThread { inputModes.requestInputMode(InputMode.Keyboard) }
-        tabTo(::permissionsRow)
-        composeTestRule.onRoot().performKeyInput { pressKey(Key.Enter) }
+        val list = composeTestRule.onNode(hasContentDescription("Settings"))
+        list.requestFocus()
+        composeTestRule.waitForIdle()
+        list.performKeyInput { pressKey(Key.MoveHome) }
+        composeTestRule.waitForIdle()
+        repeat(7) {
+            list.performKeyInput { pressKey(Key.Tab) }
+            composeTestRule.waitForIdle()
+        }
+        list.performKeyInput { pressKey(Key.Enter) }
         composeTestRule.waitForIdle()
         tabTo { entry(PermissionKind.MUSIC) }
         tabTo { entry(PermissionKind.NOTIFICATIONS) }

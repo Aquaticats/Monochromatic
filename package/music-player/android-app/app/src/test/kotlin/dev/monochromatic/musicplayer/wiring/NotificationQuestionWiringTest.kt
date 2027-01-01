@@ -294,7 +294,7 @@ class NotificationReasonWiringTest {
         composeTestRule.onNodeWithContentDescription("Settings").performClick()
         NotificationQuestion.asked()
         message().assertIsDisplayed()
-        composeTestRule.onNodeWithText(PERMISSIONS_TITLE).performClick()
+        composeTestRule.onNode(hasContentDescription(PERMISSIONS_TITLE) and hasClickAction()).performClick()
         message().assertIsDisplayed()
     }
 
@@ -481,7 +481,7 @@ class NotificationReasonWiringTest {
         shadowOf(context as Application).denyPermissions(Manifest.permission.POST_NOTIFICATIONS)
         show()
         composeTestRule.onNodeWithContentDescription("Settings").performClick()
-        composeTestRule.onNodeWithText(PERMISSIONS_TITLE).performScrollTo().performClick()
+        composeTestRule.onNode(hasContentDescription(PERMISSIONS_TITLE) and hasClickAction()).performScrollTo().performClick()
         // The shared page gives a row's words to TalkBack as its description.
         composeTestRule.onNode(
             hasContentDescription(PermissionKind.NOTIFICATIONS.title) and hasClickAction(),

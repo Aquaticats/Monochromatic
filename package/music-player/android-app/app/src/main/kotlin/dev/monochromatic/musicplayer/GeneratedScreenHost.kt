@@ -64,6 +64,14 @@ import androidx.compose.runtime.compositionLocalOf
 // import { useMemo } from 'react';
 // ```
 import androidx.compose.runtime.remember
+// What:     `import androidx.compose.runtime.snapshots.Snapshot` is one consistent view of every value Compose watches.
+// Why:      the theme is written while composing, without the writer reading it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { Snapshot } from '@compose/runtime';
+// ```
+import androidx.compose.runtime.snapshots.Snapshot
 
 // What:     `import androidx.compose.ui.text.TextStyle` reads each Material role's size and line height.
 // Why:      the generated Theme's line-height factors come from those Material roles.
@@ -293,6 +301,15 @@ import dev.monochromatic.musicplayer.generated.support.SlintPlatform
 // import type { RoleSet } from './theme/RoleSet';
 // ```
 import dev.monochromatic.musicplayer.theme.RoleSet
+
+// What:     `import dev.monochromatic.musicplayer.theme.ThemePalette` types the shared dark and light role sets.
+// Why:      the helper before generated screen state takes the palette the host reads.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { ThemePalette } from './theme/ThemePalette';
+// ```
+import dev.monochromatic.musicplayer.theme.ThemePalette
 
 // What: `private data class SlintFoldValues` holds the fold rectangle and flags written into the generated Fold global.
 // Why: the fold calculation and the host's fold answers read the same one set of values.
@@ -598,6 +615,44 @@ internal fun appDrawnInsideGenerated(
     }
 }
 
+// What: `@Composable internal fun applyGeneratedThemeBeforeContent(...)` sets the generated theme's colors before a screen
+//       is built.
+// Why: an animated fill starts from the color it finds, so it must find the right scheme. The values are written only when
+//      one of them changed, and without the caller becoming a reader of them: a generated property also counts its writes,
+//      and a caller that read the count would compose without end.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function useGeneratedTheme({ palette, systemDark, inversionEnabled, materialRoles }) {
+//   useMemo(() => writeTheme(...), [palette, systemDark, inversionEnabled, materialRoles]);
+// }
+// ```
+/** Sets the generated theme's colors for a screen built after this call. */
+@Composable
+internal fun applyGeneratedThemeBeforeContent(
+    // The shared palette's dark and light roles.
+    palette: ThemePalette,
+    // Whether the system appearance is dark.
+    systemDark: Boolean,
+    // Whether the player inverts the system appearance.
+    inversionEnabled: Boolean,
+    // The Material scheme's roles for a generated row inside a hand-written screen, or null for the palette's.
+    materialRoles: S_RoleSet? = null,
+) {
+    /** The roles of the dark scheme. */
+    val darkRoles: S_RoleSet = materialRoles ?: palette.dark.toSlintRoleSet()
+    /** The roles of the light scheme. */
+    val lightRoles: S_RoleSet = materialRoles ?: palette.light.toSlintRoleSet()
+    remember(darkRoles, lightRoles, systemDark, inversionEnabled) {
+        Snapshot.withoutReadObservation {
+            if (SlintPlatform.systemDark != systemDark) SlintPlatform.systemDark = systemDark
+            if (Theme.darkRoles.value != darkRoles) Theme.darkRoles.value = darkRoles
+            if (Theme.lightRoles.value != lightRoles) Theme.lightRoles.value = lightRoles
+            if (Theme.invertTheme.value != inversionEnabled) Theme.invertTheme.value = inversionEnabled
+        }
+    }
+}
+
 // What: `@Composable internal fun generatedScreenHost(...)` gives a generated screen every answer its host asks for.
 // Why: every generated screen call wraps itself in this one place, so it draws in the app's font, theme, text
 //      curve, fold, window size, insets and motion answers and follows changes while it is open.
@@ -686,30 +741,16 @@ internal fun generatedScreenHost(
         windowWidth = windowWidth,
         windowHeight = windowHeight,
     )
-    // Sync the generated globals after composition so the host never writes Compose state while composing.
+    applyGeneratedThemeBeforeContent(
+        palette = palette,
+        systemDark = systemDark,
+        inversionEnabled = inversion.enabled,
+        materialRoles = materialSchemeRoles,
+    )
+    // Sync the remaining generated globals after composition.
     androidx.compose.runtime.SideEffect {
-        // The standard Palette global's system appearance answer for generated Theme bindings.
-        if (SlintPlatform.systemDark != systemDark) {
-            SlintPlatform.systemDark = systemDark
-        }
-        // The generated Sp table is written by SlintTextScaleArea after composition, so each base size carries
-        // what Android's own text curve makes of it at this scale.
-        // The generated Theme global's dark roles from the shared palette or the Material scheme.
-        /** The shared palette's dark roles in the generated record, or the Material scheme's roles. */
-        val darkRoles = materialSchemeRoles ?: palette.dark.toSlintRoleSet()
-        if (Theme.darkRoles.value != darkRoles) {
-            Theme.darkRoles.value = darkRoles
-        }
-        // The generated Theme global's light roles from the shared palette or the Material scheme.
-        /** The shared palette's light roles in the generated record, or the Material scheme's roles. */
-        val lightRoles = materialSchemeRoles ?: palette.light.toSlintRoleSet()
-        if (Theme.lightRoles.value != lightRoles) {
-            Theme.lightRoles.value = lightRoles
-        }
-        // The generated Theme global's inversion switch from the player's theme.
-        if (Theme.invertTheme.value != inversion.enabled) {
-            Theme.invertTheme.value = inversion.enabled
-        }
+        // Colors and text sizes are there before the content is composed; see applyGeneratedThemeBeforeContent and
+        // SlintTextScaleArea.
         // Each text kind's line-height factor from its Material role, so generated text keeps Android's line spacing.
         /** The body large role's line-height factor. */
         val bodyLargeLineFactor = lineHeightFactor(typography.bodyLarge)

@@ -244,6 +244,24 @@ fun ItemState.hasAccessibleSemantics(): Boolean =
         actionSetValue.f != null ||
         actionExpand.f != null
 
+// What: `fun leadingNumber(text)` reads the number a value word starts with, as in "100%" or "0%, silent".
+// Why: a slider's written value may be words for the spoken state while its progress range still needs the number.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function leadingNumber(text: string): number | null { const m = /^-?\d+(?:\.\d+)?/.exec(text); return m ? Number(m[0]) : null; }
+// ```
+private fun leadingNumber(text: String): Float? {
+    // Leading sign, digits and optional fraction of the spoken value.
+    val end = text.indexOfFirst { character ->
+        character != '-' && character != '.' && !character.isDigit()
+    }.let { index -> if (index < 0) text.length else index }
+    // The number at the start, or null when the text starts with something else.
+    val prefix = text.substring(0, end)
+    // Number text that is only a sign or dot has no value.
+    return if (prefix.isEmpty() || prefix == "-" || prefix == ".") null else prefix.toFloatOrNull()
+}
+
 // What: `fun SemanticsPropertyReceiver.applySlintAccessibility(state, fallbackAction)` writes one element's semantics.
 // Why: TalkBack gets the same role, name, description, value, state, list place, range and actions the `.slint` file wrote.
 //
@@ -363,8 +381,8 @@ private fun SemanticsPropertyReceiver.applySlintAccessibility(
     val maximum = state.accessibleValueMaximum.value
     // Emit a progress range when the source writes both ends.
     if (minimum != null && maximum != null) {
-        // Use the numeric value when it parses, otherwise the minimum.
-        val current = (value?.toFloatOrNull() ?: minimum).coerceIn(minimum, maximum)
+        // Use the number the value starts with, otherwise the minimum.
+        val current = (value?.let { text -> leadingNumber(text) } ?: minimum).coerceIn(minimum, maximum)
         // The authored step size, or null when absent.
         val step = state.accessibleValueStep.value
         // Compose counts the steps between the ends, so a 5 step over 0 to 100 is 19 interior steps.

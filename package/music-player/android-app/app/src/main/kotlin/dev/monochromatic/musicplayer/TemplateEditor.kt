@@ -86,6 +86,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
+/** Height in dp of the Settings list pane's header, which the embedded template editor matches. */
+internal val SETTINGS_HEADER_HEIGHT: Dp = 64.dp
+
 // What:     `import dev.monochromatic.musicplayer.core.CreaseState` carries the window's fold report.
 // Why:      the generated page reads the same Fold global the other generated screens read.
 //

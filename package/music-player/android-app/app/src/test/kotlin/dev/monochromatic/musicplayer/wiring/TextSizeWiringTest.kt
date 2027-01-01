@@ -41,6 +41,7 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -91,12 +92,6 @@ import org.robolectric.annotation.GraphicsMode
 /** Title of the Settings row and of the page, as a listener reads it. */
 private const val TEXT_SIZE_ROW_TITLE: String = "Text size"
 
-/** Supporting line of the Settings row at the defaults. */
-private const val TEXT_SIZE_DEFAULT_SUMMARY: String = "Default sizes"
-
-/** Supporting line of the Settings row after a size changed. */
-private const val TEXT_SIZE_CUSTOM_SUMMARY: String = "Custom sizes"
-
 /** Spoken name of the page's Back target, as TalkBack hears it. */
 private const val TEXT_SIZE_BACK_NAME: String = "Back to Settings"
 
@@ -124,6 +119,14 @@ private const val TRACK_TITLE_LABEL: String = "Track titles"
 
 /** Smallest side of a touch target. */
 private val TOUCH_TARGET = 48.dp
+
+/** Returns the words the Settings row speaks for the four sizes. */
+private fun spokenSummary(
+    pane: Int = DEFAULT_PANE_TITLE_SP,
+    group: Int = DEFAULT_GROUP_HEADING_SP,
+    folder: Int = DEFAULT_FOLDER_NAME_SP,
+    track: Int = DEFAULT_TRACK_TITLE_SP,
+): String = "$PANE_TITLE_LABEL $pane sp, $GROUP_HEADING_LABEL $group sp, $FOLDER_NAME_LABEL $folder sp, $TRACK_TITLE_LABEL $track sp"
 
 /** Renders the real host and checks the Text size row and page through what a listener meets. */
 @RunWith(RobolectricTestRunner::class)
@@ -211,7 +214,7 @@ class TextSizeWiringTest {
 
     /** The Text size row of the Settings list. */
     private fun rowNode(): SemanticsNodeInteraction = composeTestRule.onNode(
-        hasText(TEXT_SIZE_ROW_TITLE) and hasClickAction(),
+        hasContentDescription(TEXT_SIZE_ROW_TITLE) and hasClickAction(),
     )
 
     /** Opens Settings and the Text size page at [direction] and [fontScale]. */
@@ -338,7 +341,7 @@ class TextSizeWiringTest {
         resetNode().assertIsNotEnabled()
         composeTestRule.onNodeWithContentDescription(TEXT_SIZE_BACK_NAME).performClick()
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithText(TEXT_SIZE_DEFAULT_SUMMARY).assertExists()
+        composeTestRule.onNode(hasContentDescription(spokenSummary(), substring = true)).assertExists()
     }
 
     @Test
@@ -348,7 +351,9 @@ class TextSizeWiringTest {
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithContentDescription(TEXT_SIZE_BACK_NAME).performClick()
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithText(TEXT_SIZE_CUSTOM_SUMMARY).assertExists()
+        composeTestRule.onNode(
+            hasContentDescription(spokenSummary(pane = DEFAULT_PANE_TITLE_SP + 1), substring = true),
+        ).assertExists()
     }
 
     @Test
@@ -434,11 +439,11 @@ class TextSizeWiringTest {
         startTyping(PANE_TITLE_LABEL, DEFAULT_PANE_TITLE_SP)
         fieldNode().performTextReplacement("25")
         composeTestRule.waitForIdle()
-        composeTestRule.onNode(hasText("Track rows") and hasClickAction()).performClick()
+        composeTestRule.onNode(hasContentDescription("Track rows", substring = true) and hasClickAction()).performClick()
         composeTestRule.waitForIdle()
         assertEquals(25, prefs().getInt(KEY_PANE_TITLE, -1))
         numberNode(PANE_TITLE_LABEL, 25).assertDoesNotExist()
-        composeTestRule.onNode(hasText("Track rows") and hasClickAction())
+        composeTestRule.onNode(hasContentDescription("Track rows", substring = true) and hasClickAction())
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.Selected, true))
         composeTestRule.onNodeWithText("Fields").assertExists()
     }
@@ -491,7 +496,7 @@ class TextSizeWiringTest {
         numberNode(TRACK_TITLE_LABEL, 20).assertIsDisplayed()
         composeTestRule.onNodeWithContentDescription(TEXT_SIZE_BACK_NAME).performClick()
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithText(TEXT_SIZE_CUSTOM_SUMMARY).assertExists()
+        composeTestRule.onNode(hasContentDescription(spokenSummary(track = 20), substring = true)).assertExists()
         assertFalse(prefs().getInt(KEY_TRACK_TITLE, DEFAULT_TRACK_TITLE_SP) == DEFAULT_TRACK_TITLE_SP)
     }
 

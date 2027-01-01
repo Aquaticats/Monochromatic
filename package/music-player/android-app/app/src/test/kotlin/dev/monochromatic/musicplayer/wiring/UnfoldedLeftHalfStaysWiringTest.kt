@@ -279,6 +279,8 @@ import kotlinx.coroutines.flow.flowOf
 // ```
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -425,8 +427,16 @@ class UnfoldedLeftHalfStaysWiringTest {
         val text: String = node.config.getOrNull(SemanticsProperties.Text)
             ?.joinToString(separator = "|") { item -> item.text }
             .orEmpty()
-        /** Spoken descriptions of the node, if any. */
+        /** Spoken descriptions of the node, without the selection marker its Selected state carries. */
         val description: String = node.config.getOrNull(SemanticsProperties.ContentDescription)
+            ?.map { item ->
+                when {
+                    item == "Current page" -> ""
+                    item.startsWith("Current page. ") -> item.removePrefix("Current page. ")
+                    else -> item
+                }
+            }
+            ?.filter { item -> item.isNotEmpty() }
             ?.joinToString(separator = "|")
             .orEmpty()
         /** Test tag of the node, if any. */
@@ -528,6 +538,11 @@ class UnfoldedLeftHalfStaysWiringTest {
         return root
     }
 
+    /** Whether the clickable Settings row whose spoken label holds [name] reports selected. */
+    private fun rowSelected(name: String): Boolean = composeTestRule
+        .onNode(hasClickAction() and hasContentDescription(name, substring = true))
+        .fetchSemanticsNode().config.getOrNull(SemanticsProperties.Selected) == true
+
     /** The Settings list stays put while a row opens its editor in the Settings right half. */
     @Test(timeout = CASE_LIMIT_MS)
     @Config(qualifiers = UPRIGHT_INNER_DISPLAY)
@@ -536,13 +551,17 @@ class UnfoldedLeftHalfStaysWiringTest {
         showHost()
         composeTestRule.onNodeWithContentDescription("Settings").performClick()
         composeTestRule.waitForIdle()
+        assertTrue("Track rows starts as the chosen row", rowSelected("Track rows"))
+        assertFalse("Playing track starts unchosen", rowSelected("Playing track"))
         /** Settings left-half rows before another row is chosen. */
         val before: List<LeftHalfNode> = leftHalfNodesFrom(root = windowRoot(), controlsOnly = true)
-        composeTestRule.onNode(hasClickAction() and hasText("Playing track", substring = true)).performClick()
+        composeTestRule.onNode(hasClickAction() and hasContentDescription("Playing track", substring = true)).performClick()
         composeTestRule.waitForIdle()
         /** Settings left-half rows after its right half shows the playing-track editor. */
         val after: List<LeftHalfNode> = leftHalfNodesFrom(root = windowRoot(), controlsOnly = true)
         assertSameLeftHalf(before, after)
+        assertFalse("Track rows stops being the chosen row", rowSelected("Track rows"))
+        assertTrue("Playing track becomes the chosen row", rowSelected("Playing track"))
     }
 
     /** The player left half stays put while File details opens in its own window over the screen. */

@@ -716,6 +716,8 @@ fun playerHost(
     var textSizes: TextSizes by remember { mutableStateOf(SessionStore.loadTextSizes(context)) }
     /** Holds the open Text size page's state so another Settings row can apply its open draft first. */
     val textSizePageHolder: TextSizeAccess = remember { TextSizeAccess() }
+    /** Holds the generated Settings page's state and the row a returning detail page asks it to focus. */
+    val settingsPageHolder: SettingsAccess = remember { SettingsAccess() }
     /** Holds the open Memory for track levels page's state so another Settings row can apply its open draft first. */
     val memoryPageHolder: MemoryAccess = remember { MemoryAccess() }
     /** Device memory in whole megabytes read from the system, remembered for this host composition. */
@@ -1120,6 +1122,14 @@ fun playerHost(
         Log.i(LOG_TAG, "player host route=${PlayerRouteRules.encode(next)}")
         if (next == PlayerRoute.Settings && route != PlayerRoute.Settings) {
             settingsSelection = TemplateKind.entries.first()
+            // Returning from a detail page puts the keyboard back on its row when the list is shown again.
+            when (route) {
+                PlayerRoute.Licenses -> settingsPageHolder.requestReturnRow("licenses")
+                PlayerRoute.Permissions -> settingsPageHolder.requestReturnRow("permissions")
+                PlayerRoute.TextSize -> settingsPageHolder.requestReturnRow("text-size")
+                PlayerRoute.Memory -> settingsPageHolder.requestReturnRow("memory")
+                else -> { }
+            }
         }
         routeToken = PlayerRouteRules.encode(next)
     }
@@ -2796,6 +2806,8 @@ fun playerHost(
                             deviceMemoryMb = boundedDeviceMemoryMb,
                             onOpenMemory = { go(PlayerRoute.Memory) },
                             showNoKeystoreNotice = keystoreDecision.noKeyring,
+                            holder = settingsPageHolder,
+                            fold = crease,
                             editor = { kind, link, startInset ->
                                 if (link == SettingsLink.MEMORY) {
                                     memoryRoute(
@@ -2904,6 +2916,8 @@ fun playerHost(
                             deviceMemoryMb = boundedDeviceMemoryMb,
                             onOpenMemory = { go(PlayerRoute.Memory) },
                             showNoKeystoreNotice = keystoreDecision.noKeyring,
+                            holder = settingsPageHolder,
+                            fold = crease,
                         )
                     }
                 }

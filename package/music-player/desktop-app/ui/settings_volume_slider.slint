@@ -20,8 +20,24 @@ export component SettingsVolumeSlider inherits Rectangle {
     property <bool> dragging: false;
     // The value this drag last reported, committed when the pointer lifts.
     property <int> dragging-value: 0;
+    // True while a finger holds the slider, which changes only after it drags sideways.
+    property <bool> finger-held: false;
+    // True once a held finger has moved sideways past the drag slop.
+    property <bool> finger-drags: false;
+    // Where a held finger pressed and the percentage before it pressed, kept to undo a cancelled drag.
+    property <length> hold-x: 0px;
+    property <length> hold-y: 0px;
+    property <int> hold-percent: 100;
     // The first quarter of a touch target counts as the left end, 12 px.
-    property <length> left-end: Theme.touch-target / 4;
+    in property <length> left-end: Theme.touch-target / 4;
+    // Width of the right end that counts as 100%; zero on the desktop, where only the right edge counts.
+    in property <length> right-end: 0px;
+    // Spoken value of the slider, such as 100 or 100% or 0%, silent.
+    in property <string> spoken-value: "\{root.percent}";
+    // Step in whole percent assistive technology's increment and decrement actions use; the desktop moves by 5.
+    in property <int> step: 5;
+    // Distance a finger moves sideways before the drag changes the volume, keeping a vertical page scroll from it.
+    in property <length> drag-slop: 0px;
     // Height of the visual track.
     property <length> track-height: 16px;
     // Width of the vertical handle bar.
@@ -34,8 +50,13 @@ export component SettingsVolumeSlider inherits Rectangle {
     out property <bool> hovered: touch.has-hover;
     // True while the pointer holds the slider.
     out property <bool> pressed: touch.pressed;
+    // True when the track has a right end zone too, so the handle follows the even percentages between both ends.
+    property <bool> even-ends: root.right-end > 0px;
     // The current percentage as a fraction from 0 to 1.
-    property <float> fraction: max(0, min(1, root.percent * 0.01));
+    property <float> fraction: root.even-ends
+        ? (root.width <= 0px ? 0 : root.percent <= 0 ? 0 : root.percent >= 100 ? 1
+            : (root.left-end + root.percent * 0.01 * (root.width - root.left-end - root.right-end)) / root.width)
+        : max(0, min(1, root.percent * 0.01));
     // Center of the handle across the track, kept half a handle inside each end.
     property <length> handle-center: root.handle-width / 2 + (root.width - root.handle-width) * root.fraction;
     // Left edge of the handle, never past either end of the track.
@@ -50,7 +71,7 @@ export component SettingsVolumeSlider inherits Rectangle {
     // Converts a pointer x in this touch area into a whole percentage. Within the first 12 px the value is 0%; above
     // that it runs evenly from 0% at 12 px to 100% at the right end.
     pure function percent-at(touch-x: length) -> int {
-        let usable = root.width - root.left-end;
+        let usable = root.width - root.left-end - root.right-end;
         if (usable <= 0px) {
             return 0;
         }
@@ -58,7 +79,7 @@ export component SettingsVolumeSlider inherits Rectangle {
         if (track-x <= 0px) {
             return 0;
         }
-        if (track-x >= usable) {
+        if (touch-x >= root.width - root.right-end) {
             return 100;
         }
         return Math.round(max(0, min(1, track-x / usable)) * 100);
@@ -151,10 +172,10 @@ export component SettingsVolumeSlider inherits Rectangle {
         mouse-cursor: pointer;
         accessible-role: slider;
         accessible-label: "Volume";
-        accessible-value: "\{root.percent}";
+        accessible-value: root.spoken-value;
         accessible-value-minimum: 0;
         accessible-value-maximum: 100;
-        accessible-value-step: 5;
+        accessible-value-step: root.step;
         accessible-item-index: root.item-index;
         accessible-item-count: root.item-count;
         accessible-action-set-value(value) => {
@@ -162,25 +183,50 @@ export component SettingsVolumeSlider inherits Rectangle {
                 root.set-from-action(Math.round(value.to-float()));
             }
         }
-        accessible-action-increment => { root.set-from-action(root.percent + 5); }
-        accessible-action-decrement => { root.set-from-action(root.percent - 5); }
+        accessible-action-increment => { root.set-from-action(root.percent + root.step); }
+        accessible-action-decrement => { root.set-from-action(root.percent - root.step); }
         pointer-event(event) => {
             if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
                 root.dragging = true;
-                root.show(root.percent-at(self.mouse-x));
+                root.finger-held = event.touch-finger-id != 0;
+                root.finger-drags = false;
+                root.hold-x = self.mouse-x;
+                root.hold-y = self.mouse-y;
+                root.hold-percent = root.percent;
+                root.dragging-value = root.percent;
+                if (!root.finger-held) {
+                    root.show(root.percent-at(self.mouse-x));
+                }
             } else if (event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel) {
                 if (root.dragging) {
+                    let was-finger = root.finger-held;
+                    let was-drag = root.finger-drags;
                     if (event.kind == PointerEventKind.up) {
                         root.show(root.percent-at(self.mouse-x));
+                    } else if (was-finger && was-drag) {
+                        root.show(root.hold-percent);
                     }
                     root.dragging = false;
-                    root.committed(root.dragging-value);
+                    root.finger-held = false;
+                    root.finger-drags = false;
+                    if (!was-finger || event.kind == PointerEventKind.up) {
+                        root.committed(root.dragging-value);
+                    }
                 }
             }
         }
         moved => {
             if (root.dragging) {
-                root.show(root.percent-at(self.mouse-x));
+                if (!root.finger-held) {
+                    root.show(root.percent-at(self.mouse-x));
+                } else {
+                    let dx = abs(self.mouse-x - root.hold-x);
+                    let dy = abs(self.mouse-y - root.hold-y);
+                    if (root.finger-drags || (dx > root.drag-slop && dx > dy)) {
+                        root.finger-drags = true;
+                        root.show(root.percent-at(self.mouse-x));
+                    }
+                }
             }
         }
     }
