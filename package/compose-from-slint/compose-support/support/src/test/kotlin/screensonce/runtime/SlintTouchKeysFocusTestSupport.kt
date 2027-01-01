@@ -537,7 +537,7 @@ internal fun TouchInputScreen(state: TouchInputScreenState) {
         // The 32 px picture drawn as Slint drew it.
         Box(
             modifier = Modifier
-                .offset(8.dp, 8.dp)
+                .absoluteOffset(8.dp, 8.dp)
                 .requiredSize(32.dp, 32.dp)
                 .background(Color.Red)
                 .testTag("picture"),
@@ -548,7 +548,7 @@ internal fun TouchInputScreen(state: TouchInputScreenState) {
         // The probe's filled rectangle.
         Box(
             modifier = Modifier
-                .offset(80.dp, 8.dp)
+                .absoluteOffset(80.dp, 8.dp)
                 .requiredSize(120.dp, 80.dp)
                 .background(Color.Green)
                 .testTag("probe"),
@@ -560,7 +560,7 @@ internal fun TouchInputScreen(state: TouchInputScreenState) {
         LazyColumn(
             state = listState,
             modifier = Modifier
-                .offset(0.dp, 100.dp)
+                .absoluteOffset(0.dp, 100.dp)
                 .requiredSize(320.dp, 120.dp)
                 .testTag("scroll-list"),
         ) {
@@ -587,7 +587,7 @@ internal fun TouchInputScreen(state: TouchInputScreenState) {
         // The blocker drawn above the list's right edge, accepting wheel scrolls.
         Box(
             modifier = Modifier
-                .offset(240.dp, 100.dp)
+                .absoluteOffset(240.dp, 100.dp)
                 .requiredSize(80.dp, 120.dp)
                 .background(Color.Blue)
                 .testTag("scroll-blocker"),
@@ -610,7 +610,7 @@ internal fun TouchTargetScreen(state: TouchInputScreenState) {
     Box(modifier = Modifier.requiredSize(200.dp, 200.dp).background(Color.White).testTag("touch-target-root")) {
         Box(
             modifier = Modifier
-                .offset(48.dp, 48.dp)
+                .absoluteOffset(48.dp, 48.dp)
                 .requiredSize(32.dp, 32.dp)
                 .background(Color.Red)
                 .testTag("picture"),

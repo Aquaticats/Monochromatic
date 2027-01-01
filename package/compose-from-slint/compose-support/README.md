@@ -6,7 +6,10 @@ the flexbox layout,
 the pure layout-info functions for texts,
 rectangles,
 boxes and flexboxes,
-and Slint's vertical `ListView` as a keyed Compose `LazyColumn` with a scroll bar.
+Slint's vertical `ListView` as a keyed Compose `LazyColumn` with a scroll bar,
+and Slint's `TouchArea`,
+`FocusScope`,
+key text and focus order as Compose support.
 
 Unapproved and non-final (rule `SGO`).
 Written by Pi on 2026-12-31;
@@ -250,5 +253,165 @@ The module builds with AGP 9.5.3,
 Kotlin 2.5.0,
 Compose BOM 2026.12.00 and Robolectric 4.18.1,
 the versions the music player's Android app uses.
+
+## Touch, keys and focus
+
+All public names live in package `screensonce.runtime`.
+
+### Touch
+
+- `SlintTouchAreaState` holds `enabled`,
+  `pressed`,
+  `hasHover`,
+  `mouseCursor`,
+  `mouseX`,
+  `mouseY`,
+  `pressedX`,
+  `pressedY`,
+  `absoluteX`,
+  `absoluteY`,
+  and the callbacks `clicked`,
+  `moved`,
+  `pointerEvent` and `scrollEvent`.
+- `SlintTouchArea(state, modifier, minimumTarget, content)` drives one `TouchArea`.
+  Its hit target is at least 48 dp in each bounded direction,
+  centered on the authored box,
+  while the authored box and any picture beside it keep their Slint size and place.
+- `SlintPointerEvent`,
+  `SlintPointerEventKind`,
+  `SlintPointerEventButton`,
+  `SlintPointerScrollEvent` and `SlintEventResult` carry Slint's pointer and wheel events.
+- A press sets `pressed` only for the primary button or a finger and updates `pressedX` and `pressedY`;
+  a right press reports `pointerEvent` with `Right` and never clicks.
+- `clicked` fires before `pointerEvent` `Up` and only when the release is inside the target
+  and no parent scroll consumed the movement;
+  a drag released inside still clicks as Slint measured;
+  a drag that scrolls a list cancels the row click without sending `Cancel`.
+- A wheel calls `scrollEvent`;
+  `Accept` consumes it so the parent does not scroll,
+  and `Reject` lets it through.
+  Compose wheel deltas are negated into Slint's sign.
+- Hover sets `hasHover` and reports pointer moves;
+  touch has no hover.
+- `mouseCursor` maps `Pointer`,
+  `Grab` and `Grabbing` to Compose's hand pointer icon,
+  `Text` to the text icon,
+  `Crosshair` to the crosshair icon,
+  and the rest to the default icon.
+- Disabling a pressed area clears `pressed` and `hasHover` and reports `pointerEvent` with `Cancel`.
+
+Long press is not a `TouchArea` callback in Slint:
+`tracks.slint` starts a `Timer` from `pointer-event` and sets its own `suppress` flag.
+This package does not implement `Timer` (it belongs to the timers and animation part);
+`SlintTouchInputNumericTest` models that wait with a coroutine and checks that a hold opens the menu
+and its release plays no row,
+while a right press opens the menu at once.
+
+### Keys and focus
+
+- `SlintKey` holds Slint's exact `KeyEvent.text` values for letters,
+  digits and named keys,
+  copied from the committed slint-viewer capture `fixtures/slint_key_names.json`.
+- `slintKeyEventOf(composeKeyEvent)` turns an Android Compose key event into `SlintKeyEvent`
+  with text,
+  `SlintKeyModifiers` and repeat;
+  letters and digits map from their Android key codes,
+  and Shift+Tab maps to `SlintKey.Backtab`.
+- `SlintFocusScopeState` holds `enabled`,
+  `focusOnClick`,
+  `focusOnTabNavigation`,
+  `hasFocus`,
+  `forwardFocus`,
+  the capture and normal pressed and released key callbacks,
+  `focusChangedEvent`,
+  `focusGained`,
+  `focusLost`,
+  `focus()` and `clearFocus()`.
+- `SlintFocusScope(state, modifier, content)` makes one focus target.
+  A press claims focus when `focusOnClick` is true and no child consumed the press;
+  disabled scopes refuse every focus reason.
+- `SlintFocusHost(state, modifier, content)` shares one `SlintFocusHostState` across sibling scopes;
+  a screen whose outermost element is a `FocusScope` creates that host itself,
+  so the player's root key scope needs no extra wrapper.
+- Key delivery follows Slint:
+  capture callbacks run from the outer scope down to the focused scope,
+  then normal key callbacks bubble from the focused scope up;
+  an accepted key stops delivery.
+  Tab and Shift+Tab walk declaration order over scopes that are enabled,
+  accept Tab focus and have no `forwardFocus`,
+  skipping the rest and wrapping.
+  Arrow keys never move focus through Compose's own search.
+- `focus()` follows a `forwardFocus` chain;
+  a scope with `focusOnTabNavigation: false` stays reachable programmatically;
+  `clearFocus()` clears focus only when that scope holds it.
+- Focus reasons are `Programmatic`,
+  `TabNavigation`,
+  `PointerClick`,
+  `PopupActivation` and `WindowActivation`.
+  Compose does not report a window-activation reason,
+  so this support never sends `WindowActivation`.
+
+### What the player uses, and what stays out
+
+Counted on `fix/music-player-what-the-review-of-2026-12-31-found` under `package/music-player/desktop-app/ui`:
+45 `.slint` files,
+52 `TouchArea` elements in 20 files,
+and 3 `FocusScope` elements plus 23 `FocusStop` and 12 `PlayerStop` components in 20 files.
+The player uses `clicked`,
+`pressed`,
+`has-hover`,
+`moved`,
+`pointer-event`,
+`scroll-event`,
+`mouse-cursor`,
+`mouse-x`,
+`mouse-y`,
+`pressed-y`,
+`enabled`,
+`visible` and the accessibility properties on `TouchArea`;
+on focus scopes it uses `capture-key-pressed`,
+`capture-key-released`,
+`key-pressed`,
+`key-released`,
+`focus-gained`,
+`focus-lost`,
+`has-focus`,
+`enabled`,
+`focus-on-click`,
+`focus-on-tab-navigation`,
+`forward-focus`,
+`focus()`,
+and the D106 key map through shared Rust.
+
+The player does not use `double-clicked` or `KeyBinding` (and `@keys`);
+both are left unimplemented and refused.
+`pressedX` is provided as the twin of the `pressedY` the scrollbar reads;
+`clearFocus()` and `focusChangedEvent` are provided although the player calls neither.
+The generator in `package/compose-from-slint/cli` is not changed by this package's part:
+it does not yet emit these support calls and keeps refusing focus scopes and the touch properties it does not know.
+
+### Touch, key and focus tests
+
+`fixtures/key_names.slint`,
+`fixtures/touch_input.slint` and `fixtures/focus_keys.slint` were drawn by `slint-viewer 1.19.1` inside
+`monochromatic-nested-wayland-session --headless`;
+their `@testable` values and element bounds are in `fixtures/slint_key_names.json`,
+`fixtures/slint_touch_measurements.json` and `fixtures/slint_focus_keys_measurements.json`.
+`SlintTouchInputNumericTest` replays the measured clicks,
+right click,
+hover,
+drag,
+wheel scrolls,
+list swipe and long press;
+`SlintFocusKeysNumericTest` replays the measured focus walk,
+key capture and bubbling,
+forwarding,
+click focus,
+clear-focus,
+key names,
+the D106 key mappings,
+screen-reader activation,
+200 percent text and right to left.
+`SlintTouchKeysFocusPerformanceTest` counts compositions and measures for one touch press and one focus move.
 
 [slint-list-offset]: ../../../doc/troubleshooting/slint-listview-random-seek-offset.md

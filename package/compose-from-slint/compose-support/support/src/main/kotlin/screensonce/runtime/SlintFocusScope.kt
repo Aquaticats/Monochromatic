@@ -299,7 +299,7 @@ fun SlintFocusScope(
     // Semantics, tags and other modifiers applied to the scope wrapper.
     modifier: Modifier = Modifier,
     // The scope's authored children.
-    content: @Composable () -> Unit,
+    content: @Composable () -> Unit = { },
 ) {
     // The host inherited from an enclosing scope or host, or null at the root.
     val inheritedHost = LocalSlintFocusHost.current
@@ -327,7 +327,6 @@ fun SlintFocusScope(
     // The wrapper that receives keys when this is the outermost scope and handles focus-on-click.
     var wrapper = Modifier
         .fillMaxSize()
-        .then(modifier)
         .pointerInput(state.enabled) {
             awaitEachGesture {
                 // The first pointer down, even if a child already consumed it.
@@ -352,6 +351,7 @@ fun SlintFocusScope(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
+                    .then(modifier)
                     .focusRequester(state.requester)
                     .focusProperties {
                         canFocus = enabledNow
