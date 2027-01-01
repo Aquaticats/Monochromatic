@@ -1,0 +1,16 @@
+[package]
+name = "old-decoder"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[lib]
+name = "old_decoder"
+path = "src/lib.rs"
+
+[workspace]
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1

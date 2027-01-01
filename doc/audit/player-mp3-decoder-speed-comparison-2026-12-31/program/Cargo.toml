@@ -1,0 +1,20 @@
+[package]
+name = "mp3-decoder-speed-compare"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[[bin]]
+name = "mp3-decoder-speed-compare"
+path = "src/main.rs"
+
+[dependencies]
+old-decoder = { path = "../old_decoder" }
+new-decoder = { path = "../new_decoder" }
+
+[workspace]
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
