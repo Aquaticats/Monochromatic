@@ -3386,6 +3386,7 @@ Up,
 Enter,
 Escape and the access letter D,
 dismisses with a click outside,
+chooses Copy filename with the pointer after copying another song's name by keyboard and reads that song's name from the clipboard,
 leaves Shift+F10 unbound (D114),
 and checks that the main window gets the keyboard back after each menu closes.
 The tests need `kwin_wayland`,
@@ -3393,7 +3394,7 @@ The tests need `kwin_wayland`,
 `fc-cache`
 and,
 for the song-menu test,
-`gdbus`,
+`gdbus` and `wl-paste` (`wl-clipboard`),
 and are left out of an ordinary `nextest` run.
 
 ## Environment overrides
