@@ -1,7 +1,7 @@
 //! Tests for the pure library projection in `ui_screen_view`.
 
 use super::*;
-use music_player::template_model::TrackFields;
+use row_templates::template_model::TrackFields;
 
 /// What:
 /// `identity_at(state, position)` is the identity of the page at a display position.
@@ -103,7 +103,7 @@ fn view_deck_title_is_the_playing_track_even_off_the_selected_page() {
     state.selected_key = identity_at(&state, 0);
     let view = view(&state, &no_supporting_line);
     assert_eq!(view.deck_title, "two");
-    assert_eq!(view.deck_subtitle, "");
+    assert_eq!(view.deck_subtitle, "1 of 1");
 }
 
 #[test]
@@ -246,7 +246,7 @@ fn loose_tracks_sit_in_virtual_letter_folders_in_natural_order() {
         .pages()
         .map(|page| return page.label.as_str())
         .collect();
-    let rail = crate::ui_screen_rows::picker(&music_player::folder_rail::rail_for(&labels), "");
+    let rail = crate::ui_screen_rows::picker(&folder_rail::rail_for(&labels), "");
     let cells: Vec<&str> = rail
         .cells
         .iter()

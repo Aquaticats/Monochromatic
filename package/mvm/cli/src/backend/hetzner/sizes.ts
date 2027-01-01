@@ -37,6 +37,7 @@ import type {
   SizesAnswer,
   SizesRequest,
 } from '../types.ts';
+import { refuseSpotOnOnDemandBackend, } from '../rental-kind.ts';
 import { listServerTypes, } from './api-resources.ts';
 import {
   resolveLocations,
@@ -140,9 +141,15 @@ export async function hetznerSizes({
   location,
   memoryGiB,
   overrideFlag,
+  rental,
   serverType,
   vcpus,
 }: SizesRequest,): Promise<SizesAnswer> {
+  if (rental !== undefined)
+    refuseSpotOnOnDemandBackend({
+      backend: 'hetzner',
+      rental,
+    },);
   /**
    Logger scoped to this listing so the lines it shares with a create are
    namespaced the same way.

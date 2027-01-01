@@ -22,7 +22,7 @@ use crate::template_fixtures::{
     library,
     typed,
 };
-use crate::template_model::{
+use row_templates::template_model::{
     DEFAULT_TRACK_TEMPLATE,
     PlayingTrackFields,
 };
@@ -173,7 +173,7 @@ fn empty_library_uses_sample_values() {
 fn empty_library_fields_show_stand_ins() {
     let fields = TemplateEditorState::initial(&[]).fields();
     assert_eq!(fields[0].value, "Track title");
-    assert_eq!(fields[5].value, "200");
+    assert_eq!(fields[5].value, "3:20");
 }
 
 // What: `fn library_preview_takes_first_two_tracks(...)` checks that the preview draws two rows from a longer library.
@@ -214,7 +214,7 @@ fn track_row_fields_list_seven_with_first_track_values() {
             value: String::from("Another Xronixle"),
         }
     );
-    assert_eq!(fields[5].value, "275");
+    assert_eq!(fields[5].value, "4:35");
     assert_eq!(fields[6].value, "\u{2212}1.2 dBTP");
 }
 
@@ -358,7 +358,7 @@ fn track_whose_length_is_not_a_number_reports_the_applied_template_error() {
         state.settings_line(TemplateKind::PlayingTrack),
         Ok(String::from("1 of 16 \u{2212}1.2 dBTP"))
     );
-    assert_eq!(state.fields()[5].value, "NaN");
+    assert_eq!(state.fields()[5].value, "0:00");
     assert!(!state.is_valid());
 }
 
@@ -399,7 +399,7 @@ fn loose_and_folder_library() -> Vec<PlayingTrackFields> {
     let mut loose = Vec::new();
     for title in ["Loose one", "Loose two"] {
         loose.push(PlayingTrackFields {
-            track: crate::template_model::TrackFields {
+            track: row_templates::template_model::TrackFields {
                 title: String::from(title),
                 file: String::from(title),
                 ext: String::from("mp3"),

@@ -471,10 +471,12 @@ pub(super) enum Scan {
 ///  A slot an add or a removal names is that route's to answer.
 ///  A slot whose running add typed the command goes into `own`,
 ///  and the settling leaves it alone.
+///  `named_slots` names the only slots the command asks about,
+///  and nothing when it asks about all of them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function scanAndJudge(commonDir: string, stoodIn: [string, string][], routed: (string | undefined)[], own: string[]): Scan;
+/// function scanAndJudge(commonDir: string, stoodIn: [string, string][], routed: (string | undefined)[], own: string[], namedSlots?: string[]): Scan;
 /// ```
 pub(super) fn scan_and_judge_the_folder(
     common_dir: &Path,
@@ -483,11 +485,17 @@ pub(super) fn scan_and_judge_the_folder(
     own: &mut Vec<PathBuf>,
     a_worktree_list: bool,
     process_start: Option<&Path>,
+    named_slots: Option<&[String]>,
 ) -> Scan {
     // The records of the slots the command stands in, picked out while every record is read.
     let mut stood_in: Vec<(PathBuf, String, BindingRecord)> = Vec::new();
     // `&mut stood_in` lends the list so the reading may add to it.
-    let meetings = match meetings_for(&[common_dir.to_path_buf()], targeted, &mut stood_in) {
+    let meetings = match meetings_for(
+        &[common_dir.to_path_buf()],
+        targeted,
+        &mut stood_in,
+        named_slots,
+    ) {
         Ok(records) => records,
         Err(reason) => return Scan::Unreadable(reason),
     };

@@ -54,7 +54,10 @@ import {
   readLeg,
 } from './crate-release-leg.ts';
 import { installSystemPackages, } from './crate-release-system-packages.ts';
-import { requireTestedRecord, } from './crate-tested-record.ts';
+import {
+  requireSpeedRecord,
+  requireTestedRecord,
+} from './crate-tested-record.ts';
 
 /**
  How many of the largest folders below cargo's build folder the size report shows.
@@ -188,8 +191,16 @@ async function reportCache(): Promise<void> {
  */
 const STEPS: Readonly<Record<string, () => Promise<void>>> = {
   'require-tested': async function requireTests() {
+    /**
+     The job's matrix entry.
+     */
+    const leg = readLeg();
     await requireTestedRecord({
-      leg: readLeg(),
+      leg,
+      deed: 'uploaded',
+    },);
+    await requireSpeedRecord({
+      leg,
       deed: 'uploaded',
     },);
   },

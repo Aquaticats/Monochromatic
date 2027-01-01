@@ -21,7 +21,7 @@ use music_player::session::Session;
 /// Imports the template editor state that the page edits.
 use music_player::template_editor_state::TemplateEditorState;
 /// Imports the template kind that a row opens.
-use music_player::template_model::TemplateKind;
+use row_templates::template_model::TemplateKind;
 /// Imports the component handle that reaches the window.
 use slint::ComponentHandle;
 

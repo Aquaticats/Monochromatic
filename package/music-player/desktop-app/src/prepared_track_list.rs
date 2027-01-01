@@ -7,8 +7,8 @@
 //!     its pages (which tracks each page holds),
 //!     the number of leading folder names its display names drop,
 //!     and whether it lies in the order of a folder walk.
-//!     `Scope` is a set of list positions held as stretches ("tracks 20 to 1019") instead of one number per track;
-//!     its implementation and builder live in `prepared_track_list_scope.rs`.
+//!     `Pages` holds the shared page table of list positions,
+//!     whose `Scope` stretches and page identity lookup live in the shared `play-queue` crate.
 //! Why:
 //!     the controller's thread also fills the ring of one second from which the sound plays,
 //!     so it must not go through the whole library.
@@ -72,13 +72,25 @@ use std::sync::Arc;
 /// shown in the header and as the page's label.
 pub(crate) const OPENED_SONGS_PAGE_LABEL: &str = "Opened songs";
 
-/// Stretches of list positions and the builder that collects them into a scope.
-#[path = "prepared_track_list_scope.rs"]
-mod scope;
-/// Import the builder the prepared list collects its pages with.
-use scope::Builder;
-/// Pass the scope type on to callers at this module's path.
-pub(crate) use scope::Scope;
+/// Import the shared page,
+/// page table and scope types the prepared list builds.
+/// What:
+/// `Page`,
+/// `Pages`,
+/// `Scope` and `ScopeBuilder` come from the shared play-queue crate.
+/// Why:
+/// the desktop and Android queues read one page representation and one identity rule.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Page, Pages, Scope, ScopeBuilder } from 'play-queue';
+/// ```
+use play_queue::{
+    Page,
+    Pages,
+    Scope,
+    ScopeBuilder,
+};
 
 /// The window's pages of a list's display names.
 ///
@@ -123,36 +135,6 @@ pub fn free_elsewhere<T: Send + 'static>(value: T) {
     let _detached = std::thread::spawn(move || drop(value));
 }
 
-/// How many of `starts` (sorted pairs of a first position and a page) begin at or before `position`.
-fn pairs_starting_by(
-    starts: &[(usize, usize)],
-    position: usize,
-) -> usize {
-    // The same halving search, over the first positions.
-    let mut low: usize = 0;
-    let mut high: usize = starts.len();
-    while low < high {
-        let middle: usize = low + (high - low) / 2;
-        if starts[middle].0 <= position {
-            low = middle + 1;
-        } else {
-            high = middle;
-        }
-    }
-    return low;
-}
-
-/// One page of a list.
-#[derive(Clone, Debug)]
-struct Page {
-    /// The name that stays the same when the list is replaced:
-    /// "folder:Albums",
-    /// "root:A" or "root:#".
-    identity: String,
-    /// The tracks on the page.
-    scope: Scope,
-}
-
 /// Everything about a list that took a pass over it.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct ListIndex {
@@ -166,14 +148,8 @@ pub(crate) struct ListIndex {
     /// Whether each track's shown path is its file name alone,
     /// as for a list of opened songs.
     pub(crate) names_are_file_names: bool,
-    /// The pages in the order the window lists them.
-    pages: Vec<Page>,
-    /// The page with each identity.
-    by_identity: HashMap<String, usize>,
-    /// Where each stretch of each page starts,
-    /// sorted,
-    /// with that page.
-    starts: Vec<(usize, usize)>,
+    /// The shared page table of the list.
+    pub(crate) pages: Pages,
     /// The display names and the window's pages of them,
     /// which the window,
     /// Search and the sweep share;
@@ -190,81 +166,6 @@ pub(crate) struct Shown {
     pub(crate) names: Arc<Vec<String>>,
     /// The pages of those names.
     pub(crate) pages: Arc<PageIndex>,
-}
-
-/// Asking the index about pages.
-impl ListIndex {
-    /// The number of pages.
-    pub(crate) fn page_count(&self) -> usize {
-        return self.pages.len();
-    }
-
-    /// The page that holds the track at `position`;
-    /// `None` when the list has no such track.
-    pub(crate) fn page_of(
-        &self,
-        position: usize,
-    ) -> Option<usize> {
-        // What: `partition_point` finds the first stretch that starts after `position`; `checked_sub(1)?`
-        //       steps back one and leaves with `None` when there is nothing before.
-        // Why:  the stretch before it is the one that holds the position.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const before = upperBound(starts, position) - 1; if (before < 0) return null;
-        // ```
-        let before: usize = pairs_starting_by(&self.starts, position).checked_sub(1)?;
-        let page: usize = self.starts[before].1;
-        // What: `.map(..)` is not used: `?` leaves with `None` when the page does not hold the position (past the end).
-        // Why:  a position beyond the list has no page.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (pages[page].scope.placeOf(position) === null) return null;
-        // ```
-        self.pages[page].scope.place_of(position)?;
-        return Some(page);
-    }
-
-    /// The tracks of page number `page`.
-    pub(crate) fn scope_of(
-        &self,
-        page: usize,
-    ) -> Scope {
-        // What: `.get(page)` answers `None` outside the array; `match` takes the two cases apart.
-        // Why:  a page that does not exist holds nothing.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return pages[page]?.scope ?? emptyScope();
-        // ```
-        return match self.pages.get(page) {
-            // `clone()` copies the two pointers of the scope.
-            Some(found) => found.scope.clone(),
-            None => Scope::default(),
-        };
-    }
-
-    /// The identity of page number `page`.
-    pub(crate) fn identity_of(
-        &self,
-        page: usize,
-    ) -> Option<&str> {
-        // `Some(&found.identity)` lends the page's name; nothing is copied.
-        return match self.pages.get(page) {
-            Some(found) => Some(&found.identity),
-            None => None,
-        };
-    }
-
-    /// The number of the page with this identity.
-    pub(crate) fn page_with_identity(
-        &self,
-        identity: &str,
-    ) -> Option<usize> {
-        // `.copied()` turns "a borrowed number or nothing" into "a number or nothing".
-        return self.by_identity.get(identity).copied();
-    }
 }
 
 /// A track list and its index,
@@ -285,7 +186,7 @@ impl Drop for ListIndex {
     /// One count for each stretch,
     /// which there are more of in a larger library.
     fn drop(&mut self) {
-        crate::walked::note(self.starts.len());
+        crate::walked::note(self.pages.stretch_count());
     }
 }
 
@@ -382,16 +283,10 @@ impl PreparedList {
         }
         let pages_index: PageIndex = PageIndex::one_page(OPENED_SONGS_PAGE_LABEL, names.len());
         let identity: String = format!("folder:{OPENED_SONGS_PAGE_LABEL}");
-        let mut pages: Vec<Page> = Vec::new();
-        let mut by_identity: HashMap<String, usize> = HashMap::new();
-        let mut starts: Vec<(usize, usize)> = Vec::new();
+        let mut page_list: Vec<Page> = Vec::new();
         if !tracks.is_empty() {
             let scope: Scope = Scope::whole(tracks.len());
-            for (range, _before) in scope.runs.iter() {
-                starts.push((range.start, 0));
-            }
-            by_identity.insert(identity.clone(), 0);
-            pages.push(Page {
+            page_list.push(Page {
                 identity,
                 scope,
             });
@@ -401,9 +296,7 @@ impl PreparedList {
             prefix_len: 0,
             walk_ordered: false,
             names_are_file_names: true,
-            pages,
-            by_identity,
-            starts,
+            pages: Pages::new(tracks.len(), page_list),
             shown: Some(Shown {
                 names: Arc::new(names),
                 pages: Arc::new(pages_index),
@@ -447,7 +340,7 @@ impl PreparedList {
         // ```
         let mut slots: HashMap<PageKey<'_>, usize> = HashMap::new();
         // Each page as (sort group, label, tracks).
-        let mut found: Vec<(u8, String, Builder)> = Vec::new();
+        let mut found: Vec<(u8, String, ScopeBuilder)> = Vec::new();
         for (position, path) in tracks.iter().enumerate() {
             let key: PageKey<'_> = page_key_of(path, prefix_len);
             let slot: usize = match slots.get(&key) {
@@ -465,7 +358,7 @@ impl PreparedList {
                         PageKey::Letter(letter) => (1, letter.to_string()),
                         PageKey::CatchAll => (2, "#".to_string()),
                     };
-                    found.push((group, label, Builder::default()));
+                    found.push((group, label, ScopeBuilder::default()));
                     slots.insert(key, found.len() - 1);
                     found.len() - 1
                 }
@@ -480,13 +373,11 @@ impl PreparedList {
         // found.sort(byGroupThenUpperLabelThenLabel);
         // ```
         // A `BTreeMap` keeps its keys sorted, and a triple compares part by part.
-        let mut ordered: BTreeMap<(u8, String, String), Builder> = BTreeMap::new();
+        let mut ordered: BTreeMap<(u8, String, String), ScopeBuilder> = BTreeMap::new();
         for (group, label, builder) in found {
             ordered.insert((group, label.to_uppercase(), label), builder);
         }
-        let mut pages: Vec<Page> = Vec::with_capacity(ordered.len());
-        let mut by_identity: HashMap<String, usize> = HashMap::with_capacity(ordered.len());
-        let mut starts: Vec<(usize, usize)> = Vec::with_capacity(ordered.len());
+        let mut page_list: Vec<Page> = Vec::with_capacity(ordered.len());
         for ((group, _upper, label), builder) in ordered {
             let kind: &str = if group == 0 { "folder" } else { "root" };
             // What: `format!` is a template literal. Why: the identity says the kind and the label.
@@ -497,16 +388,11 @@ impl PreparedList {
             // ```
             let identity: String = format!("{kind}:{label}");
             let scope: Scope = builder.finish();
-            for (range, _before) in scope.runs.iter() {
-                starts.push((range.start, pages.len()));
-            }
-            by_identity.insert(identity.clone(), pages.len());
-            pages.push(Page {
+            page_list.push(Page {
                 identity,
                 scope,
             });
         }
-        starts.sort_unstable();
         let walk_ordered: bool = match root {
             // What: `windows(2)` walks every pair of neighbours and `all` asks that each passes.
             // Why:  only a list in walk order may be searched by halves.
@@ -535,9 +421,7 @@ impl PreparedList {
             prefix_len,
             walk_ordered,
             names_are_file_names: false,
-            pages,
-            by_identity,
-            starts,
+            pages: Pages::new(tracks.len(), page_list),
             shown: None,
         };
         return PreparedList {

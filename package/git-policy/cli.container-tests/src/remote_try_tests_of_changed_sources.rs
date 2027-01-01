@@ -337,11 +337,12 @@ fn select_tests_for_changed_files(
 /// ```
 pub fn selected_tests_for_commit<G: GitQueries + ?Sized>(
     git: &G,
+    git_root: &str,
     worktree_root: &str,
     commit: &str,
     words: &[String],
 ) -> SelectedTests {
-    let changed_files: Vec<String> = match changed_source_files_of(git, worktree_root, commit) {
+    let changed_files: Vec<String> = match changed_source_files_of(git, git_root, commit) {
         Ok(files) => files,
         Err(message) => {
             return SelectedTests {

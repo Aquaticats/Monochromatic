@@ -116,6 +116,10 @@ function publishLeg(changes: Readonly<Record<string, unknown>> = {},): Readonly<
     locked: false,
     waitsFor: [],
     recordsPass: true,
+    notTestedBecause: '',
+    alpha: false,
+    requiresTestPass: false,
+    requiresSpeedPass: false,
     ...changes,
   };
 }
@@ -294,6 +298,86 @@ await describe({
   name: 'crate publish step program',
   timeout: TEST_TIMEOUT_MILLISECONDS,
   children: [
+    describe({
+      name: 'require-tested',
+      children: [
+        it({
+          name: 'refuses a crate whose speed tests left no record, and passes it with the record of the run commit',
+          fn: async () => {
+            await using fixture = await createStepFixture();
+            await mkdir(
+              join(
+                fixture.runnerTemp,
+                'tested',
+              ),
+              { recursive: true, },
+            );
+            await writeFile(
+              join(
+                fixture.runnerTemp,
+                'tested/a',
+              ),
+              'abc\npassed\n',
+            );
+            const refused = await runPublishStep({
+              fixture,
+              step: 'require-tested',
+              leg: publishLeg({
+                requiresTestPass: true,
+                requiresSpeedPass: true,
+              },),
+              env: {
+                TESTED: join(
+                  fixture.runnerTemp,
+                  'tested',
+                ),
+                SPEED_TESTED: join(
+                  fixture.runnerTemp,
+                  'speed-record',
+                ),
+                GITHUB_SHA: 'abc',
+              },
+            },);
+            expect(refused.status,).toBe(1,);
+            expect(refused.stderr,).toContain('only after its speed tests passed in this run',);
+            await mkdir(
+              join(
+                fixture.runnerTemp,
+                'speed-record',
+              ),
+              { recursive: true, },
+            );
+            await writeFile(
+              join(
+                fixture.runnerTemp,
+                'speed-record/a',
+              ),
+              'abc\npassed\n',
+            );
+            const passed = await runPublishStep({
+              fixture,
+              step: 'require-tested',
+              leg: publishLeg({
+                requiresTestPass: true,
+                requiresSpeedPass: true,
+              },),
+              env: {
+                TESTED: join(
+                  fixture.runnerTemp,
+                  'tested',
+                ),
+                SPEED_TESTED: join(
+                  fixture.runnerTemp,
+                  'speed-record',
+                ),
+                GITHUB_SHA: 'abc',
+              },
+            },);
+            expect(passed.status,).toBe(0,);
+          },
+        },),
+      ],
+    },),
     describe({
       name: 'publish',
       children: [

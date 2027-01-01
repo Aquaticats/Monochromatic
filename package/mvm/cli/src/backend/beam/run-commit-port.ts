@@ -20,6 +20,10 @@ import {
   type GuestCommandOutcome,
 } from '../run-commit/connection-lost.ts';
 import { runCommitCommandWasLost, } from '../run-commit/command-was-lost.ts';
+import {
+  RUN_COMMIT_MACHINE_GONE_EXIT_STATUS,
+  type RunCommitMachineGoneReason,
+} from '../run-commit/machine-gone.ts';
 import { fullBeamNameOf, } from '../run-commit/commit-source.ts';
 import {
   validateBeamName,
@@ -55,6 +59,7 @@ export {
  */
 export const beamRunCommitPort: RunCommitPort = {
   kind: 'beam',
+  runsCommandsAsRoot: true,
   claimsGuestPhaseStart: true,
   nameIsTaken(error: unknown,) {
     return kindOfBeamCreateFailure(error,) === 'name-taken';
@@ -66,6 +71,7 @@ export const beamRunCommitPort: RunCommitPort = {
       name: request.name,
       ...((request.worktree === undefined) ? {} : { metadata: [`mvm-worktree=${request.worktree}`,], }),
       ...(request.quotaWaitSeconds === undefined ? {} : { quotaWaitSeconds: request.quotaWaitSeconds, }),
+      ...(request.rental === undefined ? {} : { rental: request.rental, }),
       ...((request.templatePresent) ? { template: request.templateName, } : {}),
       ...(request.vcpus === undefined ? {} : { vcpus: request.vcpus, }),
     },);
@@ -140,10 +146,17 @@ export const beamRunCommitPort: RunCommitPort = {
     words,
   },): Promise<GuestCommandOutcome> {
     /**
+     Holder of the reason Beam gave when its client ended with gone words.
+     */
+    const gone: { reason?: RunCommitMachineGoneReason; } = {};
+    /**
      Exit status the streamed command reported.
      */
     const code = await streamBeamCommand({
       name,
+      onMachineGone: function keepReason(reason,) {
+        gone.reason = reason;
+      },
       ...(signal === undefined ? {} : { signal, }),
       ...(startClaimPath === undefined ? {} : { startClaimPath, }),
       words,
@@ -153,6 +166,11 @@ export const beamRunCommitPort: RunCommitPort = {
         code,
         detail: `the command stream ended with status ${String(code,)}`,
         kind: 'connection-lost',
+        ...((gone.reason === undefined)
+          ? ((code === RUN_COMMIT_MACHINE_GONE_EXIT_STATUS)
+            ? { goneReason: { kind: 'unknown' as const, }, }
+            : {})
+          : { goneReason: gone.reason, }),
       };
     }
     return guestCommandOutcomeOf({

@@ -28,6 +28,7 @@ import type { GcloudPriceListRead, } from '../price-lists/gcloud-price-list.ts';
 import type { PriceListStatus, } from '../price-lists/price-list-types.ts';
 import { PROVIDER_NAMES, } from '../provider-record-types.ts';
 import { providersWithoutTheNeed, } from '../which-providers-meet-a-need.ts';
+import { backendSellsRental, } from '../rental-kind.ts';
 import { beamContainerLocationNotes, } from './beam-container-exclusion-notes.ts';
 import type {
   CloudOffer,
@@ -225,7 +226,16 @@ export function planCloudOffers({
     ].filter(function nonEmpty(note,) {
       return note !== '';
     },),
-    ...offersWorthTheirPrice({ offers: collected, },),
+    ...offersWorthTheirPrice({
+      offers: (args.rental === undefined)
+        ? collected
+        : collected.filter(function sellsTheKind(offer,) {
+          return backendSellsRental({
+            backend: offer.provider,
+            rental: args.rental ?? 'spot',
+          },);
+        },),
+    },),
   };
 }
 

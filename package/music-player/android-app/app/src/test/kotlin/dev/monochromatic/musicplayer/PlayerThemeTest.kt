@@ -9,10 +9,13 @@ package dev.monochromatic.musicplayer
 
 import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.Color
-import dev.monochromatic.musicplayer.core.RoleSet
-import dev.monochromatic.musicplayer.core.Srgb8
-import dev.monochromatic.musicplayer.core.ThemePalette
-import dev.monochromatic.musicplayer.core.deriveRoles
+import dev.monochromatic.musicplayer.theme.RoleSet
+import dev.monochromatic.musicplayer.theme.Srgb8
+import dev.monochromatic.musicplayer.theme.ThemePalette
+import dev.monochromatic.musicplayer.theme.contrastRatio
+import dev.monochromatic.musicplayer.theme.deriveRoles
+import dev.monochromatic.musicplayer.theme.fromRgbInt
+import dev.monochromatic.musicplayer.theme.toHex
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -23,6 +26,14 @@ class PlayerThemeTest {
     private val roots: List<Srgb8?> = listOf(
         null, Srgb8.fromRgbInt(0xFF0000), Srgb8.fromRgbInt(0x6060C0), Srgb8.fromRgbInt(0x808080),
         Srgb8.fromRgbInt(0x00B050),
+    )
+
+    /** Every role of one scheme as a list, for the slot check. */
+    private fun allRolesOf(set: RoleSet): List<Srgb8> = listOf(
+        set.canvas, set.deck, set.currentRow, set.surfaceHigh, set.onSurface, set.onSurfaceVariant,
+        set.outline, set.outlineVariant, set.primary, set.onPrimary, set.secondaryContainer,
+        set.secondaryContainerHovered, set.secondaryContainerPressed, set.onSecondaryContainer,
+        set.matchFill, set.error, set.errorContainer, set.onErrorContainer,
     )
 
     /** Every slot of a scheme as a list, so a test can check them all without naming each one twice. */
@@ -48,7 +59,7 @@ class PlayerThemeTest {
             val palette: ThemePalette = deriveRoles(root)
             val allowed: Set<Color> = buildSet {
                 for (set in listOf(palette.dark, palette.light)) {
-                    set.toNamedList().forEach { pair -> add(pair.second.toComposeColor()) }
+                    allRolesOf(set).forEach { role -> add(role.toComposeColor()) }
                 }
                 add(Color.Black)
                 add(Color(0xFF690005))
@@ -106,10 +117,16 @@ class PlayerThemeTest {
             val palette: ThemePalette = deriveRoles(root)
             for (set in listOf(palette.dark, palette.light)) {
                 assertTrue(
-                    dev.monochromatic.musicplayer.core.contrastRatio(set.primary, set.secondaryContainer) >= 4.5,
+                    contrastRatio(set.primary, set.secondaryContainer) >= 4.5,
                 )
             }
         }
+    }
+
+    /** Confirms the fallback palette equals the shared crate's baseline palette in both schemes. */
+    @Test
+    fun fallbackPaletteMatchesSharedBaseline() {
+        assertEquals(deriveRoles(null), FALLBACK_BASELINE_PALETTE)
     }
 
     /** D119: the context menu is filled with the canvas color, pure white in light and pure black in dark. */

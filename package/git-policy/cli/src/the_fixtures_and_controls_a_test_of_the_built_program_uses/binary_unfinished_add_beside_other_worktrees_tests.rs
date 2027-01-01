@@ -252,17 +252,17 @@ fn a_command_elsewhere_reads_nothing_of_an_unfinished_add_and_no_second_try_is_m
     let log: [&str; 2] = ["log", "--oneline"];
     let list: [&str; 2] = ["worktree", "list"];
 
-    let (first, read): (Output, bool) = a_command(&fixture, &repo, &runtime, &watch, &log);
+    let (first, read): (Output, bool) = a_command(&fixture, &repo, &runtime, &watch, &list);
     assert_eq!(first.status.code(), Some(0), "{}", stderr_of(&first));
     assert!(
         !read,
         "the first command read a folder of the add: {}",
         stderr_of(&first)
     );
-    assert_eq!(
-        stderr_of(&first),
-        "",
-        "a git log says nothing about the add"
+    let first_said: String = stderr_of(&first);
+    assert!(
+        first_said.contains("asked the commit service to settle the unfinished ZFS add at `topic`"),
+        "a git worktree command asks the service once: {first_said}"
     );
     // The first command asked the service, which holds its try before it reads anything.
     wait_until("the service's try", &|| return waiting.exists());

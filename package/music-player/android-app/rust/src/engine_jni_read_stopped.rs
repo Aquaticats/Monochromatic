@@ -1,17 +1,5 @@
 //! The entry Kotlin asks whether a failed read stopped the sound.
 
-/// Import the engine.
-/// What:
-///     `Engine` is this crate's playing engine,
-///     from `engine.rs`.
-/// Why:
-///     The entry reads its flags through the address Kotlin holds.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Engine } from "./engine";
-/// ```
-use crate::engine::Engine;
 /// Import the environment handle of a call from Java.
 /// What:
 ///     `jni` is the most used Rust library for calls between Rust and the Java world;
@@ -56,7 +44,7 @@ use jni::sys::jboolean;
 ///     `jlong` is a signed 64-bit whole number (`i64`),
 ///     where `jint` is 32-bit.
 /// Why:
-///     The engine's address needs 64 bits.
+///     The live table's handle number needs 64 bits.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -65,7 +53,7 @@ use jni::sys::jboolean;
 use jni::sys::jlong;
 
 /// What:
-///      JNI entry taking the engine `handle: jlong` (a 64-bit number holding the engine's address)
+///      JNI entry taking the engine `handle: jlong` (a 64-bit number naming the living engine)
 ///      and returning a `jboolean` (a Rust `bool`).
 /// Why:
 ///      Kotlin reads it to know that a failed read stopped the sound.
@@ -83,17 +71,26 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEng
     handle: jlong,
 ) -> jboolean {
     // Why:      With no engine nothing has stopped.
-    if handle == 0 {
-        return false;
-    }
-    // What:     `unsafe { &*(handle as *const Engine) }` turns the number back into a read-only borrow of
-    //           the engine; `unsafe` marks that the compiler cannot check the address.
-    // Why:      The flags are read through it.
+    // What:     `let Some(held) = held_engine(handle) else { return false; };`.
+    //           `held_engine` looks the handle up in the table of living engines and
+    //           keeps a share of it for this call; a zero or released handle finds none.
+    // Why:      A released handle must answer its no-engine value, never dereferenced memory.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const engineRef = handleTable.get(handle);
+    // const held = engines.get(handle);
+    // if (!held) return false;
     // ```
-    let engine_ref = unsafe { &*(handle as *const Engine) };
+    let Some(held) = crate::engine_handles_by_number::held_engine(handle) else {
+        return false;
+    };
+    // What:     `held.lock()` takes the living engine for the length of this call.
+    // Why:      The guard keeps other calls on this engine out until it drops.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const engineRef = held.lock();
+    // ```
+    let engine_ref = held.lock();
     return engine_ref.read_stopped();
 }

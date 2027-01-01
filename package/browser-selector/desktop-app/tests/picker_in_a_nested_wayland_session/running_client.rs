@@ -243,6 +243,23 @@ impl Desk {
     }
 
     /// What:
+    ///     Makes the compositor's own Wayland socket reachable under the usual name `wayland-0`
+    ///     in the runtime folder,
+    ///     as a desktop whose display is that socket does.
+    /// Why:
+    ///     The client and the server find a desktop that was started without `WAYLAND_DISPLAY` through that name.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// putTheUsualWaylandSocketInPlace(): void // symlinkSync(this.display, join(this.hosting.runtime, 'wayland-0'))
+    /// ```
+    pub fn put_the_usual_wayland_socket_in_place(&self) {
+        // `std::os::unix::fs::symlink(target, link)` links the new name to the compositor's socket beside it.
+        std::os::unix::fs::symlink(&self.display, self.hosting.runtime.join("wayland-0"))
+            .expect("make wayland-0 reach the compositor's socket");
+    }
+
+    /// What:
     ///     A description of `program` with the environment a desktop of this test would give it:
     ///     its own home,
     ///     runtime folder and cache folder,

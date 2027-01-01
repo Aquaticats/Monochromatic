@@ -208,6 +208,7 @@ fn step(
         start_dir: start,
         frozen,
         offline: true,
+        check_offline: true,
         now: 0,
         runner,
         registry,
@@ -1061,6 +1062,7 @@ fn step_with_base(
         start_dir: start,
         frozen,
         offline: true,
+        check_offline: true,
         now: 0,
         runner,
         registry,
@@ -1153,6 +1155,7 @@ fn the_same_base_and_settings_take_the_fast_path() {
         start_dir: &start,
         frozen: true,
         offline: true,
+        check_offline: true,
         now: 0,
         runner: &runner,
         registry: &downgrading_registry(),
@@ -1510,6 +1513,7 @@ fn a_restore_that_cannot_complete_stops_the_command_instead_of_building_the_unre
         start_dir: &start,
         frozen: false,
         offline: true,
+        check_offline: true,
         now: 0,
         runner: &runner,
         registry: &registry(),
@@ -1590,6 +1594,7 @@ fn a_cargo_that_wrote_a_lockfile_and_failed_has_its_output_rolled_back() {
         start_dir: &start,
         frozen: false,
         offline: true,
+        check_offline: true,
         now: 0,
         runner: &runner,
         registry: &registry(),
@@ -1750,6 +1755,7 @@ fn a_policy_refusal_whose_rollback_cannot_complete_stops_the_command() {
         start_dir: &start,
         frozen: false,
         offline: true,
+        check_offline: true,
         now: 0,
         runner: &runner,
         registry: &downgrading_registry(),
@@ -1839,6 +1845,7 @@ fn a_refusal_survives_a_journal_that_cannot_be_finished() {
         start_dir: &start,
         frozen: false,
         offline: true,
+        check_offline: true,
         now: 0,
         runner: &runner,
         registry: &downgrading_registry(),
@@ -1920,6 +1927,7 @@ fn a_refusal_with_a_failed_durability_barrier_keeps_the_refusal_and_names_the_ba
         start_dir: &start,
         frozen: false,
         offline: true,
+        check_offline: true,
         now: 0,
         runner: &runner,
         registry: &downgrading_registry(),
@@ -1964,6 +1972,7 @@ fn a_refusal_whose_rollback_fails_stops_the_command_without_depending_on_permiss
         start_dir: &start,
         frozen: false,
         offline: true,
+        check_offline: true,
         now: 0,
         runner: &runner,
         registry: &downgrading_registry(),
@@ -2059,6 +2068,7 @@ fn a_run_whose_descendants_could_not_be_stopped_stops_the_command_and_keeps_the_
         start_dir: &start,
         frozen: false,
         offline: true,
+        check_offline: true,
         now: 0,
         runner: &runner,
         registry: &registry(),
@@ -2110,6 +2120,7 @@ fn an_operational_error_with_a_failed_durability_barrier_stops_the_command_and_k
         start_dir: &start,
         frozen: false,
         offline: true,
+        check_offline: true,
         now: 0,
         runner: &runner,
         registry: &registry(),
@@ -2164,6 +2175,7 @@ fn an_operational_error_with_each_failed_completion_stage_stops_the_command_and_
             start_dir: &start,
             frozen: false,
             offline: true,
+            check_offline: true,
             now: 0,
             runner: &runner,
             registry: &registry(),
@@ -2279,6 +2291,7 @@ fn a_refusal_survives_a_failed_completion_marker_and_names_it() {
         start_dir: &start,
         frozen: false,
         offline: true,
+        check_offline: true,
         now: 0,
         runner: &runner,
         registry: &downgrading_registry(),
@@ -2313,6 +2326,7 @@ fn a_refusal_survives_a_failed_completion_directory_sync_and_names_it() {
         start_dir: &start,
         frozen: false,
         offline: true,
+        check_offline: true,
         now: 0,
         runner: &runner,
         registry: &downgrading_registry(),
@@ -2382,6 +2396,7 @@ fn a_cargo_failure_followed_by_a_failed_rollback_stops_the_command_instead_of_fa
         start_dir: &start,
         frozen: false,
         offline: true,
+        check_offline: true,
         now: 0,
         runner: &runner,
         registry: &registry(),
@@ -2486,6 +2501,7 @@ fn a_real_run_that_cannot_show_quiescence_stops_the_install_with_the_lockfile_ke
         start_dir: &start,
         frozen: false,
         offline: true,
+        check_offline: true,
         now: 0,
         runner: &runner,
         registry: &registry(),
@@ -2895,6 +2911,7 @@ fn a_refusal_of_a_run_left_with_a_live_member_says_how_long_the_stop_waited_and_
         start_dir: &start,
         frozen: false,
         offline: true,
+        check_offline: true,
         now: 0,
         runner: &runner,
         registry: &registry(),
@@ -3006,6 +3023,7 @@ fn the_next_run_settles_the_journal_of_a_run_that_could_not_be_settled() {
         start_dir: &start,
         frozen: false,
         offline: true,
+        check_offline: true,
         now: 0,
         runner: &runner,
         registry: &registry(),
@@ -3051,6 +3069,44 @@ fn the_next_run_settles_the_journal_of_a_run_that_could_not_be_settled() {
         fs::read_to_string(start.join("Cargo.lock")).expect("lock"),
         SATISFIED,
         "the next run changed the leftover lockfile it kept"
+    );
+}
+
+/// What:
+/// A satisfied lockfile with a full cache costs no extra cargo call:
+/// one online check and one offline metadata call.
+/// Why:
+/// Fetching missing sources through the check must not add a cargo invocation to a warm build.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a satisfied lockfile costs one check and one metadata call', () => { ... })
+/// ```
+#[test]
+fn a_satisfied_lockfile_costs_one_check_and_one_metadata_call() {
+    let root = repository(SATISFIED);
+    let runner: FakeCargo = cargo(SATISFIED);
+    let start = root.path().join(CRATE_DIR);
+
+    let outcome = run_install_step(&StepRequest {
+        start_dir: &start,
+        frozen: false,
+        offline: true,
+        check_offline: false,
+        now: 0,
+        runner: &runner,
+        registry: &registry(),
+        lock_base: None,
+        trust_base: "HEAD",
+    });
+
+    assert_eq!(outcome, StepOutcome::Passed);
+    assert_eq!(
+        *runner.commands.borrow(),
+        vec![
+            "update --workspace --locked".to_string(),
+            "metadata --locked --offline --format-version 1".to_string(),
+        ]
     );
 }
 

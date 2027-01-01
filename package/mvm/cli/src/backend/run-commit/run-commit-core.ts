@@ -10,17 +10,10 @@
  @module
  */
 
-import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { isRecordProviderName, } from '../provider-records.ts';
 import { ownedRunRecordPort, } from '../run-owned-machines.ts';
-import { runCommitCommandWasLost, } from './command-was-lost.ts';
-import { keepCleaningUpThroughSignals, } from './keep-cleaning-up-through-signals.ts';
-import {
-  runChosenPortCommand,
-  saveRunCommitTemplateAfterCommand,
-} from './run-commit-guest-phases.ts';
 import { startRunCommitLocks, } from './run-commit-locks.ts';
 import { chooseAttempt, } from './run-commit-choose-attempt.ts';
 import {
@@ -30,17 +23,12 @@ import {
   setupScriptForPortOf,
 } from './run-commit-plan.ts';
 import { runCommitNoOfferMessage, } from './run-commit-refusal-message.ts';
-import {
-  exitStatusWithWhatCameBack,
-  readWhatTheCommandLeft,
-} from './read-what-the-command-left.ts';
-import type { RunCommitPort, } from './port.ts';
+import { attemptsThatCanRunAsNormalUser, } from './normal-user.ts';
 import type { RunCommitOutcome, } from './run-commit-outcome.ts';
+import { runOnChosenPort, } from './run-commit-on-chosen-port.ts';
 import {
   runCommitGuestScript,
 } from '../run-report/guest-metrics.ts';
-import { reportRunCommit, } from './run-commit-report.ts';
-import type { RunOnChosenPortArguments, } from './run-commit-on-chosen-port-arguments.ts';
 import { runCommitJobAndArgs, } from './run-commit-recorded-size.ts';
 import type { WhatARunCommitCallIsGiven, } from './what-a-run-commit-call-is-given.ts';
 
@@ -159,6 +147,17 @@ export async function runCommitWithPorts({
     );
   }
   /**
+   Attempts that may run a command as the normal account, refusing the others.
+   */
+  const allowedAttempts = attemptsThatCanRunAsNormalUser({
+    asNormalUser: args.asNormalUser === true,
+    attempts,
+    notePassover: function notePassoverForNormalUser(reason: string,): void {
+      passovers.push(reason,);
+    },
+    rl,
+  },);
+  /**
    Start of the host's machine-create measurement.
    */
   const createStartedAt = performance.now();
@@ -166,7 +165,7 @@ export async function runCommitWithPorts({
    Attempts whose ports record the machine a run makes for itself before making
    it, unless the port already writes that record.
    */
-  const recordedAttempts = attempts.map(function withRunOwnedRecord(attempt,) {
+  const recordedAttempts = allowedAttempts.map(function withRunOwnedRecord(attempt,) {
     /**
      Port of one attempt, which may already write its own run-owned record.
      */
@@ -263,204 +262,3 @@ export async function runCommitWithPorts({
 }
 
 //endregion Core
-
-//region Teardown and results
-
-/**
- Runs the guest command on the chosen provider, updates the template, pulls
- named results, destroys the machine on success, failure or signal, and answers
- the run's exit status.
-
- @param chosen - chosen provider attempt and template state
-
- @param machineName - ephemeral machine name without mvm's prefix
-
- @param results - named result targets
-
- @param rl - logger
-
- @param script - guest script
-
- @param templateName - worktree template name
-
- @returns exit code, machine-gone flag and provider
-
- @throws Error when the command cannot start, or a signal re-raises after cleanup
- */
-async function runOnChosenPort({
-  chosen,
-  commandScript,
-  job,
-  machineCreateMilliseconds,
-  machineName,
-  quietReport,
-  results,
-  rl,
-  script,
-  setupScript,
-  templateName,
-  worktree,
-}: RunOnChosenPortArguments,): Promise<RunCommitOutcome> {
-  /**
-   Chosen provider port.
-   */
-  const port: RunCommitPort = chosen.attempt
-    .port;
-  /**
-   Full name the chosen provider knows the machine by.
-   */
-  const fullName = port.fullNameOf(machineName,);
-  /**
-   Abort signal that stops the streaming command when the run is interrupted.
-   */
-  const abort = new AbortController();
-  /**
-   The one teardown of this run, shared by the guard, the signal handler and
-   the run's own answer.
-   */
-  const teardown: {
-    started?: Promise<void>;
-    failure?: unknown;
-  } = {};
-  /**
-   Whether the template was saved from this run, so a first run's disk is kept only once claimed.
-   */
-  const templateState = { saved: false, };
-  /**
-   Whether a signal interrupted this run, which skips the template update.
-   */
-  const interrupted = { flag: false, };
-  /**
-   Destroys the ephemeral machine, reporting a failure that leaves it standing.
-   */
-  async function cleanup(): Promise<void> {
-    rl.info(`destroying ${fullName}`,);
-    try {
-      await port.destroyMachine({
-        name: machineName,
-        templatePresent: chosen.templatePresent,
-        templateSaved: templateState.saved,
-      },);
-    }
-    catch (error: unknown) {
-      rl.info(`cleanup failed for ${machineName}: ${caughtValueText(error,)}`,);
-      process.stderr
-        .write(`${port.mayStillStandSentence(machineName,)}\n`,);
-      teardown.failure = error;
-    }
-  }
-  /**
-   Starts this run's one teardown, or answers the one already running.
-   */
-  function teardownOnce(): Promise<void> {
-    teardown.started ??= cleanup();
-    return teardown.started;
-  }
-  /**
-   Listening for the signals that end this run, kept until its machine is gone.
-   */
-  const watching = keepCleaningUpThroughSignals({
-    onFirst: function stopAndCleanUp(signal,): void {
-      rl.info(`received ${signal}, cleaning up...`,);
-      interrupted.flag = true;
-      abort.abort();
-      void (async function cleanUpThenReraise(): Promise<void> {
-        await teardownOnce();
-        watching[Symbol.dispose]();
-        process.kill(
-          process.pid,
-          signal,
-        );
-      })();
-    },
-    onLater: function sayStillCleaningUp(signal,): void {
-      rl.info(
-        `received ${signal} again: still removing what this run made, so it does not stop yet. ${
-          port.mayStillStandSentence(machineName,)
-        }`,
-      );
-    },
-  },);
-  /**
-   Guard that destroys the ephemeral machine on scope exit, then stops listening.
-   */
-  await using _guard = {
-    async [Symbol.asyncDispose](): Promise<void> {
-      await teardownOnce();
-      watching[Symbol.dispose]();
-    },
-  };
-  /**
-   The command's own exit code.
-   */
-  const commandExitCode = await runChosenPortCommand({
-    commandScript,
-    interrupted,
-    machineName,
-    port,
-    quietReport,
-    rl,
-    script,
-    setupScript,
-    signal: abort.signal,
-    templateName,
-    templatePresent: chosen.templatePresent,
-    templateState,
-    worktree,
-  },);
-  /**
-   Whether the command did not finish cleanly because its machine or its
-   connection was lost, so nothing is left to pull or save.
-   */
-  const commandWasLost = runCommitCommandWasLost(commandExitCode,);
-  /**
-   What the finished command left on its machine, read while that still stands.
-   */
-  const left = await readWhatTheCommandLeft({
-    commandWasLost,
-    interrupted: interrupted.flag,
-    machineName,
-    port,
-    quietReport,
-    results,
-  },);
-  if ((!interrupted.flag) && (!commandWasLost)) {
-    await saveRunCommitTemplateAfterCommand({
-      commandExitCode,
-      machineName,
-      port,
-      rl,
-      signal: abort.signal,
-      templateName,
-      templatePresent: chosen.templatePresent,
-      templateState,
-      worktree,
-    },);
-  }
-  /**
-   The command's status, or 1 when it succeeded but a named file did not come back.
-   */
-  const exitCode = exitStatusWithWhatCameBack({
-    commandExitCode,
-    failures: left.failures,
-    rl,
-  },);
-  await teardownOnce();
-  await reportRunCommit({
-    created: chosen.created,
-    ...(job === undefined ? {} : { job, }),
-    machineCreateMilliseconds,
-    ...((left.metricsText === undefined) ? {} : { metricsText: left.metricsText, }),
-    provider: chosen.attempt
-      .provider,
-    status: exitCode,
-  },);
-  return {
-    exitCode,
-    machineGone: teardown.failure === undefined,
-    provider: chosen.attempt
-      .provider,
-  };
-}
-
-//endregion Teardown and results

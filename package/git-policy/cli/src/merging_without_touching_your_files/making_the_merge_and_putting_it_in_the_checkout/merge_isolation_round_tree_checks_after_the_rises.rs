@@ -27,6 +27,8 @@ use crate::merging_without_touching_your_files::reading_the_checkout_where_a_mer
 /// and the sentence that stops the merge instead.
 use crate::merging_without_touching_your_files::reading_the_checkout_where_a_merge_or_pull_would_write::merge_isolation_a_directory_the_merge_replaces::{
     a_directory_the_merge_would_replace,
+    a_file_the_merge_would_replace,
+    the_file_line,
     the_line,
 };
 /// A named pipe,
@@ -170,6 +172,9 @@ pub(super) fn tree_checks_after_the_rises(
     .map_err(Bail::from)?
     {
         return Err(refused(1, the_line(input.reference, &found)));
+    }
+    if let Some(found) = a_file_the_merge_would_replace(root, incoming_after_raise.as_slice()) {
+        return Err(refused(1, the_file_line(input.reference, found.as_slice())));
     }
     let mut final_dirty: Vec<Vec<u8>> = dirty_paths(
         session,

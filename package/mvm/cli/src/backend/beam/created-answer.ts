@@ -12,6 +12,7 @@ import {
   beamPriceUsd,
 } from '../price-lists/beam-price-list.ts';
 import { NO_PRICE_RATE, } from '../price-lists/price-list-types.ts';
+import { rentalOfBeamTier, } from '../rental-kind.ts';
 
 //region Answer
 
@@ -71,6 +72,7 @@ export function beamCreatedAnswer({
     backend: 'beam',
     cloud: 'Beam',
     name,
+    rental: rentalOfBeamTier(made.tier ?? madeTier,),
     tier: made.tier ?? madeTier,
   },),);
   /**
@@ -95,6 +97,7 @@ export function beamCreatedAnswer({
     osFamily: 'linux',
     provider: 'beam',
     providerName: fullName,
+    rental: rentalOfBeamTier(made.tier ?? madeTier,),
     size: {
       ...(hour === NO_PRICE_RATE ? {} : { hourlyPrice: {
         amount: hour,

@@ -129,7 +129,7 @@ pub(crate) fn the_pool_path_is_the_wrappers_own(root: &Path) -> bool {
 ///  and the sweep is what collects it,
 ///  so a pool left unused does not keep a copy of the repository's shape for ever.
 ///  The question is asked of the repository's own `worktrees` folder and never of Git.
-///  A command whose pool holds no `worktree-` folder pays one `read_dir` of the pool
+///  A sweep whose pool holds no `worktree-` folder pays one `read_dir` of the pool
 ///  and opens no worktree registration folder at all.
 ///  A pool whose key names its worktree's own registration folder directly is checked at that one path,
 ///  and the `worktrees` folder is listed only when a candidate is not found there,
@@ -146,8 +146,8 @@ pub(crate) fn the_pool_path_is_the_wrappers_own(root: &Path) -> bool {
 /// whose target this sweep never reads and never removes
 ///  (a review finding,
 /// F4).
-///  Nothing here can fail a command:
-///  a folder that cannot be removed is named in the diagnostic log and left for the next command.
+///  Nothing here can fail a landing:
+///  a folder that cannot be removed is named in the diagnostic log and left for the next landing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -206,7 +206,7 @@ pub fn sweep_gone_worktrees(common_dir: &Path) -> Vec<PathBuf> {
             };
         }
         if listed_failed {
-            // A folder that cannot be listed leaves its possible pool alone for the next command.
+            // A folder that cannot be listed leaves its possible pool alone for the next sweep.
             continue;
         }
         let Some(names) = listed.as_ref() else {

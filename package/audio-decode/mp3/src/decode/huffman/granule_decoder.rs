@@ -1,8 +1,9 @@
 //! What:
 //!     The entry points that decode one granule and channel's spectrum.
-//!     `decode` returns 576 integer coefficients and the count of lines up to the last decoded one.
-//!     `decode_dequant_long` and `decode_dequant_coded` do the same work fused with the long-block dequantizer,
-//!     writing scaled floats directly into the caller's spectrum buffer.
+//!     `decode` and `decode_dequant_long` are test-only references returning integer coefficients or
+//!     a zero-filled float spectrum;
+//!     `decode_dequant_coded` is the production long-block entry point that writes scaled floats
+//!     into the caller's spectrum buffer.
 //!     `decode_into` is the shared body:
 //!     it walks up to three big-value pair regions then count1 quads,
 //!     stops at the granule's bit budget,
@@ -138,20 +139,31 @@ use super::fast_quad_table::{
 };
 
 /// What:
-///     `DeqSink` writes dequantized floats;
-///     `IntSink` writes integer coefficients;
-///     `LineSink` is their shared trait;
-///     `small_powers` is the precomputed power table for pair entries.
+///     `IntSink` writes integer coefficients for the test-only `decode` reference.
 /// Why:
-///     `decode_into` is generic over the sink and needs both concrete long-block sinks plus the helper that builds their scales.
+///     `fused_short_blocks_match_two_pass`,
+///     `fused_dequant_matches_two_pass` and `fast_decode_matches_reference`
+///     in `huffman_tests.rs` need plain coefficients before their own reorder and requantize steps.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // import { DeqSink, IntSink, LineSink, smallPowers } from './line_sinks.ts';
+/// // import { IntSink } from './line_sinks.ts'; // test-only
+/// ```
+#[cfg(test)]
+use super::line_sinks::IntSink;
+/// What:
+///     `DeqSink` writes dequantized floats;
+///     `LineSink` is the shared trait;
+///     `small_powers` is the precomputed power table for pair entries.
+/// Why:
+///     `decode_into` is generic over the sink and needs the long-block sink plus the helper that builds its scales.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { DeqSink, LineSink, smallPowers } from './line_sinks.ts';
 /// ```
 use super::line_sinks::{
     DeqSink,
-    IntSink,
     LineSink,
     small_powers,
 };
@@ -188,8 +200,12 @@ use super::region_bounds::region_bounds;
 ///     one flat table resolves a pair or quad including its signs,
 ///     reading through the 64-bit bit cache.
 /// Why:
-///     Short blocks and tests need plain coefficients before their own reorder and requantize steps.
+///     `fused_short_blocks_match_two_pass`,
+///     `fused_dequant_matches_two_pass` and
+///     `fast_decode_matches_reference` in `huffman_tests.rs` need plain coefficients before their own
+///     reorder and requantize steps.
 ///     The fast path is pinned against the reference decoder by `fast_decode_matches_reference`.
+///     This function exists only in test builds.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -199,6 +215,7 @@ use super::region_bounds::region_bounds;
 ///   return [out, nz];
 /// }
 /// ```
+#[cfg(test)]
 pub fn decode(
     main: &[u8],
     bit_pos: &mut usize,
@@ -248,9 +265,10 @@ pub fn decode(
 ///     It is the D16 path for long and start and stop blocks;
 ///     short blocks use `decode` plus their own reorder.
 /// Why:
-///     The coefficient array and its second pass disappear;
-///     dequantization runs beside the latency-bound bit chain.
-///     Pinned by `fused_dequant_matches_two_pass`.
+///     `fused_dequant_matches_two_pass` in `huffman_tests.rs` compares this zero-filled reference
+///     with `decode` followed by `requantize::apply`;
+///     production and short blocks use the fused paths directly.
+///     This function exists only in test builds.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -260,6 +278,7 @@ pub fn decode(
 ///   return nz;
 /// }
 /// ```
+#[cfg(test)]
 pub fn decode_dequant_long(
     main: &[u8],
     bit_pos: &mut usize,

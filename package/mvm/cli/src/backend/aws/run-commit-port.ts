@@ -20,6 +20,10 @@ import type {
   RunCommitPort,
 } from '../run-commit/port.ts';
 import type { GuestCommandOutcome, } from '../run-commit/connection-lost.ts';
+import {
+  RUN_COMMIT_MACHINE_GONE_EXIT_STATUS,
+  type RunCommitMachineGoneReason,
+} from '../run-commit/machine-gone.ts';
 import { runCommitCommandWasLost, } from '../run-commit/command-was-lost.ts';
 import type { CreatedMachine, } from '../types.ts';
 import { awsCreate, } from './create.ts';
@@ -53,6 +57,7 @@ const l = tagged({ tag: 'mvm', },);
 export function createAwsRunCommitPort(): RunCommitPort {
   return {
     kind: 'aws',
+    runsCommandsAsRoot: true,
     async createMachine(request,): Promise<CreatedMachine> {
       /**
        Region the machine stood in and whether it booted a stored dev-tools image.
@@ -70,6 +75,7 @@ export function createAwsRunCommitPort(): RunCommitPort {
         ...((request.memoryGiB === undefined) ? {} : { memoryGiB: request.memoryGiB, }),
         name: request.name,
         ...((request.needs === undefined) ? {} : { needs: request.needs, }),
+        ...((request.rental === undefined) ? {} : { rental: request.rental, }),
         ...((request.serverType === undefined) ? {} : { serverType: request.serverType, }),
         onStoredImageChoice: function rememberChoice(stored,) {
           choice.used = stored.used;
@@ -149,10 +155,17 @@ export function createAwsRunCommitPort(): RunCommitPort {
       words,
     },): Promise<GuestCommandOutcome> {
       /**
+       Holder of the reason Amazon gave when the machine was gone.
+       */
+      const gone: { reason?: RunCommitMachineGoneReason; } = {};
+      /**
        Exit status the streamed command reported.
        */
       const code = await streamAwsCommand({
         name,
+        onMachineGone: function keepReason(reason,) {
+          gone.reason = reason;
+        },
         ...((signal === undefined) ? {} : { signal, }),
         words,
       },);
@@ -162,6 +175,11 @@ export function createAwsRunCommitPort(): RunCommitPort {
           code,
           detail: `the command stream ended with status ${String(code,)}`,
           kind: 'connection-lost',
+          ...((gone.reason === undefined)
+            ? ((code === RUN_COMMIT_MACHINE_GONE_EXIT_STATUS)
+              ? { goneReason: { kind: 'unknown' as const, }, }
+              : {})
+            : { goneReason: gone.reason, }),
         };
       }
       return {

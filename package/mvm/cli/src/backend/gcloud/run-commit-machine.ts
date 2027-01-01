@@ -41,6 +41,7 @@ import {
 import { GcloudRunCommitFailureError, } from './run-commit-failure.ts';
 import { NO_RUN_COMMIT_TEMPLATE_DISK, } from './run-commit-templates.ts';
 import type { RunCommitCreateRequest, } from '../run-commit/port.ts';
+import { rentalOfGcloudModel, } from '../rental-kind.ts';
 
 //region Create
 
@@ -356,6 +357,7 @@ export async function createGcloudRunCommitMachine({
       .id,
     provider: 'gcloud',
     providerName: setup.fullName,
+    rental: rentalOfGcloudModel(madeOption.model,),
     templatePresent: setup.keptDisk !== NO_RUN_COMMIT_TEMPLATE_DISK,
     size: {
       ...((madeOption.priceUsdPerHour === undefined)

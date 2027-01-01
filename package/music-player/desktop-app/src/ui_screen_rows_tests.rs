@@ -1,7 +1,7 @@
 //! Tests for the pure row and picker conversions in `ui_screen_rows`.
 
 use super::*;
-use music_player::folder_rail::rail_for;
+use folder_rail::rail_for;
 use music_player::track_entries::TrackRowModel;
 
 /// What:

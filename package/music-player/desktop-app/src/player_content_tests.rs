@@ -11,7 +11,7 @@
 // What:     `use super::*;` imports everything from the parent module into the test scope.
 // Why:      Tests need the builder, its input and output types, and the page helpers.
 use super::*;
-use crate::template_model::TrackFields;
+use row_templates::template_model::TrackFields;
 
 // What:     `const FIXTURE_POSITION_SEC: f64 = 66.0;` is the playhead fixture in seconds.
 // Why:      Each deck case checks that the same playhead value reaches the deck.

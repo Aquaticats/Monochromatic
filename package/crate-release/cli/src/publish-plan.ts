@@ -16,17 +16,25 @@ import type { Lookup, } from './lookup.ts';
 import type { RepositoryReleaseFiles, } from './repository-release-files.ts';
 import { releaseRunsCargoCheck, } from './release-steps.ts';
 import {
-  type BuildLeg,
   buildLegsOf,
-  type PublishingCrate,
-  type PublishLeg,
   publishLegOf,
-  type ReleaseLeg,
   releaseLegOf,
   releaseTag,
-  type TestLeg,
+  speedTestLegsOf,
   testLegsOf,
 } from './publish-legs.ts';
+import type {
+  BuildLeg,
+  PublishingCrate,
+} from './publish-leg-types.ts';
+import type {
+  FailedTagLookup,
+  PublishPlan,
+} from './publish-plan-types.ts';
+import {
+  heldCrates,
+  publishingCrates,
+} from './publish-plan-crates.ts';
 import {
   crateDependencies,
   publishStagesOf,
@@ -34,71 +42,21 @@ import {
 
 export { checksumOrder, } from './checksum-order.ts';
 export {
-  type BuildLeg,
-  type PublishLeg,
-  type ReleaseLeg,
-  type TestLeg,
-} from './publish-legs.ts';
-export {
   crateDependencies,
   publishStagesOf,
 } from './publish-order.ts';
-
-/**
- A crate held back because the state of a crate it builds on could not be computed.
- */
-export type HeldCrate = {
-  readonly crate: string;
-  readonly unread: readonly string[];
-};
-
-/**
- A crate whose release tag could not be looked up, so nothing is built or released for it.
- */
-export type FailedTagLookup = {
-  readonly crate: string;
-  readonly reason: string;
-};
-
-/**
- Everything the jobs of one run do.
- */
-export type PublishPlan = {
-  /**
-   The test jobs: one for every crate with a publish job, except an alpha whose entry does not say its alphas need
-   their tests, and a crate the registry says the workflow does not test.
-   */
-  readonly tests: readonly TestLeg[];
-  /**
-   The publish jobs that wait for the test jobs, by stage: a crate of a later stage builds on a crate of an earlier one.
-   */
-  readonly publishStages: readonly (readonly PublishLeg[])[];
-  /**
-   The publish jobs of alphas, which wait for no test job. An alpha uploads nothing to crates.io, so it needs no stage.
-   */
-  readonly alphaPublishes: readonly PublishLeg[];
-  readonly builds: readonly BuildLeg[];
-  /**
-   The GitHub releases that wait for the test and publish jobs.
-   */
-  readonly releases: readonly ReleaseLeg[];
-  /**
-   The GitHub releases of alphas, which wait for no test job.
-   */
-  readonly alphaReleases: readonly ReleaseLeg[];
-  /**
-   The GitHub releases of alphas whose entry says their alphas need the tests of this run, which wait for the test
-   job. They have a job of their own, so the release of another alpha of the same push waits for no test job.
-   */
-  readonly testedAlphaReleases: readonly ReleaseLeg[];
-  readonly speedChecks: readonly string[];
-  readonly held: readonly HeldCrate[];
-  readonly failedTagLookups: readonly FailedTagLookup[];
-  /**
-   One line for each decision a reader of the log would otherwise have to reconstruct.
-   */
-  readonly notes: readonly string[];
-};
+export type {
+  FailedTagLookup,
+  HeldCrate,
+  PublishPlan,
+} from './publish-plan-types.ts';
+export type {
+  BuildLeg,
+  PublishLeg,
+  ReleaseLeg,
+  TestLeg,
+} from './publish-leg-types.ts';
+export type { PublishingCrate, } from './publish-leg-types.ts';
 
 /**
  One crate with a release to build.
@@ -117,92 +75,6 @@ type TagState = {
   readonly tag: string;
   readonly exists: Lookup<boolean>;
 };
-
-/**
- The crates this run publishes or releases, in registry order.
-
- @param registry - validated registry
-
- @param detection - what the detection decided
-
- @returns each such crate with its entry and state
-
- @example
- ```ts
- publishingCrates({ registry, detection });
- ```
- */
-function publishingCrates({
-  registry,
-  detection,
-}: {
-  readonly registry: CrateRegistry;
-  readonly detection: PublishStateDetection;
-}): readonly PublishingCrate[] {
-  /**
-   The crates gathered so far.
-   */
-  const publishing: PublishingCrate[] = [];
-  for (const [crate, entry] of registry) {
-    /**
-     What the detection decided for this crate.
-     */
-    const state = detection.crates
-      .get(crate);
-    if (state?.shouldPublish === true)
-      publishing.push({
-        crate,
-        entry,
-        state,
-      });
-  }
-  return publishing;
-}
-
-/**
- The crates whose entry holds them back when a crate they build on could not be read.
-
- @param publishing - the crates of the run
-
- @param dependencies - what each crate builds on
-
- @param failed - crates whose state could not be computed
-
- @returns the held crates with the unread crates each builds on
-
- @example
- ```ts
- heldCrates({ publishing: [], dependencies: new Map(), failed: [] });
- ```
- */
-function heldCrates({
-  publishing,
-  dependencies,
-  failed,
-}: {
-  readonly publishing: readonly PublishingCrate[];
-  readonly dependencies: ReadonlyMap<string, ReadonlySet<string>>;
-  readonly failed: readonly string[];
-}): readonly HeldCrate[] {
-  return publishing.flatMap(function heldCrate({
-    crate,
-    entry,
-  }: PublishingCrate) {
-    if (!entry.publishSettings
-      .heldWhenADependencyStateFails)
-      return [];
-    /**
-     The unread crates this one builds on.
-     */
-    const unread = [...(dependencies.get(crate) ?? [])].filter(function isUnread(dependency) {
-      return failed.includes(dependency);
-    });
-    return unread.length === 0 ? [] : [{
-      crate,
-      unread,
-    }];
-  });
-}
 
 /**
  Plan every job of a run from the detection.
@@ -400,10 +272,59 @@ export async function planPublish({
     }];
   });
   /**
+   Whether each crate needs the record of a speed job of its own: it has a speed task and no speed check job of its
+   own.
+   */
+  const speedPassEntries = await Array.fromAsync(
+    jobs,
+    async function speedPassOf(one): Promise<readonly [
+      string,
+      boolean,
+    ]> {
+      /**
+       The crate's registry entry.
+       */
+      const { entry, } = one;
+      /**
+       The crate's package folder.
+       */
+      const { crateDirectory, } = entry;
+      /**
+       Speed tasks the crate's `BUILD` file declares.
+       */
+      const speedTasks = repositoryFiles.speedTasksOf === undefined
+        ? []
+        : await repositoryFiles.speedTasksOf({ crateDirectory, },);
+      /**
+       What the crate's registry entry says of publishing.
+       */
+      const settings = entry.publishSettings;
+      /**
+       Speed check job of its own, empty for none.
+       */
+      const release = settings.githubRelease;
+      /**
+       The speed check job that runs its speed tasks itself.
+       */
+      const speedCheck = release === undefined ? '' : release.speedCheck;
+      return [
+        one.crate,
+        (speedTasks.length > 0) && (speedCheck === ''),
+      ];
+    },
+  );
+  /**
+   Whether each crate needs the record of a speed job of its own, by crate name.
+   */
+  const requiresSpeedPassOf = new Map<string, boolean>(speedPassEntries,);
+  /**
    Every publish job, of an alpha and of any other version.
    */
   const publishLegs = jobs.map(function jobOf(one) {
-    return publishLegOf(one);
+    return publishLegOf({
+      ...one,
+      requiresSpeedPass: requiresSpeedPassOf.get(one.crate,) ?? false,
+    },);
   });
   /**
    Every release of this run; a rehearsal releases nothing.
@@ -412,7 +333,14 @@ export async function planPublish({
     return !heldNames.has(one.crate);
   })
     .map(function releaseOf(built: Building) {
-      return releaseLegOf(built);
+      /**
+       The crate of this release.
+       */
+      const { publishing: crateToRelease, } = built;
+      return releaseLegOf({
+        ...built,
+        requiresSpeedPass: requiresSpeedPassOf.get(crateToRelease.crate,) ?? false,
+      },);
     });
   return {
     // A crate of a later stage is tested with the others: its tests read the crates it builds on from this checkout, not
@@ -420,6 +348,12 @@ export async function planPublish({
     tests: jobs.flatMap(function testsOf(one) {
       return testLegsOf(one);
     }),
+    speedTests: jobs.flatMap(function speedTestsOf(one) {
+      return speedTestLegsOf({
+        ...one,
+        requiresSpeedPass: requiresSpeedPassOf.get(one.crate,) ?? false,
+      },);
+    },),
     publishStages: Array.from(
       { length: publishStageCount },
       function stageLegs(

@@ -32,6 +32,8 @@
 //! - `merge_isolation_ignored_paths.rs`:
 //!   the ignored untracked files of the person's that stand at the paths a merge writes,
 //!   which `git status` never lists.
+//! - `merge_isolation_dirty_paths.rs`:
+//!   the paths a merge that writes or deletes them would discard.
 //! - `merge_isolation_report.rs`:
 //!   the refusal findings of an isolated merge.
 //! - `merge_isolation_park_conflict.rs`:
@@ -44,8 +46,6 @@
 //!   because their index entry carries the `assume-unchanged` or `skip-worktree` mark.
 //! - `merge_isolation_open_merge.rs`:
 //!   the bounded wait for that merge to conclude.
-//! - `merge_isolation_dirty_paths.rs`:
-//!   the paths a merge that writes or deletes them would discard.
 //! - `merge_isolation_stale_branch_paths_git_answers.rs`:
 //!   the Git questions about history,
 //!   index,

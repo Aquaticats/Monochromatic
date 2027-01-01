@@ -357,9 +357,9 @@ fn a_tree_nothing_renewed_is_swept_and_a_fresh_one_is_left() {
 ///  so a repository nobody committed in for longer than the sweep's bound holds a member already past it,
 ///  and the draw's one `rename` keeps that member's modification time (`draw`).
 ///  The renewal a commit holds its tree with beats for the first time `SCRATCH_REFRESH_EVERY` after it starts,
-///  and every wrapped command of the repository sweeps every worktree's drawn folder by that age
-///  (`wrapped_command_notices_snapshots_and_manual_push.rs`,
-///  `sweep_shadow_pools_of_gone_worktrees`),
+///  and the landing sweep of the repository's service sweeps every worktree's drawn folder by that age
+///  (`service_repository_scratch_sweep.rs`,
+///  `sweep_drawn`),
 ///  so a sweep that runs between the hand-out and the commit's first write would remove the tree the commit was told to build in.
 ///  The stock is asked here as the service asks it,
 ///  so the moment this control needs,
@@ -394,7 +394,7 @@ fn a_tree_handed_to_a_commit_is_not_swept_for_the_age_it_carried_out_of_the_pool
     let handed: PathBuf = stock
         .hand_out()
         .expect("the service answered with the tree it drew");
-    // What a wrapped command of the repository does while the commit that was handed this tree builds its first part.
+    // What the landing sweep does while the commit that was handed this tree builds its first part.
     let swept: Vec<PathBuf> = sweep_drawn(template.common_dir.as_path(), SystemTime::now());
     assert!(
         swept.is_empty(),

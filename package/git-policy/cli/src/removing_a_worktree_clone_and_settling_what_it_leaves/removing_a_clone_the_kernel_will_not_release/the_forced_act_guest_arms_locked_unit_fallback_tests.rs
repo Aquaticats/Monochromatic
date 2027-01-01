@@ -71,6 +71,10 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clo
     HolderKind,
     ending_of,
 };
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::process_session_record::{
+    ReadOutcome,
+    read_process_record,
+};
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_units_tasks_ended_where_the_stop_did_not::{
     TheFallbacksWork,
     TheStopsFallback,
@@ -795,13 +799,17 @@ pub(crate) fn the_stops_fallback_phase(fixture: &Fixture) -> String {
     let stops: AUnitTheFallbackMet = stop_and_fall_back("stops", &AUnitOfThePhase::read(stops_pid));
     fields.push((
         String::from("stops-task"),
-        String::from(
-            if Path::new(format!("/proc/{stops_pid}").as_str()).exists() {
-                "there"
-            } else {
-                "gone"
-            },
-        ),
+        // A task that ended stays below `/proc` until the manager collects it,
+        // so its state letter decides and not whether the folder is there.
+        match read_process_record(Path::new("/proc"), stops_pid) {
+            ReadOutcome::Gone => String::from("gone"),
+            ReadOutcome::Found(record) if record.has_exited() => String::from("gone"),
+            ReadOutcome::Found(record) => format!("there-in-state-{}", record.state),
+            ReadOutcome::Blind {
+                errno,
+                ..
+            } => format!("unreadable-errno-{errno}"),
+        },
     ));
     // The three states, one unit each.
     let refused_pid: i32 = start_a_unit(fixture, THE_REFUSED_UNIT, &["RefuseManualStop=yes"]);

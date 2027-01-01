@@ -2518,6 +2518,7 @@ no reviewer from another vendor has read it.
   The other jobs are the macOS and Windows jobs of the two host-evidence checks,
   the Android app check's job,
   the desktop player tests check's two jobs,
+  the desktop player's keyboard end-to-end check's job,
   the Windows firewall tests job and the Windows crate tests job.
 - each heavy Linux job installs only the tools its checks use:
   `heavy-linux` installs `cargo-shadow`,
@@ -2575,9 +2576,9 @@ no reviewer from another vendor has read it.
   `.github/workflows/music-player-tests-on-windows-and-mac.yml` holds one machine outside the slots,
   so a run that starts it shares 11 slots instead of 12.
   Fixed single-job slots and counted matrix slots both start at 0;
-  the three long single jobs hold slots 8 to 10,
-  while the short single jobs hold slots 0 to 7,
-  so the first eight matrix legs do not fall on the long single jobs' slots.
+  the long single jobs hold slots 7 to 10,
+  while the short single jobs hold slots 0 to 6,
+  so the first seven matrix legs do not fall on the long single jobs' slots.
   Simulated with the job times of run 51937708363 plus four guard-inspection legs of two hours each,
   the old consecutive single-job slots gave a peak of 12 machines at once and an end after 201.4 minutes,
   and the spread slots give the same peak of 12 and an end after 200.3 minutes,
@@ -5006,7 +5007,13 @@ through this check's preparing step,
 runner and tables.
 `crate-publish-test-step.ts` is its step program,
 `crate-publish-test-plan.ts` picks the task,
-and `crate-tested-record.ts` writes the record the publish and release jobs require.
+`crate-publish-speed-tasks.ts` reads the crate's speed tasks from its `BUILD` file through `measuresSpeed`,
+and `crate-tested-record.ts` writes the records the publish and release jobs require.
+The separate `speed-crate` job runs every speed task of a crate that has one and no `speedCheck` job of its own,
+for alphas and rehearsals too,
+through `crate-publish-speed-step.ts` and `speedTasksRedReasonOf`.
+A red speed task writes no `speed.<crate>` record,
+so only that crate is kept from being uploaded or released.
 Where this check leaves a crate to another check,
 the job runs that check's task;
 where an exemption names no other check,
@@ -5354,7 +5361,7 @@ It runs in its own job of `push-checks.yml` on GitHub's own machines,
 which installs Bun and PowerShell so Bun is there for the forcing to override.
 The nightly checks that run at night share the numbered concurrency slots of
 `ci-push-checks-nightly-machines.ts`;
-this job takes slot 7.
+this job takes slot 6.
 
 The environment variable `MVM_STAND_IN_RUNTIME` names the wished runtime in words,
 `node` or `bun`,
@@ -5643,9 +5650,8 @@ each through its own task of that package's `BUILD`:
   detekt and Android Lint.
 - `test:instrumented:build`,
   the app's debug APK and the APK of the device tests.
-  They are built and not run:
-  no job here has a device or an emulator,
-  and every line that names an APK says so.
+  They are built here and run by the separate `music-player-android-device-tests` check
+  (see "The Android device tests check").
 
 The job runs the app check as a matrix job of three legs when the app check runs.
 `src/ci-push-checks-android-app-shards.ts` sizes and fills the legs from the measured task times
@@ -5761,6 +5767,55 @@ which starts the check whatever changed.
 The narrowing is the decision of the round that wrote it,
 not the owner's.
 `src/ci-push-checks-android-app-selection.unit.test.ts` holds these.
+
+### The Android device tests check
+
+Status:
+unapproved and non-final,
+written by Claude on 2026-12-31,
+no review by another vendor has read it.
+
+`music-player-android-device-tests` is one check in a job of its own.
+It runs `test:instrumented`,
+the 19 instrumented cases in six classes under `app/src/androidTest`,
+and `test:instrumented:device`,
+which runs `PeakSweepWorkerTest`,
+against a debug APK of the app and its native library.
+`src/ci-push-checks-android-app-device-tests.ts` installs the emulator and the `aosp_atd` API 37.2 x86_64 system image
+into the locked Android SDK,
+creates a disposable AVD under `RUNNER_TEMP`,
+boosts it headless with software rendering,
+checks that `adb emu avd path` names that AVD,
+runs the two tasks in order and ends the emulator whatever happened.
+It passes a task only when its exit status is 0 and `bin/instrumented-runner.ts` prints its summary line with every
+case passed and none skipped;
+otherwise the job gate ends the job red and names the task to run again.
+The check shares the host-check job's inputs,
+its programs,
+the toolchain lock and plan.
+It runs at night and in a manual run that names it,
+never for a push or a request.
+A night starts it only when something it reads changed since its last green night,
+a red night writes no record so the next night runs it again,
+and no record yet reads the whole tree.
+
+Measured on a GitHub-hosted `ubuntu-latest` runner in run 53030471073 on 2026-12-31
+with a filtered install of `package/monorepo-task/core-exec`:
+the job took 10 minutes 0 seconds after a 4 minute 34 second queue wait,
+and its setup steps before the check took 1 minute 31 seconds.
+The check step took 8 minutes 28 seconds:
+Android SDK package install 24.0 s,
+AVD creation 1.6 s,
+emulator boot 26.5 s,
+the native build 3 minutes 42 seconds,
+the Gradle APK build 3 minutes 17 seconds,
+`test:instrumented` 7 minutes 17 seconds including both builds and its 14 s suite,
+`test:instrumented:device` 18.4 s,
+and emulator stop 0.8 s.
+The emulator's own setup and stop was 52.8 seconds of the run.
+The failure proof in run 53032894394 broke `readLicenseNoticesAsset` in `LicensesPage.kt`:
+the check exited 1 naming the two failing `LicenseNoticesAssetTest` cases,
+while the other instrumented task passed.
 
 ### The Windows firewall tests check
 
@@ -5921,10 +5976,19 @@ at night and in a manual run that names it,
 never for a push or a request.
 It is one catalogue check whose job `music-player-desktop-tests` waits for the job `music-player-desktop-tests-run`,
 which calls `.github/workflows/music-player-tests-on-windows-and-mac.yml` with `machines: github`.
-The called workflow keeps its Namespace machines when started by hand,
+The called workflow keeps its Namespace machines when started by hand while the repository variable
+`PUSH_CHECKS_ON_GITHUB_MACHINES` is false,
 and takes GitHub's `windows-2025` for Windows when `machines` is `github`.
 The Mac job runs on Namespace also then,
 because GitHub gave no Mac in four tries of 15 minutes on 2026-12-26.
+While `PUSH_CHECKS_ON_GITHUB_MACHINES` is `true`,
+no job starts on a Namespace machine:
+Windows takes GitHub's `windows-2025`,
+the Mac takes GitHub's arm64 `macos-15` when a person watches a run started by hand or by a release,
+and the Mac job is left out of the nightly schedule,
+because a job that waits for GitHub's Mac is not ended by `timeout-minutes`.
+A night whose Mac job was left out fails at its judge and records no pass,
+so the first night after the variable is cleared runs both systems.
 Its Windows and macOS test caches name the runner label in their keys,
 so a Namespace entry never reaches a GitHub runner or the reverse.
 
@@ -5943,12 +6007,18 @@ a red night writes no record so the older anchor stands and the next night runs 
 and no record yet reads the whole tree.
 The called workflow's two jobs run side by side on GitHub's machines,
 and the waiting job reads their result as the check's own answer.
+When `PUSH_CHECKS_ON_GITHUB_MACHINES` is `true` at night,
+Windows runs and the Mac job is left out;
+the judge fails and writes no pass,
+so the older green night stays the anchor and the first night after the variable is cleared runs both systems.
 
 #### The record and the run status
 
 The job `music-player-desktop-tests` carries the check's record step,
 which runs only when both called jobs passed,
 and its last step is the gate every other job with a check carries.
+A night where the Mac job did not start at all records no pass,
+and the status job names the red check like any other red night.
 The status job reads that job's outcome,
 so a red night names `music-player-desktop-tests` in the run's status like every other daily check.
 A manual run that names the check runs the whole tree on GitHub's machines and records nothing:
@@ -5961,6 +6031,120 @@ gh workflow run push-checks.yml --ref <branch> --field checks=music-player-deskt
 `src/music-player-desktop-tests-check.unit.test.ts` holds the changed,
 unchanged,
 red-night and no-record decisions.
+
+### The desktop player's keyboard end-to-end check
+
+Status:
+unapproved and non-final,
+written by Claude on 2026-12-31,
+no review by another vendor has read it.
+
+`music-player-desktop-e2e` runs `//package/music-player/desktop-app:test.e2e`:
+it builds the desktop program and runs the whole keyboard suite of `package/music-player/desktop-e2e` in a nested Wayland
+compositor with PipeWire and software rendering.
+It runs at night and in a manual run that names it,
+never for a push or a request.
+A night starts it only when something it reads changed since its last green night:
+a red night writes no record,
+so the next night runs it again,
+and no record yet reads the whole tree.
+
+#### What selects the check
+
+The check's `reads` are the desktop inputs of `src/music-player-release-platform-inputs.ts`,
+the keyboard runner `package/music-player/desktop-e2e/`,
+and the five crate folders the desktop task declares beyond those inputs.
+The check narrows its shared inputs to its own workflow job,
+the composite actions it uses,
+its step programs,
+the pnpm workspace files and the lock and root configuration files its build reads,
+so a change to another workflow or another check's program starts nothing.
+`ci-push-checks-catalogue.data.ts` names the list and
+`src/ci-push-checks-catalogue-coverage.unit.test.ts` holds the check to every input its task declares.
+
+`src/music-player-desktop-e2e-check.unit.test.ts` holds that a change to any desktop input,
+the keyboard runner or the check's own program starts it,
+and that a night starts it only when something it reads changed since its last green night,
+while a push or a request never starts it.
+
+#### The job and its setup
+
+The job `music-player-desktop-e2e` runs on `ubuntu-24.04`,
+the runner the release job's setup and apt package names are proven on.
+It restores the release job's cargo and target cache,
+installs the pinned Rust toolchain,
+installs the locked `cargo-nextest` the sound tests run through the repository tools action,
+and runs `src/music-player-desktop-e2e-push-check.ts`,
+which enters `src/music-player-desktop-e2e-job.ts` in its Pants-task mode.
+That program installs the Ubuntu build libraries and suite packages,
+downloads and checks the locked nested compositor,
+starts the lingering user manager and the PipeWire null sink,
+and runs the Pants task with `E2E_GPU=software`.
+The `desktop-app` `BUILD` file forwards those variables into the task's step.
+A setup that did not come up ends the step red with a `SETUP FAILED:` line,
+and a red check ends it with `FAILED` lines last,
+as the release job's desktop end-to-end step does.
+
+#### The record and the run status
+
+The job carries the check's record step,
+its last step is the gate every other job with a check carries,
+and the status job reads its outcome.
+On a night with nothing it reads changed the check chooser carries a pass at the head;
+a red night writes no record,
+so the next night runs it again and the status job names the check red like every other
+daily check.
+A branch check that runs only this check is:
+
+```sh
+# run from anywhere
+gh workflow run push-checks.yml --ref <branch> --field checks=music-player-desktop-e2e
+```
+
+The release workflow's `desktop-e2e` job still runs the same suite against the packed Linux x64 release file.
+The push check runs the suite once a night when something it reads changed since its last green night,
+where the release runs it only before a release is built.
+
+#### Minutes and where they go
+
+Run 53025827152 (2026-12-31,
+manual named check,
+cold cache) passed 156 checks in a 15 min 49 s job:
+1 min 29 s setup (9.4%),
+8 min 07 s release build (51.4%),
+6 min 08 s suite (38.8%) and 3 s to judge and finish.
+Run 53028521309 with `Space` rebound away from play/pause failed 9 checks in a 17 min 09 s job:
+1 min 24 s setup (8.2%),
+10 min 22 s release build (60.6%),
+5 min 17 s suite (30.8%) and 5 s to judge and finish.
+The cargo and target cache was not found in either run,
+because the key names the daily Rust toolchain and no release
+built that day.
+
+A changed-only push check would cost about 15 to 17 runner minutes per player change.
+In December 2026,
+512 of the 8,142 first-parent commits on `main` touched the desktop inputs or the keyboard runner,
+which at those two runs' lengths would be 8,100 to 8,800 machine-minutes a month.
+The check runs once a night instead:
+a night runs it only when something it reads changed since its last green night,
+so it costs at most about 500 machine-minutes a month and still catches a broken shortcut within a day,
+while the release workflow's own `desktop-e2e` job keeps gating releases.
+
+#### The sound-output check
+
+`music-player-desktop-sound` runs `//package/music-player/desktop-app:test:sound`
+in the same job as the keyboard suite,
+so it reuses the runner's installed packages and toolchain without installing them twice.
+It follows the same nightly rule as the keyboard check:
+a night starts it only when something it reads changed since its last green night,
+and neither a push nor a request starts it.
+Its step `src/music-player-desktop-sound-push-check.ts` installs the same build libraries and suite packages,
+gives the tests a short folder under `RUNNER_TEMP` in `TMPDIR` for their private servers' sockets,
+and runs the ignored sound tests of the desktop player:
+they start their own PipeWire,
+WirePlumber and PulseAudio servers and never reach a person's session.
+A red task ends the step with a `FAILED music-player-desktop-sound:` line and keeps its log in
+`${{ runner.temp }}/desktop-sound-out`.
 
 ### The Kotlin linter's tests
 
@@ -7243,6 +7427,8 @@ and the id in the step's name is what tells their records apart:
   the two `env-local-json` jobs.
 - `ci-push-checks-music-player-android-app-v1`:
   `music-player-android-app`.
+- `ci-push-checks-music-player-android-device-tests-v1`:
+  `music-player-android-device-tests`.
 - `ci-push-checks-linter-kotlin-v1`:
   `linter-kotlin`.
 - `ci-push-checks-windows-firewall-tests-v1`:
@@ -7255,6 +7441,14 @@ and the id in the step's name is what tells their records apart:
   and the state token the record step carries.
 - `ci-push-checks-music-player-desktop-tests-v1`:
   `music-player-desktop-tests`.
+- `ci-push-checks-music-player-desktop-e2e-v2`:
+  `music-player-desktop-e2e`.
+  `v2` is the bump the repository tools action took:
+  a `v1` record was written by a job that did not install the `cargo-nextest` its sound step runs.
+- `ci-push-checks-music-player-desktop-sound-v2`:
+  `music-player-desktop-sound`.
+  `v2` is the bump the repository tools action took:
+  a `v1` record was written by a job that did not install the `cargo-nextest` its step runs.
 - `ci-push-checks-guard-inspections-v1`:
   `guard-inspections`,
   the cases the check chooser selected,
@@ -7466,10 +7660,12 @@ What it reads is the union of three things:
   A check whose job costs too much to start on every one of those names its own patterns in their place
   (`sharedInputs`),
   which the two checks of the job `music-player-android-app`,
+  `music-player-android-device-tests`,
   `closure-rust`,
   `rust-lint`,
   `windows-firewall-tests` and `windows-crate-tests` do
   (see "The Android app check",
+  "The Android device tests check",
   "The Kotlin linter's tests",
   "The closure rule check",
   "The Rust lint check",
@@ -7625,6 +7821,16 @@ and refuses a crate whose tests another check has and a product with no tested c
 and `.github/actions/release-rust-tests/action.yml` runs the steps of the push checks' `rust-tests` job
 in the same order,
 saving no cache and writing no record step.
+After the ordinary tests,
+`src/product-release-speed-tasks.ts` runs every speed task of the product's crates one after another,
+through `speedTasksRedReasonOf` of `src/crate-publish-speed-tasks.ts`,
+the same function the crate publish workflow's speed step calls.
+A red speed task ends the tests job red,
+so nothing of the release is attested,
+tagged or published.
+Every release that runs the action runs this step,
+alphas included:
+the action's `alpha` input leaves the ordinary tests out for an alpha and still runs the speed tasks.
 
 - Both releases' `tests` jobs have an `x64` and an `arm64` leg.
   The Browser Selector release's `tests` and `build` jobs have the same two legs,

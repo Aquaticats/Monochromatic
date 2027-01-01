@@ -194,7 +194,7 @@ export async function holdTheBuildStepClaims(): Promise<void> {
   hold({
     claim: 'the build step asks podman for the Ubuntu 24.04 container with the archive command',
     holds: containerCall.includes(ZFS_ADD_TESTS_BUILD_CONTAINER_IMAGE,)
-      && containerCall.includes('cargo nextest archive --release --locked --features test-only-switches --lib --test native_binary --archive-file /add-tests-build/add-tests.tar.zst',),
+      && containerCall.includes('cargo nextest archive --locked --features test-only-switches --lib --test native_binary --archive-file /add-tests-build/add-tests.tar.zst',),
   },);
   /**
    Whether the nextest runner, the remapped workspace manifest and the nextest config are in the build folder.

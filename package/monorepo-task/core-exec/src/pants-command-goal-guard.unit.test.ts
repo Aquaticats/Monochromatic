@@ -124,13 +124,17 @@ const CHOSEN_STATUS = 7;
 const NOT_FOUND_STATUS = 127;
 
 /**
- How many times as long as a direct start of the stand-in a start through the guard may take. Measured on 2026-12-24:
- medians of 15 pairs between 3.1 and 5.5 on the development computer with its usual other work running, single pairs up
- to 15, and 4.1 on a GitHub runner (run 51700023453). A start through the guard is a Node start that strips types, then
- the stand-in. This is under twice the highest median, so it fails for a guard that waits, or that reads far more than
- the folders of the named targets.
+ How many times as long as a direct start of the stand-in a start through the guard may take, each at its quickest of
+ {@link TIMING_PAIRS} turns. Other programs only ever make a turn slower, so the quickest turn of each is what the
+ programs themselves take, while a guard that waits or reads more is slower in every turn. The middle turn says what
+ else ran: on 2026-12-31 the medians were 3.6 and 4.0 with this file alone and 10.97 in the same minutes beside the
+ package's other tests, whose single pairs went from 2.88 to 22.70.
+ A start through the guard is a Node start that strips types, then the stand-in. Measured on 2026-12-31 on the
+ development computer: 4.0 to 6.2 in ten runs with this file alone and 3.7 beside the package's other tests. This is
+ about twice the highest, so it fails for a guard that waits, or that reads far more than the folders of the named
+ targets: with a wait of 300 ms put into the guard it was red at 20.9, with one of 150 ms still green at 11.2.
  */
-const MOST_TIMES_A_DIRECT_START = 10;
+const MOST_TIMES_A_DIRECT_START = 12;
 
 /**
  How many pairs the timing case takes turns for.
@@ -1548,9 +1552,9 @@ await describe({
               '//:chromapm.rust-toolchain-file',
             ];
             /**
-             How many times as long the guarded start of each pair took.
+             Milliseconds of the direct and the guarded start of each pair.
              */
-            const ratios = Array.from(
+            const pairs = Array.from(
               { length: TIMING_PAIRS, },
               function pair() {
                 /**
@@ -1575,18 +1579,30 @@ await describe({
                     bin,
                   ],),
                 },);
-                return guarded / direct;
+                return {
+                  direct,
+                  guarded,
+                };
               },
-            )
-              .toSorted(function ascending(first, second,) {
-                return first - second;
-              },);
+            );
             /**
-             The middle ratio.
+             The quickest direct start.
              */
-            const median = ratios[Math.floor(ratios.length / 2,)] ?? Number.NaN;
-            process.stdout.write(`guarded start over direct start, ${String(TIMING_PAIRS,)} pairs: median ${median.toFixed(2,)}, lowest ${(ratios[0] ?? Number.NaN).toFixed(2,)}, highest ${(ratios.at(-1,) ?? Number.NaN).toFixed(2,)}\n`,);
-            expect(median,).toBeLessThan(MOST_TIMES_A_DIRECT_START,);
+            const quickestDirect = Math.min(...pairs.map(function directOf({ direct, },) {
+              return direct;
+            },),);
+            /**
+             The quickest start through the guard.
+             */
+            const quickestGuarded = Math.min(...pairs.map(function guardedOf({ guarded, },) {
+              return guarded;
+            },),);
+            /**
+             How many times as long the guarded start takes when nothing else holds either up.
+             */
+            const times = quickestGuarded / quickestDirect;
+            process.stdout.write(`guarded start over direct start, the quickest of ${String(TIMING_PAIRS,)} turns each: ${times.toFixed(2,)} (${quickestGuarded.toFixed(0,)} ms over ${quickestDirect.toFixed(0,)} ms)\n`,);
+            expect(times,).toBeLessThan(MOST_TIMES_A_DIRECT_START,);
           },
           timeout: PROGRAM_BOUND_MS,
         },),

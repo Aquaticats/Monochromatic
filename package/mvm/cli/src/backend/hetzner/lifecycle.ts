@@ -253,6 +253,7 @@ export async function hetznerCreate(
     backend: 'hetzner',
     ip,
     name,
+    rental: 'on-demand',
   },),);
   /**
    Hourly gross price of the chosen type, when the walk read one.

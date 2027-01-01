@@ -13,6 +13,7 @@ import type {
   ProviderName,
   ProviderRecord,
 } from '../provider-records.ts';
+import type { RentalKind, } from '../rental-kind.ts';
 import {
   providerRecordOf,
   readyProviderRecordOf,
@@ -165,6 +166,7 @@ export async function newRecord({
   project,
   provider,
   providerName,
+  rental,
   state,
   zone,
 }: {
@@ -176,6 +178,7 @@ export async function newRecord({
   readonly zone?: string;
   readonly project?: string;
   readonly providerName?: string;
+  readonly rental?: RentalKind;
   readonly note?: string;
   readonly owner?: ProviderRecord['owner'];
   readonly identity?: RecordOwnerIdentity;
@@ -196,6 +199,7 @@ export async function newRecord({
     ...(project === undefined ? {} : { project, }),
     provider,
     ...(providerName === undefined ? {} : { providerName, }),
+    ...(rental === undefined ? {} : { rental, }),
     state,
     ...(zone === undefined ? {} : { zone, }),
   },);
@@ -230,6 +234,7 @@ export async function markReady({
   note,
   project,
   providerName,
+  rental,
   zone,
 }: {
   readonly ctx: VirtualContext;
@@ -237,6 +242,7 @@ export async function markReady({
   readonly zone?: string;
   readonly project?: string;
   readonly providerName?: string;
+  readonly rental?: RentalKind;
   readonly note?: string;
 },): Promise<ProviderRecord> {
   /**
@@ -247,6 +253,7 @@ export async function markReady({
     ...(note === undefined ? {} : { note, }),
     ...(project === undefined ? {} : { project, }),
     ...(providerName === undefined ? {} : { providerName, }),
+    ...(rental === undefined ? {} : { rental, }),
     ...(zone === undefined ? {} : { zone, }),
   },);
   await ctx.records

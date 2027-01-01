@@ -30,6 +30,170 @@ Entries that left this file are kept whole:
 [moved out on 2026-12-25](questions-for-the-owner-moved-out-2026-12-25/README.md),
 [sorted on 2026-12-15](questions-for-the-owner-sorted-2026-12-15/README.md).
 
+## How jobs of GitHub reach the Mac
+
+Put here on 2026-12-31,
+after the question tool had asked and run out without an answer.
+Nothing is built before the answers;
+until then Mac jobs run at GitHub or Namespace as they do now.
+The owner asked for it that day:
+GitHub's jobs are to run on the Mac through this computer's `mvm`
+([the plan](../planning/github-jobs-on-the-mac-through-mvm.md#what-this-is-for)).
+
+Tried:
+a fresh macOS machine on the Mac passed all 2,604 tests of the player's desktop app in 9 minutes 25 seconds.
+It had 4 processors and 3 GiB,
+because `mvm` takes at most half of the memory that is free.
+Namespace's Mac needed 2 minutes 44 seconds.
+Preparing and testing took 24 minutes 51 seconds in all;
+a kept machine with the tools in it would save the preparing
+([the record](../planning/mvm-on-the-windows-computer-and-the-mac-evidence.md#desktop-macos-player-tests-in-a-fresh-machine-under-utm-on-the-mac)).
+
+### Which way a job takes
+
+Ranking:
+a fresh machine per job > the program runs the job itself > GitHub's runner on the Mac.
+The first beats the second because the job's steps stay as they are.
+The second beats the third because the job stays away from your files on the Mac.
+
+- A fresh machine per job (recommended).
+  A small program on this computer asks GitHub whether a Mac job waits.
+  It makes a fresh macOS machine with `mvm`,
+  starts GitHub's own runner in it for that one job,
+  and deletes the machine afterwards.
+  For it:
+  a job sees none of your files,
+  and its logs,
+  caches and uploads work as now.
+  Against it:
+  no job starts while this computer is off.
+- The program runs the job itself.
+  The same fresh machine,
+  but our program runs the commands and reports the result to GitHub.
+  For it:
+  GitHub's runner is not needed.
+  Against it:
+  every step is written a second time,
+  and GitHub offers no way to upload a file from outside a job.
+- GitHub's runner on the Mac.
+  It is installed once and takes jobs by itself.
+  For it:
+  the quickest to set up,
+  and it works while this computer is off.
+  Against it:
+  a job runs as your user beside your files,
+  and takes memory without asking `mvm`.
+
+### How the program signs in to GitHub
+
+GitHub gives out the sign-in for a one-job runner only to somebody who may change this repository's settings
+(the right is called `Administration: write`).
+The sign-in lies on this computer and never on the Mac.
+
+Ranking:
+an app of its own > a token for this repository > your own sign-in.
+The first beats the second because its keys last an hour and nobody has to renew it.
+The second beats the third because it reaches this repository alone.
+
+- An app of its own (recommended).
+  You make a GitHub App once,
+  allow it this repository and that one right,
+  and its key lies on this computer.
+- A token for this repository.
+  Made in a minute;
+  it runs out on a day you choose and then has to be made again.
+- Your own sign-in.
+  Nothing to set up;
+  the program could then do everything you can do at GitHub.
+
+### When jobs may use the Mac
+
+Ranking:
+whenever memory is free > only while you do not use it.
+The first ranks higher because `mvm` already leaves half of the free memory alone,
+and a job that waits for you to leave can wait for hours.
+
+- Whenever memory is free (recommended).
+  One job at a time.
+  You may notice it while you work on the Mac.
+- Only while you do not use it.
+  You never notice it;
+  jobs wait,
+  or go to GitHub's Mac after a while.
+
+## Freya or Slint for the desktop window of the music player
+
+Put here on 2026-12-31 while the owner slept;
+nothing waits for it.
+The owner wanted Freya tried beside Slint and the trial thrown away
+([D220](../../package/music-player/design/decisions.md)).
+The trial is measured.
+A page with the comparison,
+the pictures and the choices is on the owner's computer:
+`~/Downloads/Freya beside Slint/index.html`.
+
+Found:
+Freya starts about one frame sooner without a graphics card (75 ms against 93),
+needs a little less memory and is the smaller program.
+Typing Chinese,
+the screen reader,
+names in every script and the Mac are even.
+On Windows its real window had drawn nothing after 60 seconds,
+it cannot be built without X11 today,
+and the trial stops answering in a list of 100,000 songs;
+whether Freya or our trial is the reason is being found out.
+The records:
+[typing Chinese](../audit/music-player-typing-chinese-with-fcitx-in-the-freya-window-2026-12-31.md),
+[screen reader and names](../audit/music-player-freya-window-beside-slint-window-screen-reader-and-names-2026-12-31.md),
+[start, memory and scrolling](../audit/music-player-freya-beside-slint-start-memory-scrolling-2026-12-31.md),
+[Windows and the Mac](../audit/the-freya-window-beside-the-slint-window-on-windows-and-the-mac.md).
+
+- Stay with Slint and delete the trial (recommended).
+  Nothing a person would notice is lost,
+  and the records stay.
+- Stay with Slint and measure again when Freya has a release that builds without X11.
+  Its weak points may go by then;
+  the records make a second look cheap without this note too.
+- Move the desktop window to Freya.
+  First somebody has to find out why the window stays empty on Windows,
+  mend the long list and take X11 out of a copy of Freya.
+  The Android screens are generated from the `.slint` files,
+  so the generator would have to write Freya from them as well,
+  or each app gets screens of its own again.
+
+## Our font axis property for Slint: in which form is it offered
+
+Put here on 2026-12-31 while the owner slept;
+nothing waits for it.
+The owner said yes to a pull request once the property runs in the player,
+and wanted to read the text first.
+The text,
+and what has to be true before it is sent,
+is in [our font axis property, offered to Slint](../planning/our-font-axis-property-offered-to-slint.md).
+
+New since that yes:
+Slint's maintainers want such settings as a list,
+which ours is,
+but one of them wants all font properties gathered into one value first,
+and their rules ask to talk about a new public property before it is built.
+
+Ranking:
+a draft pull request that asks > an issue that asks > waiting.
+The first beats the second because they can try the code while they answer.
+The second beats the third because we learn whether our copy has to last.
+
+- A draft pull request whose first paragraph asks about the form (recommended).
+  They see what it does and answer with the code in front of them.
+  They may say no to work that is already done.
+- An issue that asks,
+  and the code after their answer.
+  It follows their rules to the letter.
+  It takes one more round,
+  and the code stays unseen until then.
+- Wait until Slint has its single font value.
+  Nothing is sent.
+  Our copy of Slint has to be kept up for longer.
+
 ## Ask on 2027-01-31: does the owner want the Apple developer account
 
 Asked on 2026-12-25;

@@ -27,12 +27,12 @@ import {
   maskBeamText,
   type BeamAnswer,
 } from '../beam-command-runner.ts';
-import { beamTiersToTry, } from '../beam-size.ts';
+import { beamTiersForRental, } from '../beam-size.ts';
+import type { RentalKind, } from '../rental-kind.ts';
 import {
   beamPriceUsd,
   readBeamPriceList,
 } from '../price-lists/beam-price-list.ts';
-import { NO_PRICE_RATE, } from '../price-lists/price-list-types.ts';
 import {
   type ContainerRouteRecord,
   CONTAINER_ROUTE_RECORD_VERSION,
@@ -54,6 +54,7 @@ import {
   type SandboxAnswer,
 } from './sandbox-on-a-tier.ts';
 import { beamContainerImageRefusal, } from './image-refusal.ts';
+import { beamContainerCreatedAnswer, } from './created-answer.ts';
 
 /**
  Logger root of this module.
@@ -86,11 +87,6 @@ const MEBIBYTES_PER_GIBIBYTE: number = 1_024;
  Smallest memory a Beam sandbox may carry, in mebibytes.
  */
 const MINIMUM_SANDBOX_MEMORY_MIB: number = 256;
-
-/**
- Decimals an answer line prints an hourly price with.
- */
-const PRICE_DECIMALS: number = 4;
 
 //endregion Constants
 
@@ -287,9 +283,11 @@ export async function beamContainerCreate({
   location,
   memoryGiB,
   name,
+  rental,
   vcpus,
 }: {
   readonly name: string;
+  readonly rental?: RentalKind;
   readonly cpuTier?: BeamTier;
   readonly forOneCommand?: boolean;
   readonly image?: string;
@@ -336,6 +334,7 @@ export async function beamContainerCreate({
     logTag: beamContainerCreate.name,
     memoryMiB,
     name,
+    ...((rental === undefined) ? {} : { rental, }),
     vcpus: allocatedVcpus,
   },);
 }
@@ -426,6 +425,7 @@ async function createSandboxFromImageId({
   logTag,
   memoryMiB,
   name,
+  rental,
   vcpus: allocatedVcpus,
 }: {
   readonly cpuTier?: BeamTier;
@@ -434,6 +434,7 @@ async function createSandboxFromImageId({
   readonly logTag: string;
   readonly memoryMiB: number;
   readonly name: string;
+  readonly rental?: RentalKind;
   readonly vcpus: number;
 },): Promise<CreatedMachine> {
   /**
@@ -460,7 +461,9 @@ async function createSandboxFromImageId({
     /**
      Tiers to ask, cheapest first, as for a Beam machine.
      */
-    const tiers = (cpuTier === undefined) ? beamTiersToTry() : [cpuTier,];
+    const tiers = (cpuTier !== undefined)
+      ? [cpuTier,]
+      : beamTiersForRental(rental === undefined ? {} : { rental, },);
     for (const candidate of tiers) {
       /**
        What asking this tier came to.
@@ -516,28 +519,14 @@ async function createSandboxFromImageId({
     tier,
     vcpus: allocatedVcpus,
   },);
-  /**
-   Price words of the size line.
-   */
-  const priceWords = (hour === NO_PRICE_RATE)
-    ? 'price unknown under the Beam price-list fallback'
-    : `${hour.toFixed(PRICE_DECIMALS,)} USD per hour`;
-  return {
-    machineKind: 'container',
-    notes: [`mvm: ${fullName} is a Beam container sandbox (beam-container) on the ${tier} tier at ${priceWords}`],
-    osFamily: 'linux',
-    provider: 'beam-container',
-    providerName: containerId,
-    size: {
-      ...((hour === NO_PRICE_RATE) ? {} : { hourlyPrice: {
-        amount: hour,
-        currency: 'USD',
-      }, }),
-      memoryGiB: memoryMiB / MEBIBYTES_PER_GIBIBYTE,
-      vcpus: allocatedVcpus,
-    },
-    sizeLine: `size ${String(allocatedVcpus,)} vCPUs and ${String(memoryMiB,)} MiB of memory in a Beam container sandbox on the ${tier} tier at ${priceWords}, region ${BEAM_CONTAINER_REGION}`,
-  };
+  return beamContainerCreatedAnswer({
+    containerId,
+    fullName,
+    hour,
+    memoryMiB,
+    tier,
+    vcpus: allocatedVcpus,
+  },);
 }
 
 //endregion Create
