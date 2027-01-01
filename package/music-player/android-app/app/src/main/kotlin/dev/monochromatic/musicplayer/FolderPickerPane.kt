@@ -688,14 +688,14 @@ private data class RailFollowInput(
 )
 
 // What:     `@Composable private fun railCellTarget(...)` draws one 48dp rail cell.
-// Why:      The current folder's cell gets a circle and a bolder label, which is a second channel besides color.
+// Why:      The current folder's cell gets a circle and a graded label, which is a second channel besides color.
 //
 // In TS you'd write (pseudocode):
 // ```ts
 // function railCellTarget(props: { cell: RailCell; selected: boolean; onClick(): void }): UIElement;
 // ```
 /**
- * Draws one rail label, highlighted with a circle and bold text when it is the current cell.
+ * Draws one rail label, highlighted with a circle and grade 150 text when it is the current cell.
  *
  * The cell takes no keyboard focus of its own; [ringed] draws the rail's focus ring on it while the rail is focused.
  */

@@ -593,11 +593,11 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.AnnotatedString
 
 // What:     `import androidx.compose.ui.text.SpanStyle` styles one highlighted range.
-// Why:      Each match is painted with the accent fill and bold text (D59).
+// Why:      Each match is painted with the accent fill and its emphasis style's graded weight (D59, D218).
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// { background: fill, fontWeight: 700 }
+// { background: fill, fontWeight: 400, fontFamily: robotoFlexGrade150 }
 // ```
 import androidx.compose.ui.text.SpanStyle
 
@@ -628,12 +628,12 @@ import androidx.compose.ui.text.TextRange
 // ```
 import androidx.compose.ui.text.buildAnnotatedString
 
-// What:     `import androidx.compose.ui.text.font.FontWeight` makes the headlines semibold and matches bold.
-// Why:      The status headline and the emphasized match share the bold weight (D59 and the review).
+// What:     `import androidx.compose.ui.text.font.FontWeight` sets the status headline to medium weight.
+// Why:      D126 lightens the headline to medium, which is a fixed weight that never turns bold and back.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// font-weight: 600;
+// font-weight: 500;
 // ```
 import androidx.compose.ui.text.font.FontWeight
 
@@ -1795,7 +1795,7 @@ private fun searchResultRow(
     rowText: TabletopChildHop,
     hop: TabletopRowHop,
 ) {
-    /** Whether this result is the current track, which the row marks with a bar and a bold name (D36). */
+    /** Whether this result is the current track, which the row marks with a bar and a graded name (D36, D218). */
     val current: Boolean = isCurrentTrackResult(result = result, currentTrackIndex = currentTrackIndex)
     /** Spoken kind, action and playback state of this row; with the setting on, another track is played. */
     val rowSpeech: SearchRowSemantics = searchRowSemantics(
