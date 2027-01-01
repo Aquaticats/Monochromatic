@@ -73,9 +73,10 @@ export type QuickCheck = {
     | readonly Command[]
       | ((workflowTestFiles: () => Promise<readonly string[]>) => Promise<readonly Command[]>);
   /**
-   Whether the core-exec package is built once before the check starts, for a check that reads its built output.
+   The Pants target that is built before the check starts, for a check that reads what it writes. A build among `runs`
+   would come too late: the `node` commands start at once, beside the Pants commands.
    */
-  readonly buildsCoreExecFirst?: boolean;
+  readonly buildsFirst?: string;
   /**
    The exit status a command ends with to say it could not judge the change and left the question to GitHub.
    */
@@ -256,6 +257,76 @@ async function rustToolchainVersionChanged(change: Change,): Promise<boolean> {
 }
 
 /**
+ The programs the tasks of a BUILD file ask for: what a task starts, and each program Pants looks for on the computer.
+
+ @param text - the BUILD file's text, empty when there is none
+
+ @returns the quoted names
+
+ @example
+ ```ts
+ programsAskedFor('adhoc_tool(name="lint", runnable="//:oxlint")'); // ['runnable="//:oxlint"']
+ ```
+ */
+function programsAskedFor(text: string,): readonly string[] {
+  return [
+    'runnable="',
+    'binary_name="',
+  ].flatMap(function namesAfter(words,): readonly string[] {
+    return text.split(words,)
+      .slice(1,)
+      .map(function withTheName(rest,): string {
+        return `${words}${rest.slice(
+          0,
+          rest.indexOf('"',),
+        )}"`;
+      },);
+  },);
+}
+
+/**
+ Whether a task asks for a program that its BUILD file did not ask for before.
+
+ @param change - what the change touches and holds
+
+ @returns whether any changed BUILD file names another program now
+
+ @example
+ ```ts
+ await asksForAnotherProgram(change);
+ ```
+ */
+async function asksForAnotherProgram(change: Change,): Promise<boolean> {
+  /**
+   Each changed BUILD file's answer.
+   */
+  const found = await Promise.all(
+    change.paths
+      .filter(function isBuildFile(path: string,): boolean {
+        return (path === 'BUILD') || path.endsWith('/BUILD',);
+      },)
+      .map(async function namesAnother(path: string,): Promise<boolean> {
+        /**
+         The file's text at the base and at the head.
+         */
+        const [
+          before = '',
+          after = '',
+        ] = await change.textAt(path,);
+        /**
+         The programs asked for before.
+         */
+        const known = new Set(programsAskedFor(before,),);
+        return programsAskedFor(after,)
+          .some(function isNew(program: string,): boolean {
+            return !known.has(program,);
+          },);
+      },),
+  );
+  return found.includes(true,);
+}
+
+/**
  The command that runs every core-exec unit test naming the workflow or action folder that Git lists.
 
  @param workflowTestFiles - the Git listing of those test files
@@ -306,6 +377,16 @@ const PACKAGE_SERVER_CONFIG_CHECK_COMMAND: Command = [
   'package/config/pnpr/src/generate-config.ts',
   '--check',
 ];
+
+/**
+ Builds what the unit tests of `core-exec` read.
+ */
+const CORE_EXEC_BUILD_TARGET = '//package/monorepo-task/core-exec:build';
+
+/**
+ Builds what the unit tests of `mvm` read.
+ */
+const MVM_BUILD_TARGET = '//package/mvm/cli:build.js.node';
 
 /**
  The sandboxed fuzz task that loads `package/test-harness/core` sources.
@@ -399,13 +480,13 @@ export const QUICK_CHECKS: readonly QuickCheck[] = [
       '.github/actions/',
     ],
     runs: workflowFolderTests,
-    buildsCoreExecFirst: true,
+    buildsFirst: CORE_EXEC_BUILD_TARGET,
   },
   {
     name: 'the Dylint toolchain file against the Rust version in chromapm.lock.json',
     calledBy: rustToolchainVersionChanged,
     runs: [unitTestCommand('package/monorepo-task/core-exec/src/rust-toolchain-file.unit.test.ts',),],
-    buildsCoreExecFirst: true,
+    buildsFirst: CORE_EXEC_BUILD_TARGET,
   },
   {
     name: 'the ledger of tracked files that name podman or docker and the limits of every container start',
@@ -435,6 +516,33 @@ export const QUICK_CHECKS: readonly QuickCheck[] = [
     name: 'the package server configuration against what its generator renders from the workspace',
     calledBy: catalogueReads('pnpr-config-drift',),
     runs: [PACKAGE_SERVER_CONFIG_CHECK_COMMAND,],
+  },
+  {
+    // A change of 256 lint tasks landed on 2027-01-01 with a program no rented machine was known to have.
+    name: 'every program a task asks for is known to be on a rented machine',
+    calledBy: asksForAnotherProgram,
+    runs: [unitTestCommand('package/mvm/cli/src/dev-tools-recipe-check-programs.unit.test.ts',),],
+    buildsFirst: MVM_BUILD_TARGET,
+  },
+  {
+    name: 'the folders a build makes against what Pants leaves out',
+    calledBy: [
+      'pants.toml',
+      'package/config/rolldown/src/',
+    ],
+    runs: [
+      unitTestCommand('package/monorepo-task/pants-build/src/pants-hears-nothing-of-a-folder-a-build-makes.unit.test.ts',),
+      unitTestCommand('package/monorepo-task/pants-build/src/pants-takes-no-file-that-a-build-writes.unit.test.ts',),
+    ],
+  },
+  {
+    name: 'every program a BUILD file starts in another package',
+    calledBy: [
+      'BUILD',
+      '**/BUILD',
+      'package/monorepo-task/core-exec/src/',
+    ],
+    runs: [unitTestCommand('package/monorepo-task/pants-build/src/a-program-a-build-file-starts-in-another-package-is-there.unit.test.ts',),],
   },
   {
     name: 'the sandboxed tasks that load package/test-harness/core sources',

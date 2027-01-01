@@ -140,7 +140,7 @@ pub fn update_index_within(
     //  no schedule of handoffs keeps the command waiting.
     let deadline: std::time::Instant = std::time::Instant::now() + ceiling;
     loop {
-        let code: FailureCode = match reset_once(git, repository, new, paths, None) {
+        let code: FailureCode = match reset_once(git, repository, new, paths, Some(index)) {
             Ok(()) => return Ok(()),
             Err(code) => code,
         };

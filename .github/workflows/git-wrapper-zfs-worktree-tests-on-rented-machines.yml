@@ -67,6 +67,12 @@ jobs:
     # The rented archive build is bounded at 30 minutes (ZFS_ADD_TESTS_RUN_COMMIT_TIMEOUT_MS) and the measured whole
     # suite took 3,852 seconds in run 53128294082; 120 minutes leaves room for a cold machine and the slowest share.
     timeout-minutes: 120
+    env:
+      # Every machine this job rents is made under this name, and its last step ends them by it.
+      MACHINE_NAME: zfs-suite-${{ github.run_id }}-${{ github.run_attempt }}
+      # Google ends a machine by itself after this time, which is this job's own limit: nothing else would when the GitHub
+      # machine dies. Without it `mvm` asks for a day.
+      MVM_GCLOUD_ONE_COMMAND_DELETE_AFTER: 120m
     permissions:
       contents: read
       id-token: write
@@ -126,3 +132,9 @@ jobs:
           path: ${{ runner.temp }}/suite-logs
           if-no-files-found: ignore
           include-hidden-files: true
+      # A cancelled run interrupts only the shell of a step, so `mvm` is ended before it can give its machine back:
+      # six machines of 32 processors stood idle after two cancelled runs (doc/decision/ci-provider.md, "A rented machine
+      # ends with the job that rented it"). A green check has given its machines back already.
+      - name: End the machines this job rented
+        if: ${{ !success() && steps.signin.outcome == 'success' }}
+        run: node package/monorepo-task/core-exec/src/ci-zfs-suite-ends-its-machines.ts

@@ -437,6 +437,59 @@ fn make_unmerged(
     );
 }
 
+/// A path unchanged between the old tree and the commit that the index still holds unmerged
+/// is reset by a derived update too.
+#[test]
+fn a_derived_reset_clears_an_unmerged_path_unchanged_from_the_old_tree() {
+    let edits: Vec<Edit<'_>> = vec![Edit::Put {
+        path: "b",
+        mode: "100644",
+        content: b"b two\n",
+    }];
+    let scene: Scene = scene(
+        "index-reset-derived-unmerged",
+        &Plan {
+            files: BASE,
+            edits: edits.as_slice(),
+            ..Plan::default()
+        },
+    );
+    make_unmerged(scene.repo.as_path(), "a");
+    let copy: PathBuf = copy_of(&scene);
+    let before: Vec<u8> = index_bytes(copy.as_path());
+    let done: bool = landing_reset(
+        &git_context(),
+        copy.as_path(),
+        scene.new.as_str(),
+        IndexPaths::Derived {
+            clears_unmerged: true,
+            old: scene.old.as_str(),
+        },
+    );
+    assert!(done, "the in-process update declined");
+    assert_ne!(
+        index_bytes(copy.as_path()),
+        before,
+        "the update changes the index"
+    );
+    assert_eq!(
+        git_text(copy.as_path(), &["ls-files", "--unmerged"]),
+        "",
+        "the unmerged path is cleared"
+    );
+    assert_eq!(
+        git_text(copy.as_path(), &["show", ":a"]),
+        "a one",
+        "the path keeps the commit's content"
+    );
+    assert_eq!(
+        git_text(copy.as_path(), &["show", ":b"]),
+        "b two",
+        "the changed path takes the commit's content"
+    );
+    finish(scene);
+}
+
 /// Index versions 2 and 4 keep their layout (version 3 is the extended-flag test).
 #[test]
 fn every_index_version_equals_git() {
@@ -747,6 +800,7 @@ fn paths_derived_from_two_commits_equal_git() {
         copy.as_path(),
         scene.new.as_str(),
         IndexPaths::Derived {
+            clears_unmerged: true,
             old: scene.old.as_str()
         }
     ));
@@ -791,6 +845,7 @@ fn a_root_commit_resets_every_path_it_holds() {
     same_as_git_but_for_the_recorded_stat_data(
         &scene,
         IndexPaths::Derived {
+            clears_unmerged: true,
             old: zero.as_str(),
         },
         names.as_slice(),
