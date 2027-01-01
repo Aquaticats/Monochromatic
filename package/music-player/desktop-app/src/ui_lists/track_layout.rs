@@ -136,6 +136,17 @@ pub(crate) fn publish_track_layout(
         );
     }
     schedule_refinement(window, REFINEMENT_FIRST_DELAY_MS);
+    // What:
+    // `super::track_layout_refresh::schedule_font_family_record` schedules the idle recording of
+    // the families drawing the visible names.
+    // Why:
+    // the first picture shows before the walk reads the visible characters.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // scheduleFontFamilyRecord(window);
+    // ```
+    super::track_layout_refresh::schedule_font_family_record(window);
     return lines;
 }
 

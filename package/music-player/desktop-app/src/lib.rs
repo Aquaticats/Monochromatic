@@ -686,6 +686,20 @@ pub mod startup_failure;
 pub mod slint_han_fallback_fonts;
 
 /// What:
+///      `pub mod fallback_families_for_missing_characters;` remembers the fallback font families
+///           that draw the visible names the bundled font lacks
+///           (`src/fallback_families_for_missing_characters.rs`).
+/// Why:
+///       the next start tries those installed families first instead of walking every installed family,
+///       while the recording walk runs after the first picture when the font files are already open.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as fallbackFamiliesForMissingCharacters from "./fallback_families_for_missing_characters";
+/// ```
+pub mod fallback_families_for_missing_characters;
+
+/// What:
 ///      `#[cfg(windows)] pub mod startup_failure_win32;` the message box and the panic hook of the startup failure report
 ///           (`src/startup_failure_win32.rs`).
 /// Why:

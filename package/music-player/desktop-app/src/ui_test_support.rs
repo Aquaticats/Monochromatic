@@ -333,6 +333,17 @@ pub(crate) fn fresh_window_at(
     height: f32,
 ) -> (AppWindow, Rc<RecordingHost>) {
     init_platform();
+    // What:
+    // `put_remembered_families_first` does what the application's startup does before the window is made:
+    // it puts the installed remembered families at the head of SystemUi.
+    // Why:
+    // a window test simulates a start and its cache file must take effect before the first row is measured.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // putRememberedFamiliesFirst();
+    // ```
+    music_player::fallback_families_for_missing_characters::put_remembered_families_first();
     crate::ui_hints::set_test_clock_ms(CLOCK_MS.get());
     update_state(|state| {
         *state = ScreenState::default();

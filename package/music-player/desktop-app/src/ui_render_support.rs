@@ -764,6 +764,17 @@ impl Rendered {
         // const window = installSoftwarePlatform();
         // ```
         let window = install_software_platform();
+        // What:
+        // `put_remembered_families_first` does what the application's startup does before the window is made:
+        // it puts the installed remembered families at the head of SystemUi.
+        // Why:
+        // a rendered window test simulates a start and its cache file must take effect before the first row is measured.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // putRememberedFamiliesFirst();
+        // ```
+        music_player::fallback_families_for_missing_characters::put_remembered_families_first();
         // What:     `update_state(|state| { *state = ScreenState::default(); });` resets the screen state. The closure `|state| ...` receives
         //           the state as a mutable borrow, and `*state = value` writes through the borrow, replacing the whole state with an
         //           empty one from `ScreenState::default()`. The `*` follows a reference to the value it points at; it is not

@@ -252,56 +252,6 @@ impl CustomApplicationHandler for FitWindowToScreenBeforeItIsMade {
 }
 
 /// What:
-/// `put_the_measured_families_first` puts the two families today's SystemUi walk ends with on this
-/// computer at the head of the SystemUi generic family.
-/// Why:
-/// a measurement build needs the families the long system walk reaches for Chinese,
-/// Japanese and Arabic before the first row is measured,
-/// without a remembered file and without changing what the default order holds behind them.
-fn put_the_measured_families_first() {
-    // What:
-    // `collection` is a clone sharing storage with Slint's collection.
-    // Why:
-    // `set_generic_families` on it changes what Slint measures and draws with.
-    let mut collection = slint::fontique_013::shared_collection();
-    // What:
-    // `chosen` holds each wanted family identifier the collection has, in wanted order.
-    // Why:
-    // a name the system lacks is skipped, and only identifiers can be set.
-    let mut chosen: Vec<slint::fontique_013::fontique::FamilyId> = Vec::new();
-    // What:
-    // `for name in [...]` visits the two families today's walk reaches for CJK and Arabic on this computer.
-    // Why:
-    // Noto Sans CJK KR is the family the current system order first covers Han and Japanese with,
-    // and Noto Sans Arabic UI the one it first covers Arabic with.
-    for name in ["Noto Sans CJK KR", "Noto Sans Arabic UI"] {
-        // What:
-        // `collection.family_id(name)` answers the installed family's identifier, if present.
-        // Why:
-        // only an installed family can be put at the head.
-        if let Some(family_id) = collection.family_id(name) {
-            chosen.push(family_id);
-        }
-    }
-    // What:
-    // `if chosen.is_empty()` returns without touching the generic list.
-    // Why:
-    // a computer with neither family keeps its current order.
-    if chosen.is_empty() {
-        return;
-    }
-    // What:
-    // `set_generic_families` replaces Slint's own part of SystemUi with `chosen`;
-    // fontique keeps the system list behind it.
-    // Why:
-    // the chosen families then lead today's system order before the first row is measured.
-    collection.set_generic_families(
-        slint::fontique_013::fontique::GenericFamily::SystemUi,
-        chosen.into_iter(),
-    );
-}
-
-/// What:
 /// `add_installed_chinese_fonts_to_han_fallback` adds the installed Chinese font families to Slint's
 /// shared font collection after its existing fallback families for the Han script.
 /// Why:
@@ -513,7 +463,18 @@ pub(super) fn install_explicit_backend() -> Result<InitialWindowHandle> {
         // slint.setXdgAppId(appId()); // throws PlatformError
         // ```
         slint::set_xdg_app_id(app_id())?;
-        put_the_measured_families_first();
+        // What:
+        // `put_remembered_families_first` reads the cache file of the last start and puts its
+        // still-installed families at the head of Slint's SystemUi generic family.
+        // Why:
+        // the window's first row measurement then tries those families before every installed one,
+        // and recalls the families today's order chose for the last visible names.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // musicPlayer.fallbackFamiliesForMissingCharacters.putRememberedFamiliesFirst();
+        // ```
+        music_player::fallback_families_for_missing_characters::put_remembered_families_first();
         // Slint asks Windows for one fallback family for every Han character and gets a
         // Japanese one (slint-ui/slint#14829); parley 0.12.0 through 0.14.0 still carry that fault
         // (fontique src/backend/dwrite.rs). Remove this call and the `unstable-fontique-013`
