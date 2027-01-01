@@ -12585,6 +12585,13 @@ a port is written only after a host in a URL that has a scheme,
 a bracketed address is unwrapped because ssh reads the bare address,
 and a password a URL carries is never printed.
 
+A typed `fetch` over ssh or HTTP(S) passes Git's bytes through as they arrive and holds back only from the first line starting with `error: `,
+`fatal: ` or ` ! `;
+when Git ends and every held line is a reference standing at another expected value or a reference lock,
+the held lines are discarded and Git runs again up to `MAX_RECONCILE_ATTEMPTS` attempts,
+the automatic push reconcile's bound;
+in every other case the held lines are written in order and the exit status is Git's,
+and a fetch with `--porcelain` is not tried again.
 A transport neither ssh nor HTTP(S) carries,
 a `git://` or `file://` remote for example,
 keeps the process replacement it always had,
