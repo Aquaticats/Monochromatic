@@ -30,6 +30,12 @@ use super::support::{
     bounded_for,
     wrapper_first_path,
 };
+/// The full pipe a control holds unread until its release,
+/// and the bounded wait for a command given one.
+use super::support_a_full_standard_error::{
+    started_on_a_full_pipe,
+    wait_bounded,
+};
 /// A pipe read to its end on a thread of its own,
 /// and the one reading of a command's own line that gives the bound its wait keeps.
 use super::support_observation_bound::{
@@ -72,7 +78,11 @@ use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::th
 use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::RELEASE;
 use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_address::Bind;
 use git_policy_cli::the_programs_a_machine_start_runs_and_the_dataset_it_reads::naming_the_commit_service_of_each_worktree_from_its_git_folder::the_name_a_worktrees_service_instance_answers_to::instance_of;
-use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::WARM_REQUEST_CONNECT_CEILING;
+use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::{
+    SIGNAL_END_WRITE_CEILING,
+    WARM_REQUEST_CONNECT_CEILING,
+    WARNING_WRITE_CEILING,
+};
 use std::ffi::OsStr;
 use std::io::BufRead as _;
 use std::os::fd::{
@@ -351,6 +361,25 @@ fn ms_of(
     return digits
         .parse::<u64>()
         .unwrap_or_else(|_| panic!("no number for {key} in {line}"));
+}
+
+/// The last timing record of `repo`,
+/// or nothing when the command wrote none.
+/// What:
+///  The value a failure message carries so a slow commit can be split into its own steps.
+/// Why:
+///  A failure that says only how long the whole commit took leaves which step took the time unknown.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const latestRecord = (repo: string) => readLastJsonLine(join(repo, '.git', TIMING_FILE));
+/// ```
+fn latest_record(repo: &Path) -> Option<serde_json::Value> {
+    let Ok(text) = std::fs::read_to_string(repo.join(".git").join(TIMING_FILE)) else {
+        return None;
+    };
+    let last: &str = text.lines().last()?;
+    return Some(serde_json::from_str(last).expect("a JSON line"));
 }
 
 /// The records of the repository's timing file,
@@ -3869,28 +3898,6 @@ fn a_commit_whose_rules_are_cold_answers_at_its_usual_time_when_the_service_take
         served_name.as_str(),
         served_cache.as_path(),
     );
-    let served: Refusal = refusing_commit(
-        &fixture,
-        served_repo.as_path(),
-        runtime_for(served_name.as_str()).as_path(),
-        served_cache.as_path(),
-    );
-    assert_eq!(
-        served.observed.code,
-        Some(1),
-        "the policy refuses the change: {}",
-        String::from_utf8_lossy(served.observed.stderr.as_slice())
-    );
-    assert!(
-        refused_the_match(&served.observed),
-        "the refusal names the match: {}",
-        String::from_utf8_lossy(served.observed.stderr.as_slice())
-    );
-    // The service that answered compiled the rules, so the commit never published them itself.
-    assert!(
-        artifact_appears(served_cache.as_path()),
-        "the service compiled the rules a warm request asked for"
-    );
     // The queue nothing accepts: one connection fills a listener of depth zero, and a process that looks like the service
     //  of this worktree is what lets the request out of the process-table guard.
     let blocked_name: String = format!("warm-request-blocked-{}", std::process::id());
@@ -3917,33 +3924,63 @@ fn a_commit_whose_rules_are_cold_answers_at_its_usual_time_when_the_service_take
         0,
         "the cold cache of the blocked commit holds nothing yet"
     );
+    // What: The two commits are measured back to back after every setup and wait, so the control is measured under the
+    //       same machine conditions as the cold commit and never before an unrelated wait.
+    // Why:  a control measured earlier on a quiet machine against a commit measured later on a busy one says nothing about
+    //       the ceiling the cold commit's warm request is given; the two must share their minute and their conditions.
     let blocked: Refusal = refusing_commit(
         &fixture,
         blocked_repo.as_path(),
         blocked_runtime.as_path(),
         blocked_cache.as_path(),
     );
+    let served: Refusal = refusing_commit(
+        &fixture,
+        served_repo.as_path(),
+        runtime_for(served_name.as_str()).as_path(),
+        served_cache.as_path(),
+    );
+    let blocked_record: Option<serde_json::Value> = latest_record(blocked_repo.as_path());
+    let served_record: Option<serde_json::Value> = latest_record(served_repo.as_path());
+    println!("TIMING RECORD (served): {served_record:?}");
+    println!("TIMING RECORD (blocked): {blocked_record:?}");
+    assert_eq!(
+        served.observed.code,
+        Some(1),
+        "the policy refuses the change: {} (timing record: {served_record:?})",
+        String::from_utf8_lossy(served.observed.stderr.as_slice())
+    );
+    assert!(
+        refused_the_match(&served.observed),
+        "the refusal names the match: {} (timing record: {served_record:?})",
+        String::from_utf8_lossy(served.observed.stderr.as_slice())
+    );
+    // The service that answered compiled the rules, so the commit never published them itself.
+    assert!(
+        artifact_appears(served_cache.as_path()),
+        "the service compiled the rules a warm request asked for (timing record: {served_record:?})"
+    );
     assert_eq!(
         blocked.observed.code,
         Some(1),
-        "the policy refuses the change: {}",
+        "the policy refuses the change: {} (timing record: {blocked_record:?})",
         String::from_utf8_lossy(blocked.observed.stderr.as_slice())
     );
     assert!(
         refused_the_match(&blocked.observed),
-        "the refusal names the match: {}",
+        "the refusal names the match: {} (timing record: {blocked_record:?})",
         String::from_utf8_lossy(blocked.observed.stderr.as_slice())
     );
     // The stand-in takes no connection and compiles nothing, so an artifact here is the command's own publication,
     //  which happens only when the request was given up (`cache_access`).
     assert!(
         compiled_rules_in(blocked_cache.as_path()) > 0,
-        "the command published the rules itself, because its warm request was given up"
+        "the command published the rules itself, because its warm request was given up (timing record: {blocked_record:?})"
     );
     let allowed: Duration = served.elapsed + WARM_REQUEST_CONNECT_CEILING * GIVE_UP_SLACK_CEILINGS;
     assert!(
         blocked.elapsed < allowed,
-        "the commit answers within its usual time ({:?}) plus {} ceilings of {:?}, and it took {:?}",
+        "the commit answers within its usual time ({:?}) plus {} ceilings of {:?}, and it took {:?}; served timing record: {served_record:?}; blocked timing record: {blocked_record:?}",
         served.elapsed,
         GIVE_UP_SLACK_CEILINGS,
         WARM_REQUEST_CONNECT_CEILING,
@@ -4739,24 +4776,77 @@ fn a_commit_the_terminal_hangs_up_on_states_the_signal_and_who_sent_it() {
         &["commit", "-m", MESSAGE, "--", "a.txt"],
     );
     command.env("XDG_RUNTIME_DIR", runtime_for(name.as_str()).as_path());
-    let mut running = super::fault_run::spawn_watched(&fixture, &mut command);
-    running.wait_for(saw.as_path());
+    // What: This control holds the read end of standard error full and unread until after the timing record appears.
+    // Why:  A line the writer thread is still trying to write then sits in the queue when a signal raised before the wait for
+    //       the line ends the process; the held pipe makes that order happen every time, where a busy disk made it rare.
+    let (mut child, pipe): (
+        Child,
+        super::support_a_full_standard_error::PipeNobodyDrains,
+    ) = started_on_a_full_pipe(&mut command);
+    // The parent's copy of the pipe's write end goes, so the pipe reaches its end when the command ends.
+    drop(command);
+    let running_id: i32 = i32::try_from(child.id()).expect("a process ID fits");
+    let saw_began: Instant = Instant::now();
+    while !saw.exists() {
+        if let Ok(Some(status)) = child.try_wait() {
+            panic!("the wrapper ended with {status:?} before the stand-in read its commit");
+        }
+        assert!(
+            saw_began.elapsed() < PATIENCE,
+            "the stand-in never read the commit request"
+        );
+        std::thread::sleep(Duration::from_millis(10));
+    }
     let sender: i32 = i32::try_from(std::process::id()).expect("a process ID fits");
     // SAFETY: `kill` takes two numbers and touches no memory of this process; the process is the one the control started.
     assert_eq!(
-        unsafe { libc::kill(running.id(), libc::SIGHUP) },
+        unsafe { libc::kill(running_id, libc::SIGHUP) },
         0,
         "the control hangs up on the commit"
     );
-    let finished = running.finish();
-    let stderr: String = String::from_utf8_lossy(finished.stderr.as_slice()).into_owned();
-    println!("HUNG-UP COMMIT: status {:?}: {stderr}", finished.status);
+    // Wait for the timing record the command writes before it ends, so this control knows the line has been handed over.
+    let timing_file: PathBuf = repo.join(".git").join(TIMING_FILE);
+    let record_began: Instant = Instant::now();
+    while !timing_file.exists() {
+        assert!(
+            record_began.elapsed() < PATIENCE,
+            "the hung-up commit never wrote its timing record"
+        );
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    // What: Hold the pipe unread for twice the bound one line waits for a reader before draining it.
+    // Why:  This is the held step that makes the old order fail for certain without machine load: a signal raised before the line
+    //       is written has already ended the process by now, while a process that waits for the line is still waiting here.
+    //       A loaded machine may wake this control late, so the hold is a quarter of what the process waits.
+    let held_before_draining: Duration = WARNING_WRITE_CEILING * 2;
+    std::thread::sleep(held_before_draining);
+    let capacity: usize = pipe.capacity;
+    let read_end: OwnedFd = pipe.read_end;
+    let (told, heard) = std::sync::mpsc::channel::<Vec<u8>>();
+    std::thread::spawn(move || {
+        let mut file: std::fs::File = std::fs::File::from(read_end);
+        let mut bytes: Vec<u8> = Vec::new();
+        let _read = std::io::Read::read_to_end(&mut file, &mut bytes);
+        let _sent = told.send(bytes);
+    });
+    let drained: Vec<u8> = match heard.recv_timeout(PATIENCE) {
+        Ok(bytes) => bytes,
+        Err(_) => {
+            // SAFETY: the group number is the one `spawn_owned` made for this child, and the signal goes to that group alone.
+            unsafe { libc::kill(-running_id, libc::SIGKILL) };
+            panic!("the hung-up commit left standard error open and was ended");
+        }
+    };
+    let status: std::process::ExitStatus = wait_bounded(child, PATIENCE, "the hung-up commit");
+    let stderr: String =
+        String::from_utf8_lossy(&drained[capacity.min(drained.len())..]).into_owned();
+    println!("HUNG-UP COMMIT: status {status:?}: {stderr}");
     assert!(
         stderr.contains("interrupted with signal"),
         "the person is told in one line: {stderr}"
     );
     assert_eq!(
-        finished.status.signal(),
+        status.signal(),
         Some(libc::SIGHUP),
         "the command ends by the signal the terminal sent: {stderr}"
     );
@@ -4783,6 +4873,110 @@ fn a_commit_the_terminal_hangs_up_on_states_the_signal_and_who_sent_it() {
         record["stop"]["sender"], sender,
         "the record names the process that hung up: {record}"
     );
+    remove_settled(&fixture);
+}
+
+/// What:
+///  A commit whose terminal hangs up and whose standard error nobody drains
+///  still ends by that signal within the bound its end waits for the line,
+///  and a margin.
+/// Why:
+///  A line written by a thread of its own is waited for before a signal ends the process,
+///  and a reader that never drains must not turn that wait into one with no end:
+///  the person's terminal is gone,
+///  so no line will ever reach it,
+///  and the process must still end by its signal.
+#[test]
+fn a_commit_the_terminal_hangs_up_on_ends_within_its_bound_when_nobody_drains() {
+    let fixture: Fixture = fixture("timing-hangup-nobody-drains");
+    let repo: PathBuf = base_repository(&fixture);
+    let name: String = format!("timing-hangup-nobody-drains-{}", std::process::id());
+    let places: Places = places_for(&fixture, name.as_str(), &repo);
+    let saw: PathBuf = fixture.root.join("saw-commit");
+    let _stand_in: StandIn = stand_in(&places, saw.as_path(), StandInAnswer::Hold);
+    std::fs::write(
+        repo.join("a.txt"),
+        b"edit by the hang-up control nobody drains\n",
+    )
+    .expect("a.txt");
+    let before: String = git_text(&fixture, &repo, &["rev-parse", "HEAD"]);
+    let mut command: Command = super::fault_run::unbounded_wrapper(
+        &fixture,
+        repo.as_path(),
+        &["commit", "-m", MESSAGE, "--", "a.txt"],
+    );
+    command.env("XDG_RUNTIME_DIR", runtime_for(name.as_str()).as_path());
+    let (mut child, pipe): (
+        Child,
+        super::support_a_full_standard_error::PipeNobodyDrains,
+    ) = started_on_a_full_pipe(&mut command);
+    drop(command);
+    let running_id: i32 = i32::try_from(child.id()).expect("a process ID fits");
+    let saw_began: Instant = Instant::now();
+    while !saw.exists() {
+        if let Ok(Some(status)) = child.try_wait() {
+            panic!("the wrapper ended with {status:?} before the stand-in read its commit");
+        }
+        assert!(
+            saw_began.elapsed() < PATIENCE,
+            "the stand-in never read the commit request"
+        );
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    let sender: i32 = i32::try_from(std::process::id()).expect("a process ID fits");
+    // SAFETY: `kill` takes two numbers and touches no memory of this process; the process is the one the control started.
+    assert_eq!(
+        unsafe { libc::kill(running_id, libc::SIGHUP) },
+        0,
+        "the control hangs up on the commit"
+    );
+    let timing_file: PathBuf = repo.join(".git").join(TIMING_FILE);
+    let record_began: Instant = Instant::now();
+    while !timing_file.exists() {
+        assert!(
+            record_began.elapsed() < PATIENCE,
+            "the hung-up commit never wrote its timing record"
+        );
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    // What: How long after its bound the process may still be there.
+    // Why:  The control asks whether the process ends at all; a loaded machine may end it late.
+    let margin: Duration = PATIENCE;
+    let wait_began: Instant = Instant::now();
+    let status: std::process::ExitStatus = wait_bounded(
+        child,
+        SIGNAL_END_WRITE_CEILING + margin,
+        "the hung-up commit whose standard error nobody drains",
+    );
+    let waited: Duration = wait_began.elapsed();
+    println!("HUNG-UP COMMIT NOBODY DRAINS: status {status:?} after {waited:?}");
+    assert_eq!(
+        status.signal(),
+        Some(libc::SIGHUP),
+        "the command ends by the signal the terminal sent: {status:?}"
+    );
+    assert!(
+        waited < SIGNAL_END_WRITE_CEILING + margin,
+        "the command ends within its bound and margin, not after {waited:?}"
+    );
+    assert_eq!(
+        git_text(&fixture, &repo, &["rev-parse", "HEAD"]),
+        before,
+        "the commit was not made"
+    );
+    let found: Vec<serde_json::Value> = records(&repo);
+    let record: &serde_json::Value = found
+        .last()
+        .unwrap_or_else(|| panic!("the hung-up commit wrote no record"));
+    println!("TIMING RECORD (hung up, nobody drains): {record}");
+    assert_eq!(record["outcome"], "stopped", "{record}");
+    assert_eq!(record["stop"]["kind"], "client-signal", "{record}");
+    assert_eq!(record["stop"]["signal"], libc::SIGHUP, "{record}");
+    assert_eq!(
+        record["stop"]["sender"], sender,
+        "the record names the process that hung up: {record}"
+    );
+    drop(pipe);
     remove_settled(&fixture);
 }
 
