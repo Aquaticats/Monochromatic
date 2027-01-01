@@ -320,6 +320,16 @@ class GeneratedAccentAndRailTest {
         }
         rule.waitForIdle()
         assertEquals(0f, state.offset.value, 0.01f)
+        val densityPx = rule.density.density
+        assertLogicalBounds(
+            rule.onNodeWithTag("first", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot,
+            densityPx,
+            firstJs.getDouble("x").toFloat(),
+            firstJs.getDouble("y").toFloat(),
+            firstJs.getDouble("width").toFloat(),
+            firstJs.getDouble("height").toFloat(),
+            "first row before the jump",
+        )
         rule.onNodeWithContentDescription("Harbour").assertExists()
         rule.onNodeWithContentDescription("Jump the rail").performClick()
         rule.waitForIdle()
@@ -338,17 +348,20 @@ class GeneratedAccentAndRailTest {
                 0.75,
             )
         }
-        // Let Compose apply the moved scroll state in one more frame before reading the drawn place.
+        // Let Compose apply the moved scroll state in one more frame before reading the drawn picture.
         rule.mainClock.advanceTimeBy(16, ignoreFrameDuration = true)
         rule.waitForIdle()
-        // The first row moved up by the final offset, so a listener sees the rail at its new place.
-        val first = rule.onNodeWithContentDescription("Harbour", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-        val density = rule.density.density
+        // The first row moved up by 24 px, so logical y 30 now shows the second row's colour and y 10 still the first.
+        val picture = rule.onNodeWithTag("rail-root", useUnmergedTree = true).captureToImage().asAndroidBitmap()
         assertEquals(
-            "first row after the jump",
-            (firstJs.getDouble("y").toFloat() + offsets.last()).toDouble(),
-            (first.top / density).toDouble(),
-            1.5,
+            "second row under the top edge",
+            android.graphics.Color.rgb(0x77, 0x99, 0xBB),
+            picture.getPixel((10f * densityPx).toInt(), (30f * densityPx).toInt()),
+        )
+        assertEquals(
+            "first row at the top edge",
+            android.graphics.Color.rgb(0x33, 0x55, 0x99),
+            picture.getPixel((10f * densityPx).toInt(), (10f * densityPx).toInt()),
         )
         rule.onNodeWithText("Rail moved").assertExists()
     }
