@@ -76,9 +76,9 @@ from Google's own list of the machines it took
 - At Google 3 of 557,
   after 2.2,
   3.4 and 11.0 minutes.
-  The log called 6 taken,
-  and Google's list does not hold the other 3,
-  so they ended in some other way.
+  The log called 6 taken.
+  Around the times of the other 3 Google's list holds only deletions by our own account,
+  so a command of ours or `mvm` itself ended them.
 - At Beam 16 of 1,991 by Beam's own answer,
   and 9 more for which the log knows no reason.
 - They come in bunches:
@@ -103,6 +103,20 @@ The 17 cents between them are what a main agent costs in two minutes
 So one machine for the task pays off as soon as it shortens a wait by more than that,
 which a second build from nothing already does when it takes minutes.
 For a single run it never does.
+
+These prices leave out what a machine fetches,
+which the owner found on the bill the same day:
+Google's [Cloud NAT](https://cloud.google.com/nat/pricing) took US$0.045 for every GiB,
+and Google counted 703 GiB in 24 hours,
+over a GiB for each machine.
+Five machines for a task thus paid some 23 cents more at Google,
+and one that stayed about 5,
+so in truth both ways cost about the same there.
+The machines at Google get an address of their own instead,
+over which fetching is free.
+Such an address costs [half a cent an hour](https://cloud.google.com/vpc/network-pricing),
+and half of that on a spot machine.
+From then on the 17 cents hold.
 
 ## What is being built
 

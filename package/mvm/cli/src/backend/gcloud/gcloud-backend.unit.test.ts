@@ -495,9 +495,14 @@ await describe({
       },
     },),
     it({
-      name: 'gcloudNetworkRoute defaults to iap-nat, accepts external-ip and refuses anything else',
+      name: 'gcloudNetworkRoute defaults to iap-external-ip, accepts the two others and refuses anything else',
       fn: async () => {
         using _unset = withEnv({ name: GCLOUD_NETWORK_ENV, },);
+        expect(gcloudNetworkRoute(),).toBe('iap-external-ip',);
+        using _nat = withEnv({
+          name: GCLOUD_NETWORK_ENV,
+          value: 'iap-nat',
+        },);
         expect(gcloudNetworkRoute(),).toBe('iap-nat',);
         using _set = withEnv({
           name: GCLOUD_NETWORK_ENV,

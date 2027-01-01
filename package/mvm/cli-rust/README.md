@@ -6,6 +6,8 @@ EXTREMELY UNSTABLE AND UNFINISHED DO NOT USE
 
 Unapproved and non-final.
 **Written by Claude** on 2026-12-31.
+The `gcloud exec` kept-connection answer was written by Claude on 2027-01-01;
+no owner acceptance is quoted.
 This is part of step 2 of [`doc/planning/mvm-in-rust.md`](../../../doc/planning/mvm-in-rust.md):
 the program defines every command of `mvm` with `clap`
 and answers `mvm --help` and `mvm <command> --help` from those declarations without starting Node.
@@ -227,6 +229,35 @@ the failure sentence under it is today's.
 A session daemon that leaves between the launch and a status request prints today's session-unavailable sentence here,
 where today's program restarts the daemon and repeats the request once.
 
+### `gcloud exec`
+
+`--backend gcloud exec <name> -- <command…>` is answered here when a kept SSH connection to the machine already stands:
+the socket's path is named from what stands on this computer,
+exactly as today's program names it,
+the connection is asked to run `true`,
+and the command then travels the same socket with today's kept-only OpenSSH words,
+this crate's quoting,
+captured streams,
+exit status and one-hour deadline sentence.
+No Google request is made and no program other than `ssh` is started.
+When no kept connection stands,
+when the probe finds it dead,
+when it refuses another session,
+or for `--stdin`,
+`--verbose`,
+`--host`,
+`MONOCHROMATIC_VERBOSE`,
+an invalid name,
+an empty command,
+a malformed ssh command variable,
+a malformed `MVM_GCLOUD_NETWORK` route or an unusable socket folder,
+the whole call is handed over to today's program,
+which opens the connection and answers.
+Starting the connection,
+replacing a dead one,
+its waiting and retries through the tunnel,
+and its fallback through `gcloud compute ssh` stay today's program's.
+
 ### `libvirt destroy`
 
 `--backend libvirt destroy <name>` and its hidden `rm` alias are answered here for one named machine:
@@ -380,6 +411,30 @@ the hosts file is damaged in a way this reader does not word,
 several hosts offer the backend,
 an SSH or `utmctl` setting is malformed,
 or the socket folder is unusable.
+
+### `utm exec`
+
+`--backend utm exec <name> -- <command…>` is answered here for a Linux guest of the one Mac offering the backend:
+the hosts file's host is chosen,
+the Mac's note naming the machine is read,
+UTM's `ip-address` question names the guest address,
+and one `ssh` call through the Mac's alias with the machine's key runs the words as today's line,
+its captured standard output,
+standard error and exit status printed apart and unchanged,
+with today's failure words when no note matches the name,
+the note has no identifier,
+or the Mac's kept connection breaks.
+The call is handed over whole before the host is asked for `--stdin`,
+an empty command,
+`--verbose`,
+another logger level or destination,
+a malformed `MVM_HOST_SSH_COMMAND`,
+`MVM_UTMCTL_COMMAND` or `MVM_UTM_SSH_COMMAND`,
+several hosts offering the backend,
+or an unusable socket folder;
+and before the guest is asked for a macOS or Windows starter note,
+or a guest UTM reports no address for.
+`--host` is ignored on exec as today's program ignores it.
 
 ### `gcloud list`
 
@@ -622,7 +677,9 @@ and `mvm --backend podman list`,
 `mvm --backend libvirt destroy`,
 `mvm --backend libvirt exec`,
 `mvm --backend hyper-v list`,
-`mvm --backend hyper-v exec`
+`mvm --backend hyper-v exec`,
+`mvm --backend utm list`,
+`mvm --backend utm exec`
 and `mvm --backend aws list`
 and `mvm --backend aws destroy` with the same calls to `node package/mvm/cli/src/cli.ts` directly,
 in turns,
