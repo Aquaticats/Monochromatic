@@ -7775,6 +7775,9 @@ And slint flexbox has gotten much better."
   and it was wrong.
   Slint's `ListView` measures each row as it draws it and estimates the rest from the average (1.19.1).
   The song list gets its heights from Rust because it was built as a list of its own.
+  Tried on 2027-01-01,
+  and the song list stays a list of its own
+  (see "The song list stays a list of its own" in this decision).
 - The Android screens are written from the same files (D211),
   so the generator has to know `FlexboxLayout` too.
 
@@ -7806,6 +7809,29 @@ from cases measured in both:
   the rows in view,
   about ten,
   lay out their text again when a song enters or leaves above them.
+
+#### The song list stays a list of its own (2027-01-01T02:50:00-05:00)
+
+**Written by Claude**,
+from [a trial with our copy of Slint](../../../doc/audit/music-player-desktop-song-list-as-slints-listview-2027-01-01.md).
+The owner has not seen this yet.
+
+`ListView` measures the rows it draws and guesses the others from their average,
+as this decision says.
+What it did not say is what that guess costs when rows have one,
+two or three lines:
+
+- A jump to the exact place of row 90,000 of 100,000 showed row 93,913 on top.
+- The handle of the scrollbar changed its length by up to 44 percent in one step of scrolling.
+- A kept place came back at another song.
+- A row cannot learn where it stands,
+  so it cannot move clear of a lying fold.
+
+So the list whose places Rust computes stays (`src/ui_lists/`).
+What stands inside a row is still placed by layouts.
+Lists whose rows all have one height,
+or whose place nobody keeps,
+go on using `ListView`.
 
 ### D215. Both apps have the page Text size, and its sizes are in sp (2026-12-31T13:58:20-05:00)
 
