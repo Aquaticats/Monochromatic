@@ -8,7 +8,7 @@
 
  @example
  ```bash
- PACKAGES='package/fy/cli-rust' SHARD='1/1' node package/monorepo-task/core-exec/src/ci-rented-check.ts
+ CHECK='rust-tests' PACKAGES='package/fy/cli-rust' SHARD='1/1' MACHINE_NAME='ci-rust-tests-by-hand' GITHUB_EVENT_NAME='workflow_dispatch' node package/monorepo-task/core-exec/src/ci-rented-check.ts
  ```
  */
 
@@ -141,14 +141,6 @@ async function checkOnARentedMachine(): Promise<void> {
    */
   const check = wordsOf('CHECK',);
   /**
-   Which of the leg's shards this is, as it can stand in a name.
-   */
-  const shardName = wordsOf('SHARD',)
-    .replace(
-    '/',
-    '-of-',
-    );
-  /**
    The crates to test, with a blank between them.
    */
   const packages = wordsOf('PACKAGES',);
@@ -185,7 +177,8 @@ async function checkOnARentedMachine(): Promise<void> {
       '--again-when-taken-away',
       '--as-normal-user',
       '--name',
-      `ci-${check}-${wordsOf('GITHUB_RUN_ID',)}-${shardName}`,
+      // The job names it, because its last step ends the machines of this name when the run is cancelled.
+      wordsOf('MACHINE_NAME',),
       // No later run knows this one's name, so a disk kept of it would only cost money.
       '--keep-no-disk',
       '--vcpus',

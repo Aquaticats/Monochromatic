@@ -23,6 +23,7 @@ use super::windows_guest_scripts::{
 };
 /// Import the shared host text reader.
 use crate::notes_on_a_host::{
+    HostOs,
     read_host_text,
     remove_host_file,
 };
@@ -53,7 +54,7 @@ pub(crate) fn windows_machine_marker_of(
     folder: &str,
 ) -> Result<WindowsMarker, String> {
     let marker_path: String = windows_machine_child_path(folder, "windows-machine.json");
-    let text: String = read_host_text(host, alias, marker_path.as_str())?;
+    let text: String = read_host_text(host, alias, HostOs::Windows, marker_path.as_str())?;
     let trimmed: &str = trim_javascript(text.as_str());
     if trimmed.is_empty() {
         return Err(format!(
@@ -145,5 +146,5 @@ pub(crate) fn stop_windows_guest_process(
             STOP_SCRIPT_DEADLINE_MS,
         );
     }
-    let _ = remove_host_file(host, alias, script_path.as_str());
+    let _ = remove_host_file(host, alias, HostOs::Windows, script_path.as_str());
 }

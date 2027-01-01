@@ -17,6 +17,9 @@
 /// Gives this test binary an empty home before main.
 use monochromatic_empty_home as _;
 
+/// Turns the logger's file sink off for programs this test starts.
+mod file_sink_off;
+
 /// Import the filesystem calls that build the log folders and the trap.
 use std::fs;
 /// Import `PermissionsExt` to make the trap executable.
@@ -267,7 +270,9 @@ fn run_program(
     command.env("MVM_HOSTS_FILE", trap.hosts.as_os_str());
     command.env("MVM_SPOT_MACHINE_LOG_DIR", dir.as_os_str());
     command.env("MVM_TEST_CLOCK_MS", FIXED_NOW_MS.to_string());
-    return command.output().expect("the program under test must start");
+    return file_sink_off::with_file_sink_off(command)
+        .output()
+        .expect("the program under test must start");
 }
 
 /// Remove a marker left by one run before the next run.

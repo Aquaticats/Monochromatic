@@ -20,7 +20,10 @@ use super::windows_machine_exec::{
     start_timeout_ms,
 };
 /// Import the host file removal.
-use crate::notes_on_a_host::remove_host_file;
+use crate::notes_on_a_host::{
+    HostOs,
+    remove_host_file,
+};
 /// Import the shared host call and script helpers.
 use crate::ssh_to_a_host::{
     HostError,
@@ -214,7 +217,7 @@ pub(super) fn run_windows_exec_attempt(
         &mut on_line,
         &mut should_abort,
     );
-    let _ = remove_host_file(host, alias, script_path.as_str());
+    let _ = remove_host_file(host, alias, HostOs::Windows, script_path.as_str());
     let answer = match streamed {
         Ok(found) => found,
         Err(error) => return Err(error.message),

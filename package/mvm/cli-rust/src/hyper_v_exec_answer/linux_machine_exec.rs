@@ -44,7 +44,10 @@ use super::linux_relay::{
 /// ```ts
 /// import { readHostText } from '../hosts/host-files.ts';
 /// ```
-use crate::notes_on_a_host::read_host_text;
+use crate::notes_on_a_host::{
+    HostOs,
+    read_host_text,
+};
 
 /// Import the configured command parser and the shared shell quoting.
 /// What:
@@ -312,7 +315,7 @@ pub(crate) fn run_linux_command(
         ));
     }
     let address_path: String = format!("{folder}\\guest-ip.txt");
-    let address_text: String = read_host_text(host, alias, address_path.as_str())?;
+    let address_text: String = read_host_text(host, alias, HostOs::Windows, address_path.as_str())?;
     let guest_address: String = trim_javascript(address_text.as_str()).to_owned();
     if guest_address.is_empty() {
         return Err(format!(

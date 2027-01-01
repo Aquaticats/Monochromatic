@@ -105,6 +105,7 @@ use crate::hosts_file_reading::{
 /// ```
 use crate::notes_on_a_host::{
     HostNote,
+    HostOs,
     NoteState,
     read_host_notes,
 };
@@ -223,7 +224,7 @@ fn ready_note_of(
     alias: &str,
     name: &str,
 ) -> Result<HostNote, String> {
-    let notes: Vec<HostNote> = read_host_notes(host, alias)
+    let notes: Vec<HostNote> = read_host_notes(host, alias, HostOs::Windows)
         .map_err(|error| return format!("reading the notes on host {alias} failed: {error}"))?;
     let mut found: Option<HostNote> = Option::None;
     for note in notes {
