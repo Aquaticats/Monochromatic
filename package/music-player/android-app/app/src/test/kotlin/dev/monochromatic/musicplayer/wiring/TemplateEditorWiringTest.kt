@@ -467,6 +467,14 @@ class TemplateEditorWiringTest {
         }
     }
 
+    /** Waits until a node carrying [description] as its spoken name is on the screen. */
+    private fun waitForContentDescription(description: String) {
+        composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
+            composeTestRule.onAllNodes(hasContentDescription(description), useUnmergedTree = true)
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
     /** True when a node with exact [text] is on the screen. */
     private fun hasNodeWithText(text: String): Boolean =
         composeTestRule.onAllNodesWithText(text, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
@@ -567,7 +575,8 @@ class TemplateEditorWiringTest {
         replaceField(HELP_TEMPLATE)
         fieldNode().performTextInputSelection(TextRange(HELP_CARET))
         composeTestRule.waitForIdle()
-        waitForText(TF_SIGNATURE)
+        waitForContentDescription(TF_SIGNATURE)
+        composeTestRule.onNodeWithContentDescription(TF_SIGNATURE).assertExists()
         waitForText(TF_DESCRIPTION_START, substring = true)
         composeTestRule.onNode(
             hasText(PREVIEW_HEADING) and SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading),
@@ -791,7 +800,7 @@ class TemplateEditorWiringTest {
         replaceField(HELP_TEMPLATE)
         fieldNode().performTextInputSelection(TextRange(HELP_CARET))
         composeTestRule.waitForIdle()
-        waitForText(TF_SIGNATURE)
+        waitForContentDescription(TF_SIGNATURE)
         composeTestRule.onNodeWithContentDescription(EDITOR_RESET_NAME).assertExists()
     }
 }

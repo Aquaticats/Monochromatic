@@ -29,6 +29,63 @@ fn editor_view_opens_on_the_track_rows_template_with_its_text() {
 }
 
 #[test]
+fn editor_view_splits_the_help_signature_around_the_argument() {
+    let editor = TemplateEditorState::initial(&[]).with_edit(music_player::template_editor::TemplateEditorEdit {
+        text: "$tf(mi(len), m:ss)$".to_string(),
+        selection_start: 15,
+        selection_end: 15,
+    });
+    let view = editor_view(&editor);
+    assert_eq!(view.help_signature, "tf(seconds, [format])");
+    assert_eq!(
+        view.help_signature_segments,
+        vec![
+            EditorHelpSegment {
+                text: "tf(seconds, [".to_string(),
+                emphasized: false,
+            },
+            EditorHelpSegment {
+                text: "format".to_string(),
+                emphasized: true,
+            },
+            EditorHelpSegment {
+                text: "]".to_string(),
+                emphasized: false,
+            },
+        ]
+    );
+}
+
+#[test]
+fn split_help_signature_grades_only_the_named_argument() {
+    assert_eq!(
+        split_help_signature("tf(seconds, [format])", "seconds"),
+        vec![
+            EditorHelpSegment {
+                text: "tf(".to_string(),
+                emphasized: false,
+            },
+            EditorHelpSegment {
+                text: "seconds".to_string(),
+                emphasized: true,
+            },
+            EditorHelpSegment {
+                text: ", [format])".to_string(),
+                emphasized: false,
+            },
+        ]
+    );
+    assert_eq!(
+        split_help_signature("tf(seconds, [format])", "absent"),
+        vec![EditorHelpSegment {
+            text: "tf(seconds, [format])".to_string(),
+            emphasized: false,
+        }]
+    );
+    assert_eq!(split_help_signature("tf(seconds, [format])", ""), Vec::new());
+}
+
+#[test]
 fn editor_view_reports_the_kept_note_only_while_the_template_does_not_apply() {
     let editor = TemplateEditorState::initial(&[]);
     let view = editor_view(&editor);

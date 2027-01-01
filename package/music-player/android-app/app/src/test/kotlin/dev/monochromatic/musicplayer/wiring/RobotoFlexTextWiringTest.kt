@@ -22,6 +22,7 @@ import androidx.compose.material3.Typography
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -49,6 +50,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import dev.monochromatic.musicplayer.LocalPlayingIndex
+import dev.monochromatic.musicplayer.TemplateEditorActions
 import dev.monochromatic.musicplayer.TransportDeckActions
 import dev.monochromatic.musicplayer.TransportDeckModel
 import dev.monochromatic.musicplayer.queue.PlaybackMode
@@ -57,6 +59,8 @@ import dev.monochromatic.musicplayer.core.SearchHighlight
 import dev.monochromatic.musicplayer.core.SearchResult
 import dev.monochromatic.musicplayer.core.SearchResultKind
 import dev.monochromatic.musicplayer.core.SearchState
+import dev.monochromatic.musicplayer.core.TemplateEditorEdit
+import dev.monochromatic.musicplayer.core.TemplateEditorState
 import dev.monochromatic.musicplayer.core.TrackListEntry
 import dev.monochromatic.musicplayer.core.TrackRowModel
 import dev.monochromatic.musicplayer.core.railFor
@@ -65,6 +69,7 @@ import dev.monochromatic.musicplayer.listNameStyle
 import dev.monochromatic.musicplayer.playerTheme
 import dev.monochromatic.musicplayer.searchPage
 import dev.monochromatic.musicplayer.trackListPane
+import dev.monochromatic.musicplayer.templateEditor
 import dev.monochromatic.musicplayer.transportDeck
 import java.io.File
 import org.junit.Assert.assertEquals
@@ -129,6 +134,24 @@ private const val JAPANESE_NAME: String = "夜明けの向こう側 曲名"
  * in logical pixels.
  */
 private const val SLINT_BODY_MEDIUM_WIDTH_PX: Int = 64
+
+/** Valid editor template whose caret can sit in either argument of its tf call. */
+private const val HELP_SIGNATURE_TEMPLATE: String = "\$tf(mi(len), m:ss)\$"
+
+/** Caret offset in [HELP_SIGNATURE_TEMPLATE] after the first argument, showing tf's seconds help. */
+private const val HELP_SECONDS_CARET: Int = 11
+
+/** Caret offset in [HELP_SIGNATURE_TEMPLATE] inside tf's format argument, showing its format help. */
+private const val HELP_FORMAT_CARET: Int = 15
+
+/** Empty editor actions: the rendered case only reads the drawn help. */
+private val HELP_SIGNATURE_ACTIONS: TemplateEditorActions = TemplateEditorActions(
+    onEdit = { },
+    onFocusChanged = { },
+    onInsertField = { },
+    onReset = { },
+    onBack = { },
+)
 
 /** Font weights the app asks of Material theme roles and list names. */
 private val WEIGHTS: List<FontWeight> = listOf(
@@ -285,6 +308,25 @@ private fun inkPixels(node: SemanticsNodeInteraction): Int {
         }
     }
     return dark
+}
+
+/** Returns the first and last columns of a drawn line that hold dark letter pixels. */
+private fun inkColumnSpan(pixels: PixelMap): IntRange {
+    /** Columns that have at least one dark pixel. */
+    val columns: MutableList<Int> = mutableListOf()
+    for (x in 0 until pixels.width) {
+        for (y in 0 until pixels.height) {
+            val color = pixels[x, y]
+            /** Mean channel value of this pixel, below which it counts as ink. */
+            val luminance = (color.red + color.green + color.blue) / 3f
+            if (luminance < 0.5f) {
+                columns.add(x)
+                break
+            }
+        }
+    }
+    require(columns.isNotEmpty()) { "the drawn line has no dark pixels" }
+    return columns.first()..columns.last()
 }
 
 /** One invented track row carrying [title]. */
@@ -462,6 +504,72 @@ class RobotoFlexTextWiringTest {
         assertEquals("playing Search result name line breaks", beforeEnds, lineEnds(after))
         val afterInk: Int = inkPixels(textNode(SONG_TITLE))
         assertTrue("playing Search result name draws heavier: before=$beforeInk after=$afterInk", afterInk > beforeInk)
+    }
+
+    /** The help signature grades the argument around the caret without moving any letter of the line. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun theHelpSignatureGradesTheArgumentWithoutMovingTheLine() {
+        /** The editor state whose caret moves between the two arguments of tf. */
+        val state = mutableStateOf(
+            TemplateEditorState.initial(emptyList()).withEdit(
+                TemplateEditorEdit(
+                    text = HELP_SIGNATURE_TEMPLATE,
+                    selectionStart = HELP_SECONDS_CARET,
+                    selectionEnd = HELP_SECONDS_CARET,
+                ),
+            ),
+        )
+        composeTestRule.setContent {
+            playerTheme {
+                Box(modifier = Modifier.size(411.dp, 891.dp)) {
+                    templateEditor(state = state.value, actions = HELP_SIGNATURE_ACTIONS, fold = flatCrease())
+                }
+            }
+        }
+        composeTestRule.waitForIdle()
+        /** Help around the seconds argument. */
+        val secondsHelp = state.value.help ?: error("the caret after the first argument shows tf help")
+        assertEquals("seconds", secondsHelp.parameter)
+        /** Drawn row of the signature with its plain spoken name. */
+        val secondsNode = composeTestRule.onNodeWithContentDescription(secondsHelp.signature, useUnmergedTree = true)
+        /** Pixels of the signatures drawn with the seconds argument graded. */
+        val secondsPixels = secondsNode.captureToImage().toPixelMap()
+        /** First and last inked columns of the signature with seconds graded. */
+        val secondsSpan = inkColumnSpan(secondsPixels)
+        composeTestRule.runOnIdle {
+            state.value = state.value.withEdit(
+                TemplateEditorEdit(
+                    text = HELP_SIGNATURE_TEMPLATE,
+                    selectionStart = HELP_FORMAT_CARET,
+                    selectionEnd = HELP_FORMAT_CARET,
+                ),
+            )
+        }
+        composeTestRule.waitForIdle()
+        /** Help around the format argument. */
+        val formatHelp = state.value.help ?: error("the caret inside the second argument shows tf help")
+        assertEquals("format", formatHelp.parameter)
+        assertEquals("the same signature names both arguments", secondsHelp.signature, formatHelp.signature)
+        /** Drawn row of the signature with its plain spoken name. */
+        val formatNode = composeTestRule.onNodeWithContentDescription(formatHelp.signature, useUnmergedTree = true)
+        /** Pixels of the signatures drawn with the format argument graded. */
+        val formatPixels = formatNode.captureToImage().toPixelMap()
+        /** First and last inked columns of the signature with format graded. */
+        val formatSpan = inkColumnSpan(formatPixels)
+        assertEquals("the signature row width", secondsPixels.width, formatPixels.width)
+        assertEquals("the signature row height", secondsPixels.height, formatPixels.height)
+        assertEquals("the signature starts at the same column", secondsSpan.first, formatSpan.first)
+        assertEquals("the signature ends at the same column", secondsSpan.last, formatSpan.last)
+        /** Pixels whose colour changes when the graded argument moves. */
+        var movedPixels = 0
+        for (y in 0 until secondsPixels.height) {
+            for (x in 0 until secondsPixels.width) {
+                if (secondsPixels[x, y] != formatPixels[x, y]) {
+                    movedPixels += 1
+                }
+            }
+        }
+        assertTrue("moving the caret grades a different argument", movedPixels > 0)
     }
 
     /** A script Roboto Flex lacks keeps its line breaks and height when its song starts; mixed lines keep height. */

@@ -23,6 +23,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -231,7 +232,7 @@ class TemplateEditorFitWiringTest {
             scene.scale.value = scale
             composeTestRule.waitForIdle()
             /** Bounds of the signature line. */
-            val signature = boundsOf(hasText(help.signature))
+            val signature = boundsOf(hasContentDescription(help.signature))
             assertInsidePane(signature, width, "the help signature", context)
             /** Bounds of the argument sentence under it. */
             val description = boundsOf(hasText(help.description))
