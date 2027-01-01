@@ -7739,6 +7739,18 @@ as the reading of it:
 - Where the two apps differ without such a reason,
   that is a question of its own for each case,
   and neither app's way wins by default.
+- What stands on a screen because of what an app is made of is asked for in the same way.
+  The mark "Made with Slint" on the page Licenses is the case at hand:
+  Slint's royalty-free license asks for it where Slint is distributed in an application,
+  which the desktop app does and the Android app does not.
+  So the page gets a property for it,
+  the desktop says yes and Android no,
+  and Android's page goes on without the mark as it does today.
+- One part that cannot be written for an app keeps only itself from being written.
+  The generator names the component it concerns,
+  and `--app-drawn` leaves that one to the app while everything around it is written.
+  The owner's question whether it makes sense that a logo on one page holds up the whole window
+  (2027-01-01T06:59) showed that it did not work that way yet.
 
 #### What is shared, and what a shared crate looks like (2026-12-31T16:31:00-05:00)
 
