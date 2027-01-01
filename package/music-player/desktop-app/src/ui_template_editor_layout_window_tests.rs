@@ -379,22 +379,6 @@ fn rows_and_controls_of_the_template_editor_grow_with_the_text() {
     for width in WIDTHS {
         let small = editor_at(width, WINDOW_HEIGHT, SCALES[0]);
         let large = editor_at(width, WINDOW_HEIGHT, SCALES[1]);
-        let small_header = box_of(
-            &ElementHandle::find_by_element_type_name(&small, "SettingsPageHeader")
-                .next()
-                .expect("the page header exists"),
-        );
-        let large_header = box_of(
-            &ElementHandle::find_by_element_type_name(&large, "SettingsPageHeader")
-                .next()
-                .expect("the page header exists"),
-        );
-        assert!(
-            large_header.3 > small_header.3 + 1.0,
-            "at {width} px the header is {} px at 100 percent and {} px at 200 percent",
-            small_header.3,
-            large_header.3
-        );
         let small_row = box_of(&first(&small, "TemplateEditor::field-touch"));
         let large_row = box_of(&first(&large, "TemplateEditor::field-touch"));
         assert!(
@@ -416,12 +400,28 @@ fn rows_and_controls_of_the_template_editor_grow_with_the_text() {
         small_reset.set_editor_can_reset(true);
         settle();
         advance(100);
+        let small_header = box_of(
+            &ElementHandle::find_by_element_type_name(&small_reset, "SettingsPageHeader")
+                .next()
+                .expect("the page header exists"),
+        );
         let small_reset_height = box_of(&only(&small_reset, "TemplateEditor::reset-touch")).3;
         let large_reset = editor_at(width, WINDOW_HEIGHT, RESET_GROWTH_SCALE);
         large_reset.set_editor_can_reset(true);
         settle();
         advance(100);
+        let large_header = box_of(
+            &ElementHandle::find_by_element_type_name(&large_reset, "SettingsPageHeader")
+                .next()
+                .expect("the page header exists"),
+        );
         let large_reset_height = box_of(&only(&large_reset, "TemplateEditor::reset-touch")).3;
+        assert!(
+            large_header.3 > small_header.3 + 1.0,
+            "at {width} px the header is {} px at 100 percent and {} px at {RESET_GROWTH_SCALE} scale",
+            small_header.3,
+            large_header.3
+        );
         assert!(
             large_reset_height > small_reset_height + 1.0,
             "at {width} px the Reset button is {small_reset_height} px at 100 percent and {large_reset_height} px at {RESET_GROWTH_SCALE} scale"

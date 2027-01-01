@@ -290,11 +290,15 @@ export component TemplateEditor inherits Rectangle {
             // below the band so every row of the editor stays clear of the hinge. Its own height is read from the content
             // before any strip, so its answer never feeds back into the rule.
             body-fold := RowClearOfLyingFold {
+                // The folded body fills the page width.
+                width: parent.width;
                 band-top: Fold.band-top(root.width, root.height);
                 band-bottom: Fold.band-bottom(root.width, root.height);
                 text-top: header-row.height + flick.content-y;
                 text-height: body-content.preferred-height;
                 body-content := VerticalLayout {
+                    // The body content fills the folded body's width.
+                    width: parent.width;
                     // Heading above the preview rows.
                     preview-heading-fold := VerticalLayout {
                 preview-heading-content := PageBodyPadding {
