@@ -71,7 +71,6 @@ export {
   processIdsWithCmdline,
   type ProcessTableReads,
 } from './process-ids-by-cmdline.ts';
-export { buildTsrsArgs, } from './tsrs-args.ts';
 export {
   type CapturedSubprocessFailure,
   UnjudgedAnalysisError,
@@ -79,12 +78,6 @@ export {
   ToolKilledBySignalError,
   ToolNotStartedError,
 } from './tool-failure.ts';
-export {
-  filterTsrsOutput,
-  isContinuationLine,
-  isDiagnosticLine,
-  isNodeModulesDiagnostic,
-} from './tsrs-output-filter.ts';
 export {
   PLAYWRIGHT_BASE_IMAGE_PREFIX,
   PLAYWRIGHT_IMAGE_TAG_SUFFIX,
