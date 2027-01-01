@@ -17,6 +17,7 @@ import { join, } from 'node:path';
 
 import {
   appendCargoSettings,
+  appendRunnerWorkspaceCargoSettings,
   cargoHomeOf,
   parallelFrontendBuildLinesOf,
 } from '../dist/final/node/ci-push-checks-testing.mjs';
@@ -138,6 +139,39 @@ await describe({
               runnerName: '',
               processors: 16,
             },),).toEqual([],);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: appendRunnerWorkspaceCargoSettings.name,
+      children: [
+        it({
+          name: 'writes build lines into the runner workspace configuration\'s build table, keeping what is already there and writing nothing for an empty folder or no lines',
+          fn: async () => {
+            await using scratch = await usingTempDirectory({ prefix: 'runner-workspace-cargo-settings-', },);
+            const runnerWorkspace = join(scratch.path, 'runner-workspace',);
+            await appendRunnerWorkspaceCargoSettings({
+              runnerWorkspace,
+              buildLines: ['rustflags = ["-Zunstable-options", "--jobs-frontend=4"]',],
+            },);
+            const config = join(runnerWorkspace, '.cargo', 'config.toml',);
+            expect(await readFile(config, 'utf8',),).toBe('[build]\nrustflags = ["-Zunstable-options", "--jobs-frontend=4"]\n',);
+            await writeFile(config, '[build]\nbuild-dir = "x"\n[unstable]\nchecksum-freshness = true\n',);
+            await appendRunnerWorkspaceCargoSettings({
+              runnerWorkspace,
+              buildLines: ['rustflags = ["-Zunstable-options", "--jobs-frontend=8"]',],
+            },);
+            expect(await readFile(config, 'utf8',),).toBe('[build]\nrustflags = ["-Zunstable-options", "--jobs-frontend=8"]\nbuild-dir = "x"\n[unstable]\nchecksum-freshness = true\n',);
+            await appendRunnerWorkspaceCargoSettings({
+              runnerWorkspace: '',
+              buildLines: ['rustflags = ["-Zunstable-options", "--jobs-frontend=4"]',],
+            },);
+            await appendRunnerWorkspaceCargoSettings({
+              runnerWorkspace,
+              buildLines: [],
+            },);
+            expect(await readFile(config, 'utf8',),).toBe('[build]\nrustflags = ["-Zunstable-options", "--jobs-frontend=8"]\nbuild-dir = "x"\n[unstable]\nchecksum-freshness = true\n',);
           },
         },),
       ],

@@ -15,6 +15,7 @@ import {
 
 import {
   appendCargoSettings,
+  appendRunnerWorkspaceCargoSettings,
   cargoHomeOf,
   parallelFrontendBuildLinesOf,
 } from './ci-push-checks-cargo-runner-settings.ts';
@@ -80,19 +81,22 @@ export async function settleToolchain({
     ],
     cwd,
   },);
+  if (parallelFrontend) await appendRunnerWorkspaceCargoSettings({
+    runnerWorkspace: process.env
+      .RUNNER_WORKSPACE
+      ?? '',
+    buildLines: parallelFrontendBuildLinesOf({
+      githubActions: process.env
+        .GITHUB_ACTIONS
+        ?? '',
+      runnerName: process.env
+        .RUNNER_NAME
+        ?? '',
+      processors: availableParallelism(),
+    },),
+  },);
   await appendCargoSettings({
-    buildLines: [
-      ...(buildsOutsideCheckout ? [BUILD_FOLDER_LINE,] : []),
-      ...(parallelFrontend ? parallelFrontendBuildLinesOf({
-        githubActions: process.env
-          .GITHUB_ACTIONS
-          ?? '',
-        runnerName: process.env
-          .RUNNER_NAME
-          ?? '',
-        processors: availableParallelism(),
-      },) : []),
-    ],
+    buildLines: buildsOutsideCheckout ? [BUILD_FOLDER_LINE,] : [],
     cargoHome: cargoHomeOf({
       cargoHome: process.env
         .CARGO_HOME
