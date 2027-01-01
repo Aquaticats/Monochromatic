@@ -97,6 +97,8 @@ fn record_with_current(
         lock_file: directory.join("chromapm.lock.json"),
         real: crate_dir.join("current").join("bin").join("cli-git-native"),
         scope: ScopeKind::Repo,
+        source: None,
+        placed: None,
     };
 }
 
@@ -107,6 +109,8 @@ fn a_record_round_trips_and_a_bad_one_is_refused() {
         lock_file: PathBuf::from("/work/chromapm.lock.json"),
         real: PathBuf::from("/root/cargo/x/current/bin/x"),
         scope: ScopeKind::Repo,
+        source: None,
+        placed: None,
     };
     assert_eq!(parse_record(&render_record(&record)), Some(record));
     assert_eq!(parse_record("not json"), None);
@@ -124,6 +128,8 @@ fn a_global_record_round_trips_and_a_record_without_a_scope_belongs_to_a_tree() 
         lock_file: PathBuf::from("/config/chromapm.lock.json"),
         real: PathBuf::from("/root/cargo/x/current/bin/x"),
         scope: ScopeKind::Global,
+        source: None,
+        placed: None,
     };
     assert_eq!(parse_record(&render_record(&record)), Some(record));
     let older = parse_record("{\"toolId\":\"a\",\"lockFile\":\"/l\",\"real\":\"/r\"}")
@@ -413,6 +419,8 @@ fn moved_archive_record(
             .join(format!("demo-release-{recorded}-linux"))
             .join("tool"),
         scope: ScopeKind::Repo,
+        source: None,
+        placed: None,
     };
 }
 
@@ -561,6 +569,8 @@ fn the_warning_names_the_program_under_current_when_the_recorded_folder_was_dele
         lock_file: directory.join("chromapm.lock.json"),
         real: recorded.clone(),
         scope: ScopeKind::Global,
+        source: None,
+        placed: None,
     };
     let launch = prepare_launch(&record, Some(&lock_text("0.4.0")));
     let started: PathBuf = crate_dir

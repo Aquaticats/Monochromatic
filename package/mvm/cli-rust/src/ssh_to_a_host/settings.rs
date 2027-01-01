@@ -592,10 +592,10 @@ pub(crate) fn kept_options(
     socket: &str,
     idle_seconds: u64,
 ) -> Vec<String> {
-    let persist: String = format!("ControlPersist={idle_seconds}");
-    let connect: String = format!("ConnectTimeout={CONNECT_TIMEOUT_SECONDS}");
-    let interval: String = format!("ServerAliveInterval={ALIVE_INTERVAL_SECONDS}");
-    let count: String = format!("ServerAliveCountMax={ALIVE_COUNT_MAX}");
+    let persist: String = idle_seconds.to_string();
+    let connect: String = CONNECT_TIMEOUT_SECONDS.to_string();
+    let interval: String = ALIVE_INTERVAL_SECONDS.to_string();
+    let count: String = ALIVE_COUNT_MAX.to_string();
     let mut words: Vec<String> = Vec::new();
     words.extend(option("ControlPath", socket));
     words.extend(option("ControlMaster", "auto"));
@@ -641,9 +641,9 @@ pub(crate) fn kept_only_options(socket: &str) -> Vec<String> {
 /// function hostDirectOptions() { return ['-o', 'ControlPath=none', ...]; }
 /// ```
 pub(crate) fn direct_options() -> Vec<String> {
-    let connect: String = format!("ConnectTimeout={CONNECT_TIMEOUT_SECONDS}");
-    let interval: String = format!("ServerAliveInterval={ALIVE_INTERVAL_SECONDS}");
-    let count: String = format!("ServerAliveCountMax={ALIVE_COUNT_MAX}");
+    let connect: String = CONNECT_TIMEOUT_SECONDS.to_string();
+    let interval: String = ALIVE_INTERVAL_SECONDS.to_string();
+    let count: String = ALIVE_COUNT_MAX.to_string();
     let mut words: Vec<String> = Vec::new();
     words.extend(option("ControlPath", "none"));
     words.extend(option("ControlMaster", "no"));

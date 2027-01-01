@@ -36,6 +36,7 @@ mod notes;
 /// ```
 pub(crate) use host_files::{
     HostOs,
+    folder_of,
     host_folder_child_path,
     host_root_folder,
     note_file_path,

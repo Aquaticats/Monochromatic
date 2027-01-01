@@ -495,6 +495,19 @@ mod ssh_to_a_host;
 mod hyper_v_list_answer;
 
 /// What:
+///     Answers `mvm --backend hyper-v exec` from the machine's note,
+///     PowerShell Direct or the relay and guest ssh.
+/// Why:
+///     A command runs inside a Hyper-V machine without starting Node.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { hyperVExec } from './backend/hyper-v/machine-command.ts';
+/// ```
+#[cfg(unix)]
+mod hyper_v_exec_answer;
+
+/// What:
 ///     Answers `mvm --backend utm list` from the Mac's notes and UTM's machine list.
 /// Why:
 ///     The listing prints today's rows without starting Node.

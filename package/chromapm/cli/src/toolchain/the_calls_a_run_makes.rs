@@ -15,9 +15,8 @@
 /// What:
 /// One run's counts of the reads a control measures.
 /// Why:
-/// An idle install's known need is one folder record read,
-/// one manager record read,
-/// one lock read and no process table read,
+/// An idle install reads its own manager record and no folder record entry,
+/// no other folder's lock and no process table,
 /// and a growth control compares the counts as more folders and processes stand.
 #[cfg(test)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
