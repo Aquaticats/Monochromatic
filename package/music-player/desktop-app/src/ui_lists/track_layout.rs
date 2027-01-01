@@ -13,10 +13,7 @@
 //! and the probes cost no copy of the list.
 
 /// Imports the width measurement helpers.
-use super::track_line_measurer::{
-    RowLineFactors,
-    TrackLineMeasurer,
-};
+use super::track_line_measurer::TrackLineMeasurer;
 /// Imports the width types and line comparison.
 use super::track_lines::{
     LineStyle,
@@ -26,6 +23,7 @@ use super::track_lines::{
 };
 /// Imports the published state and geometry helpers.
 use super::track_layout_state::{
+    REFINEMENT_FIRST_DELAY_MS,
     published,
     recompute_geometry,
     update_widths,

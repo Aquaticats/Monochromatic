@@ -186,7 +186,7 @@ pub(crate) fn row_lines_from_widths(
 /// `current_row_position` finds the shown row that is the playing row.
 /// Why:
 /// the bold title width belongs to that one row.
-fn current_row_position(rows: &[ListRow]) -> Option<usize> {
+pub(crate) fn current_row_position(rows: &[ListRow]) -> Option<usize> {
     for (index, row) in rows.iter().enumerate() {
         if row.current {
             return Some(index);
@@ -199,7 +199,7 @@ fn current_row_position(rows: &[ListRow]) -> Option<usize> {
 /// `estimate_row_widths` gives a row's rough widths from the lengths of its texts.
 /// Why:
 /// a large list shows its first frame with these estimates before exact shaping fills them in.
-fn estimate_row_widths(
+pub(crate) fn estimate_row_widths(
     row: &ListRow,
     metrics: &TrackTextMetrics,
 ) -> RowTextWidths {

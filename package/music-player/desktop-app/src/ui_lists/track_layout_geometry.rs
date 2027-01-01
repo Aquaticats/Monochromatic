@@ -162,17 +162,13 @@ pub(crate) fn pane_width_changed(
         }
     };
     republish_layout_for_width(window, rows, width);
-    let scroll_offset: f32 = match top_row {
-        Some(index) => {
-            let new_offset: f32 = {
-                let stored = published().borrow();
-                top_of_px(&stored.tops, index)
-            };
-            window.set_scroll_offset(new_offset);
-            window.set_scroll_tick(window.get_scroll_tick() + 1);
-            new_offset
-        }
-        None => old_offset,
-    };
+    if let Some(index) = top_row {
+        let new_offset: f32 = {
+            let stored = published().borrow();
+            top_of_px(&stored.tops, index)
+        };
+        window.set_scroll_offset(new_offset);
+        window.set_scroll_tick(window.get_scroll_tick() + 1);
+    }
     schedule_visible_cut_refresh(window);
 }

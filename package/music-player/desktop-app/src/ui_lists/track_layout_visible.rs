@@ -11,10 +11,7 @@
 use slint::ComponentHandle;
 
 /// Imports the width measurement helpers.
-use super::track_line_measurer::{
-    TrackLineMeasurer,
-    measure_row_widths,
-};
+use super::track_line_measurer::measure_row_widths;
 /// Imports the width types and line comparison.
 use super::track_lines::{
     LineStyle,

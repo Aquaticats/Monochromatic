@@ -18,6 +18,7 @@ use slint::ComponentHandle;
 /// Imports the width measurement,
 /// line comparison and cut-flag helpers.
 use super::track_line_measurer::{
+    DEFAULT_ROW_LINE_FACTORS,
     RowLineFactors,
     TrackLineMeasurer,
     measure_playing_title_width,
