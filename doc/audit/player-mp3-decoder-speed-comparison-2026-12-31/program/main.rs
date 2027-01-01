@@ -12,7 +12,7 @@ use std::path::Path;
 use std::time::Duration;
 
 const TARGET_TURN: Duration = Duration::from_millis(10);
-const ROUNDS: usize = 9;
+const ROUNDS: usize = 27;
 
 const FNV_OFFSET: u64 = 0xcbf2_9ce4_8422_2325;
 const FNV_PRIME: u64 = 0x0000_0100_0000_01b3;
@@ -441,6 +441,60 @@ macro_rules! decoder_arm {
                 return out;
             }
 
+            /// The first complete frame only,
+            /// without scanning the rest of the file.
+            fn first_frame(
+                bytes: &[u8],
+                kind: Kind,
+            ) -> Option<(usize, usize)> {
+                let mut at = 0usize;
+                if bytes.len() >= 10 && bytes.starts_with(b"ID3") {
+                    at = 10
+                        + ((usize::from(bytes[6] & 0x7f) << 21)
+                            | (usize::from(bytes[7] & 0x7f) << 14)
+                            | (usize::from(bytes[8] & 0x7f) << 7)
+                            | usize::from(bytes[9] & 0x7f));
+                }
+                while at + 4 <= bytes.len() {
+                    if bytes[at] != 0xff || bytes[at + 1] & 0xe0 != 0xe0 {
+                        at += 1;
+                        continue;
+                    }
+                    let fourth = [bytes[at], bytes[at + 1], bytes[at + 2], bytes[at + 3]];
+                    match kind {
+                        Kind::Mp3 => {
+                            let Ok(header) = FrameHeader::parse(fourth) else {
+                                at += 1;
+                                continue;
+                            };
+                            let size = header.frame_size();
+                            let start = 4 + if header.crc_protected { 2 } else { 0 };
+                            if size <= start + header.side_info_len() || at + size > bytes.len() {
+                                at += 1;
+                                continue;
+                            }
+                            return Some((at, size));
+                        }
+                        Kind::Layer12 => {
+                            let Ok(header) = Layer12Header::parse(fourth) else {
+                                at += 1;
+                                continue;
+                            };
+                            let Some(size) = header.frame_size() else {
+                                at += 1;
+                                continue;
+                            };
+                            if size <= 6 || at + size > bytes.len() {
+                                at += 1;
+                                continue;
+                            }
+                            return Some((at, size));
+                        }
+                    }
+                }
+                return None;
+            }
+
             /// Seconds of the file's middle and its frame count,
             /// used to ask every arm for the same place.
             pub fn midpoint_seconds(
@@ -556,8 +610,7 @@ macro_rules! decoder_arm {
                         }
                         Op::First => {
                             let start = Instant::now();
-                            let list = frames(black_box(bytes), kind);
-                            let pcm = if let Some(&(at, size)) = list.first() {
+                            let pcm = if let Some((at, size)) = first_frame(black_box(bytes), kind) {
                                 match kind {
                                     Kind::Mp3 => {
                                         let mut decoder = Mp3Decode::new();
@@ -615,8 +668,7 @@ macro_rules! decoder_arm {
                 kind: Kind,
             ) -> Digest {
                 let mut digest = Digest::empty();
-                let list = frames(bytes, kind);
-                if let Some(&(at, size)) = list.first() {
+                if let Some((at, size)) = first_frame(bytes, kind) {
                     let pcm = match kind {
                         Kind::Mp3 => {
                             let mut decoder = Mp3Decode::new();
@@ -1185,26 +1237,32 @@ fn report_file_case(
     let mut symphonia_second: Vec<f64> = Vec::new();
     let mut old_first: Vec<f64> = Vec::new();
     let mut old_second: Vec<f64> = Vec::new();
-    let order = [0usize, 1, 2, 2, 1, 0];
-    for _ in 0..ROUNDS {
-        for (slot, arm) in order.iter().enumerate() {
-            let (secs, _) = arm_run_file(*arm, self_mode, op, fixture, passes, false);
-            match *arm {
+    let base_order = [0usize, 1, 2, 2, 1, 0];
+    for round in 0..ROUNDS {
+        let mut symphonia_seen = 0usize;
+        let mut old_seen = 0usize;
+        let shift = round % base_order.len();
+        for offset in 0..base_order.len() {
+            let arm = base_order[(offset + shift) % base_order.len()];
+            let (secs, _) = arm_run_file(arm, self_mode, op, fixture, passes, false);
+            match arm {
                 0 => {
                     symphonia.push(secs);
-                    if slot < 3 {
+                    if symphonia_seen == 0 {
                         symphonia_first.push(secs);
                     } else {
                         symphonia_second.push(secs);
                     }
+                    symphonia_seen += 1;
                 }
                 1 => {
                     old.push(secs);
-                    if slot < 3 {
+                    if old_seen == 0 {
                         old_first.push(secs);
                     } else {
                         old_second.push(secs);
                     }
+                    old_seen += 1;
                 }
                 _ => main.push(secs),
             }
@@ -1254,9 +1312,11 @@ fn report_part_case(
     let same = old_digest == new_digest;
     let mut old: Vec<f64> = Vec::new();
     let mut main: Vec<f64> = Vec::new();
-    let order = [1usize, 2, 2, 1];
-    for _ in 0..ROUNDS {
-        for arm in order {
+    let base_order = [1usize, 2, 2, 1];
+    for round in 0..ROUNDS {
+        let shift = round % base_order.len();
+        for offset in 0..base_order.len() {
+            let arm = base_order[(offset + shift) % base_order.len()];
             let (secs, _) = arm_run_part(arm, self_mode, which, seed, passes, false);
             if arm == 1 {
                 old.push(secs);
