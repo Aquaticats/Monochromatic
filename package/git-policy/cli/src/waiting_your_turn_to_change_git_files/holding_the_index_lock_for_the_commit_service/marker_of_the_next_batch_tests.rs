@@ -86,7 +86,8 @@ fn index_in(name: &str) -> (PathBuf, PathBuf) {
     return (root, index);
 }
 
-/// The names in the index's directory other than the index and its lock.
+/// The names in the index's directory other than the index,
+/// its lock and a hidden publication staging file.
 fn leftovers(index: &Path) -> Vec<String> {
     let mut names: Vec<String> = std::fs::read_dir(index.parent().expect("directory"))
         .expect("listing")
@@ -95,15 +96,17 @@ fn leftovers(index: &Path) -> Vec<String> {
             return entry.file_name().to_string_lossy().into_owned();
         })
         .filter(|name| {
-            return name != "index" && name != "index.lock";
+            return name != "index"
+                && name != "index.lock"
+                && !crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::is_a_staging_name(name.as_str());
         })
         .collect();
     names.sort();
     return names;
 }
 
-/// Waits until the marker made ahead is on its way to being ready:
-/// its file exists.
+/// Waits until the marker made ahead is ready:
+/// its whole file stands under its name.
 fn until_staged(index: &Path) {
     let began: Instant = Instant::now();
     while leftovers(index).is_empty() {
@@ -684,13 +687,8 @@ fn the_marker_made_ahead_names_this_process_and_the_batch() {
         "the_marker_made_ahead_names_this_process_and_the_batch",
         || {
             let (root, index) = index_in("prestage-identity");
-            crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::staging_files_of_the_lock::THE_OLD_ORDER_IS_ASKED_FOR.store(true, Ordering::SeqCst);
             start_with(sync_file, &index, 16);
-            let held: Instant = Instant::now();
-            while !crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::staging_files_of_the_lock::THE_OLD_ORDER_HAS_THE_FILE_EMPTY.load(Ordering::SeqCst) {
-                assert!(held.elapsed() < Duration::from_secs(10), "the marker was never created empty");
-                std::thread::sleep(Duration::from_millis(1));
-            }
+            until_staged(&index);
             let name: String = leftovers(&index).remove(0);
             let scope: &str = crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_identity::current_pid_scope()
                 .expect("a PID namespace");
@@ -708,7 +706,6 @@ fn the_marker_made_ahead_names_this_process_and_the_batch() {
             let text: String =
                 std::fs::read_to_string(index.parent().expect("directory").join(&name))
                     .expect("text");
-            crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::staging_files_of_the_lock::THE_OLD_ORDER_MAY_GO_ON.store(true, Ordering::SeqCst);
             assert_eq!(text, marker_text(16, &own_identity).expect("text"));
             discard();
             remove(root.as_path());

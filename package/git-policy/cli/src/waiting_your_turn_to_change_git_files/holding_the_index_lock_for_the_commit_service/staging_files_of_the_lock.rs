@@ -17,6 +17,7 @@
 //! ```
 
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file_unsynced;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_identity::{
     HolderState,
     ReaderView,
@@ -25,7 +26,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_w
     marker_of,
 };
 use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::process_birth_identity;
-use std::io::Write;
+use std::os::unix::fs::OpenOptionsExt;
 use std::path::{
     Path,
     PathBuf,
@@ -94,18 +95,20 @@ fn digits_of_scope(tail: &[u8]) -> String {
 ///  Creates the staging file of the lock at `lock` for batch `seq`,
 /// new and holding `marker`.
 /// Why:
-///   Opened with exclusive creation and never truncation,
-/// so a name that already exists (whatever it is a name of) is an error and no file of another attempt is emptied.
+///   The marker is written to a hidden staging file beside it and published whole under the staging name,
+/// so a reader never meets that name empty or half written;
+///  a name that already exists (whatever it is a name of) is an error and no file of another attempt is emptied.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// await writeFile(stagedPath, marker, { flag: 'wx' })
+/// await writePrivateFile(stagedPath, marker, { flag: 'wx' })
 /// ```
 ///
 /// # Errors
 ///
-/// The storage error when the file cannot be created or written;
-/// it is removed again when only the write failed.
+/// The storage error when the file cannot be created,
+/// written or opened;
+/// it is removed again when only the write or open failed.
 /// The file is returned open:
 /// the holder keeps it for as long as the hold lasts,
 /// because it is the lock's own inode.
@@ -119,40 +122,21 @@ pub fn stage_marker(
         Err(error) => return Err(std::io::Error::other(error.0)),
     };
     let staged: PathBuf = staged_path_for(lock, seq, token.as_str());
-    let mut file = std::fs::OpenOptions::new()
+    write_private_file_unsynced(staged.as_path(), marker.as_bytes())?;
+    let file: std::fs::File = match std::fs::OpenOptions::new()
         .read(true)
         .write(true)
-        .create_new(true)
-        .open(&staged)?;
-    #[cfg(test)]
-    if THE_OLD_ORDER_IS_ASKED_FOR.load(std::sync::atomic::Ordering::SeqCst) {
-        THE_OLD_ORDER_HAS_THE_FILE_EMPTY.store(true, std::sync::atomic::Ordering::SeqCst);
-        let began: std::time::Instant = std::time::Instant::now();
-        while !THE_OLD_ORDER_MAY_GO_ON.load(std::sync::atomic::Ordering::SeqCst)
-            && began.elapsed() < std::time::Duration::from_secs(10)
-        {
-            std::thread::sleep(std::time::Duration::from_millis(1));
+        .custom_flags(libc::O_NOFOLLOW)
+        .open(&staged)
+    {
+        Ok(opened) => opened,
+        Err(error) => {
+            let _removed = std::fs::remove_file(&staged);
+            return Err(error);
         }
-    }
-    if let Err(error) = file.write_all(marker.as_bytes()) {
-        drop(file);
-        let _removed = std::fs::remove_file(&staged);
-        return Err(error);
-    }
+    };
     return Ok((staged, file));
 }
-
-#[cfg(test)]
-pub(crate) static THE_OLD_ORDER_IS_ASKED_FOR: std::sync::atomic::AtomicBool =
-    std::sync::atomic::AtomicBool::new(false);
-
-#[cfg(test)]
-pub(crate) static THE_OLD_ORDER_HAS_THE_FILE_EMPTY: std::sync::atomic::AtomicBool =
-    std::sync::atomic::AtomicBool::new(false);
-
-#[cfg(test)]
-pub(crate) static THE_OLD_ORDER_MAY_GO_ON: std::sync::atomic::AtomicBool =
-    std::sync::atomic::AtomicBool::new(false);
 
 /// The process number and the PID namespace a staging file's name carries.
 /// A name of an earlier release carries a number and no namespace,

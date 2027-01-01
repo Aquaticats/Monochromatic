@@ -472,7 +472,7 @@ pub fn take(
 
 /// How many markers made ahead are finished,
 /// so a control waits for the idle time's making rather than for a clock:
-/// a file appears in the directory before its text is written.
+/// a file appears in the directory before its flush ends.
 #[cfg(test)]
 pub fn finished_markers() -> usize {
     return crate::waiting_your_turn_to_change_git_files::the_state_a_landing_carries_with_its_task::landing_state_carried_by_its_task::with_the_landing_state(|state| {
