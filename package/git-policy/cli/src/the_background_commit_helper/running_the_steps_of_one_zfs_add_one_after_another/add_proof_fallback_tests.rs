@@ -1541,7 +1541,7 @@ fn a_fallback_add_in_a_folder_with_no_chromapm_plan_queues_nothing_and_says_noth
                 .and_then(|folder| return folder.parent())
                 .expect("the fixture root");
             let work: PathBuf =
-                git_policy_cli::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::work_directory(
+                crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::work_directory(
                     root.join("checkout/.git").as_path(),
                 );
             assert!(
