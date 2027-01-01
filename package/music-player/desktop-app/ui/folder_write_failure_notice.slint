@@ -57,7 +57,7 @@ export component FolderWriteNoticeSettingsLine inherits Rectangle {
             }
 
             Rectangle {
-                // Least 48 px touch target; the label's 16 px side padding and 4 px top and bottom padding size it.
+                // Least 48 px touch target; the label's 16 px side padding sizes its width and its line sets its height.
                 min-width: Theme.touch-target;
                 min-height: Theme.touch-target;
                 preferred-width: line-learn-content.preferred-width;
@@ -75,8 +75,6 @@ export component FolderWriteNoticeSettingsLine inherits Rectangle {
                 line-learn-content := HorizontalLayout {
                     padding-left: 16px;
                     padding-right: 16px;
-                    padding-top: 4px;
-                    padding-bottom: 4px;
                     alignment: center;
                     cross-axis-alignment: center;
                     // The Learn more button speaks its own name, so the drawn label adds no accessible text.
