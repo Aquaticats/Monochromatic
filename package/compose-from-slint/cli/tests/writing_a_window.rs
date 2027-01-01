@@ -144,6 +144,20 @@ fn array_length_is_written_as_the_list_size() {
     assert!(text.contains("names.value).size"), "text: {text}");
 }
 
+// What: a color's channel reads become byte helpers on the color, so the text follows a tint.
+// Why: Slint's `.red`, `.green`, `.blue` and `.alpha` are bytes from 0 to 255.
+#[test]
+fn color_channels_are_written_as_bytes() {
+    // Generated window text, support files and file name.
+    let (text, _support, name) = generate("color_channels.slint");
+    // The window file is named after the exported component.
+    assert_eq!(name, "ColorChannels.kt");
+    // Every channel read goes through the support helper.
+    assert!(text.contains("colorChannels("), "text: {text}");
+    assert!(text.contains(".red"), "text: {text}");
+    assert!(text.contains(".alpha"), "text: {text}");
+}
+
 // What: a red rectangle example keeps its written component, element field and bindings.
 // Why: the smallest screen shows written names, the fill casting and the written place.
 #[test]

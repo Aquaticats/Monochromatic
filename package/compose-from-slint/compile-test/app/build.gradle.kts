@@ -78,6 +78,7 @@ abstract class GenerateKotlinTask @Inject constructor(
             "for_in_if.slint" to "*",
             "repeated_sources.slint" to "*",
             "array_length.slint" to "*",
+            "color_channels.slint" to "*",
         )
         for ((name, component) in files) {
             execOperations.exec {
