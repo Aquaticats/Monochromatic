@@ -543,7 +543,7 @@ fn a_merge_commit_warns_about_a_file_deleted_by_hand_without_committing_its_dele
     assert_eq!(
         stderr
             .lines()
-            .filter(|line| line.contains("clean.txt"))
+            .filter(|line| return line.contains("clean.txt"))
             .count(),
         1,
         "one warning line names the deleted file: {stderr}"
