@@ -207,10 +207,8 @@ const BLOCK_PROSE: &str = "This invented paragraph is long enough to count as a 
 
 /// The element ids of the four text kinds a notice block can draw.
 const NOTICE_TEXT_IDS: [&str; 4] = [
-    "LicensesPage::section-heading",
-    "LicensesPage::subsection-heading",
-    "LicensesPage::prose-paragraph",
-    "LicensesPage::lines-text",
+    "LicensesPage::block-heading",
+    "LicensesPage::block-paragraph",
 ];
 
 /// Every notice block text element the page has built,

@@ -1493,10 +1493,8 @@ fn a_text_that_no_row_or_button_says_is_left_for_a_screen_reader_to_read() {
     advance(400);
     let mut blocks: Vec<String> = Vec::new();
     for id in [
-        "LicensesPage::section-heading",
-        "LicensesPage::subsection-heading",
-        "LicensesPage::prose-paragraph",
-        "LicensesPage::lines-text",
+        "LicensesPage::block-heading",
+        "LicensesPage::block-paragraph",
     ] {
         blocks.extend(readable_texts(&app, id));
     }
