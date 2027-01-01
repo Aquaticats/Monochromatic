@@ -88,7 +88,8 @@ internal sealed interface LicensesLoad {
 }
 
 // What:     `private fun kindOf(code: Byte): E_LicenseBlockKind` maps one shared kind code to the generated enum.
-// Why:      The compact shared reply carries one byte per block, and the generated page names its four looks as an enum.
+// Why:      The compact shared reply carries one byte per block, and the generated page names its four looks as an
+//           enum.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -96,6 +97,7 @@ internal sealed interface LicensesLoad {
 //   return code === 0 ? Section : code === 1 ? Subsection : code === 2 ? Prose : Lines;
 // }
 // ```
+/** The look of a block whose kind the shared splitter answered as [code]. */
 private fun kindOf(code: Byte): E_LicenseBlockKind = when (code.toInt()) {
     0 -> E_LicenseBlockKind.Section
     1 -> E_LicenseBlockKind.Subsection
@@ -115,13 +117,16 @@ private fun kindOf(code: Byte): E_LicenseBlockKind = when (code.toInt()) {
 //   return Object.assign([], { length: batch.texts.length, [Symbol.iterator]: ... });
 // }
 // ```
+/** Cuts [notices] into the blocks of the page; a record is made only for a row that is drawn. */
 internal fun licenseNoticeBlocks(notices: String): List<S_LicenseBlock> {
     /** The shared splitter's kind bytes and block texts in file order. */
     val batch = splitLicenseNoticeTexts(notices)
     return object : AbstractList<S_LicenseBlock>() {
+        /** Number of blocks. */
         override val size: Int
             get() = batch.texts.size
 
+        /** The record of the block at [index]. */
         override fun get(index: Int): S_LicenseBlock =
             S_LicenseBlock(kind = kindOf(batch.kinds[index]), text = batch.texts[index])
     }
