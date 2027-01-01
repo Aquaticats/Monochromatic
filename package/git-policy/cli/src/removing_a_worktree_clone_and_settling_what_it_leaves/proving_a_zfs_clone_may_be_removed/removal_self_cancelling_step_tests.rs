@@ -380,7 +380,7 @@ impl TheRemovalCancelling for EchoingAnswer {
 #[test]
 fn a_holder_with_its_working_folder_in_the_clone_is_named_by_the_rollback_refusal() {
     let root: PathBuf =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture(
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture(
             "rollback-names-a-working-directory-holder",
         );
     let slot: PathBuf = root.join("clone");

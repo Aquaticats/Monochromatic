@@ -471,7 +471,7 @@ fn the_places_and_the_excuse_name_sources_this_crate_builds() {
 #[test]
 fn the_scan_finds_a_planted_sentence() {
     let root: PathBuf =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("source-guard-marker-compiled-in");
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("source-guard-marker-compiled-in");
     write_tree(
         root.as_path(),
         &[

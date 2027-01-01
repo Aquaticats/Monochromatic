@@ -60,9 +60,9 @@ import {
 const TEST_TARGET = 'adhoc_tool(\n    name="test.unit",\n)\n';
 
 /**
- A type check target of a generated `BUILD` file, which names the compiler's wrapper as the generated script does.
+ A type check target of a generated `BUILD` file.
  */
-const TYPE_CHECK_TARGET = 'adhoc_tool(\n    name="lint.types",\n    args=["-e", "run(\'tsrs-filter\')"],\n)\n';
+const TYPE_CHECK_TARGET = 'adhoc_tool(\n    name="lint.types",\n    runnable="//:tsrs",\n    args=["--build"],\n)\n';
 
 /**
  The files of the first commit: a package of each kind the check tells apart.

@@ -166,6 +166,20 @@ use crate::beam_destroy_answer::answer as beam_destroy_answer;
 /// import { podmanDestroy } from './backend/podman/lifecycle.ts';
 /// ```
 use crate::podman_destroy_answer::answer as podman_destroy_answer;
+
+/// Import the beam exec answer.
+/// What:
+///     `answer` answers `mvm --backend beam exec <name> -- <command…>` by streaming one Beam call,
+///     and its sibling is the TypeScript `beamExec` and `runExecCommand` pair.
+/// Why:
+///     The ordinary exec runs its command without starting Node,
+///     and every other form is handed over before Beam is asked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { beamExec } from './backend/beam/exec.ts';
+/// ```
+use crate::beam_exec_answer::answer as beam_exec_answer;
 /// Import the podman list answer.
 /// What:
 ///     `answer` answers `mvm --backend podman list` from one Podman listing call.
@@ -507,6 +521,12 @@ fn command_answer_of(
             beam_destroy_answer(subcommand.1, issued.raw_words.as_slice())
         } else if backend_word == "podman" {
             podman_destroy_answer(subcommand.1, issued.raw_words.as_slice())
+        } else {
+            return None;
+        }
+    } else if subcommand.0 == "exec" {
+        if backend_word == "beam" {
+            beam_exec_answer(subcommand.1, issued.raw_words.as_slice())
         } else {
             return None;
         }

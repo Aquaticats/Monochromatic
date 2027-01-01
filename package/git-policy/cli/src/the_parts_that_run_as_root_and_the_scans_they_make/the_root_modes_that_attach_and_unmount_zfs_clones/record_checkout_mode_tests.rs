@@ -15,7 +15,7 @@
 //! const line = runWith(places, { checkout: fixture.checkout }, true, 0);
 //! ```
 
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::control_home;
 use super::run_with;
 use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::a_fixture_configuration_only_this_account_may_write::write_a_fixture_configuration_only_this_account_may_write;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::handler_mode_arguments_requests::RecordCheckoutRequest;
@@ -240,7 +240,7 @@ impl Fixture {
     /// A fixture of this control's own,
     /// with a configuration naming the checkout and the container.
     fn new(name: &str) -> Fixture {
-        let folder: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture(
+        let folder: PathBuf = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture(
             format!("record-checkout-{name}").as_str(),
         );
         let _records: std::io::Result<()> = std::fs::create_dir_all(folder.join("records"));

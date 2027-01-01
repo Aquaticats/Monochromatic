@@ -34,8 +34,8 @@ use crate::converting_the_main_checkout::subvolume_file_write_steps::{
     staging_sibling_beside,
     write_beside_then_rename,
 };
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_btrfs_fixture_root_a_run_states::btrfs_fixture;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_finishes_an_interrupted_destroy::finish_interrupted_destroys;
 use std::fs::File;
@@ -217,7 +217,7 @@ fn btrfs_a_recorded_destroy_is_finished_when_a_pool_a_killed_clear_left_is_the_o
 ///  which is what a record of a running removal must say.
 #[test]
 fn a_record_left_by_an_earlier_removal_is_replaced_and_never_read_as_this_removals_proof() {
-    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("recorded-destroy-stale");
+    let root: PathBuf = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("recorded-destroy-stale");
     let common_dir: PathBuf = root.join("common");
     let admin: PathBuf = common_dir.join("worktrees/wt");
     std::fs::create_dir_all(admin.as_path()).expect("the registration");
@@ -517,7 +517,7 @@ fn btrfs_a_removal_killed_after_the_mark_is_finished_by_the_next_command() {
 /// ```
 #[test]
 fn the_finish_leaves_the_staging_file_of_a_record_where_it_stands() {
-    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("recorded-destroy-staging-file");
+    let root: PathBuf = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("recorded-destroy-staging-file");
     let common_dir: PathBuf = root.join("common");
     let admin: PathBuf = common_dir.join("worktrees/wt");
     std::fs::create_dir_all(admin.as_path()).expect("the registration");
@@ -583,7 +583,7 @@ fn the_finish_leaves_the_staging_file_of_a_record_where_it_stands() {
 /// ```
 #[test]
 fn a_published_record_that_is_no_destroy_record_is_still_answered_and_still_forgotten() {
-    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("recorded-destroy-broken-record");
+    let root: PathBuf = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("recorded-destroy-broken-record");
     let common_dir: PathBuf = root.join("common");
     let folder: PathBuf = common_dir.join(RECORD_FOLDER);
     std::fs::create_dir_all(folder.as_path()).expect("the records' folder");
@@ -627,7 +627,7 @@ fn the_records_of_a_removal_wait_for_no_disk() {
         module_path!(),
         "the_records_of_a_removal_wait_for_no_disk",
         || {
-            let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("recorded-destroy-no-disk");
+            let root: PathBuf = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("recorded-destroy-no-disk");
             let common_dir: PathBuf = root.join("common");
             let admin: PathBuf = common_dir.join("worktrees/wt");
             std::fs::create_dir_all(admin.as_path()).expect("the registration");
@@ -676,7 +676,7 @@ fn a_record_a_power_cut_lost_or_tore_stops_nothing_and_loses_nothing() {
     for (label, kept_part) in [("absent", None), ("empty", Some(0)), ("torn", Some(2))] {
         for renamed_aside in [false, true] {
             let case: String = format!("{label}, renamed aside: {renamed_aside}");
-            let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture(
+            let root: PathBuf = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture(
                 format!("recorded-destroy-power-cut-{label}-{renamed_aside}").as_str(),
             );
             let repo: PathBuf = repository(root.as_path(), "repo");

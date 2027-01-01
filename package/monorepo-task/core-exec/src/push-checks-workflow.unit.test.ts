@@ -735,6 +735,7 @@ const HEAVY_JOB_IDS: readonly string[] = [...new Set(HEAVY_CHECKS.map(function j
  The jobs that call a workflow for a check, by the check's own job, which waits for them and takes over their result.
  */
 const CALLED_JOB_OF: ReadonlyMap<string, readonly string[]> = new Map([
+  ['closure-rust', ['closure-rust-rented-run',],],
   ['music-player-desktop-tests', ['music-player-desktop-tests-run',],],
   ['rust-lint', ['rust-lint-rented-run',],],
   ['rust-tests', ['rust-tests-rented-run',],],
@@ -1276,7 +1277,7 @@ await describe({
              */
             const job = jobOf({ id: 'closure-rust', },);
             expect(job.id,).not.toBe(QUICK_JOB,);
-            expect(needsOf({ job, },),).toStrictEqual(['choose-checks',],);
+            expect(needsOf({ job, },),).toStrictEqual(['choose-checks', 'closure-rust-rented-run',],);
             expect(valueOfKey({
               lines: jobHeaderOf({ job, },),
               key: 'runs-on',
@@ -1362,6 +1363,53 @@ await describe({
             expect(lintText,).toContain(`PACKAGES: \${{ needs.choose-checks.outputs.check-closure-rust-packages }}`,);
             expect(lintText,).toContain(`SHARD: \${{ matrix.shard }}/\${{ matrix.shards }}`,);
             expect(lintStep?.fields.get('run',) ?? '',).not.toContain('${{');
+          },
+        },),
+        it({
+          name: 'rents a machine for the closure rule check through the workflow Google signs in to, and does the check here when none can be rented',
+          fn: async () => {
+            /**
+             The job that calls the workflow which rents the machine.
+             */
+            const called = jobOf({ id: 'closure-rust-rented-run', },);
+            expect(needsOf({ job: called, },),).toStrictEqual(['choose-checks',],);
+            expect(valueOfKey({
+              lines: jobHeaderOf({ job: called, },),
+              key: 'if',
+            },),).toBe(`\${{ !cancelled() && needs.choose-checks.outputs.check-closure-rust-rented == 'true' }}`,);
+            expect(valueOfKey({
+              lines: jobHeaderOf({ job: called, },),
+              key: 'uses',
+            },),).toBe('./.github/workflows/rust-checks-on-rented-machines.yml',);
+            const calledText = called.lines.join('\n',);
+            expect(calledText,).toContain('      check: closure-rust',);
+            expect(calledText,).toContain(`      packages: \${{ needs.choose-checks.outputs.check-closure-rust-packages }}`,);
+            /**
+             The closure rule job that takes over the rented result or does the work itself.
+             */
+            const job = jobOf({ id: 'closure-rust', },);
+            const jobText = job.lines.join('\n',);
+            expect(jobText,).toContain(
+              `      RUNS_HERE: \${{ matrix.rented != true || needs.closure-rust-rented-run.outputs.no-machine == 'true' }}`,
+            );
+            /**
+             The step that runs the closure rule check.
+             */
+            const check = stepsOf({ job, },)
+              .find(function isCheck(step: WorkflowStep,): boolean {
+                return (step.fields.get('id',) ?? '') === 'closure-rust';
+              },);
+            const checkText = (check?.lines ?? []).join('\n',);
+            expect(checkText,).toContain(`RENTED: \${{ env.RUNS_HERE != 'true' }}`,);
+            expect(checkText,).toContain(`RENTED_RESULT: \${{ needs.closure-rust-rented-run.result }}`,);
+            expect(checkText,).toContain(`RENTED_RECORD_STATE: \${{ needs.closure-rust-rented-run.outputs.record-state }}`,);
+            /**
+             The check chooser's outputs that publish the plan's rented answer.
+             */
+            const planHeader = jobHeaderOf({ job: jobOf({ id: CHECK_CHOOSER_JOB, },), },);
+            expect(planHeader,).toContain(
+              `      check-closure-rust-rented: \${{ steps.plan.outputs.check-closure-rust-rented }}`,
+            );
           },
         },),
       ],
