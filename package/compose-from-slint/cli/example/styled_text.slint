@@ -17,8 +17,6 @@ export component StyledLabel inherits Window {
     background: white;
 
     VerticalLayout {
-        padding-left: 8px;
-        padding-top: 8px;
         row-label := StyledText {
             text: @markdown("\{root.item.label-before}<u>\{root.item.access}</u>\{root.item.label-after}");
             default-color: ActionMenuTheme.on-surface;
