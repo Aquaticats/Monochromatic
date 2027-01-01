@@ -8007,7 +8007,7 @@ Messages and screen readers:
   It goes when watching works again or another folder is opened.
   Until then the player looks through the folder again when its window comes to the front,
   at most once a minute.
-- **Each text is said once.**
+- Each text is said once.
   A text inside a row,
   a button or a group has no name of its own when that row,
   button or group already says it.
@@ -8026,7 +8026,7 @@ What stands behind both apps:
 
 ### D220. Freya is tried beside Slint for the desktop window (2026-12-31T15:10:00-05:00)
 
-The owner asked "What'd you think of https://github.com/freya-rs/freya ?",
+The owner asked "What'd you think of [https://github.com/freya-rs/freya](https://github.com/freya-rs/freya) ?",
 and on the first answer:
 "No,
 what?
