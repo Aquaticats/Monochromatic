@@ -333,8 +333,8 @@ static NOTICES_SAID: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::
 /// the program's file name and its first argument,
 /// as in `pnpm install`.
 /// Why:
-///   Two uses of one program (`cargo metadata`,
-/// `cargo clean`) have different gaps,
+///   Two uses of one program (`pnpm install`,
+/// `pnpm rebuild`) have different gaps,
 /// and the arguments after the first are paths that would make a name for every worktree.
 ///
 /// In TS you'd write (pseudocode):

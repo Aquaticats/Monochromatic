@@ -58,6 +58,10 @@ export const EXPECTED_KERNEL_RELEASE = '6.8.0-147-generic';
  */
 export const KERNEL_BTF = '/sys/kernel/btf/vmlinux';
 /**
+ The file in a stored module folder naming the OpenZFS release the module and userspace were built for.
+ */
+export const OPENZFS_MODULE_RELEASE_MARKER = 'openzfs-release';
+/**
  Where the running kernel exposes each loaded module's BTF.
  */
 export const MODULE_BTF = '/sys/kernel/btf/zfs';

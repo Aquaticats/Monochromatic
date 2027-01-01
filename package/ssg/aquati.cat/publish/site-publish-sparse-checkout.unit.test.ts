@@ -73,6 +73,7 @@ const SETUP_FOLDERS = [
   // package/monorepo-task/core-exec/src/pants-setup.ts; both run before an install and load the shared download
   // retry policy from its package source.
   'package/download-retry/core',
+  'package/github-actions-step/core',
   'package/monorepo-task/core-exec',
 ] as const;
 
@@ -93,6 +94,7 @@ const NARROW_CHECKOUT_JOB = 'release';
 const NARROW_CHECKOUT_FOLDERS = [
   '.github/actions/pants-setup',
   'package/download-retry/core',
+  'package/github-actions-step/core',
   'package/monorepo-task/core-exec/src',
 ] as const;
 

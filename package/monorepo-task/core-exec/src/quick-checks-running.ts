@@ -8,15 +8,17 @@ import * as nodeFileSystem from 'node:fs/promises';
 
 import { anyPathMatches, } from './ci-push-checks-paths.ts';
 import { LINT_CHANGED_FILES_ONLY, } from './ci-push-checks-types.ts';
-import type * as stepSupport from './github-actions-step-support-program.ts';
+import { whyLinesOf, } from './quick-checks-why-lines.ts';
+import type * as stepSupport from './github-actions-step-support.ts';
 import type * as table from './quick-checks-table.data.ts';
 
 //region The shapes
 
 /**
- What one check ended as: passed, failed, a program that could not start, or a check no changed path called for.
+ What one check ended as: passed, failed, a program that could not start, not judged, or a check no changed path called
+ for.
  */
-export type QuickCheckStatus = 'passed' | 'failed' | 'cannot-start' | 'not-needed';
+export type QuickCheckStatus = 'passed' | 'failed' | 'cannot-start' | 'not-judged' | 'not-needed';
 
 /**
  What one program run answered.
@@ -98,19 +100,14 @@ type RunItem = {
 //region The words and numbers the report uses
 
 /**
- How many trailing output lines a red check shows.
- */
-const WHY_LINE_COUNT = 20;
-
-/**
- How many characters of one output line a red check shows.
- */
-const WHY_LINE_LENGTH = 300;
-
-/**
  How many milliseconds make one second.
  */
 const MILLISECONDS_PER_SECOND = 1_000;
+
+/**
+ The exit status a check ends with when it could not judge the change and left the question to GitHub.
+ */
+export const NOT_JUDGED_STATUS = 2;
 
 /**
  The sign that no core-exec build runs because no selected check needs it.
@@ -193,37 +190,6 @@ export async function selectQuickChecks({
  */
 function isRedOutcome(outcome: CommandOutcome,): boolean {
   return (outcome.startErrorCode !== undefined) || (outcome.status !== 0);
-}
-
-/**
- The last non-empty lines of one output, each cut at the report's line length.
-
- @param text - what the program wrote to its output streams
-
- @returns the lines that say why
-
- @example
- ```ts
- whyLinesOf('one\ntwo\n');
- ```
- */
-function whyLinesOf(text: string,): readonly string[] {
-  /**
-   The lines kept so far.
-   */
-  const kept: string[] = [];
-  for (const line of text.split('\n',)) {
-    /**
-     The line without trailing spaces.
-     */
-    const trimmed = line.trimEnd();
-    if (trimmed.length === 0) continue;
-    kept.push(trimmed.slice(
-      0,
-      WHY_LINE_LENGTH,
-    ),);
-  }
-  return kept.slice(-WHY_LINE_COUNT,);
 }
 
 /**
@@ -418,15 +384,22 @@ export async function runQuickChecks({
      Whether a command of the check ran and refused.
      */
     const failed = outcomes.some(function redOf(outcome: CommandOutcome,): boolean {
-      return isRedOutcome(outcome,);
+      return isRedOutcome(outcome,) && (outcome.status !== check.notJudgedStatus);
     },);
+    /**
+     Whether a command of the check said it could not judge the change.
+     */
+    const notJudged = (check.notJudgedStatus !== undefined)
+      && outcomes.some(function notJudgedOf(outcome: CommandOutcome,): boolean {
+        return (outcome.startErrorCode === undefined) && (outcome.status === check.notJudgedStatus);
+      },);
     /**
      The lines to print under the check's result line.
      */
     const reasons: string[] = [];
     if (cannotStart || failed) {
       for (const outcome of outcomes) {
-        if (!isRedOutcome(outcome,)) continue;
+        if ((!isRedOutcome(outcome,)) || (outcome.status === check.notJudgedStatus)) continue;
         reasons.push(`$ ${outcome.commandLine}`,);
         if (outcome.startErrorCode !== undefined) {
           reasons.push(`could not start: ${outcome.startErrorCode}`,);
@@ -460,6 +433,13 @@ export async function runQuickChecks({
       );
       reasons.push(`whole output: ${relative}`,);
     }
+    else if (notJudged) {
+      for (const outcome of outcomes) {
+        if ((outcome.startErrorCode === undefined) && (outcome.status === check.notJudgedStatus)) {
+          reasons.push(...whyLinesOf(`${outcome.stdout}${outcome.stderr}`,),);
+        }
+      }
+    }
     /**
      The check's whole run in seconds, rounded to tenths.
      */
@@ -468,7 +448,7 @@ export async function runQuickChecks({
     ) / 10;
     return {
       name: check.name,
-      status: cannotStart ? 'cannot-start' : failed ? 'failed' : 'passed',
+      status: cannotStart ? 'cannot-start' : failed ? 'failed' : notJudged ? 'not-judged' : 'passed',
       seconds,
       reasons,
     };
