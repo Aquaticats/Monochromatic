@@ -1357,12 +1357,8 @@ adhoc_tool(
 # Workspace: builds the shared Oxlint config into the checkout
 adhoc_tool(
     name="lint.oxlint",
-    runnable="//:node",
-    args=[
-        "--input-type=module-typescript",
-        "-e",
-        "\nconst { existsSync } = await import('node:fs')\nconst { join, resolve } = await import('node:path')\nconst { execFileSync } = await import('node:child_process')\nconst findMonorepoRoot = (start) => {\n  let current = resolve(start)\n  while (!existsSync(join(current, 'pants.toml'))) {\n    const parent = resolve(current, '..')\n    if (parent === current) { return resolve(start) }\n    current = parent\n  }\n  return current\n}\nconst monorepoRoot = findMonorepoRoot(process.cwd())\nconst runWorkspaceNode = (packagePath, entryName, entryArgs) => {\n  const packageRoot = join(monorepoRoot, packagePath)\n  const built = join(packageRoot, 'dist', 'final', 'node', entryName + '.mjs')\n  const source = join(packageRoot, 'src', entryName + '.ts')\n  const entry = existsSync(built) ? built : existsSync(source) ? source : null\n  if (entry === null) { throw new Error('missing built or source entry: ' + packagePath + '/' + entryName) }\n  execFileSync('node', [entry, ...entryArgs], { stdio: 'inherit' })\n}\nconst ensureOxlintConfig = () => {\n  runWorkspaceNode('package/monorepo-task/core-exec', 'ensure-oxlint-config', [])\n}\n\nensureOxlintConfig()\nrunWorkspaceNode('package/monorepo-task/core-exec', 'oxlint-wrapper', [])",
-    ],
+    runnable="//:oxlint",
+    args=[],
     execution_dependencies=[
         ":sources",
         "//:gitignore",
@@ -1506,7 +1502,7 @@ adhoc_tool(
 # Workspace: formats or generates files in the checkout, so it is never cached or replayed
 run_shell_command(
     name="format.oxlint",
-    command="exec node ../../monorepo-task/core-exec/src/run-task-with-forwarded-arguments.ts eyJmbGFncyI6W10sInBvc2l0aW9uYWxzIjpbeyJuYW1lIjoiYXJncyIsInZhcmlhZGljIjp0cnVlLCJyZXF1aXJlZCI6ZmFsc2V9XX0= WyJub2RlIiwgIi0taW5wdXQtdHlwZT1tb2R1bGUtdHlwZXNjcmlwdCIsICItZSIsICJcblxuY29uc3QgeyBleGlzdHNTeW5jIH0gPSBhd2FpdCBpbXBvcnQoJ25vZGU6ZnMnKVxuY29uc3QgeyBqb2luLCByZXNvbHZlIH0gPSBhd2FpdCBpbXBvcnQoJ25vZGU6cGF0aCcpXG5jb25zdCB7IGV4ZWNGaWxlU3luYyB9ID0gYXdhaXQgaW1wb3J0KCdub2RlOmNoaWxkX3Byb2Nlc3MnKVxuY29uc3QgZmluZE1vbm9yZXBvUm9vdCA9IChzdGFydCkgPT4ge1xuICBsZXQgY3VycmVudCA9IHJlc29sdmUoc3RhcnQpXG4gIHdoaWxlICghZXhpc3RzU3luYyhqb2luKGN1cnJlbnQsICdwYW50cy50b21sJykpKSB7XG4gICAgY29uc3QgcGFyZW50ID0gcmVzb2x2ZShjdXJyZW50LCAnLi4nKVxuICAgIGlmIChwYXJlbnQgPT09IGN1cnJlbnQpIHsgcmV0dXJuIHJlc29sdmUoc3RhcnQpIH1cbiAgICBjdXJyZW50ID0gcGFyZW50XG4gIH1cbiAgcmV0dXJuIGN1cnJlbnRcbn1cbmNvbnN0IG1vbm9yZXBvUm9vdCA9IGZpbmRNb25vcmVwb1Jvb3QocHJvY2Vzcy5jd2QoKSlcbmNvbnN0IHJ1bldvcmtzcGFjZU5vZGUgPSAocGFja2FnZVBhdGgsIGVudHJ5TmFtZSwgZW50cnlBcmdzKSA9PiB7XG4gIGNvbnN0IHBhY2thZ2VSb290ID0gam9pbihtb25vcmVwb1Jvb3QsIHBhY2thZ2VQYXRoKVxuICBjb25zdCBidWlsdCA9IGpvaW4ocGFja2FnZVJvb3QsICdkaXN0JywgJ2ZpbmFsJywgJ25vZGUnLCBlbnRyeU5hbWUgKyAnLm1qcycpXG4gIGNvbnN0IHNvdXJjZSA9IGpvaW4ocGFja2FnZVJvb3QsICdzcmMnLCBlbnRyeU5hbWUgKyAnLnRzJylcbiAgY29uc3QgZW50cnkgPSBleGlzdHNTeW5jKGJ1aWx0KSA/IGJ1aWx0IDogZXhpc3RzU3luYyhzb3VyY2UpID8gc291cmNlIDogbnVsbFxuICBpZiAoZW50cnkgPT09IG51bGwpIHsgdGhyb3cgbmV3IEVycm9yKCdtaXNzaW5nIGJ1aWx0IG9yIHNvdXJjZSBlbnRyeTogJyArIHBhY2thZ2VQYXRoICsgJy8nICsgZW50cnlOYW1lKSB9XG4gIGV4ZWNGaWxlU3luYygnbm9kZScsIFtlbnRyeSwgLi4uZW50cnlBcmdzXSwgeyBzdGRpbzogJ2luaGVyaXQnIH0pXG59XG5jb25zdCBlbnN1cmVPeGxpbnRDb25maWcgPSAoKSA9PiB7XG4gIHJ1bldvcmtzcGFjZU5vZGUoJ3BhY2thZ2UvbW9ub3JlcG8tdGFzay9jb3JlLWV4ZWMnLCAnZW5zdXJlLW94bGludC1jb25maWcnLCBbXSlcbn1cblxuZW5zdXJlT3hsaW50Q29uZmlnKClcbnJ1bldvcmtzcGFjZU5vZGUoJ3BhY2thZ2UvbW9ub3JlcG8tdGFzay9jb3JlLWV4ZWMnLCAnb3hsaW50LXdyYXBwZXInLCBbJy0tZml4JywgLi4uSlNPTi5wYXJzZShwcm9jZXNzLmVudi51c2FnZV9hcmdzX2pzb24gPz8gcHJvY2Vzcy5lbnYudXNhZ2VfYXJnc19qc29uID8/ICdbXScpXSkiXQ== \"$@\"",
+    command="exec node ../../monorepo-task/core-exec/src/oxlint-fix-until-stable.ts \"$@\"",
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
 )
@@ -1517,7 +1513,7 @@ adhoc_tool(
     args=[
         "--input-type=module-typescript",
         "-e",
-        "\n\nconst { existsSync } = await import('node:fs')\nconst { join, resolve } = await import('node:path')\nconst { execFileSync } = await import('node:child_process')\nconst findMonorepoRoot = (start) => {\n  let current = resolve(start)\n  while (!existsSync(join(current, 'pants.toml'))) {\n    const parent = resolve(current, '..')\n    if (parent === current) { return resolve(start) }\n    current = parent\n  }\n  return current\n}\nconst monorepoRoot = findMonorepoRoot(process.cwd())\nconst runWorkspaceNode = (packagePath, entryName, entryArgs) => {\n  const packageRoot = join(monorepoRoot, packagePath)\n  const built = join(packageRoot, 'dist', 'final', 'node', entryName + '.mjs')\n  const source = join(packageRoot, 'src', entryName + '.ts')\n  const entry = existsSync(built) ? built : existsSync(source) ? source : null\n  if (entry === null) { throw new Error('missing built or source entry: ' + packagePath + '/' + entryName) }\n  execFileSync('node', [entry, ...entryArgs], { stdio: 'inherit' })\n}\nconst ensureOxlintConfig = () => {\n  runWorkspaceNode('package/monorepo-task/core-exec', 'ensure-oxlint-config', [])\n}\n\nensureOxlintConfig()\nrunWorkspaceNode('package/monorepo-task/core-exec', 'oxlint-wrapper', ['--fix', ...[]])",
+        "\n\nconst { existsSync } = await import('node:fs')\nconst { join, resolve } = await import('node:path')\nconst { execFileSync } = await import('node:child_process')\nconst findMonorepoRoot = (start) => {\n  let current = resolve(start)\n  while (!existsSync(join(current, 'pants.toml'))) {\n    const parent = resolve(current, '..')\n    if (parent === current) { return resolve(start) }\n    current = parent\n  }\n  return current\n}\nconst monorepoRoot = findMonorepoRoot(process.cwd())\nconst runWorkspaceNode = (packagePath, entryName, entryArgs) => {\n  const packageRoot = join(monorepoRoot, packagePath)\n  const built = join(packageRoot, 'dist', 'final', 'node', entryName + '.mjs')\n  const source = join(packageRoot, 'src', entryName + '.ts')\n  const entry = existsSync(built) ? built : existsSync(source) ? source : null\n  if (entry === null) { throw new Error('missing built or source entry: ' + packagePath + '/' + entryName) }\n  execFileSync('node', [entry, ...entryArgs], { stdio: 'inherit' })\n}\n\nrunWorkspaceNode('package/monorepo-task/core-exec', 'oxlint-fix-until-stable', [])",
     ],
     execution_dependencies=[":sources", "//:gitignore"],
     log_output=True,

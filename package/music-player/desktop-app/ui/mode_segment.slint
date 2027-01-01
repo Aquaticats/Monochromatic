@@ -1,0 +1,257 @@
+// One connected segment of the mode control. The outline has square inner corners and rounds only
+// the corners the group exposes, so adjacent segments share one hairline. The label, the middle ellipsis and the tail
+// stand in one layout row beside the check mark, so a larger text size grows the segment with its label.
+import { Theme } from "theme.slint";
+import { Focus, KeyBadge } from "focus.slint";
+import { Tip } from "tip.slint";
+
+// One connected segment of the mode control, placed by the deck's flexbox.
+export component ModeSegment inherits Rectangle {
+    // True when this segment is the playback mode in effect.
+    in property <bool> selected;
+    // Visible text of the segment.
+    in property <string> label;
+    // End of the visible text, drawn right after the label when the label is cut with an ellipsis, so the text reads
+    // "start...end" (D1's middle ellipsis for the Shuffle segment's folder name); empty for no tail.
+    in property <string> label-tail: "";
+    // True when the label carries D1's middle ellipsis, which draws an explicit ellipsis between the label and tail.
+    in property <bool> label-cut: false;
+    // Width the label is laid out in, already capped for the shuffle folder name.
+    in property <length> label-width;
+    // Font size of the label, already multiplied by the text scale.
+    in property <length> label-size;
+    // Top-left outside corner radius; zero when the corner is internal to the group.
+    in property <length> radius-tl: 0px;
+    // Top-right outside corner radius.
+    in property <length> radius-tr: 0px;
+    // Bottom-right outside corner radius.
+    in property <length> radius-br: 0px;
+    // Bottom-left outside corner radius.
+    in property <length> radius-bl: 0px;
+    // Key hint badge text of this segment; empty draws none.
+    in property <string> badge: "";
+    // Tooltip text of this segment, with its shortcut.
+    in property <string> tip: "";
+    // Spoken label for assistive technology, with the full folder name in the shuffle segment.
+    in property <string> spoken;
+    // Index of this order in the mode control, so assistive technology's delegated focus picks the chosen segment.
+    in property <int> mode-index: 0;
+    // Fired when the user presses the segment.
+    callback activated();
+
+    // Path coordinates are unitless, so the outline works in float pixels. Radii are floored at a
+    // hair above zero because a zero-radius arc is undefined in SVG terms.
+    property <float> pw: root.width / 1px;
+    // Segment height in float pixels.
+    property <float> ph: root.height / 1px;
+    // Largest radius the inset outline can hold: half the shorter side less the stroke, so the two arcs on one side never cross.
+    property <float> r-max: (min(root.pw, root.ph) - 1) / 2;
+    // Top-left radius in float pixels, floored and capped at the largest radius the outline holds.
+    property <float> r-tl: min(max(root.radius-tl / 1px, 0.01), root.r-max);
+    // Top-right radius in float pixels, floored and capped.
+    property <float> r-tr: min(max(root.radius-tr / 1px, 0.01), root.r-max);
+    // Bottom-right radius in float pixels, floored and capped.
+    property <float> r-br: min(max(root.radius-br / 1px, 0.01), root.r-max);
+    // Bottom-left radius in float pixels, floored and capped.
+    property <float> r-bl: min(max(root.radius-bl / 1px, 0.01), root.r-max);
+
+    // Measurement always reserves the check and gap, so selecting a mode never changes the cut (D135, D136).
+    in property <length> check-slot;
+    // Horizontal padding on each side of the content, passed from the deck.
+    in property <length> content-pad;
+    // Edge length of the check mark glyph, passed from the deck so the glyph and its slot share one measure.
+    in property <length> check-size;
+    // Content color of the segment's surface, which tints the hover and pressed layer of an unselected segment.
+    property <color> layer-tint: Theme.on-surface;
+    // Opacity of the hover or pressed layer of an unselected segment: 8 percent on hover and 12 percent while pressed,
+    // as StateLayer uses. A selected segment steps to the theme's OKLCH-derived hovered and pressed fills instead.
+    property <float> layer-alpha: segment-touch.pressed ? 0.12 : (segment-touch.has-hover ? 0.08 : 0);
+    // Center only what is drawn, keeping the check next to even a short folder name in a wide cell.
+    property <length> shown-width: min(root.label-width, root.width - 2 * root.content-pad - root.check-slot);
+    // Animate only the selection. Resizing and switching folders still place the text immediately.
+    property <float> check-progress: root.selected ? 1 : 0;
+    animate check-progress { duration: 150ms; easing: ease-in-out; }
+
+    // Outline, selected fill and hover tint. The tint is part of the fill because a segment's corners differ,
+    // and StateLayer takes one radius. The half-pixel inset keeps the 1px stroke crisp inside the segment bounds.
+    // The outline traces the whole segment box, so it takes the size its layout cell gives it.
+    Path {
+        width: root.width;
+        height: root.height;
+        fill: root.selected ? (segment-touch.pressed ? Theme.secondary-container-pressed : (segment-touch.has-hover ? Theme.secondary-container-hovered : Theme.secondary-container)) : root.layer-tint.with-alpha(root.layer-alpha);
+        stroke: Theme.outline;
+        stroke-width: 1px;
+
+        MoveTo {
+            x: 0.5 + root.r-tl;
+            y: 0.5;
+        }
+        LineTo {
+            x: root.pw - 0.5 - root.r-tr;
+            y: 0.5;
+        }
+        ArcTo {
+            x: root.pw - 0.5;
+            y: 0.5 + root.r-tr;
+            radius-x: root.r-tr;
+            radius-y: root.r-tr;
+            sweep: true;
+        }
+        LineTo {
+            x: root.pw - 0.5;
+            y: root.ph - 0.5 - root.r-br;
+        }
+        ArcTo {
+            x: root.pw - 0.5 - root.r-br;
+            y: root.ph - 0.5;
+            radius-x: root.r-br;
+            radius-y: root.r-br;
+            sweep: true;
+        }
+        LineTo {
+            x: 0.5 + root.r-bl;
+            y: root.ph - 0.5;
+        }
+        ArcTo {
+            x: 0.5;
+            y: root.ph - 0.5 - root.r-bl;
+            radius-x: root.r-bl;
+            radius-y: root.r-bl;
+            sweep: true;
+        }
+        LineTo {
+            x: 0.5;
+            y: 0.5 + root.r-tl;
+        }
+        ArcTo {
+            x: 0.5 + root.r-tl;
+            y: 0.5;
+            radius-x: root.r-tl;
+            radius-y: root.r-tl;
+            sweep: true;
+        }
+        Close {}
+    }
+
+    // Width of the tail, on a whole pixel; zero without a tail.
+    property <length> tail-width: root.label-tail == "" ? 0px : ceil(tail-text.preferred-width / 1px) * 1px;
+    // Width of the explicit middle ellipsis, on a whole pixel; zero when the label is whole.
+    property <length> ellipsis-width: root.label-cut ? ceil(ellipsis-text.preferred-width / 1px) * 1px : 0px;
+    // Room for the label text before the ellipsis and the tail.
+    property <length> label-room: max(0px, root.shown-width - root.tail-width - root.ellipsis-width);
+    // Width the label text takes: its own width, or the room when it is cut.
+    property <length> label-drawn: min(ceil(label-text.preferred-width / 1px) * 1px, root.label-room);
+    // The entire name stands as one piece: the label, the middle ellipsis and the tail.
+    property <length> text-width: root.label-drawn + root.ellipsis-width + root.tail-width;
+    // Left edge the label takes on a whole pixel; the content row starts one check slot earlier while a check is drawn,
+    // so the label alone is centered at rest and the check plus label together when selected (D135).
+    property <length> text-x: round((root.width - root.text-width + root.check-progress * root.check-slot) / 2 / 1px) * 1px;
+
+    // The visible group: the check mark in its slot when one is drawn, then the label pieces. The row fills the segment
+    // so the texts take the segment's height, and its start padding is the rounded group edge.
+    content := HorizontalLayout {
+        // The content row spans the segment box its layout cell gave it.
+        width: root.width;
+        height: root.height;
+        alignment: start;
+        spacing: 0px;
+        // The group starts one check slot left of the rounded label edge while the check mark is drawn,
+        // and at the label edge when it is not.
+        padding-left: root.text-x - (root.check-progress > 0 ? root.check-slot : 0px);
+
+        // The check mark stands in a cell one slot wide, so the label keeps its full gap from the glyph.
+        if root.check-progress > 0 : VerticalLayout {
+            width: root.check-slot;
+            alignment: center;
+            check-mark := Path {
+                // The check mark is drawn on its own square grid, its edge taken from the label size so it grows with the text.
+                width: root.check-size;
+                height: root.check-size;
+                viewbox-width: 24;
+                viewbox-height: 24;
+                commands: "M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z";
+                fill: Theme.on-secondary-container;
+                opacity: root.check-progress;
+            }
+        }
+
+        // Visible label, placed after the check slot this segment shows. Long text elides at the end.
+        label-text := Text {
+            font-variations: Theme.variations(self.font-size, 0);
+            // The label takes the room its width plan allows, measured from its own preferred width.
+            width: root.label-drawn;
+            text: root.label;
+            font-size: root.label-size;
+            font-weight: 500;
+            color: root.selected ? Theme.on-secondary-container : Theme.on-surface;
+            horizontal-alignment: left;
+            vertical-alignment: center;
+            wrap: no-wrap;
+            overflow: elide;
+            accessible-role: none;
+        }
+        // D1's middle ellipsis, drawn between the label and tail only when the name was shortened.
+        ellipsis-text := Text {
+            font-variations: Theme.variations(self.font-size, 0);
+            visible: root.label-cut;
+            // The ellipsis keeps the whole pixel width its cut needs; zero when the label is whole.
+            width: root.ellipsis-width;
+            text: "…";
+            font-size: root.label-size;
+            font-weight: 500;
+            color: root.selected ? Theme.on-secondary-container : Theme.on-surface;
+            horizontal-alignment: left;
+            vertical-alignment: center;
+            wrap: no-wrap;
+            accessible-role: none;
+        }
+        // End of the text after the ellipsis (empty unless the label was shortened).
+        tail-text := Text {
+            font-variations: Theme.variations(self.font-size, 0);
+            visible: root.label-tail != "";
+            // The tail keeps the whole pixel width its text needs; zero when there is no tail.
+            width: root.tail-width;
+            text: root.label-tail;
+            font-size: root.label-size;
+            font-weight: 500;
+            color: root.selected ? Theme.on-secondary-container : Theme.on-surface;
+            horizontal-alignment: left;
+            vertical-alignment: center;
+            wrap: no-wrap;
+            accessible-role: none;
+        }
+    }
+
+    // Keyboard focus draws nothing here: the ring of the selected segment is drawn by the deck in a layer above all four
+    // segments (D117), because a segment drawn later would otherwise paint over the part of the ring that reaches past
+    // this segment's edge into its neighbour.
+
+    // Whole segment is the touch target, never smaller than 48px tall because the parent's least height sets the segment.
+    segment-touch := TouchArea {
+        mouse-cursor: pointer;
+        // Every order is its own radio button for assistive technology, with its checked state and default action.
+        accessible-role: radio-button;
+        accessible-label: root.spoken;
+        accessible-checkable: true;
+        accessible-checked: root.selected;
+        accessible-item-index: root.mode-index;
+        accessible-action-default => {
+            root.activated();
+        }
+        clicked => {
+            Focus.ring-visible = false;
+            root.activated();
+        }
+        Tooltip {
+            Tip {
+                text: "\{root.tip}";
+            }
+        }
+    }
+    // The key hint badge lies over the segment's top end corner.
+    KeyBadge {
+        x: root.width - self.width;
+        y: 0px;
+        text: root.badge;
+    }
+}

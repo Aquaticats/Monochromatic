@@ -758,7 +758,7 @@ fn a_control_tip_wears_the_inverse_roles_in_both_schemes() {
     let rendered = Rendered::new(WINDOW.0, WINDOW.1);
     press(&rendered.app, ShortcutAction::Settings);
     rendered.wait(300);
-    let back: ElementHandle = only_element(&rendered.app, "SettingsPage::back-touch");
+    let back: ElementHandle = only_element(&rendered.app, "SettingsPageHeader::back-touch");
     for (scheme, scheme_name) in [(1, "light"), (2, "dark")] {
         rendered
             .app
@@ -779,7 +779,7 @@ fn a_control_tip_wears_the_inverse_roles_in_both_schemes() {
 #[test]
 fn a_full_name_tip_wears_the_inverse_roles_in_both_schemes() {
     let rendered = show_long_name_window();
-    let title: ElementHandle = only_element(&rendered.app, "TrackListPane::title-text");
+    let title: ElementHandle = only_element(&rendered.app, "SongRow::title-text");
     for (scheme, scheme_name) in [(1, "light"), (2, "dark")] {
         rendered
             .app

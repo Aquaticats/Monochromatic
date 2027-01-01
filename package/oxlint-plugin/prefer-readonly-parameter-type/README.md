@@ -136,6 +136,14 @@ contract rule.
 Ordinary `--fix` does not alter signatures or contracts;
 semantic rewrites remain suggestion-only.
 
+## Semantic evidence loss
+
+When the TypeScript bridge cannot answer for a file,
+the rule that could not judge it reports an error diagnostic naming the file and the bridge failure,
+so the run fails instead of leaving the file unchecked.
+A file outside every configured project (`project-not-found`) only logs a warning:
+it never had semantic evidence to lose.
+
 ## Diagnostic action guidance
 
 Every readonly-preference finding includes one complete action branch:

@@ -128,7 +128,7 @@ fn a_loaded_track_starts_at_its_starting_gain_with_its_facts_published() {
     assert_eq!(block(&speaker), vec![HALF_VALUE * gain; 4]);
 }
 
-// A track that is paused gives silence, moves no position and keeps its samples for the resume.
+// A track that is paused rests its stream, moves no position and keeps its samples for the resume.
 #[test]
 fn a_paused_track_is_silent_and_resumes_where_it_stopped() {
     let (mut state, speaker, control) = idle_worker();
@@ -138,14 +138,143 @@ fn a_paused_track_is_silent_and_resumes_where_it_stopped() {
     handle_load(&mut state, &control, wav_track(&samples), 1.0);
     fill(&mut state, &control);
 
-    assert_eq!(block(&speaker), vec![0.0; 4]);
+    assert!(speaker.is_resting(), "an opened paused stream rests");
+    assert_eq!(
+        speaker.pull(4),
+        None,
+        "the device is not called while resting"
+    );
     assert_eq!(control.frames_played.load(Ordering::Acquire), 0);
     control.playing.store(true, Ordering::Release);
+    tend_output(&mut state, &control, Instant::now());
+    assert!(speaker.is_started());
     assert_eq!(block(&speaker), vec![HALF_VALUE; 4]);
     control.playing.store(false, Ordering::Release);
-    assert_eq!(block(&speaker), vec![0.0; 4]);
+    tend_output(&mut state, &control, Instant::now());
+    assert!(speaker.is_resting(), "a paused stream rests");
+    assert_eq!(speaker.pull(4), None);
     control.playing.store(true, Ordering::Release);
+    tend_output(&mut state, &control, Instant::now());
+    assert!(speaker.is_started());
     assert_eq!(block(&speaker), vec![OTHER_VALUE; 4]);
+}
+
+// A track opened paused keeps its stream resting until a play starts it at its first sample.
+#[test]
+fn a_track_opened_paused_leaves_the_output_resting_until_play() {
+    let (mut state, speaker, control) = idle_worker();
+    let mut samples = vec![HALF; 4];
+    samples.extend([OTHER; 4]);
+
+    handle_load(&mut state, &control, wav_track(&samples), 1.0);
+    fill(&mut state, &control);
+
+    assert_eq!(speaker.opened(), vec![(TRACK_RATE, 1)]);
+    assert!(
+        speaker.is_resting(),
+        "opening a track does not start its stream"
+    );
+    assert_eq!(speaker.pull(4), None);
+    control.playing.store(true, Ordering::Release);
+    tend_output(&mut state, &control, Instant::now());
+    assert!(speaker.is_started());
+    assert_eq!(block(&speaker), vec![HALF_VALUE; 4]);
+}
+
+// Pause rests the stream without moving the position, and play goes on with the next sample.
+#[test]
+fn a_pause_rests_the_output_and_play_goes_on_without_a_lost_or_repeated_sample() {
+    let (mut state, speaker, control) = idle_worker();
+    let mut samples = vec![HALF; 4];
+    samples.extend([OTHER; 4]);
+    control.playing.store(true, Ordering::Release);
+    handle_load(&mut state, &control, wav_track(&samples), 1.0);
+    fill(&mut state, &control);
+    assert!(speaker.is_started());
+    assert_eq!(block(&speaker), vec![HALF_VALUE; 4]);
+    let heard = control.frames_played.load(Ordering::Acquire);
+
+    control.playing.store(false, Ordering::Release);
+    tend_output(&mut state, &control, Instant::now());
+    assert!(speaker.is_resting(), "pause rests the stream");
+    assert_eq!(
+        speaker.pull(4),
+        None,
+        "the device is not called while resting"
+    );
+    assert_eq!(control.frames_played.load(Ordering::Acquire), heard);
+
+    control.playing.store(true, Ordering::Release);
+    tend_output(&mut state, &control, Instant::now());
+    assert!(speaker.is_started());
+    assert_eq!(
+        block(&speaker),
+        vec![OTHER_VALUE; 4],
+        "play goes on with the next sample, with none repeated or lost"
+    );
+}
+
+// A seek while paused opens a resting stream there, and play starts it at the sought place.
+#[test]
+fn a_seek_while_paused_opens_a_resting_output_and_play_starts_it_where_seeked() {
+    let (mut state, speaker, control) = idle_worker();
+    let second = TRACK_RATE as usize;
+    let mut samples = vec![HALF; second * 2];
+    samples.extend(vec![OTHER; second]);
+    control.playing.store(true, Ordering::Release);
+    handle_load(&mut state, &control, wav_track(&samples), 1.0);
+    fill(&mut state, &control);
+    assert_eq!(block(&speaker), vec![HALF_VALUE; 4]);
+
+    control.playing.store(false, Ordering::Release);
+    tend_output(&mut state, &control, Instant::now());
+    handle_seek(&mut state, &control, 2.5);
+    fill(&mut state, &control);
+    assert!(
+        speaker.is_resting(),
+        "a seek while paused opens a resting stream"
+    );
+    assert_eq!(speaker.pull(4), None);
+
+    control.playing.store(true, Ordering::Release);
+    tend_output(&mut state, &control, Instant::now());
+    assert!(speaker.is_started());
+    assert_eq!(block(&speaker), vec![OTHER_VALUE; 4]);
+}
+
+// A track that ends rests its stream, so nothing keeps the device awake at the end.
+#[test]
+fn a_track_that_ends_rests_the_output() {
+    let (mut state, speaker, control) = idle_worker();
+    control.playing.store(true, Ordering::Release);
+    handle_load(&mut state, &control, wav_track(&[HALF; 6]), 1.0);
+    fill(&mut state, &control);
+    assert_eq!(block(&speaker), vec![HALF_VALUE; 4]);
+    assert_eq!(block(&speaker), vec![HALF_VALUE, HALF_VALUE, 0.0, 0.0]);
+    assert!(control.ended.load(Ordering::Acquire));
+
+    tend_output(&mut state, &control, Instant::now());
+    assert!(speaker.is_resting(), "an ended track rests the stream");
+    assert!(
+        speaker.has_finished(),
+        "what the device still holds of the track is heard before it rests"
+    );
+    assert_eq!(speaker.pull(4), None);
+}
+
+// A pause freezes what the device holds, so the player is silent at once and goes on there.
+#[test]
+fn a_pause_does_not_play_out_what_the_device_holds() {
+    let (mut state, speaker, control) = idle_worker();
+    control.playing.store(true, Ordering::Release);
+    handle_load(&mut state, &control, wav_track(&[HALF; 8]), 1.0);
+    fill(&mut state, &control);
+    assert_eq!(block(&speaker), vec![HALF_VALUE; 4]);
+
+    control.playing.store(false, Ordering::Release);
+    tend_output(&mut state, &control, Instant::now());
+    assert!(speaker.is_resting());
+    assert!(!speaker.has_finished());
 }
 
 // The last samples are followed by silence and the end flag, and the next load starts clean.
@@ -364,6 +493,7 @@ fn a_read_that_fails_pauses_instead_of_ending_the_track() {
     gone.store(false, Ordering::Release);
     handle_seek(&mut state, &control, heard as f64 / f64::from(TRACK_RATE));
     control.playing.store(true, Ordering::Release);
+    tend_output(&mut state, &control, Instant::now());
     fill(&mut state, &control);
 
     assert!(

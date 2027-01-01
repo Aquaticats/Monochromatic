@@ -92,6 +92,7 @@ pub use self::the_plan::{
     ThisRun,
     leftovers,
     plan_the_retirement,
+    plan_the_retirement_with_evidence,
     the_record_in,
     the_removal_of,
 };
@@ -108,6 +109,7 @@ pub use self::the_record::{
     Manager,
     Record,
     held_records,
+    held_records_and_evidence,
     physical_path,
     read_record,
     record_an_install,
@@ -123,6 +125,7 @@ pub use self::the_record::{
 pub use self::the_removal::{
     Retirement,
     retire_with,
+    retire_with_held,
     the_record_after,
 };
 /// Re-exports the sentences a retirement says about one install,
@@ -148,7 +151,10 @@ pub use self::what_a_rustup_name_names::{
     the_name_matches_the_channel,
 };
 /// Re-exports the sentences about programs no record names.
-pub use self::what_nothing_records::leftovers_nothing_records;
+pub use self::what_nothing_records::{
+    leftovers_nothing_records,
+    leftovers_nothing_records_from,
+};
 /// Re-exports what the known locks still name,
 /// which is the question the plan asks before any removal.
 pub use self::what_the_known_locks_name::{

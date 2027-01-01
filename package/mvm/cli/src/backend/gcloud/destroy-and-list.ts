@@ -153,7 +153,13 @@ export async function gcloudDestroy({
     project,
     zones,
   },);
-  if (found.length === 0) {
+  /**
+   Machines the listing holds under this name that carry mvm's ownership label.
+   */
+  const owned = found.filter(function carriesMvmLabel({ labels, },) {
+    return labels.mvm === 'true';
+  },);
+  if (owned.length === 0) {
     await refuseGcloudTemplateNameAsMachine({
       project,
       word,
@@ -165,13 +171,13 @@ export async function gcloudDestroy({
    Whether a folder stood under the machine's name on this host and went.
    */
   const hadFolder = await destroyGcloudFound({
-    found,
+    found: owned,
     project,
     rl,
     word,
     zones: settleZones,
   },);
-  if ((found.length === 0) && (!hadFolder)) {
+  if ((owned.length === 0) && (!hadFolder)) {
     throw new Error(
       `no mvm-managed Google Cloud machine named ${word}, and this host keeps no folder for it either: ${machineFolder({
         name: word,

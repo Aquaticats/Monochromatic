@@ -1,16 +1,18 @@
 // A reusable numeric stepper: a minus button, a number that can be typed between the buttons, its unit and a plus
 // button. The component knows nothing about the setting it edits: the caller gives the name, the unit, the current
-// value and the limits, and receives each change. Every target is 48 by 48 px or wider. Keyboard focus draws the
-// page's focus ring and changes nothing else (D117). While the number is being typed the field is in the text-field
-// focus zone (7), so the player's bare-key shortcuts do not fire, as with the Search query and the template line.
+// value and the limits, and receives each change. Layouts place the number, its unit and the two buttons, so the
+// stepper grows with its text (D214), and every target is at least 48 by 48 px. Keyboard focus draws the page's
+// focus ring and changes nothing else (D117). While the number is being typed the field is in the text-field focus
+// zone (7), so the player's bare-key shortcuts do not fire, as with the Search query and the template line.
 import { Theme } from "theme.slint";
 import { StateLayer } from "state_layer.slint";
 import { Focus, FocusStop, FocusRing } from "focus.slint";
 
-// One minus or plus button of the stepper: a 48 by 48 px target around a 40 px circle. An available button is a filled
-// circle with a 2 px glyph; a button at an end of the range is an outlined circle with a 1 px glyph in a faded color,
-// so the end shows by fill, by glyph weight and by color, never by color alone (CXD). It draws, reports a press and
-// takes keyboard focus; the stepper owns what the press changes. The glyph is two bars, so its weight is a number.
+// One minus or plus button of the stepper: a target at least 48 by 48 px around a 40 px circle. An available button
+// is a filled circle with a 2 px glyph; a button at an end of the range is an outlined circle with a 1 px glyph in a
+// faded color, so the end shows by fill, by glyph weight and by color, never by color alone (CXD). It draws, reports a
+// press and takes keyboard focus; the stepper owns what the press changes. The glyph is two bars, so its weight is a
+// number. Layouts place the circle and the glyph (D214): the target grows with the stepper's row.
 component NumberStepButton inherits Rectangle {
     // True for the plus button, false for the minus button.
     in property <bool> plus: false;
@@ -29,40 +31,65 @@ component NumberStepButton inherits Rectangle {
     property <length> weight: root.available ? 2px : 1px;
     // Length of each bar of the glyph.
     property <length> reach: 16px;
-    width: 48px;
-    height: 48px;
+    // Height one line of the number needs, never under the 48 px touch target.
+    property <length> control-height: max(Theme.touch-target, Theme.body-large-line);
+    // The target is at least one touch target wide and as tall as the number's line.
+    min-width: Theme.touch-target;
+    min-height: root.control-height;
+    // The content layout sizes the width around its 4 px padding and 40 px circle, and its height grows with the line.
+    preferred-width: button-content.preferred-width;
+    preferred-height: max(button-content.preferred-height, root.control-height);
 
-    circle := Rectangle {
-        x: 4px;
-        y: 4px;
-        width: 40px;
-        height: 40px;
-        border-radius: 20px;
-        background: root.available ? Theme.secondary : transparent;
-        border-width: root.available ? 0px : 1px;
-        border-color: Theme.on-surface.with-alpha(0.12);
-        StateLayer {
-            tint: Theme.on-secondary;
-            radius: 20px;
-            hovered: touch.has-hover;
-            pressed: touch.pressed;
-            disabled: !root.available;
-        }
-        // Horizontal bar: the whole minus, and the crossbar of the plus.
-        glyph-bar := Rectangle {
-            x: (parent.width - root.reach) / 2;
-            y: (parent.height - root.weight) / 2;
-            width: root.reach;
-            height: root.weight;
-            background: root.available ? Theme.on-secondary : Theme.on-surface.with-alpha(0.38);
-        }
-        // Vertical bar: the upright of the plus only.
-        if root.plus : glyph-upright := Rectangle {
-            x: (parent.width - root.weight) / 2;
-            y: (parent.height - root.reach) / 2;
-            width: root.weight;
-            height: root.reach;
-            background: root.available ? Theme.on-secondary : Theme.on-surface.with-alpha(0.38);
+    // The content layout centres the 40 px circle with 4 px of clear target on every side.
+    button-content := HorizontalLayout {
+        alignment: center;
+        cross-axis-alignment: center;
+        padding: 4px;
+        // The 40 px circle keeps its size at every text size.
+        circle := Rectangle {
+            width: 40px;
+            height: 40px;
+            border-radius: 20px;
+            background: root.available ? Theme.secondary : transparent;
+            border-width: root.available ? 0px : 1px;
+            border-color: Theme.on-surface.with-alpha(0.12);
+            StateLayer {
+                // The hover and pressed shade lies over the circle.
+                tint: Theme.on-secondary;
+                radius: 20px;
+                hovered: touch.has-hover;
+                pressed: touch.pressed;
+                disabled: !root.available;
+            }
+            // Horizontal bar centred on the circle: the whole minus, and the crossbar of the plus.
+            HorizontalLayout {
+                alignment: center;
+                cross-axis-alignment: center;
+                glyph-bar := Rectangle {
+                    // The bar is 16 px long and as thick as the glyph weight.
+                    width: root.reach;
+                    height: root.weight;
+                    background: root.available ? Theme.on-secondary : Theme.on-surface.with-alpha(0.38);
+                }
+            }
+            // Vertical bar centred on the circle: the upright of the plus only.
+            if root.plus : VerticalLayout {
+                alignment: center;
+                cross-axis-alignment: center;
+                glyph-upright := Rectangle {
+                    // The upright is 16 px long and as thick as the glyph weight.
+                    width: root.weight;
+                    height: root.reach;
+                    background: root.available ? Theme.on-secondary : Theme.on-surface.with-alpha(0.38);
+                }
+            }
+            FocusRing {
+                // The ring lies around the 40 px circle.
+                width: parent.width;
+                height: parent.height;
+                round: true;
+                active: stop.ring;
+            }
         }
     }
     stop := FocusStop {
@@ -71,10 +98,9 @@ component NumberStepButton inherits Rectangle {
         accessible-enabled: root.available;
         zone: 6;
         enabled: root.available;
-        x: 0px;
-        y: 0px;
-        width: 48px;
-        height: 48px;
+        // The stop lies over the whole target.
+        width: parent.width;
+        height: parent.height;
         gained(reason) => {
             root.focused();
         }
@@ -83,14 +109,6 @@ component NumberStepButton inherits Rectangle {
                 root.clicked();
             }
         }
-    }
-    FocusRing {
-        x: 4px;
-        y: 4px;
-        width: 40px;
-        height: 40px;
-        round: true;
-        active: stop.ring;
     }
     touch := TouchArea {
         enabled: root.available;
@@ -104,12 +122,13 @@ component NumberStepButton inherits Rectangle {
 
 // The setting's number stepper: minus, an editable number with its unit, plus. The number cell has a thin outline in
 // the role unselected controls use at rest and a heavier accent outline over a filled surface while a number is being
-// typed, so it reads as an input without taking the focus ring (D117). The number and its unit are centred together in
-// the cell with even space on both sides, measured from the text, for any digit count the caller's width holds. The
-// row's width is fixed from `number-width` whatever value it holds, so the buttons never move when a size has one or two
-// digits and the rows of a setting line up. The number is selected when typing starts; Enter or leaving the field applies it, Escape puts the
-// old value back, a number outside the limits becomes the nearest allowed one and an empty field keeps the old value.
-export component NumberStepper inherits Rectangle {
+// typed, so it reads as an input without taking the focus ring (D117). Layouts place the number and its unit centred
+// together in the cell with even space on both sides, measured from the text, for any digit count the caller's width
+// holds. The cell is at least `number-width` whatever value it holds, so the buttons never move when a size has one or
+// two digits and the rows of a setting line up. The number is selected when typing starts; Enter or leaving the field
+// applies it, Escape puts the old value back, a number outside the limits becomes the nearest allowed one and an
+// empty field keeps the old value.
+export component NumberStepper inherits HorizontalLayout {
     // Name of the setting the number belongs to, such as Track titles.
     in property <string> label: "";
     // Unit shown beside the number, such as px.
@@ -164,19 +183,14 @@ export component NumberStepper inherits Rectangle {
     property <string> last-valid: "";
     // Gap between the number and the unit inside the cell.
     property <length> unit-gap: 4px;
-    // Width of the number text or the typed field, whichever the cell shows.
-    property <length> number-text-width: root.editing ? field.preferred-width : value-text.preferred-width;
-    // Width of the number and its unit together, so the pair sits centred in the cell with even side space.
-    property <length> pair-width: root.number-text-width + root.unit-gap + unit-text.preferred-width;
-    // Width of the number cell: the caller's width, or the pair plus its side space when the text outgrows it.
-    property <length> cell-width: max(root.number-width, root.pair-width + 4px);
     // Height one line of the number needs, never under the 48 px touch target.
     property <length> control-height: max(Theme.touch-target, Theme.body-large-line);
-    // Left edge of the pair inside the number cell; never negative when the caller gives too little width.
-    property <length> pair-x: max(0px, (root.cell-width - root.pair-width) / 2);
-
-    width: Theme.touch-target + root.cell-width + Theme.touch-target;
-    height: root.control-height;
+    // Draft text shown in the field while typing.
+    property <string> draft-text: "0";
+    // True when the field selects its whole text as it opens.
+    property <bool> select-old-on-open: true;
+    // True while the typed field holds keyboard focus.
+    property <bool> field-has-focus: false;
 
     // True when every character of `text` is an ASCII digit (an empty text has none to reject).
     pure function only-digits(text: string) -> bool {
@@ -199,15 +213,10 @@ export component NumberStepper inherits Rectangle {
     // Starts typing `start`; `select-old` selects all of it so the first typed character replaces the old number.
     function start-editing-with(start: string, select-old: bool) {
         root.last-valid = start;
-        field.text = start;
+        root.draft-text = start;
+        root.select-old-on-open = select-old;
         root.editing = true;
         root.editing-changed(true);
-        field.focus();
-        if (select-old) {
-            field.select-all();
-        } else {
-            field.set-selection-offsets(field.text.character-count, field.text.character-count);
-        }
     }
     // Starts typing the applied number with all of it selected.
     function start-editing() {
@@ -220,7 +229,7 @@ export component NumberStepper inherits Rectangle {
     // Applies the open field's draft as leaving the field does, so a Back arrow keeps what was typed.
     public function commit-editing() {
         if (root.editing) {
-            root.finish-editing(field.text, false);
+            root.finish-editing(root.draft-text, false);
         }
     }
     // Ends typing; `raw` is the typed text, empty keeps the old value, anything else is held inside the limits and
@@ -228,24 +237,26 @@ export component NumberStepper inherits Rectangle {
     function finish-editing(raw: string, return-focus: bool) {
         root.editing = false;
         root.editing-changed(false);
+        root.field-has-focus = false;
         if (raw != "") {
             let held = round(min(root.maximum, max(root.minimum, raw.to-float())));
             if (held != root.value) {
                 root.edited(held);
             }
-            field.text = "\{held}";
+            root.draft-text = "\{held}";
         } else {
-            field.text = root.applied-text;
+            root.draft-text = root.applied-text;
         }
         if (return-focus) {
             number-stop.focus();
         }
     }
-    // Escape puts the old number back and leaves the field.
-    function cancel-editing() {
+    // Escape and the host's Back button put the old number back and leave the field.
+    public function cancel-editing() {
         root.editing = false;
         root.editing-changed(false);
-        field.text = root.applied-text;
+        root.field-has-focus = false;
+        root.draft-text = root.applied-text;
         number-stop.focus();
     }
     // A host cancel ends typing and drops the draft, as Escape does.
@@ -255,9 +266,15 @@ export component NumberStepper inherits Rectangle {
         }
     }
 
+    // The stepper keeps its own width in a row whose label stretches, and is at least one line tall.
+    horizontal-stretch: 0;
+    min-height: root.control-height;
+    // The buttons and cell keep their preferred widths rather than growing into spare room.
+    alignment: start;
+    // The stepper row stretches its two buttons to the number cell's height as the text grows (D214).
+    cross-axis-alignment: stretch;
+
     NumberStepButton {
-        x: 0px;
-        y: (root.height - self.height) / 2;
         plus: false;
         available: root.value > root.minimum && root.can-decrease;
         description: root.decrease-description == "" ? "Smaller " + root.label : root.decrease-description;
@@ -265,7 +282,7 @@ export component NumberStepper inherits Rectangle {
         focused => { root.touched(); }
         clicked => {
             if (root.editing) {
-                root.finish-editing(field.text, true);
+                root.finish-editing(root.draft-text, true);
             }
             root.decrease();
         }
@@ -273,43 +290,112 @@ export component NumberStepper inherits Rectangle {
 
     // Number cell: shows the applied number and unit, or the typed digits and the same unit while editing. At rest it
     // has a 1 px outline in the unselected-control role; while typing it changes to a 2 px accent outline over a filled
-    // surface, so an input is visible before focus and typing differs by color, weight and fill.
+    // surface, so an input is visible before focus and typing differs by color, weight and fill. A layout centres the
+    // number and its unit with even side space, and the cell grows with the text past the caller's least width.
     number-cell := Rectangle {
-        x: Theme.touch-target;
-        y: 0px;
-        width: root.cell-width;
-        height: root.control-height;
+        // The cell keeps the caller's least width and the height one line needs, never under 48 px.
+        min-width: root.number-width;
+        min-height: root.control-height;
+        // The cell grows wider when the number and unit pair outgrows that least width.
+        preferred-width: max(root.number-width, pair-row.preferred-width);
+        // The cell asks for its full line height so the row and its buttons grow with the text.
+        preferred-height: root.control-height;
         border-radius: root.number-radius;
         border-width: root.editing ? 2px : 1px;
         border-color: root.editing ? Theme.primary : Theme.outline;
         background: root.editing ? Theme.surface-high : transparent;
 
-        value-text := Text {
-            font-variations: Theme.variations(self.font-size, 0);
-            x: root.pair-x;
-            y: 0px;
-            width: root.number-text-width;
-            height: root.control-height;
-            text: root.applied-text;
-            font-size: Theme.body-large;
-            color: Theme.on-surface;
-            horizontal-alignment: center;
-            vertical-alignment: center;
-            visible: !root.editing;
-            accessible-role: none;
-        }
-        unit-text := Text {
-            font-variations: Theme.variations(self.font-size, 0);
-            x: root.pair-x + root.number-text-width + root.unit-gap;
-            y: 0px;
-            width: self.preferred-width;
-            height: root.control-height;
-            text: root.unit;
-            font-size: Theme.body-large;
-            color: Theme.on-surface;
-            horizontal-alignment: center;
-            vertical-alignment: center;
-            accessible-role: none;
+        // The number and its unit sit centred together in the cell, with 2 px of side space around the pair.
+        pair-row := HorizontalLayout {
+            alignment: center;
+            cross-axis-alignment: center;
+            padding-left: 2px;
+            padding-right: 2px;
+            spacing: root.unit-gap;
+            if !root.editing : value-text := Text {
+                font-variations: Theme.variations(self.font-size, 0);
+                text: root.applied-text;
+                font-size: Theme.body-large;
+                color: Theme.on-surface;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                accessible-role: none;
+            }
+            if root.editing : field := TextInput {
+                font-variations: Theme.variations(self.font-size, 0);
+                text <=> root.draft-text;
+                font-size: Theme.body-large;
+                color: Theme.on-surface;
+                single-line: true;
+                input-type: number;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                selection-background-color: Theme.primary;
+                selection-foreground-color: Theme.on-primary;
+                accessible-role: text-input;
+                accessible-label: root.label;
+                init => {
+                    self.focus();
+                    if (root.select-old-on-open) {
+                        self.select-all();
+                    } else {
+                        self.set-selection-offsets(self.text.character-count, self.text.character-count);
+                    }
+                }
+                key-pressed(event) => {
+                    if (event.text == Key.Escape) {
+                        root.cancel-editing();
+                        return accept;
+                    }
+                    if (event.text == Key.Return) {
+                        root.finish-editing(self.text, true);
+                        return accept;
+                    }
+                    if (!event.modifiers.control && !event.modifiers.meta && !event.modifiers.alt
+                        && event.text.character-count == 1
+                        && !root.is-digit(event.text) && !root.is-editing-key(event.text)) {
+                        return accept;
+                    }
+                    return reject;
+                }
+                edited => {
+                    if (root.only-digits(self.text)) {
+                        root.last-valid = self.text;
+                    } else {
+                        self.text = root.last-valid;
+                        self.set-selection-offsets(self.text.character-count, self.text.character-count);
+                    }
+                }
+                accepted => {
+                    root.finish-editing(self.text, true);
+                }
+                changed has-focus => {
+                    root.field-has-focus = self.has-focus;
+                    if (self.has-focus) {
+                        Focus.zone = 7;
+                        Focus.label = root.focus-prefix + "-field";
+                        root.touched();
+                    } else {
+                        if (Focus.zone == 7 && Focus.label == root.focus-prefix + "-field") {
+                            Focus.zone = 0;
+                            Focus.label = "";
+                        }
+                        // Leaving the field applies its draft; Escape and Enter ended editing before focus moved.
+                        if (root.editing) {
+                            root.finish-editing(self.text, false);
+                        }
+                    }
+                }
+            }
+            unit-text := Text {
+                font-variations: Theme.variations(self.font-size, 0);
+                text: root.unit;
+                font-size: Theme.body-large;
+                color: Theme.on-surface;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                accessible-role: none;
+            }
         }
         number-stop := FocusStop {
             label: root.focus-prefix + "-number";
@@ -317,10 +403,9 @@ export component NumberStepper inherits Rectangle {
             zone: 6;
             activates: false;
             focus-on-tab-navigation: !root.editing;
-            x: 0px;
-            y: 0px;
-            width: root.cell-width;
-            height: root.control-height;
+            // The stop lies over the whole cell target.
+            width: parent.width;
+            height: parent.height;
             accessible-role: spinbox;
             accessible-value: root.spoken-text;
             accessible-value-minimum: root.minimum;
@@ -377,73 +462,10 @@ export component NumberStepper inherits Rectangle {
                 return false;
             }
         }
-        field := TextInput {
-            font-variations: Theme.variations(self.font-size, 0);
-            x: root.pair-x;
-            y: 0px;
-            width: root.number-text-width;
-            height: root.control-height;
-            visible: root.editing;
-            enabled: root.editing;
-            text: root.applied-text;
-            font-size: Theme.body-large;
-            color: Theme.on-surface;
-            single-line: true;
-            horizontal-alignment: center;
-            vertical-alignment: center;
-            selection-background-color: Theme.primary;
-            selection-foreground-color: Theme.on-primary;
-            accessible-role: text-input;
-            accessible-label: root.label;
-            key-pressed(event) => {
-                if (event.text == Key.Escape) {
-                    root.cancel-editing();
-                    return accept;
-                }
-                if (event.text == Key.Return) {
-                    root.finish-editing(self.text, true);
-                    return accept;
-                }
-                if (!event.modifiers.control && !event.modifiers.meta && !event.modifiers.alt
-                    && event.text.character-count == 1
-                    && !root.is-digit(event.text) && !root.is-editing-key(event.text)) {
-                    return accept;
-                }
-                return reject;
-            }
-            edited => {
-                if (root.only-digits(self.text)) {
-                    root.last-valid = self.text;
-                } else {
-                    self.text = root.last-valid;
-                    self.set-selection-offsets(self.text.character-count, self.text.character-count);
-                }
-            }
-            accepted => {
-                root.finish-editing(self.text, true);
-            }
-            changed has-focus => {
-                if (self.has-focus) {
-                    Focus.zone = 7;
-                    Focus.label = root.focus-prefix + "-field";
-                    root.touched();
-                } else {
-                    if (Focus.zone == 7 && Focus.label == root.focus-prefix + "-field") {
-                        Focus.zone = 0;
-                        Focus.label = "";
-                    }
-                    // Leaving the field applies its draft; Escape and Enter ended editing before focus moved.
-                    if (root.editing) {
-                        root.finish-editing(self.text, false);
-                    }
-                }
-            }
-        }
         number-touch := TouchArea {
-            x: 0px;
-            y: 0px;
-            width: root.cell-width;
-            height: root.control-height;
+            // The touch area lies over the whole cell target.
+            width: parent.width;
+            height: parent.height;
             visible: !root.editing;
             mouse-cursor: pointer;
             accessible-role: none;
@@ -454,18 +476,15 @@ export component NumberStepper inherits Rectangle {
             }
         }
         FocusRing {
-            x: 0px;
-            y: 0px;
-            width: root.cell-width;
-            height: root.control-height;
+            // The ring lies around the cell.
+            width: parent.width;
+            height: parent.height;
             radius: root.number-radius;
-            active: number-stop.ring || (field.has-focus && Focus.ring-visible);
+            active: number-stop.ring || (root.field-has-focus && Focus.ring-visible);
         }
     }
 
     NumberStepButton {
-        x: Theme.touch-target + root.cell-width;
-        y: (root.height - self.height) / 2;
         plus: true;
         available: root.value < root.maximum && root.can-increase;
         description: root.increase-description == "" ? "Larger " + root.label : root.increase-description;
@@ -473,7 +492,7 @@ export component NumberStepper inherits Rectangle {
         focused => { root.touched(); }
         clicked => {
             if (root.editing) {
-                root.finish-editing(field.text, true);
+                root.finish-editing(root.draft-text, true);
             }
             root.increase();
         }

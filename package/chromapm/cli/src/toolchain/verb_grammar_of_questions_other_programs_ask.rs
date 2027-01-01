@@ -57,6 +57,44 @@ pub(super) fn leaves_out_command() -> Command {
 }
 
 /// What:
+/// The `package-links` verb:
+/// copies the package links of one folder into another.
+/// Why:
+/// The Git program's merge build folder calls it instead of knowing `node_modules`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function packageLinksCommand(): Command {
+///   return new Command('package-links').requiredOption('--folder <DESTINATION>').requiredOption('--from <SOURCE>').option('--leave-out <RELATIVE>')
+/// }
+/// ```
+pub(super) fn package_links_command() -> Command {
+    return Command::new("package-links")
+        .about("Copy the package links another folder's packages hold into a destination folder.\nIt writes only below the destination, starts no program and leaves nothing in the account.")
+        .arg(
+            Arg::new("folder")
+                .long("folder")
+                .required(true)
+                .value_name("DESTINATION")
+                .help("The destination folder the links are written into; it must not lie in the source or hold node_modules"),
+        )
+        .arg(
+            Arg::new("from")
+                .long("from")
+                .required(true)
+                .value_name("SOURCE")
+                .help("The source folder whose node_modules and workspace packages' node_modules are copied"),
+        )
+        .arg(
+            Arg::new("leave-out")
+                .long("leave-out")
+                .action(ArgAction::Append)
+                .value_name("RELATIVE")
+                .help("A source-relative path to leave out (repeatable)"),
+        );
+}
+
+/// What:
 /// The `catalog-specifiers` verb:
 /// `--which` names the paths whose snapshot bytes the check wants,
 /// and the plain call judges those framed bytes and prints one JSON finding per line.

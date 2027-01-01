@@ -111,6 +111,17 @@
       ],
       "blocks": [],
     },
+    // The generator of the Android screens is under the GPL with an exception for what it writes, in the owner's words
+    // (D213 in `package/music-player/design/decisions.md`). An SPDX line cannot hold the exception; its README does.
+    {
+      "kind": "toml-keys",
+      "id": "cargo-license-of-the-compose-generator",
+      "manifests": ["package/compose-from-slint/cli/Cargo.toml"],
+      "edits": [
+        { "guard": ["package", "license"], "path": ["package", "license"], "value": "GPL-3.0-or-later" },
+      ],
+      "blocks": [],
+    },
     // Crates that carry Dylint suppression attributes declare the dylint_lib cfg name.
     {
       "kind": "toml-keys",

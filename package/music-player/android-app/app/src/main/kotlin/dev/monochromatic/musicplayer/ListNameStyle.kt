@@ -114,11 +114,14 @@ internal fun emphasisedTextStyle(base: TextStyle): TextStyle {
  * Returns the body large style of a list name, drawn in Roboto Flex at weight 400 and graded 150 when emphasised.
  *
  * @param emphasised true for a playing song, a chosen folder or a chosen Search result; false for a plain name
+ * @param sizeSp the chosen folder-name or track-title size in sp when the Text size setting changes it, or null
  */
 @Composable
-internal fun listNameStyle(emphasised: Boolean = false): TextStyle {
+internal fun listNameStyle(emphasised: Boolean = false, sizeSp: Int? = null): TextStyle {
     /** Body large role that every list name starts from. */
-    val plain: TextStyle = MaterialTheme.typography.bodyLarge
+    val base: TextStyle = MaterialTheme.typography.bodyLarge
+    /** Body large role at the chosen setting size, unchanged when the setting is at its default. */
+    val plain: TextStyle = if (sizeSp == null) base else scaledTextStyle(base = base, sizeSp = sizeSp)
     // What:     A plain name returns the theme's own style, already drawn in Roboto Flex at grade 0.
     // Why:      Keeping it untouched preserves the exact drawing of a row that fits one line.
     //

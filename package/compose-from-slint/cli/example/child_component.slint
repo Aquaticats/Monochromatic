@@ -1,0 +1,25 @@
+// Shows a window that places a small child component twice at different places.
+component Pill inherits Rectangle {
+    background: #3355aa;
+    border-radius: 4px;
+}
+
+export component ChildComponent inherits Window {
+    width: 100px;
+    height: 40px;
+    background: white;
+
+    Pill {
+        x: 4px;
+        y: 6px;
+        width: 40px;
+        height: 20px;
+    }
+
+    Pill {
+        x: 50px;
+        y: 6px;
+        width: 44px;
+        height: 20px;
+    }
+}
