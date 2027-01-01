@@ -58,8 +58,10 @@ import androidx.compose.ui.unit.Density
 import dev.monochromatic.musicplayer.core.CreaseState
 import dev.monochromatic.musicplayer.core.SEARCH_BACK_LABEL
 import dev.monochromatic.musicplayer.core.SEARCH_CLEAR_LABEL
+import dev.monochromatic.musicplayer.core.SEARCH_FOLDER_LINE_HEIGHT_DP
 import dev.monochromatic.musicplayer.core.SEARCH_RESULT_VERTICAL_PADDING_DP
 import dev.monochromatic.musicplayer.core.SEARCH_ROW_ICON_SLOT_DP
+import dev.monochromatic.musicplayer.core.SEARCH_TITLE_LINE_HEIGHT_DP
 import dev.monochromatic.musicplayer.core.SearchHighlight
 import dev.monochromatic.musicplayer.core.SearchResult
 import dev.monochromatic.musicplayer.core.SearchResultKind
@@ -327,9 +329,9 @@ internal fun searchRoute(
     /** Half the crease in logical pixels, which the inner layout keeps clear of its text (E2). */
     val halfCreaseDp: Float = searchCreaseHalfDp(densityPerDp = density.density, creaseWidthPx = creaseWidthPx)
     /** Height of one title line at the current system text scale (D205, D207). */
-    val titleLineHeight: Float = MaterialTheme.typography.bodyLarge.fontSize.value * 1.5f * density.fontScale
+    val titleLineHeight: Float = SEARCH_TITLE_LINE_HEIGHT_DP * density.fontScale
     /** Height of one folder line at the current system text scale (D205, D207). */
-    val folderLineHeight: Float = MaterialTheme.typography.bodyMedium.fontSize.value * 1.5f * density.fontScale
+    val folderLineHeight: Float = SEARCH_FOLDER_LINE_HEIGHT_DP * density.fontScale
     /** Measurer for wrapping result names before the page draws them. */
     val measurer: TextMeasurer = rememberTextMeasurer()
     /** Whether the keyboard focus ring is visible, following the last input mode. */

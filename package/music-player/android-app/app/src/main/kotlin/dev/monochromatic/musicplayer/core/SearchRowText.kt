@@ -12,6 +12,12 @@ internal const val SEARCH_RESULT_LEAST_HEIGHT_DP: Float = 72f
 /** Vertical padding above and below one result row's lines (D126, D207). */
 internal const val SEARCH_RESULT_VERTICAL_PADDING_DP: Float = 12f
 
+/** Height of one title line at 100 percent text, the Material 3 body-large line (D205, D207). */
+internal const val SEARCH_TITLE_LINE_HEIGHT_DP: Float = 24f
+
+/** Height of one folder line at 100 percent text, 1.5 times body-medium (D205, D207). */
+internal const val SEARCH_FOLDER_LINE_HEIGHT_DP: Float = 21f
+
 /** One piece of a result line, plain or emphasized (D59). */
 internal data class SearchTextPiece(
     /** Text of this piece. */
