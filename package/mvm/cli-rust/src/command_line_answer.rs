@@ -220,6 +220,19 @@ use crate::podman_list_answer::answer as podman_list_answer;
 /// ```
 use crate::gcloud_list_answer::answer as gcloud_list_answer;
 
+/// Import the aws destroy answer.
+/// What:
+///     `answer` answers `mvm --backend aws destroy <name>` from Amazon's signed requests
+///     and today's local record and folder removals.
+///     Its sibling is the TypeScript command that stays for every other form.
+/// Why:
+///     The plain destroy answers without Node while every other form is handed over.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { awsDestroy } from './backend/aws/destroy.ts';
+/// ```
+use crate::aws_destroy_answer::answer as aws_destroy_answer;
 /// Import the aws list answer.
 use crate::aws_list_answer::answer as aws_list_answer;
 
@@ -595,6 +608,8 @@ fn command_answer_of(
             podman_destroy_answer(subcommand.1, issued.raw_words.as_slice())
         } else if backend_word == "libvirt" {
             libvirt_destroy_answer(subcommand.1, issued.raw_words.as_slice())
+        } else if backend_word == "aws" {
+            aws_destroy_answer(subcommand.1, issued.raw_words.as_slice())
         } else {
             return None;
         }

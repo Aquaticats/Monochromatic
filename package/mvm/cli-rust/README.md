@@ -300,6 +300,42 @@ when a local machine record cannot be read plainly,
 or when the sign-in would need a token,
 a browser or a store write.
 
+### `aws destroy`
+
+`--backend aws destroy <name>` and its hidden `rm` alias are answered here for the plain case from Amazon EC2's signed HTTPS requests,
+the schedule and launch-template removals,
+and today's local record and host-folder removals.
+The program reads the machine record for the region to ask first and the schedule name it carries,
+finds the named machine by `DescribeInstances` filters for `mvm=true`,
+its standing states and the exact `Name` tag,
+terminates it with `TerminateInstances`,
+and waits by polling `DescribeInstances` by instance id until Amazon says it is terminated or the deadline passes.
+It removes the record's schedule with `DeleteSchedule` carrying one client token,
+lists schedules and left launch templates through the `aws` command and direct requests as today's program does,
+refuses a region that did not answer,
+removes the AWS machine record and the provider record,
+removes the leftover host folder with its shared-file line,
+refuses a folder holding a local machine's records,
+sends today's info and warning lines,
+and exits with today's status without starting Node.
+A change is sent again only where today's program sends it again:
+a retryable 5xx refusal or lost answer for a read or safe change,
+and up to ten tries for an unreadable accepted answer.
+The direct read of schedules is not sent at all,
+because today's program's GET with an empty body fails before sending,
+so the `aws` command answers it as today's fallback does.
+The call is handed over whole before any changing request when it is `--all`,
+when it is verbose,
+when it named a host alias,
+when another logger level or destination is set,
+when `MVM_AWS_COMMAND` names a stand-in command,
+when the local API address is not today's loopback root,
+when the profile is not a plain Identity Center profile,
+when the cached role credentials are missing or within botocore's fifteen-minute renewal window,
+when the machine record is not JSON or the host folder cannot be probed,
+when the name reads `--by id` (refused in today's sentence),
+or when the name breaks today's name rules (refused in today's sentence).
+
 ### Every other call
 
 Every other call is handed over to today's TypeScript program unchanged.
@@ -409,6 +445,7 @@ which the branch scan's own parser refuses),
 and `mvm --backend podman list`,
 `mvm --backend libvirt list`,
 `mvm --backend libvirt destroy`
-and `mvm --backend aws list` with the same calls to `node package/mvm/cli/src/cli.ts` directly,
+and `mvm --backend aws list`
+and `mvm --backend aws destroy` with the same calls to `node package/mvm/cli/src/cli.ts` directly,
 in turns,
 and hold the program to at most `1.25` times the direct program's time.
