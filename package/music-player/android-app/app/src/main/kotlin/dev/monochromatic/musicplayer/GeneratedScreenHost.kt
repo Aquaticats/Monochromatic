@@ -16,6 +16,7 @@ package dev.monochromatic.musicplayer
 // ```
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
 
 // What:     `import androidx.compose.foundation.layout.WindowInsets` and `safeDrawing` read the window's
 //           unobscured edges.
@@ -362,6 +363,40 @@ internal fun lineHeightFactor(style: TextStyle): Float {
         return 1f
     }
     return (line / size) / ROBOTO_FLEX_NATURAL_LINE_HEIGHT_RATIO
+}
+
+/** Writes the line-height factor of each role of [typography] into the generated Theme, where it differs. */
+internal fun applyGeneratedLineHeightFactors(typography: Typography) {
+    /** The body large role's line-height factor. */
+    val bodyLargeLineFactor = lineHeightFactor(typography.bodyLarge)
+    if (Theme.bodyLargeLineFactor.value != bodyLargeLineFactor) {
+        Theme.bodyLargeLineFactor.value = bodyLargeLineFactor
+    }
+    /** The body medium role's line-height factor. */
+    val bodyMediumLineFactor = lineHeightFactor(typography.bodyMedium)
+    if (Theme.bodyMediumLineFactor.value != bodyMediumLineFactor) {
+        Theme.bodyMediumLineFactor.value = bodyMediumLineFactor
+    }
+    /** The body small role's line-height factor. */
+    val bodySmallLineFactor = lineHeightFactor(typography.bodySmall)
+    if (Theme.bodySmallLineFactor.value != bodySmallLineFactor) {
+        Theme.bodySmallLineFactor.value = bodySmallLineFactor
+    }
+    /** The title large role's line-height factor. */
+    val titleLargeLineFactor = lineHeightFactor(typography.titleLarge)
+    if (Theme.titleLargeLineFactor.value != titleLargeLineFactor) {
+        Theme.titleLargeLineFactor.value = titleLargeLineFactor
+    }
+    /** The title medium role's line-height factor. */
+    val titleMediumLineFactor = lineHeightFactor(typography.titleMedium)
+    if (Theme.titleMediumLineFactor.value != titleMediumLineFactor) {
+        Theme.titleMediumLineFactor.value = titleMediumLineFactor
+    }
+    /** The label large role's line-height factor. */
+    val labelLargeLineFactor = lineHeightFactor(typography.labelLarge)
+    if (Theme.labelLargeLineFactor.value != labelLargeLineFactor) {
+        Theme.labelLargeLineFactor.value = labelLargeLineFactor
+    }
 }
 
 // What: `private class RobotoFlexHost` answers every generated font request with the bundled Roboto Flex.
@@ -747,52 +782,33 @@ internal fun generatedScreenHost(
         inversionEnabled = inversion.enabled,
         materialRoles = materialSchemeRoles,
     )
-    // Sync the remaining generated globals after composition.
-    androidx.compose.runtime.SideEffect {
-        // Colors and text sizes are there before the content is composed; see applyGeneratedThemeBeforeContent and
-        // SlintTextScaleArea.
-        // Each text kind's line-height factor from its Material role, so generated text keeps Android's line spacing.
-        /** The body large role's line-height factor. */
-        val bodyLargeLineFactor = lineHeightFactor(typography.bodyLarge)
-        if (Theme.bodyLargeLineFactor.value != bodyLargeLineFactor) {
-            Theme.bodyLargeLineFactor.value = bodyLargeLineFactor
+    // The theme's line-height factors are the same at every density, so they are written once for each screen, before its
+    // content and without observing the reads, as SlintTextScaleArea does for its table.
+    remember {
+        Snapshot.withoutReadObservation { applyGeneratedLineHeightFactors(typography) }
+    }
+    // The screen's own reduced-motion property follows what BigMotion.kt knows, when it has one. Written before
+    // content, and only when the value changes, so the first layout already has it and a standing screen comes to rest.
+    remember(reducedMotionProperty, bigMotion) {
+        if (reducedMotionProperty != null) {
+            Snapshot.withoutReadObservation {
+                if (reducedMotionProperty.value != !bigMotion) {
+                    reducedMotionProperty.value = !bigMotion
+                }
+            }
         }
-        /** The body medium role's line-height factor. */
-        val bodyMediumLineFactor = lineHeightFactor(typography.bodyMedium)
-        if (Theme.bodyMediumLineFactor.value != bodyMediumLineFactor) {
-            Theme.bodyMediumLineFactor.value = bodyMediumLineFactor
+    }
+    // The generated Fold global from the window's own fold report. Written before content and only when its inputs
+    // change, so the first layout already has it and a standing screen comes to rest.
+    remember(fold, density.density, windowWidth, windowHeight) {
+        Snapshot.withoutReadObservation {
+            writeGeneratedFold(
+                fold = fold,
+                densityValue = density.density,
+                windowWidth = windowWidth,
+                windowHeight = windowHeight,
+            )
         }
-        /** The body small role's line-height factor. */
-        val bodySmallLineFactor = lineHeightFactor(typography.bodySmall)
-        if (Theme.bodySmallLineFactor.value != bodySmallLineFactor) {
-            Theme.bodySmallLineFactor.value = bodySmallLineFactor
-        }
-        /** The title large role's line-height factor. */
-        val titleLargeLineFactor = lineHeightFactor(typography.titleLarge)
-        if (Theme.titleLargeLineFactor.value != titleLargeLineFactor) {
-            Theme.titleLargeLineFactor.value = titleLargeLineFactor
-        }
-        /** The title medium role's line-height factor. */
-        val titleMediumLineFactor = lineHeightFactor(typography.titleMedium)
-        if (Theme.titleMediumLineFactor.value != titleMediumLineFactor) {
-            Theme.titleMediumLineFactor.value = titleMediumLineFactor
-        }
-        /** The label large role's line-height factor. */
-        val labelLargeLineFactor = lineHeightFactor(typography.labelLarge)
-        if (Theme.labelLargeLineFactor.value != labelLargeLineFactor) {
-            Theme.labelLargeLineFactor.value = labelLargeLineFactor
-        }
-        // The screen's own reduced-motion property follows what BigMotion.kt knows, when it has one.
-        if (reducedMotionProperty != null && reducedMotionProperty.value != !bigMotion) {
-            reducedMotionProperty.value = !bigMotion
-        }
-        // The generated Fold global from the window's own fold report.
-        writeGeneratedFold(
-            fold = fold,
-            densityValue = density.density,
-            windowWidth = windowWidth,
-            windowHeight = windowHeight,
-        )
     }
     /** The host answers read by generated screens and their support. */
     val answers: HostAnswers = GeneratedHostAnswers(
