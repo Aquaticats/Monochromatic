@@ -46,11 +46,13 @@ import dev.monochromatic.musicplayer.core.TabletopBand
 import dev.monochromatic.musicplayer.fileDetailsDialog
 import dev.monochromatic.musicplayer.loadPlayerLibrary
 import dev.monochromatic.musicplayer.playerTheme
+import java.io.ByteArrayOutputStream
 import java.io.File
 import kotlin.math.ceil
 import kotlin.math.floor
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -169,6 +171,84 @@ class FileDetailsWiringTest {
     private fun cardNode() = composeTestRule.onNodeWithTag(CARD_TAG, useUnmergedTree = true).fetchSemanticsNode()
     private fun closeNode() = composeTestRule.onNodeWithTag(CLOSE_TAG, useUnmergedTree = true).fetchSemanticsNode()
 
+    /** Every semantics node showing [text] as drawn text or as a spoken description. */
+    private fun nodesShowing(text: String) = composeTestRule
+        .onAllNodes(
+            hasText(text, substring = true) or hasContentDescription(text, substring = true),
+            useUnmergedTree = true,
+        )
+        .fetchSemanticsNodes()
+
+    /** What a screen reader says for one node: its drawn text joined, else its spoken descriptions joined. */
+    private fun spokenOf(node: androidx.compose.ui.semantics.SemanticsNode): String = node.config
+        .getOrNull(SemanticsProperties.Text)
+        ?.joinToString(separator = "") { item -> item.text }
+        .orEmpty()
+        .ifEmpty {
+            node.config.getOrNull(SemanticsProperties.ContentDescription)
+                ?.joinToString(separator = " ")
+                .orEmpty()
+        }
+
+    /** Writes a minimal invented FLAC file with [comments] in its Vorbis comment block. */
+    private fun writeInventedFlac(target: File, comments: List<String>) {
+        /** Bytes of the file being built. */
+        val out = ByteArrayOutputStream()
+        out.write("fLaC".toByteArray(Charsets.US_ASCII))
+        /** 34-byte STREAMINFO body: block sizes, frame sizes, packed rate and count, then the MD5. */
+        val streamInfo = ByteArrayOutputStream()
+        streamInfo.write(byteArrayOf(0x10, 0x00, 0x10, 0x00))
+        streamInfo.write(ByteArray(6))
+        /** 48,000 Hz, one channel, 16 bits, 96,000 samples, as the packed STREAMINFO word. */
+        val packed: Long = (48_000L shl 44) or (1L shl 41) or (15L shl 36) or 96_000L
+        for (shift in 56 downTo 0 step 8) {
+            streamInfo.write(((packed ushr shift) and 0xFFL).toInt())
+        }
+        streamInfo.write(ByteArray(16))
+        out.write(byteArrayOf(0x00, 0x00, 0x00, 34))
+        out.write(streamInfo.toByteArray())
+        /** Vorbis comment payload: vendor name, comment count and each length-prefixed comment. */
+        val commentsPayload = ByteArrayOutputStream()
+        /** Vendor name bytes, the invented producer the test names. */
+        val vendor = "invented".toByteArray(Charsets.UTF_8)
+        commentsPayload.writeLittleEndianInt(vendor.size)
+        commentsPayload.write(vendor)
+        commentsPayload.writeLittleEndianInt(comments.size)
+        for (comment in comments) {
+            /** UTF-8 bytes of this comment. */
+            val bytes = comment.toByteArray(Charsets.UTF_8)
+            commentsPayload.writeLittleEndianInt(bytes.size)
+            commentsPayload.write(bytes)
+        }
+        /** Length of the Vorbis comment block body, big-endian in the three length bytes. */
+        val payload = commentsPayload.toByteArray()
+        out.write(0x84)
+        out.write(byteArrayOf(((payload.size shr 16) and 0xFF).toByte(), ((payload.size shr 8) and 0xFF).toByte(), (payload.size and 0xFF).toByte()))
+        out.write(payload)
+        /** One short frame header and its CRC-8 plus six bytes, so the audio side has a frame. */
+        val frame = byteArrayOf(0xFF.toByte(), 0xF8.toByte(), 0xCA.toByte(), 0x18, 0x00)
+        /** CRC-8 running value over the frame header. */
+        var crc: Int = 0
+        for (byte in frame) {
+            crc = crc xor (byte.toInt() and 0xFF)
+            repeat(times = 8) {
+                crc = if ((crc and 0x80) != 0) ((crc shl 1) xor 0x07) and 0xFF else (crc shl 1) and 0xFF
+            }
+        }
+        out.write(frame)
+        out.write(crc)
+        out.write(ByteArray(6))
+        target.writeBytes(out.toByteArray())
+    }
+
+    /** Writes an int in little-endian order, as Vorbis comments store their lengths. */
+    private fun ByteArrayOutputStream.writeLittleEndianInt(value: Int) {
+        write(value and 0xFF)
+        write((value ushr 8) and 0xFF)
+        write((value ushr 16) and 0xFF)
+        write((value ushr 24) and 0xFF)
+    }
+
     private fun assertDialogClosed() {
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
             composeTestRule.onAllNodesWithTag(CARD_TAG, useUnmergedTree = true).fetchSemanticsNodes().isEmpty()
@@ -183,6 +263,9 @@ class FileDetailsWiringTest {
         assertTrue("card group name: $spoken", spoken.contains("File details"))
         assertTrue("card song name: $spoken", spoken.contains(DETAILS_TRACK_NAME))
         val close = closeNode()
+        composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
+            closeNode().config.getOrNull(SemanticsProperties.Focused) == true
+        }
         assertEquals(listOf(CLOSE_DESCRIPTION), close.config.getOrNull(SemanticsProperties.ContentDescription))
         assertEquals(Role.Button, close.config.getOrNull(SemanticsProperties.Role))
         assertTrue("close has click action", close.config.contains(SemanticsActions.OnClick))
@@ -243,6 +326,37 @@ class FileDetailsWiringTest {
         openDetails()
         composeTestRule.onNodeWithTag(CLOSE_TAG, useUnmergedTree = true)
             .performKeyInput { pressKey(Key.Spacebar) }
+        assertDialogClosed()
+    }
+
+    @Test(timeout = CASE_LIMIT_MS)
+    @Config(qualifiers = "w411dp-h240dp-xxhdpi")
+    fun aLongCommentIsSpokenInPiecesAndEndReachesTheLastPiece() {
+        /** First line of the invented lyrics, under the 2,000-character piece limit. */
+        val firstLine = "FirstPieceMarker " + "first invented words ".repeat(80)
+        /** Second line of the invented lyrics, under the piece limit while the two together exceed it. */
+        val secondLine = "second invented words ".repeat(80) + "SecondPieceMarker"
+        writeInventedFlac(file, listOf("TITLE=Long Comment Song", "LYRICS=$firstLine\n$secondLine"))
+        openThroughRoute()
+        waitForShown("FirstPieceMarker")
+        waitForShown("SecondPieceMarker")
+        val firstNode = nodesShowing("FirstPieceMarker").single()
+        val secondNode = nodesShowing("SecondPieceMarker").single()
+        assertTrue("different pieces are different screen-reader texts", firstNode.id != secondNode.id)
+        assertTrue("the first piece keeps its label", spokenOf(firstNode).contains("Lyrics, "))
+        assertFalse("the later piece repeats no label", spokenOf(secondNode).contains("Lyrics, "))
+        composeTestRule.onNodeWithTag(CLOSE_TAG, useUnmergedTree = true)
+            .performKeyInput { pressKey(Key.MoveEnd) }
+        settleFrames()
+        val body = composeTestRule.onNodeWithTag("short-body", useUnmergedTree = true)
+            .fetchSemanticsNode().boundsInRoot
+        val lastPiece = nodesShowing("SecondPieceMarker").single().boundsInRoot
+        assertTrue(
+            "End scrolls the last piece into view: piece=$lastPiece body=$body",
+            lastPiece.top >= body.top - 1f && lastPiece.bottom <= body.bottom + 1f,
+        )
+        composeTestRule.onNodeWithTag(CLOSE_TAG, useUnmergedTree = true)
+            .performKeyInput { pressKey(Key.Escape) }
         assertDialogClosed()
     }
 

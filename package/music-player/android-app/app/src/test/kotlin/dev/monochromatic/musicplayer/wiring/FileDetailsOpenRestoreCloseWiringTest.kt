@@ -293,6 +293,15 @@ class FileDetailsOpenRestoreCloseWiringTest {
         composeTestRule.onNodeWithContentDescription(CLOSE_DESCRIPTION, useUnmergedTree = true).performClick()
     }
 
+    /** Whether the generated Close focus stop holds the keyboard. */
+    private fun closeHasFocus(): Boolean = composeTestRule.onNodeWithTag(CLOSE_TAG, useUnmergedTree = true)
+        .fetchSemanticsNode().config.getOrNull(SemanticsProperties.Focused) == true
+
+    /** Top edge in root pixels of the row showing exactly [text]. */
+    private fun textTop(text: String): Float = dialogTexts()
+        .filter { item -> item.text == text }
+        .minOf { item -> item.bounds.top }
+
     /** Shows the dialog over the invented track, handing in the optional test doors. */
     private fun showDialog(
         measure: TrackMeasure? = null,
@@ -422,6 +431,9 @@ class FileDetailsOpenRestoreCloseWiringTest {
         showDialog(onInfoRead = { readSeen.countDown() })
         waitForText(READING_TEXT)
         assertTrue("the dialog stands with Close", countShown("Close") > 0)
+        composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) { closeHasFocus() }
+        /** Top of the file's folder row while the reading line stands. */
+        val folderTopWhileReading: Float = textTop(TRACK_FOLDER)
         /** Height of the tall dialog while the read is still under way. */
         val tallHeight: Float = dialogHeight()
         /** Whole display height in pixels, to show the dialog really opened tall. */
@@ -432,6 +444,15 @@ class FileDetailsOpenRestoreCloseWiringTest {
         waitForText("Sound")
         waitForNoText(READING_TEXT)
         assertTrue("its facts stand", countShown("Format") > 0)
+        assertTrue("Close keeps the keyboard after the rows arrive", closeHasFocus())
+        /** Top of the file's folder row after the rows replaced the reading line. */
+        val folderTopWithRows: Float = textTop(TRACK_FOLDER)
+        assertEquals(
+            "the file name and folder stay where the reading line opened",
+            folderTopWhileReading,
+            folderTopWithRows,
+            PLACE_SLACK_PX,
+        )
         /** Height after rows replaced the reading line. */
         val rowsHeight: Float = dialogHeight()
         assertEquals("the surface keeps its height when rows replace the reading line", tallHeight, rowsHeight, HEIGHT_SLACK_PX)
