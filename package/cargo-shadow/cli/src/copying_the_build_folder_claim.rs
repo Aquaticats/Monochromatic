@@ -21,11 +21,14 @@ use std::fs::{
 /// Import the I/O error type and the Unix file identity,
 /// open flags and descriptor number.
 use std::io;
+/// Import the Unix file identity and open options traits.
 use std::os::unix::fs::{
     MetadataExt as _,
     OpenOptionsExt as _,
 };
+/// Import the raw descriptor number.
 use std::os::unix::io::AsRawFd as _;
+/// Import the borrowed and owned paths.
 use std::path::{
     Path,
     PathBuf,

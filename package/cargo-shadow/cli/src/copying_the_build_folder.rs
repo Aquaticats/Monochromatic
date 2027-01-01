@@ -39,6 +39,7 @@ use std::path::{
 };
 /// Import the channel and span of the slow-copy notice.
 use std::sync::mpsc;
+/// Import the span of the slow-copy notice.
 use std::time::Duration;
 
 /// The claim one copy holds beside its build folder.

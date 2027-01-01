@@ -37,6 +37,7 @@ use monochromatic_cargo_build_folder_copy::copying_a_build_folder::tree_clone_pl
 /// file types,
 /// open flags and raw path bytes.
 use std::ffi::OsString;
+/// Import the file types and file system calls.
 use std::fs::{
     self,
     File,
@@ -47,12 +48,17 @@ use std::io::{
     self,
     Write as _,
 };
+/// Import the raw path bytes.
 use std::os::unix::ffi::OsStrExt as _;
+/// Import the Unix open options trait.
 use std::os::unix::fs::OpenOptionsExt as _;
+/// Import the raw descriptor number.
 use std::os::unix::io::AsRawFd as _;
-/// Import the borrowed path type and the command builder.
+/// Import the borrowed path type.
 use std::path::Path;
+/// Import the command builder.
 use std::process::Command;
+/// Import the spans of time of the tool bound.
 use std::time::{
     Duration,
     Instant,
