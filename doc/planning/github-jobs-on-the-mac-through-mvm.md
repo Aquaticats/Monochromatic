@@ -40,11 +40,14 @@ What shapes every way:
   (`doc/decision/ci-provider.md:358-362`,
   `doc/decision/ci-provider.md:139-145`).
 - This computer stands at home behind a VPN and takes no connection from GitHub
-  (the brief).
+  (assumed by Claude,
+  not yet said by the owner).
 - GitHub's programs may reach neither the account's keys nor its files
-  (the brief).
+  (assumed by Claude,
+  not yet said by the owner).
 - Other agents use `mvm` and the Mac at the same time
-  (the brief).
+  (assumed by Claude,
+  not yet said by the owner).
 - The chosen way for rented Linux spot machines is a small job on a GitHub machine calling `mvm`,
   with a sign-in valid for one job
   (`doc/decision/ci-provider.md:504-510`).
@@ -526,7 +529,7 @@ an approved fork run executes on this computer as the owner's user,
 where the account's keys,
 the gh sign-in,
 the repository's checkouts and other agents' worktrees lie.
-That is exactly what the brief says GitHub's programs must not reach.
+"What shapes every way" assumes that GitHub's programs must not reach exactly that.
 
 This computer off or restarted:
 jobs queue as in way B,
