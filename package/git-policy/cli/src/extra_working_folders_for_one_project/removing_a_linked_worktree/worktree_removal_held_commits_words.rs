@@ -208,7 +208,7 @@ pub(crate) fn removal_commands(holders: &[PathBuf]) -> String {
         if holder.is_dir() {
             commands.push(format!(
                 "`git worktree remove {}`",
-                monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options(
+                monochromatic_quoting_a_word_for_every_shell::shell_quotes::operand_after_the_end_of_options(
                     holder.as_os_str().as_encoded_bytes(),
                 )
             ));

@@ -360,6 +360,24 @@ pub(super) fn run() -> anyhow::Result<()> {
         return Ok(());
     }
 
+    // What:     On Linux, require `WAYLAND_DISPLAY` or `WAYLAND_SOCKET` to be present before any window, hand-over or
+    //           sound setup; otherwise return an error with two plain sentences about needing a Wayland desktop.
+    // Why:      Linux windows speak Wayland only (doc/decision/no-x11.md), so a start with only `DISPLAY` must say so
+    //           plainly and fail without looking for an X11 server.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (process.platform === 'linux' && !process.env.WAYLAND_DISPLAY && !process.env.WAYLAND_SOCKET)
+    //   throw new Error('Music Player needs a Wayland desktop to show its window. Start it from a Wayland session; X11 is not supported.');
+    // ```
+    #[cfg(target_os = "linux")]
+    if std::env::var_os("WAYLAND_DISPLAY").is_none() && std::env::var_os("WAYLAND_SOCKET").is_none()
+    {
+        return Err(anyhow::anyhow!(
+            "Music Player needs a Wayland desktop to show its window. Start it from a Wayland session; X11 is not supported."
+        ));
+    }
+
     // What:     `let holder = match ... hand_over_at_start(&cli.paths, cli.start_playing)` offers this
     //           start's named files or its request to come forward to a player that already runs,
     //           or takes the application's bus name for this start.
@@ -685,6 +703,18 @@ pub(super) fn run() -> anyhow::Result<()> {
     });
     // Held until the event loop ends: it follows the system's "less motion" setting (D172).
     let _system_motion = system_motion::follow(&app);
+    // Held until the event loop ends: it follows the system's fold answer (D210); no desktop system reports
+    // one today, and each system's adapter file is the place that will ask when one does.
+    let fold_window = app.as_weak();
+    let _system_fold =
+        music_player::system_fold::follow(move |answer: music_player::fold::FoldAnswer| {
+            tracing::debug!(?answer, "the system's fold answer reached the window");
+            if let Err(error) = fold_window.upgrade_in_event_loop(move |window| {
+                crate::ui_fold::apply_answer(&window, &answer);
+            }) {
+                tracing::debug!(%error, "the window is gone, so the fold answer is not applied");
+            }
+        });
     // Held until the event loop ends: it follows the system's text scale factor, logs each answer
     // with the setting it came from, writes the table that turns the factor into text sizes and reprojects.
     let scale_window = app.as_weak();

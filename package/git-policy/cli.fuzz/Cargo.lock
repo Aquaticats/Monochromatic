@@ -1525,6 +1525,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "monochromatic-cargo-build-folder-copy"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "libc",
+ "monochromatic-parallel-work-within-a-budget",
+ "monochromatic-quoting-a-word-for-every-shell",
+ "rustix",
+ "serde_json",
+ "tracing",
+]
+
+[[package]]
 name = "monochromatic-catalog-specifier"
 version = "0.1.1"
 dependencies = [
@@ -1549,7 +1561,9 @@ name = "monochromatic-fix-packages-after-copying-a-folder"
 version = "0.1.0-alpha.1"
 dependencies = [
  "libc",
+ "monochromatic-cargo-build-folder-copy",
  "monochromatic-parallel-work-within-a-budget",
+ "monochromatic-quoting-a-word-for-every-shell",
  "monochromatic-starting-and-watching-programs",
  "rustix",
  "serde_json",
@@ -1577,6 +1591,7 @@ dependencies = [
  "jiff",
  "libc",
  "miniz_oxide",
+ "monochromatic-cargo-build-folder-copy",
  "monochromatic-catalog-specifier",
  "monochromatic-dependent-version-bump-check",
  "monochromatic-fix-packages-after-copying-a-folder",
@@ -1584,6 +1599,7 @@ dependencies = [
  "monochromatic-jsonc-edit",
  "monochromatic-lint",
  "monochromatic-parallel-work-within-a-budget",
+ "monochromatic-quoting-a-word-for-every-shell",
  "monochromatic-starting-and-watching-programs",
  "monochromatic-zfs-request-to-openzfs-kernel-device",
  "rustix",
@@ -1655,6 +1671,10 @@ dependencies = [
  "tokio",
  "tracing",
 ]
+
+[[package]]
+name = "monochromatic-quoting-a-word-for-every-shell"
+version = "0.1.0-alpha.1"
 
 [[package]]
 name = "monochromatic-starting-and-watching-programs"

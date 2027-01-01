@@ -8,11 +8,6 @@
 //!  Until issue 1010 only `tracing` events had a sink:
 //!  the file dialog library reports why a folder chooser could not open through `log`,
 //!  so those reports went nowhere.
-//!  Two ICU crates also write through `log`,
-//!  and their CJK-segmentation warnings must stay silent
-//!  (see the `icu_provider` note in `Cargo.toml`),
-//!  so the filter turns exactly those targets off
-//!  and an operator can turn them back on by naming them.
 //!  The level is read from `RUST_LOG` and defaults to `info`.
 
 /// What:
@@ -46,26 +41,6 @@ use tracing_subscriber::EnvFilter;
 use tracing_subscriber::util::SubscriberInitExt;
 
 /// What:
-///      `pub const SILENT_TARGETS: &str`.
-///  The filter directives that keep ICU's segmentation warnings silent.
-/// Why:
-///       `icu_provider` writes those warnings through `log`,
-///  which the bridge now carries,
-///  and one appears per text-layout pass of Chinese,
-///  Japanese,
-///  Thai,
-///  Khmer,
-///  Lao or Burmese text;
-///  the silence is why this crate never bridged the facade
-///           before (`doc/troubleshooting/slint-parley-icu-cjk-segmentation.md`).
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const SILENT_TARGETS = "icu_provider=off,icu_segmenter=off";
-/// ```
-pub const SILENT_TARGETS: &str = "icu_provider=off,icu_segmenter=off";
-
-/// What:
 ///      `pub const DEFAULT_LEVEL: &str`.
 ///  The level for every target that no other fallback directive names,
 ///  used when `RUST_LOG` is unset,
@@ -84,27 +59,22 @@ pub const DEFAULT_LEVEL: &str = "info";
 /// What:
 ///      `pub fn directives(rust_log: Option<&str>) -> String`.
 ///  The filter text:
-///  the silent targets first,
-///  then the operator's own directives,
+///  the operator's own directives,
 ///  or the default level when there are none.
 /// Why:
-///       `tracing-subscriber` keeps the later of two directives that name the same target
-///  (`DirectiveSet::add` replaces an equally specific entry),
-///  so naming a silent target in `RUST_LOG` turns it back on.
+///       `RUST_LOG` lets an operator raise or lower the level without a rebuild;
+///  a blank value and surrounding spaces mean the same as an unset variable.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const directives = (rustLog?: string) => [`${SILENT_TARGETS}`, rustLog?.trim() || DEFAULT_LEVEL].join(",");
+/// const directives = (rustLog?: string) => rustLog?.trim() || DEFAULT_LEVEL;
 /// ```
 pub fn directives(rust_log: Option<&str>) -> String {
     let requested: Option<&str> = match rust_log.map(str::trim) {
         Some(text) if !text.is_empty() => Some(text),
         _ => None,
     };
-    return match requested {
-        Some(text) => format!("{SILENT_TARGETS},{text}"),
-        None => format!("{SILENT_TARGETS},{DEFAULT_LEVEL}"),
-    };
+    return requested.unwrap_or(DEFAULT_LEVEL).to_owned();
 }
 
 /// What:
@@ -114,7 +84,7 @@ pub fn directives(rust_log: Option<&str>) -> String {
 /// Why:
 ///       A typo in `RUST_LOG` must not silence the application or report itself on the operator's stderr;
 ///  `EnvFilter::try_new` refuses it,
-///  and the fallback retains the ICU directives either way.
+///  and the fallback uses the default level.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -308,12 +278,11 @@ where
 pub(crate) mod log_capture;
 
 /// What:
-/// The filter's directives and the targets they silence,
+/// The filter's directives,
 ///  checked under a scoped subscriber that writes into a buffer.
 /// Why:
 ///  The bridge is what changed;
-///  a test must show a `log`-shaped record reaching the sink
-///  while ICU's warnings stay out.
+///  a test must show a `log`-shaped record reaching the sink.
 #[cfg(test)]
 #[path = "logging_tests.rs"]
 mod tests;

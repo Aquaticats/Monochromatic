@@ -12,6 +12,11 @@
 // ```
 package dev.monochromatic.musicplayer.core
 
+// What:     `sharedResumptionFor` is the crate's Play-request answer.
+// Why:      The saved song, unknown-library and gone-library rules are shared with the other app.
+import dev.monochromatic.musicplayer.session.Resumption as SharedResumption
+import dev.monochromatic.musicplayer.session.resumptionFor as sharedResumptionFor
+
 // What:     `fun resumptionFor(session: Session, libraryUris: List<String>?): Resumption` reads a saved session and the
 //           library's URIs and answers what a Play request resumes. `List<String>?` is nullable text list: null means
 //           the library scan has not delivered a list yet, so "the saved track is gone" cannot be told.
@@ -32,115 +37,13 @@ package dev.monochromatic.musicplayer.core
 // ```
 /** What a Play request resumes from [session], given the library's [libraryUris] or null while a scan runs. */
 fun resumptionFor(session: Session, libraryUris: List<String>?): Resumption {
-    // What:     `val saved: String? = session.selected` reads the saved selected-track URI into a local whose type is
-    //           nullable text (`String?`), because a saved session may name no track.
-    // Why:      Every branch below is about that one value, and reading it once keeps the three answers about the same
-    //           saved track.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const saved: string | null = session.selected;
-    // ```
-    /** URI of the track the saved session had selected, or null. */
-    val saved: String? = session.selected
-    // What:     `if (saved == null) { return Resumption.NothingSaved }` is an early return: `==` is Kotlin's null-safe
-    //           value equality, and the `NothingSaved` object is the answer for a session that names no track.
-    // Why:      A Play request with no saved track must resume nothing rather than start some other track.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (saved == null) return { kind: "nothingSaved" };
-    // ```
-    if (saved == null) {
-        // What:     `return Resumption.NothingSaved` hands back the one instance of the "nothing saved" variant.
-        // Why:      The caller logs that the request resumes nothing and answers the media session with no items.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return { kind: "nothingSaved" };
-        // ```
-        return Resumption.NothingSaved
+    /** Answer the shared crate chose for this saved song and library. */
+    val answer: SharedResumption = sharedResumptionFor(session.selected, libraryUris, session.positionSecs)
+    return when (answer) {
+        is SharedResumption.Resume -> Resumption.Resume(uri = answer.uri, positionSecs = answer.positionSecs)
+        SharedResumption.NothingSaved -> Resumption.NothingSaved
+        is SharedResumption.SavedTrackGone -> Resumption.SavedTrackGone(answer.uri)
     }
-    // What:     `if (libraryUris != null && saved !in libraryUris) { return Resumption.SavedTrackGone(saved) }` is an
-    //           early return whose condition has two parts: `libraryUris != null` says a scan has delivered a list, and
-    //           `saved !in libraryUris` is Kotlin's `in` membership test negated, so the saved URI is not listed.
-    // Why:      A library that has finished scanning and does not hold the saved track proves the file is gone; only
-    //           then is resuming it pointless.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (libraryUris !== null && !libraryUris.includes(saved)) {
-    //   return { kind: "savedTrackGone", uri: saved };
-    // }
-    // ```
-    if (libraryUris != null && saved !in libraryUris) {
-        // What:     `return Resumption.SavedTrackGone(saved)` wraps the missing URI in the "gone" variant.
-        // Why:      The log names that URI, so a reader learns which file the device no longer lists.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return { kind: "savedTrackGone", uri: saved };
-        // ```
-        return Resumption.SavedTrackGone(saved)
-    }
-    // What:     `return Resumption.Resume(uri = saved, positionSecs = resumePositionOf(session.positionSecs))` builds
-    //           the "play this track" variant with named arguments: the saved URI, and the saved second made usable by
-    //           the helper below.
-    // Why:      This is the D86 answer: the saved track comes back at the position it was left, which the Play request
-    //           then starts.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return { kind: "resume", uri: saved, positionSecs: resumePositionOf(session.positionSecs) };
-    // ```
-    return Resumption.Resume(uri = saved, positionSecs = resumePositionOf(session.positionSecs))
-}
-
-// What:     `fun resumePositionOf(positionSecs: Double): Double` keeps a saved position only when it is a real,
-//           non-negative time, and answers zero otherwise.
-// Why:      The store keeps the position as raw bits of a `Double`, so a damaged file can hold a negative number or a
-//           not-a-number value; seeking to one of those asks the engine for a position no track has.
-// Gotcha:   `isFinite()` is false for both `Double.NaN` and the infinities, which comparisons such as `>= 0.0` do not
-//           all catch: every comparison with `Double.NaN` is false, so `positionSecs > 0.0` alone would let it through
-//           as the `else` value only by luck.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function resumePositionOf(positionSecs: number): number {
-//   return Number.isFinite(positionSecs) && positionSecs > 0 ? positionSecs : 0;
-// }
-// ```
-/** The saved resume position when it is a finite positive number of seconds, otherwise the start of the track. */
-private fun resumePositionOf(positionSecs: Double): Double {
-    // What:     `if (positionSecs.isFinite() && positionSecs > 0.0) { return positionSecs }` returns the saved second
-    //           when it is a real number the engine can seek to: `.isFinite()` rejects not-a-number and the infinities,
-    //           and `> 0.0` rejects zero and negatives.
-    // Why:      Keep every usable resume position exactly as saved, so a track resumes where it was left.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (Number.isFinite(positionSecs) && positionSecs > 0) return positionSecs;
-    // ```
-    if (positionSecs.isFinite() && positionSecs > 0.0) {
-        // What:     `return positionSecs` hands the saved second back unchanged (it is the function's tail by early
-        //           return, the same value the callers use).
-        // Why:      No conversion is needed: both sides hold seconds in a `Double`.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return positionSecs;
-        // ```
-        return positionSecs
-    }
-    // What:     `return 0.0` is the value for every position the engine cannot be asked for, the `Double` literal
-    //           zero.
-    // Why:      Starting the saved track from its beginning beats refusing to resume it at all.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return 0;
-    // ```
-    return 0.0
 }
 
 // What:     `fun resumesLoadedTrack(loadedUri: String?, currentUri: String?): Boolean` answers whether a Play request

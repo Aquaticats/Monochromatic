@@ -69,7 +69,8 @@ fn what_the_proof_found(
     // ```ts
     // const quotedSlot = shellQuote(slot);
     // ```
-    let quoted_slot: String = monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(slot.as_bytes());
+    let quoted_slot: String =
+        monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote(slot.as_bytes());
     return match kind {
         CleanRefusalKind::OperationInProgress("index.lock") => (
             format!(
@@ -230,7 +231,8 @@ fn the_operation_named(
     // ```ts
     // const quotedSlot = shellQuote(slot);
     // ```
-    let quoted_slot: String = monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(slot.as_bytes());
+    let quoted_slot: String =
+        monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote(slot.as_bytes());
     return match name {
         "MERGE_HEAD" => (
             String::from("a merge"),
@@ -292,7 +294,7 @@ pub(crate) fn a_worktrees_cleanliness_sentence(
     let (found, way): (String, String) =
         what_the_proof_found(slot, refusal.kind, refusal.reason.as_str());
     let operand_slot: String =
-        monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options(slot.as_bytes());
+        monochromatic_quoting_a_word_for_every_shell::shell_quotes::operand_after_the_end_of_options(slot.as_bytes());
     return format!(
         "`git worktree remove` is refused: {found}, and this removal destroys the clone and every file in it. Nothing was removed and Git did not run. Ways forward: {way}, or run `git worktree remove --force {operand_slot}`, which deletes the worktree with whatever this refusal named: one force passes this refusal."
     );

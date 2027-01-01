@@ -158,6 +158,7 @@ export component FeedbackOverlay inherits Rectangle {
                     padding-top: max(0px, (Theme.touch-target - Theme.body-medium * 2.5) / 2);
                     padding-bottom: max(0px, (Theme.touch-target - Theme.body-medium * 2.5) / 2);
                     message-text := Text {
+                        font-variations: Theme.variations(self.font-size, 0);
                         horizontal-stretch: 1;
                         // A name with no place to break breaks inside itself; without this its width is the least the row
                         // may take, and the controls are pushed out of the card.
@@ -198,6 +199,7 @@ export component FeedbackOverlay inherits Rectangle {
                         }
                         // The action button speaks its own name, so the drawn label adds no accessible text.
                         action-text := Text {
+                            font-variations: Theme.variations(self.font-size, 0);
                             text: item.action-label;
                             accessible-role: none;
                             font-size: Theme.label-large;

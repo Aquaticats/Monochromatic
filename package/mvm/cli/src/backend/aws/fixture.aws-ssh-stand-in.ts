@@ -35,7 +35,10 @@ import {
   answerStandInGuestCopy,
   answerStandInGuestPush,
 } from '../gcloud/fixture.gcloud-guest-files.ts';
-import { setStandInMachinesState, } from './fixture.aws-machines-stand-in.ts';
+import {
+  setStandInMachinesState,
+  standInMachines,
+} from './fixture.aws-machines-stand-in.ts';
 import { STAND_IN_RUNTIME, } from '../../fixture.stand-in-runtime.ts';
 
 /**
@@ -361,6 +364,26 @@ async function main(): Promise<void> {
   const id = remote.slice('ubuntu@'.length,)
     .split(':',)[0]
     ?? '';
+  /**
+   Whether this case's machine is taken back by Amazon just after its command,
+   and this call is not that command's own connection.
+   */
+  if (machines.guest === 'spot-taken-back-after-command') {
+    /**
+     The machine this call reaches, when Amazon still lists it.
+     */
+    const machine = (await standInMachines(stateDirectory,))
+      .find(function sameId(candidate,) {
+        return candidate.id === id;
+      },);
+    if ((machine !== undefined)
+      && ((machine.state !== 'running') && (machine.state !== 'pending'))) {
+      process.stderr
+        .write('client_loop: send disconnect: Broken pipe\n',);
+      process.exitCode = 255;
+      return;
+    }
+  }
 
   /**
    The connection: the proxy command with `ssh`'s own replacements, run by `sh`.
@@ -522,6 +545,43 @@ async function main(): Promise<void> {
           ),
           folder: guestFolder,
         },);
+        if ((machines.guest === 'spot-taken-back-after-command')
+          && ((command.includes('mvm_command_status_path=',)
+            || command.includes('command_started=1',)))
+          && (!command.includes('mvm-run-commit-setup-phase',))) {
+          /**
+           Marker that the one machine of this scenario was already taken back.
+           */
+          const vanished = join(
+            stateDirectory,
+            'guest-vanished-after-command',
+          );
+          /**
+           Whether the marker already stood from an earlier machine of this case.
+           */
+          let already = true;
+          try {
+            await access(vanished,);
+          }
+          catch (error: unknown) {
+            if (!(Error.isError(error,) && ('code' in error)
+              && (error.code === 'ENOENT')))
+              throw error;
+            already = false;
+          }
+          if (!already) {
+            await writeFile(
+              vanished,
+              '',
+            );
+            await setStandInMachinesState({
+              spotStatus: 'instance-terminated-no-capacity',
+              state: 'shutting-down',
+              stateDirectory,
+              stateReason: 'Server.SpotInstanceTermination',
+            },);
+          }
+        }
       }
     }
     else {

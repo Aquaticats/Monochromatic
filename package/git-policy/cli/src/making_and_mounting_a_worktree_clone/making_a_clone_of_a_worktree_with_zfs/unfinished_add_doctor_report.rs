@@ -87,7 +87,7 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
 /// ```ts
 /// import { operandAfterTheEndOfOptions, operandUnderADotSlash } from './quoting_bytes_for_a_shell_command';
 /// ```
-use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::{
+use monochromatic_quoting_a_word_for_every_shell::shell_quotes::{
     operand_after_the_end_of_options,
     operand_under_a_dot_slash,
 };

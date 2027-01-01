@@ -19,6 +19,8 @@ export component LicensesPage inherits Rectangle {
     // The notice text, one source line per entry. A blank entry is a paragraph gap.
     in property <bool> embedded: false;
     in property <[string]> lines: [];
+    // Distance the page texts keep from the page's start edge: the fold clearance when an upright fold crosses here (E2).
+    in property <length> start-inset: 0px;
     // Fires when the Back target in the header is tapped or pressed from the keyboard, or Escape is pressed.
     callback back();
 
@@ -53,7 +55,7 @@ export component LicensesPage inherits Rectangle {
         y: 0px;
         width: root.width;
         height: max(64px, Theme.title-large-line + 8px);
-        padding-left: root.embedded ? root.text-inset : 16px;
+        padding-left: max(root.embedded ? root.text-inset : 16px, root.start-inset);
         padding-right: 16px;
         padding-top: 4px;
         padding-bottom: 4px;
@@ -117,6 +119,7 @@ export component LicensesPage inherits Rectangle {
             }
         }
         header-title := Text {
+            font-variations: Theme.variations(self.font-size, 0);
             horizontal-stretch: 1;
             min-height: Theme.title-large-line;
             text: "Licenses";
@@ -173,8 +176,9 @@ export component LicensesPage inherits Rectangle {
                 width: notice-list.width;
                 height: max(notice-line.preferred-height, 14px);
                 notice-line := Text {
-                    x: root.text-inset;
-                    width: parent.width - root.text-inset - root.scrollbar-room;
+                    font-variations: Theme.variations(self.font-size, 0);
+                    x: max(root.text-inset, root.start-inset);
+                    width: parent.width - self.x - root.scrollbar-room;
                     // The group around the text says only its name, so each line keeps its own words for a screen reader.
                     text: line;
                     font-size: Theme.body-small;
@@ -196,9 +200,10 @@ export component LicensesPage inherits Rectangle {
 
     // Heading of the notice text, in the Settings section heading style.
     Text {
-        x: root.text-inset;
+        font-variations: Theme.variations(self.font-size, 0);
+        x: max(root.text-inset, root.start-inset);
         y: header.height + root.about-height + 16px;
-        width: root.width - 2 * root.text-inset;
+        width: root.width - self.x - root.text-inset;
         min-height: Theme.label-large-line;
         text: "Notices";
         font-size: Theme.label-large;

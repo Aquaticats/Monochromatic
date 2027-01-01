@@ -57,6 +57,7 @@ whose machines run on computers of your own that nobody takes away.
 With the option,
 a run whose provider took the machine back,
 or whose machine went away for a reason that is not the command's own,
+including after the command ended and before a named `--pull` file came back,
 runs the command again from the beginning,
 at `--backend auto` on the next offer with the provider that just lost a spot machine last in the spot order,
 and at one named provider on that provider in another zone or region than the lost machine when it offers one,
@@ -434,6 +435,18 @@ Each `--pull PATH` names a guest file to copy to the caller's working folder und
 a relative path starts at the checkout root.
 A named file that cannot be copied out is reported,
 and a run whose command succeeded exits 1 when a named file did not come back.
+When a pull fails because the machine is gone,
+as a provider's answer says,
+that loss counts as a machine loss:
+the run says the machine is gone,
+ends with status 121,
+saves no template,
+logs a spot machine as taken away,
+and with `--again-when-taken-away` runs the command again on a new machine.
+A command that itself failed before its machine was lost has both said,
+the command's status and the machine's loss,
+and ends with the loss status.
+A file missing on a machine that stands keeps the pull failure words and status above.
 
 On Google Cloud the worktree template is one Compute Engine boot disk named
 from the worktree template under mvm's prefix,
@@ -471,7 +484,25 @@ The guest command runs under
 the scope the probe read `io.weight` in on a fresh Ubuntu 24.04.5 guest;
 a guest without `io.weight` runs without the weight and prints one line saying why.
 So on Google Cloud the command is root and its checkout lies below `/root`,
-which the login account `ubuntu` may not enter.
+which the login account `ubuntu` may not enter,
+unless `--as-normal-user` asks for the ordinary account described next.
+`--as-normal-user` runs the command line as the ordinary account `ubuntu`,
+which can use `sudo` without a password.
+The checkout,
+the account's home and Cargo folders,
+the run's Git configuration,
+the temporary folders,
+`/opt/mvm-dev-tools` where rustup adds a toolchain,
+and pnpm's store belong to that account.
+pnpm's store path is asked of pnpm in the checkout (`pnpm store path`),
+never spelled in mvm;
+a checkout without `pnpm-lock.yaml`,
+or a machine without `pnpm`,
+asks nothing.
+`/etc`,
+`/usr`
+and the folders the image's own services use stay root's.
+Without the option nothing changes and the command runs as root.
 `--pull` and GCloud `mvm pull` therefore read as root when the path lies below `/root`:
 root copies the named file into a folder of `ubuntu`,
 `scp` fetches that copy,

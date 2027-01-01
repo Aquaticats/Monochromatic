@@ -16,7 +16,9 @@ use std::time::{
 /// Imports the winit events a press is told apart from.
 use i_slint_backend_winit::winit::{
     self,
+    dpi::PhysicalPosition,
     event::{
+        ButtonSource,
         DeviceId,
         ElementState,
         MouseButton,
@@ -143,12 +145,16 @@ fn it_goes_with_a_press_and_with_its_close_control() {
 #[test]
 fn a_button_going_down_is_a_press_and_a_release_or_a_redraw_is_none() {
     // The id is only compared, never handed to winit or the system.
-    let device = DeviceId::dummy();
+    const STAND_IN_DEVICE_ID: i64 = 0;
+    let device = DeviceId::from_raw(STAND_IN_DEVICE_ID);
     let button = |state| {
-        return WindowEvent::MouseInput {
-            device_id: device,
+        return WindowEvent::PointerButton {
+            device_id: Some(device),
             state,
-            button: MouseButton::Left,
+            position: PhysicalPosition::new(0.0, 0.0),
+            primary: true,
+            button: ButtonSource::Mouse(MouseButton::Left),
+            is_macos_activation_click: false,
         };
     };
     assert!(is_press(&button(ElementState::Pressed)));

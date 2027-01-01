@@ -6,16 +6,22 @@
  @module
  */
 
+import {
+  MACHINE_STILL_STANDS,
+  type RunCommitMachineGoneReason,
+} from './machine-gone.ts';
 import type { RunCommitPort, } from './port.ts';
 import { runCommitMetricsTextOf, } from './run-commit-report.ts';
 import { bringBackRunCommitResults, } from './run-commit-results.ts';
 
 /**
- Result files that did not come back, and the text of the guest's metrics file.
+ Result files that did not come back, the text of the guest's metrics file, and
+ why the machine is gone when a failed pull found it gone.
  */
 export type WhatTheCommandLeft = {
   readonly failures: Awaited<ReturnType<typeof bringBackRunCommitResults>>;
   readonly metricsText?: string;
+  readonly machineGoneReason?: RunCommitMachineGoneReason;
 };
 
 /**
@@ -85,9 +91,26 @@ export async function readWhatTheCommandLeft({
       },)
       : NO_METRICS,
   ],);
+  if ((failures.length === 0) || (port.machineGoneAfterPull === undefined)) {
+    return {
+      failures,
+      ...((metrics.text === undefined) ? {} : { metricsText: metrics.text, }),
+    };
+  }
+  /**
+   Why the provider says the machine is gone after a pull failed, or that it stands.
+   */
+  const machineGoneReason = await port.machineGoneAfterPull(machineName,);
+  if (machineGoneReason === MACHINE_STILL_STANDS) {
+    return {
+      failures,
+      ...((metrics.text === undefined) ? {} : { metricsText: metrics.text, }),
+    };
+  }
   return {
-    failures,
+    failures: [],
     ...((metrics.text === undefined) ? {} : { metricsText: metrics.text, }),
+    machineGoneReason,
   };
 }
 

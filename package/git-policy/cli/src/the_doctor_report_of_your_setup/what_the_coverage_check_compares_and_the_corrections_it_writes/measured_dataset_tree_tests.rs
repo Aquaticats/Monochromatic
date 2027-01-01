@@ -144,7 +144,7 @@ fn the_holding_dataset_is_the_longest_mount_point_the_path_is_under() {
         Some("tank/nosnap/npm")
     );
     assert_eq!(
-        tree.holding_dataset("/fixture/home/.local/share/pnpm/store"),
+        tree.holding_dataset("/fixture/home/fixture-store"),
         Some("tank/home")
     );
     assert_eq!(tree.holding_dataset("/fixture/home"), Some("tank/home"));
@@ -191,12 +191,12 @@ fn the_root_mount_holds_store_paths_outside_a_deeper_mount() {
         auto_snapshot: None,
     });
     assert_eq!(tree.holding_dataset("/"), Some(root));
-    assert_eq!(tree.holding_dataset("/other/pnpm/store"), Some(root));
+    assert_eq!(tree.holding_dataset("/other/fixture-store"), Some(root));
     assert_eq!(
-        tree.holding_dataset("/fixture/home/.local/share/pnpm/store"),
+        tree.holding_dataset("/fixture/home/fixture-store"),
         Some("tank/home")
     );
-    assert_eq!(tree.holding_dataset("other/pnpm/store"), None);
+    assert_eq!(tree.holding_dataset("other/fixture-store"), None);
 }
 
 /// A path next to a mount point but not under it is held by nothing there,

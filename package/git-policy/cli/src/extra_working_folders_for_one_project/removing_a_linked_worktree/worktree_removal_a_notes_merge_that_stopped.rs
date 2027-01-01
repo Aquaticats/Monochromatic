@@ -447,8 +447,9 @@ pub(super) fn the_sentence_a_stopped_notes_merge_reads(
     // ```ts
     // const quoted: string = shellQuote(root);
     // ```
-    let quoted: String =
-        monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(root.as_os_str().as_encoded_bytes());
+    let quoted: String = monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote(
+        root.as_os_str().as_encoded_bytes(),
+    );
     // What:     the sentence: what names the commit, what a removal would lose, and the two commands that end the state.
     // Why:      the person has to finish or end their own merge before the worktree may go.
     //

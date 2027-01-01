@@ -81,6 +81,143 @@ mod running_git_with_a_deadline;
 mod scan_a_branch_answer;
 
 /// What:
+///     Reads the spot-machine log files today's TypeScript program writes.
+/// Why:
+///     `spot-providers` and later commands answer from the same records without starting Node.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as spotMachineLog from './backend/run-report/spot-machine-log.ts';
+/// ```
+#[cfg(unix)]
+mod spot_machine_log;
+
+/// What:
+///     Answers `mvm --backend gcloud sizes` from the kept machine types and price list.
+/// Why:
+///     The listing prints today's lines without starting Node while both kept files are young.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { gcloudSizes } from './backend/gcloud/sizes.ts';
+/// ```
+#[cfg(unix)]
+mod gcloud_sizes_answer;
+
+/// What:
+///     Builds and orders the candidate machine types a Google Cloud sizes listing chooses from.
+/// Why:
+///     `sizes` prices,
+///     filters and sorts its candidates through these functions.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as sizesCandidates from './backend/gcloud/sizes-candidates.ts';
+/// ```
+#[cfg(unix)]
+mod gcloud_sizes_candidates;
+
+/// What:
+///     Reads the floors in effect and describes them in today's words.
+/// Why:
+///     `sizes` filters machine types by these floors and prints them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as sizeRequest from './backend/size-request.ts';
+/// ```
+#[cfg(unix)]
+mod gcloud_sizes_floors;
+
+/// What:
+///     Finds the folders,
+///     project id and zones the Google Cloud sizes listing reads from.
+/// Why:
+///     `sizes` locates its kept files and selected zones without asking the provider.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as gcloudZones from './backend/gcloud/zones.ts';
+/// ```
+#[cfg(unix)]
+mod gcloud_sizes_folders;
+
+/// What:
+///     Prices Google Cloud machine types and cards from the dated price list.
+/// Why:
+///     `sizes` prices each candidate and filters types by a job's needs through these functions.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as gcloudPriceRows from './backend/gcloud/price-rows.ts';
+/// ```
+#[cfg(unix)]
+mod gcloud_sizes_prices;
+
+/// What:
+///     Prints one Google Cloud sizes row in today's words.
+/// Why:
+///     `sizes` prints every listing line through this function.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { sizesRow } from './backend/gcloud/sizes.ts';
+/// ```
+#[cfg(unix)]
+mod gcloud_sizes_row;
+
+/// What:
+///     Holds the fixed numbers,
+///     variable names and value types the Google Cloud sizes listing reads.
+/// Why:
+///     Every sizes module reads the same declarations from here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as gcloudConfig from './backend/gcloud/config.ts';
+/// ```
+#[cfg(unix)]
+mod gcloud_sizes_settings;
+
+/// What:
+///     Reads the kept machine-types list a backend keeps on disk.
+/// Why:
+///     `sizes` answers from that file without starting Node,
+///     and other backends can read theirs too.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as keptMachineTypesFile from './backend/gcloud/kept-machine-types-file.ts';
+/// ```
+#[cfg(unix)]
+mod kept_machine_types_file;
+
+/// What:
+///     Reads a provider's dated price-list copy from disk.
+/// Why:
+///     `sizes` prices its rows from that file without starting Node,
+///     and other backends can read theirs too.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as priceListFile from './backend/price-lists/dated-price-copy.ts';
+/// ```
+#[cfg(unix)]
+mod price_list_file;
+
+/// What:
+///     Answers `mvm spot-providers` from the spot-machine log without starting Node.
+/// Why:
+///     The command prints today's lines and exits with today's status from the shared reader.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { printSpotProviders } from './spot-providers-command.ts';
+/// ```
+#[cfg(unix)]
+mod spot_providers_answer;
+
+/// What:
 ///     Builds today's sentence for a missing,
 ///     retired or unknown backend word.
 /// Why:
@@ -301,17 +438,17 @@ fn main() {
             let _ = error.print();
             std::process::exit(1);
         }
-        command_line_answer::Answer::Scan {
+        command_line_answer::Answer::Answered {
             stdout,
             stderr,
             status,
         } => {
-            // What: write the scan's finding lines on standard output and its count lines on standard error.
-            // Why:  today's program prints findings on standard output and every count on standard error.
+            // What: write the command's lines on the stream each goes to and end with its status.
+            // Why:  spot-providers and scan-a-branch print today's streams and exit statuses themselves.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // console.log(finding); console.error(report); process.exit(status);
+            // process.stdout.write(stdout); process.stderr.write(stderr); process.exit(status);
             // ```
             print!("{stdout}");
             eprint!("{stderr}");

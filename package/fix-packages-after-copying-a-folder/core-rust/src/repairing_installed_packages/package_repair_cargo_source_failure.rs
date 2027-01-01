@@ -21,8 +21,6 @@
 //! // undefined when the package is passed over after one diagnostic line.
 //! ```
 
-/// Import the command a person runs in place of a failed clean.
-use crate::repairing_installed_packages::package_repair_cargo_clean_arguments::manual_command;
 /// Import the Cargo program and bounds one read runs under,
 /// and the tag every line of this repair carries.
 use crate::repairing_installed_packages::package_repair_cargo_one_workspace::{
@@ -47,6 +45,8 @@ use crate::repairing_installed_packages::package_repair_report::{
     Tool,
     single_line,
 };
+/// Import the command a person runs in place of a failed clean.
+use monochromatic_cargo_build_folder_copy::copying_a_build_folder::clean_arguments::manual_command;
 /// Import the borrowed and owned paths the checkouts and their package directories are named by.
 use std::path::{
     Path,

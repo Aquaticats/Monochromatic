@@ -33,7 +33,7 @@ use super::{
 // ```ts
 // import { shellQuote } from 'fix-packages/quoting';
 // ```
-use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote;
+use monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_words::{
     CONFIRM_GUID_FLAG,
     CONFIRM_REMOVAL_FLAG,

@@ -3,6 +3,14 @@
 Unapproved and non-final.
 Written by Claude on 2026-12-31.
 The owner has not judged this record.
+Amended on 2026-12-31T22:38:03-05:00 by Claude:
+this record missed that the Search placeholder was drawn behind unfinished letters;
+fault 6 below names it,
+with before and after pictures,
+and the player-side fix is on
+`fix/music-player-desktop-app-search-music-goes-away-as-soon-as-something-is-typed-with-an-input-method`
+at `ab034690fc4`.
+The owner has not judged this amendment either.
 It answers the IME part of
 [D220](../../package/music-player/design/decisions.md):
 how writing Chinese with fcitx works in the Slint desktop player's window,
@@ -445,6 +453,15 @@ Named `<field>-<method>-scale-<scale>[-dark]-<step>.png`.
   candidate clamped to the bottom edge before and after the resize:
   `gtk-entry-fcitx-pinyin-scale-1-compose.png`,
   `gtk-entry-fcitx-pinyin-scale-1-resize.png`
+- Before and after the Search placeholder fix at scale 1,
+  in light and dark,
+  in `placeholder-during-composition/`,
+  with the placeholder drawn behind `ni hao` before
+  and gone after:
+  `placeholder-during-composition/before/search-fcitx-pinyin-scale-1-compose.png`,
+  `placeholder-during-composition/before/search-fcitx-pinyin-scale-1-dark-compose.png`,
+  `placeholder-during-composition/after/search-fcitx-pinyin-scale-1-compose.png`,
+  `placeholder-during-composition/after/search-fcitx-pinyin-scale-1-dark-compose.png`
 
 ## What is wrong, and whose it is to mend
 
@@ -547,6 +564,45 @@ Named `<field>-<method>-scale-<scale>[-dark]-<step>.png`.
 5. Plain `fcitx` (no profile) composes no Chinese.
    By the nested session's documented design (see above),
    not a fault of the player or of Slint.
+6. The "Search music" placeholder was drawn behind unfinished letters in
+   the Search field,
+   fixed on this branch on 2026-12-31.
+   Evidence:
+   the before compose pictures in
+   `placeholder-during-composition/before/`
+   show `Search music` behind `ni hao`
+   while the `ime` answer has `preedit=ni hao`,
+   `committed=` empty and the state has `search_query` empty;
+   the after compose pictures in
+   `placeholder-during-composition/after/`
+   show only the unfinished letters.
+   Place:
+   `ui/search.slint:520` tested only `field.text == ""`,
+   and unfinished letters stand in `TextInput.preedit-text`,
+   not `field.text`.
+   Slint 1.19.1's own `LineEdit` asks both
+   (`i-slint-compiler` 1.19.1,
+   `widgets/common/lineedit-base.slint:87`),
+   and `TextInput` exposes `preedit-text` as an `out property`
+   (`i-slint-compiler` 1.19.1,
+   `builtin_elements.rs:2482`).
+   The player's to mend.
+   Fixed at `ab034690fc4`:
+   the placeholder now tests
+   `field.text == "" && field.preedit-text == ""`.
+   A rendered window test in `src/ui_search_restyle_tests.rs`
+   hands the field an `UpdateComposition` event like the winit backend's preedit
+   (`i-slint-backend-winit` 1.19.1,
+   `winitwindowadapter.rs:1672`)
+   and counts the placeholder's `on-surface-variant` pixels in both schemes:
+   it failed with 146 pixels before the change
+   and passed with none after.
+   The clear button,
+   the status prompt and its live region,
+   and the field's `accessible-value` stay keyed on committed `field.text`,
+   which is right:
+   Search searches only committed text,
+   and the field's spoken value is the committed query.
 
 Not faults,
 recorded so they are not re-reported:

@@ -34,7 +34,7 @@ const LINE_PREFIX: &str = "monochromatic-git-policy-cli: ";
 
 /// A path as a shell word that stands for exactly that path.
 ///  One function decides how a value printed inside a command is quoted:
-///  `monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote`.
+///  `monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote`.
 ///  This takes the path's bytes to it.
 ///  A plain name is written as it is;
 /// names with other printable characters go in single quotes,
@@ -52,7 +52,7 @@ const LINE_PREFIX: &str = "monochromatic-git-policy-cli: ";
 /// ```
 pub fn shell_quote(path: &Path) -> String {
     let bytes: &[u8] = path.as_os_str().as_bytes();
-    return monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(bytes);
+    return monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote(bytes);
 }
 
 /// How long ago,

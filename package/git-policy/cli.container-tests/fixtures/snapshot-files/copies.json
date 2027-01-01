@@ -157,6 +157,39 @@
         {
           "kind": "dir",
           "mode": "755",
+          "path": "package/cargo-build-folder-copy"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/cargo-build-folder-copy/core-rust"
+        },
+        {
+          "kind": "file",
+          "mode": "600",
+          "path": "package/cargo-build-folder-copy/core-rust/Cargo.lock",
+          "text": "# lock cargo-build-folder-copy/core-rust\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/cargo-build-folder-copy/core-rust/Cargo.toml",
+          "text": "[package]\nname = \"fixture-cargo-build-folder-copy-core-rust\"\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/cargo-build-folder-copy/core-rust/src"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/cargo-build-folder-copy/core-rust/src/inside.txt",
+          "text": "inside cargo-build-folder-copy/core-rust/src\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
           "path": "package/catalog-specifier"
         },
         {
@@ -589,6 +622,39 @@
         {
           "kind": "dir",
           "mode": "755",
+          "path": "package/quoting-a-word-for-every-shell"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/quoting-a-word-for-every-shell/core-rust"
+        },
+        {
+          "kind": "file",
+          "mode": "600",
+          "path": "package/quoting-a-word-for-every-shell/core-rust/Cargo.lock",
+          "text": "# lock quoting-a-word-for-every-shell/core-rust\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/quoting-a-word-for-every-shell/core-rust/Cargo.toml",
+          "text": "[package]\nname = \"fixture-quoting-a-word-for-every-shell-core-rust\"\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/quoting-a-word-for-every-shell/core-rust/src"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/quoting-a-word-for-every-shell/core-rust/src/inside.txt",
+          "text": "inside quoting-a-word-for-every-shell/core-rust/src\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
           "path": "package/starting-and-watching-programs"
         },
         {
@@ -662,6 +728,12 @@
     {
       "copiedPaths": [
         "package",
+        "package/cargo-build-folder-copy",
+        "package/cargo-build-folder-copy/core-rust",
+        "package/cargo-build-folder-copy/core-rust/Cargo.lock",
+        "package/cargo-build-folder-copy/core-rust/Cargo.toml",
+        "package/cargo-build-folder-copy/core-rust/src",
+        "package/cargo-build-folder-copy/core-rust/src/inside.txt",
         "package/catalog-specifier",
         "package/catalog-specifier/core-rust",
         "package/catalog-specifier/core-rust/Cargo.lock",
@@ -740,6 +812,12 @@
         "package/parallel-work-within-a-budget/core-rust/Cargo.toml",
         "package/parallel-work-within-a-budget/core-rust/src",
         "package/parallel-work-within-a-budget/core-rust/src/inside.txt",
+        "package/quoting-a-word-for-every-shell",
+        "package/quoting-a-word-for-every-shell/core-rust",
+        "package/quoting-a-word-for-every-shell/core-rust/Cargo.lock",
+        "package/quoting-a-word-for-every-shell/core-rust/Cargo.toml",
+        "package/quoting-a-word-for-every-shell/core-rust/src",
+        "package/quoting-a-word-for-every-shell/core-rust/src/inside.txt",
         "package/starting-and-watching-programs",
         "package/starting-and-watching-programs/core-rust",
         "package/starting-and-watching-programs/core-rust/Cargo.lock",
@@ -766,6 +844,12 @@
     {
       "copiedPaths": [
         "package",
+        "package/cargo-build-folder-copy",
+        "package/cargo-build-folder-copy/core-rust",
+        "package/cargo-build-folder-copy/core-rust/Cargo.lock",
+        "package/cargo-build-folder-copy/core-rust/Cargo.toml",
+        "package/cargo-build-folder-copy/core-rust/src",
+        "package/cargo-build-folder-copy/core-rust/src/inside.txt",
         "package/catalog-specifier",
         "package/catalog-specifier/core-rust",
         "package/catalog-specifier/core-rust/Cargo.lock",
@@ -843,6 +927,12 @@
         "package/parallel-work-within-a-budget/core-rust/Cargo.toml",
         "package/parallel-work-within-a-budget/core-rust/src",
         "package/parallel-work-within-a-budget/core-rust/src/inside.txt",
+        "package/quoting-a-word-for-every-shell",
+        "package/quoting-a-word-for-every-shell/core-rust",
+        "package/quoting-a-word-for-every-shell/core-rust/Cargo.lock",
+        "package/quoting-a-word-for-every-shell/core-rust/Cargo.toml",
+        "package/quoting-a-word-for-every-shell/core-rust/src",
+        "package/quoting-a-word-for-every-shell/core-rust/src/inside.txt",
         "package/starting-and-watching-programs",
         "package/starting-and-watching-programs/core-rust",
         "package/starting-and-watching-programs/core-rust/Cargo.lock",
@@ -872,6 +962,39 @@
           "kind": "dir",
           "mode": "755",
           "path": "package"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/cargo-build-folder-copy"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/cargo-build-folder-copy/core-rust"
+        },
+        {
+          "kind": "file",
+          "mode": "600",
+          "path": "package/cargo-build-folder-copy/core-rust/Cargo.lock",
+          "text": "# lock cargo-build-folder-copy/core-rust\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/cargo-build-folder-copy/core-rust/Cargo.toml",
+          "text": "[package]\nname = \"fixture-cargo-build-folder-copy-core-rust\"\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/cargo-build-folder-copy/core-rust/src"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/cargo-build-folder-copy/core-rust/src/inside.txt",
+          "text": "inside cargo-build-folder-copy/core-rust/src\n"
         },
         {
           "kind": "dir",
@@ -1304,6 +1427,39 @@
           "mode": "644",
           "path": "package/parallel-work-within-a-budget/core-rust/src/inside.txt",
           "text": "inside parallel-work-within-a-budget/core-rust/src\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/quoting-a-word-for-every-shell"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/quoting-a-word-for-every-shell/core-rust"
+        },
+        {
+          "kind": "file",
+          "mode": "600",
+          "path": "package/quoting-a-word-for-every-shell/core-rust/Cargo.lock",
+          "text": "# lock quoting-a-word-for-every-shell/core-rust\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/quoting-a-word-for-every-shell/core-rust/Cargo.toml",
+          "text": "[package]\nname = \"fixture-quoting-a-word-for-every-shell-core-rust\"\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/quoting-a-word-for-every-shell/core-rust/src"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/quoting-a-word-for-every-shell/core-rust/src/inside.txt",
+          "text": "inside quoting-a-word-for-every-shell/core-rust/src\n"
         },
         {
           "kind": "dir",
@@ -1421,6 +1577,39 @@
         {
           "kind": "dir",
           "mode": "755",
+          "path": "package/cargo-build-folder-copy"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/cargo-build-folder-copy/core-rust"
+        },
+        {
+          "kind": "file",
+          "mode": "600",
+          "path": "package/cargo-build-folder-copy/core-rust/Cargo.lock",
+          "text": "# lock cargo-build-folder-copy/core-rust\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/cargo-build-folder-copy/core-rust/Cargo.toml",
+          "text": "[package]\nname = \"fixture-cargo-build-folder-copy-core-rust\"\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/cargo-build-folder-copy/core-rust/src"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/cargo-build-folder-copy/core-rust/src/inside.txt",
+          "text": "inside cargo-build-folder-copy/core-rust/src\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
           "path": "package/catalog-specifier"
         },
         {
@@ -1849,6 +2038,39 @@
           "mode": "644",
           "path": "package/parallel-work-within-a-budget/core-rust/src/inside.txt",
           "text": "inside parallel-work-within-a-budget/core-rust/src\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/quoting-a-word-for-every-shell"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/quoting-a-word-for-every-shell/core-rust"
+        },
+        {
+          "kind": "file",
+          "mode": "600",
+          "path": "package/quoting-a-word-for-every-shell/core-rust/Cargo.lock",
+          "text": "# lock quoting-a-word-for-every-shell/core-rust\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/quoting-a-word-for-every-shell/core-rust/Cargo.toml",
+          "text": "[package]\nname = \"fixture-quoting-a-word-for-every-shell-core-rust\"\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/quoting-a-word-for-every-shell/core-rust/src"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/quoting-a-word-for-every-shell/core-rust/src/inside.txt",
+          "text": "inside quoting-a-word-for-every-shell/core-rust/src\n"
         },
         {
           "kind": "dir",
@@ -1966,6 +2188,39 @@
         {
           "kind": "dir",
           "mode": "755",
+          "path": "package/cargo-build-folder-copy"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/cargo-build-folder-copy/core-rust"
+        },
+        {
+          "kind": "file",
+          "mode": "600",
+          "path": "package/cargo-build-folder-copy/core-rust/Cargo.lock",
+          "text": "# lock cargo-build-folder-copy/core-rust\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/cargo-build-folder-copy/core-rust/Cargo.toml",
+          "text": "[package]\nname = \"fixture-cargo-build-folder-copy-core-rust\"\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/cargo-build-folder-copy/core-rust/src"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/cargo-build-folder-copy/core-rust/src/inside.txt",
+          "text": "inside cargo-build-folder-copy/core-rust/src\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
           "path": "package/catalog-specifier"
         },
         {
@@ -2398,6 +2653,39 @@
         {
           "kind": "dir",
           "mode": "755",
+          "path": "package/quoting-a-word-for-every-shell"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/quoting-a-word-for-every-shell/core-rust"
+        },
+        {
+          "kind": "file",
+          "mode": "600",
+          "path": "package/quoting-a-word-for-every-shell/core-rust/Cargo.lock",
+          "text": "# lock quoting-a-word-for-every-shell/core-rust\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/quoting-a-word-for-every-shell/core-rust/Cargo.toml",
+          "text": "[package]\nname = \"fixture-quoting-a-word-for-every-shell-core-rust\"\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/quoting-a-word-for-every-shell/core-rust/src"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/quoting-a-word-for-every-shell/core-rust/src/inside.txt",
+          "text": "inside quoting-a-word-for-every-shell/core-rust/src\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
           "path": "package/starting-and-watching-programs"
         },
         {
@@ -2476,6 +2764,12 @@
         "image-root/doc/planning",
         "image-root/doc/planning/cli-git-source-layout-groups.json",
         "package",
+        "package/cargo-build-folder-copy",
+        "package/cargo-build-folder-copy/core-rust",
+        "package/cargo-build-folder-copy/core-rust/Cargo.lock",
+        "package/cargo-build-folder-copy/core-rust/Cargo.toml",
+        "package/cargo-build-folder-copy/core-rust/src",
+        "package/cargo-build-folder-copy/core-rust/src/inside.txt",
         "package/catalog-specifier",
         "package/catalog-specifier/core-rust",
         "package/catalog-specifier/core-rust/Cargo.lock",
@@ -2554,6 +2848,12 @@
         "package/parallel-work-within-a-budget/core-rust/Cargo.toml",
         "package/parallel-work-within-a-budget/core-rust/src",
         "package/parallel-work-within-a-budget/core-rust/src/inside.txt",
+        "package/quoting-a-word-for-every-shell",
+        "package/quoting-a-word-for-every-shell/core-rust",
+        "package/quoting-a-word-for-every-shell/core-rust/Cargo.lock",
+        "package/quoting-a-word-for-every-shell/core-rust/Cargo.toml",
+        "package/quoting-a-word-for-every-shell/core-rust/src",
+        "package/quoting-a-word-for-every-shell/core-rust/src/inside.txt",
         "package/starting-and-watching-programs",
         "package/starting-and-watching-programs/core-rust",
         "package/starting-and-watching-programs/core-rust/Cargo.lock",

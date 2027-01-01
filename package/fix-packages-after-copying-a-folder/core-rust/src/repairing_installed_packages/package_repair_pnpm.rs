@@ -17,11 +17,6 @@ use crate::repairing_installed_packages::package_repair_command::{
     run_refused,
     run_tool_awaiting,
 };
-use crate::repairing_installed_packages::package_repair_command_answers::{
-    ToolCommand,
-    ToolLimits,
-    ToolRun,
-};
 use crate::repairing_installed_packages::package_repair_command_finding_the_program::find_program;
 use crate::repairing_installed_packages::package_repair_report::{
     Finding,
@@ -33,7 +28,12 @@ use crate::repairing_installed_packages::package_repair_report::{
 use crate::repairing_installed_packages::package_repair_request::RepairEnvironment;
 /// Whether the directory the relink writes in is still inside the worktree it serves.
 use crate::repairing_installed_packages::package_repair_touches_only_its_own_worktree::is_inside_the_worktree;
-use crate::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote;
+use monochromatic_cargo_build_folder_copy::copying_a_build_folder::tool_command_and_its_end::{
+    ToolCommand,
+    ToolLimits,
+    ToolRun,
+};
+use monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote;
 use std::ffi::OsString;
 use std::path::{
     Path,

@@ -5,8 +5,7 @@
 //!  so they live here instead of scattered across modules:
 //!
 //! - Linux:
-//!    `APP_ID` (`monochromatic.music-player`) is the Wayland app id,
-//!    the X11 `WM_CLASS`,
+//!    `APP_ID` (`monochromatic.music-player`) is the Wayland app id
 //!    and the `<APP_ID>.desktop` basename.
 //!    KDE matches the running window to the launcher entry by it,
 //!    and `share/applications/monochromatic.music-player.desktop` is named after it,
@@ -28,8 +27,7 @@
 //! The macOS bundle id and the config triple now unify to `dev.monochromatic.musicplayer`;
 //!  only the Wayland `APP_ID`
 //! (`monochromatic.music-player`) differs,
-//!  because it is the `.desktop` basename
-//! and KDE `WM_CLASS`,
+//!  because it is the `.desktop` basename,
 //!  where renaming is a breaking change.
 //!  Collecting them here makes that one intentional difference visible rather than looking like drift.
 
@@ -57,10 +55,8 @@ use std::path::PathBuf;
 ///  a `const` `&str` points at bytes baked into the binary,
 ///  so no allocation happens.
 /// Why:
-///       One name for the Wayland app id / WM_CLASS / `.desktop` basename,
-///  so the window,
-///  the desktop file,
-///  and KDE's launcher matching can never disagree.
+///       One name for the Wayland app id and the `.desktop` basename,
+///  so the window and the desktop file can never disagree.
 ///  Declared on every platform (only Linux reads it);
 ///  a `pub` constant unused inside this library is NOT dead code,
 ///  so non-Linux builds stay warning-clean without a `#[cfg]`.

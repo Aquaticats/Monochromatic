@@ -4714,7 +4714,9 @@ recording a notice for the person's next command.
 The service waits for one sweep no longer than `OBJECT_STEP_CEILING`.
 When that wait ends,
 the sweep thread stops by itself at its next worktree,
-and only one sweep of a repository runs at a time.
+and only one sweep of a repository runs at a time;
+the sweeps of one repository claimed together therefore run one after another,
+and a sweep another one is running leaves the waiting records in `pending` without a claim or a try.
 Each worktree a sweep starts to look at is recorded beside its record,
 before the look,
 so a slow or stuck worktree costs its own turn only,
@@ -5457,11 +5459,12 @@ it runs in the work after the answer,
 in the service or in the command,
 and a refusal or a partly removed tree put back calls nothing.
 When chromapm is absent,
-answers that it is too old,
-or ends with an error,
-one line says so in the service's log or,
-where there is no service,
-on standard error.
+one debug line says so,
+shown only when `MONOCHROMATIC_VERBOSE=true`;
+when it answers that it is too old or ends with an error,
+one warning line says so.
+The line goes to the service's log when the service does the removal and to standard error in the command,
+with no `at_ms`.
 The command and the service that ends its removal may both ask;
 chromapm answers the second with success,
 so nothing is kept to remember the first.
@@ -6598,7 +6601,8 @@ Designs and decisions:
 `doc/planning/cli-git-zfs-add-time-git-lock-design.md`
 and `doc/decision/cli-git-zfs-step-10-add-time-lock-and-binding-record.md`.
 This is plan steps 10 and 11's route:
-the frozen proof of every add,
+the frozen proof of an add whose capture was read from the live checkout,
+and the fill's set-aside and restore checks of a clone cut from its origin snapshot,
 the restore that makes the clone equal to a checkout of the commit the caller asked for,
 and the delegation split the owner chose on 2026-11-24.
 The fallback that finishes a proof-refused add with Git's own checkout is built here;
@@ -7039,9 +7043,12 @@ and every step reads the state a kill at the step before it leaves:
   A receipt is the handler's account;
   the mount the caller sees is the fact.
   The phase becomes `mounted`.
-- The frozen proof compares the clone's copied index with the capture and every
-  tracked path's own facts with the captured ones,
+- An add whose capture was read from the live checkout runs the frozen proof:
+  it compares the clone's copied index and every tracked path's own facts with the captured ones,
   before any byte of the clone is written.
+  A capture read from the origin snapshot describes the blocks the clone holds,
+  so the fill does not run that proof for it;
+  the fill's writer set-aside and restore checks notice what another session writes into the clone.
   The capture also holds a SHA-256 of the bytes of every path whose index stat data cannot vouch for the file,
   and of every path in the racy set:
   the entries whose recorded modification or change time is not at least one
@@ -7053,7 +7060,7 @@ and every step reads the state a kill at the step before it leaves:
   The capture is the record grammar's version 2;
   a version 1 record holds none of these digests and is refused rather than read.
   A difference refuses and names the path and the field.
-  The proof's phase marker is published once;
+  The proof's phase marker is published once for every attempt;
   a fill whose frozen proof is waived for a clone another mount namespace held
   carries `waived=unmount-held` after the nonce in the same marker file,
   which the fill's reader accepts as this add's gate.
@@ -16008,6 +16015,13 @@ a rejected push,
 a missing repository) is not tried again,
 and the manual-push probe's own query is tried on the same schedule.
 An `ls-remote` or `remote update` whose remote ssh carries keeps the process replacement it had.
+A typed `fetch` over ssh or HTTP(S) relays its bytes as they arrive and holds back only from the first line starting with `error: `,
+`fatal: ` or ` ! `;
+when Git ends and every held line is a reference standing at another expected value or a reference lock,
+the held lines are discarded and Git runs again up to `MAX_RECONCILE_ATTEMPTS` attempts,
+the automatic push reconcile's bound;
+in every other case the held lines are written out in order and the exit status is Git's,
+and a fetch with `--porcelain` is not tried again.
 A command neither ssh nor HTTP(S) carries names no next step and keeps the process replacement it has today.
 Four limits stand with it:
 `kill -9` of the typed process number is not one of the four signals the relay carries:
@@ -25785,6 +25799,17 @@ The items inside one work directory run beside each other,
 and which of them may is the next section
 (`src/the_background_commit_helper/after_commit_work_of_the_service/service_work_drain_pending_claims.rs`,
 `src/the_background_commit_helper/after_commit_work_of_the_service/service_work_items_side_by_side.rs`).
+A look claims every pending record of one kind for one worktree together,
+and the round works those records off one after another:
+one upkeep run covers every maintenance record of its repository,
+and each landed sweep runs after the one before it,
+so a repository's hundred waiting upkeep records settle in a few rounds instead of one per round.
+Their claims are renewed with the look's claims,
+and a service killed while holding them leaves them to the next service after their lease.
+What the maintenance records of one repository share is read once for the batch,
+in the one look that lists the clone records and tries the unfinished adds.
+Each landed sweep still lists the worktrees that stand when it runs,
+because an earlier sweep of its batch may remove one.
 Nothing is shared mutably:
 the handlers are read-only,
 every claim is still made by an atomic rename,
@@ -25801,6 +25826,8 @@ and `main` was pushed by hand.
 So every kind names the thing two items of it may stand in each other's way over,
 and the drain runs at most one item of each such thing at a time,
 with different things side by side.
+Records of one kind for one worktree are claimed together and worked one after another,
+so the one thing they share is never held twice.
 The two keys are the worktree an item names (its `repository`) and the branch a push names.
 Nothing else is shared:
 the handlers are read-only values,
@@ -25894,7 +25921,8 @@ and a slow job can run longer than the claim it holds lasts (`CLAIM_LEASE`).
 `git maintenance run --auto` takes the repository's own packs and locks over the common object store,
 so one repository has one upkeep at a time;
 the drain already runs one upkeep per repository,
-keyed by the repository.
+keyed by the repository,
+and every maintenance record of that repository claimed in the round settles from that one run.
 Upkeeps of different repositories run beside each other.
 
 ##### Prewarm
@@ -30855,7 +30883,7 @@ in the step `zfsOriginSnapshotUnmount`.
 
 The time in `zfsFill` excludes its nested steps.
 They read the saved capture (`zfsReadCapture`),
-compare the clone with it (`zfsProof`),
+compare the clone with it when the capture came from the live checkout (`zfsProof`),
 set aside excluded directories (`zfsLeaveOuts`),
 prepare the private index (`zfsPrivateIndex`),
 restore the requested commit (`zfsRestore`),

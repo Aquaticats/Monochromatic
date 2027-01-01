@@ -197,7 +197,7 @@ pub(crate) fn host_failed_work_section(viewpoint: &CheckoutViewpoint<'_>) -> Str
 #[cfg(unix)]
 fn worktree_place_quoted_path(path: &std::path::Path) -> String {
     use std::os::unix::ffi::OsStrExt;
-    return monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(
+    return monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote(
         path.as_os_str().as_bytes(),
     );
 }

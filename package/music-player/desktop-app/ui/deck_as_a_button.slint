@@ -22,7 +22,7 @@
 // The player's own `Theme.motion-enter` (120 ms) is a fade's time and matches none of these.
 //
 // Both renderers draw the rounded clips: femtovg through a layer, the software renderer by its own rounded clips
-// (i-slint-renderer-software 1.19.1, `visit_clip`).
+// (i-slint-renderer-software `visit_clip`).
 //
 // With `reduced-motion` nothing travels and nothing fades: the deck appears and goes (D172). The player sets it from
 // the system's setting and keeps Slint from dropping the other animations (src/system_motion.rs).

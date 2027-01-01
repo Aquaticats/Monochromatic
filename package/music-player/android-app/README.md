@@ -161,14 +161,16 @@ Ties keep the rail's first-seen order and the folder index's code point order.
 `:app:generateUniffiKotlin` generates Kotlin from Rust.
 The [search loader setting](../search-core/uniffi.toml),
 [theme loader setting](../theme-roles/uniffi.toml),
-[folder rail loader setting](../folder-rail/uniffi.toml) and
-[play queue loader setting](../play-queue/uniffi.toml)
+[folder rail loader setting](../folder-rail/uniffi.toml),
+[play queue loader setting](../play-queue/uniffi.toml) and
+[play session loader setting](../play-session/uniffi.toml)
 select the application loader for every build.
 [The R8 rules](app/proguard-rules.pro) keep the generated runtime,
 search,
 file-facts,
 theme,
-folder rail and play queue bindings in release APKs.
+folder rail,
+play queue and playback session bindings in release APKs.
 `:app:generateUniffiKotlin` and `:app:buildHeadingHost` are cacheable Gradle tasks.
 Gradle keys them by the checkout-relative files of every local crate `cargo metadata` names,
 `.cargo/config.toml`,
@@ -621,6 +623,16 @@ both `backup_rules.xml` and `data_extraction_rules.xml` include only the setting
 so the opened folder,
 the saved song and its place,
 caches and the ledger are not copied.
+The settings are also mirrored under their 0.2.1-alpha.6 names in the session preference file.
+On the first read of a process the session file wins wherever the two files differ,
+a missing key included,
+but only once a marker in the session file says the mirror is complete;
+without that marker the mirror is written from `settings` and nothing is taken back,
+so a restored backup on a new phone and a build from `main` with the split and no mirror keep their settings.
+A setting write writes the session file first and `settings` second,
+`0.2.1-alpha.6` leaves keys it does not know alone,
+and the mirror is complete again after either path,
+so going back to that release reads every setting and a change made there returns at the next update.
 
 ## The kept list of a folder of another provider
 
@@ -797,12 +809,52 @@ While the library loads the empty-library notice stays off the player's frame.
 
 The manifest marks the application `<profileable android:shell="true" />`,
 and
-[`app/src/main/baseline-prof.txt`](app/src/main/baseline-prof.txt) and [`app/src/main/startup-prof.txt`](app/src/main/startup-prof.txt)
-carry the methods one cold start of the release app executed,
-recorded with `am start-activity --start-profiler` and mapped back through the R8 mapping.
+[`app/src/main/baselineProfiles/baseline-prof.txt`](app/src/main/baselineProfiles/baseline-prof.txt) and
+[`app/src/main/baselineProfiles/startup-prof.txt`](app/src/main/baselineProfiles/startup-prof.txt)
+carry the methods a start and the first fling of the folder list,
+the song list and Search executed,
+recorded with `am start-activity --start-profiler` and `am profile start` and mapped back through the R8 mapping.
+Run `pants --no-pantsd export-codegen //package/music-player/android-app:profile` on a connected,
+unfolded device that holds an
+indexed library to record them again.
 AGP packs them with the library profiles through `androidx.profileinstaller:profileinstaller` into `assets/dexopt/`,
-so an APK installed outside a store is compiled
-as well.
+so the profile reaches a phone that installed the APK outside a store;
+ProfileInstaller writes it on the first launch and Android's background dexopt compiles with it.
+The release build's `verifyReleaseBaselineProfile` task fails when the built profile names none of the functions that
+draw a row:
+`trackRow` in `TrackListPane.kt`,
+`folderNameLine` in `FolderNameList.kt`,
+and `searchResultRow` in `SearchPage.kt`,
+through [`bin/verify-built-baseline-profile.ts`](bin/verify-built-baseline-profile.ts).
+On the Pixel 9 Pro Fold emulator image (`android-37.2`) on 2026-12-31,
+three alternating rounds of a fresh install with and without the packed profile logged
+`ProfileInstaller: Installing profile` on first launch in both arms;
+after `cmd package bg-dexopt-job`,
+the APK with the profile was `status=speed-profile [reason=bg-dexopt]` with a 6,800,072-byte odex,
+and the same APK with `assets/dexopt/baseline.prof` and `baseline.profm` removed was
+`status=verify [reason=bg-dexopt]` with a 49,920-byte odex.
+Flinging the folder list,
+the song list and Search gave 16 ms p50 in both arms and p90 16 to 18 ms,
+so the emulator showed that the profile changes what dexopt compiles,
+and no frame time outside the run-to-run spread.
+A slower device shows it.
+On a tablet with a Snapdragon 835 and Android 17 on 2026-12-31,
+the song list of a library with 1,000 songs was flung twelve times a round,
+three rounds in turns,
+each after a fresh install,
+one start and `cmd package compile -f -m speed-profile`:
+with the profile that names the rows 90 percent of the frames were ready within 10,
+10 and 11 ms,
+with the profile before it within 14,
+14 and 13 ms;
+late frames were 0.12,
+0.00 and 0.11 percent against 0.35,
+0.58 and 0.23.
+The start did not change (397 to 432 ms against 391 to 439).
+Without any compiled profile the same tablet needed 720 to 784 ms to start,
+and 3 to 4 percent of the frames were late.
+Unapproved and non-final:
+an agent round wrote these sentences and the owner has not checked them.
 
 ## Test
 
@@ -1369,9 +1421,17 @@ Text stays at the system size.
 
 The app draws its Compose text in the bundled Roboto Flex (D218),
 with each style's text size also setting its optical size.
+Every style adds no letter spacing,
+and letters take fractional positions,
+so the same words at the same optical size are as wide as the desktop's.
 A chosen folder,
-a chosen Settings row and the playing song's title in the list or Search take the font's grade 150,
-which reads as bold and changes no letter's width or line break,
+a chosen Settings row,
+the playing song's title in the list or Search,
+the matched letters in Search,
+the current argument in the template editor help and
+the chosen letter rail cell take the font's grade 150 at weight 400,
+which reads as bold and changes no letter's width or line break.
+All letter rail labels draw at weight 400 so the chosen cell keeps their width,
 and every digit has one width so the clocks keep their width as they run.
 Text outside Compose (notifications and media controls) keeps the phone's font,
 as do glyphs of scripts Roboto Flex lacks,
@@ -2500,6 +2560,18 @@ The letter is underlined in the label,
 and pressing it with a hardware keyboard while the menu is open runs the row and closes the menu.
 File details has no key of its own outside the menu.
 
+## Shared playback session
+
+The session record,
+stored names,
+defaults,
+tolerant field fallbacks and start-place rules live in the shared
+[`play-session`](../play-session/README.md) crate.
+Android keeps the preference files and the keystore sealing in `SessionStore` and calls the crate through its
+UniFFI-generated `dev.monochromatic.musicplayer.session` bindings.
+A wrong-typed preference falls back alone without losing the other values,
+and a 0.2.1-alpha.6 session file loads through the released names.
+
 ## Playback resumption after process death (D86)
 
 D86 keeps resume always on and not a setting:
@@ -2771,6 +2843,10 @@ falling back to the first two library tracks when fewer than two do,
 so a library with loose files at its root still fills every field (D138);
 the choice is `PlayerHostModel.templatePreviewTracksFor`,
 and it reaches the screen through `PlayerUiState.exampleTracks`.
+Their lengths and peaks are read from the folder's levels file or the private cache
+when Settings open or the examples change,
+also while another folder is open,
+and stand-in values show only while the library holds no track (D138).
 The template field,
 the help signature and the insert column of each field draw in the app's normal text font (D143),
 not a monospace face.

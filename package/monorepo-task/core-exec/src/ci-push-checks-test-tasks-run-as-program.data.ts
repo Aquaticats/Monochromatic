@@ -116,6 +116,11 @@ export const TEST_TASKS_RUN_AS_A_PROGRAM: readonly TestTaskRunAsAProgram[] = [
     text: SPEED_TASKS_OF_A_CRATE,
   },
   {
+    task: '//package/secret-store/cli:test.speed',
+    file: CRATE_RELEASE,
+    text: SPEED_TASKS_OF_A_CRATE,
+  },
+  {
     task: '//package/sound-engine/core-rust:test.speed',
     file: APP_RELEASE_TESTS,
     text: SPEED_TASKS_OF_AN_APP,

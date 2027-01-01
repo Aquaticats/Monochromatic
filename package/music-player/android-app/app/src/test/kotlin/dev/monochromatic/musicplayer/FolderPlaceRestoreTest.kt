@@ -6,6 +6,7 @@
 // // Module identity comes from the file path.
 // ```
 package dev.monochromatic.musicplayer
+import dev.monochromatic.musicplayer.core.playSession
 
 // What:     `FolderPlace` is the last track and position the music folder holds.
 // Why:      The invented answers are built from it.
@@ -117,7 +118,7 @@ class FolderPlaceRestoreTest {
     /** The controller with both tracks listed and none selected. */
     private val controller: PlayerController = PlayerController(engine).apply {
         beginLoad()
-        finishLoad(listOf(Track(IN_FOLDER, "Folder.flac"), Track(IN_APP, "App.flac")), Session())
+        finishLoad(listOf(Track(IN_FOLDER, "Folder.flac"), Track(IN_APP, "App.flac")), playSession())
     }
 
     /** The keeper, writing nowhere. */
@@ -136,7 +137,7 @@ class FolderPlaceRestoreTest {
 
     /** The app's own place, sealed, of the given library and time. */
     private fun appPlace(writtenAt: Long, folder: String = FOLDER): StoredSessionRead = StoredSessionRead(
-        session = Session(positionSecs = 70.0, placeLibrary = libraryMark("$folder/document/any"), placeWrittenAtNanos = writtenAt),
+        session = playSession(positionSecs = 70.0, placeLibrary = libraryMark("$folder/document/any"), placeWrittenAtNanos = writtenAt),
         sealedSelection = byteArrayOf(1),
     )
 
@@ -243,7 +244,7 @@ class FolderPlaceRestoreTest {
                 chooseRestore(
                     question = FolderPlaceQuestion(
                         folder = FOLDER,
-                        read = StoredSessionRead(session = Session(), sealedSelection = null),
+                        read = StoredSessionRead(session = playSession(), sealedSelection = null),
                         answer = CompletableDeferred(),
                         openNow = { SelectionOpen.Unusable },
                         awaitOpen = { SelectionOpen.Unusable },
@@ -267,7 +268,7 @@ class FolderPlaceRestoreTest {
                 Thread.sleep(SHORT_GRACE_MILLIS * 5)
                 answer.complete(folderPlace)
             }.start()
-            restore(StoredSessionRead(session = Session(), sealedSelection = null), answer)
+            restore(StoredSessionRead(session = playSession(), sealedSelection = null), answer)
             assertEquals(listOf(IN_FOLDER to false), engine.loads)
         } finally {
             LimitedProviderCalls.resetForTests()
@@ -317,7 +318,7 @@ class FolderPlaceRestoreTest {
     @Test(timeout = 10_000L)
     fun aSaveAfterTheRestoreIsStampedAfterTheStoredTime() {
         restore(appPlace(writtenAt = 11L), answered(folderPlace))
-        val stamped: Session = keeper.stamp(Session(selected = IN_FOLDER), playing = false, leavingFront = false)
+        val stamped: Session = keeper.stamp(playSession(selected = IN_FOLDER), playing = false, leavingFront = false)
         assertTrue((stamped.placeWrittenAtNanos ?: 0L) > 11L)
     }
 

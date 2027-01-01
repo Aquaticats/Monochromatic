@@ -430,6 +430,8 @@ impl TheReportReachedTheStream {
 /// and the sentence rule is what keeps a character inside the line which a reader cannot see,
 /// whether a path's or the operating system's own words,
 /// from ending it or repainting the terminal.
+/// The shared quoting package's pwsh sentence is added here when the line holds a fallback word,
+/// so a person at pwsh reads what to type instead.
 /// All three writers below are this one text,
 /// so the rule is one expression rather than three that could drift apart.
 ///
@@ -438,14 +440,26 @@ impl TheReportReachedTheStream {
 /// const theLineAndItsEnd = (line: string): string => `${shownInASentence(line)}\n`;
 /// ```
 fn the_line_and_its_end(line: &str) -> String {
+    // What: the line with the pwsh sentence when it holds a fallback word, or the line as it came.
+    // Why: a fallback spelling is not for pwsh, and the sentence says what to type there;
+    //  a line with no fallback word is left as it was.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const noted = pwshNoteForLine(line) === undefined ? line : `${line} ${pwshNoteForLine(line)}`;
+    // ```
+    let noted: String = match monochromatic_quoting_a_word_for_every_shell::what_pwsh_reads_differently_and_the_note_about_it::pwsh_note_for_line(line) {
+        Some(note) => format!("{line} {note}"),
+        None => String::from(line),
+    };
     // What: the line shown by the sentence rule, which takes a path, and a line end after it.
     // Why: the writer adds the end to the line in this one text, so a stream cannot take one without the other.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return `${shownInASentence(line)}\n`;
+    // return `${shownInASentence(noted)}\n`;
     // ```
-    return format!("{}\n", shown_in_a_sentence(Path::new(line)));
+    return format!("{}\n", shown_in_a_sentence(Path::new(noted.as_str())));
 }
 
 /// What:

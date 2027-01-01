@@ -16,7 +16,7 @@
 
 /// The one owner of a path spelled for a shell,
 /// so a command the line prints takes the path as one word.
-use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote;
+use monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote;
 /// `Path` is a borrowed filesystem path.
 use std::path::Path;
 
@@ -65,7 +65,7 @@ pub(crate) fn failure_detail(failure: &CarryFailure) -> String {
 ///   Both paths are copied out of the line and run,
 /// and a name with a space reaches `mv` as several arguments otherwise,
 ///  so each is quoted for the shell
-/// (`monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command`,
+/// (`monochromatic_quoting_a_word_for_every_shell::shell_quotes`,
 /// the one owner of that spelling).
 ///
 /// In TS you'd write (pseudocode):
