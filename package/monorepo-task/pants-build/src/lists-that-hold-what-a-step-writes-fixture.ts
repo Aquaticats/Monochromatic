@@ -22,7 +22,8 @@ import type { Checkout, } from './what-each-pants-target-writes-and-runs-fixture
 const IGNORE_SETTING = 'pants_ignore = [';
 
 /**
- Names of the folders that `pants.toml` hides wherever they stand: its entries without a wildcard or a path.
+ Names of the folders that `pants.toml` hides wherever they stand: its entries without a wildcard or a path. Those for a
+ folder a build makes have no `/` at their end, and `pants.toml` says why.
 
  @param root - checkout's folder
 
@@ -71,20 +72,16 @@ export async function foldersHiddenFromPants(root: string,): Promise<ReadonlySet
     ) {
       return (index % 2) === 1;
     },)
-    .filter(function isPlainFolder(entry,) {
-      return entry.endsWith('/',) && (!entry.slice(
+    .map(function withoutTheSlash(entry,) {
+      return entry.endsWith('/',) ? entry.slice(
         0,
         -1,
-      )
-        .includes('/',))
+      ) : entry;
+    },)
+    .filter(function isPlainFolder(entry,) {
+      return (!entry.includes('/',))
         && (!entry.includes('*',))
         && (!entry.startsWith('!',));
-    },)
-    .map(function nameOf(entry,) {
-      return entry.slice(
-        0,
-        -1,
-      );
     },),);
 }
 
