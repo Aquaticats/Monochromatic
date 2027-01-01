@@ -94,15 +94,18 @@ class GeneratedListViewTest {
         composeTestRule.waitForIdle()
         assertTrue(kotlin.math.abs(state.topOffset.value + 24f) < 0.01f)
         assertTrue(kotlin.math.abs(state.results.contentY.value - 24f) < 0.01f)
-        // Changing the model updates the rows without a rebuild of the window values.
-        state.songs.set(
-            listOf(
-                S_SongRow(kind = 0, title = "New Song", supporting = "1:00", current = false, index = 9),
-            ),
-        )
+        // Changing one model row updates the place it occupies while the rows around it stay.
+        val changedSongs = state.songs.value.toMutableList()
+        changedSongs[1] = S_SongRow(kind = 0, title = "New Song", supporting = "1:00", current = false, index = 9)
+        state.songs.set(changedSongs)
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithContentDescription("New Song").assertExists()
         composeTestRule.onNodeWithContentDescription("Paper Harbour").assertDoesNotExist()
+        composeTestRule.onNodeWithContentDescription("Moss and Lantern").assertExists()
+        // Tapping the updated row reaches the new item's index.
+        composeTestRule.onNodeWithContentDescription("New Song").performClick()
+        composeTestRule.waitForIdle()
+        assertEquals(9, played)
     }
 
     // What: `equalRowsBothDrawInAGeneratedList` draws two rows with identical content.
@@ -140,9 +143,9 @@ class GeneratedListViewTest {
     fun differentRowsWithTheSameHashBothDrawInAGeneratedList() {
         // The generated state of the song list.
         val state = ListViewExampleState()
-        // "Aa" and "BB" are different Strings with the same Java hash, so these two rows differ but hash alike.
+        // "Aa" and "BB" are different Strings with the same Java hash; all other fields match so only the title differs.
         val firstRow = S_SongRow(kind = 0, title = "Aa", supporting = "2:10", current = false, index = 1)
-        val secondRow = S_SongRow(kind = 0, title = "BB", supporting = "2:10", current = false, index = 2)
+        val secondRow = S_SongRow(kind = 0, title = "BB", supporting = "2:10", current = false, index = 1)
         // Put the colliding pair into the model before drawing.
         state.songs.set(listOf(firstRow, secondRow))
         // Draw the generated window.
