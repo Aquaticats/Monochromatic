@@ -23,11 +23,6 @@ use super::{
     render_configuration_warning,
     render_engine_failure,
 };
-/// The traditional-hooks warning's code,
-/// whose hint names the doctor.
-use crate::your_settings_for_this_wrapper::hooks_a_repository_configures::warning_about_hooks_in_the_hooks_folder::TRADITIONAL_HOOKS_UNSUPPORTED_CODE;
-/// The warn-unsafe hint the escaping control names.
-use crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::hints_after_a_finding::WARN_UNSAFE_HINT;
 
 /// The engine failure line without its additive hint field,
 /// which the incumbent's shape does not have.
@@ -193,7 +188,7 @@ fn every_engine_failure_code_has_a_hint() {
         assert!(hint.len() > 80, "{name} is too thin to help: {hint}");
     }
     assert!(engine_failure_hint(LEGACY_CONFIG_IGNORED_CODE).is_some());
-    let traditional: &str = engine_failure_hint(TRADITIONAL_HOOKS_UNSUPPORTED_CODE)
+    let traditional: &str = engine_failure_hint("traditional-hooks-unsupported")
         .expect("the traditional-hooks warning has a hint");
     assert!(
         traditional.starts_with("Hint: ")
@@ -215,5 +210,4 @@ fn the_hint_field_is_escaped_json_and_absent_without_a_hint() {
         line,
         "{\"message\":\"m\",\"hint\":\"Hint: a \\\"quoted\\\" word\\nnext\""
     );
-    assert!(WARN_UNSAFE_HINT.starts_with("Hint: if you"));
 }

@@ -527,7 +527,7 @@ fn a_note_that_is_a_named_pipe_is_answered_at_once_and_left_where_it_is() {
     let store: PathBuf = root.join("journal").join(WATCH_DIRECTORY);
     std::fs::create_dir_all(store.as_path()).expect("the store");
     let stalled: PathBuf = store.join(format!("stalled.{WATCH_EXTENSION}"));
-    crate::converting_the_main_checkout::subvolume_sync_attrs_fifo::make_fifo(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::make_fifo(
         stalled.as_path(),
         0o600,
     )
@@ -697,7 +697,7 @@ fn a_note_written_where_a_named_pipe_holds_the_first_name_answers_at_once() {
     let store: PathBuf = root.join("journal").join(WATCH_DIRECTORY);
     std::fs::create_dir_all(store.as_path()).expect("the store");
     let taken: PathBuf = store.join(watch_name(git_dir.as_path(), 0));
-    crate::converting_the_main_checkout::subvolume_sync_attrs_fifo::make_fifo(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::make_fifo(
         taken.as_path(),
         0o600,
     )

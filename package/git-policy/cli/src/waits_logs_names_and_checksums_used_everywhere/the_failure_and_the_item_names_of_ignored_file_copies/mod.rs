@@ -30,3 +30,8 @@ pub mod worktree_copy_stage_prefix;
 /// and the proof that it still runs.
 #[cfg(unix)]
 pub mod worktree_copy_owner;
+
+/// The owner of a process that really started and was then killed,
+/// a fixture of the controls beside it.
+#[cfg(test)]
+pub(crate) mod the_copy_owner_of_a_process_that_was_killed;

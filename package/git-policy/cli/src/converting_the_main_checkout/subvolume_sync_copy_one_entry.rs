@@ -18,10 +18,7 @@
 use crate::linux_file_and_disk_calls::the_failure_of_one_linux_filesystem_call::fs_primitive_error::PrimitiveError;
 use crate::converting_the_main_checkout::subvolume_error::MigrateError;
 use crate::converting_the_main_checkout::subvolume_sync_attrs_extended::carried_attributes_equal;
-use crate::converting_the_main_checkout::subvolume_sync_attrs_fifo::{
-    make_fifo,
-    open_fifo,
-};
+use crate::converting_the_main_checkout::subvolume_sync_attrs_fifo::open_fifo;
 use crate::converting_the_main_checkout::subvolume_sync_attrs_owner_and_times::{
     preserve_on_descriptor,
     preserve_on_link,
@@ -143,7 +140,12 @@ impl Pass<'_> {
         }
         let partial: PathBuf = directory.partial();
         MigrateError::from_io_result(
-            make_fifo(partial.as_path(), metadata.mode()),
+            rustix::fs::mkfifoat(
+                rustix::fs::CWD,
+                partial.as_path(),
+                rustix::fs::Mode::from_raw_mode(metadata.mode() & 0o7777),
+            )
+            .map_err(std::io::Error::from),
             "create the named pipe",
             self.shown(relative).as_path(),
         )?;
