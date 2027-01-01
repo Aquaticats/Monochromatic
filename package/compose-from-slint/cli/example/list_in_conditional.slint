@@ -1,0 +1,75 @@
+// Shows a ListView in an `if` child of a vertical layout and another in one of a horizontal layout,
+// with no fixed width or height, so Slint's style least size and the neighbours' places can be compared with Compose.
+import { ListView } from "std-widgets.slint";
+
+export component ListInConditional inherits Window {
+    in-out property <bool> show: true;
+    width: 180px;
+    height: 160px;
+    background: white;
+
+    column := VerticalLayout {
+        x: 0px;
+        y: 0px;
+        width: 120px;
+        height: 100px;
+        padding: 8px;
+        spacing: 4px;
+        alignment: start;
+        top := Rectangle {
+            height: 10px;
+            background: #CCCCCC;
+            accessible-role: text;
+            accessible-label: "top";
+        }
+        if root.show : list := ListView {
+            accessible-role: list-item;
+            accessible-label: "list";
+            for item in 3 : Rectangle {
+                height: 20px;
+                width: 50px;
+                background: #AAAAAA;
+            }
+        }
+        below := Rectangle {
+            height: 10px;
+            background: #CCCCCC;
+            accessible-role: text;
+            accessible-label: "below";
+        }
+    }
+
+    row := HorizontalLayout {
+        x: 0px;
+        y: 110px;
+        width: 180px;
+        height: 40px;
+        padding: 8px;
+        spacing: 4px;
+        alignment: start;
+        cross-axis-alignment: start;
+        left := Rectangle {
+            width: 20px;
+            height: 10px;
+            background: #CCCCCC;
+            accessible-role: text;
+            accessible-label: "left";
+        }
+        if root.show : row-list := ListView {
+            accessible-role: list-item;
+            accessible-label: "row-list";
+            for item in 3 : Rectangle {
+                height: 20px;
+                width: 30px;
+                background: #AAAAAA;
+            }
+        }
+        right := Rectangle {
+            width: 20px;
+            height: 10px;
+            background: #CCCCCC;
+            accessible-role: text;
+            accessible-label: "right";
+        }
+    }
+}

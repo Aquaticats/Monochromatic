@@ -1144,6 +1144,10 @@ with `compose-support/fixtures/slint_picture_in_conditional_measurements.json` h
 neighbour place and size numbers Slint 1.19.1 drew in the nested headless session,
 and `GeneratedPictureInConditionalTest` draws them in Compose,
 toggles the condition and checks what a screen reader gets.
+`example/list_in_conditional.slint` and
+`compose-support/fixtures/slint_list_in_conditional_measurements.json` do the same for a `ListView` in an `if` child
+of each layout,
+with `GeneratedListInConditionalTest` checking its 50 px least size and the neighbours it moves.
 `tests/writing_layout_rows_size.rs` checks the generated holder and cell shapes,
 a root layout's cells,
 the refusal of a picture whose source file has no readable size,

@@ -124,6 +124,7 @@ abstract class GenerateKotlinTask @Inject constructor(
             "child_component.slint" to "*",
             "conditional_row.slint" to "*",
             "picture_in_conditional.slint" to "*",
+            "list_in_conditional.slint" to "*",
             "repeated_rows.slint" to "*",
             "if_in_for.slint" to "*",
             "for_in_if.slint" to "*",
