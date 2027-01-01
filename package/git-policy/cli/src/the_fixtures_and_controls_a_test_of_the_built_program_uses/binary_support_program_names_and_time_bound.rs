@@ -61,7 +61,7 @@ pub const COMMAND_BOUND_VARIABLE: &str = "MONOCHROMATIC_TEST_COMMAND_BOUND_SECON
 /// ```
 pub const FIXTURE_GLOBAL_CONFIG: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
-    "/src/the_real_git_and_the_stand_ins_a_control_starts/the_global_git_configuration_of_every_fixture.gitconfig"
+    "/../../git-policy-test-fixtures/core-rust/src/the_fixtures_a_git_policy_test_starts/the_global_git_configuration_of_every_fixture.gitconfig"
 );
 
 /// What:

@@ -13,7 +13,7 @@ use std::time::{
 };
 #[test]
 fn snapshot_reports_added_changed_and_deleted_files() {
-    let root = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("built-files-folder-snapshot");
+    let root = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("built-files-folder-snapshot");
     std::fs::write(root.join("kept.txt"), b"one\n").expect("kept");
     std::fs::write(root.join("gone.txt"), b"gone\n").expect("gone");
     let before = snapshot_of(root.as_path()).expect("before");
@@ -46,7 +46,7 @@ fn snapshot_reports_added_changed_and_deleted_files() {
 
 #[test]
 fn a_stamp_in_the_future_makes_a_task_wait_for_the_clock_to_pass_it() {
-    let root = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("built-files-folder-future-stamp");
+    let root = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("built-files-folder-future-stamp");
     let path = root.join("future.txt");
     std::fs::write(path.as_path(), b"one\n").expect("future");
     let file = std::fs::File::options()
@@ -67,7 +67,7 @@ fn a_stamp_in_the_future_makes_a_task_wait_for_the_clock_to_pass_it() {
 
 #[test]
 fn copied_dependency_links_point_at_the_build_folders_own_tree_outside_it_stay_shared() {
-    let root = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("built-files-folder-links");
+    let root = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("built-files-folder-links");
     let source = root.join("source");
     let destination = root.join("destination");
     std::fs::create_dir_all(source.join("package/group/demo")).expect("package");

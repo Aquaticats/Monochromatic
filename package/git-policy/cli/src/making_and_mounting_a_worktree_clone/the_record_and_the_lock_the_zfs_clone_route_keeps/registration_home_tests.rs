@@ -107,7 +107,7 @@ fn a_claim_generation_reads_from_its_own_slots_name() {
 /// with mode `0700` and its two parents.
 #[test]
 fn the_first_command_makes_the_folder_private() {
-    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("record-home");
+    let root: PathBuf = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("record-home");
     let common: PathBuf = root.join(".git");
     std::fs::create_dir(common.as_path()).expect("the common directory is made");
     let folder: std::fs::File =
@@ -132,7 +132,7 @@ fn the_first_command_makes_the_folder_private() {
 #[test]
 fn the_home_says_whether_it_holds_a_record() {
     let root: PathBuf =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("registration-home-records");
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("registration-home-records");
     let common: PathBuf = root.join(".git");
     std::fs::create_dir_all(common.as_path()).expect("the common directory");
     assert!(
