@@ -394,12 +394,15 @@ async function runGcloudCli({
     join(sandbox.home, 'chromapm.lock.json',),
     await readFile(join(REPOSITORY_ROOT, 'chromapm.lock.json',), 'utf8',),
   );
-  return await runCli({
+  const result = await runCli({
     args,
     backendWords: ['--backend', 'gcloud',],
     env,
     sandbox,
   },);
+  if (result.exitCode !== 0)
+    console.error('DEBUG-RUN-GCLOUD-FAILED', args, result.stdout, result.stderr,);
+  return result;
 }
 
 /**
