@@ -113,6 +113,7 @@ export async function awsSizes({
   location,
   memoryGiB,
   overrideFlag,
+  rental,
   serverType,
   vcpus,
 }: SizesRequest,): Promise<SizesAnswer> {
@@ -240,7 +241,7 @@ export async function awsSizes({
     return meetsFloors({
       request: floors.request,
       type: offer,
-    },);
+    },) && ((rental === undefined) || (offer.market === rental));
   },);
   /**
    What was asked, in words.

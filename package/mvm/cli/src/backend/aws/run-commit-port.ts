@@ -70,6 +70,7 @@ export function createAwsRunCommitPort(): RunCommitPort {
         ...((request.memoryGiB === undefined) ? {} : { memoryGiB: request.memoryGiB, }),
         name: request.name,
         ...((request.needs === undefined) ? {} : { needs: request.needs, }),
+        ...((request.rental === undefined) ? {} : { rental: request.rental, }),
         ...((request.serverType === undefined) ? {} : { serverType: request.serverType, }),
         onStoredImageChoice: function rememberChoice(stored,) {
           choice.used = stored.used;

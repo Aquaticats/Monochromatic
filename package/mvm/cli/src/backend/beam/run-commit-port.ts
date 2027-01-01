@@ -66,6 +66,7 @@ export const beamRunCommitPort: RunCommitPort = {
       name: request.name,
       ...((request.worktree === undefined) ? {} : { metadata: [`mvm-worktree=${request.worktree}`,], }),
       ...(request.quotaWaitSeconds === undefined ? {} : { quotaWaitSeconds: request.quotaWaitSeconds, }),
+      ...(request.rental === undefined ? {} : { rental: request.rental, }),
       ...((request.templatePresent) ? { template: request.templateName, } : {}),
       ...(request.vcpus === undefined ? {} : { vcpus: request.vcpus, }),
     },);

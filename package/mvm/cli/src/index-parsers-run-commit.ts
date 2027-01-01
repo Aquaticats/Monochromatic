@@ -32,6 +32,7 @@ import {
 import {
   VIRTUAL_MACHINE_NEEDS,
 } from './backend/machine-kind.ts';
+import { isRentalKind, } from './backend/rental-kind.ts';
 import {
   MINIMUM_MEMORY_GIB,
   MINIMUM_VCPUS,
@@ -40,7 +41,10 @@ import type {
   MvmArgs,
   SubcommandParser,
 } from './index-parsers.ts';
-import { noRunReportOption, } from './index-parsers-run-options.ts';
+import {
+  noRunReportOption,
+  rentalOption,
+} from './index-parsers-run-options.ts';
 
 /**
  TODO: deprecate Optique
@@ -205,6 +209,7 @@ export const runCommitCmd: SubcommandParser = command(
       ),
       needs: needsVmOption,
       quotaWaitSeconds: quotaWaitSecondsOption,
+      rental: rentalOption,
       vcpus: vcpusOption,
       memory: memoryOption,
       pull: pullOption,
@@ -222,6 +227,7 @@ export const runCommitCmd: SubcommandParser = command(
         ...(v.locationOption === undefined ? {} : { location: v.locationOption, }),
         ...(v.prefixOption === undefined ? {} : { prefix: v.prefixOption, }),
         ...(v.quotaWaitSeconds === undefined ? {} : { quotaWaitSeconds: v.quotaWaitSeconds, }),
+        ...(isRentalKind(v.rental,) ? { rental: v.rental, } : {}),
         ...(v.vcpus === undefined ? {} : { vcpus: v.vcpus, }),
         ...(v.memory === undefined ? {} : { memoryGiB: v.memory, }),
         ...((v.noRunReport === true) ? { quietReport: true, } : {}),

@@ -37,6 +37,7 @@ export {
   BEAM_PRICE_REGION,
   beamAllocation,
   beamSizesLines,
+  beamTiersForRental,
   beamTiersToTry,
   describeBeamMachine,
   type BeamAllocation,

@@ -97,6 +97,7 @@ export function recordedRunCommitPort({
         name: request.name,
         owner: 'run',
         provider,
+        ...(request.rental === undefined ? {} : { rental: request.rental, }),
         state: 'creating',
       },);
       await ctx.records
@@ -119,6 +120,7 @@ export function recordedRunCommitPort({
         ...(created.providerName === undefined
           ? { providerName: `${VM_PREFIX}${request.name}`, }
           : { providerName: created.providerName, }),
+        ...((created.rental ?? request.rental) === undefined ? {} : { rental: created.rental ?? request.rental, }),
         ...(created.zone === undefined ? {} : { zone: created.zone, }),
       },);
       state.record = ready;

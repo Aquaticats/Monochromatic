@@ -46,6 +46,7 @@ import { runCommitNeedsOf, } from './run-commit-work-needs.ts';
 import { linesOfToolsLeftOut, } from './tools-left-out-of-a-run.ts';
 import { readToolchainPins, } from './toolchain-pins.ts';
 import type { VirtualMachineNeed, } from '../machine-kind.ts';
+import type { RentalKind, } from '../rental-kind.ts';
 
 /**
  Logger root of the mvm run-commit plan.
@@ -64,6 +65,7 @@ export type RunCommitArguments = {
   readonly location?: string;
   readonly prefix?: string;
   readonly quotaWaitSeconds?: number;
+  readonly rental?: RentalKind;
   readonly vcpus?: number;
   readonly memoryGiB?: number;
   readonly needs?: readonly VirtualMachineNeed[];

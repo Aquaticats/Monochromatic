@@ -107,6 +107,51 @@ pub(crate) const MINIMUM_QUOTA_WAIT_SECONDS: u64 = 0;
 /// ```
 const MAX_SAFE_INTEGER: u64 = (1_u64 << 53) - 1;
 
+/// The words `--rental` accepts,
+/// copied from `RENTAL_KINDS` in `package/mvm/cli/src/backend/rental-kind.ts`.
+/// What:
+///     `RENTAL_KINDS` is the slice of the two rental words,
+///     `spot` and `on-demand`,
+///     in the order today's parser lists them.
+///     Its sibling `&str` would hold only the first word.
+/// Why:
+///     Clap offers exactly the words today's value parser accepts,
+///     in that order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const RENTAL_KINDS = ['spot', 'on-demand'] as const;
+/// ```
+pub(crate) const RENTAL_KINDS: &[&str] = &["spot", "on-demand"];
+
+/// What:
+///     `fn rental_option() -> Arg` builds the `--rental KIND` option shared by `create`,
+///     `run`,
+///     `run-commit` and `sizes`.
+/// Why:
+///     One declaration keeps the help sentence,
+///     value name and allowed words of the four commands the same as today's parser.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const rental = option('--rental', choice(RENTAL_KINDS, { metavar: 'KIND' }), { description: message`...` });
+/// ```
+pub(crate) fn rental_option() -> Arg {
+    // What: `choice_option` builds the long option with its value name, allowed words and sentence.
+    // Why:  the four commands share one declaration, so their help cannot drift apart.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return choice_option('rental', 'KIND', RENTAL_KINDS, 'Rent only a machine billed this way: ...');
+    // ```
+    return choice_option(
+        "rental",
+        "KIND",
+        RENTAL_KINDS,
+        "Rent only a machine billed this way: spot is spare capacity the provider may take back, on-demand is a machine it keeps; omitted keeps today's order at every place; a place with no such machine free refuses as it does for lack of room and --backend auto moves on, while a backend that rents nothing refuses when named alone",
+    );
+}
+
 /// What:
 ///     `fn value_option(name: &'static str, value_name: &'static str, help: &'static str) -> Arg` builds a long option that takes one value.
 /// Why:

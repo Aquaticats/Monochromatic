@@ -57,6 +57,7 @@ use crate::command_options::{
     no_run_report_option,
     quota_wait_seconds_option,
     ranged_integer_option,
+    rental_option,
     repeated_argument,
     required_argument,
     screen_option,
@@ -95,6 +96,7 @@ pub(crate) fn create_command() -> Command {
         .arg(needs_vm_option())
         .arg(network_option())
         .arg(quota_wait_seconds_option())
+        .arg(rental_option())
         .arg(screen_option())
         .arg(vcpus_option())
         .arg(memory_option())
@@ -126,6 +128,7 @@ pub(crate) fn sizes_command() -> Command {
         .arg(server_type_option())
         .arg(location_option())
         .arg(needs_vm_option())
+        .arg(rental_option())
         .arg(vcpus_option())
         .arg(memory_option())
         ;
@@ -205,6 +208,7 @@ pub(crate) fn run_command() -> Command {
         .arg(needs_vm_option())
         .arg(network_option())
         .arg(quota_wait_seconds_option())
+        .arg(rental_option())
         .arg(screen_option())
         .arg(vcpus_option())
         .arg(memory_option())
@@ -239,6 +243,7 @@ pub(crate) fn run_commit_command() -> Command {
         .arg(value_option("prefix", "WORDS", "Words naming the ephemeral machine, and the derived template when --name is absent, such as fix-lint; it wins the machine's words over --name, a round's two letters such as qd still work, and omitted uses --name's words or the worktree's folder or branch words; words with no letter or digit are refused"))
         .arg(needs_vm_option())
         .arg(ranged_integer_option("quota-wait-seconds", "SECONDS", "Longest a Beam or Google Cloud create refused by the account's processor quota waits for room before failing, in seconds; omitted waits until the provider accepts the request or the process receives SIGINT or SIGTERM, and 0 fails at once on the refusal", MINIMUM_QUOTA_WAIT_SECONDS))
+        .arg(rental_option())
         .arg(ranged_integer_option("vcpus", "COUNT", "Fewest virtual CPUs a fresh machine may have", MINIMUM_COUNT))
         .arg(ranged_integer_option("memory", "GIB", "Least memory a fresh machine may have, in gibibytes", MINIMUM_COUNT))
         .arg(value_option("pull", "PATH", "Copy this guest file to the caller's working folder before the machine is destroyed; repeat for more files, and a relative path starts at the checkout root").action(Append))

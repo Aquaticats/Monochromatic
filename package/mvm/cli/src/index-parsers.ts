@@ -72,6 +72,7 @@ export type MvmArgs =
     memoryGiB?: number;
     needs?: readonly VirtualMachineNeed[];
     network?: NetworkMode;
+    rental?: 'spot' | 'on-demand';
     serverType?: string;
     location?: string;
     quotaWaitSeconds?: number;
@@ -150,6 +151,7 @@ export type MvmArgs =
       needs?: readonly VirtualMachineNeed[];
       network?: NetworkMode;
       quotaWaitSeconds?: number;
+      rental?: 'spot' | 'on-demand';
       screen?: ScreenMode;
       vcpus?: number;
       /**
@@ -170,6 +172,7 @@ export type MvmArgs =
       needs?: readonly VirtualMachineNeed[];
       prefix?: string;
       quotaWaitSeconds?: number;
+      rental?: 'spot' | 'on-demand';
       vcpus?: number;
       memoryGiB?: number;
       /**
@@ -190,6 +193,7 @@ export type MvmArgs =
       image?: string;
       memoryGiB?: number;
       needs?: readonly VirtualMachineNeed[];
+      rental?: 'spot' | 'on-demand';
       serverType?: string;
       location?: string;
       vcpus?: number;

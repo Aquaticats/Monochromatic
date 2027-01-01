@@ -14,6 +14,7 @@ import { beamRunCommitAttempt, } from './run-commit-port.ts';
 import { runCommitWithPorts, } from '../run-commit/run-commit-core.ts';
 import { validateBeamName, } from './config.ts';
 import type { VirtualMachineNeed, } from '../machine-kind.ts';
+import type { RentalKind, } from '../rental-kind.ts';
 import { refuseANeedTheProviderLacks, } from '../which-providers-meet-a-need.ts';
 import type { RunCommitAttempt, } from '../run-commit/port.ts';
 import type { RunCommitAttemptsInput, } from '../run-commit/run-commit-plan.ts';
@@ -35,6 +36,7 @@ function beamAttempts(input: RunCommitAttemptsInput,): readonly RunCommitAttempt
   return [beamRunCommitAttempt({
     ...(sizedArgs.memoryGiB === undefined ? {} : { memoryGiB: sizedArgs.memoryGiB, }),
     ...(sizedArgs.quotaWaitSeconds === undefined ? {} : { quotaWaitSeconds: sizedArgs.quotaWaitSeconds, }),
+    ...(sizedArgs.rental === undefined ? {} : { rental: sizedArgs.rental, }),
     ...(sizedArgs.vcpus === undefined ? {} : { vcpus: sizedArgs.vcpus, }),
   },),];
 }
@@ -82,6 +84,7 @@ export async function beamRunCommit({
   pull = [],
   quietReport,
   quotaWaitSeconds,
+  rental,
   vcpus,
   words,
 }: {
@@ -93,6 +96,7 @@ export async function beamRunCommit({
   readonly pull?: readonly string[];
   readonly quietReport?: boolean;
   readonly quotaWaitSeconds?: number;
+  readonly rental?: RentalKind;
   readonly vcpus?: number;
   readonly words: readonly string[];
 },): Promise<{
@@ -116,6 +120,7 @@ export async function beamRunCommit({
       pull,
       ...(quietReport === undefined ? {} : { quietReport, }),
       ...(quotaWaitSeconds === undefined ? {} : { quotaWaitSeconds, }),
+      ...(rental === undefined ? {} : { rental, }),
       ...(vcpus === undefined ? {} : { vcpus, }),
       words,
     },

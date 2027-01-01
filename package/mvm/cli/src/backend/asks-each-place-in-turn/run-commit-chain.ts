@@ -20,6 +20,7 @@ import {
   type VirtualCreateRequest,
 } from './create-attempt.ts';
 import { nameLimitsOfProvider, } from '../run-commit/place-name-limits.ts';
+import type { RentalKind, } from '../rental-kind.ts';
 import {
   machineKindForNeeds,
   validateVirtualMachineNeeds,
@@ -63,6 +64,7 @@ export type VirtualRunCommitArgs = {
   readonly name?: string;
   readonly prefix?: string;
   readonly quotaWaitSeconds?: number;
+  readonly rental?: RentalKind;
   readonly vcpus?: number;
   readonly memoryGiB?: number;
   readonly needs?: readonly VirtualMachineNeed[];
@@ -284,6 +286,7 @@ async function buildRunCommitAttempts({
     needs,
     ...(args.memoryGiB === undefined ? {} : { memoryGiB: args.memoryGiB, }),
     ...(args.quotaWaitSeconds === undefined ? {} : { quotaWaitSeconds: args.quotaWaitSeconds, }),
+    ...(args.rental === undefined ? {} : { rental: args.rental, }),
     ...(args.vcpus === undefined ? {} : { vcpus: args.vcpus, }),
   };
   /**

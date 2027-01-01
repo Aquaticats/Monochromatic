@@ -77,6 +77,7 @@ export async function runCommitInAMachine({
     ...(args.needs === undefined ? {} : { needs: args.needs, }),
     ...(args.prefix === undefined ? {} : { prefix: args.prefix, }),
     ...((args.quotaWaitSeconds === undefined) ? {} : { quotaWaitSeconds: args.quotaWaitSeconds, }),
+    ...((args.rental === undefined) ? {} : { rental: args.rental, }),
     ...((args.vcpus === undefined) ? {} : { vcpus: args.vcpus, }),
     ...((args.memoryGiB === undefined) ? {} : { memoryGiB: args.memoryGiB, }),
     ...(args.pull === undefined ? {} : { pull: args.pull, }),

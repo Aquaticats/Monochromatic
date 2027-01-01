@@ -71,6 +71,7 @@ export function containerRunCommitPort({
         name: request.name,
         ...(request.provisioningModel === undefined ? {} : { provisioningModel: request.provisioningModel, }),
         ...(request.quotaWaitSeconds === undefined ? {} : { quotaWaitSeconds: request.quotaWaitSeconds, }),
+        ...(request.rental === undefined ? {} : { rental: request.rental, }),
         ...(request.serverType === undefined ? {} : { serverType: request.serverType, }),
         ...(request.vcpus === undefined ? {} : { vcpus: request.vcpus, }),
       },);

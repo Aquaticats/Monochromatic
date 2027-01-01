@@ -10,6 +10,7 @@
  */
 
 import type { VirtualMachineNeed, } from '../machine-kind.ts';
+import type { RentalKind, } from '../rental-kind.ts';
 import type {
   CreatedMachine,
 } from '../types.ts';
@@ -59,6 +60,11 @@ export type RunCommitCreateRequest = {
    Longest a quota wait may last, in seconds, or omitted for the provider's default.
    */
   readonly quotaWaitSeconds?: number;
+  /**
+   Whether only spot or only non-spot machines may be rented, or absent to let
+   the provider keep its own order.
+   */
+  readonly rental?: RentalKind;
   /**
    Beam capacity tier pinned by an offer, when the virtual provider chose one.
    */

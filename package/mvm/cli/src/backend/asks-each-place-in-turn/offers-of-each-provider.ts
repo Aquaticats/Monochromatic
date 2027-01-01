@@ -12,7 +12,7 @@ import {
 import type { AwsChainOffer, } from '../aws/chain-offers.ts';
 import {
   beamAllocation,
-  beamTiersToTry,
+  beamTiersForRental,
   type BeamAllocation,
 } from '../beam/size.ts';
 import type { GcloudPricedOffer, } from '../gcloud/create-offers.ts';
@@ -156,7 +156,15 @@ export function beamContainerOffers({
    Numbers a Beam container sandbox would be made at.
    */
   const allocation = beamAllocation({ request: floorsOf(args,), },);
-  return beamTiersToTry()
+  /**
+   Capacity tiers this rental kind may take, cheapest first.
+   */
+  const tiers = beamTiersForRental(args.rental === undefined ? {} : { rental: args.rental, },);
+  /**
+   Cheapest tier of this rental kind, kept alone when no price list shows a dearer one is worth its price.
+   */
+  const first = tiers[0] ?? PREFERRED_TIER;
+  return tiers
     .map(function onTier(tier,): CloudOffer {
       return {
         ...BEAM_COMPANY,
@@ -181,7 +189,7 @@ export function beamContainerOffers({
     .filter(function worthOffering(offer,) {
       return (offer.priceUsdPerHour !== undefined) || (offer.args
         .cpuTier
-        === PREFERRED_TIER);
+        === first);
     },);
 }
 
@@ -210,7 +218,7 @@ export function beamMachineOffers({
    Numbers a Beam machine would be made at.
    */
   const allocation = beamAllocation({ request: floorsOf(args,), },);
-  return beamTiersToTry()
+  return beamTiersForRental(args.rental === undefined ? {} : { rental: args.rental, },)
     .map(function onTier(tier,): CloudOffer {
       return {
         ...BEAM_COMPANY,

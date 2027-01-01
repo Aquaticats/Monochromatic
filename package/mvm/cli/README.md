@@ -155,6 +155,15 @@ mvm --backend auto exec dev-01 -- uname -a
 mvm --backend auto destroy dev-01
 ```
 
+`create`,
+`run`,
+`run-commit` and `sizes` take `--rental spot|on-demand` to rent only a machine billed that way:
+`spot` is spare capacity a provider may take back,
+and `on-demand` is a machine it keeps.
+Omitted keeps today's order at every place;
+a backend that rents nothing refuses the option when named alone,
+and `sizes` lists and prices only the kind asked for.
+
 [Commands with examples](doc/commands-with-examples.md) shows the others,
 and `mvm --help` lists them all.
 What a place needs before its first machine,

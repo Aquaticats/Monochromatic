@@ -44,6 +44,7 @@ import {
 } from './run-commit-templates.ts';
 import { takeOverLeftoverDisks, } from './run-commit-leftover-disks.ts';
 import { runCommitHostMark, } from './run-commit-disk-owner.ts';
+import { gcloudModelOfRental, } from '../rental-kind.ts';
 import { startGcloudGoneRunMachineSweep, } from './gone-run-machine-sweep-worker.ts';
 import { readGcloudPublicKey, } from './ssh-key.ts';
 import {
@@ -225,10 +226,14 @@ export async function resolveGcloudRunCommitSetup({
     request: requestSize,
   },);
   /**
+   Provisioning model asked for: a pinned one, else the one the rental kind asks for.
+   */
+  const model = request.provisioningModel ?? (request.rental === undefined ? undefined : gcloudModelOfRental(request.rental,));
+  /**
    Ordered priced options this create tries.
    */
   const plan = await chooseGcloudCreatePlan({
-    ...(request.provisioningModel === undefined ? {} : { model: request.provisioningModel, }),
+    ...(model === undefined ? {} : { model, }),
     named,
     ...(request.needs === undefined ? {} : { needs: request.needs, }),
     overrideOptions,
