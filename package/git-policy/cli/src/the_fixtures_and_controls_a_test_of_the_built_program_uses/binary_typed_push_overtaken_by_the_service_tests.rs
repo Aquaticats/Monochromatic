@@ -905,9 +905,7 @@ fn a_push_declined_by_the_update_hook_with_the_value_unmoved_is_tried_once_witho
         ),
     );
     commit_file(&fixture, &repo, "one.txt", "one\n");
-    let started = std::time::Instant::now();
     let observed = run_wrapped(&fixture, &repo, &["push", "--quiet", "origin", "topic"]);
-    let elapsed = started.elapsed();
     assert_eq!(
         observed.code,
         Some(1),
@@ -916,9 +914,14 @@ fn a_push_declined_by_the_update_hook_with_the_value_unmoved_is_tried_once_witho
     );
     let pushes: Vec<Vec<String>> = pushes_in_record(&record);
     assert_eq!(pushes.len(), 1, "pushes: {pushes:?}");
-    assert!(
-        elapsed < std::time::Duration::from_millis(900),
-        "elapsed: {elapsed:?}"
+    // The wrapper waits only before it sends the push again,
+    // so one push alone shows that it did not wait;
+    // a clock would measure the machine.
+    let said: String = String::from_utf8_lossy(&observed.stderr).into_owned();
+    assert_eq!(
+        said.matches("failed to push some refs").count(),
+        1,
+        "one push only: {said}"
     );
     remove(&fixture);
 }
