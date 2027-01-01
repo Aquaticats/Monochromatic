@@ -318,12 +318,12 @@ internal fun feedbackOverlay(
         val state: FeedbackOverlayState = remember {
             FeedbackOverlayState().apply {
                 animateEnter.value = true
-                availableWidth.value = availableWidth
-                bandTop.value = bandTop
-                bandBottom.value = bandBottom
-                items.value = items
+                this.availableWidth.value = availableWidth
+                this.bandTop.value = bandTop
+                this.bandBottom.value = bandBottom
+                this.items.value = items
                 nameDismissByKind.value = true
-                readerMessageId.value = readerMessageId
+                this.readerMessageId.value = readerMessageId
                 this.dismiss.f = { id -> latestDismiss.value(id) }
                 this.action.f = { id -> latestAction.value(id) }
                 pillInUse.f = { id, inUse ->
