@@ -91,18 +91,48 @@ use crate::running_a_program_with_a_deadline::ProgramAnswer;
 /// ```ts
 /// import { validatePodmanName } from './backend/podman/config.ts';
 /// ```
+/// Import the verbose and host-alias spotters.
+/// What:
+///     `names_verbose` and `names_host` spot a verbose failure or host alias before `--`.
+///     Their sibling is the logger destination check.
+/// Why:
+///     Those forms hand over before Podman starts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: the parsed words before `--`.
+/// ```
 use crate::beam_list_command::{
     names_host,
     names_verbose,
 };
+/// Import the name and logging hand-over checks.
+/// What:
+///     `gcloud_name_error` words today's refusal of an invalid Podman machine name.
+///     Its sibling `logging_differs_from_plain` spots another logger level or destination.
+/// Why:
+///     Those forms hand over or refuse with today's words before Podman starts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { validatePodmanName } from './backend/podman/config.ts';
+/// ```
 use crate::destroy_checks::{
     gcloud_name_error,
     logging_differs_from_plain,
 };
-use crate::destroy_text::{
-    refused,
-    write_info_line,
-};
+/// Import the refusal line builder.
+/// What:
+///     `refused` builds exit status one with one `mvm: ` line.
+///     Its sibling is today's `reportCliFailure`.
+/// Why:
+///     Every refusal here prints today's sentence and exits one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: the refusal line and exit status.
+/// ```
+use crate::destroy_text::refused;
 
 /// Import Podman's answer reader and output excerpt builder.
 /// What:
@@ -125,30 +155,6 @@ use crate::podman_list_reading::{
     podman_output_excerpt,
 };
 
-/// Import the provider-record readers the sweep check uses.
-/// What:
-///     `provider_records_dir` finds the record folder,
-///     `sweep_line_waits_for` spots a pending sweep line,
-///     `records_in` reads the plain records,
-///     `computer_mark` names this computer,
-///     and `owner_is_alive` checks a recorded owner.
-///     Their sibling is the listing's shared record reader.
-/// Why:
-///     Today's create runs the sweep before the backend create,
-///     so any sweep work or uncertain record is handed over before Podman is asked.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { sweepEndedRunMachines } from './backend/run-owned-machines.ts';
-/// ```
-use crate::reading_provider_records::{
-    computer_mark,
-    owner_is_alive,
-    provider_records_dir,
-    records_in,
-    sweep_line_waits_for,
-};
-
 /// Import the ending-signal handler shared with Hyper-V exec.
 /// What:
 ///     `watch_ending_signals` records the first ending signal,
@@ -169,39 +175,6 @@ use crate::hyper_v_exec_answer::signals_asking_a_hyper_v_exec_to_end::{
     watch_ending_signals,
 };
 
-/// Import the cgroup disk-weight probe shared with the container-limit rules.
-/// What:
-///     `disk_weight_arguments` builds the two weight options or none when the machine lacks io.weight.
-///     Its sibling is the TypeScript `diskWeightArguments` in `package/container-limit/core`.
-/// Why:
-///     Every started container of ours carries the shared bounds and both programs pass the same words.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { diskWeightArguments } from '@monochromatic-dev/container-limit-core/ts';
-/// ```
-use crate::podman_create_disk_weight::disk_weight_arguments;
-
-/// Import the operating-system path and filesystem reads.
-/// What:
-///     `Path` and `PathBuf` name folders and `fs::metadata` probes whether a lock file stands.
-///     Their sibling is `env::current_dir`,
-/// which names the starting folder.
-/// Why:
-///     The default image checks for the lock file above the working folder.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { access } from 'node:fs/promises';
-/// ```
-use std::env;
-use std::fs;
-use std::io::ErrorKind;
-use std::path::{
-    Path,
-    PathBuf,
-};
-
 /// Longest one `podman ps`,
 /// `create`,
 /// `start` or cleanup call may take,
@@ -212,217 +185,64 @@ use std::path::{
 /// const CREATE_TIMEOUT_MS = 300_000;
 /// ```
 const CREATE_TIMEOUT_MS: u64 = 300_000;
-
-/// Environment variable overriding the folder the lock search starts from,
-/// copied from `DEV_TOOLS_LOCK_ROOT_ENV` in `package/mvm/cli/src/dev-tools-image.ts:35`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const DEV_TOOLS_LOCK_ROOT_ENV = 'MVM_DEV_TOOLS_LOCK_ROOT';
-/// ```
-const DEV_TOOLS_LOCK_ROOT_ENV: &str = "MVM_DEV_TOOLS_LOCK_ROOT";
-
-/// The lock file whose presence sends the default image choice to today's program,
-/// copied from `TOOLCHAIN_LOCK_FILE_NAME` in `package/mvm/cli/src/backend/run-commit/run-commit-work-needs.ts`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const TOOLCHAIN_LOCK_FILE_NAME = 'chromapm.lock.json';
-/// ```
-const TOOLCHAIN_LOCK_FILE_NAME: &str = "chromapm.lock.json";
-
-/// Plain Ubuntu image a container is created from when no dev-tools image is chosen,
-/// copied from `PODMAN_BASE_IMAGE` in `package/mvm/cli/src/backend/podman/config.ts:55`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const PODMAN_BASE_IMAGE = 'docker.io/library/ubuntu:26.04';
-/// ```
-const PODMAN_BASE_IMAGE: &str = "docker.io/library/ubuntu:26.04";
-
-/// The line today's program logs when no lock file is found,
-/// copied from `NO_LOCK_PODMAN_IMAGE_NOTE` in `package/mvm/cli/src/backend/podman/default-image.ts:38`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const NO_LOCK_PODMAN_IMAGE_NOTE = 'mvm: no chromapm.lock.json was found, so the plain ubuntu container image is used without the repository dev tools';
-/// ```
-const NO_LOCK_PODMAN_IMAGE_NOTE: &str = "mvm: no chromapm.lock.json was found, so the plain ubuntu container image is used without the repository dev tools";
-
-/// Provider word whose records the sweep check reads,
-/// copied from `podman` in `package/mvm/cli/src/background-sweeps-for-a-command.ts:117`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const PODMAN_PROVIDER = 'podman';
-/// ```
-const PODMAN_PROVIDER: &str = "podman";
-
-/// Container allocation floor for vCPUs when the caller wrote none,
-/// copied from `DEFAULT_FLOOR_VCPUS` in `package/mvm/cli/src/backend/size-request.ts:198`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const DEFAULT_CONTAINER_VCPUS = 4;
-/// ```
-const DEFAULT_CONTAINER_VCPUS: u64 = 4;
-
-/// Container allocation floor for memory in GiB when the caller wrote none,
-/// copied from `DEFAULT_FLOOR_MEMORY_GIB` in `package/mvm/cli/src/backend/size-request.ts:214`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const DEFAULT_CONTAINER_MEMORY_GIB = 8;
-/// ```
-const DEFAULT_CONTAINER_MEMORY_GIB: u64 = 8;
-
-/// Smallest memory a Podman container gets in MiB,
-/// copied from `MINIMUM_PODMAN_MEMORY_MIB` in `package/mvm/cli/src/backend/podman/create.ts:42`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const MINIMUM_PODMAN_MEMORY_MIB = 128;
-/// ```
-const MINIMUM_PODMAN_MEMORY_MIB: f64 = 128.0;
-
-/// Mebibytes in one gibibyte,
-/// copied from `MEBIBYTES_PER_GIBIBYTE` in `package/mvm/cli/src/backend/podman/create.ts:38`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const MEBIBYTES_PER_GIBIBYTE = 1024;
-/// ```
-const MEBIBYTES_PER_GIBIBYTE: f64 = 1024.0;
-
-/// Format a Podman memory size in MiB as today's program writes it,
-/// including the `m` suffix.
+/// The hand-over checks and plain image choice.
 /// What:
-///     `fn memory_word(memory_gib: u64) -> String` multiplies the GiB by 1024,
-///     rounds as JavaScript's `Math.round` does,
-///     keeps at least the minimum MiB,
-///     and appends `m`.
-///     Its sibling is `podmanAllocation` in today's program.
+///     `handover_checks` decides which plain create forms this program answers.
+///     Its sibling `words` builds the Podman create words.
 /// Why:
-///     Podman is given exactly the memory word today's program gives.
+///     The lock search and sweep check stay apart from the create steps.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const memoryWord = (gib) => `${String(Math.max(128, Math.round(gib * 1024)))}m`;
+/// import { podmanImageNamed } from './backend/podman/image-of-a-name.ts';
 /// ```
-fn memory_word(memory_gib: u64) -> String {
-    let raw_mib: f64 = (memory_gib as f64 * MEBIBYTES_PER_GIBIBYTE).round();
-    let chosen_mib: f64 = raw_mib.max(MINIMUM_PODMAN_MEMORY_MIB);
-    return format!("{chosen_mib:.0}m");
-}
-
-/// Word today's program prints for a command status,
-/// or `without a status` when the program died by a signal.
+mod handover_checks;
+/// The sizes and Podman create words.
 /// What:
-///     `fn status_word(answer: &ProgramAnswer) -> String` reads the status or substitutes today's phrase.
-///     Its sibling is `ProgramAnswer.timed_out` for the deadline phrase.
+///     `words` builds the memory word,
+///     status phrase and create word list.
+///     Its sibling `handover_checks` decides the plain image.
 /// Why:
-///     Both failed create and failed start messages print the same status phrase.
+///     Podman receives the same words word for word from both programs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const statusWord = (answer) => String(answer.status ?? 'without a status');
+/// // package/mvm/cli/src/backend/podman/create.ts
 /// ```
-fn status_word(answer: &ProgramAnswer) -> String {
-    return match answer.status {
-        Some(code) => format!("{code}"),
-        None => String::from("without a status"),
-    };
-}
+mod words;
 
-/// Whether no `chromapm.lock.json` stands at or above the lock root.
+/// Import the hand-over checks this answer calls.
 /// What:
-///     `fn no_lock_root() -> Option<bool>` resolves `MVM_DEV_TOOLS_LOCK_ROOT` or the working folder,
-///     walks its ancestors checking for the lock file,
-///     and answers whether none stands or nothing when the probe cannot tell.
-///     Its sibling is today's `devToolsLockRoot` and `lockRootOf`.
+///     `plain_image_of` reads the plain image choice or asks for a hand-over.
+///     Its siblings `sweep_is_plain` and `no_lock_root` stay inside the checks module.
 /// Why:
-///     A lock above the folder chooses a dev-tools image by another question,
-///     so this step hands over;
-///     a proved absence prints today's note and uses the plain image.
+///     The answer hands over before Podman starts on those forms.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function noLockRoot() { const override = process.env.MVM_DEV_TOOLS_LOCK_ROOT ?? ''; const start = resolve(override === '' ? process.cwd() : override); for (let current = start; ; current = dirname(current)) { if (await pathExists(join(current, 'chromapm.lock.json'))) return false; if (dirname(current) === current) return true; } }
+/// import { podmanImageNamed } from './backend/podman/image-of-a-name.ts';
 /// ```
-fn no_lock_root() -> Option<bool> {
-    let override_text: String = env::var(DEV_TOOLS_LOCK_ROOT_ENV).unwrap_or_default();
-    let start: PathBuf = if override_text.is_empty() {
-        match env::current_dir() {
-            Ok(found) => found,
-            Err(_) => return Option::None,
-        }
-    } else {
-        match std::path::absolute(Path::new(override_text.as_str())) {
-            Ok(found) => found,
-            Err(_) => return Option::None,
-        }
-    };
-    let mut current: PathBuf = start;
-    loop {
-        let candidate: PathBuf = current.join(TOOLCHAIN_LOCK_FILE_NAME);
-        match fs::metadata(candidate.as_path()) {
-            Ok(_) => return Some(false),
-            Err(error)
-                if error.kind() == ErrorKind::NotFound
-                    || error.kind() == ErrorKind::NotADirectory => {}
-            Err(_) => return Option::None,
-        }
-        let Some(parent) = current.parent() else {
-            return Some(true);
-        };
-        if parent == current.as_path() {
-            return Some(true);
-        }
-        current = parent.to_path_buf();
-    }
-}
-
-/// Whether today's provider-record sweep would do nothing for this create.
+use handover_checks::{
+    plain_image_of,
+    sweep_is_plain,
+};
+/// Import the create words and size floors this answer calls.
 /// What:
-///     `fn sweep_is_plain() -> bool` checks the record folder and pending lines,
-///     reads plain records and this computer's mark,
-///     and answers false when a waiting line,
-///     an ended owner,
-///     or an uncertain read would make today's program print or start a worker.
-///     Its sibling is `worktrees_for_listing` plus today's `sweepEndedRunMachines`.
+///     `create_words` builds today's Podman word list.
+///     Its siblings `status_word` and the size floors stay beside it.
 /// Why:
-///     A hand-over before Podman keeps the sweep's lines and worker the same as today's.
+///     Podman receives the same words word for word from both programs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function sweepIsPlain() { const dir = providerRecordsDir(); if (!dir) return false; if (await sweepLineWaitsFor(dir, 'podman') !== false) return false; const records = await recordsIn(dir); if (!records) return false; const mark = await computerMark(); if (!mark) return false; for (const r of records) if (r.provider === 'podman' && r.runOwned && (r.computer ?? '') === mark && !(await ownerIsAlive(r))) return false; return true; }
+/// // package/mvm/cli/src/backend/podman/create.ts
 /// ```
-fn sweep_is_plain() -> bool {
-    let Some(records_dir) = provider_records_dir() else {
-        return false;
-    };
-    if sweep_line_waits_for(records_dir.as_path(), PODMAN_PROVIDER) != Some(false) {
-        return false;
-    }
-    let Some(records) = records_in(records_dir.as_path()) else {
-        return false;
-    };
-    let Some(mark) = computer_mark() else {
-        return false;
-    };
-    for record in records.iter() {
-        if record.provider != PODMAN_PROVIDER || !record.run_owned {
-            continue;
-        }
-        if record.computer.as_deref().unwrap_or("") != mark.as_str() {
-            continue;
-        }
-        if owner_is_alive(record) != Some(true) {
-            return false;
-        }
-    }
-    return true;
-}
+use words::{
+    DEFAULT_CONTAINER_MEMORY_GIB,
+    DEFAULT_CONTAINER_VCPUS,
+    create_words,
+    status_word,
+};
 
 /// Remove a container a stopped create made and end with the same signal.
 /// What:
@@ -471,90 +291,6 @@ fn remove_stopped_container(
         &["rm", "--force", "--time", "0", full_name],
         CREATE_TIMEOUT_MS,
     );
-}
-
-/// Read the plain image choice or ask for a hand-over.
-/// What:
-///     `fn plain_image_of(image: Option<&str>) -> Option<&'static str>` answers the plain base image
-///     for no image name,
-///     `ubuntu`,
-///     empty text and `ubuntu-plain`,
-///     and nothing when another image name is given or a lock file decides the default image.
-///     Its sibling is today's `podmanImageNamed` and `ensureDefaultPodmanImage`.
-/// Why:
-///     Images other than the plain one and a lock's dev-tools choice are handed over before Podman starts.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// async function plainImageOf(image) { if (image === undefined || image === '' || image === 'ubuntu') { if (!await noLockRoot()) return undefined; info(NO_LOCK_NOTE); return PODMAN_BASE_IMAGE; } if (image === 'ubuntu-plain') return PODMAN_BASE_IMAGE; return undefined; }
-/// ```
-fn plain_image_of(image: Option<&str>) -> Option<&'static str> {
-    match image {
-        Option::None | Some("") | Some("ubuntu") => {
-            match no_lock_root() {
-                Some(true) => {}
-                _ => return Option::None,
-            }
-            write_info_line(
-                "[ensureDefaultPodmanImage]",
-                String::from(NO_LOCK_PODMAN_IMAGE_NOTE),
-            );
-            // What: the plain Ubuntu base image reference.
-            // Why:  today's no-lock choice uses this exact reference.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // return PODMAN_BASE_IMAGE;
-            // ```
-            return Some(PODMAN_BASE_IMAGE);
-        }
-        Some("ubuntu-plain") => return Some(PODMAN_BASE_IMAGE),
-        _ => return Option::None,
-    }
-}
-
-/// Build the `podman create` words today's program asks for.
-/// What:
-///     `fn create_words(...) -> Vec<String>` builds the labels,
-///     sizes,
-///     shared disk-weight arguments,
-///     image and idle command in today's order.
-///     Its sibling is today's `args` array inside `podmanCreate`.
-/// Why:
-///     Podman receives the same words word for word from both programs.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const words = ['create', '--name', fullName, '--label', 'mvm=true', '--label', `mvm-name=${name}`, '--cpus', String(processors), '--memory', `${memoryMiB}m`, ...diskWeightArguments(), image, 'sleep', 'infinity'];
-/// ```
-fn create_words(
-    name: &str,
-    full_name: &str,
-    vcpus: u64,
-    memory_gib: u64,
-    image: &str,
-) -> Vec<String> {
-    let mut words: Vec<String> = vec![
-        String::from("create"),
-        String::from("--name"),
-        String::from(full_name),
-        String::from("--label"),
-        String::from("mvm=true"),
-        String::from("--label"),
-        format!("mvm-name={name}"),
-        String::from("--cpus"),
-        format!("{vcpus}"),
-        String::from("--memory"),
-        memory_word(memory_gib),
-    ];
-    let weight_arguments: Vec<String> = disk_weight_arguments();
-    for argument in weight_arguments {
-        words.push(argument);
-    }
-    words.push(String::from(image));
-    words.push(String::from("sleep"));
-    words.push(String::from("infinity"));
-    return words;
 }
 
 /// Answer a `create` call on the Podman backend,
@@ -667,7 +403,7 @@ pub(crate) fn answer(
         Err(sentence) => return refused(sentence),
     };
     if stopped_before || asked_to_end() {
-        return end_by_signal();
+        end_by_signal()
     }
     if before.status != Some(0) {
         return refused(format!(
@@ -711,12 +447,12 @@ pub(crate) fn answer(
     };
     if stopped_create || asked_to_end() {
         remove_stopped_container(&command_words, full_name.as_str());
-        return end_by_signal();
+        end_by_signal()
     }
     if created.status != Some(0) {
         return refused(format!(
             "podman create {full_name} exited {}: {}",
-            status_word(&created),
+            status_word(created.status),
             podman_output_excerpt(&created)
         ));
     }
@@ -733,7 +469,7 @@ pub(crate) fn answer(
     };
     if stopped_start || asked_to_end() {
         remove_stopped_container(&command_words, full_name.as_str());
-        return end_by_signal();
+        end_by_signal()
     }
     if started.status != Some(0) {
         let _ = run_with(
@@ -743,7 +479,7 @@ pub(crate) fn answer(
         );
         return refused(format!(
             "podman start {full_name} exited {}: {}",
-            status_word(&started),
+            status_word(started.status),
             podman_output_excerpt(&started)
         ));
     }

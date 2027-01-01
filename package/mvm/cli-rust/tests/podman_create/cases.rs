@@ -11,9 +11,30 @@
 //! // podman-create.test.ts: compare both programs on each case.
 //! ```
 
+/// Import the filesystem call that reads the stand-in state.
+/// What:
+///     `std::fs` reads the state file the stand-in wrote.
+///     Its sibling `std::path` names it.
+/// Why:
+///     The plain create case checks the container is running in that file.
 use std::fs;
+/// Import the output type of a finished program.
+/// What:
+///     `Output` holds what a finished child wrote and its exit status.
+///     Its sibling `Child` is a still-running process.
+/// Why:
+///     Each case compares both programs' answers.
 use std::process::Output;
 
+/// Import the sandbox,
+/// log and comparison helpers.
+/// What:
+///     `Sandbox` holds one case's folders,
+///     `calls_of` and `records_snapshot` read its state,
+///     and the rest run and compare both programs.
+///     Their siblings are the signal helpers in `signals`.
+/// Why:
+///     Every case runs the Rust and TypeScript programs over matching stand-in worlds.
 use crate::support::{
     Sandbox,
     calls_of,

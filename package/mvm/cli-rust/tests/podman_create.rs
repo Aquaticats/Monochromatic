@@ -28,10 +28,12 @@ mod file_sink_off;
 /// Import the plain and failing create cases.
 #[path = "podman_create/cases.rs"]
 mod cases;
-/// Import the stop,
-/// race and hand-over cases.
-#[path = "podman_create/stops_and_handovers.rs"]
-mod stops_and_handovers;
+/// Import the race and hand-over cases.
+#[path = "podman_create/handovers.rs"]
+mod handovers;
+/// Import the stop cases.
+#[path = "podman_create/stops.rs"]
+mod stops;
 /// Import the shared stand-in and comparison helpers.
 #[path = "podman_create/support.rs"]
 mod support;

@@ -11,28 +11,70 @@
 //! // const makeSandbox = ...; const compareRuns = ...;
 //! ```
 
+/// Import the filesystem calls that build the sandbox and its stand-in.
+/// What:
+///     `std::fs` reads and writes files and permissions.
+///     Its sibling `std::path` names them.
+/// Why:
+///     Each sandbox writes a trap `node`,
+///     the stand-in and its state folder.
 use std::fs;
+/// Import `PermissionsExt` to make the trap script executable.
+/// What:
+///     `PermissionsExt::from_mode` sets Unix permission bits.
+///     Its sibling is the portable `set_readonly`.
+/// Why:
+///     The trap node script must be executable on the sandbox PATH.
 use std::os::unix::fs::PermissionsExt as _;
-use std::os::unix::process::CommandExt as _;
-use std::os::unix::process::ExitStatusExt as _;
+/// Import the owned path types.
+/// What:
+///     `Path` borrows a path and `PathBuf` owns one.
+///     Their sibling `String` cannot join path segments.
+/// Why:
+///     The sandbox fields and command paths are owned paths.
 use std::path::{
     Path,
     PathBuf,
 };
+/// Import the process builder and stream types.
+/// What:
+///     `Command` describes one program to start,
+///     `Output` holds what a finished child wrote,
+///     and `Stdio` names how each stream is wired.
+///     Their sibling `Child` is a still-running process.
+/// Why:
+///     Both programs run as real child processes and their answers are returned.
 use std::process::{
-    Child,
     Command,
     Output,
-    Stdio,
 };
-use std::time::{
-    Duration,
-    Instant,
-};
+/// Import the disposable folder builder.
+/// What:
+///     `Builder` configures one temporary folder and `TempDir` removes it on drop.
+///     Its sibling `tempdir` uses the default name and folder.
+/// Why:
+///     Each case gets a named folder under the crate's target temporary folder.
 use tempfile::{
     Builder,
     TempDir,
 };
+
+/// The process-group and signal helpers the stop cases use.
+/// What:
+///     `signals` spawns a held program and waits for its signal end.
+///     Its sibling `stand_in` holds the Podman script text.
+/// Why:
+///     The stop cases need process groups and signal numbers apart from the comparison code.
+#[path = "support/signals.rs"]
+pub(crate) mod signals;
+/// The stand-in Podman script both programs start.
+/// What:
+///     `stand_in` returns the JavaScript source the sandbox writes as its Podman stand-in.
+///     Its sibling `signals` spawns and times out the programs.
+/// Why:
+///     The script and the process helpers stay apart from the comparison code.
+#[path = "support/stand_in.rs"]
+mod stand_in;
 
 /// The built `mvm` binary under test.
 pub const BIN: &str = env!("CARGO_BIN_EXE_mvm");
@@ -76,100 +118,6 @@ pub fn node_on_path() -> PathBuf {
     panic!("no executable node on PATH");
 }
 
-/// The stand-in's JavaScript source,
-/// written into each sandbox.
-pub fn stand_in_source() -> &'static str {
-    r#"const fs = require('node:fs');
-const path = require('node:path');
-const dir = process.env.MVM_FAKE_PODMAN_DIR;
-const mode = process.env.MVM_FAKE_PODMAN_MODE || 'ok';
-const args = process.argv.slice(2);
-fs.appendFileSync(path.join(dir, 'calls.jsonl'), JSON.stringify(args) + '\n');
-const stateFile = path.join(dir, 'state.json');
-let state = { containers: [] };
-try { state = JSON.parse(fs.readFileSync(stateFile, 'utf8')); } catch {}
-function save() { fs.writeFileSync(stateFile, JSON.stringify(state)); }
-function sleep(ms) { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms); }
-function hold(name) {
-  fs.writeFileSync(path.join(dir, name), '');
-  while (true) { sleep(50); }
-}
-function listed() {
-  const filters = [];
-  for (let i = 0; i < args.length - 1; i += 1) if (args[i] === '--filter') filters.push(args[i + 1]);
-  return state.containers.filter((c) => filters.every((f) => {
-    if (f === 'label=mvm=true') return c.Labels && c.Labels.mvm === 'true';
-    if (f.startsWith('ancestor=')) return c.Image === f.slice('ancestor='.length);
-    return true;
-  }));
-}
-if (args[0] === 'ps') {
-  if (mode === 'ps-fail') { process.stderr.write('Error: ps broken\n'); process.exit(125); }
-  if (mode === 'concurrent') {
-    const until = Date.now() + 10000;
-    while (Date.now() < until) {
-      const text = fs.readFileSync(path.join(dir, 'calls.jsonl'), 'utf8');
-      if (text.split('\n').filter((l) => l.startsWith('["ps"')).length >= 2) break;
-      sleep(5);
-    }
-  }
-  if (mode === 'hold-ps') hold('holding-ps');
-  process.stdout.write(JSON.stringify(listed()) + '\n');
-  process.exit(0);
-}
-if (args[0] === 'create') {
-  const name = args[args.indexOf('--name') + 1];
-  if (mode === 'create-fail') { process.stderr.write('Error: no space left on device\n'); process.exit(125); }
-  if (mode === 'create-kill') { process.stdout.write('partial answer\n'); process.kill(process.pid, 'SIGKILL'); }
-  if (mode === 'hold-create') hold('holding-create');
-  let lock = null;
-  if (mode === 'concurrent') {
-    const lockFile = path.join(dir, 'create.lock');
-    const until = Date.now() + 10000;
-    while (lock === null && Date.now() < until) {
-      try { lock = fs.openSync(lockFile, 'wx'); }
-      catch { sleep(5); }
-    }
-    try { state = JSON.parse(fs.readFileSync(stateFile, 'utf8')); } catch {}
-  }
-  if (state.containers.some((c) => c.Names.includes(name))) {
-    if (lock !== null) { fs.closeSync(lock); fs.unlinkSync(path.join(dir, 'create.lock')); }
-    process.stderr.write('Error: container name "' + name + '" already exists\n');
-    process.exit(125);
-  }
-  const labels = {};
-  for (let i = 0; i < args.length - 1; i += 1) if (args[i] === '--label') {
-    const word = args[i + 1];
-    const eq = word.indexOf('=');
-    if (eq > 0) labels[word.slice(0, eq)] = word.slice(eq + 1);
-  }
-  const image = args[args.length - 2];
-  state.containers.push({ Image: image, Labels: labels, Names: [name], State: 'created' });
-  save();
-  if (lock !== null) { fs.closeSync(lock); fs.unlinkSync(path.join(dir, 'create.lock')); }
-  process.stdout.write('container-id\n');
-  process.exit(0);
-}
-if (args[0] === 'start') {
-  const name = args[1];
-  if (mode === 'start-fail') { process.stderr.write('Error: start broke\n'); process.exit(125); }
-  if (mode === 'hold-start') hold('holding-start');
-  const found = state.containers.find((c) => c.Names.includes(name));
-  if (found) found.State = 'running';
-  save();
-  if (mode === 'hold-start-after') hold('holding-start');
-  process.exit(0);
-}
-if (args[0] === 'rm') {
-  const name = args[args.length - 1];
-  state.containers = state.containers.filter((c) => !c.Names.includes(name));
-  save();
-  process.exit(0);
-}
-process.exit(0);
-"#
-}
-
 /// Build a sandbox with a trap `node` and one Podman stand-in script.
 pub fn make_sandbox(
     prefix: &str,
@@ -202,7 +150,8 @@ pub fn make_sandbox(
         .expect("the trap node must be executable");
     let node: PathBuf = node_on_path();
     let stand_in: PathBuf = bin.join("podman-stand-in.cjs");
-    fs::write(stand_in.as_path(), stand_in_source()).expect("the stand-in must be writable");
+    fs::write(stand_in.as_path(), stand_in::stand_in_source())
+        .expect("the stand-in must be writable");
     let encoded: String = serde_json::to_string(&[
         node.to_str().expect("the Node path must be UTF-8"),
         stand_in.to_str().expect("the stand-in path must be UTF-8"),
@@ -437,50 +386,4 @@ pub fn container_count(state: &Path) -> usize {
         .and_then(serde_json::Value::as_array)
         .map(|rows| rows.len())
         .unwrap_or(0);
-}
-
-/// Spawn one program in its own process group and wait for the stand-in's hold file.
-pub fn spawn_held(
-    mut command: Command,
-    sandbox: &Sandbox,
-    hold_file: &str,
-) -> Child {
-    command.process_group(0);
-    let child: Child = command
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .spawn()
-        .expect("the program must start");
-    let marker: PathBuf = sandbox.state.join(hold_file);
-    let deadline: Instant = Instant::now() + Duration::from_secs(15);
-    while Instant::now() < deadline && !marker.exists() {
-        std::thread::sleep(Duration::from_millis(10));
-    }
-    assert!(marker.exists(), "the stand-in must reach {hold_file}");
-    return child;
-}
-
-/// Wait for a child with a deadline and answer the signal number that ended it.
-pub fn wait_for_signal(child: &mut Child) -> i32 {
-    let deadline: Instant = Instant::now() + Duration::from_secs(15);
-    while Instant::now() < deadline {
-        if let Some(status) = child.try_wait().expect("the child status must be readable") {
-            return status
-                .signal()
-                .expect("the stopped program must have died by the signal sent");
-        }
-        std::thread::sleep(Duration::from_millis(10));
-    }
-    panic!("the signaled program did not end before its deadline");
-}
-
-/// Send one signal to a started program's whole process group.
-pub fn signal_group(
-    pid: u32,
-    signal: i32,
-) {
-    // SAFETY: `kill` only sends a signal to the process group this test started.
-    let result = unsafe { libc::kill(-(pid as i32), signal) };
-    assert_eq!(result, 0, "the process group must accept signal {signal}");
 }

@@ -338,7 +338,23 @@ pub(crate) fn run_program(
         deadline_ms,
         Option::None,
     )
-    .map(|(answer, _stopped)| answer);
+    .map(without_stopped_flag);
+}
+
+/// Drop the stopped flag from one run answer.
+/// What:
+///     `without_stopped_flag` keeps the program answer of a pair.
+///     Its sibling is the run that produces the pair.
+/// Why:
+///     The plain runner never asks to stop and returns only the answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const withoutStoppedFlag = ([answer]) => answer;
+/// ```
+fn without_stopped_flag(pair: (ProgramAnswer, bool)) -> ProgramAnswer {
+    let (answer, _stopped) = pair;
+    return answer;
 }
 
 /// Run one program and end its whole process tree when a signal asks it to stop.

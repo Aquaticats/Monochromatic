@@ -1,26 +1,52 @@
 //! What:
-//!     Ctrl-C and SIGKILL at each create step,
-//!     two creates at once and every hand-over form.
+//!     Two creates at once and every hand-over form.
 //! Why:
-//!     A stopped create leaves no machine nobody knows of,
-//!     and every other form hands over before Podman is asked.
+//!     One create wins the name race and every other create form hands over before Podman is asked.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! // podman-create.test.ts: interrupt and race cases.
+//! // podman-create.test.ts: race and hand-over cases.
 //! ```
 
+/// Import the filesystem calls that write the prestate and sweep records.
+/// What:
+///     `std::fs` reads and writes files and folders.
+///     Its sibling `std::path` names them.
+/// Why:
+///     The hand-over cases write a lock file and a waiting sweep line.
 use std::fs;
+/// Import the path names the cases use.
+/// What:
+///     `Path` borrows a path and `PathBuf` owns one.
+///     Their sibling `String` cannot join path segments.
+/// Why:
+///     The cases name the built binary,
+///     Node and the checkout path.
 use std::path::{
     Path,
     PathBuf,
 };
+/// Import the child process and output types.
+/// What:
+///     `Child` is a running process and `Output` what a finished child wrote.
+///     Their sibling `Command` is the builder before start.
+/// Why:
+///     The race case starts two creates at once and reads both answers.
 use std::process::{
     Child,
     Output,
     Stdio,
 };
 
+/// Import the sandbox,
+/// log and comparison helpers.
+/// What:
+///     `BIN` is the built binary,
+///     `TRAP_NODE_STATUS` the trap script's exit status,
+///     and the rest build one case's folders and read its calls and records.
+///     Their siblings are the signal helpers in `signals`.
+/// Why:
+///     Each case runs both programs over matching worlds or expects a hand-over.
 use crate::support::{
     BIN,
     Sandbox,
@@ -33,119 +59,7 @@ use crate::support::{
     node_on_path,
     program_command,
     records_snapshot,
-    signal_group,
-    spawn_held,
-    wait_for_signal,
 };
-
-/// Ctrl-C at the ps,
-/// create and start steps leaves no container and no record in the Rust world.
-#[test]
-fn ctrl_c_at_each_step_leaves_no_machine_behind() {
-    let cases: [(&str, &str); 4] = [
-        ("hold-ps", "holding-ps"),
-        ("hold-create", "holding-create"),
-        ("hold-start", "holding-start"),
-        ("hold-start-after", "holding-start"),
-    ];
-    for (mode, hold_file) in cases {
-        let rust_sandbox: Sandbox = make_sandbox("mvm-podman-create-ctrl-c-", mode);
-        let ts_sandbox: Sandbox = make_sandbox("mvm-podman-create-ctrl-c-ts-", mode);
-        let node: PathBuf = node_on_path();
-        let cli_text: String = cli_path()
-            .to_str()
-            .expect("the checkout path must be UTF-8")
-            .to_owned();
-        let rust_command = program_command(
-            Path::new(BIN),
-            &[],
-            &["create", "pc-test"],
-            &rust_sandbox,
-            mode,
-            &[],
-        );
-        let mut rust_child: Child = spawn_held(rust_command, &rust_sandbox, hold_file);
-        let pid = rust_child.id();
-        signal_group(pid, libc::SIGINT);
-        let rust_signal: i32 = wait_for_signal(&mut rust_child);
-        assert_eq!(
-            rust_signal,
-            libc::SIGINT,
-            "Rust must end with SIGINT at {mode}"
-        );
-        let ts_command = program_command(
-            node.as_path(),
-            &[cli_text.as_str()],
-            &["create", "pc-test"],
-            &ts_sandbox,
-            mode,
-            &[],
-        );
-        let mut ts_child: Child = spawn_held(ts_command, &ts_sandbox, hold_file);
-        let ts_pid = ts_child.id();
-        signal_group(ts_pid, libc::SIGINT);
-        let _ts_signal: i32 = wait_for_signal(&mut ts_child);
-        assert_eq!(
-            container_count(rust_sandbox.state.as_path()),
-            0,
-            "Rust must leave no container after Ctrl-C at {mode}"
-        );
-        assert!(
-            container_count(rust_sandbox.state.as_path())
-                <= container_count(ts_sandbox.state.as_path()),
-            "Rust must leave no more than today's program at {mode}"
-        );
-        assert!(
-            records_snapshot(rust_sandbox.records.as_path()).is_empty(),
-            "Rust must leave no record after Ctrl-C at {mode}"
-        );
-    }
-}
-
-/// A killed program leaves no more than today's program and no record.
-#[test]
-fn a_killed_program_leaves_no_more_than_todays_program() {
-    let mode: &str = "hold-start-after";
-    let hold_file: &str = "holding-start";
-    let rust_sandbox: Sandbox = make_sandbox("mvm-podman-create-killed-", mode);
-    let ts_sandbox: Sandbox = make_sandbox("mvm-podman-create-killed-ts-", mode);
-    let node: PathBuf = node_on_path();
-    let cli_text: String = cli_path()
-        .to_str()
-        .expect("the checkout path must be UTF-8")
-        .to_owned();
-    let rust_command = program_command(
-        Path::new(BIN),
-        &[],
-        &["create", "pc-test"],
-        &rust_sandbox,
-        mode,
-        &[],
-    );
-    let mut rust_child: Child = spawn_held(rust_command, &rust_sandbox, hold_file);
-    let pid = rust_child.id();
-    signal_group(pid, libc::SIGKILL);
-    let rust_signal: i32 = wait_for_signal(&mut rust_child);
-    assert_eq!(rust_signal, libc::SIGKILL);
-    let ts_command = program_command(
-        node.as_path(),
-        &[cli_text.as_str()],
-        &["create", "pc-test"],
-        &ts_sandbox,
-        mode,
-        &[],
-    );
-    let mut ts_child: Child = spawn_held(ts_command, &ts_sandbox, hold_file);
-    let ts_pid = ts_child.id();
-    signal_group(ts_pid, libc::SIGKILL);
-    let _ts_signal: i32 = wait_for_signal(&mut ts_child);
-    assert!(
-        container_count(rust_sandbox.state.as_path())
-            <= container_count(ts_sandbox.state.as_path()),
-        "Rust must leave no more than today's program after SIGKILL"
-    );
-    assert!(records_snapshot(rust_sandbox.records.as_path()).is_empty());
-}
 
 /// Two creates of one name at once give one success and one taken-name failure in both programs.
 #[test]
@@ -158,7 +72,7 @@ fn two_creates_of_one_name_at_once() {
     let rust_sandbox: Sandbox = make_sandbox("mvm-podman-create-race-", "concurrent");
     let ts_sandbox: Sandbox = make_sandbox("mvm-podman-create-race-ts-", "concurrent");
     let run_pair = |program: &Path, words: &[&str], sandbox: &Sandbox| -> Vec<Output> {
-        let mut first: Child = program_command(
+        let first: Child = program_command(
             program,
             words,
             &["create", "pc-test"],
@@ -170,7 +84,7 @@ fn two_creates_of_one_name_at_once() {
         .stderr(Stdio::piped())
         .spawn()
         .expect("the first create must start");
-        let mut second: Child = program_command(
+        let second: Child = program_command(
             program,
             words,
             &["create", "pc-test"],
