@@ -244,8 +244,8 @@ fn fills_parent_cross_axis(
                 return true;
             }
             // A child of a layout slot writing the enclosing component root's cross size fills the layout too.
-            if let Some(parent_layout) = parent_layout {
-                let parent_base = parent_layout.borrow().base_type.clone();
+            if let Some(layout_parent) = parent_layout {
+                let parent_base = layout_parent.borrow().base_type.clone();
                 if is_cross_layout_base(&parent_base, property) {
                     let enclosing_root = element
                         .borrow()
