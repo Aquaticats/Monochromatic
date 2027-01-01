@@ -1,5 +1,5 @@
 /**
- A policy stop moves the request on only for OpenAI's own opening, and ends it once output was exposed.
+ A policy stop moves a request once before output, and ends it when a second member stops or after output.
  @module
  */
 
@@ -14,8 +14,14 @@ import {
   type SimpleStreamOptions,
 } from '@earendil-works/pi-ai';
 import extension from '../dist/final/node/index.mjs';
-import { POLICY_STOP_TEXT, policyStopStream, } from './policy-stop-fixture.ts';
+import {
+  BLOCKED_BY_LABEL_STOP_TEXT,
+  POLICY_STOP_TEXT,
+  policyStopStream,
+} from './policy-stop-fixture.ts';
 import { labelOf, REVIEWER_TARGETS, WRITER_TARGETS, } from './member-order-fixture.ts';
+import { SERVER_ERROR_500_COMPOSED, } from './server-error-fixture.ts';
+import { failingAfterOutputStream, } from './stand-in-member-streams.ts';
 import {
   assistant,
   collect,
@@ -33,8 +39,17 @@ import {
  */
 const [QWEN, SYNTHETIC,] = REVIEWER_TARGETS;
 
-/** Writer head, the member every request starts at; a pool that asks every member returns the last one's refusal. */
-const [WRITER_HEAD,] = WRITER_TARGETS;
+/** Writer members in the order every request asks them. */
+const [WRITER_HEAD, WRITER_SECOND, WRITER_THIRD, WRITER_FOURTH,] = WRITER_TARGETS;
+
+/**
+ Block wordings that name no OpenAI opening: the recorded message, and a variant with another label.
+ The variant is a made-up boundary: only the stable `blocked by label` part is read, never the label.
+ */
+const BLOCKED_BY_LABEL_MESSAGES = {
+  'the recorded block wording': BLOCKED_BY_LABEL_STOP_TEXT,
+  'the same wording with another label': "Response content blocked by label 'Violence'.",
+} as const;
 
 /** Retry timing a 429 carries, so a member that was rate-limited is held afterwards. */
 const RETRY_AFTER_SECONDS = 60;
@@ -63,7 +78,7 @@ const OPENAI_POLICY_MESSAGES = {
  Policy text that names no OpenAI opening.
 
  Hand-written stand-ins: no producer source and no capture on record emits these labels. They exist
- only to prove that another vendor's content stop ends the request instead of moving it on.
+ only to prove that another policy wording moves the request on before output too.
  */
 const OTHER_POLICY_MESSAGES = {
   'a possible-risk sentence': 'Request flagged as a possible risk',
@@ -78,8 +93,60 @@ function stoppedBy(member: {
   readonly provider: string;
   readonly id: string;
 },): string {
-  return `${labelOf(member,)} stopped the request under its content policy:`;
+  return `${labelOf(member,)} stopped the request under its content policy, so start a fresh run:`;
 }
+
+/** Member-attributed preface the package writes when two members stopped the request. */
+function stoppedByBoth(
+  first: {
+    readonly provider: string;
+    readonly id: string;
+  },
+  second: {
+    readonly provider: string;
+    readonly id: string;
+  },
+): string {
+  return `${labelOf(first,)} and ${labelOf(second,)} stopped the request under their content policies, so start a fresh run:`;
+}
+
+/**
+ Mixed failure orders one request can meet, each row stating which rule applies to each failure.
+ A rate limit, a server error, and a policy stop each move the request on, and only a second policy
+ stop ends it, naming the two members that stopped it.
+ */
+const ORDER_ROWS = [
+  {
+    name: 'a rate limit, then a server error, then a block, then an answer',
+    kinds: ['429', '500', 'blocked', 'ok',],
+    asked: [0, 1, 2, 3,],
+    stopReason: 'stop',
+    answeredBy: 3,
+    message: '',
+  },
+  {
+    name: 'a block, then a rate limit, then a second block ends naming both stopped members',
+    kinds: ['blocked', '429', 'blocked',],
+    asked: [0, 1, 2,],
+    stopReason: 'error',
+    message: `${stoppedByBoth(WRITER_TARGETS[0], WRITER_TARGETS[2],)} ${BLOCKED_BY_LABEL_STOP_TEXT}`,
+  },
+  {
+    name: 'a server error, then a block, then an answer',
+    kinds: ['500', 'blocked', 'ok',],
+    asked: [0, 1, 2,],
+    stopReason: 'stop',
+    answeredBy: 2,
+    message: '',
+  },
+  {
+    name: 'a block, then a server error, then a second block ends naming both stopped members',
+    kinds: ['blocked', '500', 'blocked',],
+    asked: [0, 1, 2,],
+    stopReason: 'error',
+    message: `${stoppedByBoth(WRITER_TARGETS[0], WRITER_TARGETS[2],)} ${BLOCKED_BY_LABEL_STOP_TEXT}`,
+  },
+] as const;
 
 /**
  `provider/id` of an assistant record, whose `model` field names the physical model that answered.
@@ -196,8 +263,8 @@ await describe({
   name: 'policy stop routing',
   children: [
     it({
-      name: 'ends the request when a non-OpenAI member relays OpenAI’s advisory',
-      fn: async function relayIsNotAMove() {
+      name: 'moves the request on when a member relays OpenAI’s advisory before output',
+      fn: async function relayMovesOn() {
         const { provider, calls, options, } = await fixture({
           extension,
           play({ model, options: member, }) {
@@ -211,14 +278,13 @@ await describe({
         },);
         const model = poolModel({ provider, id: 'writer-pool', },);
         const { result, } = await collect(provider.streamSimple(model, TRANSCRIPT, options,),);
-        expect(calls.map(call => labelOf(call.model,),),).toEqual([labelOf(WRITER_HEAD,),],);
-        expect(recordLabel(result,),).toBe(labelOf(WRITER_HEAD,),);
-        expect(result.stopReason,).toBe('error',);
-        expect(result.errorMessage,).toBe(`${stoppedBy(WRITER_HEAD,)} ${POLICY_STOP_TEXT}`,);
+        expect(calls.map(call => labelOf(call.model,),),).toEqual([labelOf(WRITER_HEAD,), labelOf(WRITER_SECOND,),],);
+        expect(recordLabel(result,),).toBe(labelOf(WRITER_SECOND,),);
+        expect(result.stopReason,).toBe('stop',);
       },
     },),
     it({
-      name: 'ends the request when a reviewer member relays OpenAI’s advisory',
+      name: 'moves the request on when a reviewer member relays OpenAI’s advisory before output',
       fn: async function reviewerRelay() {
         const { provider, calls, options, } = await fixture({
           extension,
@@ -230,9 +296,9 @@ await describe({
         },);
         const model = poolModel({ provider, id: 'reviewer-pool', },);
         const { result, } = await collect(provider.streamSimple(model, TRANSCRIPT, options,),);
-        expect(calls.map(call => labelOf(call.model,),),).toEqual([labelOf(QWEN,),],);
-        expect([result.provider, result.model,],).toEqual([QWEN.provider, QWEN.id,],);
-        expect(result.stopReason,).toBe('error',);
+        expect(calls.map(call => labelOf(call.model,),),).toEqual([labelOf(QWEN,), labelOf(SYNTHETIC,),],);
+        expect([result.provider, result.model,],).toEqual([SYNTHETIC.provider, SYNTHETIC.id,],);
+        expect(result.stopReason,).toBe('stop',);
       },
     },),
     it({
@@ -264,7 +330,7 @@ await describe({
       },
     },),
     it({
-      name: 'ends at the first member when every member would stop before output',
+      name: 'ends on the second stop before output, naming both members',
       fn: async function everyMemberStopped() {
         const { provider, calls, options, } = await fixture({
           extension,
@@ -272,45 +338,134 @@ await describe({
         },);
         const model = poolModel({ provider, id: 'writer-pool', },);
         const { events, result, } = await collect(provider.streamSimple(model, TRANSCRIPT, options,),);
-        expect(calls.map(call => labelOf(call.model,),),).toEqual([labelOf(WRITER_HEAD,),],);
+        expect(calls.map(call => labelOf(call.model,),),).toEqual([labelOf(WRITER_HEAD,), labelOf(WRITER_SECOND,),],);
         expect(events.map(event => event.type,),).toEqual(['start', 'error',],);
-        expect(recordLabel(result,),).toBe(labelOf(WRITER_HEAD,),);
-        expect(result.errorMessage,).toBe(`${stoppedBy(WRITER_HEAD,)} ${POLICY_STOP_TEXT}`,);
+        expect(recordLabel(result,),).toBe(labelOf(WRITER_SECOND,),);
+        expect(result.errorMessage,).toBe(`${stoppedByBoth(WRITER_HEAD, WRITER_SECOND,)} ${POLICY_STOP_TEXT}`,);
         expect(isRetryableAssistantError(result,),).toBe(false,);
       },
     },),
     ...Object.entries(OPENAI_POLICY_MESSAGES,).map(function policyMessage([label, errorMessage,],) {
       return it({
-        name: `ends the request on ${label} from a non-OpenAI member`,
+        name: `moves the request on for ${label} from a non-OpenAI member`,
         fn: async function policyStop() {
           const { provider, calls, options, } = await fixture({
             extension,
-            play({ model, }) { return immediate({ model, errorMessage, },); },
+            play({ model, }) {
+              return labelOf(model,) === labelOf(WRITER_HEAD,)
+                ? immediate({ model, errorMessage, },)
+                : immediate({ model, },);
+            },
           },);
           const model = poolModel({ provider, id: 'writer-pool', },);
           const { result, } = await collect(provider.streamSimple(model, TRANSCRIPT, options,),);
-          expect(calls.map(call => labelOf(call.model,),),).toEqual([labelOf(WRITER_HEAD,),],);
-          expect(result.stopReason,).toBe('error',);
-          expect(result.errorMessage,).toContain(errorMessage,);
+          expect(calls.map(call => labelOf(call.model,),),).toEqual([labelOf(WRITER_HEAD,), labelOf(WRITER_SECOND,),],);
+          expect(result.stopReason,).toBe('stop',);
         },
       },);
     },),
     ...Object.entries(OTHER_POLICY_MESSAGES,).map(function otherVendorStop([label, errorMessage,],) {
       return it({
-        name: `ends the request on ${label} before any output`,
-        fn: async function leftAlone() {
+        name: `moves the request on for ${label} before any output`,
+        fn: async function movesOnce() {
           const { provider, calls, options, } = await fixture({
             extension,
-            play({ model, }) { return immediate({ model, errorMessage, },); },
+            play({ model, }) {
+              return labelOf(model,) === labelOf(WRITER_HEAD,)
+                ? immediate({ model, errorMessage, },)
+                : immediate({ model, },);
+            },
           },);
           const model = poolModel({ provider, id: 'writer-pool', },);
           const { result, } = await collect(provider.streamSimple(model, TRANSCRIPT, options,),);
-          expect(calls.map(call => labelOf(call.model,),),).toEqual([labelOf(WRITER_HEAD,),],);
-          expect(result.stopReason,).toBe('error',);
-          expect(result.errorMessage,).toBe(`${stoppedBy(WRITER_HEAD,)} ${errorMessage}`,);
-          expect(isRetryableAssistantError(result,),).toBe(false,);
+          expect(calls.map(call => labelOf(call.model,),),).toEqual([labelOf(WRITER_HEAD,), labelOf(WRITER_SECOND,),],);
+          expect(result.stopReason,).toBe('stop',);
         },
       },);
+    },),
+    ...Object.entries(BLOCKED_BY_LABEL_MESSAGES,).map(function blockedByLabel([label, errorMessage,],) {
+      return it({
+        name: `moves the request on for ${label} before any output`,
+        fn: async function blockedMove() {
+          const { provider, calls, options, } = await fixture({
+            extension,
+            play({ model, }) {
+              return labelOf(model,) === labelOf(WRITER_HEAD,)
+                ? immediate({ model, errorMessage, },)
+                : immediate({ model, },);
+            },
+          },);
+          const model = poolModel({ provider, id: 'writer-pool', },);
+          const { result, } = await collect(provider.streamSimple(model, TRANSCRIPT, options,),);
+          expect(calls.map(call => labelOf(call.model,),),).toEqual([labelOf(WRITER_HEAD,), labelOf(WRITER_SECOND,),],);
+          expect(recordLabel(result,),).toBe(labelOf(WRITER_SECOND,),);
+          expect(result.stopReason,).toBe('stop',);
+        },
+      },);
+    },),
+    it({
+      name: 'does not move on when a refusal merely quotes the blocked-by-label wording',
+      fn: async function quotedBlocked() {
+        /**
+         Hand-written stand-in: a refusal whose own text quotes the block sentence later in the text.
+         Only a reply that opens with the wording is the provider's block.
+         */
+        const quoting = `400 invalid_request_error: the prompt repeats ${BLOCKED_BY_LABEL_STOP_TEXT} three times`;
+        const { provider, calls, options, } = await fixture({
+          extension,
+          play({ model, }) { return immediate({ model, errorMessage: quoting, },); },
+        },);
+        const model = poolModel({ provider, id: 'writer-pool', },);
+        const { result, } = await collect(provider.streamSimple(model, TRANSCRIPT, options,),);
+        expect(calls.map(call => labelOf(call.model,),),).toEqual([labelOf(WRITER_HEAD,),],);
+        expect(result.stopReason,).toBe('error',);
+        expect(result.errorMessage,).toBe(quoting,);
+      },
+    },),
+    it({
+      name: 'ends after exposed output on the blocked-by-label wording',
+      fn: async function blockedAfterOutput() {
+        const { provider, calls, options, } = await fixture({
+          extension,
+          play({ model, }) {
+            return labelOf(model,) === labelOf(WRITER_HEAD,)
+              ? failingAfterOutputStream({ model, errorMessage: BLOCKED_BY_LABEL_STOP_TEXT, },)
+              : immediate({ model, },);
+          },
+        },);
+        const model = poolModel({ provider, id: 'writer-pool', },);
+        const { events, result, } = await collect(provider.streamSimple(model, TRANSCRIPT, options,),);
+        expect(calls.map(call => labelOf(call.model,),),).toEqual([labelOf(WRITER_HEAD,),],);
+        expect(events.some(event => event.type === 'text_delta',),).toBe(true,);
+        expect(result.stopReason,).toBe('error',);
+        expect(result.errorMessage,).toBe(`${stoppedBy(WRITER_HEAD,)} ${BLOCKED_BY_LABEL_STOP_TEXT}`,);
+        expect(isRetryableAssistantError(result,),).toBe(false,);
+      },
+    },),
+    it({
+      name: 'asks no policy-blocked member again in the same session',
+      fn: async function stickyMember() {
+        const { provider, calls, options, } = await fixture({
+          extension,
+          play({ model, }) {
+            return labelOf(model,) === labelOf(WRITER_HEAD,)
+              ? immediate({ model, errorMessage: BLOCKED_BY_LABEL_STOP_TEXT, },)
+              : immediate({ model, },);
+          },
+        },);
+        const model = poolModel({ provider, id: 'writer-pool', },);
+        const first = await collect(provider.streamSimple(model, TRANSCRIPT, options,),);
+        expect(first.result.stopReason,).toBe('stop',);
+        expect(calls.map(call => labelOf(call.model,),),).toEqual([labelOf(WRITER_HEAD,), labelOf(WRITER_SECOND,),],);
+        const second = await collect(provider.streamSimple(model, TRANSCRIPT, options,),);
+        expect(second.result.stopReason,).toBe('stop',);
+        expect(second.result.provider,).toBe(WRITER_SECOND.provider,);
+        expect(calls.map(call => labelOf(call.model,),),).toEqual([
+          labelOf(WRITER_HEAD,),
+          labelOf(WRITER_SECOND,),
+          labelOf(WRITER_SECOND,),
+        ],);
+      },
     },),
     it({
       name: 'does not move on when a refusal merely quotes OpenAI’s sentence',
@@ -419,6 +574,7 @@ await describe({
           const errorMessage = `${POLICY_STOP_TEXT}. ${RETAINED_DETAIL} (${span})`;
           const { provider, options, } = await fixture({
             extension,
+            models: [WRITER_HEAD,],
             play({ model, }) {
               expect(
                 isRetryableAssistantError(assistant({ model, errorMessage, },),),
@@ -451,6 +607,42 @@ await describe({
         expect(result.errorMessage,).toBe(errorMessage,);
         expect(calls.map(call => labelOf(call.model,),),).toEqual([labelOf(WRITER_HEAD,),],);
       },
+    },),
+    ...ORDER_ROWS.map(function orderRow(row,) {
+      return it({
+        name: row.name,
+        fn: async function orderedFailures() {
+          const { provider, calls, options, } = await fixture({
+            extension,
+            play({ model, }) {
+              const kind = row.kinds[calls.length - 1];
+              if (kind === 'stop')
+                return immediate({ model, errorMessage: POLICY_STOP_TEXT, },);
+              if (kind === 'blocked')
+                return immediate({ model, errorMessage: BLOCKED_BY_LABEL_STOP_TEXT, },);
+              if (kind === '429')
+                return immediate({ model, errorMessage: rateLimitRefusal({ model, },), },);
+              if (kind === '500')
+                return immediate({ model, errorMessage: SERVER_ERROR_500_COMPOSED, },);
+              return immediate({ model, },);
+            },
+          },);
+          const model = poolModel({ provider, id: 'writer-pool', },);
+          const { result, } = await collect(provider.streamSimple(model, TRANSCRIPT, options,),);
+          expect(calls.map(call => labelOf(call.model,),),).toEqual(row.asked.map(function labelOfTarget(target,) {
+            return labelOf(WRITER_TARGETS[target],);
+          },),);
+          expect(result.stopReason,).toBe(row.stopReason,);
+          if ('answeredBy' in row) {
+            expect(result.provider,).toBe(WRITER_TARGETS[row.answeredBy].provider,);
+            expect(result.model,).toBe(WRITER_TARGETS[row.answeredBy].id,);
+          }
+          else {
+            expect(result.errorMessage,).toBe(row.message,);
+            expect(isRetryableAssistantError(result,),).toBe(false,);
+          }
+        },
+      },);
     },),
     it({
       name: 'keeps the reviewer pool unchanged',

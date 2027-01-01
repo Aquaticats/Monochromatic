@@ -39,7 +39,9 @@ import {
   NO_TRANSPORT_CODE,
 } from './provider-wire-text.ts';
 import {
+  hasBlockedByLabelOpening,
   hasOpenAiPolicyOpening,
+  hasOpenAiPolicyOpeningAnywhere,
   isBackendFailure,
   isCompletionFailure,
   isNoResponseInTimeFailure,
@@ -203,12 +205,22 @@ export async function failureDecision({
      Terminal record naming the member and keeping the advisory, with retry wording removed so Pi's
      own retry classifier does not restart this request.
      */
+    /**
+     Member that stopped this request first, when an earlier member already moved it on.
+     */
+    const firstStop = observations.policyStop;
+    /**
+     Labels that stopped the request, the first one and this one when a second member also stopped it.
+     */
+    const memberLabels = firstStop === undefined
+      ? [label,]
+      : [`${firstStop.error.provider}/${firstStop.error.model}`, label,];
     const stopped: TerminalError = {
       ...event,
       error: {
         ...event.error,
         errorMessage: policyStopMessage({
-          memberLabel: label,
+          memberLabels,
           message: event.error
             .errorMessage
             ?? '',
@@ -221,13 +233,17 @@ export async function failureDecision({
     const terminalItems = event.error
       .content
       .length;
-    if ((!afterOutput) && (terminalItems === 0)
-      && (provider === 'openai')
-      && hasOpenAiPolicyOpening(event.error,))
-      {
-      // Pi has seen no output, so the same transcript may still be answered further along. Only the
-      // OpenAI provider's own opening moves on; another member's content stop, even one that opens
-      // with the same sentence, ends the request at that member.
+    /**
+     Whether this member's own policy opening stopped the request.
+     */
+    const ownOpening = hasOpenAiPolicyOpening(event.error,)
+      || hasBlockedByLabelOpening(event.error,);
+    if (ownOpening)
+      capacity.policyBlocked = true;
+    if (((ownOpening) || (!hasOpenAiPolicyOpeningAnywhere(event.error,))) && (!afterOutput) && (terminalItems === 0) && (firstStop === undefined)) {
+      // Pi has seen no output, so the same transcript may still be answered further along. A policy
+      // stop from any provider moves the request once per request; the member that stopped it is not
+      // asked again this session.
       rl.debug(`${poolId}: ${label} stopped the request under its content policy before output; trying the next member: ${event.error
         .errorMessage
         ?? ''}`,);
