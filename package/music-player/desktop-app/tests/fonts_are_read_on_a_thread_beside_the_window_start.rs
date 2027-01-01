@@ -12,11 +12,6 @@
 //! A thread count is the same on a loaded machine and an idle one,
 //! so the test judges a count instead of a time.
 
-/// Owned paths of the test's folder and its files.
-use std::path::{
-    Path,
-    PathBuf,
-};
 /// File handles for the bus's pipe and the player's log.
 use std::fs::File;
 /// Reading the bus daemon's address line and writing its configuration.
@@ -31,6 +26,11 @@ use std::os::fd::{
 };
 /// The connected socket pair that stands in for the display.
 use std::os::unix::net::UnixStream;
+/// Owned paths of the test's folder and its files.
+use std::path::{
+    Path,
+    PathBuf,
+};
 /// Starting the bus daemon and the player.
 use std::process::{
     Child,
@@ -109,7 +109,10 @@ impl PrivateBus {
             .stdout(Stdio::piped())
             .spawn()
             .expect("dbus-daemon starts for the test");
-        let stdout = daemon.stdout.take().expect("the daemon's address pipe is open");
+        let stdout = daemon
+            .stdout
+            .take()
+            .expect("the daemon's address pipe is open");
         let mut address: String = String::new();
         BufReader::new(stdout)
             .read_line(&mut address)
@@ -122,9 +125,7 @@ impl PrivateBus {
 }
 
 impl Drop for PrivateBus {
-    fn drop(
-        &mut self,
-    ) {
+    fn drop(&mut self) {
         let _ = self.daemon.kill();
         let _ = self.daemon.wait();
     }
@@ -140,9 +141,7 @@ struct PlayerChild {
 }
 
 impl Drop for PlayerChild {
-    fn drop(
-        &mut self,
-    ) {
+    fn drop(&mut self) {
         let _ = self.child.kill();
         let _ = self.child.wait();
     }
@@ -270,8 +269,11 @@ fn the_font_collection_is_read_on_a_thread_beside_the_window_start() {
             break;
         }
         if let Some(status) = player.child.try_wait().expect("the player can be asked") {
-            let log: String = std::fs::read_to_string(folder.join("player.log")).unwrap_or_default();
-            panic!("the player ended ({status:?}) before the font thread appeared; it wrote:\n{log}");
+            let log: String =
+                std::fs::read_to_string(folder.join("player.log")).unwrap_or_default();
+            panic!(
+                "the player ended ({status:?}) before the font thread appeared; it wrote:\n{log}"
+            );
         }
         if Instant::now() >= deadline {
             break;
