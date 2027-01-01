@@ -65,6 +65,8 @@ use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running
 /// ```ts
 /// import { GitContext, GitFailure, GitOutput, GitRequest } from './transaction_git_request_and_reply_types';
 /// ```
+/// The request with its pathspecs declared the wrapper's own.
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments_pathspec_modes::own_pathspecs;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
     GitFailure,
@@ -214,8 +216,10 @@ fn list_winning_entries(
     batch: &[&[u8]],
     entries: &mut BTreeMap<Vec<u8>, (String, String)>,
 ) -> Result<(), RecoveryError> {
-    let mut request: GitRequest =
-        GitRequest::new(cwd, &["ls-tree", "-r", "-z", "--full-tree", commit, "--"]).own_pathspecs();
+    let mut request: GitRequest = own_pathspecs(GitRequest::new(
+        cwd,
+        &["ls-tree", "-r", "-z", "--full-tree", commit, "--"],
+    ));
     for path in batch.iter().copied() {
         let mut pathspec: Vec<u8> = TO_TOP_LITERAL.to_vec();
         pathspec.extend_from_slice(path);

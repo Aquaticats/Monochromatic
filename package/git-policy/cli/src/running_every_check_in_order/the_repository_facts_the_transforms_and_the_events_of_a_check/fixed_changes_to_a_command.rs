@@ -59,6 +59,7 @@ use crate::running_every_check_in_order::the_repository_facts_the_transforms_and
 use crate::reading_what_a_commit_would_save::the_facts_a_policy_asks_and_the_work_a_command_would_throw_away::the_facts_a_repository_reads::RepositoryFacts;
 /// The target a command runs in and the tool caches that exempt it.
 use crate::running_the_real_git_program::the_git_repository_and_worktree_one_command_works_on::effective_target::{
+    AllowedWorktreeDirs,
     EffectiveTarget,
     ToolCacheDirectory,
     classify_effective_target,
@@ -278,12 +279,12 @@ fn commit_only_stage(
 /// ```ts
 /// async function applyFixedTransforms({ args, rawArgs, sequence }): Promise<FixedTransformResult>;
 /// ```
-pub fn apply_fixed_transforms(
+pub(crate) fn apply_fixed_transforms(
     arguments: &[OsString],
     commit_only_escaped: bool,
     worktree_escaped: bool,
     linked_worktree_policy_on: bool,
-    allowed_worktree_dirs: &[ToolCacheDirectory],
+    allowed_worktree_dirs: &mut AllowedWorktreeDirs,
     facts: &mut dyn RepositoryFacts,
 ) -> TransformResult {
     // `match` unpacks the rewrite; a region Git refuses (`Err`) is left as it is.
@@ -366,13 +367,13 @@ pub fn apply_fixed_transforms(
 /// ```
 fn repository_is_exempt_from_worktree_policy(
     facts: &mut dyn RepositoryFacts,
-    allowed_worktree_dirs: &[ToolCacheDirectory],
+    allowed_worktree_dirs: &mut AllowedWorktreeDirs,
 ) -> bool {
     let Ok(location) = facts.location() else {
         return false;
     };
-    return classify_effective_target(&location.identity, allowed_worktree_dirs)
-        == EffectiveTarget::Allowlisted;
+    let allowed: &[ToolCacheDirectory] = allowed_worktree_dirs.for_repository(&location.identity);
+    return classify_effective_target(&location.identity, allowed) == EffectiveTarget::Allowlisted;
 }
 
 /// What:

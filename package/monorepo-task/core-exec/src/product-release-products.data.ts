@@ -1,5 +1,5 @@
 /**
- The products whose releases run their own Rust tests, with the crate folders each is built from.
+ The products whose releases run their own Rust tests or speed tasks, with the crate folders each is built from.
 
  The IDE release tests `package/ide/app` and every crate it reaches through `path =` entries. The music player's release
  tests `package/music-player/desktop-app` and `package/music-player/android-app` and every crate they reach; its Android
@@ -51,6 +51,11 @@ export const RELEASED_PRODUCTS: readonly ReleasedProduct[] = [
       'package/music-player/desktop-app',
       'package/music-player/android-app',
     ],
+  },
+  {
+    id: 'system-monitor',
+    title: 'system monitor',
+    crateRoots: ['package/system-monitor/app',],
   },
 ];
 

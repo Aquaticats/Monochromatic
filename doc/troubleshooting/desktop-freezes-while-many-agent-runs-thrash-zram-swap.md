@@ -1142,6 +1142,59 @@ by the owner's answer "Keep 8 GiB (Recommended)",
 as room for one guest to start from free memory,
 not as a fix for the swapping.
 
+On 2027-01-01 the owner chose to try 2 GiB free in its place,
+in turns with the 8 GiB,
+and at the end for ten minutes a floor of 8 GiB for the cache as well.
+The trial stopped itself when less than 2 GB were available or swapping jumped,
+and it always put the old values back.
+The owner left the judgement to the session
+("If the new settings are fine (you judge) just use them").
+What was asked of a new setting beforehand:
+clearly fewer disk reads in both of its phases than in the old ones around them,
+and no more swapping.
+
+Means of the readings every five seconds,
+each phase ten minutes after one minute to settle,
+pages and reads a second:
+
+- 8 GiB free:
+  10,215 disk reads,
+  1,993 pages swapped out,
+  1,073 in.
+- 2 GiB free:
+  5,301 disk reads,
+  5,403 out,
+  2,289 in.
+- 8 GiB free:
+  12,768 disk reads,
+  1,233 out,
+  1,433 in.
+- 2 GiB free:
+  4,953 disk reads,
+  9,095 out,
+  4,494 in.
+- 8 GiB free:
+  11,359 disk reads,
+  453 out,
+  1,804 in.
+- 2 GiB free and a floor of 8 GiB for the cache,
+  two minutes of readings:
+  about 13,300 disk reads,
+  7,054 out,
+  889 in.
+
+With 2 GiB the disk read half as much,
+and the system swapped several times as much,
+so the setting stayed at 8 GiB.
+The last phase says nothing about the floor after its third minute:
+the session then started a Pants command in a unit with 8 GB of memory and no limit for swap.
+It wanted 34 GB,
+caused nearly all of the swapping
+(144,801 of 145,414 pages a second when measured)
+and set off the trial's stop at 07:07:43.
+A limit on memory alone moves a runaway program into swap;
+`MemorySwapMax` beside `MemoryMax` ends it.
+
 Applied at runtime at 2026-11-25T13:24:47-05:00 and read back:
 
 ```sh

@@ -106,6 +106,88 @@ pub fn on_the_path() -> Option<PathBuf> {
 }
 
 /// What:
+///  The line `git-lfs` 3.7.1 prints for `version`,
+///  formatted as git-lfs tag v3.7.1 `config/version.go` lines 27 to 34 format `VersionDesc`
+///  (`git-lfs/%s (%s; %s %s; go %s%s)`) for version `3.7.1` at line 16.
+/// Why:
+///  A control that stands in for 3.7.1 prints the same line the real program prints,
+///  so the version the wrapper names is the one it really reports.
+pub const GIT_LFS_3_7_1_VERSION_OUTPUT: &str =
+    "git-lfs/3.7.1 (GitHub; linux amd64; go 1.25.3; git b84b3384)";
+
+/// What:
+///  The refusal of a `git-lfs` older than 3.8.0,
+///  or nothing for a version that ends the authentication sequence by itself.
+/// Why:
+///  A control whose `git-lfs` is older than 3.8.0 must say at once why it cannot run its positive arm,
+///  instead of waiting for the bound while the program never ends.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const versionRefusal = (versionText: string) => versionAtLeast(versionText, [3, 8, 0]) ? undefined : `git-lfs ${versionText} ...`;
+/// ```
+pub fn version_refusal(version_text: &str) -> Option<String> {
+    let Some(version) = version_numbers_of(version_text) else {
+        return Some(format!(
+            "the `{PROGRAM}` on PATH printed no version this control can read ({version_text:?}): this control needs `{PROGRAM}` 3.8.0 or later, which ends the HTTP authentication sequence by itself (git-lfs/git-lfs/pull/6018); see doc/troubleshooting/git-lfs-3-7-1-never-ends-after-a-server-refuses-the-login.md"
+        ));
+    };
+    if version >= AUTH_SEQUENCE_FIXED_IN {
+        return None;
+    }
+    return Some(format!(
+        "the `{PROGRAM}` on PATH is {}.{}.{}: `{PROGRAM}` {}.{}.{} never ends after a server refuses the login (git-lfs tag v3.7.1 lfsapi/auth.go lines 26 to 43 recurse on a 401 with no Authorization header and reset the attempt count on every call), while `{PROGRAM}` 3.8.0 or later ends the HTTP authentication sequence by itself (git-lfs/git-lfs/pull/6018); install `{PROGRAM}` 3.8.0 or later before running this control. See doc/troubleshooting/git-lfs-3-7-1-never-ends-after-a-server-refuses-the-login.md",
+        version[0], version[1], version[2], version[0], version[1], version[2]
+    ));
+}
+
+/// The first `git-lfs` release whose authentication sequence stops after a limited number of requests.
+const AUTH_SEQUENCE_FIXED_IN: [u64; 3] = [3, 8, 0];
+
+/// What:
+///  The major,
+///  minor and patch numbers of the first `git-lfs` version line in a `version` answer.
+/// Why:
+///  The refusal reads the version the program itself reports,
+///  so it names the same version a person sees from `git-lfs version`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const numbers = /^git-lfs\/(\d+)(?:\.(\d+))?(?:\.(\d+))?/m.exec(text)?.slice(1).map(Number) ?? [0, 0, 0];
+/// ```
+fn version_numbers_of(version_text: &str) -> Option<[u64; 3]> {
+    for line in version_text.lines() {
+        let Some(rest) = line.trim().strip_prefix("git-lfs/") else {
+            continue;
+        };
+        let token: &str = rest.split_whitespace().next().unwrap_or_default();
+        let mut found: [u64; 3] = [0, 0, 0];
+        let mut seen: usize = 0;
+        for part in token.split('.') {
+            if seen == found.len() {
+                break;
+            }
+            let digits: String = part
+                .chars()
+                .take_while(|character| return character.is_ascii_digit())
+                .collect();
+            if digits.is_empty() {
+                break;
+            }
+            let Ok(number) = digits.parse::<u64>() else {
+                break;
+            };
+            found[seen] = number;
+            seen += 1;
+        }
+        if seen > 0 {
+            return Some(found);
+        }
+    }
+    return None;
+}
+
+/// What:
 ///  The program when it is there,
 ///  `None` after one line naming the control when this run states it may be absent,
 ///  and a failed control when the run states it must be there.

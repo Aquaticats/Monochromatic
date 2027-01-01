@@ -14,8 +14,11 @@ import {
   appendFile,
   mkdir,
   readFile,
+  writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
+
+import { readTextIfPresent, } from './github-actions-step-support.ts';
 
 //region Constants
 
@@ -39,9 +42,120 @@ const CARGO_CONFIG_LINES = [
  */
 const DEFAULT_CARGO_HOME = '.cargo';
 
+/**
+ The most parallel front-end threads one compiler may use: the Cargo book recommends at most eight
+ (<https://doc.rust-lang.org/cargo/guide/build-performance.html#enable-the-experimental-parallel-frontend>), and 16
+ threads were slower than eight in one round of the 2027-01-01 measurement of `package/git-policy/cli`
+ (`package/git-policy/cli/doc/development-profile-measurements.md`).
+ */
+const MOST_PARALLEL_FRONTEND_THREADS = 8;
+
 //endregion Constants
 
 //region The settings
+
+/**
+ The `[build]` line that lets each compiler use parallel front-end threads: the machine's processors, at most
+ {@link MOST_PARALLEL_FRONTEND_THREADS}, and no line on a personal computer. `--jobs-frontend` replaces `-Zthreads`
+ and needs `-Zunstable-options`. `GITHUB_ACTIONS` is true on every build machine: GitHub's runners, Namespace
+ machines and the rented machine leg (`ci-rented-machine-leg.ts`).
+
+ @param githubActions - the `GITHUB_ACTIONS` value
+
+ @param processors - whole processors the machine has, read at run time
+
+ @returns the build line, or none
+
+ @example
+ ```ts
+ parallelFrontendBuildLinesOf({ githubActions: 'true', processors: 4 });
+ // ['rustflags = ["-Zunstable-options", "--jobs-frontend=4"]']
+ ```
+ */
+export function parallelFrontendBuildLinesOf({
+  githubActions,
+  processors,
+}: {
+  readonly githubActions: string;
+  readonly processors: number;
+},): readonly string[] {
+  if (githubActions !== 'true') return [];
+  /**
+   The most front-end threads this machine may use.
+   */
+  const threads = Math.min(
+    processors,
+    MOST_PARALLEL_FRONTEND_THREADS,
+  );
+  return [`rustflags = ["-Zunstable-options", "--jobs-frontend=${String(threads,)}"]`,];
+}
+
+/**
+ Adds lines to the `[build]` table of the Cargo configuration file in the runner workspace folder, one folder above the
+ checkout: the jobs' tasks read it, while a test's own Cargo command below the build folder does not.
+
+ @param runnerWorkspace - the runner workspace folder, empty outside a GitHub runner
+
+ @param buildLines - the lines to put in the `[build]` table, none to write nothing
+
+ @example
+ ```ts
+ await appendRunnerWorkspaceCargoSettings({ runnerWorkspace: '/home/runner/work/Monochromatic', buildLines: ['rustflags = "…"'] });
+ ```
+ */
+export async function appendRunnerWorkspaceCargoSettings({
+  runnerWorkspace,
+  buildLines,
+}: {
+  readonly runnerWorkspace: string;
+  readonly buildLines: readonly string[];
+},): Promise<void> {
+  if ((runnerWorkspace === '') || (buildLines.length === 0)) return;
+  /**
+   The `.cargo` folder of the runner workspace.
+   */
+  const folder = join(
+    runnerWorkspace,
+    '.cargo',
+  );
+  await mkdir(
+    folder,
+    { recursive: true, },
+  );
+  /**
+   The Cargo configuration file the runner workspace holds.
+   */
+  const path = join(
+    folder,
+    'config.toml',
+  );
+  /**
+   What the file holds before this call.
+   */
+  const current = await readTextIfPresent(path,);
+  /**
+   The build table these lines stand in.
+   */
+  const table = [
+    BUILD_TABLE,
+    ...buildLines,
+  ].join('\n',);
+  if (current.includes(`${table}\n`,)) return;
+  /**
+   What the file should hold after this call.
+   */
+  const text = current.includes(`${BUILD_TABLE}\n`,)
+    ? current.replace(
+      `${BUILD_TABLE}\n`,
+      `${table}\n`,
+    )
+    : `${current}${(current === '') || current.endsWith('\n',) ? '' : '\n'}${table}\n`;
+  await writeFile(
+    path,
+    text,
+    'utf8',
+  );
+}
 
 /**
  Appends the Cargo settings to `config.toml` of the Cargo home folder: no incremental cache and no debugging data, which a

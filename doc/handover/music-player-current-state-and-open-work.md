@@ -1,6 +1,6 @@
 # Music player: current state and open work
 
-State of 2027-01-01T02:50:00-05:00.
+State of 2027-01-01T06:35:52-05:00.
 Whoever works on the player next keeps this current,
 and an item that lands is deleted here.
 The decisions are in [`decisions.md`](../../package/music-player/design/decisions.md),
@@ -47,64 +47,56 @@ What is still missing for the alpha:
 
 - Layouts that place everything on every desktop page (D214),
   clear of a fold.
-  They gather on `feat/music-player-android-app-its-screens-come-from-the-desktops-files`,
-  each part from a branch of its own.
-  There since 2027-01-01T05:17,
-  with `main` merged in
-  (all 2,755 desktop tests and Clippy green just before that merge):
-  every page,
-  the headers,
-  the messages,
-  the folder list,
-  the mode buttons,
-  the round player button and the rows of Settings.
+  All of it is on `feat/music-player-android-app-its-screens-come-from-the-desktops-files` since 2027-01-01T06:34,
+  with every window test green and every page pixel for pixel as before.
   `ui/row_clear_of_lying_fold.slint` says how rows make room for a fold,
-  also those a `for` makes;
-  `ui/memory_page.slint` and `ui/template_editor.slint` are the examples.
-  Being worked on,
-  each on `refactor/music-player-desktop-app-layouts-place-…`:
-  the heading,
-  the seek row and the play buttons of the player panel,
-  the inside of a song row,
-  the Settings page itself,
-  and the window around everything.
-  `docs/music-player-every-page-of-the-shared-screens-in-pictures-beside-main` photographs every page beside `main`
-  and lists what is worse.
-  After those:
-  what the pictures show,
-  the README's sentences,
+  also those a `for` makes.
+  Left before `main`:
+  a scroll step of the song list costs 7 to 18 percent more since its rows are components
+  (`perf/music-player-desktop-app-a-scroll-step-costs-no-more-than-before-the-row-components`);
+  File details is written down twice,
+  once for a lying fold
+  (`refactor/music-player-desktop-app-file-details-is-written-once`);
+  `src/ui_picker/drawn.rs` and `src/ui_test_support.rs` are longer than the repository linter allows;
+  what the photographs of every page beside `main` show to be worse
+  (`docs/music-player-every-page-of-the-shared-screens-in-pictures-beside-main`);
+  then the whole suite,
   Windows,
-  the Mac,
-  the push checks,
-  and then `main`.
+  the Mac and the push checks.
+  When it is on `main`,
+  write to the session "Waste reduction and prevention plan":
+  it then moves the player's release and test programs out of `package/monorepo-task/core-exec`
+  ([why](../decision/core-exec-is-split-by-job-and-a-change-starts-only-the-tests-that-can-notice.md))
+  and shows a dry run of the alpha's release from the new place before the old files go.
+  One gap stays:
+  the player panel does not move below a lying fold,
+  because it stands at the window's foot and grows upwards;
+  Android's stands below the fold and scrolls.
+  No desktop system reports a fold today.
 - Android's screens written from the desktop's `.slint` files
-  ([plan](../planning/compose-screens-from-slint-files.md)).
-  The generator refuses no place any more in all twenty screens of the player.
-  That does not mean that they work:
-  the first page that was really compiled,
-  Permissions,
-  needed several mends in the generator.
-  `fix/compose-from-slint-every-screen-of-the-player-compiles-together` compiles the other nineteen.
-  The generator and its support code are on the branch of the pages;
-  `feat/compose-from-slint-the-generator-and-all-its-layouts-together` is contained in it and no longer used.
-  The build of the Android app runs it for the components in `composeFromSlintScreens`
+  ([plan](../planning/compose-screens-from-slint-files.md)),
+  on the same branch.
+  The Kotlin of all twenty screens compiles together;
+  that does not mean that they work.
+  The whole window is refused again since the Settings pages stand in one layout
+  (`feat/compose-from-slint-a-picture-in-a-conditional-child-of-a-layout-is-measured`).
+  The build of the Android app runs the generator for the components in `composeFromSlintScreens`
   (`app/build.gradle.kts`);
   only tests draw them so far.
   The app answers what a generated screen asks (`GeneratedScreenHost.kt`),
   and a generated page follows every change while it stands.
   The Permissions page moves first,
   once it has its second row and Android's look
-  (`feat/music-player-the-shared-permissions-page-holds-both-rows`),
+  (`feat/music-player-the-shared-permissions-page-holds-both-rows`,
+  which runs out of stack in some tests),
   then one screen after the other,
   the whole window last.
   The song list does not move:
   Android keeps its own list and puts the desktop's song row into it
   (D214 on that branch,
   with the record of the trial).
-  Before it lands,
-  the generator package needs the repository linter's documentation comments
-  (a script turns most of the plain ones into them)
-  and eight files split.
+  The generator's source has no finding of the repository linter any more;
+  the folder links `uses/` that a crate needs are missing.
 - Names in Chinese,
   Japanese and Arabic cost the desktop's start 60 to 90 ms with many installed fonts
   ([record](../audit/music-player-desktop-what-the-installed-fonts-cost-at-start-2027-01-01.md)).
@@ -113,8 +105,6 @@ What is still missing for the alpha:
   `perf/music-player-desktop-app-names-in-other-scripts-open-few-font-files` was not taken:
   it reads fontconfig by hand,
   and its timing was slower.
-- The offer of `font-variations` to Slint waits for the owner
-  ([the draft](../planning/our-font-axis-property-offered-to-slint.md)).
 
 On `main` since the landing of 2027-01-01T02:38,
 and in no release:
@@ -126,14 +116,6 @@ and a folder that is being filled fills the list;
 the decoder's speed comparisons run on the builds that are handed out.
 The owner's computer has the player of 2027-01-01T02:38,
 without the fonts.
-
-Freya beside Slint (D220) is not part of the alpha.
-It is measured,
-and the owner's choice waits in [the questions](questions-for-the-owner.md).
-Until then the trial stays on its branches,
-`try/music-player-desktop-window-in-freya-…` and `docs/audit-the-freya-window-beside-the-slint-window-…`,
-which never land;
-its four records are on `main`.
 
 ## The Rust decoder
 

@@ -22,6 +22,12 @@
 //! ```
 
 use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::the_guarded_commands::GuardedCommand;
+/// The conflict-side reading and its refusal text.
+use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::conflict_side_guard::{
+    SideVerdict,
+    judge_conflict_sides,
+};
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rejection_texts_of_the_linked_worktree_rule::conflicted_files_message;
 use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::discard_audit::record_audit;
 use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::discard_audit_record::AuditOutcome;
 use crate::names_kept_from_the_earlier_release::the_provider_that_asks_real_git_for_a_repository_fact::repository_facts_git_provider::git_facts;
@@ -54,6 +60,25 @@ pub struct AbortRecheckPlan {
     /// The argument list Git will run,
     ///  for the audit record.
     pub seen: Vec<OsString>,
+    /// Which question the second measurement asks.
+    pub(crate) look: SecondLook,
+}
+
+/// What:
+///  The question the second measurement asks before Git starts.
+/// Why:
+///  An abort or skip and an allowed conflict-side form ask the same reading again,
+///  the one they were let through on.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) enum SecondLook {
+    /// Ask what the abort or skip would discard.
+    Abort,
+    /// Ask whether a named conflict-side file now holds work a person wrote.
+    ConflictSide {
+        /// Whether the command runs in the main worktree,
+        ///  for the refusal's own words.
+        in_main_worktree: bool,
+    },
 }
 
 /// What:
@@ -155,10 +180,29 @@ pub fn recheck_before_the_command() -> Option<String> {
         plan.context.global_prefix.as_slice(),
         plan.context.overlay.as_slice(),
     );
-    let crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::abort_discard_guard::AbortVerdict::Refused(text) =
-        crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::abort_discard_guard::judge_abort_discard(&mut facts, plan.command)
-    else {
-        return None;
+    let text: String = match plan.look {
+        SecondLook::Abort => match crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::abort_discard_guard::judge_abort_discard(&mut facts, plan.command) {
+            crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::abort_discard_guard::AbortVerdict::Refused(text) => text,
+            _ => return None,
+        },
+        SecondLook::ConflictSide {
+            in_main_worktree,
+        } => match judge_conflict_sides(&mut facts, plan.seen.as_slice()) {
+            SideVerdict::WouldReplace {
+                operation,
+                conflicted,
+                edited,
+                unrecorded,
+            } => conflicted_files_message(
+                plan.command,
+                operation,
+                in_main_worktree,
+                conflicted.as_slice(),
+                edited.as_slice(),
+                unrecorded,
+            ),
+            _ => return None,
+        },
     };
     record_audit(
         &plan.identity,

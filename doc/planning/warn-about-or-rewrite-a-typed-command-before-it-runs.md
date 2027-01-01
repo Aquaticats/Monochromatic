@@ -172,6 +172,28 @@ One of seven runs in bash ended with an empty screen,
 for a reason that was not found.
 It did not come back in forty runs of the real program.
 
+## The owner's answers of 2027-01-01
+
+Recorded 2027-01-01T06:42:38-05:00.
+The owner asked whether rules can set "a custom message on every occasion",
+and then "What additions could be potentially useful?"
+Claude offered four additions,
+and the owner chose two:
+
+- "Text after the question (Recommended)":
+  the key `afterwards`,
+  described under "A rule".
+  Until then a message of a held line was gone once the person had decided,
+  also the one that says how to bring deleted files back.
+- "Rule name on silent changes (Recommended)":
+  a line that changes without a question names the rules behind it that have no `warn`.
+  Until then only `explain` could tell which rule it was.
+
+Offered and not chosen:
+
+- Captures such as `${file}` in `warn`.
+- A short `label` beside a choice in the question instead of the name of its rule.
+
 ## Rule files
 
 Every `.jsonc` file in `${XDG_CONFIG_HOME:-~/.config}/monochromatic-dev/before-enter/` is read,
@@ -395,6 +417,9 @@ where `gio trash` refuses.
 by the owner's "Cover sudo rm and warn with where the trash lands."
 The question names the place,
 because root has a trash of its own.
+Both rules say once more how to undo it after the question is gone,
+in the key `afterwards`.
+The owner chose "Both rm rules (Recommended)" with the texts in front of them on 2027-01-01.
 `trash-put` as root moved files from `/var/tmp` to `/root/.local/share/Trash`,
 from `/home` to `/home/.Trash-0`
 and from `/tmp` to `/tmp/.Trash-0` (tried on 2026-12-17):
@@ -464,6 +489,17 @@ so name the groups a rewrite uses.
   as described under "The question".
   The default is `false`.
   A rule with only `hold` says which rule held the line.
+- `afterwards`:
+  text to print once the question is gone.
+  It is printed only when the line that this rule changed runs:
+  not for the line as it was typed,
+  and not after editing or dropping.
+  Several rules behind one line each print theirs.
+  It needs `hold`,
+  because without a question `warn` stays on the screen,
+  and a `rewrite` or `env`,
+  because otherwise there is no changed line.
+  Without them the rule is reported as a mistake.
 - `env`:
   variables to set for the command,
   as `{ "NAME": "value" }`,
@@ -604,6 +640,8 @@ Exporting `BEFORE_ENTER=off` turns the tool off for that shell.
   whether the rewritten line runs at once or is held.
   The owner (2026-12-16T22:47:26-05:00):
   "the best result is both the original line and the rewritten line are displayed."
+  When it runs without a question,
+  the names of the rules that changed it and have no `warn` stand behind the typed line in parentheses.
 - A rule with `notify` also posts a desktop notification through `package/desktop-notification/core-rust`,
   from a second process of the program,
   and the check does not wait for it.
@@ -654,6 +692,7 @@ $ claude --yolo
 - Characters that cannot be seen or that a terminal obeys are shown by name.
 - The question disappears afterwards,
   and the chosen line stands at the prompt as if it had been typed.
+  Only the `afterwards` of the rules behind that line is printed then.
 
 What a reviewer found in the first version of it is in
 [what the review of the question found](../../package/before-enter/cli/doc/what-the-review-of-the-question-found.md).

@@ -25,7 +25,8 @@
 //! each would name a boot that has ended,
 //! and the lock of a holder that runs would go.
 //! The module is split from `service_index_marker.rs`,
-//! which re-exports the public items here under their old names.
+//! which re-exports the public items here under their old names,
+//! and holds the 128-bit FNV-1a digest of bytes that names an instance and a lock-holder record.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -417,4 +418,32 @@ pub fn holder_is_running(holder: Option<&(i64, String)>) -> bool {
 /// because its age is the only evidence a reader has of it.
 pub fn mark_names_a_gone_holder(lock: &Path) -> bool {
     return matches!(marker_of(lock), Some(marked) if marked.holder.is_some() && holder_is_gone(marked.holder.as_ref()));
+}
+
+/// The 128-bit FNV-1a offset basis.
+const FNV_OFFSET: u128 = 0x6c62_272e_07bb_0142_62b8_2175_6295_c58d;
+
+/// The 128-bit FNV-1a prime.
+const FNV_PRIME: u128 = 0x0000_0000_0100_0000_0000_0000_0000_013b;
+
+/// What:
+///  The 32 hexadecimal digits of the 128-bit FNV-1a hash of these bytes.
+/// Why:
+///   Two texts the program writes and later compares are one call of this function,
+/// so the instance name of a worktree
+///  and the record of what the service manager was told never hash differently.
+/// A digest compares whole texts by their bytes,
+/// so a change of any character anywhere in either is a different digest.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// digestOfBytes(Buffer.from(text)) // '3f9a...' (32 digits)
+/// ```
+pub fn digest_of_bytes(bytes: &[u8]) -> String {
+    let mut hash: u128 = FNV_OFFSET;
+    for byte in bytes {
+        hash ^= u128::from(*byte);
+        hash = hash.wrapping_mul(FNV_PRIME);
+    }
+    return format!("{hash:032x}");
 }

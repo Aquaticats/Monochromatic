@@ -1,7 +1,6 @@
 //! What:
 //!  The worktree work the handlers run after a commit:
 //!  emptying the trash a snapshot-made worktree set aside,
-//!  filling a new worktree's Cargo build directories,
 //!  relinking its copied package state,
 //!  deleting what a removal handed over:
 //!  the subvolume it renamed out of the person's way,
@@ -80,41 +79,6 @@ pub(super) fn trash_awaiting<'a>(
 }
 
 /// What:
-///  Fill the Cargo build directories a new worktree's record names,
-/// its clone and its clean awaited on the runtime.
-/// Why:
-///   The add hands this work over instead of waiting for it
-/// (`package_repair_prewarm.rs`),
-/// and the round is a task of the runtime,
-/// so the tree clone and the Cargo child are awaited here rather than entered from a synchronous face.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// prewarmAwaiting(item) { return prewarmAwaiting(item); }
-/// ```
-#[cfg(target_os = "linux")]
-pub(super) fn prewarm_awaiting<'a>(
-    item: &'a WorkItem
-) -> std::pin::Pin<Box<dyn std::future::Future<Output = Verdict> + Send + 'a>> {
-    return Box::pin(async move {
-        // What: the bounds and the search path one tool runs under, built in the program whose figures they are.
-        // Why:  the repair library names no program constant, so every bound arrives from here.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const environment = theEnvironmentOfThisProcess();
-        // ```
-        let environment: monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairEnvironment =
-            crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_prewarm_job::the_environment_of_this_process();
-        return crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_prewarm_job::prewarm_awaiting_with(
-            item,
-            &environment,
-        )
-        .await;
-    });
-}
-
-/// What:
 ///  Relink the copied package state a new worktree's record names,
 /// each tool's own install awaited on the runtime.
 /// Why:
@@ -132,7 +96,7 @@ pub(super) fn relink_awaiting<'a>(
     item: &'a WorkItem
 ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Verdict> + Send + 'a>> {
     return Box::pin(async move {
-        // What: the bounds and the search path one tool runs under, built here for the same reason as `prewarm_awaiting`'s.
+        // What: the bounds and the search path one tool runs under, built from the relink job's own environment reader.
         // Why:  the repair library names no program constant.
         //
         // In TS you'd write (pseudocode):
@@ -140,7 +104,7 @@ pub(super) fn relink_awaiting<'a>(
         // const environment = theEnvironmentOfThisProcess();
         // ```
         let environment: monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairEnvironment =
-            crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_prewarm_job::the_environment_of_this_process();
+            crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_job::the_environment_of_this_process();
         return crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_job::relink_with(item, &environment).await;
     });
 }

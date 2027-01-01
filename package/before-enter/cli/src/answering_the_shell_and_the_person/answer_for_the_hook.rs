@@ -112,15 +112,20 @@ pub fn answer_text(
 /// and in bash the typed line would otherwise leave the screen.
 /// `floor` is where the newest line starts,
 /// because earlier lines of an unfinished command cannot change.
+/// `silent_rules` are the rules behind the change that have no message of their own,
+/// so this is the only place where the person can read which rule it was.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// return typed === used ? undefined : `before-enter: you typed: ${typed.slice(floor)}`;
+/// if (typed === used) return undefined;
+/// const message = `before-enter: you typed: ${typed.slice(floor)}`;
+/// return silentRules.length === 0 ? message : `${message} (${silentRules.join(', ')})`;
 /// ```
 pub fn typed_line_message(
     typed: &str,
     used: &str,
     floor: usize,
+    silent_rules: &[&str],
 ) -> Option<String> {
     // Without a change there is nothing to compare.
     if typed == used {
@@ -133,9 +138,14 @@ pub fn typed_line_message(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return `before-enter: you typed: ${typed.slice(floor)}`;
+    // const message = `before-enter: you typed: ${typed.slice(floor)}`;
     // ```
-    return Some(format!("before-enter: you typed: {}", &typed[floor..]));
+    let message: String = format!("before-enter: you typed: {}", &typed[floor..]);
+    // Empty parentheses would look like a part of the command.
+    if silent_rules.is_empty() {
+        return Some(message);
+    }
+    return Some(format!("{message} ({})", silent_rules.join(", ")));
 }
 
 /// What:

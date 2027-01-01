@@ -295,14 +295,6 @@ pub(crate) fn remove_the_worktree_of(
         landed_on,
         remote_fetch_is_no_reason,
     } = worktree;
-    // What: the hold that pauses the service's copy of this worktree between its package folders.
-    // Why:  the service removal keeps it through its second look and Git's own removal,
-    //       so the copy starts no further folder and holds no file open there while the removal runs.
-    let _copy_pause: crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_own_service_identity::CopyPause =
-        crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_own_service_identity::CopyPause::hold_prewarm_records(
-            item.git_dir.as_path(),
-            target.as_path(),
-        );
     let look: SecondLook<'_> = SecondLook {
         context: &context,
         common_dir: item.git_dir.as_path(),

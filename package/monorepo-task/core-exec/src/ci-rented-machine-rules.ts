@@ -15,6 +15,11 @@ import { cratesAtOnceOf, } from './ci-push-checks-rust-crates-at-once.ts';
 export const PREPARATION_FAILED_STATUS = 90;
 
 /**
+ What `mvm run-commit` ends with when no machine could be rented, so the command never started.
+ */
+export const NO_MACHINE_STATUS = 120;
+
+/**
  What a package list or shard may hold, since both go into a command line.
  */
 const SAFE_CHARACTERS: ReadonlySet<string> = new Set('abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_./ -',);
@@ -61,9 +66,9 @@ export const SMALL_MACHINE: MachineSize = {
 };
 
 /**
- The machine for more crates than the small one tests at once. Each hour costs twice as much and a long run takes about
- half as many, while an agent waits for its end: all 107 crates took 40 minutes on the small one. A still larger one
- would leave too little of the 128 processors Google lets us rent at once to other runs.
+ The machine for more crates than the small one tests at once. All 107 crates took 24.5 minutes of testing on it and 38 on
+ the small one, both times six at once, for $0.074 and $0.054 on 2027-01-01. An agent waits for the end, so the time is
+ worth more than the difference. A still larger one is not measured.
  */
 export const LARGE_MACHINE: MachineSize = {
   processors: '32',
@@ -113,7 +118,7 @@ export function machineFor(crates: number,): MachineSize {
 export function withoutAResult(status: number,): string {
   if (status === PREPARATION_FAILED_STATUS)
     return '::error::The rented machine could not be prepared for these crates, so no test ran. The step that failed stands above, and another machine would fail the same way.';
-  return `::error::No rented machine brought a test result (mvm ended with ${String(status,)}), so this says nothing about the crates. Start the run again, or set the repository variable BRANCH_RUNS_ON_RENTED_MACHINES to false to use the other machines.`;
+  return `::error::No rented machine brought a test result (mvm ended with ${String(status,)}), so this says nothing about the crates. Start the run again, or set the repository variable RENT_MACHINES_FOR_BRANCH_RUNS to false to use the other machines.`;
 }
 
 /**
