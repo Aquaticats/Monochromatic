@@ -84,3 +84,39 @@ export function rentedLineOf({
   },);
   return `check-${RENTED_CHECK_ID}-rented=${String(rented,)}`;
 }
+
+/**
+ The plan as the workflow reads it: where the Rust tests run, and the line that says so.
+
+ @param decisions - each check's answer
+
+ @param rents - whether this run rents
+
+ @returns the decisions to publish and the line to publish beside them
+
+ @example
+ ```ts
+ planOnItsMachine({ decisions: [], rents: false }).rentedLine; // 'check-rust-tests-rented=false'
+ ```
+ */
+export function planOnItsMachine({
+  decisions,
+  rents,
+}: {
+  readonly decisions: readonly CheckDecision[];
+  readonly rents: boolean;
+},): {
+  readonly decisions: readonly CheckDecision[];
+  readonly rentedLine: string;
+} {
+  return {
+    decisions: decisionsOnARentedMachine({
+      decisions,
+      rents,
+    },),
+    rentedLine: rentedLineOf({
+      decisions,
+      rents,
+    },),
+  };
+}

@@ -345,8 +345,9 @@ function stepsOf({ job, }: { readonly job: WorkflowJob; },): readonly WorkflowSt
    Where the steps begin. A list before that line, as the jobs under `needs:`, looks like steps and holds none.
    */
   const stepsAt = job.lines.indexOf('    steps:',);
-  for (let at = stepsAt + 1; (stepsAt >= 0) && (at < job.lines.length); at += 1) {
-    if ((job.lines[at] ?? '').startsWith(STEP_LEAD,)) opens.push(at,);
+  for (const [at, line,] of job.lines
+    .entries()) {
+    if ((stepsAt !== (-1)) && (at > stepsAt) && line.startsWith(STEP_LEAD,)) opens.push(at,);
   }
   return opens.map(function stepAt(open: number,): WorkflowStep {
     /**
