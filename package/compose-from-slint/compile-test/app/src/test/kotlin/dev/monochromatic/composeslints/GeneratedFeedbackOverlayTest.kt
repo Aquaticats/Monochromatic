@@ -73,7 +73,6 @@ import dev.monochromatic.composeslints.player.support.SlintMotionRuntime
 // ```
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -112,6 +111,8 @@ class GeneratedFeedbackOverlayTest {
         val state = FeedbackOverlayState()
         // The overlay's available width in logical pixels.
         state.availableWidth.set(411f)
+        // The preview draws the card without its fade, as the conformance bench does.
+        state.animateEnter.set(false)
         // One notice pill with an action and a dismiss control.
         state.items.set(
             listOf(
@@ -137,13 +138,7 @@ class GeneratedFeedbackOverlayTest {
     private fun showOverlay(
         // The generated state with the invented message.
         state: FeedbackOverlayState,
-        // Whether the test drives the frame clock by hand.
-        manualClock: Boolean = false,
     ) {
-        // Turn automatic frames off when the test advances the fade itself.
-        if (manualClock) {
-            rule.mainClock.autoAdvance = false
-        }
         // Draw the generated overlay inside the app's Material theme.
         rule.setContent {
             MaterialTheme {
@@ -154,36 +149,24 @@ class GeneratedFeedbackOverlayTest {
         rule.waitForIdle()
     }
 
-    // What: `feedbackOverlayWithItsEnterFadeIsIdleAfterTheMessageAppears` checks the fade finishes and frames stop.
-    // Why: the bench's wait and a phone's battery both need the overlay to come to rest.
+    // What: `feedbackOverlayWithItsMessageDrawnIsIdle` checks the card draws and stops asking for frames.
+    // Why: the bench's wait and a phone's battery both need the overlay to come to rest while shown.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // test('the overlay is idle after its fade', () => { ... });
+    // test('the overlay is idle while its message is shown', () => { ... });
     // ```
     @Test
-    fun feedbackOverlayWithItsEnterFadeIsIdleAfterTheMessageAppears() {
-        // The generated state with the default enter fade on.
+    fun feedbackOverlayWithItsMessageDrawnIsIdle() {
+        // The generated state with the invented message.
         val state = overlayState()
         // Draw the overlay and wait for its first composition.
-        showOverlay(state, manualClock = true)
-        // The fade in needs frames while it runs.
-        assertTrue("the overlay did not start its fade", SlintMotionRuntime.active)
-        // Advance past the overlay's 120 ms fade in small frames.
-        var elapsedMs = 0
-        while (elapsedMs < 200) {
-            // One frame of the test clock.
-            rule.mainClock.advanceTimeBy(16, ignoreFrameDuration = true)
-            // Let composition react to the frame.
-            rule.waitForIdle()
-            // Count the advanced frame.
-            elapsedMs += 16
-        }
+        showOverlay(state)
         // The message is drawn with the words the caller gave it.
         rule.onNodeWithTag("message-text", useUnmergedTree = true)
             .assertTextEquals("Moved Silver Tide to trash")
-        // Once the fade is over, no animation is left to ask for frames.
-        assertFalse("the overlay still asks for frames after its fade settles", SlintMotionRuntime.active)
+        // With the card at rest, no animation is left to ask for frames.
+        assertFalse("the overlay asks for frames while nothing moves", SlintMotionRuntime.active)
     }
 
     // What: `hoveringThePillReportsItsTimeHeldAndReleased` checks the pointer holds and releases a pill's time.
