@@ -1,8 +1,7 @@
 #!/usr/bin/env node
 
 /**
- One leg of the Rust tests on a machine `mvm` rents for it, in place of the machine the job runs on. A provider may take
- such a machine back at any moment; `mvm` then ends with a status of its own, and the leg rents the next one.
+ One leg of the Rust tests on a machine `mvm` rents for it, in place of the machine the job runs on.
 
  The job that runs it holds the note that signs it in at Google, so it tests nothing on its own machine
  (doc/decision/ci-provider.md).
@@ -20,11 +19,9 @@ import {
 import { join, } from 'node:path';
 
 import {
-  afterAMachine,
   isSafeInACommandLine,
-  MOST_MACHINES,
-  rentalOf,
   valuesOfRunnerFile,
+  withoutAResult,
 } from './ci-rented-machine-rules.ts';
 import {
   appendToRunnerFile,
@@ -47,6 +44,11 @@ const MVM = 'package/mvm/cli/src/cli.ts';
  folder it was called in.
  */
 const OUTPUTS_ON_THE_MACHINE = '.cache/ci-runner-temp/GITHUB_OUTPUT';
+
+/**
+ The disk of the machine, as large as the volume this check has on Namespace. The leg says at its end what it used.
+ */
+const DISK_GIBIBYTES = '100';
 
 /**
  The output that says which crates are red.
@@ -164,63 +166,42 @@ async function testOnARentedMachine(): Promise<void> {
     `GITHUB_EVENT_NAME='${wordsOf('GITHUB_EVENT_NAME',)}'`,
     'node package/monorepo-task/core-exec/src/ci-rented-machine-leg.ts',
   ].join(' ',);
-  /* oxlint-disable eslint/no-await-in-loop -- the next machine is rented only when this one is gone. */
-  for (let machine = 1; machine <= MOST_MACHINES; machine += 1) {
-    /**
-     How the leg ended on this machine.
-     */
-    const { status, } = await runProgram({
-      file: process.execPath,
-      args: [
-        MVM,
-        '--backend',
-        'gcloud',
-        'run-commit',
-        '--name',
-        disk,
-        '--rental',
-        rentalOf(machine,),
-        '--as-normal-user',
-        '--vcpus',
-        '16',
-        '--memory',
-        '32',
-        '--quota-wait-seconds',
-        '120',
-        '--pull',
-        OUTPUTS_ON_THE_MACHINE,
-        command,
-      ],
-      cwd: process.cwd(),
-    },);
-    /**
-     Whether the tests ran to their end.
-     */
-    const tested = await takeOverTheOutputs();
-    /**
-     What the leg does now.
-     */
-    const next = afterAMachine({
-      status,
-      tested,
-      machine,
-    },);
-    if (next === 'cannot-be-prepared')
-      failWith({
-        message: '::error::The rented machine could not be prepared for these crates, so no test ran; the failed step stands above. Another machine would fail the same way.',
-        status: 1,
-      },);
-    if (next === 'ended') {
-      if (status === 0) return;
-      throw new StepExitError(status,);
-    }
-    say(`::notice::Machine ${String(machine,)} of at most ${String(MOST_MACHINES,)} (${rentalOf(machine,)}) brought no test result; mvm ended with ${String(status,)}.`,);
-  }
-  /* oxlint-enable eslint/no-await-in-loop */
-  failWith({
-    message: `::error::None of ${String(MOST_MACHINES,)} rented machines brought a test result, so this says nothing about the crates. Start the run again, or set the repository variable BRANCH_RUNS_ON_RENTED_MACHINES to false to use the other machines.`,
-    status: 1,
+  /**
+   How the leg ended. When a provider takes the machine back, `mvm` starts the command again on another spot machine and
+   after that on one nobody takes back. The place is named, because left to itself `mvm` would ask this computer first.
+   */
+  const { status, } = await runProgram({
+    file: process.execPath,
+    args: [
+      MVM,
+      '--backend',
+      'gcloud',
+      'run-commit',
+      '--again-when-taken-away',
+      '--as-normal-user',
+      '--name',
+      disk,
+      '--vcpus',
+      '16',
+      '--memory',
+      '32',
+      '--disk-gib',
+      DISK_GIBIBYTES,
+      '--quota-wait-seconds',
+      '120',
+      '--pull',
+      OUTPUTS_ON_THE_MACHINE,
+      command,
+    ],
+    cwd: process.cwd(),
   },);
+  /**
+   Whether the tests ran to their end.
+   */
+  const tested = await takeOverTheOutputs();
+  if (status === 0) return;
+  if (!tested) say(withoutAResult(status,),);
+  throw new StepExitError(status,);
 }
 
 await runStep(testOnARentedMachine,);

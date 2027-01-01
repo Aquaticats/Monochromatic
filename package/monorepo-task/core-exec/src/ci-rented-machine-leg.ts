@@ -14,6 +14,7 @@
 import {
   mkdir,
   readFile,
+  statfs,
   writeFile,
 } from 'node:fs/promises';
 import {
@@ -118,6 +119,11 @@ const STEPS = [
  The milliseconds of one second.
  */
 const SECOND = 1_000;
+
+/**
+ The bytes of one gigabyte.
+ */
+const GIGABYTE = 1_000_000_000;
 
 /**
  Environment variables by name.
@@ -235,8 +241,16 @@ async function runOneStep({
       ...files,
     },
   },);
+  /**
+   How full the disk is now.
+   */
+  const {
+    blocks,
+    bfree,
+    bsize,
+  } = await statfs(process.cwd(),);
+  say(`rented machine: ${step} took ${String(Math.round((Date.now() - began) / SECOND,),)} s, ${String(Math.round(((blocks - bfree) * bsize) / GIGABYTE,),)} GB of the disk are used`,);
   if (status !== 0) throw new StepExitError(step === TEST_STEP ? status : PREPARATION_FAILED_STATUS,);
-  say(`rented machine: ${step} took ${String(Math.round((Date.now() - began) / SECOND,),)} s`,);
   /**
    What the step wrote into each file, in the order of their names.
    */

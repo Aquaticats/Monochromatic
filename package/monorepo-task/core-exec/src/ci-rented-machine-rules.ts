@@ -7,36 +7,10 @@
  */
 
 /**
- How many machines one leg may use up. Nothing measured yet says how often a second one is taken back too.
- */
-export const MOST_MACHINES = 3;
-
-/**
  What the machine's program ends with when a step before the tests failed there. Another machine would fail the same way.
- No step of the leg ends with it, and `mvm` hands it on as the command's own status.
+ `mvm` hands it on as the command's own status.
  */
 export const PREPARATION_FAILED_STATUS = 90;
-
-/**
- How a machine is rented. A spot machine costs about a tenth, and its provider may take it back at any moment.
- */
-export type Rental = 'spot' | 'on-demand';
-
-/**
- How the leg rents a machine: the last one is one that nobody takes back.
-
- @param machine - which machine of the leg it is, counted from one
-
- @returns the kind, in `mvm`'s words
-
- @example
- ```ts
- rentalOf(1); // 'spot'
- ```
- */
-export function rentalOf(machine: number,): Rental {
-  return machine < MOST_MACHINES ? 'spot' : 'on-demand';
-}
 
 /**
  What a package list or shard may hold, since both go into a command line.
@@ -68,34 +42,21 @@ export function isSafeInACommandLine(value: string,): boolean {
 }
 
 /**
- What a leg does after `mvm` has ended.
+ What the job says when `mvm` ended and no test result came back.
 
  @param status - what `mvm` ended with
 
- @param tested - whether the tests on the machine ran to their end, red or green
-
- @param machine - which machine of the leg this was, counted from one
-
- @returns `ended` when the status is the tests' own, `cannot-be-prepared` when a step before them failed on the machine,
- otherwise whether there is another machine to rent: this one was not to be had or was taken back
+ @returns the error line, which says that the crates are not to blame and what helps
 
  @example
  ```ts
- afterAMachine({ status: 121, tested: false, machine: 1 }); // 'rent-the-next'
+ withoutAResult(90); // '::error::The rented machine could not be prepared …'
  ```
  */
-export function afterAMachine({
-  status,
-  tested,
-  machine,
-}: {
-  readonly status: number;
-  readonly tested: boolean;
-  readonly machine: number;
-},): 'ended' | 'cannot-be-prepared' | 'rent-the-next' | 'give-up' {
-  if (tested || (status === 0)) return 'ended';
-  if (status === PREPARATION_FAILED_STATUS) return 'cannot-be-prepared';
-  return machine < MOST_MACHINES ? 'rent-the-next' : 'give-up';
+export function withoutAResult(status: number,): string {
+  if (status === PREPARATION_FAILED_STATUS)
+    return '::error::The rented machine could not be prepared for these crates, so no test ran. The step that failed stands above, and another machine would fail the same way.';
+  return `::error::No rented machine brought a test result (mvm ended with ${String(status,)}), so this says nothing about the crates. Start the run again, or set the repository variable BRANCH_RUNS_ON_RENTED_MACHINES to false to use the other machines.`;
 }
 
 /**
