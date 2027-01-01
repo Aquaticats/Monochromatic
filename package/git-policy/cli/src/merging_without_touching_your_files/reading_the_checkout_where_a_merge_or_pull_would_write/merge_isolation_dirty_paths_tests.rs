@@ -107,9 +107,13 @@ fn repository_with(
 
 /// The session over a recording Git stand-in,
 /// and the log it writes.
-fn recording_session(parent: &Path) -> (Session, PathBuf) {
-    let (context, log): (crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext, PathBuf) =
+fn recording_session(parent: &Path, repo: &Path) -> (Session, PathBuf) {
+    let (mut context, log): (crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext, PathBuf) =
         recording_context(parent);
+    context.global_prefix = vec![
+        std::ffi::OsString::from("-C"),
+        repo.as_os_str().to_owned(),
+    ];
     return (Session {
         context,
     }, log);
@@ -146,7 +150,7 @@ fn a_staged_edit_at_a_merge_path_is_found_and_an_edit_elsewhere_is_not() {
     std::fs::write(repo.join("staged.txt"), b"staged edit\n").expect("staged edit");
     git(repo.as_path(), &["add", "--", "staged.txt"]);
     std::fs::write(repo.join("outside.txt"), b"outside edit\n").expect("outside edit");
-    let (session, log): (Session, PathBuf) = recording_session(parent.as_path());
+    let (session, log): (Session, PathBuf) = recording_session(parent.as_path(), repo.as_path());
     let touched: Vec<Vec<u8>> = vec![b"staged.txt".to_vec()];
     let dirty: Vec<Vec<u8>> =
         dirty_read(&session, repo.as_path(), touched.as_slice());
@@ -173,7 +177,7 @@ fn a_staged_rename_at_a_merge_path_is_found_by_either_name() {
     let (parent, repo): (PathBuf, PathBuf) =
         repository_with("merge-paths-rename", &["old.txt", "outside.txt"]);
     git(repo.as_path(), &["mv", "old.txt", "new.txt"]);
-    let (session, log): (Session, PathBuf) = recording_session(parent.as_path());
+    let (session, log): (Session, PathBuf) = recording_session(parent.as_path(), repo.as_path());
     let source: Vec<Vec<u8>> = vec![b"old.txt".to_vec()];
     let dirty_source: Vec<Vec<u8>> =
         dirty_read(&session, repo.as_path(), source.as_slice());
@@ -222,7 +226,7 @@ fn a_case_only_staged_rename_at_a_merge_path_is_found() {
     let (parent, repo): (PathBuf, PathBuf) =
         repository_with("merge-paths-case", &["readme.txt", "outside.txt"]);
     git(repo.as_path(), &["mv", "readme.txt", "README.txt"]);
-    let (session, log): (Session, PathBuf) = recording_session(parent.as_path());
+    let (session, log): (Session, PathBuf) = recording_session(parent.as_path(), repo.as_path());
     let touched: Vec<Vec<u8>> = vec![b"readme.txt".to_vec()];
     let dirty: Vec<Vec<u8>> =
         dirty_read(&session, repo.as_path(), touched.as_slice());
@@ -254,7 +258,7 @@ fn a_file_under_a_new_parent_folder_is_found_untracked_and_ignored() {
     std::fs::write(repo.join("fresh/untracked.txt"), b"person untracked\n").expect("untracked");
     std::fs::create_dir_all(repo.join("ignored-dir")).expect("ignored folder");
     std::fs::write(repo.join("ignored-dir/file.txt"), b"person ignored\n").expect("ignored");
-    let (session, log): (Session, PathBuf) = recording_session(parent.as_path());
+    let (session, log): (Session, PathBuf) = recording_session(parent.as_path(), repo.as_path());
     let touched: Vec<Vec<u8>> = vec![
         b"fresh/untracked.txt".to_vec(),
         b"ignored-dir/file.txt".to_vec(),
@@ -289,7 +293,7 @@ fn a_directory_at_a_merge_path_has_its_entries_found() {
     let (parent, repo): (PathBuf, PathBuf) = repository_with("merge-paths-directory", &["base.txt"]);
     std::fs::create_dir_all(repo.join("added.txt/nested")).expect("folder");
     std::fs::write(repo.join("added.txt/nested/file.txt"), b"person file\n").expect("person file");
-    let (session, log): (Session, PathBuf) = recording_session(parent.as_path());
+    let (session, log): (Session, PathBuf) = recording_session(parent.as_path(), repo.as_path());
     let touched: Vec<Vec<u8>> = vec![b"added.txt".to_vec()];
     let dirty: Vec<Vec<u8>> =
         dirty_read(&session, repo.as_path(), touched.as_slice());
@@ -311,7 +315,7 @@ fn a_directory_at_a_merge_path_has_its_entries_found() {
 fn a_file_where_the_merge_needs_a_parent_folder_is_found() {
     let (parent, repo): (PathBuf, PathBuf) = repository_with("merge-paths-parent-file", &["base.txt"]);
     std::fs::write(repo.join("newdir"), b"person file\n").expect("person file");
-    let (session, log): (Session, PathBuf) = recording_session(parent.as_path());
+    let (session, log): (Session, PathBuf) = recording_session(parent.as_path(), repo.as_path());
     let touched: Vec<Vec<u8>> = vec![b"newdir/child.txt".to_vec()];
     let dirty: Vec<Vec<u8>> =
         dirty_read(&session, repo.as_path(), touched.as_slice());
@@ -339,7 +343,7 @@ fn an_ignored_file_where_the_merge_needs_a_parent_folder_is_found() {
         &["commit", "--quiet", "--message=ignore rule"],
     );
     std::fs::write(repo.join("newdir"), b"person ignored\n").expect("person ignored file");
-    let (session, log): (Session, PathBuf) = recording_session(parent.as_path());
+    let (session, log): (Session, PathBuf) = recording_session(parent.as_path(), repo.as_path());
     let touched: Vec<Vec<u8>> = vec![b"newdir/child.txt".to_vec()];
     let dirty: Vec<Vec<u8>> =
         dirty_read(&session, repo.as_path(), touched.as_slice());
@@ -382,7 +386,7 @@ fn a_dirty_submodule_at_a_merge_path_is_found() {
     );
     git(repo.as_path(), &["commit", "--quiet", "--message=submodule"]);
     std::fs::write(repo.join("sub/s.txt"), b"person edit\n").expect("submodule edit");
-    let (session, log): (Session, PathBuf) = recording_session(parent.as_path());
+    let (session, log): (Session, PathBuf) = recording_session(parent.as_path(), repo.as_path());
     let touched: Vec<Vec<u8>> = vec![b"sub".to_vec()];
     let dirty: Vec<Vec<u8>> =
         dirty_read(&session, repo.as_path(), touched.as_slice());
