@@ -205,6 +205,7 @@ export component TrackMenu inherits Rectangle {
                 text: root.title;
                 color: Theme.on-surface-variant;
                 font-size: Theme.body-small;
+                line-height-factor: Theme.body-small-line-factor;
                 wrap: no-wrap;
                 overflow: elide;
                 vertical-alignment: center;
@@ -400,6 +401,7 @@ export component TrackMenu inherits Rectangle {
                                     text: @markdown("\{item.label-before}<u>\{item.access}</u>\{item.label-after}");
                                     default-color: row-card.foreground;
                                     default-font-size: Theme.label-large;
+                                    line-height-factor: Theme.label-large-line-factor;
                                     vertical-alignment: center;
                                     // The row's button already speaks the label, so the drawn label adds no second accessible text.
                                     accessible-role: none;
@@ -414,6 +416,7 @@ export component TrackMenu inherits Rectangle {
                                     accessible-role: none;
                                     color: Theme.on-surface-variant;
                                     font-size: Theme.label-large;
+                                    line-height-factor: Theme.label-large-line-factor;
                                     vertical-alignment: center;
                                 }
 
@@ -432,6 +435,7 @@ export component TrackMenu inherits Rectangle {
                                     accessible-role: none;
                                     color: Theme.on-surface-variant;
                                     font-size: Theme.body-small;
+                                    line-height-factor: Theme.body-small-line-factor;
                                     vertical-alignment: center;
                                 }
                             }
