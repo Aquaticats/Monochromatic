@@ -2792,6 +2792,9 @@ or `failed` followed by the cause,
 and one line `chromapm fetch: relinking packages: waiting|running|done|failed` when the record carries a relink,
 with its cause after `failed`,
 or `the worker ended before it was done; the next chromapm install tries again` when no worker holds it.
+When the record exists it ends with `chromapm fetch: worker is running` while the worker holds the record,
+or `chromapm fetch: no worker is running` once the worker has ended,
+so a caller reads a running worker from an ended failed or killed one.
 A failed or offline fetch is not retried by a loop that runs on.
 The next `chromapm install` tries again;
 `fetch status` only tells and starts nothing.
