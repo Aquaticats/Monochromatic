@@ -186,9 +186,12 @@ fn try_running(
     pid: u32,
 ) {
     let home: PathBuf = home_folder(repo.join(".git").as_path());
+    let birth: String = process_birth_identity(i64::from(pid))
+        .expect("the process table reads")
+        .expect("the try's owner runs");
     std::fs::write(
         home.join(format!("{SLOT}.attempt")),
-        format!("nonce={NONCE}\nstate=running\npid={pid}\nseen=\nsaid=\n"),
+        format!("nonce={NONCE}\nstate=running\npid={pid}\nbirth={birth}\nseen=\nsaid=\n"),
     )
     .expect("the try record is planted");
 }

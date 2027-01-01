@@ -153,6 +153,18 @@ use crate::beam_list_answer::answer as beam_list_answer;
 /// import { beamDestroy } from './backend/beam/destroy-and-list.ts';
 /// ```
 use crate::beam_destroy_answer::answer as beam_destroy_answer;
+/// Import the podman list answer.
+/// What:
+///     `answer` answers `mvm --backend podman list` from one Podman listing call.
+///     Its sibling is the TypeScript report that stays for provider-record reads and failures it cannot print.
+/// Why:
+///     The command answers without Node while no provider record or other read stands in its way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { printListing } from './list-command.ts';
+/// ```
+use crate::podman_list_answer::answer as podman_list_answer;
 
 /// The hidden words today's program answers before its ordinary parser.
 /// What:
@@ -455,6 +467,8 @@ fn command_answer_of(
     } else if subcommand.0 == "list" || subcommand.0 == "ls" {
         if backend_word == "beam" {
             beam_list_answer(subcommand.1, issued.raw_words.as_slice())
+        } else if backend_word == "podman" {
+            podman_list_answer(subcommand.1, issued.raw_words.as_slice())
         } else {
             return None;
         }

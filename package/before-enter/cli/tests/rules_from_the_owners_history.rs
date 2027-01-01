@@ -185,7 +185,10 @@ fn tsc_runs_tsrs() {
         &[
             ("tsc", "tsrs"),
             ("tsc --build", "tsrs --build"),
-            ("NO_COLOR=1 tsc -p . --watch", "NO_COLOR=1 tsrs -p . --watch"),
+            (
+                "NO_COLOR=1 tsc -p . --watch",
+                "NO_COLOR=1 tsrs -p . --watch",
+            ),
             ("cd x && tsc --noEmit", "cd x && tsrs --noEmit"),
             ("tsc --help", "tsc --help"),
             ("tsc --help --all", "tsc --help --all"),
@@ -204,9 +207,16 @@ fn a_banned_init_says_what_to_write_instead() {
     let rule = include_str!("fixtures/owner-rules/tsc.jsonc");
     for line in ["tsc --init", "tsrs --init", "tsc -p . --init"] {
         let result = common::evaluate_inline(&[("tsc.jsonc", rule)], line, Shell::Fish, None);
-        let told: Vec<String> = result.warnings.into_iter().filter_map(|warning| return warning.text).collect();
+        let told: Vec<String> = result
+            .warnings
+            .into_iter()
+            .filter_map(|warning| return warning.text)
+            .collect();
         assert_eq!(told.len(), 1, "{line}: {told:?}");
-        assert!(told[0].contains("\"extends\": \"@monochromatic-dev/config-typescript/dom\""), "{line}: {told:?}");
+        assert!(
+            told[0].contains("\"extends\": \"@monochromatic-dev/config-typescript/dom\""),
+            "{line}: {told:?}"
+        );
     }
 }
 

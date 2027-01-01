@@ -1370,40 +1370,20 @@ impl Fixture {
     ///  An earlier test's service could claim the waking command's maintenance item
     ///  and settle the add without the hold this arm asked for.
     fn retire_the_services_of_this_guest(&self) {
-        let mut sockets: Vec<PathBuf> = Vec::new();
         let mut runtime_dirs: Vec<PathBuf> = vec![self.runtime_folder()];
         if let Ok(listing) = std::fs::read_dir("/run/cli-git-arm") {
             for entry in listing.flatten() {
                 runtime_dirs.push(entry.path());
             }
         }
-        for runtime in runtime_dirs {
-            let socket_dir: PathBuf = runtime.join("monochromatic-git-policy-cli");
-            let Ok(listing) = std::fs::read_dir(socket_dir.as_path()) else {
-                continue;
-            };
-            for entry in listing.flatten() {
-                if entry.path().extension().is_some_and(|found| {
-                    return found == "sock";
-                }) {
-                    sockets.push(entry.path());
-                }
-            }
-        }
-        for socket in &sockets {
-            git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_client_listen_and_ask_to_retire::ask_to_retire(
-                &git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_address::Bind::Path(socket.clone()),
+        let instance: String =
+            git_policy_cli::the_programs_a_machine_start_runs_and_the_dataset_it_reads::naming_the_commit_service_of_each_worktree_from_its_git_folder::the_name_a_worktrees_service_instance_answers_to::instance_of(
+                self.common().as_path(),
             );
-        }
-        let started: Instant = Instant::now();
-        let bound: std::time::Duration = git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LOOK_AGAIN_AFTER;
-        while started.elapsed() < bound
-            && sockets.iter().any(|socket| {
-                return socket.exists();
-            })
-        {
-            std::thread::sleep(POLL);
-        }
+        crate::support_fixture_service_readiness::retire_the_services_of_this_guest(
+            runtime_dirs.as_slice(),
+            instance.as_str(),
+        );
     }
 
     /// The test build can die at an exact step.
@@ -4995,17 +4975,19 @@ fn a_dirty_checkout_add_counts_the_git_listings_it_starts() {
 const ONE_STATUS_SLOT: &str = "one-status";
 
 /// What:
-///  A clean add of a checkout with an untracked file and an ignored file starts one `git status` on its clone,
-///  one `git ls-files --others` for the stage's untracked list and no `git ls-files --ignored`.
+///  A clean add of a checkout with an untracked file and an ignored file asks the source with one `git status`,
+///  asks the clone with one `git status`,
+///  starts one `git ls-files --others` for the stage's untracked list and one for the proof,
+///  and starts no `git ls-files --ignored`.
 /// Why:
-///  One status run answers the clone's ignored paths and tracked-file question;
+///  One status run answers the source's questions and one answers the clone's ignored paths and tracked-file question;
 ///  a count of the Git programs the add starts shows that saving without a clock.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const starts = traceEvents(trace);
 /// expect(counts.status).toBe(2); // the source check and the clone
-/// expect(counts.lsFilesOthers).toBe(3); // the source scan, the stage list and the proof
+/// expect(counts.lsFilesOthers).toBe(2); // the stage list and the proof
 /// expect(counts.lsFilesIgnored).toBe(0);
 /// expect(counts.diffFilesQuiet).toBe(0);
 /// ```
@@ -5054,8 +5036,8 @@ fn a_clean_checkout_add_asks_one_status_for_the_clone_questions() {
     );
     assert_eq!(
         ls_files_others.len(),
-        3,
-        "the source scan, the stage list and the proof list untracked paths once each: {ls_files_others:?}"
+        2,
+        "the stage list and the proof list untracked paths once each: {ls_files_others:?}"
     );
     assert!(
         ignored_listings.is_empty(),

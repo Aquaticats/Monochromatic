@@ -232,6 +232,41 @@ mod beam_destroy_text;
 /// ```
 #[cfg(unix)]
 mod beam_destroy_waiting;
+///     Runs one Podman listing command with today's words,
+///     environment and deadline.
+/// Why:
+///     One listing is one `podman ps` call with today's limit and command variable.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { podmanList } from './backend/podman/lifecycle.ts';
+/// ```
+#[cfg(unix)]
+mod podman_list_command;
+
+/// What:
+///     Reads Podman's listing answer into displayed machines and failure sentences.
+/// Why:
+///     The listing prints today's rows and error words from Podman's answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { podmanList } from './backend/podman/lifecycle.ts';
+/// ```
+#[cfg(unix)]
+mod podman_list_reading;
+
+/// What:
+///     Answers `mvm --backend podman list` from one Podman listing call.
+/// Why:
+///     The listing prints today's rows without starting Node while provider records show no ended owner and wait for nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { printListing } from './list-command.ts';
+/// ```
+#[cfg(unix)]
+mod podman_list_answer;
 
 /// What:
 ///     Reads the provider records in the account's folder,
@@ -246,6 +281,19 @@ mod beam_destroy_waiting;
 /// ```
 #[cfg(unix)]
 mod reading_provider_records;
+
+/// What:
+///     Reads the provider records and pending sweep lines a listing needs
+///     and answers the worktree words each machine name carries.
+/// Why:
+///     Beam and Podman listings share these checks and differ only in the provider word.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { createProviderRecordStore } from './backend/provider-records.ts';
+/// ```
+#[cfg(unix)]
+mod reading_provider_records_for_a_listing;
 
 /// What:
 ///     Answers `mvm --backend gcloud sizes` from the kept zone list,

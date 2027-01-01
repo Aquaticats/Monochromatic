@@ -309,7 +309,7 @@ pub(crate) fn utf16_length(text: &str) -> usize {
 /// ```ts
 /// function excerptOfCommandOutput(text) { ... }
 /// ```
-fn excerpt_of_command_output(text: &str) -> String {
+pub(crate) fn excerpt_of_command_output(text: &str) -> String {
     // What: the text's UTF-16 units, the unit JavaScript slices count.
     // Why:  the two quoted ends are cut on the same boundaries today's code uses.
     let units: Vec<u16> = text.encode_utf16().collect();
