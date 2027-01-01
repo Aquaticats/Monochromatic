@@ -234,6 +234,13 @@ pub fn view(
     state: &ScreenState,
     supporting_line: &dyn music_player::track_supporting_line::SupportingLine,
 ) -> ScreenView {
+    let stage_on = std::env::var_os("MUSIC_PLAYER_STAGE_TIMING").is_some();
+    let stage = |label: &str, at: std::time::Instant| {
+        if stage_on {
+            eprintln!("[stage] view.{label} micros={}", at.elapsed().as_micros());
+        }
+    };
+    let mut stage_at = std::time::Instant::now();
     let all_pages = state.current_pages();
     let selected = state.selected_page_position();
     let page_items: Vec<PageEntry> = match all_pages.page(selected) {
@@ -253,6 +260,8 @@ pub fn view(
         }
         None => Vec::new(),
     };
+    stage("page_items", stage_at);
+    stage_at = std::time::Instant::now();
     let playing_page_position: Option<usize> = match state.current_index {
         Some(index) => all_pages.page_of_index(index),
         None => None,
@@ -269,6 +278,8 @@ pub fn view(
         positions.push(item.index);
     }
     let measures = lookup_for_positions(&positions, &state.names, &state.paths, &state.measures);
+    stage("lookup_measures", stage_at);
+    stage_at = std::time::Instant::now();
     let input = PlayerContentInput {
         current_folder: all_pages.page(selected).map(label_of),
         page_items,
@@ -288,6 +299,8 @@ pub fn view(
     } else {
         build_player_content(&input, supporting_line)
     };
+    stage("build_player_content", stage_at);
+    stage_at = std::time::Instant::now();
     // A virtual letter folder (loose files) is not a directory, so its name is never stripped from a title.
     let strip_folder: &str = if matches!(all_pages.page(selected), Some(page) if page.identity.starts_with("root:"))
     {
@@ -296,8 +309,14 @@ pub fn view(
         content.folder_title.as_str()
     };
     let mut rows = list_rows(&content.entries);
+    stage("list_rows", stage_at);
+    stage_at = std::time::Instant::now();
     strip_shared_prefixes(&mut rows, strip_folder);
+    stage("strip_shared_prefixes", stage_at);
+    stage_at = std::time::Instant::now();
     mark_unplayable(&mut rows, &state.paths, &state.unplayable);
+    stage("mark_unplayable", stage_at);
+    stage_at = std::time::Instant::now();
     let page_key = match all_pages.page(selected) {
         Some(page) => page.identity.clone(),
         None => String::new(),
@@ -315,6 +334,8 @@ pub fn view(
         }
         _ => None,
     };
+    stage("playing_position", stage_at);
+    stage_at = std::time::Instant::now();
     let playing_name: Option<String> = match state.current_index {
         Some(index) => state.names.get(index).cloned(),
         None => None,
@@ -343,11 +364,16 @@ pub fn view(
         }
         _ => place_line,
     };
+    stage("deck_subtitle", stage_at);
+    stage_at = std::time::Instant::now();
     let deck_title = deck_title_of(state, &all_pages);
+    stage("deck_title", stage_at);
+    stage_at = std::time::Instant::now();
     let deck_folder = deck_folder_label(
         &state.track_name,
         &playing_page_label(&all_pages, state.current_index),
     );
+    stage("deck_folder", stage_at);
     return ScreenView {
         folder_title: content.folder_title,
         rows,
