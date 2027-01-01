@@ -492,28 +492,60 @@ fn refuses_an_empty_prefix() {
     check_both("empty prefix", &["list", "--prefix", ""], &sandbox, &[]);
 }
 
-/// An answer that is not JSON keeps today's error words and status.
+/// An answer that is not JSON prints mvm's own sentence,
+/// exits one and asks Podman once.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// it('reports no JSON', () => { ... write a stand-in printing 'not json\n' ... checkBoth('no JSON', ['list'], sandbox); });
+/// it('reports no JSON in mvm words', () => { ... write a stand-in printing 'not json\n' ... expect(rust.stderr).toBe('mvm: podman ps printed no JSON: not json\n'); });
 /// ```
 #[test]
 fn answers_an_answer_that_is_no_json() {
     let node: PathBuf = node_on_path();
     let mut sandbox: Sandbox =
         make_sandbox("mvm-podman-list-no-json-", Vec::new(), &[], node.as_path());
-    // What: a small executable that prints text which is not JSON and exits zero.
+    // What: a small executable that records its call and prints text which is not JSON.
     // Why:  the fixture stand-in always prints JSON, so this case needs its own stand-in.
     let script: PathBuf = sandbox.bin.join("podman-no-json");
-    fs::write(script.as_path(), "#!/bin/sh\nprintf 'not json\\n'\n")
-        .expect("the no-JSON stand-in must be writable");
+    let calls: PathBuf = sandbox.state.join("no-json-calls");
+    fs::write(
+        script.as_path(),
+        format!(
+            "#!/bin/sh\nprintf 'called\\n' >> \"{}\"\nprintf 'not json\\n'\n",
+            calls.display()
+        ),
+    )
+    .expect("the no-JSON stand-in must be writable");
     fs::set_permissions(script.as_path(), fs::Permissions::from_mode(0o700))
         .expect("the no-JSON stand-in must be executable");
     sandbox.podman_command =
         serde_json::to_string(&[script.to_str().expect("the script path must be UTF-8")])
             .expect("the no-JSON command must encode as JSON");
-    check_both("an answer that is no JSON", &["list"], &sandbox, &[]);
+    // What: the Rust program's answer with the trap Node on PATH.
+    // Why:  it must pin mvm's sentence without starting Node.
+    let output: Output = program_command(Path::new(BIN), &[], &["list"], &sandbox, &[])
+        .output()
+        .expect("the Rust program must start");
+    assert!(
+        !sandbox.node_marker.exists(),
+        "the Rust program must answer no JSON without starting Node"
+    );
+    assert_eq!(output.status.code(), Some(1), "no JSON must exit one");
+    assert_eq!(
+        String::from_utf8_lossy(output.stdout.as_slice()),
+        "",
+        "no JSON must print nothing on standard output"
+    );
+    assert_eq!(
+        String::from_utf8_lossy(output.stderr.as_slice()),
+        "mvm: podman ps printed no JSON: not json\n",
+        "no JSON must print mvm's own sentence"
+    );
+    // What: how many times the stand-in recorded a call.
+    // Why:  a hand-over after the answer would ask Podman a second time.
+    let call_log: String =
+        fs::read_to_string(calls.as_path()).expect("the stand-in must have recorded its call");
+    assert_eq!(call_log.lines().count(), 1, "Podman must be asked once");
 }
 
 /// A failing listing command keeps today's error words and status.

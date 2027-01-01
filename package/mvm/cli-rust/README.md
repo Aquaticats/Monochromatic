@@ -59,6 +59,17 @@ and the call is handed over before Beam starts when the provider-record folder e
 the call is verbose,
 named a host alias,
 or the configured Beam command variable is malformed.
+`--backend podman list` and its `ls` alias are answered here from one `podman ps` call with the same words,
+environment and sixty-second deadline today's program uses:
+the same rows,
+prefix filter and count,
+failed-command words and exit status are printed without Node,
+and the call is handed over before Podman starts when the provider-record folder exists,
+the call is verbose,
+named a host alias,
+or the configured Podman command variable is malformed.
+One sentence differs from the TypeScript program:
+an answer that is not JSON prints `mvm: podman ps printed no JSON: <excerpt>` instead of Node's `JSON.parse` message.
 The reading of a kept zone list,
 a kept machine-types list and a dated price list stand in their own modules for other backends to use.
 Every other call is handed over to today's TypeScript program unchanged.
@@ -91,6 +102,7 @@ The hidden worker words and a `scan-a-branch` call with no `--live-listing` file
 machine types and dated price list without Node when all three are young.
 `--backend beam sizes` reads the kept Beam dated price list without Node when it is young.
 `--backend beam list` runs one `beam vm list` call with today's words and deadline without Node.
+`--backend podman list` runs one `podman ps` call with today's words and deadline without Node.
 Every other call replaces itself with Node running `package/mvm/cli/src/cli.ts` in the checkout that holds it,
 including a call whose words after `--` belong to the machine's command.
 
@@ -160,7 +172,8 @@ Its speed tests compare a call it hands over (`mvm scan-a-branch --bogus`,
 which the branch scan's own parser refuses),
 `mvm spot-providers`,
 `mvm --backend gcloud sizes`,
-`mvm --backend beam sizes`
-and `mvm --backend beam list` with the same calls to `node package/mvm/cli/src/cli.ts` directly,
+`mvm --backend beam sizes`,
+`mvm --backend beam list`
+and `mvm --backend podman list` with the same calls to `node package/mvm/cli/src/cli.ts` directly,
 in turns,
 and hold the program to at most `1.25` times the direct program's time.

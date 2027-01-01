@@ -67,27 +67,18 @@ use crate::podman_list_command::PodmanAnswer;
 /// ```
 use crate::beam_list_reading::Machine;
 
-/// Import Node's `JSON.parse` failure message builder.
+/// Import the shared command-output excerpt builder.
 /// What:
-///     `javascript_json_parse_error` answers the exact message Node throws for text that is not JSON.
-///     Its sibling `serde_json::from_str` parses the valid text into a value.
+///     `excerpt_of_command_output` keeps a short text whole or quotes a long text's first and last thousand UTF-16 units.
+///     Its sibling is today's `excerptOfCommandOutput`.
 /// Why:
-///     An answer that is not JSON prints today's Node failure words without starting Node.
+///     Podman failures and Beam failures quote command output by the same rule.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // JSON.parse(text) throws SyntaxError with this message.
+/// import { excerptOfCommandOutput } from './command-output-excerpt.ts';
 /// ```
-use crate::javascript_json_parse_error::javascript_json_parse_error;
-
-/// Characters quoted from each end of a long command output,
-/// copied from `QUOTED_END_CHARACTERS` in `package/mvm/cli/src/backend/command-output-excerpt.ts:10`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const QUOTED_END_CHARACTERS = 1_000;
-/// ```
-const QUOTED_END_CHARACTERS: usize = 1_000;
+use crate::beam_text_masking::excerpt_of_command_output;
 
 /// Prefix mvm gives every container name it owns,
 /// copied from `VM_PREFIX` in `package/mvm/cli/src/config.ts:14`.
@@ -102,8 +93,8 @@ const VM_PREFIX: &str = "mvm-";
 /// keeping both ends of a long output.
 /// What:
 ///     `fn podman_output_excerpt(answer: &PodmanAnswer) -> String` joins standard error and standard output,
-///     trims with JavaScript's trim and keeps the whole text or its first and last thousand UTF-16 units.
-///     Its sibling is today's `podmanOutputExcerpt` and `excerptOfCommandOutput`.
+///     trims with JavaScript's trim and passes the text to the shared excerpt builder.
+///     Its sibling is today's `podmanOutputExcerpt`.
 /// Why:
 ///     A failure quotes the output's beginning and end and never megabytes of it.
 ///
@@ -115,25 +106,15 @@ fn podman_output_excerpt(answer: &PodmanAnswer) -> String {
     // What: the answer's two streams joined in today's order and trimmed as JavaScript trims.
     // Why:  today's excerpt reads exactly these words.
     let combined: String = format!("{}{}", answer.stderr, answer.stdout);
-    let trimmed: String = trim_javascript(combined.as_str()).to_owned();
-    // What: the trimmed text's UTF-16 code units.
-    // Why:  JavaScript's length and slice count these units.
-    let units: Vec<u16> = trimmed.encode_utf16().collect();
-    if units.len() <= QUOTED_END_CHARACTERS * 2 {
-        return trimmed;
-    }
-    // What: the quoted beginning and end as text.
-    // Why:  the message shows these two ends.
-    let beginning: String = String::from_utf16_lossy(&units[..QUOTED_END_CHARACTERS]);
-    let end: String = String::from_utf16_lossy(&units[units.len() - QUOTED_END_CHARACTERS..]);
-    // What: the bytes of the quoted ends together, and of the whole output.
-    // Why:  today's marker names how many bytes were left out.
-    let quoted_bytes: usize = beginning.len() + end.len();
-    let total_bytes: usize = trimmed.len();
-    return format!(
-        "{beginning}\n[... {} of {total_bytes} bytes left out ...]\n{end}",
-        total_bytes - quoted_bytes
-    );
+    let trimmed: &str = trim_javascript(combined.as_str());
+    // What: the freshly built excerpt for this answer.
+    // Why:  it is the text every Podman failure message quotes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return excerptOfCommandOutput(trimmed);
+    // ```
+    return excerpt_of_command_output(trimmed);
 }
 
 /// Read one Podman row into a displayed machine.
@@ -221,12 +202,22 @@ pub(crate) fn podman_list(answer: &PodmanAnswer) -> Result<Vec<Machine>, String>
     let parsed: Value = match serde_json::from_str(text.as_str()) {
         Ok(value) => value,
         Err(_error) => {
-            // What: Node's own `JSON.parse` failure sentence for this text.
-            // Why:  today's program prints it when Podman's answer is not JSON.
-            return match javascript_json_parse_error(text.as_str()) {
-                Some(message) => Err(message),
-                None => Err(String::from("JSON.parse rejected the podman answer")),
+            // What: the answer's quoted words, or `nothing` when it printed none.
+            // Why:  the message says what was printed without Node's version-specific JSON error.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const excerpt = podmanOutputExcerpt(answer);
+            // const said = excerpt === '' ? 'nothing' : excerpt;
+            // return `podman ps printed no JSON: ${said}`;
+            // ```
+            let excerpt: String = podman_output_excerpt(answer);
+            let said: String = if excerpt.is_empty() {
+                String::from("nothing")
+            } else {
+                excerpt
             };
+            return Err(format!("podman ps printed no JSON: {said}"));
         }
     };
     let Some(rows) = parsed.as_array() else {
