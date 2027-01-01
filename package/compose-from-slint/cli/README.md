@@ -706,7 +706,10 @@ and a percent width in a preferred-height lookup resolves against the size the p
 An element's `width` or `height` read by a child resolves to the length Compose assigned
 when no fixed binding is written,
 so a `parent.width` or `parent.height` expression follows the solved cell.
-A non-layout element with unplaced children merges their layout info into its own,
+A layout child whose width or height binding follows its parent layout's cross size is marked
+`widthFillsParent` or `heightFillsParent`,
+so the parent layout solves that axis without reading the binding back as the child's fixed size.
+A non-layout element with unplaced children merges its layout info into its own,
 as Slint does:
 its minimum and preferred size take the largest child values,
 its maximum and stretch take the smallest child values,
