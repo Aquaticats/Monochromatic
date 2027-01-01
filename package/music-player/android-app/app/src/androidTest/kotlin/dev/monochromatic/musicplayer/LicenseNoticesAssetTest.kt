@@ -5,9 +5,9 @@ package dev.monochromatic.musicplayer
 
 import android.content.Context
 import androidx.test.platform.app.InstrumentationRegistry
-import dev.monochromatic.musicplayer.core.LICENSE_BLOCK_MAX_LINES
-import dev.monochromatic.musicplayer.core.LicenseBlock
-import dev.monochromatic.musicplayer.core.splitLicenseNotices
+import dev.monochromatic.musicplayer.notices.LicenseBlock
+import dev.monochromatic.musicplayer.notices.licenseBlockMaxLines
+import dev.monochromatic.musicplayer.notices.splitLicenseNotices
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -37,7 +37,9 @@ class LicenseNoticesAssetTest {
         /** The list items the Licenses page would draw. */
         val blocks: List<LicenseBlock> = splitLicenseNotices(text)
         assertTrue("the asset has at least one block", blocks.isNotEmpty())
-        assertTrue("no block is longer than the line limit", blocks.all { it.text.lines().size <= LICENSE_BLOCK_MAX_LINES })
+        /** The most source lines one block may hold, read from the shared crate. */
+        val maxLines: Int = licenseBlockMaxLines()
+        assertTrue("no block is longer than the line limit", blocks.all { it.text.lines().size <= maxLines })
         if (text.contains("Android libraries (")) {
             assertTrue("a generated file names media3", blocks.any { it.text.contains("androidx.media3:media3-session") })
         }

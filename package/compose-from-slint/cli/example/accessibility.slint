@@ -3,6 +3,16 @@
 // a playback mode group and live regions. The shapes come from the player's bars, settings,
 // folders, deck, number_stepper, search, first_run and overlays files.
 
+// A component whose root is a layout, as the File details fact cell is.
+export component FactCellSample inherits VerticalLayout {
+    accessible-role: text;
+    accessible-label: "Fact, 42";
+    Text {
+        text: "Format";
+        accessible-role: none;
+    }
+}
+
 export component AccessibilitySample inherits Window {
     in-out property <bool> play-on-select: false;
     in-out property <bool> shuffle-all: false;
@@ -17,7 +27,7 @@ export component AccessibilitySample inherits Window {
     callback row-picked(int);
 
     width: 360px;
-    height: 420px;
+    height: 460px;
     background: white;
 
     piece-group := Rectangle {
@@ -249,5 +259,11 @@ export component AccessibilitySample inherits Window {
         accessible-role: text;
         accessible-label: "Quiet";
         accessible-live-region: AccessibleLiveness.off;
+    }
+    fact-cell := FactCellSample {
+        x: 0px;
+        y: 408px;
+        width: 360px;
+        height: 40px;
     }
 }

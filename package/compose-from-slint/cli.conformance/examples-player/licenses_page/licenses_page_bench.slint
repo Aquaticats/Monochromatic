@@ -2,7 +2,7 @@
 // 891 logical pixels.
 import "../../../../font/roboto-flex/android-res/font/roboto_flex.ttf";
 import { Theme } from "../../../../music-player/desktop-app/ui/theme.slint";
-import { LicensesPage } from "../../../../music-player/desktop-app/ui/licenses.slint";
+import { LicenseBlockKind, LicensesPage } from "../../../../music-player/desktop-app/ui/licenses.slint";
 
 export component LicensesPageBench inherits Window {
     in property <bool> bench-dark: false;
@@ -20,6 +20,11 @@ export component LicensesPageBench inherits Window {
         y: 0px;
         width: root.width;
         height: root.height;
-        lines: ["Notices", "This program is free software.", "", "Roboto Flex: SIL Open Font License 1.1", "Slint: Royalty-free license"];
+        blocks: [
+            { kind: LicenseBlockKind.section, text: "Invented Player: license notices" },
+            { kind: LicenseBlockKind.prose, text: "This program is free software, and this paragraph is long enough to wrap on a narrow page." },
+            { kind: LicenseBlockKind.subsection, text: "Fonts" },
+            { kind: LicenseBlockKind.lines, text: "Roboto Flex: SIL Open Font License 1.1\nSlint: Royalty-free license" },
+        ];
     }
 }

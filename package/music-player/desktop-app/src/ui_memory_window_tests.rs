@@ -1068,7 +1068,7 @@ fn the_three_pages_switch_between_each_other_in_a_wide_window() {
     assert_eq!(read_state(|state| return state.route), Route::Licenses);
     assert!(has_type(&app, "LicensesPage"));
     assert!(
-        app.get_licenses_lines().row_count() > 0,
+        app.get_licenses_blocks().row_count() > 0,
         "the notice text is loaded"
     );
     assert!(
@@ -1086,7 +1086,7 @@ fn the_three_pages_switch_between_each_other_in_a_wide_window() {
         "the Text size row opened its page"
     );
     assert_eq!(
-        app.get_licenses_lines().row_count(),
+        app.get_licenses_blocks().row_count(),
         0,
         "leaving Licenses released the notice text"
     );

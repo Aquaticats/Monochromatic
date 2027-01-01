@@ -78,7 +78,34 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
+// What: `kotlin.math.ceil` rounds a fractional length up to the next whole number.
+// Why: Slint ceilings a text's line height and an empty text's width to whole logical pixels.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { ceil } from 'kotlin/math';
+// ```
+import kotlin.math.ceil
 import kotlin.math.roundToInt
+
+// What: `FLOAT_ROUNDING_SHARE` is the share of a length that counts as an error of 32-bit arithmetic.
+// Why: a few multiplications of 32-bit numbers are off by less than a millionth of the value; this is ten times as much,
+// and still below a thousandth of a pixel for a whole paragraph.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const FLOAT_ROUNDING_SHARE = 1e-5;
+// ```
+private const val FLOAT_ROUNDING_SHARE = 1e-5f
+
+// What: `internal fun wholePixelsUp(fractional)` rounds a length up to whole pixels and forgives an arithmetic error.
+// Why: a 20 sp line at 130 percent comes out as 26.000002, and a plain `ceil` would make every such line 27 pixels high.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function wholePixelsUp(fractional: number): number { return Math.ceil(fractional - fractional * FLOAT_ROUNDING_SHARE); }
+// ```
+internal fun wholePixelsUp(fractional: Float): Float = ceil(fractional - fractional * FLOAT_ROUNDING_SHARE)
 
 // What: `NATURAL_LINE_HEIGHT_PROBE_SIZE` is the text size whose measured line height gives a font's natural ratio.
 // Why: measuring at a large size makes the whole-pixel rounding of the probe negligible when the ratio scales a
@@ -193,6 +220,40 @@ class SlintTextMetrics(
         return (naturalHeight * lineHeightFactor).sp
     }
 
+    // What: `internal fun naturalLineHeight(fontSize, fontWeight, fontItalic, fontFamily, lineHeightFactor)` returns one line's fractional height in logical pixels before Slint's ceiling.
+    // Why: Compose rounds a laid-out paragraph's height to whole pixels, so textInfoV needs the font's fractional line height to round up as Slint does.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // naturalLineHeight(fontSize, fontWeight, fontItalic, fontFamily, lineHeightFactor) {
+    //   if (!Number.isFinite(lineHeightFactor) || lineHeightFactor < 0) lineHeightFactor = 1;
+    //   if (lineHeightFactor === 0) return 0;
+    //   const logicalSize = with(this.density, () => fontSize.sp.toDp().value);
+    //   return logicalSize * this.naturalLineHeightRatio(fontWeight, fontItalic, fontFamily) * lineHeightFactor;
+    // }
+    // ```
+    internal fun naturalLineHeight(
+        // The font size in sp at the default text scale.
+        fontSize: Float,
+        // The font weight from 100 to 900.
+        fontWeight: Int,
+        // Whether the italic face is used.
+        fontItalic: Boolean,
+        // The host-resolved family with its variation axes, or null to inherit the metrics base style.
+        fontFamily: FontFamily?,
+        // Slint's line-height-factor, one for the font's natural line height.
+        lineHeightFactor: Float,
+    ): Float {
+        // Slint treats negative and non-finite factors as the natural line height, and zero collapses lines.
+        val resolvedFactor = if (!lineHeightFactor.isFinite() || lineHeightFactor < 0f) 1f else lineHeightFactor
+        if (resolvedFactor == 0f) {
+            return 0f
+        }
+        // The text's logical size after the system text scale, which the natural ratio multiplies.
+        val logicalFontSize = with(density) { fontSize.sp.toDp().value }
+        return logicalFontSize * naturalLineHeightRatio(fontWeight, fontItalic, fontFamily) * resolvedFactor
+    }
+
     internal fun textStyle(
         fontSize: Float,
         fontWeight: Int,
@@ -284,38 +345,37 @@ fun textInfoH(
     // The host-resolved family with its variation axes, or null to inherit the metrics base style.
     fontFamily: FontFamily? = null,
 ): LayoutInfo {
-    if (text.isEmpty()) {
-        // An empty text asks for no room in either direction.
-        return LayoutInfo()
-    }
+    // Slint measures an empty Text as one space: its width is the space advance and its line keeps the font height.
+    val measuringText = if (text.isEmpty()) " " else text
     val style = metrics.textStyle(fontSize, fontWeight, letterSpacing, fontItalic, fontFamily)
     // What: `singleLine` is the unconstrained single-line measurement of the whole text.
     // Why: its width is the preferred horizontal size on both wrapped and unwrapped text.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const singleLine = metrics.measurer.measure(text, style, overflow = Clip, softWrap = false, maxLines = 1);
+    // const singleLine = metrics.measurer.measure(measuringText, style, overflow = Clip, softWrap = false, maxLines = 1);
     // ```
     val singleLine = metrics.measurer.measure(
-        text = text,
+        text = measuringText,
         style = style,
         overflow = TextOverflow.Clip,
         softWrap = false,
         maxLines = 1,
         density = metrics.density,
     )
-    // The preferred width in logical pixels.
-    val preferred = singleLine.size.width.toFloat() / metrics.density.density
+    // The preferred width in logical pixels, rounded up for empty text as Slint ceils every preferred width.
+    val measuredWidth = singleLine.size.width.toFloat() / metrics.density.density
+    val preferred = if (text.isEmpty()) ceil(measuredWidth) else measuredWidth
     // What: `min` is the paragraph's minimum intrinsic width when the text wraps, otherwise its single-line width.
-    // Why: a wrapped text may shrink to its longest unbreakable fragment, including one character of Chinese.
+    // Why: a wrapped text may shrink to its longest unbreakable fragment, while Slint gives an empty wrapped text a zero minimum.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // let min = preferred;
-    // if (wrap) { min = singleLine.multiParagraph.minIntrinsicWidth / metrics.density.density; }
+    // if (wrap) { min = text === '' ? 0 : singleLine.multiParagraph.minIntrinsicWidth / metrics.density.density; }
     // ```
     val min = if (wrap) {
-        singleLine.multiParagraph.minIntrinsicWidth / metrics.density.density
+        if (text.isEmpty()) 0f else singleLine.multiParagraph.minIntrinsicWidth / metrics.density.density
     } else {
         preferred
     }
@@ -361,9 +421,8 @@ fun textInfoV(
     // Slint's line-height-factor, one for the font's natural line height.
     lineHeightFactor: Float = 1f,
 ): LayoutInfo {
-    if (text.isEmpty()) {
-        return LayoutInfo()
-    }
+    // Slint measures an empty Text as one space, so its line keeps the font's line height.
+    val measuringText = if (text.isEmpty()) " " else text
     val style = metrics.textStyle(fontSize, fontWeight, letterSpacing, fontItalic, fontFamily, lineHeightFactor)
     // What: `constraints` limits the line width when the parent's width is finite.
     // Why: wrapped text computes its height at that width; unbounded text uses its single-line height.
@@ -393,7 +452,7 @@ fun textInfoV(
         else -> 1
     }
     val measured = metrics.measurer.measure(
-        text = text,
+        text = measuringText,
         style = style,
         overflow = TextOverflow.Clip,
         softWrap = wrap,
@@ -401,8 +460,33 @@ fun textInfoV(
         constraints = constraints,
         density = metrics.density,
     )
-    // The text's height in logical pixels.
-    val height = measured.size.height.toFloat() / metrics.density.density
+    // Compose's whole-pixel height of the laid-out lines.
+    val measuredHeight = measured.size.height.toFloat() / metrics.density.density
+    // What: `fractionalHeight` is Slint's unrounded height: the font's natural line height times the laid-out line count.
+    // Why: Slint ceils the whole paragraph's fractional line height, while Compose rounds each drawn line to a whole pixel and can differ by one pixel per line.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const fractionalHeight = metrics.naturalLineHeight(fontSize, fontWeight, fontItalic, fontFamily, lineHeightFactor) * measured.lineCount;
+    // const height = lineHeightFactor === 0 ? 0 : (lineHeightFactor === 1 ? Math.max(measuredHeight, wholePixelsUp(fractionalHeight)) : wholePixelsUp(fractionalHeight));
+    // ```
+    val resolvedFactor = if (!lineHeightFactor.isFinite() || lineHeightFactor < 0f) 1f else lineHeightFactor
+    val fractionalHeight = metrics.naturalLineHeight(
+        fontSize,
+        fontWeight,
+        fontItalic,
+        fontFamily,
+        resolvedFactor,
+    ) * measured.lineCount
+    // The text's height in logical pixels, ceiled as Slint ceils its whole paragraph line box;
+    // natural text also keeps a taller fallback font line drawn by Compose.
+    val height = if (resolvedFactor == 0f) {
+        0f
+    } else if (resolvedFactor == 1f) {
+        maxOf(measuredHeight, wholePixelsUp(fractionalHeight))
+    } else {
+        wholePixelsUp(fractionalHeight)
+    }
     return LayoutInfo(
         min = height,
         preferred = height,

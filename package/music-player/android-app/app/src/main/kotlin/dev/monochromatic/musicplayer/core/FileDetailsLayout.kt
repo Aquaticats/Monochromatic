@@ -17,8 +17,8 @@ internal const val FILE_DETAILS_MAX_WIDTH_DP: Float = 840f
 /** Free distance from the dialog to each window or pane edge, in dp. */
 internal const val FILE_DETAILS_EDGE_INSET_DP: Float = 16f
 
-/** Minimum width of the chapter time column in dp including its gap, for a very short time text. */
-internal const val FILE_DETAILS_MIN_TIME_COLUMN_DP: Float = 48f
+/** Side padding of the File details card in dp, shared by the row width and the drawn card. */
+internal const val FILE_DETAILS_SIDE_MARGIN_DP: Float = 24f
 
 /** Labels whose cells always stay cells, so a late measurement moves no other cell. */
 internal val CELL_KEEPING_LABELS: Set<String> =
@@ -45,7 +45,6 @@ internal sealed interface FileDetailsRow {
         val label: String,
         val value: String,
         val longText: Boolean = false,
-        val continuesAbove: Boolean = false,
     ) : FileDetailsRow
 
     /** One chapter: its time in the narrow column and its title beside it. */
@@ -128,14 +127,7 @@ internal fun layoutFactGroup(
         when {
             row.standsBelowItsLabel -> {
                 flush()
-                rows.add(
-                    FileDetailsRow.Wide(
-                        label = row.label,
-                        value = row.value,
-                        longText = true,
-                        continuesAbove = row.continuesAbove,
-                    ),
-                )
+                rows.add(FileDetailsRow.Wide(label = row.label, value = row.value, longText = true))
             }
             group.heading == CHAPTERS_HEADING -> {
                 flush()

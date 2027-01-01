@@ -35,6 +35,8 @@ import dev.monochromatic.musicplayer.core.PERMISSIONS_ROW_SUPPORTING_TEXT
 // import { PERMISSIONS_TITLE } from "./core/PermissionsModel";
 // ```
 import dev.monochromatic.musicplayer.core.PERMISSIONS_TITLE
+import dev.monochromatic.musicplayer.core.LICENSES_ROW_SUPPORTING_TEXT
+import dev.monochromatic.musicplayer.core.LICENSES_TITLE
 import dev.monochromatic.musicplayer.core.ReadOnlyFolderNotice
 import dev.monochromatic.musicplayer.core.SETTINGS_GROUP_RADIUS_DP
 import dev.monochromatic.musicplayer.core.SETTINGS_ICON_CIRCLE_DP

@@ -794,6 +794,13 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8cccbe505377e09edd634cc071be482879f2a2c6e8503a71693da34dba924308"
 
 [[package]]
+name = "license-notice-blocks"
+version = "0.1.0"
+dependencies = [
+ "uniffi",
+]
+
+[[package]]
 name = "linux-raw-sys"
 version = "0.12.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -920,6 +927,7 @@ dependencies = [
  "folder-rail",
  "jni",
  "libc",
+ "license-notice-blocks",
  "monochromatic-audio-decode",
  "monochromatic-audio-file-facts",
  "monochromatic-file-read-ahead",

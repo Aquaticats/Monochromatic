@@ -1491,9 +1491,12 @@ fn a_text_that_no_row_or_button_says_is_left_for_a_screen_reader_to_read() {
     settle();
     app.invoke_settings_open_licenses();
     advance(400);
-    let lines = readable_texts(&app, "LicensesPage::notice-line");
+    let mut blocks: Vec<String> = Vec::new();
+    for id in ["LicensesPage::section-heading", "LicensesPage::lines-text"] {
+        blocks.extend(readable_texts(&app, id));
+    }
     assert!(
-        lines.iter().any(|line| return !line.trim().is_empty()),
-        "the license notices can be read line by line, but a screen reader is given {lines:?}"
+        blocks.iter().any(|block| return !block.trim().is_empty()),
+        "the license notices can be read block by block, but a screen reader is given {blocks:?}"
     );
 }
