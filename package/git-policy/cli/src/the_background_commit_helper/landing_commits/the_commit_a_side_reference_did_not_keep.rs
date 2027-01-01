@@ -113,14 +113,17 @@ pub(crate) fn keep_unlanded(
             named: true,
             line: format!(
                 "monochromatic-git-policy-cli: the commit built for you is kept at {name} (see it with `git log {quoted_name}`); nothing lands later by itself, and your staged changes and your worktree are as they were. Run the commit again when the program above is done.\n",
-                quoted_name = monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::shell_quote(name.as_bytes())
+                quoted_name =
+                    monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote(
+                        name.as_bytes()
+                    )
             ),
         };
     };
     let stays: String = match the_batch_reference_names(git, repository, held, tip) {
         true => format!(
             "so it stays at {held} (see it with `git log {quoted_held}`)",
-            quoted_held = monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::shell_quote(held.as_bytes())
+            quoted_held = monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote(held.as_bytes())
         ),
         false => crate::the_background_commit_helper::landing_commits::the_clause_a_commit_no_reference_proves::the_words_for_a_commit_no_reference_names(tip),
     };
@@ -165,14 +168,17 @@ pub(crate) async fn keep_unlanded_awaiting(
             named: true,
             line: format!(
                 "monochromatic-git-policy-cli: the commit built for you is kept at {name} (see it with `git log {quoted_name}`); nothing lands later by itself, and your staged changes and your worktree are as they were. Run the commit again when the program above is done.\n",
-                quoted_name = monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::shell_quote(name.as_bytes())
+                quoted_name =
+                    monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote(
+                        name.as_bytes()
+                    )
             ),
         };
     };
     let stays: String = match the_reference_itself_names_awaiting(git, repository, held, tip).await {
         true => format!(
             "so it stays at {held} (see it with `git log {quoted_held}`)",
-            quoted_held = monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::shell_quote(held.as_bytes())
+            quoted_held = monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote(held.as_bytes())
         ),
         false => crate::the_background_commit_helper::landing_commits::the_clause_a_commit_no_reference_proves::the_words_for_a_commit_no_reference_names(tip),
     };
@@ -382,11 +388,14 @@ fn keep_the_tip_a_side_reference_did_not_hold(
     let Some(words) = refused else {
         return format!(
             "monochromatic-git-policy-cli: the commit built for you is kept at {name} (see it with `git log {quoted_name}`); nothing lands later by itself, and your staged changes and your worktree are as they were. Run the commit again.\n",
-            quoted_name = monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::shell_quote(name.as_bytes())
+            quoted_name = monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote(
+                name.as_bytes()
+            )
         );
     };
     return format!(
         "monochromatic-git-policy-cli: the commit built for you, {tip}, could not be kept on a side reference either ({words}), and no reference is proven to name it, so a maintenance that drops what no reference names would take it; keep it with `git update-ref refs/heads/<the name you want> {quoted_tip}`, and your staged changes and your worktree are as they were. Run the commit again.\n",
-        quoted_tip = monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::shell_quote(tip.as_bytes())
+        quoted_tip =
+            monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote(tip.as_bytes())
     );
 }

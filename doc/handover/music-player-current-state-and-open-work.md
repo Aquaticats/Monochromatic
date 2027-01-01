@@ -81,17 +81,25 @@ What is still missing for the alpha:
   from the reports.
 - Android's screens written from the desktop's `.slint` files
   ([plan](../planning/compose-screens-from-slint-files.md)).
-  The generator writes all twenty screens of the player since 2027-01-01T01:28
-  and refuses no place any more;
-  it stands on `feat/compose-from-slint-the-generator-and-all-its-layouts-together`
+  The generator refuses no place any more in all twenty screens of the player since 2027-01-01T01:28.
+  That does not mean that they work:
+  the first page that was really compiled,
+  Permissions,
+  needed five mends,
+  and the other nineteen have not been compiled yet
+  (`fix/compose-from-slint-every-screen-of-the-player-compiles-together` does that now).
+  It stands on `feat/compose-from-slint-the-generator-and-all-its-layouts-together`
   and on the branch of the pages.
   The build of the Android app runs it for the components in `composeFromSlintScreens`
   (`app/build.gradle.kts`);
   only the small quarter mark is on that list,
   and only a test draws it.
-  Next the app answers what a generated screen asks
-  (`feat/music-player-android-app-answers-what-a-generated-screen-asks`),
-  then the Permissions page moves,
+  The app answers what a generated screen asks (`GeneratedScreenHost.kt`),
+  and tests draw the whole generated Permissions page beside the handwritten one.
+  Being worked on for it:
+  its second row and Android's look (`feat/music-player-the-shared-permissions-page-holds-both-rows`),
+  and following every change while it stands (`fix/music-player-android-app-a-generated-page-follows-every-change`).
+  Then that page moves,
   then one screen after the other,
   the whole window last.
   The owner said "yes" on 2026-12-31 to the generated list going on their phone

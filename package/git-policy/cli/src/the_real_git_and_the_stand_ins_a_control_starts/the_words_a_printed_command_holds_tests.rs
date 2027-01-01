@@ -100,7 +100,10 @@ fn from_bash(quoted: &str) -> Vec<u8> {
 #[test]
 fn the_parser_reads_the_words_a_real_shell_reads() {
     for value in every_value() {
-        let quoted: String = monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::shell_quote(value.as_slice());
+        let quoted: String =
+            monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote(
+                value.as_slice(),
+            );
         let printed: String = format!("printf '%s\\0' {quoted}");
         let words: Vec<Vec<u8>> = the_words(printed.as_str()).expect("the printed text parses");
         assert_eq!(words.len(), 3, "{printed}: {words:?}");
@@ -116,9 +119,7 @@ fn the_parser_reads_the_words_a_real_shell_reads() {
 fn a_value_with_a_backquote_is_one_word() {
     let value: &[u8] = b"a `id` b";
     let quoted: String =
-        monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::shell_quote(
-            value,
-        );
+        monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote(value);
     let words: Vec<Vec<u8>> = the_words(quoted.as_str()).expect("the quoted value parses");
     assert_eq!(words, vec![value.to_vec()], "{quoted}");
     assert_eq!(from_bash(quoted.as_str()), value.to_vec(), "{quoted}");
@@ -129,7 +130,10 @@ fn a_value_with_a_backquote_is_one_word() {
 #[test]
 fn a_value_the_quoter_handles_is_one_word() {
     for value in every_value() {
-        let quoted: String = monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::shell_quote(value.as_slice());
+        let quoted: String =
+            monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote(
+                value.as_slice(),
+            );
         let words: Vec<Vec<u8>> = the_words(quoted.as_str()).expect("the quoted value parses");
         assert_eq!(words, vec![value.clone()], "{quoted}");
     }
