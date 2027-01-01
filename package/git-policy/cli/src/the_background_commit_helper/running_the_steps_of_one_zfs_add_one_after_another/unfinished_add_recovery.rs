@@ -222,7 +222,7 @@ pub(crate) fn recover_unfinished_adds_before_a_command(
                 continue;
             }
             if settled_before_a_typed_removal {
-                match settle_one_end(&meeting, inside_slot, None, None, real_git, overlay, None) {
+                match settle_one_end(&meeting, inside_slot, None, None, real_git, overlay) {
                     Ok(Some(RecoveryEnd::RolledBack)) => {
                         lines.push(format!(
                             "monochromatic-git-policy-cli: removed the unfinished ZFS add at `{}` by rolling it back: its clone, origin snapshot, registration and records are gone and no worktree stands there\n",
@@ -247,7 +247,7 @@ pub(crate) fn recover_unfinished_adds_before_a_command(
                 }
                 continue;
             }
-            match settle_one(&meeting, inside_slot, None, None, real_git, overlay, None) {
+            match settle_one(&meeting, inside_slot, None, None, real_git, overlay) {
                 Ok(Some(line)) => lines.push(line),
                 Ok(None) => {}
                 Err(reason) => return Err(reason),

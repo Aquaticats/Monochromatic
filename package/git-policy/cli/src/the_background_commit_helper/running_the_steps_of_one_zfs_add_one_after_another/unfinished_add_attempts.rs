@@ -495,9 +495,9 @@ fn hold_and_settle(
     real_git: &Path,
 ) -> Result<Option<String>, String> {
     // `?` returns a refusal of the switches or of the hold at once.
-    let stops: Stops = Stops::for_a_service_try()?;
+    let stops: Stops = Stops::from_environment()?;
     stops.hold(HOLD_A_TRY_STEP)?;
-    return settle_one(meeting, None, None, None, real_git, &[], Some(&stops));
+    return settle_one(meeting, None, None, None, real_git, &[]);
 }
 
 /// What:
