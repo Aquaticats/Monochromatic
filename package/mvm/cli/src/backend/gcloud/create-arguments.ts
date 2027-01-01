@@ -302,7 +302,7 @@ export function gcloudMetadataArg({
 }
 
 /**
- The image arguments one fresh create passes: the default Ubuntu 24.04 family
+ The image arguments one fresh create passes: the default Ubuntu 26.04 family
  from `ubuntu-os-cloud` when no image was named or `ubuntu` was, a full image
  reference unchanged when it carries a slash, or an image name in
  `ubuntu-os-cloud` otherwise.
@@ -313,7 +313,7 @@ export function gcloudMetadataArg({
 
  @example
  ```ts
- gcloudImageArgs(); // ['--image-family=ubuntu-2404-lts-amd64', '--image-project=ubuntu-os-cloud']
+ gcloudImageArgs(); // ['--image-family=ubuntu-2604-lts-amd64', '--image-project=ubuntu-os-cloud']
  ```
  */
 export function gcloudImageArgs({
@@ -538,6 +538,7 @@ export function gcloudMaintenanceArgs({
  */
 export function gcloudCreateArgs({
   attempt,
+  bootDiskGb = GCLOUD_BOOT_DISK_SIZE_GB,
   deleteAfter,
   fullName,
   image,
@@ -550,6 +551,7 @@ export function gcloudCreateArgs({
   snapshot,
 }: {
   readonly attempt: GcloudCreateAttempt;
+  readonly bootDiskGb?: number;
   readonly deleteAfter?: string;
   readonly fullName: string;
   readonly image?: string;
@@ -574,7 +576,7 @@ export function gcloudCreateArgs({
       },)
       : [`--source-snapshot=${snapshot}`,]),
     ...((snapshot === undefined)
-      ? [`--boot-disk-size=${String(GCLOUD_BOOT_DISK_SIZE_GB,)}GB`,]
+      ? [`--boot-disk-size=${String(bootDiskGb,)}GB`,]
       : []),
     `--boot-disk-type=${attempt.bootDiskType}`,
     '--no-service-account',

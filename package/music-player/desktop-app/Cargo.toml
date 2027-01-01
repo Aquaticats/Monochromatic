@@ -368,7 +368,7 @@ pipewire = ">=0.10.1"
 rfd = ">=0.18.0"
 ringbuf = ">=0.6.1"
 serde = ">=1.0.230"
-serde_json = ">=1.0.157"
+serde_json = ">=1.0.158"
 slint = { git = "https://github.com/Aquaticat/slint", rev = "0a499eeced5befb255fa4129d2a3e7a8a6afca16", default-features = false }
 slint-build = { git = "https://github.com/Aquaticat/slint", rev = "0a499eeced5befb255fa4129d2a3e7a8a6afca16" }
 slint-interpreter = { git = "https://github.com/Aquaticat/slint", rev = "0a499eeced5befb255fa4129d2a3e7a8a6afca16", default-features = false }
@@ -382,7 +382,7 @@ wayland-protocols = ">=0.32.13"
 windows = ">=0.101.0"
 windows-core = ">=0.101.0"
 winresource = ">=0.1.34"
-zbus = ">=6.10.0"
+zbus = ">=6.11.1"
 
 # Declares the cfg name of `#[cfg_attr(dylint_lib = ..)]` suppressions, enforced by file-enforcer.
 [lints.rust.unexpected_cfgs]

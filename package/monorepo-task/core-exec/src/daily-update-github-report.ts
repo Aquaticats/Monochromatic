@@ -421,10 +421,14 @@ export async function reportGithubChecks({
       },),
     ],
   },);
+  /**
+   The lines naming packages found red that a later finished run passed, one line each.
+   */
+  const passedLines: string[] = [];
   for (const one of judged) {
     for (const passed of one.passedLater) {
       /**
-       The package, check and runs the journal line names.
+       The package, check and runs the line names.
        */
       const {
         check,
@@ -432,7 +436,7 @@ export async function reportGithubChecks({
         package: packageDirectory,
         passedRun,
       } = passed;
-      effects.log(`package ${packageDirectory} (${check}) was found red in run ${String(foundRun.id,)} at ${foundRun.headSha} and passed in newer run ${String(passedRun.id,)} at ${passedRun.headSha}, so no issue is opened.`,);
+      passedLines.push(`package ${packageDirectory} (${check}): red at ${foundRun.headSha}, green again at ${passedRun.headSha}, so no issue is opened.`,);
     }
   }
   for (const outcome of outcomes) {
@@ -450,6 +454,7 @@ export async function reportGithubChecks({
   const notice = [
     WHERE_CHECKS_RUN,
     ...judged.map(noticeLine,),
+    ...passedLines,
     ...(judged.length === 0 ? ['No earlier commit of the update waits for a result.',] : []),
   ].join('\n',);
   effects.log(notice,);

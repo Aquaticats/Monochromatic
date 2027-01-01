@@ -60,6 +60,8 @@ export {
   shortProjectForm,
 } from './masking.ts';
 export { projectIdMaskingWriter, } from './project-id-masking-writer.ts';
+export { gcloudCreateArgs, } from './create-arguments.ts';
+export { runCommitDiskCreateArgs, } from './run-commit-machine-args.ts';
 /**
  Google Cloud runner and project resolution, exposed for built-artifact
  verification.

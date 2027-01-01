@@ -82,12 +82,14 @@ export function awsMachineEndReason({
   }
   if (stateReason === 'Server.SpotInstanceShutdown') {
     return {
+      byProvider: true,
       kind: 'because',
       words: 'Amazon stopped the spot machine because spot capacity or price changed',
     };
   }
   if (stateReason === 'Server.ScheduledStop') {
     return {
+      byProvider: true,
       kind: 'because',
       words: 'Amazon stopped it for a scheduled retirement',
     };
@@ -100,6 +102,7 @@ export function awsMachineEndReason({
   }
   if (stateReason === 'Server.InternalError') {
     return {
+      byProvider: true,
       kind: 'because',
       words: 'an Amazon internal error ended it',
     };

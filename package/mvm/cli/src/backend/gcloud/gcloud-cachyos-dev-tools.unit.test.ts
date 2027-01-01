@@ -564,7 +564,7 @@ await describe({
           words: ['compute', 'instances', 'create',],
         },);
         expect(more,).toHaveLength(0,);
-        expect(plainHelper,).toContain('--image-family=ubuntu-2404-lts-amd64',);
+        expect(plainHelper,).toContain('--image-family=ubuntu-2604-lts-amd64',);
         const [plain = [], baked = [],] = callsOf({
           calls,
           words: ['compute', 'images', 'create',],

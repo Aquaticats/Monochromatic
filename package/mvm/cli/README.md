@@ -171,6 +171,41 @@ home and temporary folders of the command belong to that account,
 while mvm's own checkout,
 tool and cache steps still run as root.
 
+`create`,
+`run-commit` and `sizes` take `--disk-gib <GiB>` to ask for a disk of at least
+that many gibibytes.
+Google Cloud,
+Amazon,
+libvirt,
+Hyper-V and UTM Linux set it in their request;
+other providers refuse it in one sentence naming the provider,
+and `auto` passes them over.
+A kept disk or template smaller than the ask is not used,
+a larger one is made with one line saying so,
+and an image that needs more than was asked gets what it needs.
+`mvm sizes` prints the local guest's disk and its cost lines leave cloud disks out,
+so a cloud disk is billed beside the machine.
+
+`mvm --backend gcloud run-commit --again-when-taken-away`,
+also available with `--backend auto`,
+`--backend aws`
+and `--backend beam`,
+runs the command again from the beginning on another machine
+when its provider took the spot machine back
+or the machine went away for a reason that is not the command's own.
+With one named provider it starts again on that provider in another zone or region than the lost machine when the provider offers one,
+putting the lost place last;
+the option is refused on `--backend libvirt`,
+`--backend utm`
+and `--backend hyper-v`,
+whose machines nobody takes away.
+After a second machine is taken away the next machine is not spot,
+unless `--rental spot` was asked,
+and each new start prints one line naming the machine taken away,
+its zone when known,
+how long it ran and where the command runs now,
+with the new machine's zone when known.
+
 [Commands with examples](doc/commands-with-examples.md) shows the others,
 and `mvm --help` lists them all.
 What a place needs before its first machine,

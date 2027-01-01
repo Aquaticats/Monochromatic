@@ -5842,6 +5842,7 @@ files(
         ".github/workflows/cargo-publish.yml",
         ".github/workflows/monochromatic-lint.config.jsonc",
         ".github/workflows/push-checks.yml",
+        "package/chromapm/cli/tests/what_other_programs_read/**",
         "package/test-fixture/toml-edit/**",
     ],
 )
@@ -5860,6 +5861,14 @@ files(
         ".github/workflows/*.yml/*.ps1",
         ".github/workflows/*.yml/*.sh",
         ".github/workflows/music-player-release.yml",
+    ],
+)
+
+files(
+    name="external_inputs_package_machine-traces-in-text_core-rust",
+    sources=[
+        "package/mvm/cli/src/branch-scan*.ts",
+        "package/mvm/cli/src/listing-states.ts",
     ],
 )
 

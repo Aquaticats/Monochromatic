@@ -59,7 +59,7 @@ const CLOUD_STAND_IN: string = join(
 /**
  A name the registry downloads, so the move reads it as mvm's own file.
  */
-const DOWNLOADED_NAME = 'noble-server-cloudimg-amd64.img';
+const DOWNLOADED_NAME = 'resolute-server-cloudimg-amd64.img';
 
 /**
  A name mvm bakes, whose old copy a guest's disk may record.

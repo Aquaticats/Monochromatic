@@ -1,5 +1,5 @@
 /**
- The one recipe that prepares a plain Ubuntu 24.04 or plain CachyOS for the
+ The one recipe that prepares a plain Ubuntu 26.04 or plain CachyOS for the
  repository's dev tools: a shell script made from the pins and a digest that
  names the result.
 
@@ -55,7 +55,7 @@ export type DevToolsRecipe = {
    */
   readonly digest: string;
   /**
-   One POSIX shell script that prepares plain Ubuntu 24.04 or plain CachyOS
+   One POSIX shell script that prepares plain Ubuntu 26.04 or plain CachyOS
   when run as root.
    */
   readonly script: string;
@@ -75,7 +75,7 @@ export type DevToolsRecipe = {
 
  @param root - folder holding `chromapm.lock.json`
 
- @param system - system the script prepares, Ubuntu 24.04 when omitted
+ @param system - system the script prepares, Ubuntu 26.04 when omitted
 
  @param architecture - architecture the downloads must run on, x64 when omitted
 
@@ -157,6 +157,7 @@ export async function devToolsRecipeOf({
       compiledProgramDeliveryVersion: COMPILED_PROGRAM_BUILD_VERSION,
       packages,
       pins,
+      ...((system === 'ubuntu') ? { ubuntuRelease: '26.04', } : {}),
     },),)
     .update('\n',)
     .update(digestTemplate,)

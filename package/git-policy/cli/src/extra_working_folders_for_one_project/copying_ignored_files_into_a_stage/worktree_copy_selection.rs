@@ -314,9 +314,8 @@ pub fn read_ignored_roots(
 /// or only the named repository paths.
 /// Why:
 ///   A file-by-file copy hands over what a new worktree needs at once,
-/// leaving out caches,
-/// run records,
-/// another checkout and the Cargo build folders the commit service fills later,
+/// leaving out the package and build state chromapm names,
+/// run records and another checkout,
 /// whichever worktree the ignored state comes from.
 ///
 /// In TS you'd write (pseudocode):
@@ -438,7 +437,39 @@ pub fn select_roots(
     }
 }
 
+/// What:
+///  `select_roots` as one job another thread runs beside the chromapm question.
+/// Why:
+///  Git's listing of the ignored roots and chromapm's leave-out answer are two waits
+///  that do not read each other,
+///  so the copy starts both together.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const roots = selectRootsForAJob([context, sourceRoot, excludedRoots, selection]);
+/// ```
+pub(crate) fn select_roots_for_a_job(
+    (context, source_root, excluded_roots, selection): (
+        &GitContext,
+        &Path,
+        &[PathBuf],
+        &CopySelection,
+    )
+) -> Result<Vec<Vec<u8>>, WorktreeCopyError> {
+    return select_roots(context, source_root, excluded_roots, selection);
+}
+
 impl CopySelection {
+    /// What:
+    ///  Whether this selection asks chromapm to name whole Cargo build folders
+    ///  instead of the filtered parts inside them.
+    /// Why:
+    ///  An ordinary file-by-file copy leaves out a Cargo build folder whole,
+    ///  while a snapshot or clone keeps it for its repair.
+    pub(crate) fn asks_for_whole_cargo_build_folders(&self) -> bool {
+        return matches!(self, CopySelection::MainCheckout | CopySelection::Ignored);
+    }
+
     /// What:
     ///  The leave-out rule the selection's walk applies.
     /// Why:
@@ -451,10 +482,10 @@ impl CopySelection {
     /// ```
     pub fn prune(&self) -> Prune {
         return match self {
-            CopySelection::MainCheckout | CopySelection::Ignored => Prune::CopyMainCheckout {
-                run_records: COPY_RUN_RECORDS,
-            },
-            CopySelection::Paths(_) => Prune::Never,
+            CopySelection::MainCheckout | CopySelection::Ignored => {
+                Prune::copy_main_checkout(COPY_RUN_RECORDS)
+            }
+            CopySelection::Paths(_) => Prune::never(),
         };
     }
 }

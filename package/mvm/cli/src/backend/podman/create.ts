@@ -15,6 +15,7 @@ import { isRecord, } from '../plain-record.ts';
 import type { CreatedMachine, } from '../types.ts';
 import { ContainerRouteFailureError, } from '../route-failure.ts';
 import { containerAllocation, } from '../size-request.ts';
+import { refuseDiskSizeOnProvider, } from '../disk-size-providers.ts';
 import {
   PODMAN_IDLE_COMMAND,
   podmanContainerName,
@@ -138,16 +139,22 @@ export function podmanAllocation({
  ```
  */
 export async function podmanCreate({
+  diskGiB,
   image,
   memoryGiB,
   name,
   vcpus,
 }: {
   readonly name: string;
+  readonly diskGiB?: number;
   readonly image?: string;
   readonly memoryGiB?: number;
   readonly vcpus?: number;
 },): Promise<CreatedMachine> {
+  refuseDiskSizeOnProvider({
+    ...((diskGiB === undefined) ? {} : { diskGiB, }),
+    provider: 'podman',
+  },);
   validatePodmanName(name,);
   /**
    Processors and memory Podman is asked for.

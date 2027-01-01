@@ -269,6 +269,10 @@ export type SizesRequest = {
    */
   readonly overrideFlag?: string;
   /**
+   Least disk asked for, in gibibytes, or absent when none was asked.
+   */
+  readonly diskGiB?: number;
+  /**
    Whether only spot or only non-spot machines are listed, or absent for every kind.
    */
   readonly rental?: RentalKind;
@@ -416,6 +420,11 @@ export type Backend = {
      this option existed.
      */
     readonly memoryGiB?: number;
+    /**
+     Least disk the machine may have, in gibibytes, or absent when the caller
+     asked for none.
+     */
+    readonly diskGiB?: number;
     /**
      The option the calling command parses to name a size outright, or absent
      when it parses none: `mvm create` passes `--server-type` and a run passes
@@ -641,6 +650,7 @@ export type Backend = {
    Google Cloud, Hyper-V, UTM, libvirt and virtual backends implement it.
    */
   readonly runCommit?: (args: {
+    readonly againWhenTakenAway?: boolean;
     readonly asNormalUser?: boolean;
     readonly commit?: string;
     readonly image?: string;
@@ -656,6 +666,7 @@ export type Backend = {
     readonly rental?: RentalKind;
     readonly vcpus?: number;
     readonly memoryGiB?: number;
+    readonly diskGiB?: number;
     readonly needs?: readonly VirtualMachineNeed[];
     readonly pull?: readonly string[];
     readonly quietReport?: boolean;

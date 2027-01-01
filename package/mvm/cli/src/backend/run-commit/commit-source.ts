@@ -250,6 +250,19 @@ export async function commitSourceOf({
   if (remote.length === 0)
     throw new Error(`the worktree at '${root}' names no remote, so no machine is made: add a remote that holds the pushed commit`,);
   /**
+   Configured URL of the remote.
+   */
+  const configuredUrl = await remoteUrlOf({
+    remote,
+    root,
+  },);
+  /**
+   The anonymous URL the machine can fetch, or the refusal.
+   */
+  const anonymous = anonymousRemoteUrlOf(configuredUrl,);
+  if (anonymous.kind === 'refused')
+    throw new Error(`the remote '${remote}' has no URL that a machine can fetch anonymously, so no machine is made`,);
+  /**
    Refs the remote answered, or the sentinel saying it did not answer.
    */
   const shas = await remoteRefsOf({
@@ -259,14 +272,16 @@ export async function commitSourceOf({
   if (shas === REMOTE_UNANSWERED)
     throw new Error(`the remote '${remote}' did not answer, so no machine is made: check the remote and run this again`,);
   /**
-   Whether the remote holds the commit.
+   Whether the remote holds the commit, or the sentinel saying it did not answer the fetch.
    */
   const published = await isPublishedAtRemoteOf({
     commit,
-    remote,
+    remoteUrl: anonymous.url,
     root,
     shas,
   },);
+  if (published === REMOTE_UNANSWERED)
+    throw new Error(`the remote '${remote}' did not answer, so no machine is made: check the remote and run this again`,);
   if (!published) {
     /**
      A local branch holding the commit, or {@link NO_BRANCH}.
@@ -285,19 +300,6 @@ export async function commitSourceOf({
       }' and run this again`,
     );
   }
-  /**
-   Configured URL of the remote.
-   */
-  const configuredUrl = await remoteUrlOf({
-    remote,
-    root,
-  },);
-  /**
-   The anonymous URL the machine can fetch, or the refusal.
-   */
-  const anonymous = anonymousRemoteUrlOf(configuredUrl,);
-  if (anonymous.kind === 'refused')
-    throw new Error(`the remote '${remote}' has no URL that a machine can fetch anonymously, so no machine is made`,);
   return {
     commit,
     remoteUrl: anonymous.url,

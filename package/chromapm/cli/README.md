@@ -41,7 +41,8 @@ The [command guide](#command-names-follow-pnpm) explains how they apply to devel
   and records that this computer allows the list,
   or with `--same-allowance-as <folder>` records that this folder may do what that folder may,
   while `forbid` takes those allowances back and writes its no-borrow marker.
-- `forget` drops a folder from the record of folders chromapm installed for.
+- `forget` drops a folder from the record of folders chromapm installed for,
+  and removes the private allowance of a folder that is gone.
 - `init` puts the hook that follows a checkout's folders on `PATH` into the shells' start files,
   or prints it for one shell,
   and `doctor` reports a shell without that line,
@@ -418,14 +419,31 @@ one file per folder holding its physical path,
 its parent folder's device number and inode,
 and the tool rows its lock named.
 `chromapm forget <folder>` drops that folder's entry.
+When the folder is not there,
+it also removes that folder's `list` and `same-allowance-as` files,
+and then each folder above them that is empty up to `allowed-lists`,
+while a `forbidden` marker stays;
+when the folder still stands it keeps the allowance as before.
+A file it cannot remove is named in one line and the command goes on.
 A missing folder whose parent folder exists,
 is readable,
 and has the recorded device number and inode is taken as deleted and its entry goes;
+an entry that names a missing folder and records parent device 0,
+parent inode 0 and no tools is taken as deleted too;
 a missing folder whose parent is missing or on another file system keeps the tool versions its entry recorded.
 The first `install`,
 `allow` or `store prune` also takes over the folders on this computer's allowed list,
 once,
-and leaves out the ones that were deleted.
+and leaves out the ones that were deleted:
+in a run that writes it takes over only folders that stand,
+writes no entry for any missing folder whatever its parent looks like,
+removes the `list` and `same-allowance-as` files of each deleted folder,
+and the empty folders above them up to `allowed-lists`,
+keeps each `forbidden` marker,
+and keeps the allowance of a folder whose parent is missing;
+a folder below a deleted one is judged on its own.
+A missing folder on an unmounted disk is unknown then,
+so its next install fetches its versions again.
 A folder that is on no list and had no install since is not known then:
 a tool version only it names can go,
 and its next `chromapm install` fetches it again.
@@ -1686,7 +1704,7 @@ llama-cpu-cli \
   the same run as `install` with tools,
   with at least one tool required on its command line,
   so a bare `add` is a usage error (status 2) (see "Adding a tool with install").
-- `chromapm leaves-out --folder <folder> --tracked-paths <file>`:
+- `chromapm leaves-out --folder <folder> --tracked-paths <file> [--whole-build-folders]`:
   prints NUL-terminated paths relative to `<folder>` on standard output,
   one for each file or folder a copy may leave out,
   and nothing when there is none.
@@ -1699,7 +1717,11 @@ llama-cpu-cli \
   `incremental` and `zig-global-cache` below a `target` folder,
   and the Cargo profile `incremental` folders,
   local package build folders and lock-dropped package and unit folders.
-  A Cargo `target` folder stays in the copy and only the parts named inside it are left out.
+  A Cargo `target` folder stays in the copy and only the parts named inside it are left out,
+  unless `--whole-build-folders` asks for each Cargo build folder itself
+  (still never one holding a tracked file):
+  the ordinary copy passes that option to leave out the whole build folder,
+  while the ZFS clone and Btrfs snapshot do not pass it and keep the filtered parts.
   It leaves the root `.cache`,
   other checkouts and every tracked path and its folders alone;
   a cache inside a run record still matches the cache rule,
@@ -1712,11 +1734,7 @@ llama-cpu-cli \
   A tracked `Cargo.toml` that cannot be read or parsed leaves nothing out for its package,
   and a tracked `Cargo.lock` that cannot be read or parsed counts as no lock;
   the rest of the answer stands.
-  Three differences from the wrapper's own rules stand:
-  a new worktree keeps its Cargo `target` folder filled and only filters it,
-  so the command never names a whole `target` folder,
-  while the wrapper's file-by-file copy still skips a Cargo `target` folder beside `Cargo.toml`
-  because that route cannot use copied build state;
+  Two differences from the wrapper's own rules stand:
   the wrapper's snapshot rule keeps local package and lock-dropped build folders
   because its Cargo repair cleans them after the add,
   while this command names them with the clone leave-outs;
@@ -1915,8 +1933,12 @@ llama-cpu-cli \
   and `--lockfile` protects a folder no record names.
 - `chromapm forget <folder>`:
   drops the folder's entry from the record of folders chromapm installed for,
-  uses no network and deletes no file outside the record,
-  and prints whether an entry was there.
+  and when the folder is not there removes its `list` and `same-allowance-as` files,
+  and the empty folders above them up to `allowed-lists`,
+  keeping a `forbidden` marker;
+  uses no network and deletes no other file,
+  and prints whether an entry was there and whether an allowance was removed.
+  A file it cannot remove is named in one line and does not stop the rest.
   It exits 1 when the record entry cannot be removed.
 - `chromapm store status <tool> <file> [--platform <id>]`:
   hashes a downloaded file and compares it with the lock's SHA-256 for that tool and platform.
