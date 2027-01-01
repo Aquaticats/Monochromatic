@@ -202,6 +202,18 @@ class GeneratedMenuCardChildrenTest {
         return logicalBounds(nodes[index].fetchSemanticsNode())
     }
 
+    // What: `placeReport(screenState)` names every place and layout size the row and card checks depend on.
+    // Why: one failed assertion then shows which layer moved or grew instead of hiding the rest.
+    private fun placeReport(screenState: MenuCardChildrenState): String {
+        val card = tagBounds("card")
+        val flick = tagBounds("rows-flick")
+        val rows = tagBounds("rows")
+        val row = tagBounds("row-card")
+        val label = tagBounds("row-label")
+        val probe = tagBounds("offset-probe-child")
+        return "card=(${card.left},${card.width},${card.height}) flick=(${flick.left},${flick.width},${flick.height}) rows=(${rows.left},${rows.width},${rows.height}) row=(${row.left},${row.width},${row.height}) label=(${label.left},${label.width},${label.height}) probe=${probe.left} rows.x=${screenState.rows.x.value} rowsFlick.x=${screenState.rowsFlick.x.value} rows.absoluteX=${screenState.rows.absoluteX.value} headingHeight=${screenState.heading.height.value} rowsPreferred=${screenState.rows.intrinsicInfoV(screenState.assignedWidth).preferred} naturalHeight=${screenState.naturalHeight.value}"
+    }
+
     // What: `assertRowsOnOneLine(screenState)` checks every row is the 48 dp touch target at the card's start and
     // its shortcut sits at its end.
     // Why: a listener sees each entry on one line, aligned to the card with its shortcut at the end of the line.
@@ -210,19 +222,20 @@ class GeneratedMenuCardChildrenTest {
         val rows = composeTestRule.onAllNodesWithTag("row-card", useUnmergedTree = true)
         assertTrue("expected $amount row cards", rows.fetchSemanticsNodes().size == amount)
         val card = tagBounds("card")
+        val report = placeReport(screenState)
         for (index in 0 until amount) {
             val row = tagBounds("row-card", index)
             assertTrue(
-                "row $index height was ${row.height}, expected $ROW_HEIGHT_DP",
+                "row $index height was ${row.height}, expected $ROW_HEIGHT_DP; $report",
                 row.height > ROW_HEIGHT_DP - 1f && row.height < ROW_HEIGHT_DP + 2f,
             )
             assertTrue(
-                "row $index left ${row.left} was not at card left ${card.left}; rows.x=${screenState.rows.x.value} rowsFlick.x=${screenState.rowsFlick.x.value} rows.absoluteX=${screenState.rows.absoluteX.value} rows.assignedWidth=${screenState.rows.assignedWidth} card=${card.width}",
+                "row $index left ${row.left} was not at card left ${card.left}; $report",
                 kotlin.math.abs(row.left - card.left) < 0.5f,
             )
             val label = tagBounds("row-label", index)
             assertTrue(
-                "row $index label left ${label.left} was not at row left + 52 = ${row.left + 52f}",
+                "row $index label left ${label.left} was not at row left + 52 = ${row.left + 52f}; $report",
                 kotlin.math.abs(label.left - (row.left + 52f)) < 0.5f,
             )
         }
@@ -277,11 +290,11 @@ class GeneratedMenuCardChildrenTest {
         assertTrue("card width was ${card.width}", card.width > LEAST_CARD_WIDTH_DP + 10f)
         // The card is still below its 360 dp widest width, so the row's one-line preferred width set it.
         assertTrue("card width was ${card.width}", card.width < CARD_MAX_WIDTH_DP)
-        // The card is only as tall as its heading and three 48 dp rows, not a wrapping row's several lines.
-        assertTrue("card height was ${card.height}", card.height > ROW_HEIGHT_DP * 3f)
-        assertTrue("card height was ${card.height}", card.height < ROW_HEIGHT_DP * 3f + 60f)
         // Every row sits on one line with its shortcut at the end.
         assertRowsOnOneLine(screenState)
+        // The card is only as tall as its heading and three 48 dp rows, not a wrapping row's several lines.
+        assertTrue("card height was ${card.height}; ${placeReport(screenState)}", card.height > ROW_HEIGHT_DP * 3f)
+        assertTrue("card height was ${card.height}; ${placeReport(screenState)}", card.height < ROW_HEIGHT_DP * 3f + 60f)
         // The hidden copy of the unwrapped label measures its whole line, wider than a single word.
         assertTrue("label probe width was ${tagBounds("label-probe").width}", tagBounds("label-probe").width > 100f)
         // The hidden copy of the unwrapped value measures its whole line too.

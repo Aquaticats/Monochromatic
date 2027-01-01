@@ -197,6 +197,19 @@ export component MenuCardChildren inherits Window {
         }
     }
 
+    // A layout at a written x whose child shows whether a layout's place moves its children.
+    offset-probe := HorizontalLayout {
+        x: 60px;
+        y: 300px;
+        width: 50px;
+        height: 20px;
+        offset-probe-child := Rectangle {
+            width: 10px;
+            height: 10px;
+            background: #FF0000;
+        }
+    }
+
     // Hidden copies outside the rows whose preferred widths the probes below read.
     measure-table := Rectangle {
         x: 0px;
