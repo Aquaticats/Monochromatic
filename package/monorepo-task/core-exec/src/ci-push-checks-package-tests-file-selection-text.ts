@@ -1,11 +1,21 @@
 /**
  The text the plan step writes and the job step reads for a package's unit test file selection.
 
+ It is compressed, because it travels in the environment of a step and Linux gives one variable 128 KiB. Written out, the
+ selection of 51 packages took 118,199 characters on 2027-01-01, and the job that gives the one status, which gets every
+ output of the plan in one variable, could not start its shell any more ("Argument list too long", run 53180517917).
+
  Imports only `node:` builtins and sibling modules that do, because the plan and the job run it with the runner's own
  Node.
 
  @module
  */
+
+import { Buffer, } from 'node:buffer';
+import {
+  deflateRawSync,
+  inflateRawSync,
+} from 'node:zlib';
 
 import type {
   PackageTestFileSelection,
@@ -37,7 +47,7 @@ function isRecord(value: unknown,): value is Readonly<Record<string, unknown>> {
 
  @param selections - the selection by package folder
 
- @returns one JSON line
+ @returns the JSON text, compressed and written in Base64
 
  @example
  ```ts
@@ -49,13 +59,14 @@ export function encodeTestFileSelections({
 }: {
   readonly selections: PackageTestFileSelections;
 }): string {
-  return JSON.stringify(Object.fromEntries(selections,),);
+  return deflateRawSync(JSON.stringify(Object.fromEntries(selections,),),)
+    .toString('base64',);
 }
 
 /**
  Reads the package test file selection map the plan step wrote for the job step.
 
- @param text - the JSON text, empty when the plan wrote none
+ @param text - what {@link encodeTestFileSelections} wrote, empty when the plan wrote none
 
  @returns the selection by package folder, empty when the text is empty
 
@@ -63,7 +74,7 @@ export function encodeTestFileSelections({
 
  @example
  ```ts
- decodeTestFileSelections({ text: '{}' });
+ decodeTestFileSelections({ text: '' }); // an empty map
  ```
  */
 export function decodeTestFileSelections({
@@ -75,7 +86,11 @@ export function decodeTestFileSelections({
   /**
    The parsed text.
    */
-  const parsed: unknown = JSON.parse(text,);
+  const parsed: unknown = JSON.parse(inflateRawSync(Buffer.from(
+    text,
+    'base64',
+  ),)
+    .toString('utf8',),);
   if (!isRecord(parsed,)) throw new Error('the package test file selection is not a JSON object',);
   /**
    The decoded selections.
