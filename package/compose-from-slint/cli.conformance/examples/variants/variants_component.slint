@@ -26,20 +26,23 @@ export component VariantsPane inherits Rectangle {
     width: 240px;
     height: 120px;
     background: Theme.canvas;
-    greeting := Text {
+    content := VerticalLayout {
         x: 16px;
         y: 16px;
-        text: "Hello world";
-        font-family: "Roboto Flex";
-        font-size: Sp.of(20);
-        color: Theme.ink;
-        accessible-role: text;
-    }
-    panel := Rectangle {
-        x: 16px;
-        y: 64px;
-        width: 160px;
-        height: 56px;
-        background: Theme.primary;
+        width: 208px;
+        height: 88px;
+        spacing: 8px;
+        alignment: start;
+        greeting := Text {
+            text: "Hello world";
+            font-family: "Roboto Flex";
+            font-size: Sp.of(20);
+            color: Theme.ink;
+            accessible-role: text;
+        }
+        panel := Rectangle {
+            height: 56px;
+            background: Theme.primary;
+        }
     }
 }

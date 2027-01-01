@@ -1,5 +1,7 @@
 // Draws a static caption and an invisible rectangle whose opacity reads animation-tick(), so the Compose
 // frame loop never comes to rest; the bench must still draw the screens after this one.
+import "../../../../font/roboto-flex/android-res/font/roboto_flex.ttf";
+
 export component NeverRestsBench inherits Window {
     in property <bool> bench-dark: false;
     in property <float> bench-text-scale: 1.0;
@@ -9,20 +11,23 @@ export component NeverRestsBench inherits Window {
     height: 100px;
     background: #FFFFFF;
     out property <duration> tick: animation-tick();
-    still := Rectangle {
+    content := VerticalLayout {
         x: 16px;
         y: 16px;
-        width: 120px;
-        height: 40px;
-        opacity: root.tick >= 0ms ? 0.0 : 1.0;
-        background: #CC2222;
-    }
-    caption := Text {
-        x: 16px;
-        y: 64px;
-        text: "Still here";
-        font-size: 14px;
-        color: #101010;
-        accessible-role: text;
+        width: 168px;
+        height: 68px;
+        spacing: 8px;
+        alignment: start;
+        still := Rectangle {
+            height: 40px;
+            opacity: root.tick >= 0ms ? 0.0 : 1.0;
+            background: #CC2222;
+        }
+        caption := Text {
+            text: "Still here";
+            font-size: 14px;
+            color: #101010;
+            accessible-role: text;
+        }
     }
 }

@@ -19,20 +19,23 @@ export component AnimatedBench inherits Window {
         duration: 120ms;
         easing: ease-out;
     }
-    swatch := Rectangle {
+    content := VerticalLayout {
         x: 16px;
         y: 16px;
-        width: 80px;
-        height: 40px;
-        background: #CC2222;
-        opacity: root.shown;
-    }
-    caption := Text {
-        x: 16px;
-        y: 64px;
-        text: "Settled";
-        font-size: BenchText.of(20, root.bench-text-scale);
-        color: root.bench-dark ? #E2E2E6 : #1A1C1E;
-        accessible-role: text;
+        width: 208px;
+        height: 88px;
+        spacing: 8px;
+        alignment: start;
+        swatch := Rectangle {
+            height: 40px;
+            background: #CC2222;
+            opacity: root.shown;
+        }
+        caption := Text {
+            text: "Settled";
+            font-size: BenchText.of(20, root.bench-text-scale);
+            color: root.bench-dark ? #E2E2E6 : #1A1C1E;
+            accessible-role: text;
+        }
     }
 }

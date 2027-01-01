@@ -12,6 +12,7 @@ import {
 } from 'node:events';
 import {
   mkdir,
+  mkdtemp,
   writeFile,
 } from 'node:fs/promises';
 import {
@@ -151,6 +152,16 @@ export async function measureSlint({
     { recursive: true, },
   );
   /**
+   Private runtime folder this drawing's compositor creates its Wayland socket in.
+
+   The compositor creates `wayland-0` below `XDG_RUNTIME_DIR`, so it needs a short private folder even on a
+   runner that sets no `XDG_RUNTIME_DIR`; the control socket already uses the short `s` folder of `workDir`.
+   */
+  const runtimeDir = await mkdtemp(join(
+    workDir,
+    'r-',
+  ),);
+  /**
    Data file handed to the viewer for the bench properties.
    */
   const dataPath = join(
@@ -208,6 +219,10 @@ export async function measureSlint({
     {
       cwd: folder,
       detached: true,
+      env: {
+        ...process.env,
+        XDG_RUNTIME_DIR: runtimeDir,
+      },
       stdio: [
         'ignore',
         'ignore',
