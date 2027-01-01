@@ -42,6 +42,9 @@ export component TransportDeck inherits Rectangle {
     // In the card the round button opens (D162): Tab goes round inside the deck, and a change of `focus-tick` moves the
     // keyboard to play.
     in property <bool> keeps-tab: false;
+    // Gap between the transport buttons and the mode control when they stack; the desktop leaves the group gap,
+    // Android sets the wider gap its stacked outlines keep.
+    in property <length> stacked-gap: 8px;
     // True on Android, whose TalkBack steps a slider by number and reads its time as the slider's state; the desktop
     // leaves this false.
     in property <bool> talkback-steps: false;
@@ -297,7 +300,7 @@ export component TransportDeck inherits Rectangle {
                 flex-wrap: wrap;
                 alignment: center;
                 spacing-horizontal: root.one-gap;
-                spacing-vertical: root.group-gap;
+                spacing-vertical: root.stacked-gap;
                 cross-axis-alignment: center;
                 // The transport group keeps its buttons in one row: its natural width on the shared line and the whole
                 // span on its own row, where its centered row keeps the buttons on the same whole pixel columns as

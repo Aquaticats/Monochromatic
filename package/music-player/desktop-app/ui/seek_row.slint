@@ -70,18 +70,31 @@ export component SeekRow inherits HorizontalLayout {
     // make the screen reader speak every second. A seek key moves it once. So does a jump that came from elsewhere, such
     // as another song, a click on the bar or a media key: otherwise an old time would stand beside the new song's length.
     property <float> spoken-position: 0;
+    // Numeric position the TalkBack slider range exposes; it stays clear of both ends so both steps are offered.
+    property <float> range-position: 0;
     // Position before the last change, which tells a jump from a song that plays on.
     property <float> earlier-position: 0;
     // Least number of seconds between two positions that is a jump. A playing song moves on by a tenth of a second from one
     // report of the engine to the next (`POSITION_EMIT_INTERVAL_SECS` in sound-engine/core-rust/src/playback_clock.rs),
     // and the seek keys move by five.
     property <float> jump-seconds: 2;
+    // A position inside the range, kept a thousandth of the song clear of both ends.
+    function range-position-for(seconds: float) -> float {
+        if !(root.duration-seconds > 0) {
+            return 0;
+        }
+        let margin = root.duration-seconds / 1000;
+        return max(margin, min(root.duration-seconds - margin, seconds));
+    }
     changed position-seconds => {
         if ((!seek-stop.has-focus && !root.reader-on-slider)
             || (!root.finger-held
                 && abs(root.position-seconds - root.earlier-position) >= root.jump-seconds
                 && abs(root.position-seconds - root.spoken-position) >= root.jump-seconds)) {
             root.spoken-position = root.position-seconds;
+            if (!seek-stop.has-focus && !root.reader-on-slider) {
+                root.range-position = root.range-position-for(root.position-seconds);
+            }
             if (seek-stop.has-focus || root.reader-on-slider) {
                 root.time-withheld = true;
                 withheld-time.restart();
@@ -93,14 +106,18 @@ export component SeekRow inherits HorizontalLayout {
     changed duration-seconds => {
         if (seek-stop.has-focus || root.reader-on-slider) {
             root.spoken-position = root.position-seconds;
+            root.range-position = root.range-position-for(root.position-seconds);
             root.time-withheld = true;
             withheld-time.restart();
         }
     }
-    // Leaving the bar lets the spoken time follow the song again.
+    // Arriving on or leaving the bar keeps the numeric range at the current place.
     changed reader-on-slider => {
-        if (!root.reader-on-slider && !seek-stop.has-focus) {
+        if (root.reader-on-slider) {
+            root.range-position = root.range-position-for(root.position-seconds);
+        } else if (!seek-stop.has-focus) {
             root.spoken-position = root.position-seconds;
+            root.range-position = root.range-position-for(root.position-seconds);
         }
     }
     // What the seek bar tells a screen reader: its name comes from the stop, and this is the time in the song.
@@ -320,7 +337,7 @@ export component SeekRow inherits HorizontalLayout {
             label: "seek";
             spoken-name: "Track position";
             accessible-role: slider;
-            accessible-value: root.talkback-steps ? "\{root.spoken-position}" : root.spoken-time;
+            accessible-value: root.talkback-steps ? "\{root.range-position}" : root.spoken-time;
             // On Linux the value of a slider reaches a screen reader only as a number, so the time goes into the description
             // there. Windows and macOS hand the value on as it is, and a second time would only repeat it. Android's
             // TalkBack reads the time as the state description while the numeric value carries its place.
@@ -333,11 +350,9 @@ export component SeekRow inherits HorizontalLayout {
                     let asked = value.to-float();
                     let step = root.duration-seconds / 20;
                     let tolerance = root.duration-seconds / 1000;
-                    let difference = asked - root.spoken-position;
-                    if (step > 0 && abs(difference - step) <= tolerance) {
-                        root.seek-to(min(root.duration-seconds, root.position-seconds + step));
-                    } else if (step > 0 && abs(difference + step) <= tolerance) {
-                        root.seek-to(max(0, root.position-seconds - step));
+                    let difference = asked - root.range-position;
+                    if (step > 0 && abs(abs(difference) - step) <= tolerance) {
+                        root.seek-to(max(0, min(root.duration-seconds, root.position-seconds + difference)));
                     } else {
                         root.seek-to(max(0, min(root.duration-seconds, asked)));
                     }
@@ -353,8 +368,12 @@ export component SeekRow inherits HorizontalLayout {
             width: parent.width;
             // The stop spans the row's least height, at least a 48 px target.
             height: parent.height;
+            gained => {
+                root.range-position = root.range-position-for(root.position-seconds);
+            }
             lost => {
                 root.spoken-position = root.position-seconds;
+                root.range-position = root.range-position-for(root.position-seconds);
             }
             extra-key(event) => {
                 if (root.keeps-tab && event.text == Key.Backtab) {

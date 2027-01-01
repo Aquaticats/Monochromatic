@@ -108,6 +108,7 @@ fun transportDeck(
             mode.value = deckModeIndexOf(model.mode)
             shuffleFolderLabel.value = model.shuffleFolderLabel
             keepsTab.value = false
+            stackedGap.value = 16f
             talkbackSteps.value = true
             this.readerOnSlider.value = readerOnSlider
             sideInset.value = DECK_HORIZONTAL_PADDING.value
@@ -165,6 +166,7 @@ fun transportDeck(
         if (state.windowTop.value != windowTopDp) state.windowTop.value = windowTopDp
         if (state.talkbackSteps.value != true) state.talkbackSteps.value = true
         if (state.readerOnSlider.value != readerOnSlider) state.readerOnSlider.value = readerOnSlider
+        if (state.stackedGap.value != 16f) state.stackedGap.value = 16f
         if (DeckState.disabled.value != !model.enabled) DeckState.disabled.value = !model.enabled
         state.seek.f = { seconds -> actions.onSeek(seconds.toDouble()) }
         state.previous.f = { actions.onPrevious() }

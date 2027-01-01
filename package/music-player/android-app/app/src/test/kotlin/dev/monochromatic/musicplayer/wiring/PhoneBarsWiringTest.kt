@@ -179,8 +179,8 @@ class PhoneBarsWiringTest {
     @Test
     fun theModeControlOuterEdgesMatchTheClocks() {
         renderPhoneScreen()
-        val elapsed = composeTestRule.onAllNodes(hasText("0:00")).onFirst().getUnclippedBoundsInRoot()
-        val total = composeTestRule.onAllNodes(hasText("0:00")).onLast().getUnclippedBoundsInRoot()
+        val elapsed = composeTestRule.onNodeWithTag("elapsed-text", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val total = composeTestRule.onNodeWithTag("total-text", useUnmergedTree = true).getUnclippedBoundsInRoot()
         val firstSegment = placedBounds("Repeat track")
         val lastSegment = placedBounds("Shuffle all folders")
         assertTrue(
@@ -326,8 +326,8 @@ class DeckOwnRowWiringTest {
     @Test
     fun theModeRowSpansTheClocksAndTheShuffleSegmentTakesTheWidthLeft() {
         renderDeck { PlaybackMode.IN_ORDER }
-        val elapsed = composeTestRule.onAllNodes(hasText("0:00")).onFirst().getUnclippedBoundsInRoot()
-        val total = composeTestRule.onAllNodes(hasText("0:00")).onLast().getUnclippedBoundsInRoot()
+        val elapsed = composeTestRule.onNodeWithTag("elapsed-text", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val total = composeTestRule.onNodeWithTag("total-text", useUnmergedTree = true).getUnclippedBoundsInRoot()
         val repeat = placedBounds("Repeat track")
         val inOrder = placedBounds("Play in order")
         val shuffle = placedBounds("Shuffle $SHORT_FOLDER")
