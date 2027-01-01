@@ -51,20 +51,6 @@ use super::unfinished_add_recovery_slots::{
 /// import { stillStays } from './unfinished_add_notices';
 /// ```
 use super::unfinished_add_notices::still_stays;
-/// Import the remembered path that kept a tree.
-/// What:
-///  `read_kept_path` reads it and `kept_path_still_differs` asks the clone about it.
-/// Why:
-///  The service notices a difference a person undid.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { readKeptPath, keptPathStillDiffers } from './add_proof_kept_path';
-/// ```
-use super::add_proof_kept_path::{
-    kept_path_still_differs,
-    read_kept_path,
-};
 /// Import the names of files of the record folder.
 /// What:
 ///  Each is a file name or the end of one.
@@ -105,17 +91,6 @@ use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_wi
     what_the_records_say,
     write_attempt,
 };
-/// Import the question whether the clone is mounted at its slot.
-/// What:
-///  `the_mount_at` reads the mount table.
-/// Why:
-///  Only a mounted clone can be asked about a path.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { theMountAt } from './add_mount';
-/// ```
-use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_mount::the_mount_at;
 /// Import the switches a test of the built program sets.
 /// What:
 ///  `Stops` holds a named step until a test releases it.
@@ -127,18 +102,6 @@ use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_wi
 /// import { Stops } from './add_route_plan';
 /// ```
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_route_plan::Stops;
-/// Import the add's binding record.
-/// What:
-///  `BindingRecord` is what the add wrote down about its clone.
-/// Why:
-///  Its nonce,
-/// slot path and clone name are read.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { BindingRecord } from './binding_record';
-/// ```
-use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
 /// Import the record folder's place.
 /// What:
 ///  `home_folder` answers the folder of a repository's records.
@@ -375,7 +338,6 @@ fn try_one(
         }
         if attempt.state == AttemptState::Stays
             && still_stays(home.as_path(), slot, meeting.record, &attempt)
-            && !the_kept_difference_is_gone(home.as_path(), slot, meeting.record)
         {
             return;
         }
@@ -444,48 +406,6 @@ fn try_one(
             "`{slot}`: what the try came to cannot be recorded ({error})"
         ));
     }
-}
-
-/// What:
-///  Whether the one path that kept a mounted tree no longer differs.
-///  Only the service asks:
-///  the question reads a folder of the clone.
-/// Why:
-///  A person who undid the difference gets a new try after the next commit.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function theKeptDifferenceIsGone(home: string, slot: string, record: BindingRecord): boolean;
-/// ```
-fn the_kept_difference_is_gone(
-    home: &Path,
-    slot: &str,
-    record: &BindingRecord,
-) -> bool {
-    // What: `let .. else` returns at once where there is no such record or path.
-    // Why:  A refusal without a remembered path waits for another change.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const kept = readKeptPath(home, slot, record.nonce); if (!kept || !path) return false;
-    // ```
-    let Some(kept) = read_kept_path(home, slot, &record.nonce) else {
-        return false;
-    };
-    let Some(slot_path) = record.slot_path() else {
-        return false;
-    };
-    // An unmounted clone's folder is empty and says nothing about the path.
-    if !matches!(
-        the_mount_at(slot_path.as_path(), record.clone_dataset.as_str()),
-        Ok(Some(_))
-    ) {
-        return false;
-    }
-    return matches!(
-        kept_path_still_differs(slot_path.as_path(), &kept),
-        Ok(false)
-    );
 }
 
 /// Wait where a test holds a try,

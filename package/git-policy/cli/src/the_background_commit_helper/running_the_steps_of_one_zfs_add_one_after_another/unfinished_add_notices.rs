@@ -1,10 +1,10 @@
 //! What:
 //!  What a `git worktree` command elsewhere does about an unfinished ZFS add:
-//!  it reads a record or two,
+//!  it reads a record or two and the one path a kept tree names,
 //!  asks the commit service once,
 //!  says one line,
 //!  and goes on.
-//!  It reads no file below the add's slot and takes no claim.
+//!  It takes no claim and walks no tree.
 //! Why:
 //!  A try reads every file of the clone.
 //!  Made by every command of the repository,
@@ -39,6 +39,31 @@ use super::unfinished_add_recovery_slots::Meeting;
 /// import { askTheCommitService } from './add_ask_the_commit_service';
 /// ```
 use super::add_ask_the_commit_service::ask_the_commit_service;
+/// Import the remembered path that kept a tree.
+/// What:
+///  `read_kept_path` reads it and `kept_path_still_differs` asks the clone about it.
+/// Why:
+///  A command notices a difference a person undid.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readKeptPath, keptPathStillDiffers } from './add_proof_kept_path';
+/// ```
+use super::add_proof_kept_path::{
+    kept_path_still_differs,
+    read_kept_path,
+};
+/// Import the question whether the clone is mounted at its slot.
+/// What:
+///  `the_mount_at` reads the mount table.
+/// Why:
+///  An unmounted clone's folder says nothing about the kept path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { theMountAt } from './add_mount';
+/// ```
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_mount::the_mount_at;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_ids_and_names::UNFINISHED_ADD_REFERENCE;
 /// Import the question whether a recorded proof got no answer.
 /// What:
@@ -237,6 +262,7 @@ pub(super) fn the_line_of_an_add_that_stays(
 ///  Whether a record that says the add stays still speaks of the add as it is.
 /// Why:
 ///  Something changed since,
+///  the kept path no longer differs,
 ///  or the root handler answers again,
 ///  and the next try may end otherwise.
 ///
@@ -251,6 +277,9 @@ pub(super) fn still_stays(
     attempt: &Attempt,
 ) -> bool {
     if attempt.seen != what_the_records_say(home, slot, record) {
+        return false;
+    }
+    if the_kept_difference_is_gone(home, slot, record) {
         return false;
     }
     if read_unanswered_proof(home, slot, &record.nonce).is_none() {
@@ -270,11 +299,54 @@ pub(super) fn still_stays(
 }
 
 /// What:
+///  Whether the one path that kept a mounted tree no longer differs.
+///  Both the service and a command ask:
+///  the question reads one path of the clone and no whole tree.
+/// Why:
+///  A person who undid the difference gets a new try from the next command or the service woken by it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theKeptDifferenceIsGone(home: string, slot: string, record: BindingRecord): boolean;
+/// ```
+fn the_kept_difference_is_gone(
+    home: &Path,
+    slot: &str,
+    record: &BindingRecord,
+) -> bool {
+    // What: `let .. else` returns at once where there is no such record or path.
+    // Why:  A refusal without a remembered path waits for another change.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const kept = readKeptPath(home, slot, record.nonce); if (!kept || !path) return false;
+    // ```
+    let Some(kept) = read_kept_path(home, slot, &record.nonce) else {
+        return false;
+    };
+    let Some(slot_path) = record.slot_path() else {
+        return false;
+    };
+    // An unmounted clone's folder is empty and says nothing about the path.
+    if !matches!(
+        the_mount_at(slot_path.as_path(), record.clone_dataset.as_str()),
+        Ok(Some(_))
+    ) {
+        return false;
+    }
+    return matches!(
+        kept_path_still_differs(slot_path.as_path(), &kept),
+        Ok(false)
+    );
+}
+
+/// What:
 ///  What a `git worktree` command that is not about this worktree does with one unfinished add:
 ///  nothing where a live process holds the slot's claim or the service was asked or is trying,
 ///  one line where the add stays,
 ///  and otherwise asks the service and says so once.
-///  It reads no file below the slot and takes no claim.
+///  It reads only the one path a kept tree names below the slot,
+///  and takes no claim.
 ///  An ordinary command elsewhere never calls it,
 ///  because it reads no other worktree's record.
 /// Why:
