@@ -1,8 +1,8 @@
-//! Walk a listed folder that holds an ignored path,
+//! Compare the clone's untracked paths with the origins it took them from,
 //! without following a link:
-//! leave out every ignored path and what is below it;
-//! take each other file and link as its own path;
-//! and take each folder with no ignored path below it whole.
+//! leave out every ignored path and what is below it,
+//! skip every entry an origin still holds,
+//! and name each other entry or folder that holds something to keep.
 
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_directory_chain::DirectoryChain;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::entry_metadata_at;
@@ -34,74 +34,9 @@ pub(crate) fn holds_an_ignored_path(
     });
 }
 
-/// The paths to set aside inside `folder`,
-/// a listed folder that holds an ignored path.
-///
-/// # Errors
-/// The folder cannot be walked without following a link,
-/// cannot be listed,
-/// or an entry cannot be examined.
-pub(crate) fn walk_a_listed_folder(
-    root: &std::fs::File,
-    folder: &[u8],
-    ignored: &[Vec<u8>],
-) -> Result<Vec<Vec<u8>>, String> {
-    let Ok(mut chain) = DirectoryChain::new(root) else {
-        return Err(String::from("the clone root cannot be walked"));
-    };
-    let mut stack: Vec<Vec<u8>> = vec![folder.to_vec()];
-    let mut paths: Vec<Vec<u8>> = Vec::new();
-    while let Some(at) = stack.pop() {
-        let shown: String = String::from_utf8_lossy(at.as_slice()).into_owned();
-        let Ok(names) = plain_components(Path::new(OsStr::from_bytes(at.as_slice()))) else {
-            return Err(format!("{shown} is not a plain path"));
-        };
-        let parent = match chain.directory(&names) {
-            Ok(found) => found,
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
-            Err(error) => {
-                return Err(format!(
-                    "{shown} cannot be walked without following a link ({error})"
-                ));
-            }
-        };
-        let entries = match crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_snapshot_placeholders_entries::listed_names(
-            parent,
-        ) {
-            Ok(found) => found,
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
-            Err(error) => return Err(format!("{shown} cannot be listed ({error})")),
-        };
-        for name in entries {
-            let mut child: Vec<u8> = at.clone();
-            child.push(b'/');
-            child.extend_from_slice(name.as_os_str().as_bytes());
-            if is_ignored_path(child.as_slice(), ignored) {
-                continue;
-            }
-            let child_shown: String = String::from_utf8_lossy(child.as_slice()).into_owned();
-            let meta = match entry_metadata_at(parent, name.as_os_str()) {
-                Ok(found) => found,
-                Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
-                Err(error) => return Err(format!("{child_shown} cannot be examined ({error})")),
-            };
-            if meta.file_type().is_dir() {
-                if holds_an_ignored_path(child.as_slice(), ignored) {
-                    stack.push(child);
-                } else {
-                    paths.push(child);
-                }
-            } else {
-                paths.push(child);
-            }
-        }
-    }
-    return Ok(paths);
-}
-
 /// What:
 ///  The paths at and below `start` whose facts no place in `origins` holds,
-///  leaving ignored paths alone and an inherited folder to the clean.
+///  leaving ignored paths alone and an inherited entry to the clean.
 /// Why:
 ///  A clone begins with the snapshot's files and keeps their inode numbers,
 ///  sizes and times,
@@ -109,6 +44,7 @@ pub(crate) fn walk_a_listed_folder(
 ///  so a path no origin holds,
 ///  or with a fact moved,
 ///  was written during the add;
+///  an unchanged inherited entry is nobody's and stays for the clean;
 ///  what no origin can tell counts as written.
 ///  Every entry is examined once in the clone and at most once in each origin,
 ///  and `DirectoryChain` holds at most its own bound of directories open.
