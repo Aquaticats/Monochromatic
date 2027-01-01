@@ -400,7 +400,7 @@ internal fun memoryRoute(
         onChoose(next)
     }
     /** Moves the limit one power of two in [direction], -1 for smaller and 1 for larger. */
-    fun stepMemory(direction: Int) {
+    fun stepLimit(direction: Int) {
         /** Choice the pressed direction leads to from the latest choice, or null at a range end. */
         val target: TrackLevelMemoryLimit? = stepTrackLevelMemoryLimit(
             limit = latestLimit.value,
@@ -412,7 +412,7 @@ internal fun memoryRoute(
         }
     }
     /** Chooses [valueMb] as a whole-MB size held inside this device's range. */
-    fun setMemory(valueMb: Int) {
+    fun setLimit(valueMb: Int) {
         choose(
             TrackLevelMemoryLimit.Chosen(
                 megabytes = clampTrackLevelMemoryLimitMb(megabytes = valueMb, deviceMemoryMb = deviceMemoryMb),
@@ -420,7 +420,7 @@ internal fun memoryRoute(
         )
     }
     /** Puts the setting back to Automatic. */
-    fun resetMemory() {
+    fun resetLimit() {
         choose(TrackLevelMemoryLimit.Automatic)
     }
     /** The generated page's state, kept across redraws. */
@@ -437,16 +437,16 @@ internal fun memoryRoute(
             minimum.value = TRACK_LEVEL_MEMORY_MIN_MB
             maximum.value = maximumMb
             step.value = stepMb
-            decreaseDescription.value = decreaseDescription
-            increaseDescription.value = increaseDescription
-            canDecrease.value = canDecrease
-            canIncrease.value = canIncrease
-            memoryChosen.value = memoryChosen
-            resetLine.value = resetLine
+            this.decreaseDescription.value = decreaseDescription
+            this.increaseDescription.value = increaseDescription
+            this.canDecrease.value = canDecrease
+            this.canIncrease.value = canIncrease
+            this.memoryChosen.value = memoryChosen
+            this.resetLine.value = resetLine
             back.f = { onBack?.invoke() }
-            stepMemory.f = { direction -> stepMemory(direction) }
-            setMemory.f = { valueMb -> setMemory(valueMb) }
-            resetMemory.f = { resetMemory() }
+            stepMemory.f = { direction -> stepLimit(direction) }
+            setMemory.f = { valueMb -> setLimit(valueMb) }
+            resetMemory.f = { resetLimit() }
         }
     }
     DisposableEffect(page, holder) {
@@ -499,9 +499,9 @@ internal fun memoryRoute(
         if (page.memoryChosen.value != memoryChosen) page.memoryChosen.value = memoryChosen
         if (page.resetLine.value != resetLine) page.resetLine.value = resetLine
         page.back.f = { onBack?.invoke() }
-        page.stepMemory.f = { direction -> stepMemory(direction) }
-        page.setMemory.f = { valueMb -> setMemory(valueMb) }
-        page.resetMemory.f = { resetMemory() }
+        page.stepMemory.f = { direction -> stepLimit(direction) }
+        page.setMemory.f = { valueMb -> setLimit(valueMb) }
+        page.resetMemory.f = { resetLimit() }
     }
     Column(
         modifier = modifier.fillMaxSize().background(canvasColor(dark = isPlayerInDarkTheme()))
