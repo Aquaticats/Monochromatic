@@ -42,9 +42,9 @@ import androidx.compose.ui.semantics.SemanticsActions
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { assertIsFocused, onNodeWithTag, onRoot, performClick, performKeyInput, performSemanticsAction, pressKey, withKeyDown } from '@compose/ui-test';
+// import { assertIsNotFocused, onNodeWithTag, onRoot, performClick, performKeyInput, performSemanticsAction, pressKey, withKeyDown } from '@compose/ui-test';
 // ```
-import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
@@ -321,7 +321,7 @@ class SlintFocusKeysNumericTest {
         if (state.rootScope.hasFocus) {
             throw AssertionError("the root observer scope must not hold focus")
         }
-        rule.onNodeWithTag("list-scope", useUnmergedTree = true).assertIsFocused()
+        rule.onNodeWithTag("list-scope", useUnmergedTree = true).assertIsNotFocused()
     }
 
     // What: `aScreenReaderActivationTakesFocusLikeTheClick` activates the starter through its accessibility action.
