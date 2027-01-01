@@ -46,22 +46,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 
-// What: `enum class AccessibleRole` names the roles the Flickable tests read.
-// Why: a caller may mark a Flickable as a list with a label.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// enum AccessibleRole { None, List, Button }
-// ```
-enum class AccessibleRole {
-    // Not announced.
-    None,
-    // A list container.
-    List,
-    // A button.
-    Button,
-}
-
 // What: `object SlintChangeQueue` runs queued changed checks immediately in this test-only stand-in.
 // Why: the shared Flickable property types name this queue, while generated output supplies the real one.
 //
