@@ -1195,6 +1195,40 @@ and set off the trial's stop at 07:07:43.
 A limit on memory alone moves a runaway program into swap;
 `MemorySwapMax` beside `MemoryMax` ends it.
 
+The owner then agreed to one more trial with 4 GiB free,
+by the same yardstick,
+from 07:12 to 08:08 the same morning.
+It ran through without a stop:
+
+- 8 GiB free:
+  15,912 disk reads,
+  393 pages swapped out,
+  724 in.
+- 4 GiB free:
+  20,455 disk reads,
+  762 out,
+  913 in.
+- 8 GiB free:
+  8,594 disk reads,
+  374 out,
+  273 in.
+- 4 GiB free:
+  5,818 disk reads,
+  1,541 out,
+  858 in.
+- 8 GiB free:
+  8,290 disk reads,
+  2,197 out,
+  1,396 in.
+
+Swapping did not grow beyond its usual spread.
+The disk reads were higher in one phase and lower in the other,
+as the work of the agents went up and down,
+so there is no clear gain,
+and the setting stays at 8 GiB.
+Less memory in use is what would leave more for files;
+the setting only decides who gives way.
+
 Applied at runtime at 2026-11-25T13:24:47-05:00 and read back:
 
 ```sh
