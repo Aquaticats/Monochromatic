@@ -530,6 +530,8 @@ fun SlintComponent(
     // The window's written default variations, or empty to keep an enclosing default.
     val defaultVariations = rootDefaults?.defaultFontVariations?.value ?: emptyList()
     // The root's focus is in reach of every popup below it.
+    // Count the local this screen provides while an opening is measured.
+    SlintMeasurement.recordCompositionLocals(1)
     CompositionLocalProvider(LocalSlintRootFocus provides rootFocus) {
         ProvideSlintFontDefaults(defaultFamily, defaultVariations) {
             // Draw the root and its written children at Slint's physical top left inside the screen's motion host.

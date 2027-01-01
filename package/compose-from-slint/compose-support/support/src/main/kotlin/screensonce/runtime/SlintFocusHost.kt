@@ -441,6 +441,8 @@ fun SlintFocusHost(
     // The screen content with its FocusScopes.
     content: @Composable () -> Unit,
 ) {
+    // Count the two locals this focus host provides while an opening is measured.
+    SlintMeasurement.recordCompositionLocals(2)
     CompositionLocalProvider(
         LocalSlintFocusHost provides state,
         LocalSlintFocusParent provides null,

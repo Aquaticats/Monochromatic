@@ -132,7 +132,8 @@ private class SlintLayoutPlace(
     var lastY: Float,
 ) {
     // The Compose state holding the place both x and y reads observe.
-    val position = mutableStateOf(LogicalPosition(lastX, lastY))
+    // Counted so an opening measurement sees every place cell it creates.
+    val position = slintMutableStateOf(LogicalPosition(lastX, lastY))
 }
 
 // What: `open class ItemState` holds the properties every Slint element has: place, size, visibility,
@@ -270,9 +271,9 @@ open class ItemState : SlintLayoutInfoSource {
     // What opening an expandable element does.
     val actionExpand = Cb<() -> Unit>()
     // Width Compose actually assigned to this element, in logical pixels.
-    var assignedWidth: Float by mutableStateOf(0f)
+    var assignedWidth: Float by slintMutableStateOf(0f)
     // Height Compose actually assigned to this element, in logical pixels.
-    var assignedHeight: Float by mutableStateOf(0f)
+    var assignedHeight: Float by slintMutableStateOf(0f)
     // What: `private var layoutPlace` holds the place state once a layout places this element, or null while none
     // has.
     // Why: one nullable reference costs an unread element no state allocation, and a read element gets one shared
@@ -509,9 +510,13 @@ open class ItemState : SlintLayoutInfoSource {
         var state = derivedLayoutInfoH
         if (state == null) {
             val requestedHeight = ownHeight
+            // Count the derived state this element creates while measuring.
+            SlintMeasurement.recordDerivedState()
             state = derivedStateOf { computeLayoutInfoH(requestedHeight) }
             derivedLayoutInfoH = state
         }
+        // Count the state read that subscribes the caller to this cached budget.
+        SlintMeasurement.recordStateRead()
         return state.value
     }
 
@@ -559,7 +564,14 @@ open class ItemState : SlintLayoutInfoSource {
         }
         // Compute this width's budget once and reuse it while its inputs stay equal.
         val requestedWidth = assignedWidth
-        return states.getOrPut(bits) { derivedStateOf { computeLayoutInfoV(requestedWidth) } }.value
+        // Count the derived state that caches this width's vertical budget while measuring.
+        val verticalState = states.getOrPut(bits) {
+            SlintMeasurement.recordDerivedState()
+            derivedStateOf { computeLayoutInfoV(requestedWidth) }
+        }
+        // Count the state read that subscribes the caller to this width's cached budget.
+        SlintMeasurement.recordStateRead()
+        return verticalState.value
     }
 
     // What: `private fun computeLayoutInfoV(assignedWidth)` calculates one vertical content budget.

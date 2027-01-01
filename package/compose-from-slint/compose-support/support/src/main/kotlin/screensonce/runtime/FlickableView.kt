@@ -375,6 +375,8 @@ private fun SlintFlickableSurface(
         }
     // Slint's Flickable is physical left to right, so the reading direction never reverses its scroll axis;
     // the scrolling content below gets the device's own reading direction back so its layouts can mirror.
+    // Count the local this scroll surface provides while an opening is measured.
+    SlintMeasurement.recordCompositionLocals(1)
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         // Box around the viewport so the finite viewport measures both the scrolling content and the bars.
         Box(modifier = viewportModifier) {
@@ -442,6 +444,8 @@ private fun SlintFlickableSurface(
                     runtime.recordContent(size.width / density.density, size.height / density.density)
                 }
                 Box(modifier = contentModifier) {
+                    // Count the local this content restores while an opening is measured.
+                    SlintMeasurement.recordCompositionLocals(1)
                     CompositionLocalProvider(LocalLayoutDirection provides deviceLayoutDirection) {
                         content()
                     }

@@ -250,6 +250,8 @@ fun ProvideSlintFontDefaults(
     val ownCache = remember(host) { host?.let { SlintFontFamilyCache(it) } }
     // The cache every text below this window shares.
     val cache = inheritedCache ?: ownCache
+    // Count the three locals this host provides while an opening is measured.
+    SlintMeasurement.recordCompositionLocals(3)
     CompositionLocalProvider(
         LocalSlintDefaultFontFamily provides effectiveFamily,
         LocalSlintDefaultFontVariations provides effectiveVariations,

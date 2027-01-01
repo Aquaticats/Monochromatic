@@ -236,6 +236,142 @@ class SlintContext(
 // ```
 val LocalSlintContext = compositionLocalOf { SlintContext() }
 
+// What: `object SlintMeasurement` counts objects and state reads for an opening measurement while enabled.
+// Why: a test needs the work one opening creates and records, without charging normal screens for counting.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const SlintMeasurement = { enabled: false, mutableStates: 0, derivedStates: 0, stateReads: 0, compositionLocals: 0, reset() {}, stop() {} };
+// ```
+object SlintMeasurement {
+    // What: `var enabled: Boolean = false` turns counting on only while one measured opening runs.
+    // Why: a disabled counter costs one branch and leaves every ordinary screen unchanged.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let enabled = false;
+    // ```
+    var enabled: Boolean = false
+
+    // What: `var mutableStates: Long = 0` counts the Compose state cells created during the measured opening.
+    // Why: one cell per Slint property was the main cost of a generated page.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let mutableStates = 0;
+    // ```
+    var mutableStates: Long = 0
+
+    // What: `var derivedStates: Long = 0` counts the derived state objects created during the measured opening.
+    // Why: an element's layout info paid one derived state even when it was read only inside a measure pass.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let derivedStates = 0;
+    // ```
+    var derivedStates: Long = 0
+
+    // What: `var stateReads: Long = 0` counts the Compose state reads recorded during the measured opening.
+    // Why: a read of a property that never changes still subscribes its composition scope to a state.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let stateReads = 0;
+    // ```
+    var stateReads: Long = 0
+
+    // What: `var compositionLocals: Long = 0` counts the composition local values provided during the measured opening.
+    // Why: a nested component provided values its parent had already supplied.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let compositionLocals = 0;
+    // ```
+    var compositionLocals: Long = 0
+
+    // What: `fun reset()` clears the counts and starts counting.
+    // Why: each measured opening starts from zero.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function reset() { mutableStates = 0; derivedStates = 0; stateReads = 0; compositionLocals = 0; enabled = true; }
+    // ```
+    fun reset() {
+        mutableStates = 0
+        derivedStates = 0
+        stateReads = 0
+        compositionLocals = 0
+        enabled = true
+    }
+
+    // What: `fun stop()` stops counting after one measured opening.
+    // Why: the test's own assertions must not add to the count.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function stop() { enabled = false; }
+    // ```
+    fun stop() {
+        enabled = false
+    }
+
+    // What: `fun recordMutableState()` adds one created Compose state cell.
+    // Why: the property and assigned-size holders call it when they allocate their cells.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function recordMutableState() { if (enabled) mutableStates += 1; }
+    // ```
+    fun recordMutableState() {
+        if (enabled) mutableStates += 1
+    }
+
+    // What: `fun recordDerivedState()` adds one created derived state object.
+    // Why: the layout-info holders call it when they allocate a derived state.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function recordDerivedState() { if (enabled) derivedStates += 1; }
+    // ```
+    fun recordDerivedState() {
+        if (enabled) derivedStates += 1
+    }
+
+    // What: `fun recordStateRead()` adds one recorded Compose state read.
+    // Why: every property read that subscribes a composition scope calls it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function recordStateRead() { if (enabled) stateReads += 1; }
+    // ```
+    fun recordStateRead() {
+        if (enabled) stateReads += 1
+    }
+
+    // What: `fun recordCompositionLocals(count)` adds composition local values provided.
+    // Why: each CompositionLocalProvider call states how many locals it supplies.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function recordCompositionLocals(count: number) { if (enabled) compositionLocals += count; }
+    // ```
+    fun recordCompositionLocals(count: Int) {
+        if (enabled) compositionLocals += count
+    }
+}
+
+// What: `fun slintMutableStateOf(value)` creates one Compose state cell and counts it while measuring.
+// Why: all generated support state cells pass one place so a measurement sees every cell it creates.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function slintMutableStateOf<T>(value: T) { SlintMeasurement.recordMutableState(); return mutableStateOf(value); }
+// ```
+internal fun <T> slintMutableStateOf(value: T) = run {
+    SlintMeasurement.recordMutableState()
+    mutableStateOf(value)
+}
+
 // What: `object SlintPropEvaluations` counts binding lambda runs for a test while enabled.
 // Why: a scroll must evaluate no binding whose inputs did not change, and a test needs that count.
 //
@@ -473,7 +609,7 @@ class Prop<T>(
     // ```ts
     // private stored = mutableStateOf(initial);
     // ```
-    private var stored: T by mutableStateOf(initial)
+    private var stored: T by slintMutableStateOf(initial)
 
     // What: `private var binding: (() -> T)? by mutableStateOf(null)` holds the recomputing expression, or null when the value is stored.
     // Why: a binding reruns whenever a property it reads changes, and storing the binding in Compose state makes a
@@ -485,7 +621,7 @@ class Prop<T>(
     // ```ts
     // private binding = mutableStateOf<(() => T) | undefined>(undefined);
     // ```
-    private var binding: (() -> T)? by mutableStateOf<(() -> T)?>(null)
+    private var binding: (() -> T)? by slintMutableStateOf<(() -> T)?>(null)
     // What: `private var hasBinding: Boolean = false` says whether a binding is installed without a Compose state read.
     // Why: every read of a plain stored property otherwise paid two Compose state reads to learn it has no binding.
     //
@@ -503,7 +639,7 @@ class Prop<T>(
     // ```ts
     // private animatedTrack = mutableStateOf<SlintAnimatedProp<T> | undefined>(undefined);
     // ```
-    private var animatedTrack: SlintAnimatedProp<T>? by mutableStateOf<SlintAnimatedProp<T>?>(null)
+    private var animatedTrack: SlintAnimatedProp<T>? by slintMutableStateOf<SlintAnimatedProp<T>?>(null)
     // What: `private var hasAnimatedTrack: Boolean = false` says whether an animation track is installed without a Compose state read.
     // Why: a plain stored property must not read the animation state on every access.
     //
@@ -520,7 +656,7 @@ class Prop<T>(
     // ```ts
     // private animationVersion = mutableStateOf(0);
     // ```
-    private var animationVersion: Int by mutableStateOf(0)
+    private var animationVersion: Int by slintMutableStateOf(0)
 
     // What: `private var changeHandler: (() -> Unit)? = null` holds the handler of a `changed` callback.
     // Why: Slint queues a property's changed callback for the next event-loop turn and runs it only if the value differs.
@@ -575,12 +711,14 @@ class Prop<T>(
             SlintPropTracking.recordRead(owner)
             // A plain stored property needs no external, animation or binding lookup.
             if (!owner.hasBinding && !owner.hasAnimatedTrack && owner.externalRead == null) {
+                SlintMeasurement.recordStateRead()
                 return owner.stored
             }
             // A link to a property outside Prop reads that property's live value.
             val externalRead = owner.externalRead
             if (externalRead != null) {
                 // Subscribe to target assignments without reading a stale stored value.
+                SlintMeasurement.recordStateRead()
                 check(owner.animationVersion >= 0)
                 return externalRead.invoke()
             }
@@ -589,12 +727,14 @@ class Prop<T>(
                 val animated = owner.animatedTrack
                 if (animated != null) {
                     // Subscribe to target assignments without reading the stored value on each frame.
+                    SlintMeasurement.recordStateRead()
                     check(owner.animationVersion >= 0)
                     return animated.read()
                 }
             }
             // Run a binding and count it while a measurement is active.
             if (owner.hasBinding) {
+                SlintMeasurement.recordStateRead()
                 val bound = owner.binding
                 if (bound != null) {
                     if (SlintPropEvaluations.enabled) SlintPropEvaluations.record(owner)
