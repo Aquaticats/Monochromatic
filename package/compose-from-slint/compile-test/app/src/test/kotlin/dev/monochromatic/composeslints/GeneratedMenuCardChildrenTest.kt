@@ -211,7 +211,7 @@ class GeneratedMenuCardChildrenTest {
         val row = tagBounds("row-card")
         val label = tagBounds("row-label")
         val probe = tagBounds("offset-probe-child")
-        return "card=(${card.left},${card.width},${card.height}) flick=(${flick.left},${flick.width},${flick.height}) rows=(${rows.left},${rows.width},${rows.height}) row=(${row.left},${row.width},${row.height}) label=(${label.left},${label.width},${label.height}) probe=${probe.left} rows.x=${screenState.rows.x.value} rowsFlick.x=${screenState.rowsFlick.x.value} rows.absoluteX=${screenState.rows.absoluteX.value} headingHeight=${screenState.heading.height.value} rowsPreferred=${screenState.rows.intrinsicInfoV(screenState.assignedWidth).preferred} naturalHeight=${screenState.naturalHeight.value}"
+        return "card=(${card.left},${card.width},${card.height}) flick=(${flick.left},${flick.top},${flick.width},${flick.height}) rows=(${rows.left},${rows.top},${rows.width},${rows.height}) row=(${row.left},${row.top},${row.width},${row.height}) label=(${label.left},${label.width},${label.height}) probe=${probe.left} rootAssigned=(${screenState.assignedWidth},${screenState.assignedHeight}) rootSize=(${screenState.width.value},${screenState.height.value}) rows.x=${screenState.rows.x.value} rowsFlick.x=${screenState.rowsFlick.x.value} rows.absoluteX=${screenState.rows.absoluteX.value} headingHeight=${screenState.heading.height.value} rowsPreferred=${screenState.rows.intrinsicInfoV(screenState.assignedWidth).preferred} naturalHeight=${screenState.naturalHeight.value}"
     }
 
     // What: `assertRowsOnOneLine(screenState)` checks every row is the 48 dp touch target at the card's start and
