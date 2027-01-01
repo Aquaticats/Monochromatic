@@ -308,6 +308,97 @@ fn an_old_chromapm_is_asked_and_the_removal_goes_on_quietly() {
     remove(&fixture);
 }
 
+/// A forced removal deletes the worktree whatever it holds and asks chromapm nothing.
+#[test]
+fn a_forced_removal_does_not_wait_for_the_chromapm_worker() {
+    let fixture: Fixture = fixture("removal-force-chromapm-worker");
+    let (repo, linked) = a_plain_worktree(&fixture);
+    let finished: PathBuf = fixture.root.join("worker-finished");
+    let status_calls: PathBuf = fixture.root.join("chromapm-force-status-calls");
+    let forget_calls: PathBuf = fixture.root.join("chromapm-force-forget-calls");
+    write_waiting_worker_stand_in(
+        &fixture,
+        finished.as_path(),
+        status_calls.as_path(),
+        forget_calls.as_path(),
+    );
+    let began: Instant = Instant::now();
+    let removed: Observed = observe(
+        wrapped(&fixture)
+            .env(WAITING_NOTICE_VARIABLE, "1")
+            .current_dir(repo.as_path())
+            .args(["worktree", "remove", "--force", "../topic"]),
+        b"",
+    );
+    let elapsed: Duration = began.elapsed();
+    let said: String = stderr_of(&removed);
+    assert_eq!(
+        removed.code,
+        Some(0),
+        "the forced removal goes through: {said}"
+    );
+    assert!(!linked.exists(), "the worktree is gone: {said}");
+    assert!(
+        !status_calls.exists(),
+        "a forced removal asks chromapm no fetch status: {said}"
+    );
+    assert!(
+        elapsed < OWN_SERVICE_RELINK_WAIT,
+        "the forced removal did not wait ({elapsed:?}): {said}"
+    );
+    settle_service_work(repo.as_path());
+    wait_for_a_line(forget_calls.as_path(), "chromapm forget call");
+    remove(&fixture);
+}
+
+/// An old chromapm that answers `fetch status` without the worker line neither waits nor refuses.
+/// The status line is the one chromapm printed before the worker line was added
+/// (`package/chromapm/cli/src/toolchain/commands/the_fetch_verb.rs` in 0.3.0-alpha.27).
+#[test]
+fn an_old_chromapm_without_the_worker_line_neither_waits_nor_refuses() {
+    let fixture: Fixture = fixture("removal-chromapm-old-line");
+    let (repo, linked) = a_plain_worktree(&fixture);
+    let asked: PathBuf = fixture.root.join("chromapm-old-line-asked");
+    let script: String = format!(
+        "#!/bin/sh\nif [ \"$1\" = \"fetch\" ] && [ \"$2\" = \"status\" ]; then\n  printf '%s\\n' \"$*\" >> '{}'\n  printf '%s\\n' 'chromapm fetch: relinking packages: running'\n  exit 0\nfi\nif [ \"$1\" = \"forget\" ]; then exit 0; fi\nexit 1\n",
+        asked.display()
+    );
+    executable(
+        fixture.root.join("bin/chromapm").as_path(),
+        script.as_bytes(),
+    );
+    let began: Instant = Instant::now();
+    let removed: Observed = observe(
+        wrapped(&fixture)
+            .env(WAITING_NOTICE_VARIABLE, "1")
+            .current_dir(repo.as_path())
+            .args(["worktree", "remove", "../topic"]),
+        b"",
+    );
+    let elapsed: Duration = began.elapsed();
+    let said: String = stderr_of(&removed);
+    assert_eq!(
+        removed.code,
+        Some(0),
+        "the old chromapm leaves the removal as today: {said}"
+    );
+    assert!(!linked.exists(), "the worktree is removed: {said}");
+    assert!(
+        asked.exists(),
+        "the old chromapm was asked for its fetch status"
+    );
+    assert!(
+        !said.contains("chromapm"),
+        "an old chromapm gives no line: {said}"
+    );
+    assert!(
+        elapsed < OWN_SERVICE_RELINK_WAIT,
+        "the removal did not wait for the old chromapm ({elapsed:?}): {said}"
+    );
+    settle_service_work(repo.as_path());
+    remove(&fixture);
+}
+
 /// A removal on a computer without chromapm goes on as today and says nothing about it.
 #[test]
 fn a_missing_chromapm_leaves_the_removal_as_today_quiet() {
