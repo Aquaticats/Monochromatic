@@ -788,12 +788,8 @@ run_shell_command(
 # Workspace: writes its TypeScript build info into the package cache folder in the checkout
 adhoc_tool(
     name="lint.types",
-    runnable="//:node",
-    args=[
-        "--input-type=module-typescript",
-        "-e",
-        "\nconst { existsSync } = await import('node:fs')\nconst { join, resolve } = await import('node:path')\nconst { execFileSync } = await import('node:child_process')\nconst findMonorepoRoot = (start) => {\n  let current = resolve(start)\n  while (!existsSync(join(current, 'pants.toml'))) {\n    const parent = resolve(current, '..')\n    if (parent === current) { return resolve(start) }\n    current = parent\n  }\n  return current\n}\nconst monorepoRoot = findMonorepoRoot(process.cwd())\nconst runWorkspaceNode = (packagePath, entryName, entryArgs) => {\n  const packageRoot = join(monorepoRoot, packagePath)\n  const built = join(packageRoot, 'dist', 'final', 'node', entryName + '.mjs')\n  const source = join(packageRoot, 'src', entryName + '.ts')\n  const entry = existsSync(built) ? built : existsSync(source) ? source : null\n  if (entry === null) { throw new Error('missing built or source entry: ' + packagePath + '/' + entryName) }\n  execFileSync('node', [entry, ...entryArgs], { stdio: 'inherit' })\n}\nconst ensureOxlintConfig = () => {\n  runWorkspaceNode('package/monorepo-task/core-exec', 'ensure-oxlint-config', [])\n}\n\nrunWorkspaceNode('package/monorepo-task/core-exec', 'tsrs-filter', ['--build'])",
-    ],
+    runnable="//:tsrs",
+    args=["--build"],
     execution_dependencies=[
         ":sources",
         "//:gitignore",
@@ -845,12 +841,8 @@ adhoc_tool(
 
 adhoc_tool(
     name="_buildAndLint.types_step_1",
-    runnable="//:node",
-    args=[
-        "--input-type=module-typescript",
-        "-e",
-        "\nconst { existsSync } = await import('node:fs')\nconst { join, resolve } = await import('node:path')\nconst { execFileSync } = await import('node:child_process')\nconst findMonorepoRoot = (start) => {\n  let current = resolve(start)\n  while (!existsSync(join(current, 'pants.toml'))) {\n    const parent = resolve(current, '..')\n    if (parent === current) { return resolve(start) }\n    current = parent\n  }\n  return current\n}\nconst monorepoRoot = findMonorepoRoot(process.cwd())\nconst runWorkspaceNode = (packagePath, entryName, entryArgs) => {\n  const packageRoot = join(monorepoRoot, packagePath)\n  const built = join(packageRoot, 'dist', 'final', 'node', entryName + '.mjs')\n  const source = join(packageRoot, 'src', entryName + '.ts')\n  const entry = existsSync(built) ? built : existsSync(source) ? source : null\n  if (entry === null) { throw new Error('missing built or source entry: ' + packagePath + '/' + entryName) }\n  execFileSync('node', [entry, ...entryArgs], { stdio: 'inherit' })\n}\nconst ensureOxlintConfig = () => {\n  runWorkspaceNode('package/monorepo-task/core-exec', 'ensure-oxlint-config', [])\n}\n\nrunWorkspaceNode('package/monorepo-task/core-exec', 'tsrs-filter', ['--build'])",
-    ],
+    runnable="//:tsrs",
+    args=["--build"],
     execution_dependencies=[
         ":sources",
         "//:gitignore",
@@ -1163,79 +1155,6 @@ adhoc_tool(
     workdir=".",
     environment="workspace",
     cache_scope="session",
-    outputs_match_mode="allow_empty",
-    workspace_invalidation_sources=core_exec_shared_reads + core_exec_test_reads,
-    extra_env_vars=[
-        "PATH",
-        "HOME",
-        "CARGO_HOME",
-        "RUSTUP_HOME",
-        "FORBIDDEN_STRINGS_RULES",
-        "PNPM_CONFIG_STORE_DIR",
-        "SLINT_EMIT_DEBUG_INFO",
-        "SLINT_ENABLE_EXPERIMENTAL_FEATURES",
-    ],
-    timeout=900,
-    log_output=True,
-)
-
-# task //package/monorepo-task/core-exec:test:tsrs-failure
-adhoc_tool(
-    name="test.tsrs-failure",
-    runnable="//:node",
-    args=[
-        "../pants-build/src/sandbox-setup.ts",
-        "--",
-        "node",
-        "--import=@monochromatic-dev/test-harness-core/ts/refuse-a-test-file-that-ran-no-test.ts",
-        "src/tsrs-failure.unit.test.ts",
-    ],
-    execution_dependencies=[
-        ":sources",
-        "//:gitignore",
-        ":dist_final_node_after_build",
-        "//:sandbox_deps_manifest",
-        "//:sandbox_setup",
-        "//:sandbox_root_inputs",
-        "//:sandbox_tools",
-        "//:workspace_sources_package_monorepo-task_core-exec",
-        "//:external_inputs_package_monorepo-task_core-exec",
-    ],
-    workdir=".",
-    cache_scope="success",
-    outputs_match_mode="allow_empty",
-    extra_env_vars=[
-        "PATH",
-        "HOME",
-        "CARGO_HOME",
-        "RUSTUP_HOME",
-        "FORBIDDEN_STRINGS_RULES",
-        "PNPM_CONFIG_STORE_DIR",
-        "SLINT_EMIT_DEBUG_INFO",
-        "SLINT_ENABLE_EXPERIMENTAL_FEATURES",
-    ],
-    timeout=900,
-    log_output=True,
-)
-
-# task //package/monorepo-task/core-exec:test:tsrs-filter
-# Workspace: writes its TypeScript build info into the package cache folder in the checkout
-adhoc_tool(
-    name="test.tsrs-filter",
-    runnable="//:node",
-    args=[
-        "--import=@monochromatic-dev/test-harness-core/ts/refuse-a-test-file-that-ran-no-test.ts",
-        "src/tsrs-filter.expensive.unit.test.ts",
-    ],
-    execution_dependencies=[
-        ":sources",
-        "//:gitignore",
-        ":build",
-        "//:workspace_sources_package_monorepo-task_core-exec",
-    ],
-    workdir=".",
-    environment="workspace",
-    cache_scope="success",
     outputs_match_mode="allow_empty",
     workspace_invalidation_sources=core_exec_shared_reads + core_exec_test_reads,
     extra_env_vars=[

@@ -675,6 +675,31 @@ Tried on 2027-01-01 with a request that Google had to refuse:
 and the job ran its 226 tests on GitHub's machine
 (run 53130128946).
 
+### What the end of the plan still changes
+
+Looked through on 2027-01-01.
+These jobs still name a Namespace machine,
+and each of them leaves it by itself once `PUSH_CHECKS_ON_GITHUB_MACHINES` is `true`:
+
+- The Rust tests,
+  Clippy and the closure rule of `main` rent machines then,
+  as the runs of branches do already.
+- The job that chooses the checks and the job that gives the one status go to GitHub's machines.
+  In 24 runs of that day they worked for 11 and 6 seconds in the middle.
+- `oxlint` and the TypeScript package tests can go to Namespace when the chooser expects to save time.
+  In the same 24 runs it sent none of them there.
+- Two jobs of the IDE release,
+  the tests and the build for x64,
+  go to GitHub's machines and get no rented one.
+  The release waits for the ARM parts,
+  which run on GitHub's machines today and take 29 and 18 minutes;
+  the x64 parts take 7.5 and 6.3 minutes on Namespace.
+- The player's tests on Windows and macOS go to GitHub's machines.
+
+So nothing has to be built for that day.
+After it,
+the steps and variables that exist only for Namespace go.
+
 ### What a rented machine has to have
 
 `mvm` prepares a machine for a developer.

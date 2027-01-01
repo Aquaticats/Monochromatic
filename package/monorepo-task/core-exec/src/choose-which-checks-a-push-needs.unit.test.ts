@@ -1551,7 +1551,6 @@ await describe({
             expect(check.wholeTree,).toBe(false,);
             expect(check.alwaysRun,).toBe(false,);
             for (const path of [
-              'package/monorepo-task/core-exec/src/tsrs-filter.expensive.unit.test.ts',
               'package/monorepo-task/core-exec/src/daily-update-whole-path.expensive.unit.test.ts',
               'package/pi-plugin/bash-poke/src/tui.expensive.unit.test.ts',
               'package/desktop-notification/c-library/Cargo.toml',
