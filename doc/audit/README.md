@@ -210,5 +210,6 @@ moved there on 2026-12-15.
 - [`turso-cargo-toml-0.6.1.md`](turso-cargo-toml-0.6.1.md)
 - [`two-lane-entry-cost.md`](two-lane-entry-cost.md)
 - [`where-a-round-spends-its-wall-clock.md`](where-a-round-spends-its-wall-clock.md)
+- [`which-part-of-the-git-program-becomes-a-package-next.md`](which-part-of-the-git-program-becomes-a-package-next.md)
 - [`wishes-from-may-that-still-hold-first-half-2026-12-17.md`](wishes-from-may-that-still-hold-first-half-2026-12-17.md)
 - [`zstd-vet-2026-06-17.md`](zstd-vet-2026-06-17.md)
