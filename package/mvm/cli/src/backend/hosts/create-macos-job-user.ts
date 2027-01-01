@@ -22,6 +22,7 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
+import { setTimeout as delay, } from 'node:timers/promises';
 
 //region Types
 
@@ -337,9 +338,21 @@ export async function createMacosJobUser({
       throw new Error(`created user ${name} has no UniqueID`,);
     }
     requireOk('hide user', await run('dscl', ['/Local/Default', '-create', `/Users/${name}`, 'IsHidden', '1',],),);
-    const staffMember = await run('dseditgroup', ['-o', 'checkmember', '-m', name, 'staff',],);
-    if (staffMember.code === 0) {
-      requireOk('remove staff membership', await run('dseditgroup', ['-o', 'edit', '-d', name, '-t', 'user', 'staff',],),);
+    await run('id', [name],);
+    let leftStaff = false;
+    for (let attempt = 0; attempt < 10; attempt += 1) {
+      await run('dseditgroup', ['-o', 'edit', '-d', name, '-t', 'user', 'staff',],);
+      // oxlint-disable-next-line no-await-in-loop -- a fresh user's group cache settles after creation
+      const staffMember = await run('dseditgroup', ['-o', 'checkmember', '-m', name, 'staff',],);
+      if (staffMember.code !== 0) {
+        leftStaff = true;
+        break;
+      }
+      // oxlint-disable-next-line no-await-in-loop -- wait for the directory cache before trying again
+      await delay(1_000,);
+    }
+    if (!leftStaff) {
+      throw new Error(`user ${name} is still in the staff group`,);
     }
     log(`step: ensure ${name} is not in staff`,);
 
@@ -362,7 +375,7 @@ export async function createMacosJobUser({
     const publicKey = (await readFile(`${keyPath}.pub`, 'utf8',)).trim();
     await mkdir(join(home, '.ssh',), { recursive: true, },);
     await writeFile(authorizedKeys, `${publicKey}\n`, { mode: 0o600, },);
-    requireOk('own authorized key', await run('chown', [`${String(uid,)}:${String(gid,)}`, authorizedKeys,],),);
+    requireOk('own home folder', await run('chown', ['-R', `${String(uid,)}:${String(gid,)}`, home,],),);
     await chmod(join(home, '.ssh',), 0o700,);
     await chmod(authorizedKeys, 0o600,);
     log(`step: install SSH public key in ${authorizedKeys}`,);
