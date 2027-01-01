@@ -405,15 +405,15 @@ await describe({
       name: 'names the missing Cloud Billing OAuth scope and the unpriced machine when Google refuses the price list',
       fn: async ctx => {
         ctx.sinon.stub(globalThis, 'fetch',)
-          .resolves(new Response(
-            JSON.stringify({
+          .resolves(Response.json(
+            {
               error: {
                 code: 403,
                 details: [{ reason: 'ACCESS_TOKEN_SCOPE_INSUFFICIENT', },],
                 message: 'Request had insufficient authentication scopes.',
                 status: 'PERMISSION_DENIED',
               },
-            },),
+            },
             { status: 403, },
           ),);
         /**
@@ -435,14 +435,14 @@ await describe({
       name: 'keeps Google\'s refusal words and names the scope when the price list is refused for another reason',
       fn: async ctx => {
         ctx.sinon.stub(globalThis, 'fetch',)
-          .resolves(new Response(
-            JSON.stringify({
+          .resolves(Response.json(
+            {
               error: {
                 code: 403,
                 message: 'Cloud Billing API has not been used in project before or it is disabled.',
                 status: 'PERMISSION_DENIED',
               },
-            },),
+            },
             { status: 403, },
           ),);
         /**
