@@ -7,6 +7,7 @@
  */
 
 import type { RunCommitPort, } from './port.ts';
+import type { CreatedMachine, } from '../types.ts';
 
 //region Port
 
@@ -35,7 +36,7 @@ export function keepingNoNewDisk(port: RunCommitPort,): RunCommitPort {
       // A run with --keep-no-disk saves no template of its own.
       return Promise.resolve();
     },
-    createMachine(request,) {
+    createMachine(request,): Promise<CreatedMachine> {
       return port.createMachine({
         ...request,
         keepNoDisk: true,

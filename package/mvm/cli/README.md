@@ -186,8 +186,7 @@ and an image that needs more than was asked gets what it needs.
 `mvm sizes` prints the local guest's disk and its cost lines leave cloud disks out,
 so a cloud disk is billed beside the machine.
 
-`mvm --backend gcloud run-commit --keep-no-disk`
-leaves no disk,
+`mvm --backend gcloud run-commit --keep-no-disk` leaves no disk,
 snapshot or template of the run behind when it ends.
 It starts from a fresh disk of the day's image instead of a kept disk of the run's name,
 and no disk is saved when the command ends,

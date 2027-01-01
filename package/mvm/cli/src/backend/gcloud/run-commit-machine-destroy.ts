@@ -181,7 +181,9 @@ async function destroyMachineAndDisk({
       zones: settleZones,
     },);
   }
-  if ((!keepsNoDisk) && (state !== undefined) && state.diskWasCreatedThisRun
+  if ((!keepsNoDisk)
+    && (state !== undefined)
+    && state.diskWasCreatedThisRun
     && ((state.templateDropped === true) || (!templateSaved))) {
     await removeThisRunsCandidateDisks({
       hostMark: state.hostMark,

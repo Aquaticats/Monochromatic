@@ -206,9 +206,13 @@ export async function runCommitWithPorts({
       const { port, } = attempt;
       if ((port.recordsOwnMachine === true) || (port.removesLeftMachinesItself === true)
         || (!isRecordProviderName(attempt.provider,))) {
-        return (effectiveArgs.keepNoDisk === true)
-          ? { ...attempt, port: keepingNoNewDisk(port,), }
-          : attempt;
+        if (effectiveArgs.keepNoDisk === true) {
+          return {
+            ...attempt,
+            port: keepingNoNewDisk(port,),
+          };
+        }
+        return attempt;
       }
       /**
        Port with the run-owned record wrapper the core adds.

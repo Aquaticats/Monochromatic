@@ -478,8 +478,12 @@ function withoutAllInstances(current: StandInWorld,): StandInWorld {
       return instance.autoDeleteDisks ?? [];
     },),
   );
-  if (autoDeleted.size === 0)
-    return { ...current, instances: [], };
+  if (autoDeleted.size === 0) {
+    return {
+      ...current,
+      instances: [],
+    };
+  }
   return {
     ...current,
     disks: (current.disks ?? []).filter(function keepsDisk(disk,) {
@@ -798,7 +802,8 @@ async function listInstances({
               return {
                 autoDelete: (instance.autoDeleteDisks === undefined)
                   ? (diskName === instance.name)
-                  : instance.autoDeleteDisks.includes(diskName),
+                  : instance.autoDeleteDisks
+                    .includes(diskName),
                 deviceName: diskName,
                 source: `${API_BASE}/${project}/zones/${instance.zone}/disks/${diskName}`,
               };
@@ -1743,9 +1748,13 @@ async function deleteInstance({
               return true;
             if (argv.includes('--delete-disks=all',) && (target.disks ?? []).includes(disk.name,))
               return false;
+            /**
+             Whether this disk goes with the machine.
+             */
             const autoDeleted = (target.autoDeleteDisks === undefined)
               ? (disk.name === name)
-              : target.autoDeleteDisks.includes(disk.name);
+              : target.autoDeleteDisks
+                .includes(disk.name);
             return !autoDeleted;
           },),
         }),
@@ -2272,11 +2281,18 @@ async function createInstance({
   if (accelerators.length > 0)
     newInstance.accelerators = accelerators;
   newInstance.disks = [(attachedDiskName === '') ? name : attachedDiskName,];
-  newInstance.autoDeleteDisks = (attachedDiskName === '')
-    ? [name,]
-    : ((diskWord !== undefined) && diskWord.split(',',).includes('auto-delete=yes',)
-      ? [attachedDiskName,]
-      : []);
+  /**
+   Whether this machine deletes its attached boot disk with it.
+   */
+  const autoDeleteBootDisk = (attachedDiskName === '')
+    || ((diskWord !== undefined)
+      && diskWord.split(',',)
+        .includes('auto-delete=yes',));
+  /**
+   Name of the disk this instance boots from.
+   */
+  const bootDiskName = (attachedDiskName === '') ? name : attachedDiskName;
+  newInstance.autoDeleteDisks = autoDeleteBootDisk ? [bootDiskName,] : [];
   if ((attachedDiskName !== '')
     && (!(world.disks ?? []).some(function sameDisk(disk,) {
       return (disk.name === attachedDiskName) && (disk.zone === zone);
