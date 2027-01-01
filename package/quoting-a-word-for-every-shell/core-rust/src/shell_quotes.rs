@@ -113,10 +113,8 @@
 //!  and the open question stands in `doc/handover/questions-for-the-owner.md`
 //!  under the heading `Veto open: a printed command is read the same by bash, zsh, ksh and fish`.
 //!
-//! A caller whose printed line must stay one line of printable characters
-//! calls `shell_quote_on_one_line` instead:
-//! it uses the same rules except that a line break or a tab takes the `printf` run
-//! used for a carriage return,
+//! A caller whose printed line must stay one line of printable characters calls `shell_quote_on_one_line` instead:
+//! it uses the same rules except that a line break or a tab takes the `printf` run used for a carriage return,
 //! an escape or a byte outside UTF-8.
 //!
 //! The same rules as `package/wg/cli-quicker/src/shell-quote.ts`.
