@@ -561,6 +561,6 @@
     }
   },
   "package/github-actions-step/test-fixture": {
-    "test-still-to-be-written": "its work is writing small scratch files and starting the step the test asks for, which the step tests that use it bound; a speed test of its own is still to be written."
+    "covered-by": { "package": "package/monorepo-task/core-exec", "reason": "its cost is the caller's: the speed tests of package/monorepo-task/core-exec stand beside the step tests that run through it." }
   }
 }

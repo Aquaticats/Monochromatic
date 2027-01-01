@@ -91,7 +91,7 @@ export async function callsOf(
 }
 
 /**
- Runs a step program of the test's package on the disposable runner, with the Node that runs the test.
+ Runs a step program on the disposable runner, with the Node that runs the test.
 
  @param fixture - The disposable runner
 
@@ -101,13 +101,13 @@ export async function callsOf(
 
  @param env - Variables of the step
 
- @param directory - Folder holding the program, the package's `src` folder when absent
+ @param directory - Folder holding the program, which the caller names, so the test runs from any folder
 
  @returns What the step left
 
  @example
  ```ts
- const run = await runStepProgram({ fixture, program: 'check-runner-architecture.ts', env: { MACHINE: 'x86_64', }, },);
+ const run = await runStepProgram({ fixture, directory: import.meta.dirname, program: 'check-runner-architecture.ts', },);
  ```
  */
 export async function runStepProgram(
@@ -116,16 +116,13 @@ export async function runStepProgram(
     program,
     args = [],
     env = {},
-    directory = join(
-      process.cwd(),
-      'src',
-    ),
+    directory,
   }: {
     readonly fixture: StepFixture;
     readonly program: string;
     readonly args?: readonly string[];
     readonly env?: Readonly<Record<string, string>>;
-    readonly directory?: string;
+    readonly directory: string;
   },
 ): Promise<StepRun> {
   return await fixture.run({
