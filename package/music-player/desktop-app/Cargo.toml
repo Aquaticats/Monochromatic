@@ -282,6 +282,8 @@ monochromatic-speed-comparison-in-turns = { path = "../../speed-comparison-in-tu
 # Re-exports the `log` facade so `logging_tests` sends a real `log` record through the bridge (issue 1010);
 # the crate is already in the tree through tracing-subscriber's `tracing-log` feature.
 tracing-log = { workspace = true }
+# Decodes the picture the preview viewer writes, to check its dimensions and one drawn pixel.
+image = { workspace = true, default-features = false, features = ["png"] }
 
 # Which processes hold a file under a folder, for the test that nothing is held after an eject. That test reads /proc,
 # and the crate builds on Linux only.
@@ -350,6 +352,7 @@ i-slint-backend-testing = { git = "https://github.com/Aquaticat/slint", rev = "0
 i-slint-backend-winit = { git = "https://github.com/Aquaticat/slint", rev = "0a499eeced5befb255fa4129d2a3e7a8a6afca16" }
 i-slint-core = { git = "https://github.com/Aquaticat/slint", rev = "0a499eeced5befb255fa4129d2a3e7a8a6afca16" }
 icu_segmenter = ">=2.4.0"
+image = { version = ">=0.25.10", default-features = false }
 jiff = { version = ">=1.1.1", default-features = false }
 libc = ">=0.2.192"
 objc2-app-kit = { version = ">=0.3.2", default-features = false }
