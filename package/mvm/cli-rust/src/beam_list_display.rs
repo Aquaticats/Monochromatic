@@ -71,6 +71,19 @@ use crate::beam_list_reading::Machine;
 /// ```
 use crate::beam_text_masking::utf16_length;
 
+/// Import the map from machine name to worktree words.
+/// What:
+///     `HashMap` looks up worktree words by machine name in constant expected time.
+///     Its sibling `BTreeMap` keeps keys sorted instead of hashed.
+/// Why:
+///     Each printed row asks whether a record names its machine's worktree.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const worktrees = new Map<string, string>();
+/// ```
+use std::collections::HashMap;
+
 /// Smallest column width today's listing gives machine names.
 ///
 /// In TS you'd write (pseudocode):
@@ -155,19 +168,21 @@ fn pad_name(
 /// What:
 ///     `fn show_rows` applies the prefix rule,
 ///     pads names to today's column,
-///     prints one row per machine and the left-out count when a prefix hid machines.
+///     prints one row per machine with its record's worktree when one names it,
+///     and prints the left-out count when a prefix hid machines.
 ///     Its sibling is TypeScript's `showRows` for the fields Beam fills.
 /// Why:
 ///     A listing with a prefix names only this round's machines and counts the rest.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function showRows({ vms, prefix, complete }) { ... }
+/// function showRows({ vms, prefix, complete, worktrees }) { ... }
 /// ```
 pub(crate) fn show_rows(
     machines: &[Machine],
     prefix: Option<&str>,
     complete: bool,
+    worktrees: &HashMap<String, String>,
 ) -> Result<(String, String), String> {
     // What: the machines this listing shows and how many the prefix left out.
     // Why:  every printed row and the count come from these.
@@ -276,7 +291,19 @@ pub(crate) fn show_rows(
         } else {
             format!("  ({size})")
         };
-        stdout.push_str(format!("{name_cell}{}{size_clause}\n", machine.status).as_str());
+        // What: the worktree words a record names for this machine.
+        // Why:  today's row prints a `made in` clause only when a record carries one.
+        let from_worktree: String = match worktrees.get(display_name) {
+            Some(worktree) => format!("  made in {worktree}"),
+            None => String::new(),
+        };
+        stdout.push_str(
+            format!(
+                "{name_cell}{}{size_clause}{from_worktree}\n",
+                machine.status
+            )
+            .as_str(),
+        );
     }
     // What: the side line counting machines the prefix hid, empty when none were hidden.
     // Why:  a round reads the count without any other round's name.

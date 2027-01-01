@@ -1090,10 +1090,9 @@ fn ignores_a_run_owned_record_of_another_provider() {
 /// ```
 #[test]
 fn ignores_a_run_owned_record_of_another_computer() {
-    // What: a living process number for a record whose computer mark is another one.
+    // What: a process that has ended, for a record whose computer mark is another one.
     // Why:  the computer filter must skip it before the ended owner is checked.
     let pid: u32 = std::process::id();
-    let start: String = process_start_of(pid);
     let namespace: String = process_namespace_of(pid);
     check_both_prepared(
         "a record of another computer",
@@ -1111,8 +1110,8 @@ fn ignores_a_run_owned_record_of_another_computer() {
                     owner: Some("run"),
                     computer: Some("stand-in-other-computer"),
                     worktree: None,
-                    pid,
-                    process_start: start.as_str(),
+                    pid: ended_process_number(),
+                    process_start: "0",
                     process_namespace: Some(namespace.as_str()),
                 },
             );

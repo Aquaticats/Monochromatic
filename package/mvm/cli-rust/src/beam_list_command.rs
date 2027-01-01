@@ -1,14 +1,12 @@
 //! What:
 //!     Runs one Beam listing command with today's words,
-//!     environment and deadline,
-//!     and decides when provider records make the call hand over before Beam starts.
+//!     environment and deadline.
 //! Why:
-//!     One listing is one `beam vm list` call with the same limit,
-//!     stream capture and hand-over conditions today's program uses.
+//!     One listing is one `beam vm list` call with the same limit and stream capture today's program uses.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! // package/mvm/cli/src/backend/beam-command-runner.ts, beam-configuration.ts, machine-presence.ts and provider-records.ts
+//! // package/mvm/cli/src/backend/beam-command-runner.ts, beam-configuration.ts and machine-presence.ts
 //! ```
 
 /// Import the shared bounded child runner.
@@ -58,13 +56,12 @@ use monochromatic_starting_and_watching_programs::a_start_that_is_tried_again_an
 /// ```
 use serde_json::Value;
 
-/// Import the environment reader for the beam command and home folder.
+/// Import the environment reader for the beam command.
 /// What:
 ///     `std::env::var` reads one variable's text value.
 ///     Its sibling `var_os` reads a value that need not be UTF-8 text.
 /// Why:
-///     The command,
-///     its leading words and the provider-record folder come from the same variables today's program reads.
+///     The command and its leading words come from the same variable today's program reads.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -72,46 +69,19 @@ use serde_json::Value;
 /// ```
 use std::env;
 
-/// Import the filesystem calls that find the provider-record folder and read its metadata.
-/// What:
-///     `std::fs::metadata` reads one path's metadata without following a final symlink's content.
-///     Its sibling `read_dir` lists entries.
-/// Why:
-///     An existing or unreadable provider-record folder makes the call hand over before Beam starts.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { stat } from 'node:fs/promises';
-/// ```
-use std::fs;
-
 /// Import the failure kind that names a timeout.
 /// What:
 ///     `ErrorKind` is the standard library's name for a failure class and `ErrorKind::TimedOut`
 ///     is its name for the shared runner's ceiling answer.
 ///     Its sibling is `io::Error` (the failure value itself).
 /// Why:
-///     A past-deadline Beam listing keeps today's deadline sentence,
-///     and an absent provider-record folder is no hand-over.
+///     A past-deadline Beam listing keeps today's deadline sentence.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // Built in: AbortSignal.timeout(60_000) fires with a TimeoutError.
 /// ```
 use std::io::ErrorKind;
-
-/// Import the borrowed and owned filesystem path types.
-/// What:
-///     `Path` borrows a path and `PathBuf` owns one.
-///     Their sibling `String` cannot join path segments.
-/// Why:
-///     The provider-record folder path is built from the home folder.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { join } from 'node:path';
-/// ```
-use std::path::PathBuf;
 
 /// Import the process builder and the standard-input kind.
 /// What:
@@ -154,14 +124,6 @@ use std::time::Duration;
 /// ```
 const BEAM_COMMAND_ENV: &str = "MVM_BEAM_COMMAND";
 
-/// Environment variable overriding the provider-record folder.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const PROVIDER_RECORDS_DIR_ENV = 'MVM_PROVIDER_RECORDS_DIR';
-/// ```
-const PROVIDER_RECORDS_DIR_ENV: &str = "MVM_PROVIDER_RECORDS_DIR";
-
 /// Longest one Beam listing may take before mvm kills it,
 /// copied from `LIST_TIMEOUT_MS` in `package/mvm/cli/src/backend/beam/machine-presence.ts:46`.
 ///
@@ -193,68 +155,6 @@ pub(crate) struct BeamAnswer {
     pub(crate) stderr: String,
     /// Whether this call's deadline ended Beam.
     pub(crate) timed_out: bool,
-}
-
-/// Find the provider-record folder today's program reads.
-/// What:
-///     `fn provider_records_dir() -> Option<PathBuf>` answers the trimmed `MVM_PROVIDER_RECORDS_DIR` override,
-///     else `~/.local/share/mvm/provider-records`,
-///     and nothing when HOME is unset or empty.
-///     Its sibling is today's `providerRecordsDir`.
-/// Why:
-///     The Rust program hands over before starting Beam whenever that folder exists or cannot be checked.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function providerRecordsDir(): string { const override = (process.env.MVM_PROVIDER_RECORDS_DIR ?? '').trim(); return override !== '' ? override : join(DATA_DIR, 'provider-records'); }
-/// ```
-fn provider_records_dir() -> Option<PathBuf> {
-    // What: the override variable's trimmed value.
-    // Why:  a non-empty override replaces the folder under HOME.
-    let override_text: String = env::var(PROVIDER_RECORDS_DIR_ENV).unwrap_or_default();
-    let trimmed: &str = override_text.trim();
-    if !trimmed.is_empty() {
-        return Some(PathBuf::from(trimmed));
-    }
-    // What: the home folder's text value.
-    // Why:  today's data folder stands under it.
-    let home: String = env::var("HOME").ok()?;
-    if home.is_empty() {
-        return None;
-    }
-    return Some(
-        PathBuf::from(home)
-            .join(".local")
-            .join("share")
-            .join("mvm")
-            .join("provider-records"),
-    );
-}
-
-/// Whether today's program would read provider records or sweep them for this call.
-/// What:
-///     `fn reads_provider_records() -> bool` answers true when the folder cannot be located,
-///     exists,
-///     or fails metadata for any reason other than absence.
-///     Its sibling is today's `sweepEndedRunMachines` and `printListing` store reads.
-/// Why:
-///     Any read of those records may sweep machines or print lines,
-/// so the call hands over before Beam starts.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const readsProviderRecords = () => { const dir = providerRecordsDir(); return statSync(dir, { throwIfNoEntry: false }) !== undefined; };
-/// ```
-pub(crate) fn reads_provider_records() -> bool {
-    // What: the provider-record folder, absent when HOME cannot name one.
-    // Why:  an unknown folder is handed over so today's program decides what it holds.
-    let Some(directory) = provider_records_dir() else {
-        return true;
-    };
-    return match fs::metadata(directory.as_path()) {
-        Ok(_) => true,
-        Err(error) => error.kind() != ErrorKind::NotFound,
-    };
 }
 
 /// Tell whether a word is the `--` boundary.
