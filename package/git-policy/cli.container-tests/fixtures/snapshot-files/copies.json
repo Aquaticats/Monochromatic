@@ -82,39 +82,6 @@
           "mode": "644",
           "path": "package/cargo-build-folder-copy/core-rust/src/inside.txt",
           "text": "inside cargo-build-folder-copy/core-rust/src\n"
-        },
-        {
-          "kind": "dir",
-          "mode": "755",
-          "path": "package/quoting-a-word-for-every-shell"
-        },
-        {
-          "kind": "dir",
-          "mode": "755",
-          "path": "package/quoting-a-word-for-every-shell/core-rust"
-        },
-        {
-          "kind": "file",
-          "mode": "600",
-          "path": "package/quoting-a-word-for-every-shell/core-rust/Cargo.lock",
-          "text": "# lock quoting-a-word-for-every-shell/core-rust\n"
-        },
-        {
-          "kind": "file",
-          "mode": "644",
-          "path": "package/quoting-a-word-for-every-shell/core-rust/Cargo.toml",
-          "text": "[package]\nname = \"fixture-quoting-a-word-for-every-shell-core-rust\"\n"
-        },
-        {
-          "kind": "dir",
-          "mode": "755",
-          "path": "package/quoting-a-word-for-every-shell/core-rust/src"
-        },
-        {
-          "kind": "file",
-          "mode": "644",
-          "path": "package/quoting-a-word-for-every-shell/core-rust/src/inside.txt",
-          "text": "inside quoting-a-word-for-every-shell/core-rust/src\n"
         }
       ],
       "linkResolvesInside": true,
@@ -170,39 +137,6 @@
           "mode": "644",
           "path": "package/cargo-build-folder-copy/core-rust/src/inside.txt",
           "text": "inside cargo-build-folder-copy/core-rust/src\n"
-        },
-        {
-          "kind": "dir",
-          "mode": "755",
-          "path": "package/quoting-a-word-for-every-shell"
-        },
-        {
-          "kind": "dir",
-          "mode": "755",
-          "path": "package/quoting-a-word-for-every-shell/core-rust"
-        },
-        {
-          "kind": "file",
-          "mode": "600",
-          "path": "package/quoting-a-word-for-every-shell/core-rust/Cargo.lock",
-          "text": "# lock quoting-a-word-for-every-shell/core-rust\n"
-        },
-        {
-          "kind": "file",
-          "mode": "644",
-          "path": "package/quoting-a-word-for-every-shell/core-rust/Cargo.toml",
-          "text": "[package]\nname = \"fixture-quoting-a-word-for-every-shell-core-rust\"\n"
-        },
-        {
-          "kind": "dir",
-          "mode": "755",
-          "path": "package/quoting-a-word-for-every-shell/core-rust/src"
-        },
-        {
-          "kind": "file",
-          "mode": "644",
-          "path": "package/quoting-a-word-for-every-shell/core-rust/src/inside.txt",
-          "text": "inside quoting-a-word-for-every-shell/core-rust/src\n"
         }
       ],
       "name": "single-executable-file",
@@ -268,39 +202,6 @@
           "mode": "644",
           "path": "package/cargo-build-folder-copy/core-rust/src/inside.txt",
           "text": "inside cargo-build-folder-copy/core-rust/src\n"
-        },
-        {
-          "kind": "dir",
-          "mode": "755",
-          "path": "package/quoting-a-word-for-every-shell"
-        },
-        {
-          "kind": "dir",
-          "mode": "755",
-          "path": "package/quoting-a-word-for-every-shell/core-rust"
-        },
-        {
-          "kind": "file",
-          "mode": "600",
-          "path": "package/quoting-a-word-for-every-shell/core-rust/Cargo.lock",
-          "text": "# lock quoting-a-word-for-every-shell/core-rust\n"
-        },
-        {
-          "kind": "file",
-          "mode": "644",
-          "path": "package/quoting-a-word-for-every-shell/core-rust/Cargo.toml",
-          "text": "[package]\nname = \"fixture-quoting-a-word-for-every-shell-core-rust\"\n"
-        },
-        {
-          "kind": "dir",
-          "mode": "755",
-          "path": "package/quoting-a-word-for-every-shell/core-rust/src"
-        },
-        {
-          "kind": "file",
-          "mode": "644",
-          "path": "package/quoting-a-word-for-every-shell/core-rust/src/inside.txt",
-          "text": "inside quoting-a-word-for-every-shell/core-rust/src\n"
         }
       ],
       "name": "overwrites-existing-file-and-merges-existing-directory",
@@ -360,39 +261,6 @@
           "mode": "644",
           "path": "package/cargo-build-folder-copy/core-rust/src/inside.txt",
           "text": "inside cargo-build-folder-copy/core-rust/src\n"
-        },
-        {
-          "kind": "dir",
-          "mode": "755",
-          "path": "package/quoting-a-word-for-every-shell"
-        },
-        {
-          "kind": "dir",
-          "mode": "755",
-          "path": "package/quoting-a-word-for-every-shell/core-rust"
-        },
-        {
-          "kind": "file",
-          "mode": "600",
-          "path": "package/quoting-a-word-for-every-shell/core-rust/Cargo.lock",
-          "text": "# lock quoting-a-word-for-every-shell/core-rust\n"
-        },
-        {
-          "kind": "file",
-          "mode": "644",
-          "path": "package/quoting-a-word-for-every-shell/core-rust/Cargo.toml",
-          "text": "[package]\nname = \"fixture-quoting-a-word-for-every-shell-core-rust\"\n"
-        },
-        {
-          "kind": "dir",
-          "mode": "755",
-          "path": "package/quoting-a-word-for-every-shell/core-rust/src"
-        },
-        {
-          "kind": "file",
-          "mode": "644",
-          "path": "package/quoting-a-word-for-every-shell/core-rust/src/inside.txt",
-          "text": "inside quoting-a-word-for-every-shell/core-rust/src\n"
         }
       ],
       "name": "file-onto-existing-directory-refusal",

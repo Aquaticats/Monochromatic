@@ -182,15 +182,15 @@
       "to": "<root>/snapshot-context/package/cargo-build-folder-copy/core-rust/src"
     },
     {
-      "from": "<packageRoot>/package/quoting-a-word-for-every-shell/core-rust/Cargo.toml",
+      "from": "<packageRoot>/quoting-a-word-for-every-shell/core-rust/Cargo.toml",
       "to": "<root>/snapshot-context/package/quoting-a-word-for-every-shell/core-rust/Cargo.toml"
     },
     {
-      "from": "<packageRoot>/package/quoting-a-word-for-every-shell/core-rust/Cargo.lock",
+      "from": "<packageRoot>/quoting-a-word-for-every-shell/core-rust/Cargo.lock",
       "to": "<root>/snapshot-context/package/quoting-a-word-for-every-shell/core-rust/Cargo.lock"
     },
     {
-      "from": "<packageRoot>/package/quoting-a-word-for-every-shell/core-rust/src",
+      "from": "<packageRoot>/quoting-a-word-for-every-shell/core-rust/src",
       "to": "<root>/snapshot-context/package/quoting-a-word-for-every-shell/core-rust/src"
     },
     {
