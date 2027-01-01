@@ -109,19 +109,20 @@ fn virtual_store_dir_setting(text: &str) -> Option<String> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function theCopyNamesAMovedVirtualStore(folder: string, store: string): boolean {
+/// function theCopyNamesAMovedVirtualStore(folder: string, root: string, store: string): boolean {
 ///   const text = readFile(folder + '/node_modules/.modules.yaml');
 ///   if (text === undefined) return false;
 ///   const setting = virtualStoreDirSetting(text);
 ///   if (!setting) return false;
 ///   const modules = folder + '/node_modules';
 ///   const target = isAbsolute(setting) ? setting : folded(modules + '/' + setting);
-///   if (target.startsWith(realpath(folder)) || target.startsWith(folded(folder)) || target.startsWith(store)) return false;
+///   if (target.startsWith(root) || target.startsWith(folded(folder)) || target.startsWith(store)) return false;
 ///   return !isDirectory(target);
 /// }
 /// ```
 pub(super) fn the_copy_names_a_moved_virtual_store(
     folder: &Path,
+    root: &Path,
     store: &Path,
 ) -> bool {
     // What: the modules folder and the manifest pnpm writes in it.
@@ -151,13 +152,10 @@ pub(super) fn the_copy_names_a_moved_virtual_store(
     // What: the target with its `.` and `..` parts folded.
     // Why: pnpm compares folded paths, and a stored relative path may climb.
     let target: PathBuf = folded_path(joined.as_path());
-    // What: the folder's physical and spelled paths.
+    // What: the folder's spelled path.
     // Why: a target inside the copy is right at any depth.
-    let Ok(root) = std::fs::canonicalize(folder) else {
-        return false;
-    };
     let spelled_root: PathBuf = folded_path(folder);
-    if target.starts_with(&root) || target.starts_with(&spelled_root) || target.starts_with(store) {
+    if target.starts_with(root) || target.starts_with(&spelled_root) || target.starts_with(store) {
         return false;
     }
     // What: whether a directory stands where the recorded virtual store path leads.

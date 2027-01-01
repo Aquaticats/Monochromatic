@@ -157,12 +157,10 @@ fn resolved_link_target(link: &Path) -> Option<PathBuf> {
 /// ```
 fn a_link_leaves_the_folder(
     folder: &Path,
+    root: &Path,
     home: &Path,
     env_map: &EnvMap,
 ) -> bool {
-    let Ok(root) = std::fs::canonicalize(folder) else {
-        return false;
-    };
     let spelled_root: PathBuf = folded_path(folder);
     let store: PathBuf = folded_path(pnpm_home_dir(env_map, home).as_path());
     let modules: PathBuf = folder.join(MODULES);
@@ -180,7 +178,7 @@ fn a_link_leaves_the_folder(
         let Some(target) = resolved_link_target(entry.path().as_path()) else {
             continue;
         };
-        if !target.starts_with(&root)
+        if !target.starts_with(root)
             && !target.starts_with(&spelled_root)
             && !target.starts_with(&store)
         {
@@ -213,9 +211,12 @@ pub(super) fn the_folder_needs_relinking(
         if !sees_work(folder, env_map) {
             continue;
         }
+        let Ok(root) = std::fs::canonicalize(folder) else {
+            return false;
+        };
         let store: PathBuf = folded_path(pnpm_home_dir(env_map, home).as_path());
-        return a_link_leaves_the_folder(folder, home, env_map)
-            || the_copy_names_a_moved_virtual_store(folder, store.as_path());
+        return a_link_leaves_the_folder(folder, root.as_path(), home, env_map)
+            || the_copy_names_a_moved_virtual_store(folder, root.as_path(), store.as_path());
     }
     return false;
 }
