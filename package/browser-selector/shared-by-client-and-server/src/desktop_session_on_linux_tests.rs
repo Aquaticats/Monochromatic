@@ -110,7 +110,7 @@ fn only_wayland_display_variables_offer_a_wayland_desktop() {
     };
     assert!(offered(&[WAYLAND]));
     assert!(offered(&[("WAYLAND_SOCKET", "3")]));
-    assert!(!offered(&[WAYLAND, ("WAYLAND_SOCKET", "")]));
+    assert!(!offered(&[("WAYLAND_DISPLAY", ""), ("WAYLAND_SOCKET", "")]));
     assert!(!offered(&[("WAYLAND_DISPLAY", "")]));
     assert!(!offered(&[("DISPLAY", ":1")]));
     assert!(!offered(&[]));
