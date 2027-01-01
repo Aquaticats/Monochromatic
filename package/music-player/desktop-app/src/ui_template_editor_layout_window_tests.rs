@@ -16,15 +16,6 @@
 //! so a larger system text size could not grow its rows,
 //! and a lying fold had no row hop at all.
 
-use i_slint_backend_testing::ElementHandle;
-use music_player::fold::{
-    Fold,
-    FoldAnswer,
-    FoldBounds,
-    FoldOcclusion,
-    FoldOrientation,
-};
-
 use crate::AppWindow;
 use crate::ui_settings::open_settings;
 use crate::ui_test_support::{
@@ -34,6 +25,14 @@ use crate::ui_test_support::{
     load_library,
     settle,
     tap,
+};
+use i_slint_backend_testing::ElementHandle;
+use music_player::fold::{
+    Fold,
+    FoldAnswer,
+    FoldBounds,
+    FoldOcclusion,
+    FoldOrientation,
 };
 
 /// Widths of the three layouts of the page:
@@ -49,6 +48,8 @@ const SCALES: [f32; 2] = [1.0, 2.0];
 const RESET_GROWTH_SCALE: f32 = 3.0;
 /// Slack in px for two edges that must meet or stay inside a bound.
 const SLACK: f32 = 0.5;
+/// A row can place its first text one whole pixel below its own text block top by layout rounding.
+const LAYOUT_ROUNDING_PX: f32 = 1.0;
 
 /// Gives the only element with the qualified id `id`.
 fn only(
@@ -243,6 +244,197 @@ fn a_lying_fold_moves_the_template_field_off_its_band_at_every_width_and_text_si
                     !touches,
                     "at {width} px and {scale} scale a text box at x {x}, y {top}..{bottom} (width {text_width}) sits on the lying fold band {band:?}"
                 );
+            }
+        }
+    }
+}
+
+/// Gives true when `boxes` holds a box within `SLACK` of `wanted` on every edge.
+fn has_box_near(
+    boxes: &[(f32, f32, f32, f32)],
+    wanted: (f32, f32, f32, f32),
+) -> bool {
+    return boxes.iter().any(|found| {
+        return (found.0 - wanted.0).abs() <= SLACK
+            && (found.1 - wanted.1).abs() <= SLACK
+            && (found.2 - wanted.2).abs() <= SLACK
+            && (found.3 - wanted.3).abs() <= SLACK;
+    });
+}
+
+/// Gives the box of the `index`th element with id `id`,
+/// in tree order.
+fn nth_box(
+    app: &AppWindow,
+    id: &str,
+    index: usize,
+) -> (f32, f32, f32, f32) {
+    let found: Vec<ElementHandle> = ElementHandle::find_by_element_id(app, id).collect();
+    assert!(
+        index < found.len(),
+        "element {id} has index {index} among {} found",
+        found.len()
+    );
+    return box_of(&found[index]);
+}
+
+/// Uses preview rows whose second title and field rows whose fourth row wrap,
+/// so the fold tests cover a wrapping row.
+fn use_wrapping_rows(app: &AppWindow) {
+    use crate::{
+        EditorFieldRow,
+        EditorPreviewRow,
+    };
+    let previews: Vec<EditorPreviewRow> = vec![
+        EditorPreviewRow {
+            title: "Waterloo".into(),
+            supporting: "3:20 −1.0 dBTP".into(),
+        },
+        EditorPreviewRow {
+            title: "A second preview title long enough to wrap onto another line inside its row at every width and text size".into(),
+            supporting: "4:00 −1.2 dBTP".into(),
+        },
+    ];
+    app.set_editor_preview_rows(crate::ui_screen::model_of(previews));
+    let long_label = "A field name long enough to wrap onto another line inside its row";
+    let long_value = "A value long enough to wrap onto another line beside the insert call";
+    let long_insert = "mi(a_field_name_that_wraps_onto_another_line)";
+    let fields: Vec<EditorFieldRow> = (0..7)
+        .map(|index| {
+            return if index == 3 {
+                EditorFieldRow {
+                    label: long_label.into(),
+                    insert: long_insert.into(),
+                    value: long_value.into(),
+                }
+            } else {
+                EditorFieldRow {
+                    label: format!("Field {index}").into(),
+                    insert: format!("mi(field_{index})").into(),
+                    value: format!("Value {index}").into(),
+                }
+            };
+        })
+        .collect();
+    app.set_editor_fields(crate::ui_screen::model_of(fields));
+    settle();
+    advance(200);
+}
+
+/// One row the lying fold cuts in the template editor,
+/// its element and index,
+/// and what the row is called in a
+/// failure message.
+struct FoldRow {
+    element_id: &'static str,
+    index: usize,
+    label: &'static str,
+}
+
+/// Asserts a lying fold moves neither a row above the cut nor rows below it by another distance:
+/// every row before the
+/// cut stays where it was to the pixel,
+/// the cut row's text rests on the band's bottom edge and the rows after it keep
+/// their distances.
+fn assert_lying_fold_moves_only_the_cut_row_and_those_after_it(
+    app: &AppWindow,
+    width: f32,
+    scale: f32,
+    row: &FoldRow,
+) {
+    let target = nth_box(app, row.element_id, row.index);
+    let before = page_text_boxes(app);
+    let fold = lying_fold(target.1 + target.3 / 2.0, 40.0, width);
+    let band = music_player::fold::lying_band(&fold, width, WINDOW_HEIGHT)
+        .expect("the lying fold crosses the window");
+    let cut_text_top = target.1;
+    crate::ui_fold::apply_answer(app, &fold);
+    settle();
+    advance(200);
+    let after = page_text_boxes(app);
+    let cut_after = nth_box(app, row.element_id, row.index);
+    let delta = cut_after.1 - target.1;
+    assert!(
+        cut_after.1 >= band.1 - SLACK && cut_after.1 <= band.1 + SLACK + LAYOUT_ROUNDING_PX,
+        "at {width} px and {scale} scale the {} cut row's text starts at {}, not on or just below the band bottom {}",
+        row.label,
+        cut_after.1,
+        band.1
+    );
+    for (x, y, text_width, text_height) in &after {
+        let top = *y;
+        let bottom = *y + *text_height;
+        let touches = bottom > band.0 + SLACK && top < band.1 - SLACK;
+        assert!(
+            !touches,
+            "at {width} px and {scale} scale a text box at x {x}, y {top}..{bottom} (width {text_width}) sits on the lying fold band {band:?} with the {} cut",
+            row.label
+        );
+    }
+    for (x, y, text_width, text_height) in &before {
+        let box_before = (*x, *y, *text_width, *text_height);
+        if *y < cut_text_top - SLACK {
+            assert!(
+                has_box_near(&after, box_before),
+                "at {width} px and {scale} scale a row before the {} cut moved: text at x {x}, y {y}..{} (width {text_width}) was not at the same place after the fold",
+                row.label,
+                y + text_height
+            );
+        } else {
+            let moved = (*x, *y + delta, *text_width, *text_height);
+            assert!(
+                has_box_near(&after, moved),
+                "at {width} px and {scale} scale a row at or after the {} cut did not move by the strip {delta}: text at x {x}, y {y}..{} (width {text_width}) was not at y {} after the fold",
+                row.label,
+                y + text_height,
+                y + delta
+            );
+        }
+    }
+}
+
+/// A lying fold at a preview row,
+/// the template field,
+/// a middle field row and the last field row moves only the cut row
+/// and those after it at every width and text size,
+/// with a row that wraps.
+#[test]
+fn a_lying_fold_moves_only_the_cut_row_and_those_after_it_in_the_template_editor() {
+    for width in WIDTHS {
+        for scale in SCALES {
+            let app = editor_at(width, WINDOW_HEIGHT, scale);
+            use_wrapping_rows(&app);
+            let field_rows =
+                ElementHandle::find_by_element_id(&app, "TemplateEditor::field-fold-row").count();
+            assert!(field_rows >= 7, "the seven field rows are drawn");
+            for row in [
+                FoldRow {
+                    element_id: "TemplateEditor::title-text",
+                    index: 1,
+                    label: "second preview row",
+                },
+                FoldRow {
+                    element_id: "TemplateEditor::field-fold",
+                    index: 0,
+                    label: "template field",
+                },
+                FoldRow {
+                    element_id: "TemplateEditor::headline",
+                    index: field_rows / 2,
+                    label: "middle field row",
+                },
+                FoldRow {
+                    element_id: "TemplateEditor::headline",
+                    index: field_rows - 1,
+                    label: "last field row",
+                },
+            ] {
+                assert_lying_fold_moves_only_the_cut_row_and_those_after_it(
+                    &app, width, scale, &row,
+                );
+                crate::ui_fold::apply_answer(&app, &music_player::fold::FoldAnswer::NoFoldKnown);
+                settle();
+                advance(200);
             }
         }
     }
