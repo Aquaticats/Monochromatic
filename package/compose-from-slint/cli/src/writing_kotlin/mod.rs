@@ -310,27 +310,6 @@ fn fills_parent_cross_axis(
     property: &str,
 ) -> bool {
     // The property name each parent layout owns on its cross axis.
-    if property == "width" {
-        let info = {
-            let borrowed = element.borrow();
-            let id = borrowed.id.to_string();
-            let root_base = borrowed
-                .enclosing_component
-                .upgrade()
-                .map(|c| format!("{:?}", c.root_element.borrow().base_type));
-            let mut detail = String::new();
-            for (name, cell) in borrowed.real_bindings() {
-                if name.as_str() == "width" {
-                    let binding = cell.borrow();
-                    if binding.from_source {
-                        detail = format!("expr={:?}", binding.expression);
-                    }
-                }
-            }
-            format!("id={id} root_base={root_base:?} {detail}")
-        };
-        eprintln!("FILLDEBUG {info}");
-    }
     let borrowed = element.borrow();
     for (name, cell) in borrowed.real_bindings() {
         if name.as_str() != property {
@@ -350,7 +329,17 @@ fn fills_parent_cross_axis(
             && reference.declared_name() == property
         {
             let target = reference.element();
-            let target_is_parent_cross_layout = match &target.borrow().base_type {
+            if std::rc::Rc::ptr_eq(&target, element) {
+                continue;
+            }
+            let target_base = target.borrow().base_type.clone();
+            let target_root_base = match &target_base {
+                i_slint_compiler::element_type::ElementType::Component(component) => {
+                    Some(component.root_element.borrow().base_type.clone())
+                }
+                _ => None,
+            };
+            let is_cross_layout = |base: &i_slint_compiler::element_type::ElementType| match base {
                 i_slint_compiler::element_type::ElementType::Builtin(builtin)
                     if builtin.name == "VerticalLayout" && property == "width" =>
                 {
@@ -363,7 +352,9 @@ fn fills_parent_cross_axis(
                 }
                 _ => false,
             };
-            if target_is_parent_cross_layout && !std::rc::Rc::ptr_eq(&target, element) {
+            if is_cross_layout(&target_base)
+                || target_root_base.as_ref().is_some_and(is_cross_layout)
+            {
                 return true;
             }
         }
