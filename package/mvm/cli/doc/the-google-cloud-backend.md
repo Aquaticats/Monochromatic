@@ -141,6 +141,21 @@ Compute Engine prices come from the Cloud Billing Catalog API's Compute Engine S
 or from a dated copy refreshed daily under `~/.cache/mvm/price-lists/` (moved by `MVM_PRICE_LISTS_DIR`);
 all fitting types in all selected zones are ordered cheapest first by the rate the list gives,
 spot before standard where spot is cheaper.
+Google's [method reference](https://cloud.google.com/billing/docs/reference/rest/v1/services.skus/list#Authorization-scopes)
+says that request "Requires one of the following OAuth scopes",
+and lists `https://www.googleapis.com/auth/cloud-platform`,
+`https://www.googleapis.com/auth/cloud-billing`
+and `https://www.googleapis.com/auth/cloud-billing.readonly`.
+mvm names the right `https://www.googleapis.com/auth/cloud-billing.readonly` when Google refuses the price list,
+saying the account is missing it when Google's words name insufficient scopes,
+and always says the machine runs without a price.
+The request cannot be made with no right:
+Google accepts only those OAuth scopes.
+Google's [page on reading public prices](https://cloud.google.com/billing/v1/how-tos/catalog-api?hl=en)
+says "Before you can use the Cloud Billing Catalog API,
+you'll need to enable the Cloud Billing API and get an API key.",
+so the Cloud Billing API (`cloudbilling.googleapis.com`) must be enabled in the project,
+while mvm sends the existing `gcloud` login's OAuth token rather than an API key.
 A stale copy names its old date and refresh failure,
 and an unreadable list names its fallback.
 Spot is asked for first with `--instance-termination-action=DELETE`;
