@@ -103,7 +103,7 @@ class TrackDetailsMessagesTest {
     fun splitBelowTextCountsCodePoints() {
         val emoji = "😀"
         assertEquals(
-            listOf("a", emoji, "b"),
+            listOf("a${emoji}", "b"),
             splitBelowText("a${emoji}b", maxChars = 2),
         )
         assertEquals(
