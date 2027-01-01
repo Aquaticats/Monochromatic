@@ -638,6 +638,10 @@ pub(crate) fn run_beam_new(
     });
 }
 
+/// What:
+///     The control of a create call that never answers.
+/// Why:
+///     The deadline and its sentence are shown without waiting out the real five minutes.
 #[cfg(test)]
 #[path = "beam_create_signals_tests.rs"]
 mod tests;

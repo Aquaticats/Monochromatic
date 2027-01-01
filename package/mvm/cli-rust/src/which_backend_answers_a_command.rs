@@ -430,13 +430,7 @@ pub(crate) fn answer_of_the_backend(
 ) -> Option<SizesAnswer> {
     // What: the answer of the one module this command and this backend name, or an early return of nothing.
     // Why:  a command no module here answers goes to today's program unchanged.
-    let found: SizesAnswer = if command == "create" {
-        if backend_word == "beam" {
-            beam_create_answer(matches, raw_words)
-        } else {
-            return None;
-        }
-    } else if command == "sizes" {
+    let found: SizesAnswer = if command == "sizes" {
         if backend_word == "gcloud" {
             gcloud_sizes_answer(matches)
         } else if backend_word == "beam" {
@@ -493,6 +487,8 @@ pub(crate) fn answer_of_the_backend(
     } else if command == "create" {
         if backend_word == "podman" {
             podman_create_answer(matches, raw_words)
+        } else if backend_word == "beam" {
+            beam_create_answer(matches, raw_words)
         } else {
             return None;
         }
