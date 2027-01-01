@@ -120,6 +120,8 @@ class TextInputTextProp(
     // Why: a binding such as `text: root.draft` follows the property it reads.
     fun bind(compute: () -> String) {
         backing.bind(compute)
+        // Push the first value so an element's init sees the bound text before composition starts.
+        pushToField(backing.value)
     }
 
     // What: `fun set(newValue)` is the generated setter of a property assignment.
@@ -137,6 +139,8 @@ class TextInputTextProp(
     // ```
     fun linkTwoWay(other: Prop<String>) {
         backing.linkTwoWay(other)
+        // Push the other side's value so an element's init, such as select-all, sees the linked text.
+        pushToField(backing.value)
     }
 
     // What: `fun onChanged(handler)` installs a written `changed text =>` callback.

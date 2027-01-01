@@ -174,16 +174,22 @@ class TrackLevelMemorySettingWiringTest {
     /** Opens Settings and scrolls the memory controls into view. */
     private fun openMemoryRow() {
         composeTestRule.openSettings()
-        composeTestRule.onNodeWithText(TRACK_LEVEL_MEMORY_SETTING_TITLE).performScrollTo()
+        composeTestRule.onNodeWithTag("controls", useUnmergedTree = true).performScrollTo()
         composeTestRule.waitForIdle()
     }
+
+    /** The number target at rest, whatever value it currently shows. */
+    private fun numberAtRest(): SemanticsNodeInteraction = composeTestRule.onNode(
+        hasContentDescription("$TRACK_LEVEL_MEMORY_SETTING_TITLE,", substring = true),
+    )
 
     /** The number target at rest, named with its value and unit. */
     private fun numberNode(valueMb: Int): SemanticsNodeInteraction =
         composeTestRule.onNodeWithContentDescription(spokenNumber(valueMb))
 
     /** The editable digit field while typing. */
-    private fun fieldNode(): SemanticsNodeInteraction = composeTestRule.onNode(hasSetTextAction())
+    private fun fieldNode(): SemanticsNodeInteraction =
+        composeTestRule.onNode(hasSetTextAction() and hasContentDescription(TRACK_LEVEL_MEMORY_SETTING_TITLE))
 
     /** The smaller step button, named by the action word it starts with. */
     private fun minusNode(): SemanticsNodeInteraction =
@@ -203,7 +209,7 @@ class TrackLevelMemorySettingWiringTest {
 
     /** Taps the number and waits for the editing field. */
     private fun startTypingByTap() {
-        numberNode(TEST_AUTOMATIC_MB).performClick()
+        numberAtRest().performClick()
         composeTestRule.waitForIdle()
     }
 
