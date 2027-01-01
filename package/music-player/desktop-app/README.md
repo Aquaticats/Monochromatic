@@ -1635,6 +1635,14 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    a track row has a cleaned title and a supporting line,
    and a subfolder header labels the tracks under it (D86),
    so deeper nesting stays visible.
+   A title,
+   the line under it and a subfolder heading take a second line when they do not fit the pane,
+   and one that needs more ends in an ellipsis on its second line (D207).
+   A name that fits stays on one line,
+   and its row keeps the height it had.
+   A row measures its height from the lines it draws,
+   so wrapped names grow the row instead of overlapping.
+   The full name is the tooltip while the name is cut and always the row's accessible label for a screen reader.
    The highlighted row is the currently selected track,
   playing or paused,
    and the transport deck names it (folder and title).
@@ -2194,6 +2202,7 @@ so every field has a value even when the library root holds loose files,
 and the first two tracks when fewer than two sit in a folder (D138).
 A field the example track has no value for reads "None for this track" (D137);
 "No value yet" read as a value still loading.
+A preview row's title and applied line follow the song list's two-line rule and grow their row when they wrap.
 
 The window decides the form with the same 600 px switch as the player.
 Below 600 px Settings is one full-width page with no maximum column width and no centering:
@@ -2447,7 +2456,10 @@ its 12 px top padding and its 2 px gap and caption line,
 keeping 48 px as the least target without a second line and 72 px as the least with one,
 the group heading row grows from 38 px with the letter,
 and the folder name row grows from its 48 px touch target with the name line at 1.5 times its scaled size.
-A title wider than the pane still ends in an ellipsis.
+A title that still fits stays on one line;
+names that wrap take up to two lines at the pane's width,
+and a row grows again for a second line of its title,
+its caption or a subfolder heading.
 Android is not part of this setting:
 it follows the system font size.
 `ui_text_size_window_tests.rs` checks the page in both forms,

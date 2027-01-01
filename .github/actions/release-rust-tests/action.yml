@@ -7,8 +7,8 @@ description: >
 inputs:
   product:
     description: >
-      The released product's id in `package/monorepo-task/core-exec/src/product-release-products.data.ts`: `ide` or
-      `music-player`.
+      The released product's id in `package/monorepo-task/core-exec/src/product-release-products.data.ts`:
+      `browser-selector`, `ide` or `music-player`.
     required: true
 runs:
   using: composite

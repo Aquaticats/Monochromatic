@@ -11,11 +11,6 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell inside the sample repository.
- */
-const PROMPT = 'recorder@recording:~$ ';
-
-/**
  Package folder under the invented home's node_modules.
  */
 const INSTALLED_PACKAGE = 'node_modules/@monochromatic-dev/crate-release-cli';
@@ -34,7 +29,6 @@ function sampleBashrc(): string {
     'git config user.name "Example Author"',
     'git config user.email "author@example.invalid"',
     'git config commit.gpgsign false',
-    'git config color.ui false',
     'git config core.pager cat',
     "export GIT_AUTHOR_DATE='2026-01-02T00:00:00+00:00'",
     'export GIT_COMMITTER_DATE="$GIT_AUTHOR_DATE"',
@@ -50,12 +44,12 @@ function sampleBashrc(): string {
     'chmod u+x "$HOME/stand-in/gh.ts" "$HOME/stand-in/curl.ts"',
     'ln --symbolic --force -- "$HOME/stand-in/gh.ts" "$HOME/Projects/example/.cache/chromapm-bin/gh"',
     'ln --symbolic --force -- "$HOME/stand-in/curl.ts" "$HOME/Projects/example/.cache/chromapm-bin/curl"',
-    'crate-release-dispatch() {',
-    '  node "$HOME/node_modules/@monochromatic-dev/crate-release-cli/dist/readme-dispatch.mjs" "$@"',
-    '}',
-    'crate-release-await() {',
-    '  node "$HOME/node_modules/@monochromatic-dev/crate-release-cli/dist/readme-await.mjs" "$@"',
-    '}',
+    // A command file, and no function, so that every recorded shell finds it.
+    'mkdir --parents "$HOME/.local/bin" && export PATH="$HOME/.local/bin:$PATH"',
+    String.raw`printf '#!/bin/sh\nexec node "%s" "$@"\n' "$HOME/node_modules/@monochromatic-dev/crate-release-cli/dist/readme-dispatch.mjs" > "$HOME/.local/bin/crate-release-dispatch"`,
+    'chmod +x "$HOME/.local/bin/crate-release-dispatch"',
+    String.raw`printf '#!/bin/sh\nexec node "%s" "$@"\n' "$HOME/node_modules/@monochromatic-dev/crate-release-cli/dist/readme-await.mjs" > "$HOME/.local/bin/crate-release-await"`,
+    'chmod +x "$HOME/.local/bin/crate-release-await"',
     'cd "$HOME"',
     '',
   ].join('\n',);
@@ -101,13 +95,12 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
     },
     {
       kind: 'type',
-      text: 'cat Projects/example/package/example-tool/cli/Cargo.toml',
+      text: 'bat Projects/example/package/example-tool/cli/Cargo.toml',
     },
     {
       kind: 'waitFor',
@@ -116,14 +109,13 @@ const scenario: Scenario = {
       readingPauseMs: 700,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the manifest',
       readingPauseMs: 300,
     },
     {
       kind: 'type',
-      text: `cat node_modules/@monochromatic-dev/crate-release-cli/releasable-crates.json`,
+      text: `bat node_modules/@monochromatic-dev/crate-release-cli/releasable-crates.json`,
     },
     {
       kind: 'waitFor',
@@ -132,8 +124,7 @@ const scenario: Scenario = {
       readingPauseMs: 700,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the registry',
       readingPauseMs: 300,
     },
@@ -148,18 +139,23 @@ const scenario: Scenario = {
       readingPauseMs: 700,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the commit list',
       readingPauseMs: 300,
     },
     {
       kind: 'type',
       text: 'crate-release-dispatch --crate example-tool --root Projects/example \\',
+      inShell: {
+        pwsh: "crate-release-dispatch --crate example-tool --root Projects/example `",
+      },
     },
     {
       kind: 'waitFor',
       text: '> ',
+      inShell: {
+        fish: '\n',
+      },
       label: 'continuation prompt of the dispatch command',
       readingPauseMs: 200,
     },
@@ -174,14 +170,17 @@ const scenario: Scenario = {
       readingPauseMs: 2_500,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the refusal',
       readingPauseMs: 300,
     },
     {
       kind: 'type',
       text: 'exit',
+      inShell: {
+        // Plain `exit` ends PowerShell with 0 whatever the last command returned.
+        pwsh: 'exit $LASTEXITCODE',
+      },
     },
     {
       kind: 'waitForExit',

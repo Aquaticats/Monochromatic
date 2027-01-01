@@ -32,8 +32,7 @@ const scenario: Scenario = {
       timeoutMs: 5000,
     },
     {
-      kind: 'waitFor',
-      text: 'recorder@recording:~$ ',
+      kind: 'waitForPrompt',
       label: 'invented fish prompt',
       timeoutMs: 5000,
     },

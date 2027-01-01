@@ -153,6 +153,9 @@ and the opt-out of each:
 - `shallow-fetch`:
   `--no-enforce-shallow-fetch`,
   written directly after `fetch` or `pull`.
+- `real-home`:
+  `--no-enforce-real-home`,
+  written directly after the subcommand or before it.
 - Any shipped policy:
   the generic `--no-enforce-<policy-id>` of
   "Generic `--no-enforce-<policy-id>` escapes and the legacy safeguard aliases".
@@ -322,7 +325,7 @@ The optional policies (`markdown/autofix`,
 `name-description`,
 `worktree-place` and `forced-push`) run only where `monochromatic-git-policy-cli.config.jsonc` lists them.
 A no-config invocation therefore runs the built-ins only,
-`shallow-fetch` among them.
+`shallow-fetch` and `real-home` among them.
 
 The forbidden-strings scanner is linked into the executable and needs no separate installation.
 `mono/catalog-specifiers` links the `monochromatic-catalog-specifier` crate the same way
@@ -6673,11 +6676,17 @@ and every step reads the state a kill at the step before it leaves:
   pool and checkout,
   and it refuses a repository whose Git does not ignore `.claude/cli-git-trash`,
   because the copied Git administration must be left somewhere the disposal can prove.
-  A source with an unfinished merge in its main checkout (`MERGE_HEAD`) declines the same way,
-  with the check `the source has an unfinished merge:`,
-  because the clone would carry the open merge and its unmerged index,
-  and the ladder finishes the add with Git's own checkout and its line naming the operation,
-  so the add goes through and leaves the open merge where it is.
+  A source whose main checkout holds a state somebody else made declines the same way:
+  an unfinished operation (`MERGE_HEAD` with the check `the source has an unfinished merge:`,
+  and any other mark with `the source holds a state of the main checkout:`),
+  an unmerged index entry,
+  an intent-to-add entry,
+  a skip-worktree entry,
+  an assume-unchanged entry,
+  or a changed `.gitattributes` file (with `the source has a changed .gitattributes:`),
+  because the clone would carry that state or the fill's restore does not prove it,
+  and the ladder settles its own source check and finishes the add with Git's own checkout and its line naming the state,
+  so the add goes through and leaves that state where it is.
   A source holding a path the fill's own restore would refuse makes the whole route decline,
   so that add takes the ladder,
   and the decline prints one line on standard error before the ladder runs,
@@ -24048,6 +24057,39 @@ grafts,
 replaced objects or an unreadable `packed-refs`,
 whichever applies (issue 7298).
 
+### The real-home policy
+
+`real-home` refuses,
+at `pre-forward` and before any notice or commit path that could start the commit service,
+a command whose `HOME` is another folder than this account's home
+when the account's home has served the repository
+and the command's own home has not
+(`src/running_every_check_in_order/the_built_in_policies/policy_real_home.rs`).
+It runs without being listed and accepts no options.
+The account's home is the password database's home of this account,
+and a home has served the repository when its worktree instance's journal folder,
+worktree note or socket under that home,
+for this worktree or its main worktree,
+stands there.
+When the command's own `HOME` holds that journal folder,
+the command has nothing to refuse and the policy reads nothing more.
+`XDG_STATE_HOME`,
+`XDG_CACHE_HOME`,
+`XDG_DATA_HOME` and `XDG_RUNTIME_DIR` alone never refuse.
+A repository the account's home has not served passes,
+as does a command outside a repository or with the account's own home.
+The finding code is `other-home`,
+and its message names `HOME`,
+its value and the account's home,
+the harm,
+two ways out in separate sentences (a repository of the test's own,
+or the real Git by its path),
+that tests of this repository get the real Git by themselves once the branch holds `main` of 2026-12-31 13:41 or later,
+and `--no-enforce-real-home`.
+`--no-enforce-real-home` directly after the subcommand or before it lets one command through.
+A commit refused this way is refused before its transaction makes the commit or starts its service.
+The policy is evaluated once per command.
+
 ## Whole-sequence fixing
 
 A pass begins with one exact candidate state.
@@ -28702,7 +28744,16 @@ For injected commit-only semantics:
     and a path whose `text` or `eol` attribute lets Git change its line endings while its bytes hold a carriage return,
     are asked of Git in one `git check-attr -z --stdin` start over the whole selection
     and staged by the start below,
-    so the filter runs and the stored bytes are Git's
+    so the filter runs and the stored bytes are Git's.
+    When a `.gitattributes` file in the commit or in the worktree above a named path differs from its base index entry,
+    the named paths whose new rules rewrite them are staged with `git add --renormalize`,
+    so a stat match does not leave the old rules' bytes stored.
+    Only those named files are re-read;
+    tracked files the commit did not name whose rules differ between the base tree and today are counted from their
+    `git check-attr` answers,
+    and one line prints their number,
+    the first few names,
+    and `git add --renormalize -- <paths>`.
     (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
     "The 10,000-file commit is built inside the cost rule").
     A selected element that names one file of the worktree is an exact path:

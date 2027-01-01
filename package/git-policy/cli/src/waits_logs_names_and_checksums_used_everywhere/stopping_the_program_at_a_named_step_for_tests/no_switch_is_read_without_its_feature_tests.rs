@@ -38,6 +38,11 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_th
 };
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::the_build_of_the_process_runtime::the_pause_a_control_asks_for;
 use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_one_git_command_does::RUNTIME_BUILD_PAUSE_VARIABLE;
+use crate::running_every_check_in_order::the_built_in_policies::policy_real_home::{
+    ACCOUNT_HOME_SWITCH,
+    account_home_of,
+};
+use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::user_cache_pin_home_and_cache::passwd_home_of;
 use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_one_git_command_does::RUNTIME_PROBE_VARIABLE;
 use crate::running_the_real_git_program::clearing_leftover_reference_locks::lock_birth_times::{
     BIRTH_TIME_VARIABLE,
@@ -295,6 +300,17 @@ fn the_answers_a_build_without_the_feature_gives() {
         "a release build read {STANDARD_RUNTIME_DIRECTORY_SWITCH}"
     );
 
+    asking(ACCOUNT_HOME_SWITCH);
+    let home_environment: Vec<(OsString, OsString)> = vec![(
+        OsString::from(ACCOUNT_HOME_SWITCH),
+        OsString::from("@the-account-home-this-run-names"),
+    )];
+    assert_eq!(
+        account_home_of(home_environment.as_slice()),
+        passwd_home_of(rustix::process::geteuid().as_raw()).ok(),
+        "a release build read {ACCOUNT_HOME_SWITCH}"
+    );
+
     asking(BUS_ADDRESS_SWITCH);
     assert_eq!(
         bus_address(),
@@ -358,6 +374,10 @@ fn every_switch_a_control_arms(
         (
             BUS_ADDRESS_SWITCH,
             OsString::from("unix:path=/the-bus-this-run-names"),
+        ),
+        (
+            ACCOUNT_HOME_SWITCH,
+            OsString::from("@the-account-home-this-run-names"),
         ),
     ];
     let mut environment: Vec<(&'static str, OsString)> = Vec::new();

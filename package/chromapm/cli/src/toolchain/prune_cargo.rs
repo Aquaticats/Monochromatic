@@ -13,9 +13,9 @@
 //! Version-keyed installs let trees with different locks coexist,
 //! so nothing removes a version when the last lock naming it moves on.
 //! The known locks are this scope's own lock,
-//! the lock of every worktree `git worktree list` reports for the repository,
+//! the lock of every folder chromapm recorded as installed for,
 //! and any file given with `--lockfile`;
-//! the command refuses to delete anything when a listed worktree's lock cannot be read,
+//! the command refuses to delete anything when a recorded folder's lock cannot be read,
 //! because an unreadable lock might name a version that is about to be deleted,
 //! and a file given with `--lockfile` names versions or refuses the command:
 //! it may not be absent,
@@ -72,6 +72,9 @@ mod a_row_of_a_lock_this_build_cannot_read;
 /// Unit tests of the line about a copy this command keeps for want of a completion marker.
 #[cfg(test)]
 mod kept_copies_no_known_lock_names_tests;
+/// The effect a control makes at the folder record read of a prune.
+#[cfg(test)]
+mod the_effect_a_control_makes_at_the_folder_record_read;
 /// The downloads a finished install left directly inside `<toolchain root>/downloads`,
 /// and the removal of every one of them that no install is still writing and no process holds.
 mod the_flat_downloads_a_finished_install_left;
@@ -129,6 +132,9 @@ mod what_the_known_locks_name;
 /// and what it keeps a version for.
 mod what_the_running_processes_hold;
 
+/// Re-exports the hook a control poses a folder record read effect with.
+#[cfg(test)]
+pub(in crate::toolchain) use self::the_effect_a_control_makes_at_the_folder_record_read::the_effect_a_control_makes_at_the_folder_record_read;
 /// Re-exports the flat-download removal,
 /// which a control of that step drives without touching version download directories.
 #[cfg(test)]
@@ -167,7 +173,7 @@ pub(crate) use self::what_a_failed_run_says_it_removed::{
     what_a_later_prune_does_with_a_copy_it_moved_aside,
 };
 /// Re-exports what every known lock names,
-/// which a locked worktree lost to another run is allowed to be missing from.
+/// which a locked folder lost to another run is allowed to be missing from.
 #[cfg(test)]
 pub(crate) use self::what_the_known_locks_name::named_by_all;
 /// Re-exports what one lock's text names.

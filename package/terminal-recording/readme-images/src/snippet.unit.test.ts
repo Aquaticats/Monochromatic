@@ -67,7 +67,6 @@ await describe({
           stem: 'demo',
           altText: normalized,
           width: 240,
-          height: 66,
         },);
         expect(snippet,).toContain(`href="${PLAYER_PAGE_URL}?recording=${CAST_PATH}"`,);
         expect(snippet,).toContain('&quot;demo&quot;',);
@@ -78,7 +77,7 @@ await describe({
         expect(snippet,).toContain(']]&gt;',);
         expect(snippet,).not.toContain('<script',);
         expect(snippet,).not.toContain('</picture> <script',);
-        expect(snippet,).toContain('width="240" height="66"',);
+        expect(snippet,).toContain('width="240" alt=',);
       },
     },),
     it({
@@ -92,7 +91,6 @@ await describe({
           stem: 'demo',
           altText: 'Running the demo',
           width: 240,
-          height: 66,
         },);
         /**
          Positions of the four file references in the snippet.

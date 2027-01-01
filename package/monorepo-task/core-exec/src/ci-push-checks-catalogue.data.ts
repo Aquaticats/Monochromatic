@@ -134,12 +134,6 @@ export const SHARED_INPUT_PATTERNS: readonly string[] = [
 export const HEAVY_LINUX_JOB = 'heavy-linux';
 
 /**
- The job of the linter's release build, which no Rust check builds and which takes too long beside the other checks of
- `heavy-linux` to end within ten minutes.
- */
-export const LINTER_RELEASE_BUILD_JOB = 'build-monochromatic-lint';
-
-/**
  The job of the cargo-shadow suite, which alone needs a lingering user manager and the systemd and namespace setup that
  goes with it.
  */
@@ -151,7 +145,6 @@ export const CARGO_SHADOW_SUITE_JOB = 'cargo-shadow-suite';
  */
 export const HEAVY_LINUX_JOBS: readonly string[] = [
   HEAVY_LINUX_JOB,
-  LINTER_RELEASE_BUILD_JOB,
   CARGO_SHADOW_SUITE_JOB,
 ];
 
@@ -250,19 +243,6 @@ const FAST_SUBSET_TASKS: readonly FastSubsetTask[] = [
     task: '//package/toml-edit/core:build',
     alwaysRun: false,
     reads: TOML_EDIT_CORE_READS,
-  },
-  {
-    id: 'build-monochromatic-lint',
-    title: 'build the repository linter',
-    folder: 'package/linter/monochromatic-lint/',
-    task: '//package/linter/monochromatic-lint:build',
-    alwaysRun: false,
-    job: LINTER_RELEASE_BUILD_JOB,
-    reads: [
-      'package/linter/monochromatic-lint/',
-      // Its growth test compiles the timing of this crate into itself, and every task of the package declares it.
-      'package/time-growth-with-input-size/core-rust/',
-    ],
   },
   {
     id: 'unit-logger-core',
@@ -1088,6 +1068,7 @@ const ANDROID_APP_SHARED_INPUTS: readonly string[] = [
   '.github/actions/pants-setup/',
   '.github/actions/repo-tools-setup/',
   'package/monorepo-task/core-exec/src/ci-push-checks-android-app*',
+  'package/monorepo-task/core-exec/src/android-ndk-highest-on-github.ts',
   'package/monorepo-task/core-exec/src/chromapm-*',
   'package/monorepo-task/core-exec/src/cache-folder-paths.ts',
   'package/monorepo-task/core-exec/src/github-actions-step-support*',

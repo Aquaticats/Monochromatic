@@ -46,7 +46,10 @@ FLAC and raw MPEG audio share the playback header readers.
 The CAF summary reads the packet count and valid frame count without creating the playback index.
 A FLAC stream written without a frame count can recover its duration from the last verified frame.
 No player registry or audio decoder needs to be initialized.
-[Source notices](NOTICE.md) identify the tag dictionary,
+The kinds of standard tags,
+their words,
+their groups and how their values are read live in one table in [src/standard_tag_table.rs](src/standard_tag_table.rs).
+[Source notices](NOTICE.md) identify the tag kinds and raw names,
 genre table and record types adapted from Symphonia.
 The application distributes those files under the MPL.
 No Symphonia crate is required.

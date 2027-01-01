@@ -147,6 +147,46 @@ fn lossless_packets_comments_and_continuations_replay_at_exact_positions() {
     }
 }
 
+/// RFC 9639 section 10.1 says the first metadata packet SHOULD be a Vorbis comment block,
+/// not MUST.
+/// A padding-only metadata section is a valid Ogg FLAC stream with no comments.
+#[test]
+fn metadata_without_a_vorbis_comment_still_plays_and_has_empty_comments() {
+    let expected = all(NATIVE, Access::Complete);
+    let mut source = RECORDING;
+    let mut rebuilt = Vec::new();
+    let mut replaced = false;
+    while !source.is_empty() {
+        let parsed = Page::read(&mut source).expect("page");
+        let mut laces = parsed.laces.clone();
+        let mut body = parsed.body.clone();
+        if !replaced && parsed.sequence == 1 {
+            // A one-packet padding metadata block: header byte type 1 with the last flag set.
+            laces = vec![4];
+            body = vec![0x81, 0, 0, 0];
+            replaced = true;
+        }
+        let flags = u8::from(parsed.continued)
+            | if parsed.first { 2 } else { 0 }
+            | if parsed.last { 4 } else { 0 };
+        rebuilt.extend(page(
+            parsed.serial,
+            parsed.sequence,
+            flags,
+            parsed.granule,
+            &laces,
+            &body,
+        ));
+    }
+    assert!(replaced, "the fixture had a comment page to replace");
+    assert!(all(&rebuilt, Access::Complete) == expected);
+    let description = crate::ogg::Description::read(&mut Cursor::new(&rebuilt)).expect("metadata");
+    assert_eq!(description.comments(), &[]);
+    let baseline = crate::ogg::Description::read(&mut Cursor::new(RECORDING)).expect("baseline");
+    assert_eq!(description.frames, baseline.frames);
+    assert_eq!(description.bits_per_sample, baseline.bits_per_sample);
+}
+
 #[test]
 fn malformed_mapping_unfinished_chain_and_damaged_frames_decline_the_probe() {
     let mut source = RECORDING;

@@ -232,6 +232,15 @@ pub(crate) fn wire_host_callbacks(
     host: &Rc<dyn Host>,
 ) {
     crate::ui_deck_labels::wire_deck_labels(app.global::<crate::DeckLabels>());
+    // The track pane reports its width when the window is resized, so the Rust side measures the names again at that
+    // width and keeps the same row at the top.
+    let pane_width_weak = app.as_weak();
+    app.global::<crate::TrackLayout>()
+        .on_pane_width_changed(move |width| {
+            if let Some(window) = pane_width_weak.upgrade() {
+                crate::ui_lists::pane_width_changed(&window, width);
+            }
+        });
     wire_transport(app, host);
     wire_library(app, host);
     wire_keys(app, host);

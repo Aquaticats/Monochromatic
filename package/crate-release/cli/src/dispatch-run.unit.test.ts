@@ -45,7 +45,7 @@ const options: DispatchOptions = {
  */
 const requiredInputCount = Object.keys(releaseWorkflowInputs)
   .filter(function isRequired(name) {
-    return name !== 'dryRun';
+    return (name !== 'dryRun') && (name !== 'buildAndTestOnly');
   }).length;
 
 /**
@@ -421,6 +421,24 @@ await describe({
             });
             expect(result.calls[0]?.args).toContain(`--raw-field=${releaseWorkflowInputs.dryRun}=true`);
             expect(result.printed.at(-1)).toBe('RELEASE DRY RUN STARTED https://github.com/o/r/actions/runs/7');
+          },
+        }),
+        it({
+          name: 'passes build-and-test-only through a dry run and into the wait command',
+          fn: async () => {
+            const result = await record({
+              dispatchOptions: { ...options, dryRun: true, buildAndTestOnly: true },
+              result: { status: 0, stdout: '✓ Created workflow_dispatch event for crate-release.yml at main\n', stderr: '' },
+              rules: [{
+                when: `actions/workflows/${releaseWorkflow}/runs`,
+                answers: [
+                  releaseRunListing([41]),
+                  releaseRunListing([42]),
+                ],
+              }],
+            });
+            expect(result.calls[0]?.args).toContain(`--raw-field=${releaseWorkflowInputs.buildAndTestOnly}=true`);
+            expect(result.printed.join('\n')).toContain(`crate-release-await --crate ${options.crate} --dry-run --build-and-test-only 42 ${options.to}`);
           },
         }),
         it({

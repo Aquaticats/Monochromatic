@@ -11,11 +11,6 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell.
- */
-const PROMPT = 'recorder@recording:~$ ';
-
-/**
  Invented filesystem UUID of the 860 drive.
  */
 const DRIVE_UUID = '00000000-0000-4000-8000-000000000860';
@@ -72,22 +67,20 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
       timeoutMs: 10_000,
     },
     {
       kind: 'type',
-      text: 'cat ~/.config/monochromatic-dev/repository-link.json',
+      text: 'bat ~/.config/monochromatic-dev/repository-link.json',
     },
     {
       kind: 'waitFor',
       text: '"phase": "after"',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the identity file',
       readingPauseMs: 500,
     },
@@ -103,6 +96,10 @@ const scenario: Scenario = {
     {
       kind: 'type',
       text: 'repository-link-check; echo "exit status: $?"',
+      inShell: {
+        fish: 'repository-link-check; echo "exit status: $status"',
+        pwsh: 'repository-link-check; echo "exit status: $LASTEXITCODE"',
+      },
     },
     {
       kind: 'waitFor',

@@ -19,6 +19,10 @@ import {
 import {
   isAbortSignalAborted,
 } from './abort-signal-state.ts';
+import type { BashCommandPartsReader, } from './bash-command-coloring.ts';
+import {
+  createBashCommandPartsReader,
+} from './bash-command-parts-program.ts';
 import {
   createPodmanRecordingEnvironment,
   type RecordingEnvironment,
@@ -26,6 +30,7 @@ import {
 import {
   RecordingInterruptedError,
 } from './errors.ts';
+import { finishedCastText, } from './finished-cast-text.ts';
 import {
   assertNoPrivateData,
   type PrivateDataScanOptions,
@@ -56,6 +61,7 @@ export type ReplayScenarioRequest = {
   readonly installInHome?: boolean;
   readonly stagePackageSource?: boolean;
   readonly signal?: AbortSignal;
+  readonly readBashCommandParts?: BashCommandPartsReader;
 };
 
 /**
@@ -144,12 +150,17 @@ export async function replayScenarioToCastText(
       );
     }
     /**
-     Raw cast text written by the replay environment.
+     Cast text of the replay, finished as a kept recording is.
      */
-    const castText = await readFile(
-      result.castPath,
-      'utf8',
-    );
+    const castText = await finishedCastText({
+      castText: await readFile(
+        result.castPath,
+        'utf8',
+      ),
+      scenario,
+      readBashCommandParts: request.readBashCommandParts
+        ?? createBashCommandPartsReader({ checkoutFilePath: resolve(request.recorderBundlePath,), },),
+    },);
     /**
      Scan options applied to the replay cast.
      */

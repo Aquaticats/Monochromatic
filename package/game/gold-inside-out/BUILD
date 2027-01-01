@@ -1,11 +1,24 @@
 # Local tasks only. The game, Android library and generator each own their Cargo lock.
-files(name="sources", sources=["**/*", "!**/target/**", "!**/*.keystore", "!**/*.jks", "!**/*.apk", "!**/*.tape"])
+files(
+    name="sources",
+    sources=[
+        "**/*",
+        "!**/target/**",
+        "!**/*.keystore",
+        "!**/*.jks",
+        "!**/*.apk",
+        "!**/*.tape",
+        "!assets/**",
+        "!src/render/pictures.rs",
+        "!phone/res/mipmap-xxxhdpi/**",
+    ],
+)
 
 adhoc_tool(
     name="build",
     runnable="//:cargo",
     args=["build", "--locked", "--bin", "gold-inside-out"],
-    execution_dependencies=[":sources", "//:gitignore"],
+    execution_dependencies=[":generate.art", ":sources", "//:gitignore"],
     workdir=".",
     environment="workspace",
     cache_scope="session",
@@ -31,7 +44,7 @@ adhoc_tool(
     name="lint",
     runnable="//:cargo",
     args=["check", "--locked", "--all-targets"],
-    execution_dependencies=[":lint.bake", ":sources", "//:gitignore"],
+    execution_dependencies=[":generate.art", ":lint.bake", ":sources", "//:gitignore"],
     workdir=".",
     environment="workspace",
     cache_scope="session",
@@ -57,7 +70,7 @@ adhoc_tool(
     name="test",
     runnable="//:cargo",
     args=["nextest", "run", "--locked"],
-    execution_dependencies=[":test.bake", ":sources", "//:gitignore"],
+    execution_dependencies=[":generate.art", ":test.bake", ":sources", "//:gitignore"],
     workdir=".",
     environment="workspace",
     cache_scope="session",
@@ -69,7 +82,7 @@ adhoc_tool(
 run_shell_command(
     name="run",
     command='exec cargo run --locked --bin gold-inside-out -- "$@"',
-    execution_dependencies=[":sources", "//:gitignore"],
+    execution_dependencies=[":generate.art", ":sources", "//:gitignore"],
     workdir=".",
 )
 
@@ -88,8 +101,17 @@ for (const manifest of ["bake/Cargo.toml", "Cargo.toml", "phone/Cargo.toml"]) {
 adhoc_tool(
     name="test.speed",
     runnable="//:cargo",
-    args=["nextest", "run", "--locked", "--lib", "--run-ignored", "ignored-only", "--filterset", "test(::making) | test(::loading)"],
-    execution_dependencies=[":sources", "//:gitignore"],
+    args=[
+        "nextest",
+        "run",
+        "--locked",
+        "--lib",
+        "--run-ignored",
+        "ignored-only",
+        "--filterset",
+        "test(::making) | test(::loading)",
+    ],
+    execution_dependencies=[":generate.art", ":sources", "//:gitignore"],
     workdir=".",
     environment="workspace",
     cache_scope="session",
@@ -102,7 +124,7 @@ adhoc_tool(
 run_shell_command(
     name="test.graphics",
     command="exec cargo nextest run --locked --test bars --run-ignored ignored-only",
-    execution_dependencies=[":sources", "//:gitignore"],
+    execution_dependencies=[":generate.art", ":sources", "//:gitignore"],
     workdir=".",
 )
 
@@ -110,18 +132,26 @@ run_shell_command(
 run_shell_command(
     name="test.balance",
     command="exec cargo nextest run --locked --test balance --run-ignored ignored-only",
-    execution_dependencies=[":sources", "//:gitignore"],
+    execution_dependencies=[":generate.art", ":sources", "//:gitignore"],
     workdir=".",
 )
 
-# Rebuild the embedded art on demand. Ordinary builds use the checked-in sheets and font.
+# Draws the pictures, their table src/render/pictures.rs, the letters and the phone icons. Git holds none of them: the same
+# sources give the same art, so this draws only when a source changed or a made file is gone. A whole drawing took 88
+# seconds on 2026-12-31 with sixteen threads. assets/drawn-from.json records what the art was drawn from.
 files(
     name="art_sources",
-    sources=["bake/src/**", "bake/Cargo.toml", "bake/Cargo.lock", "tools/*.py", "phone/icon.py"],
+    sources=[
+        "bake/src/**",
+        "bake/Cargo.toml",
+        "bake/Cargo.lock",
+        "tools/*.py",
+        "phone/icon.py",
+    ],
 )
 
 adhoc_tool(
-    name="draw",
+    name="generate.art",
     runnable="//:node",
     runnable_dependencies=["//:uv"],
     args=[
@@ -129,16 +159,34 @@ adhoc_tool(
         "-e",
         """
 import { execFileSync } from 'node:child_process';
-import { mkdirSync } from 'node:fs';
-const run = (program, args, cwd = '.') => execFileSync(program, args, { cwd, stdio: 'inherit' });
-const python = (file, cwd = '.') => run('uv', [
-  'run', '--no-project', '--with', 'pillow', '--with', 'fonttools', '--with', 'shapely', 'python', file,
-], cwd);
-for (const dir of ['assets/fonts', 'assets/pictures', 'phone/res/mipmap-xxxhdpi']) mkdirSync(dir, { recursive: true });
-run('cargo', ['run', '--locked', '--release', '--manifest-path', 'bake/Cargo.toml', '--bin', 'bake']);
-python('tools/pack.py');
-python('tools/make_font.py');
-python('icon.py', 'phone');
+import { createHash } from 'node:crypto';
+import { existsSync, globSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+const record = 'assets/drawn-from.json';
+const hash = createHash('sha256');
+for (const source of globSync(['bake/src/**/*.rs', 'bake/Cargo.toml', 'bake/Cargo.lock', 'tools/*.py', 'phone/icon.py']).sort())
+  hash.update(source).update(readFileSync(source)).update(source);
+const sources = hash.digest('hex');
+const drawn = existsSync(record) ? JSON.parse(readFileSync(record, 'utf8')) : { sources: '', files: [] };
+if (drawn.sources === sources && drawn.files.every(file => existsSync(file))) {
+  console.log('The art is up to date with its sources.');
+}
+else {
+  console.log('Drawing the art of the game. This takes a minute or two.');
+  rmSync(record, { force: true });
+  const run = (program, args, cwd = '.') => execFileSync(program, args, { cwd, stdio: 'inherit' });
+  const python = (file, cwd = '.') => run('uv', [
+    'run', '--no-project', '--with', 'pillow', '--with', 'fonttools', '--with', 'shapely', 'python', file,
+  ], cwd);
+  for (const dir of ['assets/fonts', 'assets/pictures', 'phone/res/mipmap-xxxhdpi']) mkdirSync(dir, { recursive: true });
+  for (const sheet of globSync('assets/pictures/*')) rmSync(sheet);
+  run('cargo', ['run', '--locked', '--release', '--manifest-path', 'bake/Cargo.toml', '--bin', 'bake']);
+  python('tools/pack.py');
+  for (const unpacked of globSync('assets/pictures/*.png')) rmSync(unpacked);
+  python('tools/make_font.py');
+  python('icon.py', 'phone');
+  const files = globSync(['assets/pictures/*.webp', 'assets/fonts/*', 'src/render/pictures.rs', 'phone/res/mipmap-xxxhdpi/*']).sort();
+  writeFileSync(record, JSON.stringify({ sources, files }, null, 2) + '\\n');
+}
 """,
     ],
     execution_dependencies=[":art_sources", "//:gitignore"],
@@ -210,7 +258,7 @@ try {
 }
 """,
     ],
-    execution_dependencies=[":sources", "//:gitignore"],
+    execution_dependencies=[":generate.art", ":sources", "//:gitignore"],
     workdir=".",
     environment="workspace",
     cache_scope="session",

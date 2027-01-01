@@ -69,8 +69,8 @@ RUN curl --fail --location --show-error "${PWSH_ARCHIVE_URL}" --output /tmp/powe
     && rm /tmp/powershell.tar.gz \
     && pwsh --version
 
-# WireGuard's wg tool, plus copies of wg and ip under /usr/local/bin.
-# On a workstation AppArmor profiles match /usr/bin/wg and /usr/bin/ip by path
+# WireGuard's wg tool, plus copies of wg, ip and nft under /usr/local/bin.
+# On a workstation AppArmor profiles match the ones in /usr/bin by path
 # and reach into containers, refusing files those programs need; a copy in
 # /usr/local/bin matches no profile and works on the workstation and on a
 # GitHub runner alike.
@@ -82,11 +82,14 @@ RUN curl --fail --location --show-error "${PWSH_ARCHIVE_URL}" --output /tmp/powe
 # keymap of a headless nested Wayland session, wayland-protocols the xdg-shell
 # XML a recorded client compiles, and openbsd-netcat the sending client its
 # README control examples use to reach the session's control socket.
+# bat shows a sample file with its syntax in color, and zsh-syntax-highlighting
+# colors what is typed in zsh as fish and PowerShell do by themselves.
 RUN pacman --sync --refresh --noconfirm --needed wireguard-tools sops age ripgrep \
       mesa libglvnd libdrm wayland libxkbcommon wayland-protocols openbsd-netcat \
-      fish zsh \
+      fish zsh zsh-syntax-highlighting bat \
     && cp /usr/bin/wg /usr/local/bin/wg \
     && cp /usr/bin/ip /usr/local/bin/ip \
+    && cp /usr/bin/nft /usr/local/bin/nft \
     && cp /usr/bin/rg /usr/local/bin/rg \
     && pacman --sync --clean --clean --noconfirm \
     && wg --version \
@@ -96,7 +99,10 @@ RUN pacman --sync --refresh --noconfirm --needed wireguard-tools sops age ripgre
     && rg --version \
     && /usr/bin/fish --version \
     && /usr/bin/zsh --version \
+    && test -f /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh \
+    && bat --version \
     && /usr/local/bin/ip -V \
+    && /usr/local/bin/nft --version \
     && wayland-scanner --version \
     && nc -h >/dev/null 2>&1 \
     && test -e /usr/lib/libEGL.so.1 \

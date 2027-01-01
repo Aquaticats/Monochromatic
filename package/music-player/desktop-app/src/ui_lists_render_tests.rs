@@ -261,12 +261,13 @@ fn a_title_wider_than_the_pane_ends_in_an_ellipsis_and_not_in_a_cut_letter() {
     let mut names = one_folder(3);
     names[0] = format!("Big/{}.mp3", "H".repeat(300));
     let frame = render_window(1200, 800, &names, None);
-    // The first row of the right pane starts at y 56; its title line is 24 px high from 12 px below the row top, and the
-    // title's box ends 16 px inside the pane's right edge, at x 1184. The strip is the last 10 px of that box.
-    let rows = frame.ink_rows(1174, 1184, 56 + 12, 56 + 12 + 24);
+    // The first row of the right pane starts at y 56; its title is two 24 px lines from 12 px below the row top (D207),
+    // and the title's box ends 16 px inside the pane's right edge, at x 1184. The strip is the last 10 px of the second
+    // line's box.
+    let rows = frame.ink_rows(1174, 1184, 56 + 12 + 24, 56 + 12 + 48);
     assert!(
         rows <= 4,
-        "the end of a long title is the dots of an ellipsis, {rows} rows are inked in its last 10 px"
+        "the end of a long title is the dots of an ellipsis on its second line, {rows} rows are inked in its last 10 px"
     );
 }
 

@@ -129,10 +129,11 @@ fn a_commit_ceiling() -> Duration {
     return Duration::from_secs(seconds);
 }
 
-/// The birth tick a control arms the command it judges with,
-/// in milliseconds:
+/// The smallest birth tick a control arms the command it judges with:
 /// one second,
-/// which is a file system's own tick and puts two files one Git writes at once in one bucket.
+/// which is a file system's own tick.
+/// Two files one Git writes at once can still fall on both sides of a full second,
+/// so a control takes the tick [`the_tick_both_files_were_born_in`] gives.
 const ONE_SECOND_TICK: Duration = Duration::from_secs(1);
 
 /// How long a control waits before writing a lock's PID file again,
@@ -456,6 +457,82 @@ fn the_two_files_share_one_birth_tick(
 }
 
 /// What:
+///  The smallest tick,
+///  from one second on and doubled each time,
+///  in which a lock and the PID file beside it were born together.
+/// Why:
+///  A fixed tick has edges:
+///  one Git wrote the two files four milliseconds apart around a full second,
+///  and the control that states one stamp for both was red with nothing wrong.
+///  A longer tick has no edge between them;
+///  the loop ends,
+///  because a tick longer than the time since 1970 holds every file.
+///  Nothing when one of the two files has no birth time.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// let tick = 1000; while (!sameBirthTick(lock, pidFile, tick)) tick *= 2; return tick;
+/// ```
+fn the_tick_both_files_were_born_in(
+    lock: &Path,
+    pid_file: &Path,
+) -> Option<Duration> {
+    let mut tick: Duration = ONE_SECOND_TICK;
+    loop {
+        let (shared, lock_born, pid_born) =
+            the_two_files_share_one_birth_tick(lock, pid_file, tick);
+        if lock_born.is_none() || pid_born.is_none() {
+            return None;
+        }
+        if shared {
+            return Some(tick);
+        }
+        tick = tick.checked_mul(2)?;
+    }
+}
+
+/// What:
+///  The tick a control found is one in which two files on both sides of a full second fall together.
+/// Why:
+///  The controls that state one stamp for a lock and its PID file rest on it,
+///  and the edge they once met comes about once in two hundred and fifty runs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(sameBirthTick(before, after, tickBothWereBornIn(before, after))).toBe(true);
+/// ```
+#[test]
+fn two_files_on_both_sides_of_a_full_second_share_the_tick_a_control_takes() {
+    let fixture: Fixture = fixture("births-around-a-full-second");
+    let before: PathBuf = fixture.root.join("before");
+    let after: PathBuf = fixture.root.join("after");
+    std::fs::write(before.as_path(), b"").expect("the first file");
+    let now: Duration = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .expect("a clock after 1970");
+    std::thread::sleep(
+        ONE_SECOND_TICK.saturating_sub(Duration::from_nanos(u64::from(now.subsec_nanos()))),
+    );
+    std::thread::sleep(APART_ENOUGH_FOR_TWO_STAMPS);
+    std::fs::write(after.as_path(), b"").expect("the second file");
+    let (in_one_second, _before_born, _after_born) =
+        the_two_files_share_one_birth_tick(before.as_path(), after.as_path(), ONE_SECOND_TICK);
+    assert!(
+        !in_one_second,
+        "the two files lie on both sides of a full second"
+    );
+    let tick: Duration = the_tick_both_files_were_born_in(before.as_path(), after.as_path())
+        .expect("both files have a birth time");
+    let (together, before_born, after_born) =
+        the_two_files_share_one_birth_tick(before.as_path(), after.as_path(), tick);
+    assert!(
+        together,
+        "one tick of {tick:?} holds {before_born:?} and {after_born:?}"
+    );
+    super::commit::remove_settled(&fixture);
+}
+
+/// What:
 ///  A fixture repository with one commit,
 ///  a staged change the next commit can land,
 ///  and a file an `add` can stage.
@@ -651,7 +728,7 @@ fn a_merge_killed_while_its_checkout_stalled(
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const lock = aMergeKilledWhileItsCheckoutStalled();
-/// const after = runWrapped(['status'], { CLI_GIT_TEST_ONLY_BIRTH_TIME: '1000' });
+/// const after = runWrapped(['status'], { CLI_GIT_TEST_ONLY_BIRTH_TIME: String(tickBothWereBornIn(lock, pidFile)) });
 /// expect(after.said).toContain('cleared'); expect(after.lockStands).toBe(false);
 /// ```
 #[test]
@@ -669,12 +746,9 @@ fn an_index_lock_a_killed_merge_left_is_cleared_when_its_births_are_one_stamp() 
     );
     // A file system of one-second ticks, which this control states rather than waits for: the two files one Git writes at
     //  once then carry one birth stamp, and the order of their births is not proven.
-    let (shared, lock_born, pid_born) =
-        the_two_files_share_one_birth_tick(lock.as_path(), pid_file.as_path(), ONE_SECOND_TICK);
-    assert!(
-        shared,
-        "this control states the state a kill leaves, and the two files must fall in one tick of {ONE_SECOND_TICK:?}: the lock is {lock_born:?} and its PID file {pid_born:?}"
-    );
+    let tick: Duration = the_tick_both_files_were_born_in(lock.as_path(), pid_file.as_path())
+        .expect("this control states the state a kill leaves: both files have a birth time");
+    let tick_in_milliseconds: String = tick.as_millis().to_string();
     let (after, elapsed) = after_running_with(
         &fixture,
         repo.as_path(),
@@ -682,7 +756,7 @@ fn an_index_lock_a_killed_merge_left_is_cleared_when_its_births_are_one_stamp() 
         "index.lock",
         &[(
             git_policy_cli::running_the_real_git_program::clearing_leftover_reference_locks::lock_birth_times::BIRTH_TIME_VARIABLE,
-            "1000",
+            tick_in_milliseconds.as_str(),
         )],
     );
     assert!(
@@ -1503,7 +1577,7 @@ fn a_live_commits_editor_phase_lock_is_kept_when_a_dead_record_names_its_number(
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const live = aLiveCommitInItsEditor(); plantRecord(live.pid, identityOf(live.pid));
-/// expect(runWrapped(['status'], { CLI_GIT_TEST_ONLY_BIRTH_TIME: '1000' }).lockStands).toBe(true);
+/// expect(runWrapped(['status'], { CLI_GIT_TEST_ONLY_BIRTH_TIME: String(tickBothWereBornIn(lock, pidFile)) }).lockStands).toBe(true);
 /// ```
 #[test]
 fn a_live_commits_editor_phase_lock_is_kept_when_its_record_names_it_alive() {
@@ -1515,15 +1589,10 @@ fn a_live_commits_editor_phase_lock_is_kept_when_its_record_names_it_alive() {
         &[("child", live.pid(), identity)],
         "record-of-a-live-holder",
     );
-    let (shared, lock_born, pid_born) = the_two_files_share_one_birth_tick(
-        live.lock.as_path(),
-        live.pid_file.as_path(),
-        ONE_SECOND_TICK,
-    );
-    assert!(
-        shared,
-        "this control states the equal stamp: the lock is {lock_born:?} and its PID file {pid_born:?}"
-    );
+    let tick: Duration =
+        the_tick_both_files_were_born_in(live.lock.as_path(), live.pid_file.as_path())
+            .expect("this control states the equal stamp: both files have a birth time");
+    let tick_in_milliseconds: String = tick.as_millis().to_string();
     let (after, _elapsed) = after_running_with(
         &fixture,
         repo.as_path(),
@@ -1531,7 +1600,7 @@ fn a_live_commits_editor_phase_lock_is_kept_when_its_record_names_it_alive() {
         "index.lock",
         &[(
             git_policy_cli::running_the_real_git_program::clearing_leftover_reference_locks::lock_birth_times::BIRTH_TIME_VARIABLE,
-            "1000",
+            tick_in_milliseconds.as_str(),
         )],
     );
     assert!(
@@ -1567,21 +1636,16 @@ fn a_live_commits_editor_phase_lock_is_kept_when_its_record_names_it_alive() {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const live = aLiveCommitInItsEditor(); /* no record */ expect(runWrapped(['status'], { CLI_GIT_TEST_ONLY_BIRTH_TIME: '1000' }).lockStands).toBe(true);
+/// const live = aLiveCommitInItsEditor(); /* no record */ expect(runWrapped(['status'], { CLI_GIT_TEST_ONLY_BIRTH_TIME: String(tickBothWereBornIn(lock, pidFile)) }).lockStands).toBe(true);
 /// ```
 #[test]
 fn a_live_gits_lock_is_kept_where_the_births_are_equal_and_no_record_names_it() {
     let (fixture, repo): (Fixture, PathBuf) = staged_fixture("live-editor-lock-unrecorded");
     let live: LiveCommit = a_live_commit_in_its_editor(&fixture, repo.as_path());
-    let (shared, lock_born, pid_born) = the_two_files_share_one_birth_tick(
-        live.lock.as_path(),
-        live.pid_file.as_path(),
-        ONE_SECOND_TICK,
-    );
-    assert!(
-        shared,
-        "this control states the equal stamp: the lock is {lock_born:?} and its PID file {pid_born:?}"
-    );
+    let tick: Duration =
+        the_tick_both_files_were_born_in(live.lock.as_path(), live.pid_file.as_path())
+            .expect("this control states the equal stamp: both files have a birth time");
+    let tick_in_milliseconds: String = tick.as_millis().to_string();
     let (after, _elapsed) = after_running_with(
         &fixture,
         repo.as_path(),
@@ -1589,7 +1653,7 @@ fn a_live_gits_lock_is_kept_where_the_births_are_equal_and_no_record_names_it() 
         "index.lock",
         &[(
             git_policy_cli::running_the_real_git_program::clearing_leftover_reference_locks::lock_birth_times::BIRTH_TIME_VARIABLE,
-            "1000",
+            tick_in_milliseconds.as_str(),
         )],
     );
     assert!(

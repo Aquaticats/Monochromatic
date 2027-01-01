@@ -27,6 +27,11 @@ const LAST_OUTPUT_CHARS = 200;
 export type DriverState = {
   buffer: string;
   searchFrom: number;
+  /**
+   Where the output after the last Enter begins. A prompt program may draw the
+   earlier prompt again until then.
+   */
+  promptFrom: number;
   exit?: PtyExit;
 };
 
@@ -41,7 +46,9 @@ export type DriverState = {
  
  @param scenario - scenario whose step is running
  
- @param step - wait step naming the expected output
+ @param step - wait step, named in an error
+
+ @param text - expected output
  
  @param index - zero-based step position
  
@@ -50,7 +57,7 @@ export type DriverState = {
 
  @example
  ```ts
- await waitForText({ state, dataHandlers, exitHandlers, scenario, step, index, timeoutMs: 1000 });
+ await waitForText({ state, dataHandlers, exitHandlers, scenario, step, text: step.text, index, timeoutMs: 1000 });
  ```
  */
 export async function waitForText({
@@ -59,6 +66,7 @@ export async function waitForText({
   exitHandlers,
   scenario,
   step,
+  text,
   index,
   timeoutMs,
 }: {
@@ -66,22 +74,33 @@ export async function waitForText({
   readonly dataHandlers: Set<(data: string) => void>;
   readonly exitHandlers: Set<(event: PtyExit) => void>;
   readonly scenario: Scenario;
-  readonly step: Extract<ScenarioStep, { kind: 'waitFor' }>;
+  readonly step: Extract<ScenarioStep, { kind: 'waitFor' | 'waitForPrompt' }>;
+  /**
+   Text to wait for: the step's own, or the prompt of the recorded shell.
+   */
+  readonly text: string;
   readonly index: number;
   readonly timeoutMs: number;
 },): Promise<void> {
+  /**
+   Where the search begins.
+   */
+  const from = step.kind === 'waitForPrompt'
+    ? Math.max(
+      state.searchFrom,
+      state.promptFrom,
+    )
+    : state.searchFrom;
   /**
    Position of the expected text in the output buffer, when present.
    */
   const foundAt = state.buffer
     .indexOf(
-    step.text,
-    state.searchFrom,
+    text,
+    from,
     );
   if (foundAt !== (-1)) {
-    state.searchFrom = foundAt
-      + step.text
-        .length;
+    state.searchFrom = foundAt + text.length;
     return;
   }
   /**
@@ -113,16 +132,14 @@ export async function waitForText({
      */
     const at = state.buffer
       .indexOf(
-      step.text,
-      state.searchFrom,
+      text,
+      from,
       );
     if (at === (-1))
       return;
     settled.done = true;
     cleanup();
-    state.searchFrom = at
-      + step.text
-        .length;
+    state.searchFrom = at + text.length;
     pending.resolve(undefined,);
   }
   /**

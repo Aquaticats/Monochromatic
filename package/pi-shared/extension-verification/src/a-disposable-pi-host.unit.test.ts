@@ -98,6 +98,21 @@ const CHILD_REPORTING_STDIN_END = [
   '});',
 ].join('\n',);
 
+/**
+ Characters of one line that fills any pipe: Linux lets a program without rights make one of a mebibyte at most.
+ */
+const LINE_LONGER_THAN_A_PIPE = 4 * 1_024 * 1_024;
+
+/**
+ Child program that writes one long line to each stream and exits at once, as a host does while its probe record waits.
+ */
+const CHILD_THAT_EXITS_WHILE_IT_WRITES = [
+  `const line = 'x'.repeat(${String(LINE_LONGER_THAN_A_PIPE,)}) + '\\n';`,
+  'process.stdout.write(line);',
+  'process.stderr.write(line);',
+  'process.exit(0);',
+].join('\n',);
+
 //endregion Fixtures
 
 await describe({
@@ -341,6 +356,28 @@ await describe({
               stdinClosed: true,
             },);
             expect(run.stderr,).toBe('fixture-stderr',);
+          },
+        },),
+        it({
+          name: 'keeps all output of a child that exits while it writes more than a pipe holds',
+          fn: async () => {
+            await using folder = await usingTempDirectory({ prefix: 'extension-verification-run-test-', },);
+            /**
+             The child's finished run.
+             */
+            const run = await runDisposableHost({
+              args: [
+                '--input-type=module-typescript',
+                '-e',
+                CHILD_THAT_EXITS_WHILE_IT_WRITES,
+              ],
+              cwd: folder.path,
+              env: {},
+            },);
+            expect(run.stdout
+              .length,).toBe(LINE_LONGER_THAN_A_PIPE + '\n'.length,);
+            expect(run.stderr
+              .length,).toBe(LINE_LONGER_THAN_A_PIPE + '\n'.length,);
           },
         },),
       ],
