@@ -335,6 +335,8 @@ pub(crate) fn run_program(
     } else {
         command.stdin(Stdio::null());
     }
+    command.stdout(Stdio::piped());
+    command.stderr(Stdio::piped());
     for (name, value) in env_entries {
         command.env(name, value);
     }
