@@ -1,32 +1,27 @@
 //! What:
-//!     Sends the authenticated HTTPS reads of the Google Cloud listing,
-//!     obtains the bearer token,
-//!     and turns HTTP answers into today's refusals and unanswered answers.
+//!     Sends one authenticated Compute Engine HTTPS request and renews the token once on 401.
 //! Why:
-//!     The listing asks Compute Engine over HTTPS without starting Node,
-//!     and a refused or unanswered request keeps today's words.
+//!     A page,
+//!     zone or machine-types request keeps today's refusal and deadline answers.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! // package/mvm/cli/src/backend/gcloud/gcloud-access-token.ts, gcloud-https-request-url.ts and gcloud-https-refusal.ts
+//! // package/mvm/cli/src/backend/gcloud/gcloud-https-request-url.ts
 //! ```
 
-/// Import the environment readers for the API address and stand-in token variable.
+/// Import the JSON value type a successful answer parses into.
+/// What:
+///     `Value` is one JSON value of any shape.
+///     Its sibling is a typed struct deriving `Deserialize`,
+/// which refuses an unknown shape.
+/// Why:
+///     Every page body is parsed before its fields are read.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Built in: process.env.
+/// // Built in: JSON.parse(text).
 /// ```
-use std::env;
-
-/// Import the JSON value type a successful answer parses into.
 use serde_json::Value;
-
-/// Import the JavaScript whitespace trim the token check uses.
-use monochromatic_javascript_text::trim_javascript;
-
-/// Import the time span type the request timeout and token deadline use.
-use std::time::Duration;
 
 /// Import the bounded HTTP transport that sends one GET request.
 /// What:
@@ -45,38 +40,39 @@ use crate::gcloud_http_transport::{
     get,
 };
 
-/// Import the environment variable naming a local test API address.
+/// Import the request refusal helpers.
+/// What:
+///     `is_rate_limit_refusal` spots a rate-limit reason and `refusal_answer` words today's refusal.
+///     Their sibling is the HTTP status check in this module.
+/// Why:
+///     Both a 403 rate-limit answer and a non-2xx refusal go through them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const GCLOUD_COMPUTE_API_URL_ENV = 'MVM_GCLOUD_COMPUTE_API_URL';
+/// import { isRateLimitRefusal, refusalAnswer } from './gcloud-https-refusal.ts';
 /// ```
-const GCLOUD_COMPUTE_API_URL_ENV: &str = "MVM_GCLOUD_COMPUTE_API_URL";
+use crate::gcloud_https_refusal::{
+    is_rate_limit_refusal,
+    refusal_answer,
+};
 
-/// Root of the Compute Engine v1 REST API.
+/// Import the read context and its token helpers.
+/// What:
+///     `GcloudReadContext` holds the API root and deadline,
+///     `redact` masks tokens and `renewed_token` obtains a token after a 401.
+///     Their sibling is today's token provider.
+/// Why:
+///     Every request shares one context and never prints a token.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const COMPUTE_API_URL = 'https://compute.googleapis.com/compute/v1';
+/// import { createGcloudAccessTokenProvider } from './gcloud-access-token.ts';
 /// ```
-const COMPUTE_API_URL: &str = "https://compute.googleapis.com/compute/v1";
-
-/// Made-up token sent only to a local test server.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const GCLOUD_LOCAL_TEST_TOKEN = 'made-up-token-for-the-local-test-server';
-/// ```
-const GCLOUD_LOCAL_TEST_TOKEN: &str = "made-up-token-for-the-local-test-server";
-
-/// Longest the token command may run,
-/// in milliseconds.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const LIST_TIMEOUT_MS = 60_000;
-/// ```
-const LIST_TIMEOUT_MS: u64 = 60_000;
+use crate::gcloud_https_token::{
+    GcloudReadContext,
+    redact,
+    renewed_token,
+};
 
 /// What one Google Cloud command answer holds.
 /// What:
@@ -125,7 +121,10 @@ pub(crate) struct GcloudAnswer {
 /// ```
 pub(crate) enum HttpOutcome {
     /// A parsed JSON answer.
-    Json(Value),
+    Json {
+        /// Parsed JSON value of the answer.
+        value: Value,
+    },
     /// A refusal with its HTTP status and today's worded sentence.
     Refusal {
         /// HTTP status of the refusal.
@@ -134,396 +133,10 @@ pub(crate) enum HttpOutcome {
         stderr: String,
     },
     /// An answer that ends the whole read.
-    Stop(GcloudAnswer),
-}
-
-/// The HTTPS read setup shared by every request of one listing.
-/// What:
-///     `GcloudReadContext` holds the API root,
-///     the deadline and its wall-clock end,
-///     whether the API is a local test server,
-///     and the tokens this read has used so none reaches a message.
-///     Its sibling is today's `ReadContext` with its token provider.
-/// Why:
-///     Every page,
-/// zone and machine-types request of one listing shares one deadline and token.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type ReadContext = { baseUrl: string; deadlineAt?: number; deadlineMs?: number; provider: GcloudAccessTokenProvider };
-/// ```
-pub(crate) struct GcloudReadContext {
-    /// Root of every request URL,
-    /// without a trailing slash.
-    pub(crate) base_url: String,
-    /// Milliseconds the whole read may take.
-    deadline_ms: u64,
-    /// Wall-clock milliseconds when the read's deadline passes.
-    deadline_at_ms: i64,
-    /// Whether requests go to a local test server.
-    local: bool,
-    /// Token sent with each request,
-    /// absent until one is obtained.
-    token: Option<String>,
-    /// Every token this read has used.
-    tokens: Vec<String>,
-}
-
-impl GcloudReadContext {
-    /// Build another context for the same API and token with its own deadline.
-    /// What:
-    ///     `fn for_deadline(&self, deadline_ms: u64) -> GcloudReadContext` copies the API root,
-    ///     local-server mark and token history,
-    ///     and starts a fresh deadline now.
-    ///     Its sibling is `read_context`,
-    /// which also obtains the token.
-    /// Why:
-    ///     Each listing call has its own deadline while one sign-in serves every call.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// const forDeadline = (context, deadlineMs) => ({ ...context, deadlineAt: Date.now() + deadlineMs, deadlineMs });
-    /// ```
-    pub(crate) fn for_deadline(
-        &self,
-        deadline_ms: u64,
-    ) -> GcloudReadContext {
-        return GcloudReadContext {
-            base_url: self.base_url.clone(),
-            deadline_ms,
-            deadline_at_ms: crate::gcloud_sizes_folders::system_clock_ms()
-                + i64::try_from(deadline_ms).unwrap_or(i64::MAX),
-            local: self.local,
-            token: self.token.clone(),
-            tokens: self.tokens.clone(),
-        };
-    }
-}
-
-/// Read a positive integer variable,
-/// or the given default.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function positiveVariable(name: string, fallback: number): number { ... }
-/// ```
-pub(crate) fn positive_milliseconds(
-    variable: &str,
-    fallback: u64,
-) -> u64 {
-    let raw: String = env::var(variable).unwrap_or_default();
-    let parsed: Result<u64, _> = raw.trim().parse::<u64>();
-    return match parsed {
-        Ok(value) if value > 0 => value,
-        _ => fallback,
-    };
-}
-
-/// Check whether an address names a local test server.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function isLocalComputeApiUrl(value: string): boolean { ... }
-/// ```
-fn is_local_compute_api_url(value: &str) -> bool {
-    let Some(rest) = value.strip_prefix("http://") else {
-        return false;
-    };
-    if value.contains('?') || value.contains('@') {
-        return false;
-    }
-    // What: the authority before the first slash, and the path after it.
-    // Why:  only the host and explicit port decide whether the address is local.
-    let (authority, _path) = match rest.find('/') {
-        Some(index) => (&rest[..index], &rest[index..]),
-        None => (rest, ""),
-    };
-    let (host, port_text) = match authority.find(':') {
-        Some(index) => (&authority[..index], &authority[index + 1..]),
-        None => return false,
-    };
-    if host != "127.0.0.1" && host != "localhost" {
-        return false;
-    }
-    let Ok(port) = port_text.parse::<u16>() else {
-        return false;
-    };
-    return port > 0;
-}
-
-/// Build the read context of one listing,
-/// or ask for a hand-over when the address or token cannot be read.
-/// What:
-///     `pub(crate) fn read_context(deadline_ms: u64) -> Option<GcloudReadContext>` reads
-///     `MVM_GCLOUD_COMPUTE_API_URL`,
-///     uses a local test token for a valid local address,
-///     and otherwise obtains a token from `gcloud auth print-access-token`.
-///     Its sibling is today's `readGcloudOverHttps` context construction.
-/// Why:
-///     A malformed local address or a token this program cannot get is handed over before any request.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function readContext(deadlineMs: number): ReadContext | undefined { ... }
-/// ```
-pub(crate) fn read_context(deadline_ms: u64) -> Option<GcloudReadContext> {
-    // What: the trimmed local API address, empty when unset.
-    // Why:  an empty address names Google's real API.
-    let api_url: String = env::var(GCLOUD_COMPUTE_API_URL_ENV)
-        .unwrap_or_default()
-        .trim()
-        .to_owned();
-    // What: the read context with no token yet.
-    // Why:  the token is filled below for either address.
-    let mut context: GcloudReadContext = GcloudReadContext {
-        base_url: String::new(),
-        deadline_ms,
-        deadline_at_ms: crate::gcloud_sizes_folders::system_clock_ms()
-            + i64::try_from(deadline_ms).unwrap_or(i64::MAX),
-        local: false,
-        token: None,
-        tokens: Vec::new(),
-    };
-    if !api_url.is_empty() {
-        if !is_local_compute_api_url(api_url.as_str()) {
-            return None;
-        }
-        context.base_url = api_url;
-        context.local = true;
-        context.token = Some(GCLOUD_LOCAL_TEST_TOKEN.to_owned());
-        context.tokens.push(GCLOUD_LOCAL_TEST_TOKEN.to_owned());
-        return Some(context);
-    }
-    let token: String = gcloud_print_access_token()?;
-    context.base_url = String::from(COMPUTE_API_URL);
-    context.tokens.push(token.clone());
-    context.token = Some(token);
-    return Some(context);
-}
-
-/// Read a token by running `gcloud auth print-access-token`.
-/// What:
-///     `fn gcloud_print_access_token() -> Option<String>` runs the command with
-///     today's sixty-second deadline,
-///     trims its standard output and checks it is one word.
-///     Its sibling is today's `runGcloudPrintAccessToken`.
-/// Why:
-///     A failed or unusable token leaves today's program to fall back to gcloud.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// async function runGcloudPrintAccessToken(): Promise<string> { ... }
-/// ```
-fn gcloud_print_access_token() -> Option<String> {
-    // What: the command builder for `gcloud auth print-access-token`.
-    // Why:  the account's sign-in is renewed through the same command today's program runs.
-    let mut command: tokio::process::Command = tokio::process::Command::new("gcloud");
-    command.args(["auth", "print-access-token"]);
-    command.stdin(std::process::Stdio::null());
-    // A command still running at its deadline is killed instead of left behind.
-    command.kill_on_drop(true);
-    // What: a one-thread runtime that waits for the command and its deadline.
-    // Why:  the wait must be bounded the same way on every system.
-    let runtime: tokio::runtime::Runtime = tokio::runtime::Builder::new_current_thread()
-        .enable_all()
-        .build()
-        .ok()?;
-    // What: the command's result or the deadline.
-    // Why:  only a complete answer inside the deadline may name a token.
-    let ended = runtime.block_on(async {
-        return tokio::time::timeout(Duration::from_millis(LIST_TIMEOUT_MS), command.output())
-            .await;
-    });
-    // What: the finished output, or nothing for a failed start or deadline.
-    // Why:  a token that did not arrive is handed over.
-    let output = match ended {
-        Ok(Ok(output)) => output,
-        _ => return None,
-    };
-    if output.status.code() != Some(0) {
-        return None;
-    }
-    let stdout: String = String::from_utf8_lossy(output.stdout.as_slice()).into_owned();
-    // What: the trimmed token text.
-    // Why:  today's command trims the printed newline before checking the token.
-    let printed: String = trim_javascript(stdout.as_str()).to_owned();
-    if printed.is_empty() || printed.contains(' ') || printed.contains('\n') {
-        return None;
-    }
-    return Some(printed);
-}
-
-/// Mask every token this read used in one text.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function redact(context, text) { for (const token of context.tokens) text = text.split(token).join('<masked>'); return text; }
-/// ```
-pub(crate) fn redact(
-    context: &GcloudReadContext,
-    text: &str,
-) -> String {
-    let mut redacted: String = text.to_owned();
-    for token in context.tokens.as_slice() {
-        if token.is_empty() {
-            continue;
-        }
-        redacted = redacted.replace(token.as_str(), "<masked>");
-    }
-    return redacted;
-}
-
-/// Obtain a new token after a 401.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// async function renewToken(context): Promise<string | undefined> { return context.local ? GCLOUD_LOCAL_TEST_TOKEN : gcloudPrintAccessToken(); }
-/// ```
-fn renewed_token(context: &mut GcloudReadContext) -> Option<String> {
-    if context.local {
-        return Some(GCLOUD_LOCAL_TEST_TOKEN.to_owned());
-    }
-    let token: String = gcloud_print_access_token()?;
-    context.tokens.push(token.clone());
-    return Some(token);
-}
-
-/// Whether a refusal body names a rate-limit reason.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function isRateLimitRefusal(inBody: string): boolean { ... }
-/// ```
-fn is_rate_limit_refusal(in_body: &str) -> bool {
-    let Ok(parsed) = serde_json::from_str::<Value>(in_body) else {
-        return false;
-    };
-    let Some(errors) = parsed
-        .get("error")
-        .and_then(|error| {
-            return error.get("errors");
-        })
-        .and_then(Value::as_array)
-    else {
-        return false;
-    };
-    for entry in errors {
-        let Some(reason) = entry.get("reason").and_then(Value::as_str) else {
-            continue;
-        };
-        if reason == "rateLimitExceeded" || reason == "userRateLimitExceeded" {
-            return true;
-        }
-    }
-    return false;
-}
-
-/// Extract safe provider words from a refusal body.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function providerWords({ inBody, provider }): string { ... }
-/// ```
-fn provider_words(
-    context: &GcloudReadContext,
-    in_body: &str,
-) -> String {
-    // What: the safe lines collected from a parsed error body.
-    // Why:  today's message joins a provider's message, status and reasons.
-    let mut lines: Vec<String> = Vec::new();
-    if let Ok(parsed) = serde_json::from_str::<Value>(in_body)
-        && let Some(error) = parsed.get("error").and_then(Value::as_object)
-    {
-        if let Some(message) = error.get("message").and_then(Value::as_str)
-            && !message.is_empty()
-        {
-            lines.push(message.to_owned());
-        }
-        let status_text: String = error
-            .get("status")
-            .and_then(Value::as_str)
-            .unwrap_or("")
-            .to_owned();
-        if !status_text.is_empty() {
-            lines.push(format!("status: {status_text}"));
-        }
-        if let Some(entries) = error.get("errors").and_then(Value::as_array) {
-            for entry in entries {
-                let Some(object) = entry.as_object() else {
-                    continue;
-                };
-                let entry_reason: String = object
-                    .get("reason")
-                    .and_then(Value::as_str)
-                    .or_else(|| {
-                        return object.get("code").and_then(Value::as_str);
-                    })
-                    .unwrap_or("")
-                    .to_owned();
-                let entry_message: String = object
-                    .get("message")
-                    .and_then(Value::as_str)
-                    .unwrap_or("")
-                    .to_owned();
-                if !entry_reason.is_empty()
-                    && !entry_message.is_empty()
-                    && !lines.contains(&entry_message)
-                {
-                    lines.push(format!("{entry_reason}: {entry_message}"));
-                } else if !entry_reason.is_empty()
-                    && !lines.iter().any(|line| {
-                        return line.contains(entry_reason.as_str());
-                    })
-                {
-                    lines.push(entry_reason);
-                }
-            }
-        }
-        if status_text == "UNAUTHENTICATED" {
-            lines.push(String::from("run `gcloud auth login` to sign in again"));
-        }
-    }
-    if lines.is_empty() {
-        lines.push(in_body.trim().to_owned());
-    }
-    // What: the safe lines joined with `; ` and redacted.
-    // Why:  no token this read used may reach the message.
-    let joined: String = lines
-        .into_iter()
-        .filter(|line| {
-            return !line.is_empty();
-        })
-        .collect::<Vec<String>>()
-        .join("; ");
-    return redact(context, joined.as_str());
-}
-
-/// Build today's refusal sentence for a non-2xx answer.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function refusalAnswer({ inBody, label, provider, status }): GcloudAnswer { ... }
-/// ```
-fn refusal_answer(
-    context: &GcloudReadContext,
-    label: &str,
-    status: u16,
-    in_body: &str,
-) -> GcloudAnswer {
-    let words: String = provider_words(context, in_body);
-    let sign_in: &str = if status == 401 && !words.contains("gcloud auth login") {
-        "; run `gcloud auth login` to sign in again"
-    } else {
-        ""
-    };
-    return GcloudAnswer {
-        status: Some(1),
-        stdout: String::new(),
-        stderr: format!("ERROR: (gcloud.{label}) HTTP {status}: {words}{sign_in}"),
-        timed_out: false,
-        deadline_ms: None,
-        api_unanswered: false,
-    };
+    Stop {
+        /// The answer that ends the whole read.
+        answer: GcloudAnswer,
+    },
 }
 
 /// The answer for a request whose deadline passed.
@@ -568,7 +181,10 @@ enum Attempt {
     /// The server answered 401 Unauthorized.
     Unauthorized,
     /// The server answered with one of the other outcomes.
-    Outcome(HttpOutcome),
+    Outcome {
+        /// The outcome of the attempt.
+        outcome: HttpOutcome,
+    },
 }
 
 /// Send one GET request with one token.
@@ -600,20 +216,32 @@ fn send_request(
     // Why:  statuses, timeouts and connection failures are told apart below.
     let (status, text) = match get(url, &headers, timeout_ms) {
         FetchOutcome::Timeout => {
-            return Attempt::Outcome(HttpOutcome::Stop(timed_out_answer(context, true)));
+            return Attempt::Outcome {
+                outcome: HttpOutcome::Stop {
+                    answer: timed_out_answer(context, true),
+                },
+            };
         }
-        FetchOutcome::Failure(message) => {
+        FetchOutcome::Failure {
+            message,
+        } => {
             // What: safe words of the connection failure.
             // Why:  a token in the error text is masked before it reaches a message.
             let safe: String = redact(context, message.as_str());
-            return Attempt::Outcome(HttpOutcome::Stop(GcloudAnswer {
-                status: None,
-                stdout: String::new(),
-                stderr: format!("the request to the Google Cloud API got no answer: {safe}"),
-                timed_out: false,
-                deadline_ms: None,
-                api_unanswered: true,
-            }));
+            return Attempt::Outcome {
+                outcome: HttpOutcome::Stop {
+                    answer: GcloudAnswer {
+                        status: None,
+                        stdout: String::new(),
+                        stderr: format!(
+                            "the request to the Google Cloud API got no answer: {safe}"
+                        ),
+                        timed_out: false,
+                        deadline_ms: None,
+                        api_unanswered: true,
+                    },
+                },
+            };
         }
         FetchOutcome::Response {
             status,
@@ -627,37 +255,55 @@ fn send_request(
         || (status == 403 && is_rate_limit_refusal(text.as_str()))
         || (500..=599).contains(&status)
     {
-        return Attempt::Outcome(HttpOutcome::Stop(GcloudAnswer {
-            status: None,
-            stdout: String::new(),
-            stderr: redact(
-                context,
-                format!("the Google Cloud API answered HTTP {status}").as_str(),
-            ),
-            timed_out: false,
-            deadline_ms: None,
-            api_unanswered: true,
-        }));
+        return Attempt::Outcome {
+            outcome: HttpOutcome::Stop {
+                answer: GcloudAnswer {
+                    status: None,
+                    stdout: String::new(),
+                    stderr: redact(
+                        context,
+                        format!("the Google Cloud API answered HTTP {status}").as_str(),
+                    ),
+                    timed_out: false,
+                    deadline_ms: None,
+                    api_unanswered: true,
+                },
+            },
+        };
     }
     if !(200..=299).contains(&status) {
-        return Attempt::Outcome(HttpOutcome::Refusal {
-            stderr: refusal_answer(context, label, status, text.as_str()).stderr,
-            status,
-        });
+        return Attempt::Outcome {
+            outcome: HttpOutcome::Refusal {
+                stderr: refusal_answer(context, label, status, text.as_str()).stderr,
+                status,
+            },
+        };
     }
     if text.trim().is_empty() {
-        return Attempt::Outcome(HttpOutcome::Json(Value::Null));
+        return Attempt::Outcome {
+            outcome: HttpOutcome::Json {
+                value: Value::Null,
+            },
+        };
     }
     return match serde_json::from_str::<Value>(text.as_str()) {
-        Ok(value) => Attempt::Outcome(HttpOutcome::Json(value)),
-        Err(_) => Attempt::Outcome(HttpOutcome::Stop(GcloudAnswer {
-            status: Some(0),
-            stderr: String::new(),
-            stdout: redact(context, text.as_str()),
-            timed_out: false,
-            deadline_ms: None,
-            api_unanswered: false,
-        })),
+        Ok(value) => Attempt::Outcome {
+            outcome: HttpOutcome::Json {
+                value,
+            },
+        },
+        Err(_) => Attempt::Outcome {
+            outcome: HttpOutcome::Stop {
+                answer: GcloudAnswer {
+                    status: Some(0),
+                    stderr: String::new(),
+                    stdout: redact(context, text.as_str()),
+                    timed_out: false,
+                    deadline_ms: None,
+                    api_unanswered: false,
+                },
+            },
+        },
     };
 }
 
@@ -693,33 +339,35 @@ pub(crate) fn request_url(
         }
     };
     let first: Attempt = send_request(context, label, url, first_token.as_str());
-    let Attempt::Unauthorized = first else {
-        return match first {
-            Attempt::Outcome(outcome) => outcome,
-            Attempt::Unauthorized => unreachable!(),
-        };
+    // What: the renewed token after a 401, or the answer of a completed first attempt.
+    // Why:  only a 401 asks gcloud for a new token.
+    let renewed: String = match first {
+        Attempt::Outcome {
+            outcome,
+        } => return outcome,
+        Attempt::Unauthorized => {
+            let Some(token) = renewed_token(context) else {
+                return HttpOutcome::Stop {
+                    answer: GcloudAnswer {
+                        status: None,
+                        stdout: String::new(),
+                        stderr: String::from(
+                            "gcloud auth print-access-token gave no usable access token",
+                        ),
+                        timed_out: false,
+                        deadline_ms: None,
+                        api_unanswered: false,
+                    },
+                };
+            };
+            context.token = Some(token.clone());
+            token
+        }
     };
-    // What: the renewed token, or today's refusal when gcloud gives none.
-    // Why:  a renewal through gcloud that failed leaves today's program to answer it.
-    let Some(renewed) = renewed_token(context) else {
-        // What: the message for a failed renewal.
-        // Why:  today's program falls back to gcloud with a warning line and runs it.
-        //
-        // In TS you'd write (pseudocode):
-        // throw new GcloudTokenUnavailableError(...);
-        return HttpOutcome::Stop(GcloudAnswer {
-            status: None,
-            stdout: String::new(),
-            stderr: String::from("gcloud auth print-access-token gave no usable access token"),
-            timed_out: false,
-            deadline_ms: None,
-            api_unanswered: false,
-        });
-    };
-    context.token = Some(renewed.clone());
-    let second: Attempt = send_request(context, label, url, renewed.as_str());
-    return match second {
-        Attempt::Outcome(outcome) => outcome,
+    return match send_request(context, label, url, renewed.as_str()) {
+        Attempt::Outcome {
+            outcome,
+        } => outcome,
         Attempt::Unauthorized => HttpOutcome::Refusal {
             stderr: refusal_answer(
                 context,

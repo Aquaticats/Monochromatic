@@ -18,13 +18,37 @@ use rustls::{
     StreamOwned,
     pki_types::ServerName,
 };
-/// Import the TCP stream and address resolution.
+/// Import the buffered reader and stream traits.
+/// What:
+///     `BufRead` reads lines,
+///     `BufReader` buffers,
+///     `Read` reads bytes and `Write` writes them.
+///     Their sibling is the socket type these traits are used on.
+/// Why:
+///     The transport reads the HTTP answer line by line and sends the request bytes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: Buffer and stream readers.
+/// ```
 use std::io::{
     BufRead,
     BufReader,
     Read,
     Write,
 };
+/// Import the TCP stream and address resolution.
+/// What:
+///     `TcpStream` is one connected socket and `ToSocketAddrs` resolves host names to addresses.
+///     Their sibling is a UDP socket,
+///     which does not deliver an HTTP answer reliably.
+/// Why:
+///     The transport connects one TCP socket per request with its deadline.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: net.connect.
+/// ```
 use std::net::{
     TcpStream,
     ToSocketAddrs,
@@ -62,7 +86,10 @@ pub(crate) enum FetchOutcome {
     /// The request's deadline passed.
     Timeout,
     /// The connection failed or the answer ended mid-body.
-    Failure(String),
+    Failure {
+        /// Message of the connection failure.
+        message: String,
+    },
 }
 
 /// Break one `http://` or `https://` URL into its parts.
@@ -129,7 +156,9 @@ fn failure_of(error: std::io::Error) -> FetchOutcome {
     if timed_out {
         return FetchOutcome::Timeout;
     }
-    return FetchOutcome::Failure(error.to_string());
+    return FetchOutcome::Failure {
+        message: error.to_string(),
+    };
 }
 
 /// Read one HTTP/1.1 response from a reader.
@@ -326,7 +355,9 @@ pub(crate) fn get(
     timeout_ms: u64,
 ) -> FetchOutcome {
     let Some((secure, host, port, path)) = url_parts(url) else {
-        return FetchOutcome::Failure(String::from("the URL is not an http or https address"));
+        return FetchOutcome::Failure {
+            message: String::from("the URL is not an http or https address"),
+        };
     };
     // What: the moment the whole request's deadline passes.
     // Why:  connecting, TLS, sending and reading share one budget.
@@ -335,7 +366,11 @@ pub(crate) fn get(
     // Why:  a connect attempt tries each with the remaining time.
     let addresses = match (host.as_str(), port).to_socket_addrs() {
         Ok(addresses) => addresses,
-        Err(error) => return FetchOutcome::Failure(error.to_string()),
+        Err(error) => {
+            return FetchOutcome::Failure {
+                message: error.to_string(),
+            };
+        }
     };
     // What: the connected TCP stream, or the last connect failure.
     // Why:  an address that refuses is tried next while time remains.
@@ -363,7 +398,9 @@ pub(crate) fn get(
         }
     }
     let Some(mut tcp) = connected else {
-        return FetchOutcome::Failure(last_error);
+        return FetchOutcome::Failure {
+            message: last_error,
+        };
     };
     let remaining_after_connect: Duration = deadline.saturating_duration_since(Instant::now());
     if remaining_after_connect.is_zero() {
@@ -395,19 +432,31 @@ pub(crate) fn get(
     // Why:  HTTPS requests need the public root store.
     let config: ClientConfig = match tls_config() {
         Ok(config) => config,
-        Err(message) => return FetchOutcome::Failure(message),
+        Err(message) => {
+            return FetchOutcome::Failure {
+                message,
+            };
+        }
     };
     // What: the server name checked in the certificate.
     // Why:  TLS verifies the certificate names the request's host.
     let server_name = match ServerName::try_from(host.clone()) {
         Ok(name) => name,
-        Err(error) => return FetchOutcome::Failure(error.to_string()),
+        Err(error) => {
+            return FetchOutcome::Failure {
+                message: error.to_string(),
+            };
+        }
     };
     // What: the TLS connection.
     // Why:  it wraps the TCP stream and performs the handshake on first read or write.
     let connection = match ClientConnection::new(std::sync::Arc::new(config), server_name) {
         Ok(connection) => connection,
-        Err(error) => return FetchOutcome::Failure(error.to_string()),
+        Err(error) => {
+            return FetchOutcome::Failure {
+                message: error.to_string(),
+            };
+        }
     };
     // What: the TLS stream over the connected socket.
     // Why:  the shared exchange writes and reads through it unchanged.

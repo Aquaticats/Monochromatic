@@ -27,6 +27,18 @@ use crate::beam_list_command::{
 
 /// Import the shared provider-record read a listing needs.
 use crate::reading_provider_records::provider_records_dir;
+/// Import the shared record check every listing runs.
+/// What:
+///     `worktrees_for_listing` reads the records,
+/// waits for sweep lines and answers worktree names by machine.
+///     Its sibling is today's provider-record read.
+/// Why:
+///     A waiting sweep line or ended owner hands the listing over before any request.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { createProviderRecordStore } from './backend/provider-records.ts';
+/// ```
 use crate::reading_provider_records_for_a_listing::worktrees_for_listing;
 
 /// Import the project,
@@ -47,13 +59,37 @@ use crate::gcloud_sizes_folders::{
 
 /// Import the Google Cloud listing requests.
 use crate::gcloud_list_requests::{
-    kept_types_for_wanted,
     listing_context,
     read_instances,
     read_machine_types,
     read_zones,
-    zones_of_entries,
 };
+
+/// Import the kept-type choice shared with the sizes path.
+/// What:
+///     `kept_types_for_wanted` answers the wanted machine types from the young kept file.
+///     Its sibling is the machine-types request over HTTPS.
+/// Why:
+///     The listing reads sizes from the kept file when it covers every pair.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { keptTypesForWanted } from './kept-machine-types.ts';
+/// ```
+use crate::gcloud_kept_types_choice::kept_types_for_wanted;
+
+/// Import the zone selector.
+/// What:
+///     `selected_zones` orders and expands the zone entries against known zones.
+///     Its sibling is today's `selectedZones`.
+/// Why:
+///     The listing searches the ordered zones this selects.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { selectedZones } from './zones.ts';
+/// ```
+use crate::gcloud_zone_selection::selected_zones;
 
 /// Import the machine shape the shared row printer reads.
 use crate::beam_list_reading::Machine;
@@ -65,7 +101,7 @@ use crate::beam_list_display::show_rows;
 use crate::gcloud_logger_warning::warning_line;
 
 /// Import the read context type.
-use crate::gcloud_https_client::GcloudReadContext;
+use crate::gcloud_https_token::GcloudReadContext;
 
 /// Import the maps that look sizes up and count duplicate type records.
 use std::collections::HashMap;
@@ -278,7 +314,7 @@ pub(crate) fn answer(
     } else {
         Vec::new()
     };
-    let zones: Vec<String> = match zones_of_entries(entries.as_slice(), known_zones.as_slice()) {
+    let zones: Vec<String> = match selected_zones(entries.as_slice(), known_zones.as_slice()) {
         Ok(zones) => zones,
         Err(message) => return refusal(message),
     };

@@ -283,6 +283,30 @@ mod gcloud_text_masking;
 mod gcloud_https_client;
 
 /// What:
+///     Holds one HTTPS read context and obtains its bearer token.
+/// Why:
+///     The Google Cloud listing finds the sign-in and keeps every token out of messages.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { createGcloudAccessTokenProvider } from './backend/gcloud/gcloud-access-token.ts';
+/// ```
+#[cfg(unix)]
+mod gcloud_https_token;
+
+/// What:
+///     Turns a Compute Engine refusal into the answer gcloud would have given.
+/// Why:
+///     A refused request keeps today's words and masks the project and every token.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { refusalAnswer } from './backend/gcloud/gcloud-https-refusal.ts';
+/// ```
+#[cfg(unix)]
+mod gcloud_https_refusal;
+
+/// What:
 ///     Sends one HTTP or HTTPS GET request with a deadline and reads its whole answer.
 /// Why:
 ///     The Google Cloud listing reads Compute Engine over HTTPS and the tests over a local HTTP server.
@@ -318,6 +342,30 @@ mod gcloud_https_pages;
 /// ```
 #[cfg(unix)]
 mod gcloud_list_reading;
+
+/// What:
+///     Reads Google Cloud zone records and selects the ordered zones from entries.
+/// Why:
+///     A region entry or the default zone set expands through these records in the provider's order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { selectedZones } from './backend/gcloud/zones.ts';
+/// ```
+#[cfg(unix)]
+mod gcloud_zone_selection;
+
+/// What:
+///     Chooses the machine types a listing prints from the kept file when it covers every wanted type.
+/// Why:
+///     The size columns come from the young kept file without asking Google Cloud when it answers every pair.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { gcloudMachineTypes } from './backend/gcloud/kept-machine-types.ts';
+/// ```
+#[cfg(unix)]
+mod gcloud_kept_types_choice;
 
 /// What:
 ///     Reads the zones,

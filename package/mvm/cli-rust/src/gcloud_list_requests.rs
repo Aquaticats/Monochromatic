@@ -15,8 +15,9 @@
 use serde_json::Value;
 
 /// Import the HTTPS client types and context builder.
-use crate::gcloud_https_client::{
-    GcloudAnswer,
+use crate::gcloud_https_client::GcloudAnswer;
+/// Import the read context builder.
+use crate::gcloud_https_token::{
     GcloudReadContext,
     read_context,
 };
@@ -32,35 +33,32 @@ use crate::gcloud_https_pages::{
     read_all_pages,
 };
 
-/// Import the record readers and zone selector.
+/// Import the record readers.
 use crate::gcloud_list_reading::{
     GcloudMachineType,
     MachinesRead,
-    ZoneRecord,
     machine_types_from_list_answer,
     machines_from_list_answer,
-    selected_zones,
+};
+
+/// Import the zone record type and reader.
+/// What:
+///     `ZoneRecord` holds a zone name and region and `zones_from_list_answer` reads the zone records.
+///     Their sibling is the zone selector that expands entries against them.
+/// Why:
+///     The zone list request reads these records.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { zonesFromListAnswer } from './records.ts';
+/// ```
+use crate::gcloud_zone_selection::{
+    ZoneRecord,
     zones_from_list_answer,
 };
 
 /// Import the warning formatter and the machine-types warning tag.
 use crate::gcloud_logger_warning::warning_line;
-
-/// Import the kept machine-types file reader.
-use crate::gcloud_sizes_folders::{
-    cache_dir,
-    system_clock_ms,
-};
-use crate::gcloud_sizes_settings::{
-    KEPT_MACHINE_TYPES_DIR_NAME,
-    KEPT_SHAPE,
-};
-use crate::kept_machine_types_file::{
-    KeptZone,
-    kept_answer_is_fresh,
-    kept_answer_path,
-    read_kept_zones,
-};
 
 /// Longest one zone listing may take,
 /// in milliseconds.
@@ -151,7 +149,9 @@ pub(crate) fn read_zones(
     let path: String = format!("/projects/{}/zones", encode_component(project));
     let items: Vec<Value> = match read_all_pages(&mut context, "compute.zones.list", path.as_str())
     {
-        Pages::Stop(answer) => {
+        Pages::Stop {
+            answer,
+        } => {
             return Err(value_of_answer(&answer, project, "zones list")
                 .err()
                 .map(|error| {
@@ -159,7 +159,9 @@ pub(crate) fn read_zones(
                 })
                 .unwrap_or_default());
         }
-        Pages::Items(items) => items,
+        Pages::Items {
+            items,
+        } => items,
     };
     let answer: GcloudAnswer = answer_with_items(items.as_slice());
     let value: Value = match value_of_answer(&answer, project, "zones list") {
@@ -204,8 +206,12 @@ fn read_zoned(
             segment
         );
         match read_all_pages(context, label, path.as_str()) {
-            Pages::Stop(answer) => per_zone.push(Err(answer)),
-            Pages::Items(items) => {
+            Pages::Stop {
+                answer,
+            } => per_zone.push(Err(answer)),
+            Pages::Items {
+                items,
+            } => {
                 // What: this zone's items after the optional name filter and field selection.
                 // Why:  today's reader narrows each zone's records before joining them.
                 let mut kept: Vec<Value> = Vec::new();
@@ -407,114 +413,6 @@ pub(crate) fn read_machine_types(
         warnings.push(line);
     }
     return read_machine_types_attempt(project, zones, names, base);
-}
-
-/// Convert one kept machine type record to the listing's type record.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const fromKept = (type) => ({ name: type.name, zone: type.zone, region: type.region, vcpus: type.vcpus, memoryGiB: type.memoryGiB, architecture: type.architecture });
-/// ```
-fn from_kept_type(kept: &crate::kept_machine_types_file::KeptMachineType) -> GcloudMachineType {
-    return GcloudMachineType {
-        name: kept.name.clone(),
-        zone: kept.zone.clone(),
-        region: kept.region.clone(),
-        vcpus: kept.vcpus,
-        memory_gib: kept.memory_gib,
-        architecture: kept.architecture.clone(),
-    };
-}
-
-/// Read the wanted machine types from the kept file when it covers every wanted type.
-/// What:
-///     `pub(crate) fn kept_types_for_wanted(project, wanted, zones) -> Option<Vec<GcloudMachineType>>`
-///     answers every young kept type whose name is wanted when every searched zone is young
-///     and every wanted type and zone pair stands in one,
-///     and nothing otherwise.
-///     Its sibling is today's `gcloudMachineTypes` kept-file branch.
-/// Why:
-///     A young kept file answers the size columns without asking Google Cloud.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function keptTypesForWanted({ project, wanted, zones }) { ... }
-/// ```
-pub(crate) fn kept_types_for_wanted(
-    project: &str,
-    wanted: &[(String, String)],
-    zones: &[String],
-) -> Option<Vec<GcloudMachineType>> {
-    let cache: std::path::PathBuf = cache_dir()?;
-    let kept_dir: std::path::PathBuf = cache.join(KEPT_MACHINE_TYPES_DIR_NAME);
-    let kept_path: std::path::PathBuf =
-        kept_answer_path(kept_dir.as_path(), project, KEPT_SHAPE, "");
-    let kept: std::collections::BTreeMap<String, KeptZone> = read_kept_zones(kept_path.as_path())?;
-    let now_ms: i64 = system_clock_ms();
-    // What: the kept zones of the searched zones that are young enough.
-    // Why:  a zone without a young answer makes the kept file insufficient.
-    let mut young: Vec<&KeptZone> = Vec::with_capacity(zones.len());
-    for zone in zones {
-        let Some(answer) = kept.get(zone.as_str()) else {
-            return None;
-        };
-        if !kept_answer_is_fresh(answer.read_at_ms, now_ms) {
-            return None;
-        }
-        young.push(answer);
-    }
-    // What: the wanted type names, each once, in wanted order.
-    // Why:  today's known records keep any type whose name is wanted.
-    let mut names: Vec<String> = Vec::new();
-    for (name, _zone) in wanted {
-        if !names.iter().any(|known| {
-            return known == name;
-        }) {
-            names.push(name.clone());
-        }
-    }
-    // What: the known wanted types in zone order and type order.
-    // Why:  the size map reads these records.
-    let mut known: Vec<GcloudMachineType> = Vec::new();
-    for answer in young {
-        for kept_type in answer.types.as_slice() {
-            if names.iter().any(|name| {
-                return name == kept_type.name.as_str();
-            }) {
-                known.push(from_kept_type(kept_type));
-            }
-        }
-    }
-    // What: whether every wanted name and zone pair stands in the known records.
-    // Why:  a missing pair sends today's program to Google Cloud for the machine types.
-    let covered: bool = wanted.iter().all(|(name, zone)| {
-        return known.iter().any(|entry| {
-            return entry.name == *name && entry.zone == *zone;
-        });
-    });
-    if !covered {
-        return None;
-    }
-    return Some(known);
-}
-
-/// Select the ordered zones from the zone entries and known zones.
-/// What:
-///     `pub(crate) fn zones_of_entries(entries, known) -> Result<Vec<String>, String>` delegates
-///     to the shared selector in today's order.
-///     Its sibling is today's `selectedZones`.
-/// Why:
-///     The listing and its zone-list request both need this order.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const zonesOfEntries = ({ entries, knownZones }) => selectedZones({ entries, knownZones });
-/// ```
-pub(crate) fn zones_of_entries(
-    entries: &[String],
-    known: &[ZoneRecord],
-) -> Result<Vec<String>, String> {
-    return selected_zones(entries, known);
 }
 
 /// Build the read context once for the whole Google Cloud listing.

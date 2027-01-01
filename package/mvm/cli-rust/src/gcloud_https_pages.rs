@@ -17,17 +17,52 @@ use serde_json::Value;
 /// Import the answer and request types and call of the HTTPS client.
 use crate::gcloud_https_client::{
     GcloudAnswer,
-    GcloudReadContext,
     HttpOutcome,
     request_url,
 };
 
+/// Import the read context of one HTTPS read.
+/// What:
+///     `GcloudReadContext` holds the API root,
+/// deadline and token.
+///     Its sibling is today's `ReadContext`.
+/// Why:
+///     Every page request of one read shares its context.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { ReadContext } from './gcloud-https-request-context.ts';
+/// ```
+use crate::gcloud_https_token::GcloudReadContext;
+
 /// Import the text masking and trimming helpers a failure quotes.
 use crate::gcloud_text_masking::mask_gcloud_text;
+/// Import the JavaScript whitespace trim the failure quoting uses.
+/// What:
+///     `trim_javascript` removes the whitespace `String.prototype.trim` removes.
+///     Its sibling `str::trim` differs at U+FEFF and U+0085.
+/// Why:
+///     Today's failure sentence quotes the command's streams after JavaScript trimmed them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: text.trim().
+/// ```
 use monochromatic_javascript_text::trim_javascript;
 
 /// Import the clock and sleep used by the retry wait.
 use std::thread;
+/// Import the time span type the retry pause uses.
+/// What:
+///     `Duration` is a length of time.
+///     Its sibling `Instant` is a moment on the clock.
+/// Why:
+///     The pause between two tries is a span of time.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: setTimeout(resolve, delayMs).
+/// ```
 use std::time::Duration;
 
 /// Largest page Compute Engine accepts for a list request.
@@ -134,7 +169,7 @@ pub(crate) struct GcloudReadError {
 /// function gcloudListTimeoutMs(): number { ... }
 /// ```
 pub(crate) fn list_timeout_ms() -> u64 {
-    return crate::gcloud_https_client::positive_milliseconds(LIST_TIMEOUT_ENV, LIST_TIMEOUT_MS);
+    return crate::gcloud_https_token::positive_milliseconds(LIST_TIMEOUT_ENV, LIST_TIMEOUT_MS);
 }
 
 /// Percent-encode one path segment as JavaScript's `encodeURIComponent` does.
@@ -177,9 +212,15 @@ pub(crate) fn encode_component(value: &str) -> String {
 /// ```
 pub(crate) enum Pages {
     /// Every item read from the pages.
-    Items(Vec<Value>),
+    Items {
+        /// Items read from every page in page order.
+        items: Vec<Value>,
+    },
     /// The answer that ends the whole read.
-    Stop(GcloudAnswer),
+    Stop {
+        /// The command answer that ends the read.
+        answer: GcloudAnswer,
+    },
 }
 
 /// Read every page of one Compute Engine list.
@@ -228,33 +269,45 @@ pub(crate) fn read_all_pages(
         // Why:  a refusal, stop answer or JSON value each take their own path below.
         let outcome: HttpOutcome = request_url(context, label, url.as_str());
         let value: Value = match outcome {
-            HttpOutcome::Stop(answer) => return Pages::Stop(answer),
+            HttpOutcome::Stop {
+                answer,
+            } => {
+                return Pages::Stop {
+                    answer,
+                };
+            }
             HttpOutcome::Refusal {
                 stderr,
                 status: _status,
             } => {
-                return Pages::Stop(GcloudAnswer {
-                    status: Some(1),
-                    stdout: String::new(),
-                    stderr,
-                    timed_out: false,
-                    deadline_ms: None,
-                    api_unanswered: false,
-                });
+                return Pages::Stop {
+                    answer: GcloudAnswer {
+                        status: Some(1),
+                        stdout: String::new(),
+                        stderr,
+                        timed_out: false,
+                        deadline_ms: None,
+                        api_unanswered: false,
+                    },
+                };
             }
-            HttpOutcome::Json(value) => value,
+            HttpOutcome::Json {
+                value,
+            } => value,
         };
         let Some(object) = value.as_object() else {
             // What: a non-object page body as the command's printed answer.
             // Why:  today's parser turns it into JSON text and fails the list parse.
-            return Pages::Stop(GcloudAnswer {
-                status: Some(0),
-                stdout: serde_json::to_string(&value).unwrap_or_default(),
-                stderr: String::new(),
-                timed_out: false,
-                deadline_ms: None,
-                api_unanswered: false,
-            });
+            return Pages::Stop {
+                answer: GcloudAnswer {
+                    status: Some(0),
+                    stdout: serde_json::to_string(&value).unwrap_or_default(),
+                    stderr: String::new(),
+                    timed_out: false,
+                    deadline_ms: None,
+                    api_unanswered: false,
+                },
+            };
         };
         if let Some(page_items) = object.get("items").and_then(Value::as_array) {
             for item in page_items {
@@ -269,7 +322,9 @@ pub(crate) fn read_all_pages(
             .unwrap_or("")
             .to_owned();
         if next.is_empty() || seen_tokens.contains(&next) {
-            return Pages::Items(items);
+            return Pages::Items {
+                items,
+            };
         }
         seen_tokens.push(next.clone());
         page_token = next;
@@ -411,7 +466,7 @@ where
 {
     // What: milliseconds the tries are given together.
     // Why:  the wait ends at this bound even when every try fails.
-    let wait_ms: u64 = crate::gcloud_https_client::positive_milliseconds(
+    let wait_ms: u64 = crate::gcloud_https_token::positive_milliseconds(
         GCLOUD_ANSWER_WAIT_ENV,
         GCLOUD_ANSWER_WAIT_MS,
     );
@@ -421,7 +476,7 @@ where
         crate::gcloud_sizes_folders::system_clock_ms() + i64::try_from(wait_ms).unwrap_or(i64::MAX);
     // What: pause between two tries, doubled after each one up to the cap.
     // Why:  early recovery is noticed sooner than spending the whole wait in one pause.
-    let mut pause_ms: u64 = crate::gcloud_https_client::positive_milliseconds(
+    let mut pause_ms: u64 = crate::gcloud_https_token::positive_milliseconds(
         GCLOUD_ANSWER_PAUSE_ENV,
         GCLOUD_ANSWER_PAUSE_MS,
     );
