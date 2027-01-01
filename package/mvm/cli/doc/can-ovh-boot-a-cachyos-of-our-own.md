@@ -88,7 +88,7 @@ listed under "What only a real machine can show".
    Its OVHcloud backend reads images and snapshots,
    creates machines from an image identifier,
    snapshots during clone,
-   and sweeps `mvm-` named snapshots in `destroy --all`.
+   and sweeps `mvm-` named snapshots in `destroy --all --no-enforce-one-round`.
    It has no image uploader,
    no image deleter,
    no stored-image catalogue,
@@ -549,14 +549,14 @@ That clean-up does not exist in mvm's OVHcloud backend today.
 Until it does,
 an image left behind stays billed and no OVHcloud field deletes it.
 
-mvm's `destroy --all` sweeps the OVHcloud snapshot list for names starting with `mvm-`
+mvm's `destroy --all --no-enforce-one-round` sweeps the OVHcloud snapshot list for names starting with `mvm-`
 and deletes them
 ([`destroy-and-list.ts`](../src/backend/ovh/destroy-and-list.ts#L318-L356)).
 That sweep is a name-prefix sweep over snapshots,
 not an age check and not over Glance images.
 An uploaded CachyOS image named `mvm-cachyos-plain-...` would not appear in that snapshot list,
 because it is a Glance image rather than an instance snapshot.
-It would also not be swept by `destroy --all` unless the OVHcloud backend is changed to list and delete images too.
+It would also not be swept by `destroy --all --no-enforce-one-round` unless the OVHcloud backend is changed to list and delete images too.
 
 ## Which machine types show the processor level CachyOS needs
 
@@ -663,7 +663,7 @@ not by `create`.
 A killed `create` leaves the instance behind,
 and nothing catches the kill to delete it.
 The next `mvm list` shows it,
-and `mvm destroy --all` deletes instances whose names start with `mvm-`
+and `mvm destroy --all --no-enforce-one-round` deletes instances whose names start with `mvm-`
 ([`destroy-and-list.ts`](../src/backend/ovh/destroy-and-list.ts#L291-L356)).
 
 ### Killed during clone
@@ -679,7 +679,7 @@ the snapshot stays behind.
 OVHcloud bills a snapshot by its size every month until deleted
 ([`discarding.ts`](../src/backend/ovh/discarding.ts#L112-L144)).
 Its name starts with `mvm-`,
-so a later `mvm destroy --all` deletes it with the snapshot name sweep.
+so a later `mvm destroy --all --no-enforce-one-round` deletes it with the snapshot name sweep.
 If the clone itself was created,
 the clone instance is also left behind,
 with the same `mvm-` name prefix and the same sweep.
@@ -711,7 +711,7 @@ with the same `mvm-` name prefix and the same sweep.
 - Launching from an image whose `user` field names the login account,
    and refusing an empty `user`
    ([`provisioning.ts`](../src/backend/ovh/provisioning.ts#L305-L313)).
-- `destroy --all` sweeping `mvm-` instances and `mvm-` snapshots,
+- `destroy --all --no-enforce-one-round` sweeping `mvm-` instances and `mvm-` snapshots,
    and reporting snapshots it could not delete with the monthly charge note
    ([`destroy-and-list.ts`](../src/backend/ovh/destroy-and-list.ts#L291-L356),
    [`discarding.ts`](../src/backend/ovh/discarding.ts#L112-L144)).
@@ -783,7 +783,7 @@ the work is:
 6. Add an OVHcloud stored-image reader,
    a 24-hour expiry check and an image deleter that calls Glance,
    or use a different lifetime record if Glance properties do not show through the OVHcloud API.
-7. Keep `destroy --all` aware of stored images in the project,
+7. Keep `destroy --all --no-enforce-one-round` aware of stored images in the project,
    either sweeping by image name prefix or leaving them for the age clean-up,
    and never deleting an image another machine is still booting from.
 

@@ -83,7 +83,7 @@ and names `mvm --backend <backend> remove-template <name>`:
   so `destroy --by id` of one of two machines of a name keeps the folder,
   and says so,
   and the folder goes once the listing that let the deletes go holds no machine of that name;
-- `destroy --all` removes the folder of every machine it destroys,
+- `destroy --all --no-enforce-one-round` removes the folder of every machine it destroys,
   and on a cloud backend the folders no instance or server carries any more.
   It never removes a folder that holds another backend's machine.
   A listed name that is not a valid mvm name is left alone:

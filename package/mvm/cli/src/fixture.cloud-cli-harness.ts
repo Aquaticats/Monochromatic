@@ -135,6 +135,10 @@ type MachineInWorld = {
    */
   readonly name: string;
   /**
+   Action identifier a Hetzner server's delete answers, when a case scripts it.
+   */
+  readonly deleteActionId?: number;
+  /**
    Region the provider says this machine stands in, read only for an OVHcloud
    instance, which prints it as the place the machine stands in. A case that names
    none gets the region the stand-in answers for every machine.
@@ -152,6 +156,8 @@ type MachineInWorld = {
  Writes the world the cloud stand-in answers from, and the stand-in `ssh` both
  cloud backends run.
 
+ @param deleteActions - statuses the scripted Hetzner delete actions answer
+
  @param machines - the provider's machines, keyed by backend kind
 
  @param sandbox - sandbox whose home and stand-in directory are used
@@ -164,9 +170,11 @@ type MachineInWorld = {
  ```
  */
 export async function prepareCloud({
+  deleteActions,
   machines,
   sandbox,
 }: {
+  readonly deleteActions?: Readonly<Record<string, readonly string[]>>;
   readonly machines: {
     readonly instances?: readonly MachineInWorld[];
     readonly servers?: readonly MachineInWorld[];
@@ -190,6 +198,7 @@ export async function prepareCloud({
       'world.json',
     ),
     JSON.stringify({
+      deleteActions: deleteActions ?? {},
       instances: machines.instances ?? [],
       servers: machines.servers ?? [],
     },),
