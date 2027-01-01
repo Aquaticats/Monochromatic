@@ -33,7 +33,7 @@ const WINDOWS_MACHINE_EXEC_START_TIMEOUT_ENV: &str = "MVM_WINDOWS_EXEC_START_TIM
 const DEFAULT_START_TIMEOUT_MS: u64 = 60_000;
 
 /// Read one positive whole number setting or its fallback.
-fn positive_number(
+pub(super) fn positive_number(
     variable: &str,
     fallback: u64,
 ) -> u64 {

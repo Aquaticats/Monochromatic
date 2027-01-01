@@ -484,6 +484,3 @@ where
         not_whole: false,
     });
 }
-
-/// Import the shared URL path segment encoder.
-use crate::reading_words_and_printing::encoding_a_url_path_segment::encode_component;
