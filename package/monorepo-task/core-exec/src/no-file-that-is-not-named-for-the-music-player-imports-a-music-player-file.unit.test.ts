@@ -70,8 +70,8 @@ function importSpecifiersOf(text: string,): readonly string[] {
    */
   const specifiers: string[] = [];
   /* oxlint-disable no-restricted-syntax/no-regex -- why regex: module specifiers in one whole file text, two fixed keyword leads before a quoted path; input-bound: one source file; backtracking-safety: each quantifier follows a fixed literal lead and a quote class cannot overlap it. */
-  for (const match of text.matchAll(/\bfrom\s*['"]([^'"]+)['"]|\bimport\s*(?:\(\s*)?['"]([^'"]+)['"]/g,))
-    specifiers.push(match[1] ?? match[2] ?? '',);
+  for (const match of text.matchAll(/\bfrom\s*['"](?<fromSpecifier>[^'"]+)['"]|\bimport\s*(?:\(\s*)?['"](?<importSpecifier>[^'"]+)['"]/gu,))
+    specifiers.push(match.groups?.fromSpecifier ?? match.groups?.importSpecifier ?? '',);
   /* oxlint-enable no-restricted-syntax/no-regex */
   return specifiers;
 }
@@ -103,7 +103,7 @@ function importOffencesOf(
    Offending imports found so far.
    */
   const offences: string[] = [];
-  for (const [name, text,] of [...texts.entries()].sort(function byName(
+  for (const [name, text,] of [...texts.entries()].toSorted(function byName(
     left: readonly [string, string],
     right: readonly [string, string],
   ): number {
@@ -155,11 +155,14 @@ async function sourceTextsOf(): Promise<ReadonlyMap<string, string>> {
   /**
    Source files directly in this folder.
    */
-  const names: string[] = [];
+  const found: string[] = [];
   for await (const name of glob('*.ts', { cwd: folder, },))
-    names.push(name,);
-  names.sort();
-  return new Map(await Promise.all(names.map(async function textOf(name: string,): Promise<readonly [
+    found.push(name,);
+  const names = found.toSorted();
+  /**
+   Every file's text, read beside the others.
+   */
+  const entries = await Promise.all(names.map(async function textOf(name: string,): Promise<readonly [
     string,
     string
   ]> {
@@ -173,7 +176,8 @@ async function sourceTextsOf(): Promise<ReadonlyMap<string, string>> {
         'utf8',
       ),
     ];
-  },),));
+  },),);
+  return new Map(entries,);
 }
 
 await describe({
