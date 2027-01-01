@@ -49,6 +49,10 @@ mvm --backend libvirt run --network none -- getent hosts example.com
 # Destroy a VM and all its storage, its metadata and its shared folder
 mvm --backend libvirt destroy dev-01
 
+# End only one round's machines, or every machine with the explicit bypass
+mvm --backend ovh destroy --all --prefix yd-
+mvm --backend ovh destroy --all --no-enforce-one-round
+
 # Name the folders under the vms directory that no machine of this backend is
 # behind any more, and kept run-commit templates, and remove nothing
 mvm --backend libvirt leftovers
