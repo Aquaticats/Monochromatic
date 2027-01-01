@@ -87,6 +87,28 @@ fn shown(path: &Path) -> String {
     return path.to_string_lossy().into_owned();
 }
 
+/// What:
+///  Chromapm was asked about `folder` and about nothing else.
+/// Why:
+///  The command and the service that ends its removal may each ask,
+///  and chromapm answers the second ask with success.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(new Set(calls)).toEqual(new Set([folder]));
+/// ```
+fn assert_asked_only_for(
+    calls: &[String],
+    folder: &Path,
+) {
+    let wanted: String = shown(folder);
+    assert!(!calls.is_empty(), "chromapm was asked to forget {wanted}");
+    assert!(
+        calls.iter().all(|call| return *call == wanted),
+        "chromapm was asked about {wanted} alone: {calls:?}"
+    );
+}
+
 /// Wait,
 /// bounded,
 /// until no entry named with `DELETING_PREFIX` stands in `parent`.
@@ -125,7 +147,7 @@ fn an_ordinary_removal_forgets_the_removed_folder() {
     );
     assert_eq!(removed.code, Some(0), "{}", stderr_of(&removed));
     let calls: Vec<String> = wait_for_chromapm_forget_calls(&fixture);
-    assert_eq!(calls, vec![shown(linked.as_path())]);
+    assert_asked_only_for(calls.as_slice(), linked.as_path());
     settle_service_work(repo.as_path());
     remove(&fixture);
 }
@@ -143,7 +165,7 @@ fn a_forced_removal_forgets_the_removed_folder() {
     );
     assert_eq!(removed.code, Some(0), "{}", stderr_of(&removed));
     let calls: Vec<String> = wait_for_chromapm_forget_calls(&fixture);
-    assert_eq!(calls, vec![shown(linked.as_path())]);
+    assert_asked_only_for(calls.as_slice(), linked.as_path());
     settle_service_work(repo.as_path());
     remove(&fixture);
 }
@@ -186,7 +208,7 @@ fn a_folder_deleted_by_hand_is_forgotten() {
     );
     assert_eq!(removed.code, Some(0), "{}", stderr_of(&removed));
     let calls: Vec<String> = wait_for_chromapm_forget_calls(&fixture);
-    assert_eq!(calls, vec![shown(linked.as_path())]);
+    assert_asked_only_for(calls.as_slice(), linked.as_path());
     settle_service_work(repo.as_path());
     remove(&fixture);
 }
@@ -219,7 +241,7 @@ fn a_removal_finished_after_a_kill_is_forgotten() {
     assert_eq!(next.code, Some(0), "{}", stderr_of(&next));
     wait_for_hidden_gone(fixture.root.as_path());
     let calls: Vec<String> = wait_for_chromapm_forget_calls(&fixture);
-    assert_eq!(calls, vec![shown(linked.as_path())]);
+    assert_asked_only_for(calls.as_slice(), linked.as_path());
     settle_service_work(repo.as_path());
     remove(&fixture);
 }

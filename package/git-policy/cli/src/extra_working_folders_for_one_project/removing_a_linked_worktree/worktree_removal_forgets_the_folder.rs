@@ -6,20 +6,18 @@
 //!  a folder removed without that call is later judged by the evidence of a missing path.
 //!  The call changes nothing about the removal:
 //!  it runs after the removal ended,
-//!  its absence or failure is one line in the service's log or on standard error,
-//!  and a folder is asked for once.
+//!  and its absence or failure is one line in the service's log or on standard error.
+//!  Two endings of one removal may both ask:
+//!  chromapm answers the second with "was not recorded" and success,
+//!  so nothing is kept to remember the first.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! forgetTheRemovedFolder(folder, commonDir); // throws nothing; one line when chromapm cannot forget
+//! forgetTheRemovedFolder(folder); // throws nothing; one line when chromapm cannot forget
 //! ```
 
 use crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory;
-use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::DATA_FOLDER;
 use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::PLUMBING_STEP_CEILING;
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
-use crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha1;
-use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::warn;
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_toolchain::install::find_chromapm_for_folder;
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
@@ -32,66 +30,21 @@ use std::process::{
     Stdio,
 };
 
-/// The folder inside the common Git directory that remembers one failed or answered forget for a folder.
-const MARKERS_FOLDER: &str = "forgotten-worktrees";
-
 /// What:
-///  The marker file of one removed folder in one repository.
+///  Whether a worktree stands at `folder`,
+///  which its `.git` entry says.
 /// Why:
-///  Every removal that ends asks chromapm once,
-///  and a repeated command must not say the same failure line again for the same folder;
-///  the parent folder's change time lets a folder added and removed again at the same path be forgotten again.
+///  The service ends a removal some time after its answer,
+///  and somebody may have made a worktree of the same name by then:
+///  chromapm installed for that one,
+///  so its record stays.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const marker = join(commonDir, DATA_FOLDER.current, 'forgotten-worktrees', sha1(folder + parentMtime));
+/// const again = existsSync(join(folder, '.git'));
 /// ```
-fn marker_path(
-    common_dir: &Path,
-    folder: &Path,
-) -> PathBuf {
-    let mut key: Vec<u8> = folder.as_os_str().as_encoded_bytes().to_vec();
-    if let Some(parent) = folder.parent()
-        && let Ok(metadata) = std::fs::metadata(parent)
-        && let Ok(modified) = metadata.modified()
-        && let Ok(age) = modified.duration_since(std::time::UNIX_EPOCH)
-    {
-        key.extend_from_slice(format!("\0{}:{}", age.as_secs(), age.subsec_nanos()).as_bytes());
-    }
-    let name: String = hexadecimal_of_bytes(sha1(key.as_slice()).as_slice());
-    return common_dir
-        .join(DATA_FOLDER.current)
-        .join(MARKERS_FOLDER)
-        .join(name);
-}
-
-/// What:
-///  Remember that this folder's removal already asked chromapm,
-///  answering false when it already did.
-/// Why:
-///  A service retry and a command that finds the removal already done must not ask or report twice.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const first = openSync(marker, 'wx'); // throws EEXIST when already asked
-/// ```
-fn first_ask(
-    common_dir: &Path,
-    folder: &Path,
-) -> bool {
-    let marker: PathBuf = marker_path(common_dir, folder);
-    if let Some(parent) = marker.parent() {
-        let _made: std::io::Result<()> = create_private_directory_all(parent);
-    }
-    return match std::fs::OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .open(marker.as_path())
-    {
-        Ok(_made) => true,
-        Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => false,
-        Err(_unwritable) => true,
-    };
+fn a_worktree_stands_there_again(folder: &Path) -> bool {
+    return std::fs::symlink_metadata(folder.join(".git")).is_ok();
 }
 
 /// What:
@@ -134,13 +87,10 @@ fn first_line(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// forgetTheRemovedFolder(folder, commonDir);
+/// forgetTheRemovedFolder(folder);
 /// ```
-pub(crate) fn forget_the_removed_folder(
-    folder: &Path,
-    common_dir: &Path,
-) {
-    if !first_ask(common_dir, folder) {
+pub(crate) fn forget_the_removed_folder(folder: &Path) {
+    if a_worktree_stands_there_again(folder) {
         return;
     }
     let start_directory: Result<PathBuf, String> =
@@ -185,3 +135,8 @@ pub(crate) fn forget_the_removed_folder(
     };
     warn(format!("chromapm forget {} failed ({status}): {reason}; the removed worktree was not forgotten in chromapm's record", folder.display()).as_str());
 }
+
+/// Controls stay out of the release executable.
+#[cfg(test)]
+#[path = "worktree_removal_forgets_the_folder_tests.rs"]
+mod tests;

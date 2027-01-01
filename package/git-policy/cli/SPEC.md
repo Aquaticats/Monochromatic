@@ -5461,8 +5461,12 @@ answers that it is too old,
 or ends with an error,
 one line says so in the service's log or,
 where there is no service,
-on standard error,
-at most once for the same folder.
+on standard error.
+The command and the service that ends its removal may both ask;
+chromapm answers the second with success,
+so nothing is kept to remember the first.
+Nothing is asked when a worktree stands at that path again,
+because its record is the new worktree's.
 
 #### A folder without the write bit, and what Git leaves behind
 

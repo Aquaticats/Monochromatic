@@ -131,10 +131,7 @@ pub(crate) fn delete_subvolume_of_with(
             || item.branch_ref == CUT_SHORT_REMOVAL_REFERENCE
             || item.branch_ref == LEFTOVER_WORKTREE_REFERENCE)
     {
-        crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_forgets_the_folder::forget_the_removed_folder(
-            Path::new(item.parent.as_str()),
-            item.git_dir.as_path(),
-        );
+        crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_forgets_the_folder::forget_the_removed_folder(Path::new(item.parent.as_str()));
     }
     return verdict;
 }
