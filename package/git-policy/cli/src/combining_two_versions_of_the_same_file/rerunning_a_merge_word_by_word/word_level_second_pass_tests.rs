@@ -219,15 +219,6 @@ pub(crate) fn merge_tree_of(world: &World) -> (String, Vec<Conflict>) {
     return conflicts_of_merge_tree(output.stdout.as_slice());
 }
 
-/// The awaited faces run as a task of the runtime reaches them.
-/// Why:
-///   Every start of the pass is awaited,
-/// so a task of the runtime is the caller these controls must prove the folder serves.
-pub(crate) fn await_it<Output>(work: impl std::future::Future<Output = Output>) -> Output {
-    return monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(work)
-        .expect("the runtime runs the work");
-}
-
 /// The one merged file of a world's verdicts,
 /// or a panic naming what became of every path instead,
 /// so a control that expects a merge says what it met.

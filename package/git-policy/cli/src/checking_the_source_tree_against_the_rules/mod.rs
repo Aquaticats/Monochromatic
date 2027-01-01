@@ -597,6 +597,56 @@ pub(crate) mod source_scan_banned_lines_tests;
 #[path = "no_file_of_the_bottom_folder_names_another_top_folder_tests.rs"]
 mod no_file_of_the_bottom_folder_names_another_top_folder_tests;
 
+/// The count control of the shared one-byte questions,
+/// moved from the bottom folder;
+/// never in the release build.
+#[cfg(test)]
+#[path = "the_shared_byte_questions_declare_one_copy_tests.rs"]
+mod the_shared_byte_questions_declare_one_copy_tests;
+
+/// The ban on the commit path submitting its notices itself,
+/// moved from the bottom folder;
+/// never in the release build.
+#[cfg(test)]
+#[path = "the_commit_path_uses_the_notice_stream_tests.rs"]
+mod the_commit_path_uses_the_notice_stream_tests;
+
+/// The ban on the private-record module's own link and staging name,
+/// moved from the bottom folder;
+/// never in the release build.
+#[cfg(test)]
+#[path = "the_private_record_publish_uses_no_link_tests.rs"]
+mod the_private_record_publish_uses_no_link_tests;
+
+/// The scan that every step an add enters has its own sentence,
+/// moved from the bottom folder;
+/// never in the release build.
+#[cfg(test)]
+#[path = "the_add_step_sentences_name_every_step_tests.rs"]
+mod the_add_step_sentences_name_every_step_tests;
+
+/// The check that neither time-stamp file holds hand-written calendar arithmetic,
+/// moved from the bottom folder;
+/// never in the release build.
+#[cfg(test)]
+#[path = "no_file_holds_hand_written_calendar_arithmetic_tests.rs"]
+mod no_file_holds_hand_written_calendar_arithmetic_tests;
+
+/// The control that a build made without the `test-only-switches` feature reads none of the crate's test-only
+/// variables,
+/// moved from the bottom folder;
+/// never part of the release executable.
+#[cfg(all(test, target_os = "linux"))]
+#[path = "no_switch_is_read_without_its_feature_tests.rs"]
+pub(crate) mod no_switch_is_read_without_its_feature_tests;
+
+/// The ceilings that the files of other folders use,
+/// moved from the bottom folder;
+/// never in the release build.
+#[cfg(test)]
+#[path = "longest_waits_tests.rs"]
+mod longest_waits_tests;
+
 /// That scan under the names each ban of this folder calls it by.
 pub(crate) use source_scan_banned_lines_tests::{
     HoldingLine,

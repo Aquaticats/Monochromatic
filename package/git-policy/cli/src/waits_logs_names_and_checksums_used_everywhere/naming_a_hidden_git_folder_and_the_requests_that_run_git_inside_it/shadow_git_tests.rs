@@ -5,8 +5,6 @@ use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_start
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
-use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::run_git_checked;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitOutput;
 
 /// The shadow path derives from the common directory and the transaction ID.
 #[test]
@@ -66,44 +64,6 @@ fn the_git_directory_option_keeps_a_path_that_is_not_text() {
         expected.as_slice(),
         "the option is the prefix and the path's bytes"
     );
-}
-
-/// A redirecting variable in the overlay does not reach a shadow command.
-#[test]
-fn shadow_commands_ignore_redirects() {
-    let root: PathBuf = fixture("shadow-git-redirect");
-    let real: PathBuf = repository(root.as_path(), "real");
-    let shadow_parent: PathBuf = repository(root.as_path(), "shadow-work");
-    git(
-        shadow_parent.as_path(),
-        &[
-            "commit",
-            "--quiet",
-            "--allow-empty",
-            "--message=shadow only",
-        ],
-    );
-    let shadow: PathBuf = shadow_parent.join(".git");
-    let mut context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
-        crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext::for_a_control_fixture();
-    context.overlay.push((
-        OsString::from("GIT_DIR"),
-        real.join(".git").into_os_string(),
-    ));
-    let output: GitOutput = run_git_checked(
-        &context,
-        &shadow_request(
-            shadow.as_path(),
-            shadow.as_path(),
-            &["log", "-1", "--format=%s"],
-        ),
-    )
-    .expect("shadow log");
-    assert_eq!(
-        String::from_utf8_lossy(output.stdout.as_slice()),
-        "shadow only\n"
-    );
-    remove(root.as_path());
 }
 
 /// Removal deletes the whole shadow and tolerates an absent one.

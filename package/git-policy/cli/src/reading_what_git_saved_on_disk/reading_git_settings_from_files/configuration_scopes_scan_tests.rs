@@ -204,7 +204,7 @@ fn a_linked_configuration_is_read_and_a_named_pipe_is_refused_at_once() {
         "a missing file is no file, not a refusal"
     );
     let pipe: PathBuf = root.join("piped.config");
-    crate::converting_the_main_checkout::subvolume_sync_attrs_fifo::make_fifo(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::make_fifo(
         pipe.as_path(),
         0o600,
     )

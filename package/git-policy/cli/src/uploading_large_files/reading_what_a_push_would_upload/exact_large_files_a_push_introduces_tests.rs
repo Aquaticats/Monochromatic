@@ -298,7 +298,7 @@ fn what_the_readers_decline_leaves_the_plan_to_git_lfs() {
 /// The word the push's line would hold had `git-lfs` started on what `narrowing` answered.
 fn word_of(narrowing: impl FnOnce()) -> String {
     let clock = PushStepClock::starting();
-    crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::await_it(
         clock.timing(async {
             narrowing();
             git_lfs_started();

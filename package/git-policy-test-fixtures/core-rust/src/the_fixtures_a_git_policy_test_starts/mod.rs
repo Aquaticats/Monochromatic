@@ -35,6 +35,12 @@
 //!   the fixture folder and named home helpers and the module tree of real-Git commands and repository makers.
 //! - `fixture_environment_naming_a_cache_place.rs`:
 //!   the overlay and the cache and configuration homes a fixture's Git children receive.
+//! - `making_a_named_pipe.rs`:
+//!   making a named pipe for a control that reads or writes one.
+//! - `copying_a_fixture_git.rs`:
+//!   copying the host Git under a fixture folder.
+//! - `running_a_future_on_the_test_runtime.rs`:
+//!   waiting for one future on the process's shared test runtime.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -56,3 +62,21 @@ pub mod fixture_environment_naming_a_cache_place;
 
 /// Whether this run may make a fixture whose name is not UTF-8 under its own root.
 pub mod fixture_root_taking_any_name_of_unit_tests;
+
+/// Making a named pipe for a control that reads or writes one.
+pub mod making_a_named_pipe;
+
+/// Copying the host Git under a fixture folder.
+pub mod copying_a_fixture_git;
+
+/// Waiting for one future on the process's shared test runtime.
+pub mod running_a_future_on_the_test_runtime;
+
+/// One named pipe for a control that reads or writes one.
+pub use making_a_named_pipe::make_fifo;
+
+/// Copying the host Git under a fixture folder.
+pub use copying_a_fixture_git::copy_git;
+
+/// One future run to its end on the process's shared test runtime.
+pub use running_a_future_on_the_test_runtime::await_it;

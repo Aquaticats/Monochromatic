@@ -1917,7 +1917,7 @@ fn a_merge_commit_keeps_its_parents_where_a_variable_moves_the_objects() {
     let repo: PathBuf = fixture.root.join("repo");
     std::fs::create_dir(repo.as_path()).expect("repository directory");
     let release: Option<(u64, u64, u64)> =
-        git_policy_cli::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::git_version::parse_git_version(
+        git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_chain_of_starts_and_the_cached_git_version::git_version_cache::parse_git_version(
             query(&fixture, repo.as_path(), &["--version"]).as_bytes(),
         );
     if release.expect("a release number") < (2, 98, 0) {

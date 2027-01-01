@@ -75,8 +75,8 @@ const THE_BOTTOM_FOLDER: &str = "waits_logs_names_and_checksums_used_everywhere"
 fn no_file_of_the_bottom_folder_names_another_top_folder() {
     let root: PathBuf = source_root();
     let roots: Vec<CrateRoot> = real_roots();
-    let sources: Vec<SourceFile> = classified_sources(root.as_path(), roots.as_slice())
-        .expect("the crate's own sources");
+    let sources: Vec<SourceFile> =
+        classified_sources(root.as_path(), roots.as_slice()).expect("the crate's own sources");
     let mut top_folders: BTreeSet<String> = BTreeSet::new();
     for file in &sources {
         if let Some((top, _rest)) = file.path.split_once('/')

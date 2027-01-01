@@ -46,7 +46,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_s
     DONE,
     FAILED,
 };
-use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::await_it;
 use crate::starting_our_own_push_and_clearing_the_locks_before_it::running_one_push_at_a_time::PushGit;
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::record_of_a_failed_backup_push::push_failures;
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_failure_notice_record_text::notice_directory;
@@ -1664,7 +1664,7 @@ use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_
         common.clone(),
         ReviewKey::new(SECRET).expect("the key this control serves with"),
     )]));
-    let _left: Option<Duration> = crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it(
+    let _left: Option<Duration> = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::await_it(
         crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_slow_lane_waited::drain_the_slow_work_awaiting(
             common.as_path(),
             &lane_handlers,
@@ -3052,7 +3052,9 @@ fn the_awaited_review_of_the_handlers_answers_what_the_synchronous_one_answers()
         .for_round(key(&task_item));
     let from_a_thread: Verdict = thread_handlers.review(&thread_item);
     let from_a_task: Verdict =
-        crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it(task_handlers.review_awaiting(&task_item));
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::await_it(
+            task_handlers.review_awaiting(&task_item),
+        );
     thread_mock.finish();
     task_mock.finish();
     assert_eq!(
@@ -3087,7 +3089,7 @@ fn the_awaited_review_of_the_handlers_answers_what_the_synchronous_one_answers()
         .with_review_endpoint("http://127.0.0.1:9")
         .with_review_runner(&OWN);
     assert_eq!(
-        crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it(
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::await_it(
             plain_handlers.review_awaiting(&plain_item)
         ),
         Verdict::Done,
@@ -3140,7 +3142,7 @@ fn the_awaited_drain_runs_every_kind_of_item() {
     let recorder: Recorder = Recorder::answering(Verdict::Done);
     // The drain of a round, awaited inside the runtime, which is where the lanes of a round run.
     let drained: Drained =
-        crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it(drain_planned_with_awaiting(
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::await_it(drain_planned_with_awaiting(
             repo.common.as_path(),
             &recorder,
             &ClaimTime::read(),
@@ -3386,7 +3388,7 @@ fn the_awaited_drain_deletes_a_removed_worktrees_subvolume() {
     enqueue_all(&repo, &[entry.clone()]);
     let recorder: Recorder = Recorder::answering(Verdict::Done);
     let drained: Drained =
-        crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it(drain_planned_with_awaiting(
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::await_it(drain_planned_with_awaiting(
             repo.common.as_path(),
             &recorder,
             &ClaimTime::read(),
@@ -3453,7 +3455,7 @@ fn an_old_snapshot_ahead_record_ends_as_upkeep() {
     enqueue_all(&repo, std::slice::from_ref(&old));
     let recorder: Recorder = Recorder::answering(Verdict::Done);
     let drained: Drained =
-        crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it(drain_planned_with_awaiting(
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::await_it(drain_planned_with_awaiting(
             repo.common.as_path(),
             &recorder,
             &ClaimTime::read(),
@@ -3524,7 +3526,7 @@ fn an_old_prewarm_record_ends_done_without_calling_the_filling() {
     let recorder: Recorder = Recorder::answering(Verdict::Done);
     let lines: Vec<String> = journal_of(|| {
         let _drained: Drained =
-            crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it(drain_planned_with_awaiting(
+            monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::await_it(drain_planned_with_awaiting(
                 repo.common.as_path(),
                 &recorder,
                 &ClaimTime::read(),

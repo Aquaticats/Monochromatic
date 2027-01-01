@@ -7,12 +7,6 @@
 //! and what real Git does with them.
 
 use super::*;
-/// The global-option parser,
-/// to find the subcommand behind the caller's global options.
-use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments::{
-    GlobalOutcome,
-    global_layout,
-};
 /// What:
 ///  `output_of_within_bound` runs a command this control built and answers its output,
 ///  waiting on this thread for no longer than the ceiling it is given;
@@ -136,21 +130,27 @@ fn with_prefix(
 }
 
 /// Build the command the wrapper builds for `arguments` once the options are switched on,
-/// for `owner`.
+/// for `owner`,
+/// with the subcommand at `command_start`.
+fn built_at(
+    owner: StartOwner,
+    arguments: &[&str],
+    command_start: Option<usize>,
+) -> Command {
+    let owned: Vec<OsString> = arguments.iter().map(OsString::from).collect();
+    let mut command: Command = Command::new(REAL_GIT);
+    command.args(hooks_off_arguments(owned.as_slice(), owner, command_start));
+    return command;
+}
+
+/// Build the command the wrapper builds for `arguments` once the options are switched on,
+/// for `owner`,
+/// whose subcommand starts at the first argument.
 fn built_as(
     owner: StartOwner,
     arguments: &[&str],
 ) -> Command {
-    let owned: Vec<OsString> = arguments.iter().map(OsString::from).collect();
-    let mut command: Command = Command::new(REAL_GIT);
-    let layout = global_layout(owned.as_slice());
-    let command_start: Option<usize> = if layout.outcome == GlobalOutcome::Command {
-        Some(layout.prefix_len)
-    } else {
-        None
-    };
-    command.args(hooks_off_arguments(owned.as_slice(), owner, command_start));
-    return command;
+    return built_at(owner, arguments, Some(0));
 }
 
 /// Build the command for a start of the wrapper's own Git.
@@ -180,14 +180,18 @@ fn the_option_is_added_only_after_the_process_switched_it_on() {
 fn the_options_follow_the_global_options_of_the_caller() {
     assert_eq!(tokens(&built(&["status"])), with_prefix(&[], &["status"]));
     assert_eq!(
-        tokens(&built(&[
-            "-C",
-            "dir",
-            "-c",
-            "core.hooksPath=mine",
-            "--config-env=hook.post-commit.enabled=V",
-            "push"
-        ])),
+        tokens(&built_at(
+            StartOwner::Wrapper,
+            &[
+                "-C",
+                "dir",
+                "-c",
+                "core.hooksPath=mine",
+                "--config-env=hook.post-commit.enabled=V",
+                "push"
+            ],
+            Some(5)
+        )),
         with_prefix(
             &[
                 "-C",
@@ -215,7 +219,11 @@ fn a_configuration_query_goes_without_the_option() {
         vec!["config", "--get", "core.hooksPath"]
     );
     assert_eq!(
-        tokens(&built(&["-C", "dir", "-c", "a=b", "config", "--list"])),
+        tokens(&built_at(
+            StartOwner::Wrapper,
+            &["-C", "dir", "-c", "a=b", "config", "--list"],
+            Some(4)
+        )),
         vec!["-C", "dir", "-c", "a=b", "config", "--list"]
     );
     // A word that only looks like the command is not one.
@@ -484,7 +492,7 @@ fn installed_git_release(repo: &Path) -> (u64, u64, u64) {
             &["--version"],
         );
     assert!(answer.status.success(), "git --version");
-    return crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::git_version::parse_git_version(
+    return crate::waits_logs_names_and_checksums_used_everywhere::the_chain_of_starts_and_the_cached_git_version::git_version_cache::parse_git_version(
         answer.stdout.as_slice(),
     )
     .expect("the host Git names its release");

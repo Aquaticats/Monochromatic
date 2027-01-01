@@ -541,8 +541,3 @@ pub mod worktree_copy_ceiling_control_switch;
 #[cfg(unix)]
 #[path = "a_copy_journal_a_control_writes.rs"]
 pub(crate) mod a_copy_journal_a_control_writes;
-
-/// The owner of a process that really started and was then killed,
-/// a fixture of the controls beside `test_support.rs`.
-#[cfg(test)]
-pub(crate) mod the_copy_owner_of_a_process_that_was_killed;
