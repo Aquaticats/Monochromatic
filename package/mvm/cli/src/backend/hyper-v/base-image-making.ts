@@ -64,7 +64,7 @@ import {
  ```ts
  const basePath = await makeBase({
    alias: 'x13-win',
-   cloudImage: 'https://cloud-images.ubuntu.com/noble/current/noble-server-cloudimg-amd64.img',
+   cloudImage: 'https://cloud-images.ubuntu.com/resolute/current/resolute-server-cloudimg-amd64.img',
    folder: 'C:\\ProgramData\\mvm\\base',
    now: new Date('2026-01-02T03:04:05.000Z'),
    onLine: function say(line) { console.log(line); },

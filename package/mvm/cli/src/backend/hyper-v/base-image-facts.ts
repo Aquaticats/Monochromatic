@@ -33,9 +33,9 @@ const ISO_CLOCK_END = 19;
 export const HYPERV_BASE_FOLDER_NAME = 'base';
 
 /**
- File name prefix of the Ubuntu 24.04 amd64 base disk.
+ File name prefix of the Ubuntu 26.04 amd64 base disk.
  */
-export const HYPERV_BASE_FILE_PREFIX = 'ubuntu-24.04-amd64';
+export const HYPERV_BASE_FILE_PREFIX = 'ubuntu-26.04-amd64';
 
 /**
  Suffix of a base disk file.
