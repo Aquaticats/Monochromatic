@@ -287,6 +287,12 @@ private const val CORNER_OFFSET_PX: Int = 4
 private val PAGE_WIDTH = 411.dp
 private val PAGE_HEIGHT = 891.dp
 
+/** Width of the embedded Permissions page in the wide Settings right pane. */
+private val WIDE_PAGE_WIDTH = 542.dp
+
+/** Height of the wide Settings window. */
+private val WIDE_PAGE_HEIGHT = 700.dp
+
 // What:     `@RunWith(...)` above `class GeneratedPermissionsPagePicturesTest` runs the cases under Robolectric.
 // Why:      the Compose renderer runs natively on the host JVM.
 //
@@ -310,12 +316,22 @@ class GeneratedPermissionsPagePicturesTest {
     @get:Rule
     val composeTestRule = createComposeRule()
 
-    /** Draws both pages at [textScale] in [dark], [allowed] states, and [rtl], capturing the row when named. */
-    private fun showSideBySide(dark: Boolean, textScale: Float, rtl: Boolean, allowed: PermissionsAllowed, name: String) {
+    /** Draws both pages at [textScale] in [dark], [allowed] states, [rtl] and [embedded], capturing when named. */
+    private fun showSideBySide(
+        dark: Boolean,
+        textScale: Float,
+        rtl: Boolean,
+        allowed: PermissionsAllowed,
+        name: String,
+        embedded: Boolean = false,
+        width: androidx.compose.ui.unit.Dp = PAGE_WIDTH,
+        height: androidx.compose.ui.unit.Dp = PAGE_HEIGHT,
+    ) {
         // The output folder when the caller asked for pictures.
         val folder: String? = System.getenv(SHOTS_FOLDER_VARIABLE)
         // The generated page's state with both rows and their Android words.
         val state = generatedPermissionsState().apply {
+            embedded.value = embedded
             musicRow.value = true
             musicStatus.value = if (allowed.music) PERMISSION_ALLOWED_TEXT else PERMISSION_NOT_ALLOWED_TEXT
             notificationsStatus.value =
@@ -337,15 +353,15 @@ class GeneratedPermissionsPagePicturesTest {
             ) {
                 playerTheme {
                     Row {
-                        Box(modifier = Modifier.requiredSize(PAGE_WIDTH, PAGE_HEIGHT).testTag(HANDWRITTEN_PAGE_TAG)) {
+                        Box(modifier = Modifier.requiredSize(width, height).testTag(HANDWRITTEN_PAGE_TAG)) {
                             permissionsPage(
                                 allowed = allowed,
                                 onPress = { },
-                                onBack = { },
+                                onBack = if (embedded) null else { },
                                 modifier = Modifier.fillMaxSize(),
                             )
                         }
-                        Box(modifier = Modifier.requiredSize(PAGE_WIDTH, PAGE_HEIGHT).testTag(GENERATED_PAGE_TAG)) {
+                        Box(modifier = Modifier.requiredSize(width, height).testTag(GENERATED_PAGE_TAG)) {
                             generatedScreenHost(fold = flatCrease()) {
                                 PermissionsPage(state, Modifier.fillMaxSize())
                             }
@@ -588,5 +604,47 @@ class GeneratedPermissionsPagePicturesTest {
         rtl = false,
         allowed = PermissionsAllowed(music = false, notifications = false),
         name = "permissions-denied-light-100",
+    )
+
+    /** Draws the wide embedded page in light at 100 percent and checks the shared canvas. */
+    @Test
+    @Config(qualifiers = "w851dp-h700dp-xhdpi")
+    fun wideLightAtOneHundredPercent() = showSideBySide(
+        dark = false,
+        textScale = 1f,
+        rtl = false,
+        allowed = PermissionsAllowed(music = true, notifications = true),
+        name = "permissions-wide-light-100",
+        embedded = true,
+        width = WIDE_PAGE_WIDTH,
+        height = WIDE_PAGE_HEIGHT,
+    )
+
+    /** Draws the wide embedded page in dark at 100 percent and checks the shared canvas. */
+    @Test
+    @Config(qualifiers = "w851dp-h700dp-night-xhdpi")
+    fun wideDarkAtOneHundredPercent() = showSideBySide(
+        dark = true,
+        textScale = 1f,
+        rtl = false,
+        allowed = PermissionsAllowed(music = true, notifications = true),
+        name = "permissions-wide-dark-100",
+        embedded = true,
+        width = WIDE_PAGE_WIDTH,
+        height = WIDE_PAGE_HEIGHT,
+    )
+
+    /** Draws the wide embedded page in light at 200 percent and checks the shared canvas. */
+    @Test
+    @Config(qualifiers = "w851dp-h700dp-xhdpi")
+    fun wideLightAtTwoHundredPercent() = showSideBySide(
+        dark = false,
+        textScale = 2f,
+        rtl = false,
+        allowed = PermissionsAllowed(music = true, notifications = true),
+        name = "permissions-wide-light-200",
+        embedded = true,
+        width = WIDE_PAGE_WIDTH,
+        height = WIDE_PAGE_HEIGHT,
     )
 }
