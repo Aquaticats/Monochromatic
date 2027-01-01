@@ -121,6 +121,24 @@ open class ItemState : SlintLayoutInfoSource {
     val width = Prop(0f)
     // Height in logical pixels.
     val height = Prop(0f)
+    // What: `var widthFillsParent` marks a layout child whose width binding follows its parent's cross size.
+    // Why: a layout solves that child's width itself, so reading that binding back as its fixed width would cap the
+    // parent's cross axis at an old assigned size.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // widthFillsParent = false;
+    // ```
+    var widthFillsParent: Boolean = false
+    // What: `var heightFillsParent` marks a layout child whose height binding follows its parent's cross size.
+    // Why: a layout solves that child's height itself, so reading that binding back as its fixed height would cap the
+    // parent's cross axis at an old assigned size.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // heightFillsParent = false;
+    // ```
+    var heightFillsParent: Boolean = false
     // What: `val minWidth` is the written `min-width` of this element, or NaN when the source wrote none.
     // Why: a parent layout keeps the cell at least this wide and its own info reports the limit.
     val minWidth = Prop(Float.NaN)
@@ -510,7 +528,7 @@ open class ItemState : SlintLayoutInfoSource {
         var maxPercent = info.maxPercent
         var stretch = info.stretch
         // A written fixed width sets all three absolute bounds when the caller asks for placement size.
-        if (includeFixedSize) {
+        if (includeFixedSize && !widthFillsParent) {
             val fixed = width.value
             if (fixed > 0f) {
                 min = fixed
@@ -563,7 +581,7 @@ open class ItemState : SlintLayoutInfoSource {
         var maxPercent = info.maxPercent
         var stretch = info.stretch
         // A written fixed height sets all three absolute bounds when the caller asks for placement size.
-        if (includeFixedSize) {
+        if (includeFixedSize && !heightFillsParent) {
             val fixed = height.value
             if (fixed > 0f) {
                 min = fixed

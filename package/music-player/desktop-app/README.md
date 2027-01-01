@@ -198,6 +198,9 @@ a single watched Source Root and broad codec coverage.
    at a refresh and in the visible lookup without asking the private cache or opening the music file;
    a track with a level but no length is opened once and its length stored in the file.
    The Settings line shows the decided text while a write fails and is cleared when a write works.
+   After a failed write the folder is asked again five minutes later,
+   trying the kept levels and the last place kept on this computer,
+   so a folder that takes writes again clears the warning and receives them even while the listener does nothing.
    True-peak decisions are kept in an encrypted cache under `config_dir/peak-cache/`,
    sealed by the operating system keystore and by time and Opus locks built from the scan's listings and the content IDs the cache already holds;
    building or renewing a lock opens no music file.
@@ -2214,6 +2217,11 @@ Invert theme starts off and flips the light or dark scheme whenever the system c
 It takes effect immediately and the session stores it as `invert_theme`.
 Licenses shows the Slint attribution and notices on the right in a wide window.
 In a narrow window the notices fill the window and Back returns to the list.
+The notice text is cut by the shared [`license-notice-blocks`](../license-notice-blocks/README.md) crate into bounded blocks,
+and only the blocks in view are built:
+section and subsection titles are `HeadingText` in title-medium on-surface and label-large primary,
+wrapped prose is one body-medium paragraph,
+and preformatted lines keep body-small on-surface-variant and their breaks.
 The whole page is drawn on the one canvas colour (pure white in light,
 pure black in dark):
 no page tint,

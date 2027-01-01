@@ -1412,6 +1412,12 @@ Run `pants --no-pantsd export-codegen //package/music-player/folder-rail:test` t
 accented-letter folding and letter-follow rule.
 The [folder rail library](folder-rail/README.md) explains its public surface.
 
+### The shared license notice blocks
+
+Run `pants --no-pantsd export-codegen //package/music-player/license-notice-blocks:test` to check the notice splitter,
+its block bounds and its linear-time growth test.
+The [license notice blocks library](license-notice-blocks/README.md) explains its public surface.
+
 ### The shared play queue
 
 Run `pants --no-pantsd export-codegen //package/music-player/play-queue:test` to check the playback modes,
@@ -1536,6 +1542,18 @@ The desktop app depends on it by path,
 and Android calls it through UniFFI's JNI backend and the generated Kotlin bindings;
 the Kotlin copies are gone.
 See the [folder rail library](folder-rail/README.md) for its public surface.
+
+### Shared license notice blocks
+
+[`license-notice-blocks`](license-notice-blocks) holds the one splitter that turns the third-party notice text into
+section titles,
+subsection titles,
+wrapped prose and preformatted lines,
+each block bounded in line count.
+The desktop app depends on it by path,
+and Android calls it through UniFFI's JNI backend and the generated Kotlin bindings;
+the Kotlin splitter is gone.
+See the [license notice blocks library](license-notice-blocks/README.md) for its public surface.
 
 ### Shared play queue
 

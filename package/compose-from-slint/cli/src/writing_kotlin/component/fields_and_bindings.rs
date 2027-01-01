@@ -99,6 +99,7 @@ use super::super::literals::kotlin_string;
 use super::super::element_sizes_and_addresses::{
     element_is_layout,
     element_ptr,
+    fills_parent_cross_axis,
     source_binding_is_percent,
 };
 
@@ -283,6 +284,18 @@ impl Writer {
             }
             collected
         };
+        // Mark a child filled on the parent layout's cross axis so its binding does not cap the parent's size.
+        for name in ["width", "height"] {
+            if fills_parent_cross_axis(&element, name, None) {
+                let flag = if name == "width" {
+                    "widthFillsParent"
+                } else {
+                    "heightFillsParent"
+                };
+                writeln!(out, "{indent}{prefix}{flag} = true")
+                    .expect("writing into a String cannot fail");
+            }
+        }
         // Remember which properties got a binding from the source so state-only ones are not emitted twice.
         let mut emitted_properties: Vec<String> = Vec::new();
         // Render each binding in declaration order.

@@ -197,7 +197,7 @@ fn is_cross_layout_base(
 /// ```ts
 /// function fillsParentCrossAxis(element: ElementRc, property: string, parentLayout?: ElementRc): boolean { ... }
 /// ```
-fn fills_parent_cross_axis(
+pub(crate) fn fills_parent_cross_axis(
     element: &ElementRc,
     property: &str,
     parent_layout: Option<&ElementRc>,
