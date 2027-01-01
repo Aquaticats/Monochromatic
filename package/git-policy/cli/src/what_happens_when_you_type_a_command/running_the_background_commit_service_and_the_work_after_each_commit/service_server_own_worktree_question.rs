@@ -60,12 +60,24 @@ pub(crate) fn own_worktree_gone_now_with_place(
     place: Option<&FilesystemInstance>,
     until_idle: Duration,
 ) -> bool {
+    let unfinished: usize = unfinished_work();
+    let gone: bool = match settings.own_git_dir.as_deref() {
+        Some(git_dir) => crate::pushing_after_a_commit_and_pushing_by_hand::finding_which_worktree_each_commit_service_instance_belongs_to::service_unit_folders_and_the_worktree_of_an_instance::worktree_is_gone_with_place(
+            git_dir,
+            place,
+        ),
+        None => false,
+    };
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log(
+        format!(
+            "own check: own_git_dir={:?} until_idle={:?} check={:?} unfinished={unfinished} gone={gone}",
+            settings.own_git_dir, until_idle, settings.own_worktree_check
+        )
+        .as_str(),
+    );
     if settings.own_git_dir.is_none() || until_idle <= settings.own_worktree_check {
         return false;
     }
-    let Some(git_dir) = settings.own_git_dir.as_deref() else {
-        return false;
-    };
     // What: A push in flight keeps the service serving after its worktree is gone, until the push ends.
     // Why:  The LFS upload and the Git push after it are two children of one push, and ending here would cut between them.
     //
@@ -73,11 +85,8 @@ pub(crate) fn own_worktree_gone_now_with_place(
     // ```ts
     // if (unfinishedWork() > 0) return false;
     // ```
-    if unfinished_work() > 0 {
+    if unfinished > 0 {
         return false;
     }
-    return crate::pushing_after_a_commit_and_pushing_by_hand::finding_which_worktree_each_commit_service_instance_belongs_to::service_unit_folders_and_the_worktree_of_an_instance::worktree_is_gone_with_place(
-        git_dir,
-        place,
-    );
+    return gone;
 }
