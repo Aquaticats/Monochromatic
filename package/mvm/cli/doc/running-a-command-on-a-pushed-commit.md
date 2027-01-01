@@ -50,7 +50,7 @@ and `--backend beam`,
 and is refused on `--backend libvirt`,
 `--backend utm`
 and `--backend hyper-v`,
-whose machines run on this computer and that nobody takes away.
+whose machines run on computers of your own that nobody takes away.
 With the option,
 a run whose provider took the machine back,
 or whose machine went away for a reason that is not the command's own,

@@ -319,7 +319,7 @@ The option is refused on `--backend libvirt`,
 `--backend utm`
 and `--backend hyper-v`,
 in one sentence,
-because their machines run on this computer and nobody takes them away.
+because their machines run on computers of your own that nobody takes away.
 
 ## Named images under the virtual provider
 
