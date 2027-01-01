@@ -53,6 +53,18 @@ fn options_for(file: PathBuf) -> GeneratorOptions {
     };
 }
 
+// What: `fixture_folder()` creates a disposable folder under cargo's build test directory.
+// Why: rule ATH and clippy keep test scratch out of the system temporary folder.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function fixtureFolder(): TempDir { return mkdtempSync(join(targetTmpDir, 'fixture-')); }
+// ```
+fn fixture_folder() -> tempfile::TempDir {
+    // Create the folder under cargo's own target tmp directory.
+    return tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).expect("a disposable folder");
+}
+
 // What: `generate(name)` runs the generator on one example and returns its window text.
 // Why: a refusal panics the test with the file and line the generator stopped at.
 //
@@ -72,6 +84,51 @@ fn generate(name: &str) -> String {
     };
     // The first file is the generated window.
     return files[0].1.clone();
+}
+
+// What: `a_percent_popup_size_resolves_against_the_host_window` checks a popup's own percent size.
+// Why: a popup whose width or height is a percent must use the host window's size instead of a fixed length.
+#[test]
+fn a_percent_popup_size_resolves_against_the_host_window() {
+    // A disposable folder for one fixture.
+    let folder = fixture_folder();
+    // Path of the fixture inside it.
+    let fixture = folder.path().join("fixture.slint");
+    // The popup writes a percent width and height on its own size.
+    let source = "export component PercentPopup inherits Window {\n    width: 200px;\n    height: 200px;\n    p := PopupWindow {\n        width: 100%;\n        height: 50%;\n        body := Rectangle { width: parent.width; height: parent.height; }\n    }\n}\n";
+    // Write the fixture.
+    std::fs::write(&fixture, source).expect("writing the fixture");
+    // Run the generator; a refusal panics with its text.
+    let files = match window_to_kotlin(&options_for(fixture)) {
+        // Success: the generated files.
+        Ok(files) => files,
+        // Failure: the refusal text.
+        Err(refusal) => panic!("percent popup fixture was refused:\n{refusal}"),
+    };
+    // The generated window text.
+    let text = files[0].1.clone();
+    // Both percent bindings stay percent properties instead of fixed lengths.
+    assert!(
+        text.contains("p.widthPercent.bind { 100f }"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("p.heightPercent.bind { 50f }"),
+        "text: {text}"
+    );
+    // The popup call resolves the percent widths against the host window size.
+    assert!(
+        text.contains(
+            "LocalSlintContext.current.host.windowWidth * state.p.widthPercent.value / 100f"
+        ),
+        "text: {text}"
+    );
+    assert!(
+        text.contains(
+            "LocalSlintContext.current.host.windowHeight * state.p.heightPercent.value / 100f"
+        ),
+        "text: {text}"
+    );
 }
 
 // What: `a_component_with_contents_in_a_popup_keeps_its_slot_and_child_sizes` checks the supplied children.
