@@ -156,6 +156,11 @@ class FlickableLiveProperty<T>(
         binding = compute
     }
 
+    // Removes a written binding when a user action moves the property, as Slint does.
+    fun clearBinding() {
+        binding = null
+    }
+
     // Writes the value, clearing any binding.
     fun set(newValue: T) {
         binding = null

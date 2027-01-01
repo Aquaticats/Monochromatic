@@ -297,12 +297,18 @@ class SlintFlickableState {
         owner.contentY.notifyChanged()
         val currentX = contentOffsetX()
         val currentY = contentOffsetY()
-        val skipX = programmaticContentX != null && abs(currentX - programmaticContentX!!) <= 1f / density
-        val skipY = programmaticContentY != null && abs(currentY - programmaticContentY!!) <= 1f / density
-        if (skipX) programmaticContentX = null
-        if (skipY) programmaticContentY = null
-        val isProgrammatic = (skipX || skipY)
+        val skipX = programmaticContentX != null
+        val skipY = programmaticContentY != null
+        if (skipX && abs(currentX - programmaticContentX!!) <= 1f / density) {
+            programmaticContentX = null
+        }
+        if (skipY && abs(currentY - programmaticContentY!!) <= 1f / density) {
+            programmaticContentY = null
+        }
+        val isProgrammatic = skipX || skipY
         if (!isProgrammatic) {
+            owner.contentX.clearBinding()
+            owner.contentY.clearBinding()
             owner.onUserScroll()
         }
     }

@@ -75,7 +75,9 @@ import androidx.compose.material3.MaterialTheme
 // import { Composable, LaunchedEffect, remember, rememberCoroutineScope, snapshotFlow } from '@compose/runtime';
 // ```
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
@@ -147,6 +149,7 @@ import androidx.compose.ui.layout.onSizeChanged
 // import { LocalDensity } from '@compose/ui';
 // ```
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 // What: the semantics scroll actions and ranges expose scrolling to a screen reader.
 // Why: TalkBack can scroll the container and reads its range even with touch panning off.
 //
@@ -167,6 +170,7 @@ import androidx.compose.ui.semantics.verticalScrollAxisRange
 // ```ts
 // import { dp } from '@compose/ui/unit';
 // ```
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 // What: `launch` starts a coroutine for the suspend bringIntoView call.
 // Why: a focus event handler is not a coroutine.
@@ -257,15 +261,23 @@ private fun SlintFlickableSurface(
     // Connect the runtime to the live scroll states before children read the offsets.
     runtime.bindScrollStates(scrollX, scrollY, scope, density.density)
     runtime.updateDensity(density.density)
-    // A bound content-x follows its written binding into the scroll state.
+    // A bound content-x follows later binding changes into the scroll state.
     val boundX = if (element.contentX.hasBinding()) element.contentX.value else null
+    val appliedBoundX = remember { mutableStateOf(boundX) }
     LaunchedEffect(boundX) {
-        if (boundX != null) runtime.scrollToContentX(boundX, SlintScrollBehavior.Instant)
+        if (boundX != null && boundX != appliedBoundX.value) {
+            appliedBoundX.value = boundX
+            runtime.scrollToContentX(boundX, SlintScrollBehavior.Instant)
+        }
     }
-    // A bound content-y follows its written binding into the scroll state.
+    // A bound content-y follows later binding changes into the scroll state.
     val boundY = if (element.contentY.hasBinding()) element.contentY.value else null
+    val appliedBoundY = remember { mutableStateOf(boundY) }
     LaunchedEffect(boundY) {
-        if (boundY != null) runtime.scrollToContentY(boundY, SlintScrollBehavior.Instant)
+        if (boundY != null && boundY != appliedBoundY.value) {
+            appliedBoundY.value = boundY
+            runtime.scrollToContentY(boundY, SlintScrollBehavior.Instant)
+        }
     }
     // Read content and viewport sizes so a change clamps the offset.
     val contentWidth = element.contentWidth.value
@@ -348,51 +360,55 @@ private fun SlintFlickableSurface(
                 true
             }
         }
-    // Box around the viewport so content and bars share one frame.
-    Box(modifier = viewportModifier) {
-        // The content box takes the written or measured content size so the scroll range matches Slint.
-        var contentModifier = Modifier
-        if (contentWidth > 0f) contentModifier = contentModifier.requiredWidth(contentWidth.dp)
-        if (contentHeight > 0f) contentModifier = contentModifier.requiredHeight(contentHeight.dp)
-        contentModifier = contentModifier.onSizeChanged { size ->
-            runtime.recordContent(size.width / density.density, size.height / density.density)
-        }
-        Box(modifier = contentModifier) {
-            content()
-        }
-        // ScrollView draws its two bars over the viewport.
-        if (showScrollViewBars && element is ScrollViewElementState) {
-            val verticalPolicy = element.verticalScrollbarPolicy.value
-            val horizontalPolicy = element.horizontalScrollbarPolicy.value
-            val verticalBar = flickableBarGeometry(
-                policy = verticalPolicy,
-                viewport = runtime.viewportHeightPx,
-                minThumb = 48f,
-                content = runtime.contentRangeY(),
-                offset = element.contentY.value,
-            )
-            val horizontalBar = flickableBarGeometry(
-                policy = horizontalPolicy,
-                viewport = runtime.viewportWidthPx,
-                minThumb = 48f,
-                content = runtime.contentRangeX(),
-                offset = element.contentX.value,
-            )
-            if (verticalBar != null) {
-                FlickableBar(
-                    state = runtime,
-                    vertical = true,
-                    geometry = verticalBar,
-                    enabled = element.enabled.value,
-                )
+    // Slint's Flickable is physical left to right, so the reading direction never reverses its scroll axis;
+    // generated layouts mirror themselves from the device answer.
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        // Box around the viewport so content and bars share one frame.
+        Box(modifier = viewportModifier) {
+            // The content box takes the written or measured content size so the scroll range matches Slint.
+            var contentModifier = Modifier
+            if (contentWidth > 0f) contentModifier = contentModifier.requiredWidth(contentWidth.dp)
+            if (contentHeight > 0f) contentModifier = contentModifier.requiredHeight(contentHeight.dp)
+            contentModifier = contentModifier.onSizeChanged { size ->
+                runtime.recordContent(size.width / density.density, size.height / density.density)
             }
-            if (horizontalBar != null) {
-                FlickableBar(
-                    state = runtime,
-                    vertical = false,
-                    geometry = horizontalBar,
-                    enabled = element.enabled.value,
+            Box(modifier = contentModifier) {
+                content()
+            }
+            // ScrollView draws its two bars over the viewport.
+            if (showScrollViewBars && element is ScrollViewElementState) {
+                val verticalPolicy = element.verticalScrollbarPolicy.value
+                val horizontalPolicy = element.horizontalScrollbarPolicy.value
+                val verticalBar = flickableBarGeometry(
+                    policy = verticalPolicy,
+                    viewport = runtime.viewportHeightPx,
+                    minThumb = 48f,
+                    content = runtime.contentRangeY(),
+                    offset = element.contentY.value,
                 )
+                val horizontalBar = flickableBarGeometry(
+                    policy = horizontalPolicy,
+                    viewport = runtime.viewportWidthPx,
+                    minThumb = 48f,
+                    content = runtime.contentRangeX(),
+                    offset = element.contentX.value,
+                )
+                if (verticalBar != null) {
+                    FlickableBar(
+                        state = runtime,
+                        vertical = true,
+                        geometry = verticalBar,
+                        enabled = element.enabled.value,
+                    )
+                }
+                if (horizontalBar != null) {
+                    FlickableBar(
+                        state = runtime,
+                        vertical = false,
+                        geometry = horizontalBar,
+                        enabled = element.enabled.value,
+                    )
+                }
             }
         }
     }

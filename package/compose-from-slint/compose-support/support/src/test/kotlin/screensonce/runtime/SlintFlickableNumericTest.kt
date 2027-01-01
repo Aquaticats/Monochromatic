@@ -558,8 +558,13 @@ class SlintFlickableNumericTest {
         rule.waitForIdle()
         rule.runOnIdle { targetRequester.requestFocus() }
         rule.waitForIdle()
-        if (state.contentY.value > -200f) {
+        if (state.contentY.value > -150f) {
             throw AssertionError("focus should reveal the child at 250: contentY=${state.contentY.value}")
+        }
+        val root = rule.onNodeWithTag("root", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val target = rule.onNodeWithTag("target", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        if (target.top < root.top - 1f || target.bottom > root.bottom + 1f) {
+            throw AssertionError("focused child should be inside the viewport: target=$target root=$root")
         }
         // Move back to the top and page down by 90 percent of the 100 px viewport.
         rule.runOnIdle { state.contentY.set(0f) }
