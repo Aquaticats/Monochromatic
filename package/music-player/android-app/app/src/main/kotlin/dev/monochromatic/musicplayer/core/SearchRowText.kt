@@ -61,7 +61,7 @@ internal fun searchTextPieces(
         if (range.end > pieceStart) {
             pieces.add(SearchTextPiece(text = text.substring(pieceStart, range.end), emphasized = true))
         }
-        cursor = range.end
+        cursor = maxOf(cursor, range.end)
     }
     if (cursor < to) {
         pieces.add(SearchTextPiece(text = text.substring(cursor, to), emphasized = false))
