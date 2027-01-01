@@ -46,8 +46,9 @@ class GeneratedCrossFillLineTest {
     @get:Rule
     val rule = createComposeRule()
 
-    // What: `fullWidthHairlinesReachThePageEdge` scans the drawn picture for the two black hairlines.
-    // Why: Slint draws each rule 411 dp wide, so a rule ending at its content width leaves the page's right edge white.
+    // What: `fullWidthHairlinesReachThePageEdge` scans the drawn picture for the three black hairlines.
+    // Why: Slint draws each rule 411 dp wide, so a rule ending at its content width leaves the page's right edge white,
+    // and the one in the layout that places its children at the start has no width but its parent's.
     @Test
     fun fullWidthHairlinesReachThePageEdge() {
         // Draw the generated window.
@@ -79,8 +80,8 @@ class GeneratedCrossFillLineTest {
             }
         }
         assertTrue(
-            "two hairline rows should span the ${bitmap.width} dp page but found $fullRows",
-            fullRows.size == 2,
+            "three hairline rows should span the ${bitmap.width} dp page but found $fullRows",
+            fullRows.size == 3,
         )
     }
 }

@@ -181,6 +181,17 @@ mod element;
 mod animation;
 
 /// What:
+/// `mod values_that_never_change;` declares the sibling file that tells constants from bindings.
+/// Why:
+/// a written constant is stored once and not worked out at every read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import './values_that_never_change';
+/// ```
+mod values_that_never_change;
+
+/// What:
 /// `mod element_sizes_and_addresses;` declares the sibling file with element addresses,
 /// binding classification and layout Cell argument helpers.
 /// Why:
@@ -401,6 +412,7 @@ pub fn write(
         component_app_drawn_uses,
         current_component_uses: std::collections::BTreeSet::new(),
         heading_component: options.heading_component.clone(),
+        absolute_position_readers: std::collections::BTreeSet::new(),
     };
     // Record the Kotlin object name of every selected global before rendering any expression.
     for component in components {

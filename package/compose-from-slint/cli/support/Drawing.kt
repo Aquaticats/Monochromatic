@@ -503,14 +503,16 @@ fun SlintComponent(
         state.assignedWidth = measured.width / density.density
         state.assignedHeight = measured.height / density.density
     }
-    // Record the root's place in the window so a written `absolute-position` reads it and changed handlers follow it.
-    base = base.onGloballyPositioned { coordinates ->
-        val place = coordinates.positionInRoot()
-        val logicalX = place.x / density.density
-        val logicalY = place.y / density.density
-        state.absoluteX.set(logicalX)
-        state.absoluteY.set(logicalY)
-        state.absolutePosition.set(LogicalPosition(logicalX, logicalY))
+    // Record the root's place in the window only when its written code reads that place.
+    if (state.tracksAbsolutePosition) {
+        base = base.onGloballyPositioned { coordinates ->
+            val place = coordinates.positionInRoot()
+            val logicalX = place.x / density.density
+            val logicalY = place.y / density.density
+            state.absoluteX.set(logicalX)
+            state.absoluteY.set(logicalY)
+            state.absolutePosition.set(LogicalPosition(logicalX, logicalY))
+        }
     }
     // Attach the element's written id as a test tag outside the semantics clear.
     base = base.slintTestTag(state)
