@@ -911,6 +911,163 @@ fn the_about_rows_rings_follow_their_group_corners_and_the_page_back_ring_is_a_c
 
 //endregion
 
+//region Layout, folds and text size
+
+/// The widths the page is checked at:
+/// the narrow cover,
+/// an ordinary unfolded window,
+/// and a wide unfolded one.
+const PAGE_WIDTHS: [f32; 3] = [443.0, 850.0, 1100.0];
+/// A window tall enough for the page and its fold checks.
+const PAGE_HEIGHT: f32 = 1200.0;
+/// The system text scales the page is checked at.
+const PAGE_SCALES: [f32; 2] = [1.0, 2.0];
+/// Height of the made-up lying fold's widened band.
+const LYING_FOLD_HEIGHT: f32 = 40.0;
+
+/// Opens the Licenses page at `width` and `height` with the system text scale at `scale`.
+fn licenses_page_at(
+    width: f32,
+    height: f32,
+    scale: f32,
+) -> AppWindow {
+    let (app, _host) = fresh_window_at(width, height);
+    crate::ui_test_support::load_library(&app);
+    open_settings(&app);
+    settle();
+    app.invoke_settings_open_licenses();
+    settle();
+    advance(160);
+    crate::ui_text_scale::set_text_scale(&app, scale);
+    settle();
+    advance(200);
+    return app;
+}
+
+/// Gives the mounted Licenses page.
+fn only_page(app: &AppWindow) -> ElementHandle {
+    return ElementHandle::find_by_element_type_name(app, "LicensesPage")
+        .next()
+        .expect("the Licenses page");
+}
+
+/// Gives the page's visible text boxes as `(x, y, width, height)` in window pixels.
+fn page_text_boxes(app: &AppWindow) -> Vec<(f32, f32, f32, f32)> {
+    let page = only_page(app);
+    return page
+        .query_descendants()
+        .match_inherits("Text")
+        .find_all()
+        .into_iter()
+        .filter_map(|element| {
+            let position = element.absolute_position();
+            let size = element.size();
+            if size.width <= 0.0 || size.height <= 0.0 || element.computed_opacity() <= 0.05 {
+                return None;
+            }
+            return Some((position.x, position.y, size.width, size.height));
+        })
+        .collect();
+}
+
+/// Gives the one page text whose accessible label is `label`.
+fn page_text_labelled(
+    app: &AppWindow,
+    label: &str,
+) -> ElementHandle {
+    let page = only_page(app);
+    let mut found: Vec<ElementHandle> = page
+        .query_descendants()
+        .match_inherits("Text")
+        .find_all()
+        .into_iter()
+        .filter(|element| return element.accessible_label().as_deref() == Some(label))
+        .collect();
+    assert_eq!(found.len(), 1, "exactly one text labelled {label:?}");
+    return found.remove(0);
+}
+
+/// Replaces the real notices with invented lines whose wrappings and heights the layout checks read.
+fn show_invented_notice_lines(app: &AppWindow) {
+    let text: &'static str = Box::leak(
+        (0..200)
+            .map(|line| {
+                return format!("Invented notice line {line} with words to wrap on a narrow page\n");
+            })
+            .collect::<String>()
+            .into_boxed_str(),
+    );
+    app.set_licenses_lines(ModelRc::new(NoticeLines::new(text)));
+    settle();
+    advance(200);
+}
+
+/// A made-up lying fold across the whole window width at `centre_y`,
+/// `height` logical pixels tall.
+fn lying_fold(
+    centre_y: f32,
+    height: f32,
+    width: f32,
+) -> music_player::fold::FoldAnswer {
+    return music_player::fold::FoldAnswer::Fold(music_player::fold::Fold {
+        bounds: music_player::fold::FoldBounds {
+            left: 0.0,
+            top: centre_y - height / 2.0,
+            right: width,
+            bottom: centre_y + height / 2.0,
+        },
+        orientation: music_player::fold::FoldOrientation::Lying,
+        separating: true,
+        occlusion: music_player::fold::FoldOcclusion::Hides,
+    });
+}
+
+/// A lying fold across the header,
+/// the heading and a notice line moves each text whole below its band at every width
+/// and text size,
+/// leaving no text of the page on the band.
+#[test]
+fn a_lying_fold_moves_the_licenses_page_off_its_band_at_every_width_and_text_size() {
+    let labels = [
+        "Licenses",
+        "Notices",
+        "Invented notice line 0 with words to wrap on a narrow page",
+    ];
+    for width in PAGE_WIDTHS {
+        for scale in PAGE_SCALES {
+            for label in labels {
+                let app = licenses_page_at(width, PAGE_HEIGHT, scale);
+                show_invented_notice_lines(&app);
+                let before_target = page_text_labelled(&app, label);
+                let (_x, y, _text_width, text_height) = box_of(&before_target);
+                let centre = y + text_height / 2.0;
+                let fold = lying_fold(centre, LYING_FOLD_HEIGHT, width);
+                let band = music_player::fold::lying_band(&fold, width, PAGE_HEIGHT)
+                    .expect("the lying fold crosses the window");
+                crate::ui_fold::apply_answer(&app, &fold);
+                settle();
+                advance(200);
+                let after_target = page_text_labelled(&app, label);
+                assert!(
+                    box_of(&after_target).1 >= band.1 - 0.5,
+                    "{label:?} at {width} px and {scale} scale stayed at y {} above the band {band:?}",
+                    box_of(&after_target).1
+                );
+                for (x, top, text_width, text_height) in page_text_boxes(&app) {
+                    let bottom = top + text_height;
+                    let touches = bottom > band.0 + 0.5 && top < band.1 - 0.5;
+                    assert!(
+                        !touches,
+                        "at {width} px and {scale} scale a text box at x {x}, y {top}..{bottom} (width {text_width}) sits on the lying fold band {band:?}"
+                    );
+                }
+            }
+        }
+    }
+}
+
+//endregion
+
 //region The notice rule's width
 
 /// Reads a length property in pixels from a Slint source file.
