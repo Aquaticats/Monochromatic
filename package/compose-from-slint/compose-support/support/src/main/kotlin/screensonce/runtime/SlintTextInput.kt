@@ -139,6 +139,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 // ```
 import androidx.compose.ui.platform.ClipboardManager
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 // What: `androidx.compose.ui.semantics` attaches the screen-reader name and value to the editable node.
 // Why: TalkBack hears it as a field with its label once and its text as the value.
@@ -1345,6 +1346,7 @@ fun SlintTextInput(
 ) {
     if (!state.visible) return
     val inheritedStyle = LocalTextStyle.current
+    val density = LocalDensity.current
     val materialColors = MaterialTheme.colorScheme
     val textColor = state.color ?: materialColors.onSurface
     val selectionBackground = state.selectionBackgroundColor ?: materialColors.primary
