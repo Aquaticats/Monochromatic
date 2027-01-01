@@ -407,6 +407,21 @@ impl Writer {
             } else {
                 format!("{}.", field.field)
             };
+            // A declared function's body is not a property binding; walk its statements so inner gaps are still refused.
+            let is_declared_function = {
+                let declared = element.borrow();
+                matches!(
+                    declared
+                        .property_declarations
+                        .get(&name)
+                        .map(|declaration| return &declaration.property_type),
+                    Some(Type::Function(_))
+                )
+            };
+            if is_declared_function {
+                let _rendered_body = self.statements(&binding.expression, ctx);
+                continue;
+            }
             // An element's `init` callback runs its statements in the state's init block.
             if name == "init" {
                 let body = self.statements(&binding.expression, ctx);
