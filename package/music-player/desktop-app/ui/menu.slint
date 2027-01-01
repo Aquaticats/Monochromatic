@@ -270,9 +270,6 @@ export component TrackMenu inherits Rectangle {
                         property <bool> ringed: index == root.ring;
                         // The gap between a label and a shortcut beside it: the two 12 px row gaps and the old 12 px spacer.
                         property <length> shortcut-gap: 3 * row.spacing;
-                        // The width the row's text column has inside the card: the card less the row's paddings, glyph and gap.
-                        property <length> text-room: max(0px, root.width - row.padding-left - row.padding-right
-                            - glyph-cell.width - row.spacing);
                         // The shortcut's natural width, zero when the action has no shortcut.
                         property <length> shortcut-width: item.shortcut == "" ? 0px : shortcut-measure.preferred-width;
                         // The width the row's paddings, glyph, gap and texts take on one line, with the shortcut beside the label.
@@ -281,11 +278,6 @@ export component TrackMenu inherits Rectangle {
                             + (item.shortcut == "" ? 0px : self.shortcut-gap + self.shortcut-width);
                         // True when the shortcut does not fit beside the label in the widest card the window allows, so it wraps under the label.
                         property <bool> shortcut-below: item.shortcut != "" && self.natural-width > root.card-max-width;
-                        // The label and value column fills the line alone when the shortcut is below, and leaves its room beside
-                        // the label when the shortcut stands on the same line; the free room stays after the value as before.
-                        property <length> label-width: self.shortcut-below || item.shortcut == ""
-                            ? self.text-room
-                            : max(0px, self.text-room - self.shortcut-gap - self.shortcut-width);
                         // The row's preferred width keeps the card as wide as its rows ask for, or the widest card when a row wraps.
                         preferred-width: self.shortcut-below ? root.card-max-width : self.natural-width;
                         // The row is at least the 48 px touch target and grows with the lines its flexbox lays out.
@@ -304,12 +296,16 @@ export component TrackMenu inherits Rectangle {
                             visible: false;
                             label-measure := StyledText {
                                 default-font-variations: Theme.variations(Theme.label-large, 0);
+                                // Wide enough to keep the measured label on one line, so its preferred width is the whole line.
+                                width: 100000px;
                                 default-font-size: Theme.label-large;
                                 text: @markdown("\{item.label-before}<u>\{item.access}</u>\{item.label-after}");
                                 accessible-role: none;
                             }
                             value-measure := Text {
                                 font-variations: Theme.variations(self.font-size, 0);
+                                // Wide enough to keep the measured value on one line, so its preferred width is the whole line.
+                                width: 100000px;
                                 text: item.value == "" ? "" : " · " + item.value;
                                 accessible-role: none;
                                 font-size: Theme.label-large;
@@ -317,6 +313,8 @@ export component TrackMenu inherits Rectangle {
                             }
                             shortcut-measure := Text {
                                 font-variations: Theme.variations(self.font-size, 0);
+                                // Wide enough to keep the measured shortcut on one line, so its preferred width is the whole line.
+                                width: 100000px;
                                 text: item.shortcut;
                                 accessible-role: none;
                                 font-size: Theme.body-small;
@@ -374,60 +372,50 @@ export component TrackMenu inherits Rectangle {
                                 flex-direction: FlexboxLayoutDirection.row;
                                 flex-wrap: row-card.shortcut-below ? wrap : no-wrap;
                                 alignment: stretch;
-                                // The gap between the label and the shortcut: the old spacer's distance, so the ordinary-size
-                                // shortcut stays at the same pixel; none when the row has no shortcut or wraps its shortcut.
-                                spacing-horizontal: item.shortcut == "" || row-card.shortcut-below ? 0px : row-card.shortcut-gap;
+                                // Label and inline value sit tight together and the spacer makes the old label-to-shortcut distance.
+                                spacing-horizontal: 0px;
                                 // A wrapped shortcut stands one small gap below the label's last line.
                                 spacing-vertical: 4px;
 
-                                // Label and inline value share a zero-spacing row so the middle dot sits tight to the label.
-                                label-group := HorizontalLayout {
-                                    // The width the label column takes: the line alone, or the room the shortcut leaves it.
-                                    width: row-card.label-width;
-                                    spacing: 0px;
-                                    alignment: start;
-
-                                    // The label with its access letter underlined (D114).
-                                    row-label := StyledText {
-                                        default-font-variations: Theme.variations(Theme.label-large, 0);
-                                        horizontal-stretch: 0;
-                                        text: @markdown("\{item.label-before}<u>\{item.access}</u>\{item.label-after}");
-                                        default-color: row-card.foreground;
-                                        default-font-size: Theme.label-large;
-                                        vertical-alignment: center;
-                                    }
-
-                                    // Inline value, in the secondary role, separated by a middle dot.
-                                    // The row's button already speaks the label with this value, so the drawn value adds no accessible text.
-                                    if item.value != "" : row-value := Text {
-                                        font-variations: Theme.variations(self.font-size, 0);
-                                        horizontal-stretch: 0;
-                                        text: " · " + item.value;
-                                        accessible-role: none;
-                                        color: Theme.on-surface-variant;
-                                        font-size: Theme.label-large;
-                                        vertical-alignment: center;
-                                    }
+                                // The label with its access letter underlined (D114).
+                                row-label := StyledText {
+                                    default-font-variations: Theme.variations(Theme.label-large, 0);
+                                    horizontal-stretch: 0;
+                                    text: @markdown("\{item.label-before}<u>\{item.access}</u>\{item.label-after}");
+                                    default-color: row-card.foreground;
+                                    default-font-size: Theme.label-large;
+                                    vertical-alignment: center;
                                 }
 
-                                // The shortcut's place, empty when the action has none so its width stays zero and contributes
-                                // nothing to the row's one-line width. Under a wrapped label it starts at the label's column.
-                                shortcut-slot := HorizontalLayout {
-                                    // The shortcut cell is as wide as its text, or nothing when the action has none.
-                                    width: row-card.shortcut-width;
+                                // Inline value, in the secondary role, separated by a middle dot.
+                                // The row's button already speaks the label with this value, so the drawn value adds no accessible text.
+                                if item.value != "" : row-value := Text {
+                                    font-variations: Theme.variations(self.font-size, 0);
                                     horizontal-stretch: 0;
-                                    spacing: 0px;
-                                    alignment: start;
-                                    // The row's button already speaks the shortcut as its description, so the drawn hint adds no accessible text.
-                                    if item.shortcut != "" : row-shortcut := Text {
-                                        font-variations: Theme.variations(self.font-size, 0);
-                                        horizontal-stretch: 0;
-                                        text: item.shortcut;
-                                        accessible-role: none;
-                                        color: Theme.on-surface-variant;
-                                        font-size: Theme.body-small;
-                                        vertical-alignment: center;
-                                    }
+                                    text: " · " + item.value;
+                                    accessible-role: none;
+                                    color: Theme.on-surface-variant;
+                                    font-size: Theme.label-large;
+                                    vertical-alignment: center;
+                                }
+
+                                // The room between the value and the shortcut: the old spacer's distance when the shortcut
+                                // stands beside the label, and none when it stands below or the row has no shortcut.
+                                spacer-cell := Rectangle {
+                                    horizontal-stretch: 1;
+                                    // The least room beside a shortcut is the old three-gap distance; below the label it takes none.
+                                    min-width: item.shortcut == "" || row-card.shortcut-below ? 0px : row-card.shortcut-gap;
+                                }
+
+                                // The row's button already speaks the shortcut as its description, so the drawn hint adds no accessible text.
+                                if item.shortcut != "" : row-shortcut := Text {
+                                    font-variations: Theme.variations(self.font-size, 0);
+                                    horizontal-stretch: 0;
+                                    text: item.shortcut;
+                                    accessible-role: none;
+                                    color: Theme.on-surface-variant;
+                                    font-size: Theme.body-small;
+                                    vertical-alignment: center;
                                 }
                             }
                         }
