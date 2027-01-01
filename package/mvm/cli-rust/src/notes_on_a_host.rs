@@ -35,9 +35,12 @@ mod notes;
 /// export { hostRootFolder, hostFolderChildPath, powerShellQuote, ... } from './backend/hosts/host-files.ts';
 /// ```
 pub(crate) use host_files::{
+    HostOs,
+    folder_of,
     host_folder_child_path,
     host_root_folder,
     note_file_path,
+    posix_quote,
     power_shell_quote,
     read_host_text,
     remove_host_file,

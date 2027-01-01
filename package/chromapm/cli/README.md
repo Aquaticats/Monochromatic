@@ -1758,7 +1758,12 @@ llama-cpu-cli \
   one whose target lies outside keeps that target;
   a dangling link keeps its text and is said in one line;
   regular files keep their modes.
-  Caches match `leaves-out`'s own rule,
+  Inside every `node_modules` folder it takes only the pnpm entries `.pnpm`,
+  `.bin`,
+  `.modules.yaml` and `.pnpm-workspace-state-v1.json`,
+  and every entry whose name does not begin with a dot;
+  every other dot-leading entry is left out whole.
+  Caches deeper inside package folders match `leaves-out`'s own rule,
   and every repeatable `--leave-out <relative>` path is left out too.
   It refuses a destination equal to or inside `<source>` and one that already holds `node_modules`,
   follows no link out of the destination while writing,
@@ -5641,9 +5646,14 @@ beside `.postinstall-links.json`.
   which is what its own lock says,
   and that folder's next `install` puts back what it made look unwanted.
   The locks are read only when a recorded install is one no row of this scope's lock asks for.
-  The records are not:
-  a full `install` and a `list` read the record of every recorded folder that exists,
+  The records of other folders are read only then too:
+  a full `install` first judges its own record and the programs its exposure folder links,
+  and reads the record of every recorded folder that exists only when that own step has a candidate to judge,
   because a folder may hold the only entry that says this tool made the install a checkout wants to remove.
+  `list` and `prune` read all of them every time.
+  An install with nothing to remove opens no file in another folder,
+  and when another folder must be asked,
+  its record and lock are read side by side with the others.
 - A dated nightly toolchain is never uninstalled by this tool.
   Its retirement belongs to `cargo-shadow lean`,
   which also asks rustup's settings,
@@ -5789,9 +5799,11 @@ beside `.postinstall-links.json`.
   the tool writes every name it records from a lock,
   so such a name can only come from an edited file,
   and it would reach a manager's command line as an option.
-- A run reads the record of every recorded folder that exists,
-  not only its own,
-  and acts on an entry of any of them.
+- `list`,
+  `prune` and an install whose own folder has a candidate to judge read the record of every recorded folder that exists,
+  not only their own,
+  and act on an entry of any of them.
+  An install whose own folder has no candidate opens no file in another folder.
   A folder whose record exists and cannot be read is left out of that list with no line,
   which stays open (F10 of the second-pass read of `0.2.7-alpha.29`):
   leaving it out keeps every install it names,

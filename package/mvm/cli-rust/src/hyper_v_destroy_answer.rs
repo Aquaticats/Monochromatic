@@ -135,6 +135,7 @@ use crate::hosts_file_reading::{
 /// ```
 use crate::notes_on_a_host::{
     HostNote,
+    HostOs,
     NoteState,
     note_file_path,
     read_host_notes,
@@ -276,8 +277,8 @@ fn end_one_noted_machine(
             note.name, note.name
         ));
     }
-    let path: String = note_file_path(note.attempt.as_str());
-    remove_host_file(host, alias, path.as_str())?;
+    let path: String = note_file_path(HostOs::Windows, note.attempt.as_str());
+    remove_host_file(host, alias, HostOs::Windows, path.as_str())?;
     say_info_line(
         "endOneNotedMachine",
         format!("ended machine {} on host {alias}", note.name),
@@ -373,15 +374,16 @@ pub(crate) fn answer(
     for entry in hosts.iter() {
         // What: the notes standing on this host, or today's wrapped failure.
         // Why:  the word is matched against every note before any machine is ended.
-        let notes: Vec<HostNote> = match read_host_notes(&mut host_ssh, entry.alias.as_str()) {
-            Ok(found_notes) => found_notes,
-            Err(why) => {
-                let warnings: String = host_ssh.take_warnings();
-                let message: String =
-                    format!("reading the notes on host {} failed: {why}", entry.alias);
-                return refusal(warnings.as_str(), message.as_str());
-            }
-        };
+        let notes: Vec<HostNote> =
+            match read_host_notes(&mut host_ssh, entry.alias.as_str(), HostOs::Windows) {
+                Ok(found_notes) => found_notes,
+                Err(why) => {
+                    let warnings: String = host_ssh.take_warnings();
+                    let message: String =
+                        format!("reading the notes on host {} failed: {why}", entry.alias);
+                    return refusal(warnings.as_str(), message.as_str());
+                }
+            };
         for note in notes {
             if note.name.as_str() == word.as_str() {
                 found.push((entry.alias.clone(), note));
