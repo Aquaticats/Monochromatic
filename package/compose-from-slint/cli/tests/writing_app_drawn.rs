@@ -107,12 +107,12 @@ fn app_drawn_component_gets_a_state_and_an_app_interface() {
     );
     // Public properties and callbacks become typed fields the app draws from.
     assert!(
-        pane.contains("val caption = Prop<String>(\"\")"),
+        pane.contains("val caption = Prop<String>(\"\", true)"),
         "pane: {pane}"
     );
     assert!(pane.contains("caption.init(\"plain\")"), "pane: {pane}");
     assert!(
-        pane.contains("val accent = Prop<Boolean>(false)"),
+        pane.contains("val accent = Prop<Boolean>(false, true)"),
         "pane: {pane}"
     );
     assert!(
@@ -120,7 +120,7 @@ fn app_drawn_component_gets_a_state_and_an_app_interface() {
         "pane: {pane}"
     );
     assert!(
-        pane.contains("val scrollY = Prop<Float>(0f)"),
+        pane.contains("val scrollY = Prop<Float>(0f, true)"),
         "pane: {pane}"
     );
     assert!(
