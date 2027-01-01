@@ -100,7 +100,7 @@ export async function holdTheAddSuiteStoredModuleClaims({
       },)
       && everyGuestScriptHolds({
         answer: matchedRun,
-        text: `used the stored OpenZFS ${PINNED_OPENZFS_RELEASE} module for kernel ${STAND_IN_KERNEL}`,
+        text: `used the stored OpenZFS ${PINNED_OPENZFS_RELEASE} module for kernel $KERNEL_RELEASE`,
       },)
       && everyGuestScriptHolds({
         answer: matchedRun,
@@ -229,7 +229,7 @@ export async function holdTheAddSuiteStoredModuleClaims({
       },)
       && everyGuestScriptHolds({
         answer: cacheRightRun,
-        text: `used the stored OpenZFS ${PINNED_OPENZFS_RELEASE} module for kernel ${STAND_IN_KERNEL}`,
+        text: `used the stored OpenZFS ${PINNED_OPENZFS_RELEASE} module for kernel $KERNEL_RELEASE`,
       },),
   },);
   /**
