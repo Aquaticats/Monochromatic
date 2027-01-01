@@ -1,7 +1,6 @@
 # @monochromatic-dev/monorepo-task-core-exec
 
 CLI utilities for task orchestration:
-a `tsrs` wrapper that filters `node_modules` diagnostics,
 an `oxlint` wrapper that augments diagnostics while preserving every finding and exit status,
 the pull-or-build step for the Playwright container image,
 the runner of the lock's `chromapm`,
@@ -346,88 +345,6 @@ neither is small compared with this guard,
 so both were left out.
 
 ## Programs
-
-### tsrs-filter
-
-Wrapper for `tsrs` that cleans stale incremental caches and
-filters out diagnostics originating from `node_modules/` paths.
-
-**Incremental cache cleanup.
-** The shared tsconfig sets `composite: true`,
-which implies `incremental: true`.
-This is intentional;
-`composite` provides valuable constraints
-(rootDir defaults to the tsconfig directory,
-all source files must be matched by `include`,
-and `declaration` defaults to true).
-However,
-The TypeScript 7 `--build` mode has a cache invalidation bug
-([#2666](https://github.com/microsoft/typescript-go/issues/2666))
-where stale `.tsbuildinfo` files cause false negatives after dependency updates.
-To work around this,
-`src/tsrs-filter.ts` deletes all `dist/**/*.tsbuildinfo` files
-before each invocation,
-forcing a clean check every time.
-
-**`node_modules` diagnostic filtering.
-** JSR packages ship `.ts` source files instead of `.d.ts` declarations.
-TypeScript's resolver prefers `.ts` siblings over `.js` exports,
-and `skipLibCheck` only covers `.d.ts` files.
-This causes `tsrs --build` to type-check JSR package source under the consumer's tsconfig,
-producing false positives
-(e.g. `noUncheckedIndexedAccess` violations in `@jsr/zod__zod`).
-The wrapper drops diagnostic lines whose file path contains `/node_modules/`
-along with their continuation lines (indented context lines),
-and exits 0 when only `node_modules` errors were found.
-
-A compiler crash,
-silent nonzero exit,
-or unfamiliar remaining output preserves the failing process status.
-Suppression requires that the existing filter actually removed known diagnostics;
-only blank stdout lines and emitted-file `TSFILE: ` metadata may remain.
-A Rust panic from `tsrs` writes `thread 'tsrs' ... panicked at ...` to standard error and exits 5;
-the wrapper keeps that status (see `doc/troubleshooting/tsrs-rust-panic-exits-as-not-implemented.md`).
-`test:tsrs-failure` verifies the built wrapper through disposable compiler processes,
-including a simulated Rust panic that creates no actual thread pressure.
-`test:tsrs-filter` runs the real-`tsrs` CLI integration tests alone,
-excluded from `test:unit` by `.expensive.` because they spawn real compiler processes
-and can be flaky under parallel load.
-The push check `expensive-unit-tests` runs it in the list `src/expensive-unit-test-files.ts` names,
-with the bash-poke terminal suite and the whole daily update path,
-when a push changes what those packages read and on the daily schedule:
-
-```sh
-pants --no-pantsd export-codegen //package/monorepo-task/core-exec:test.expensive-unit-tests
-```
-
-The explicit list names no file under `package/mvm/cli` or `package/llm/image-diff`:
-the three billed machines those files rent and the paid embedding APIs that one calls stay off a GitHub runner,
-and each active expensive file the check leaves out stands there with its reason.
-
-```sh
-# Default: runs tsrs --build with filtering
-node package/monorepo-task/core-exec/src/tsrs-filter.ts --build
-
-# Forward any tsrs arguments
-node package/monorepo-task/core-exec/src/tsrs-filter.ts --build --noEmit
-node package/monorepo-task/core-exec/src/tsrs-filter.ts --noEmit -p tsconfig.json
-
-# Without arguments, defaults to --build
-node package/monorepo-task/core-exec/src/tsrs-filter.ts
-```
-
-**`TSRS_SINGLE_THREADED` requests TypeScript single-threaded mode.
-**
-When set to a truthy value,
-the wrapper injects `--singleThreaded` unless the caller already passed it.
-The root `pants --no-pantsd export-codegen //:lint` fanout sets this env var beside `OXLINT_THREADS`,
-so package-local `lint:types` tasks do not stack TypeScript 7 worker pools on top of the packages Pants runs in parallel.
-Values `0`,
-`false`,
-`no`,
-and `off` opt out.
-
-See `TROUBLESHOOTING.typescript.md` section "JSR packages ship `.ts` source files that `skipLibCheck` cannot skip" for the full root cause analysis.
 
 ### playwright-image
 
@@ -1733,12 +1650,6 @@ and fails above the ratio it names,
 with the measurement beside it.
 
 ## Flags
-
-### tsrs-filter
-
-No flags of its own.
-All arguments are forwarded directly to `tsrs`.
-Defaults to `--build` when no arguments are provided.
 
 ### playwright-image
 
@@ -3479,14 +3390,12 @@ The unit test runner leaves that file to the quick check.
 #### What counts as a pass
 
 A package passes when each of its tasks that the check runs ends with status 0 and Pants ran a target,
-and its type check printed a `TSFILE:` line,
-which the compiler writes for the build information it emits
+and its build-mode type check printed a `TSFILE:` line,
+which `tsrs` writes for the build information it emits
 (`listEmittedFiles` in `package/config/typescript/tsconfig.options.json`).
-A target that is the compiler itself,
-with no `tsrs-filter` wrapper,
-prints nothing when it finds nothing
-(`package/zfs/request-to-openzfs-kernel-device`,
-with `composite` off),
+A type check that writes no build information prints nothing when it finds nothing
+(`package/zfs/request-to-openzfs-kernel-device:lint:types:tooling`,
+whose `--noEmit` run has `composite` off),
 so its status alone answers.
 The tests run whatever the type check answered,
 so one push names both,

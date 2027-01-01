@@ -4516,6 +4516,33 @@ fn assert_the_same_worktree_files(
 }
 
 /// What:
+///  Takes the LFS filter settings and the commits of the plain LFS files out of the shared checkout again,
+///  also when the test fails on its way.
+/// Why:
+///  Every later test of the same guest adds worktrees from that checkout.
+///  With the settings left behind their status named these four files modified,
+///  and one red test made two others red.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// using restore = { [Symbol.dispose]: () => { removeFilter(); resetTo(sourceCommit); } };
+/// ```
+struct PlainLfsFilesRestore {
+    fixture: Fixture,
+    source_commit: String,
+}
+
+impl Drop for PlainLfsFilesRestore {
+    fn drop(&mut self) {
+        quiet_fixture_git(&self.fixture, &["config", "--remove-section", "filter.lfs"]);
+        quiet_fixture_git(
+            &self.fixture,
+            &["reset", "--hard", self.source_commit.as_str()],
+        );
+    }
+}
+
+/// What:
 ///  Adding a commit whose plain videos,
 ///  fonts and PDFs fall under the LFS rules and whose clean filter reports them modified
 ///  succeeds on the clone route and leaves exactly the files plain Git's checkout leaves.
@@ -4541,6 +4568,10 @@ fn an_add_accepts_plain_lfs_files_its_clean_filter_reports_modified() {
     }
     let fixture: Fixture = Fixture::prepare();
     let source_commit: String = fixture.head_commit();
+    let _restore: PlainLfsFilesRestore = PlainLfsFilesRestore {
+        fixture: <Fixture as Clone>::clone(&fixture),
+        source_commit: source_commit.clone(),
+    };
     let plain_files: [(&str, &[u8]); 4] = [
         ("clip.mp4", b"plain mp4 bytes\n"),
         ("font.woff2", b"plain woff2 bytes\n"),
@@ -4593,6 +4624,19 @@ fn an_add_accepts_plain_lfs_files_its_clean_filter_reports_modified() {
         plain_text.as_str(),
         target.as_str(),
     ]);
+    // What: each of the four files gets a modification time its index entry does not hold.
+    // Why:  Git runs the clean filter again only for a file whose entry it cannot trust.
+    //       A file the checkout wrote a moment before the index is trusted,
+    //       so whether the status named it depended on how quickly the checkout ran.
+    let two_days: Duration = Duration::from_secs(2 * 24 * 60 * 60);
+    for (name, _bytes) in plain_files {
+        std::fs::OpenOptions::new()
+            .write(true)
+            .open(plain.join(name))
+            .expect("the checked out file opens")
+            .set_modified(std::time::SystemTime::now() - two_days)
+            .expect("the checked out file gets another time");
+    }
     let plain_status: String = fixture.git(&["-C", plain_text.as_str(), "status", "--porcelain"]);
     for (name, _bytes) in plain_files {
         let wanted: String = format!(" M {name}");
@@ -4626,8 +4670,6 @@ fn an_add_accepts_plain_lfs_files_its_clean_filter_reports_modified() {
     fixture.clear_the_slot(slot);
     fixture.delete_branch_when_it_stands(branch);
     fixture.git(&["worktree", "remove", "--force", plain_text.as_str()]);
-    fixture.git(&["config", "--remove-section", "filter.lfs"]);
-    fixture.git(&["reset", "--hard", source_commit.as_str()]);
 }
 
 //endregion A commit whose plain Git LFS files its clean filter reports modified

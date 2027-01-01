@@ -1,6 +1,6 @@
 {
   "name": "@monochromatic-dev/oxlint-plugin-prefer-readonly-parameter-type",
-  "version": "0.0.120",
+  "version": "0.0.121",
   "private": false,
   "keywords": [
     "oxlint",

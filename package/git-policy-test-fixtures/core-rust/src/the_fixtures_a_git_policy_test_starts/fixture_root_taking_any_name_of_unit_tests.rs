@@ -20,7 +20,7 @@
 
 #[cfg(target_os = "linux")]
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_root_taking_any_name::in_a_root_taking_any_name;
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_root;
+use crate::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_root;
 
 /// What:
 ///  Whether this run may go on to make a fixture whose name is not valid UTF-8,
@@ -34,10 +34,11 @@ use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_
 /// ```ts
 /// function inAFixtureRootTakingAnyName(test: string): boolean;
 /// ```
-pub(crate) fn in_a_fixture_root_taking_any_name(test: &str) -> bool {
+pub fn in_a_fixture_root_taking_any_name(test: &str) -> bool {
     return in_a_root_taking_any_name(fixture_root().as_path(), test);
 }
 
 /// Controls for the wrapper above.
+#[cfg(all(test, target_os = "linux"))]
 #[path = "fixture_root_taking_any_name_of_unit_tests_tests.rs"]
 mod tests;

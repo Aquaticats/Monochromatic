@@ -17,7 +17,7 @@ use std::path::PathBuf;
 /// const PRINTED_COMMAND_BOUND = FIXTURE_GIT_BOUND;
 /// ```
 const PRINTED_COMMAND_BOUND: std::time::Duration =
-    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
 
 /// What:
 ///  A repository on `main`,
@@ -41,9 +41,9 @@ struct World {
 
 /// Build the world of one control.
 fn world(name: &str) -> World {
-    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture(name);
+    let root: PathBuf = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture(name);
     let origin: PathBuf = root.join("origin.git");
-    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
         root.as_path(),
         &[
             "init",
@@ -54,8 +54,8 @@ fn world(name: &str) -> World {
         ],
     );
     let repo: PathBuf =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository(root.as_path(), "repo");
-    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository(root.as_path(), "repo");
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
         repo.as_path(),
         &[
             "remote",
@@ -65,7 +65,7 @@ fn world(name: &str) -> World {
         ],
     );
     let commit: String =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_text(repo.as_path(), &["rev-parse", "HEAD"]);
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::git_text(repo.as_path(), &["rev-parse", "HEAD"]);
     return World {
         root,
         repo,
@@ -79,9 +79,9 @@ fn world(name: &str) -> World {
 fn push_git(world: &World) -> PushGit {
     return PushGit {
         global_prefix: Vec::new(),
-        real_git: PathBuf::from(crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT),
+        real_git: PathBuf::from(monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::REAL_GIT),
         cwd: world.repo.clone(),
-        environment: crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::scratch_environment(),
+        environment: monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::scratch_environment(),
         lfs: false,
     };
 }
@@ -192,7 +192,7 @@ fn the_command_that_is_printed_pushes_the_branch() {
         .env_clear()
         .env("PATH", "/usr/bin:/bin")
         .env("GIT_CONFIG_NOSYSTEM", "1")
-        .env("GIT_CONFIG_GLOBAL", crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::FIXTURE_GLOBAL_CONFIG);
+        .env("GIT_CONFIG_GLOBAL", monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::FIXTURE_GLOBAL_CONFIG);
     // What: `output_of_within_bound` starts the command and waits for its output on this thread; at the bound it ends
     //       the child and names the program and the bound it waited for.
     // Why: `Command::output` waits with no end, and a printed command that hung would hold the whole run.
@@ -213,7 +213,7 @@ fn the_command_that_is_printed_pushes_the_branch() {
         String::from_utf8_lossy(run.stderr.as_slice())
     );
     let on_the_remote: std::process::Output =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git_output(
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git_output(
             world.origin.as_path(),
             &["rev-parse", "refs/heads/main"],
         );
@@ -234,7 +234,7 @@ fn the_command_that_is_printed_pushes_the_branch() {
 #[test]
 fn a_branch_with_nowhere_to_go_names_no_command() {
     let world: World = world("transport-gone-nowhere");
-    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
         world.repo.as_path(),
         &["remote", "remove", "origin"],
     );
@@ -333,7 +333,7 @@ fn the_reason_a_push_stops_is_read_from_the_record_and_the_list_it_holds() {
 
 /// Publish the record's commit under another branch of the remote.
 fn publish_elsewhere(world: &World) {
-    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
         world.repo.as_path(),
         &["push", "--quiet", "origin", "main:refs/heads/other"],
     );
@@ -347,7 +347,7 @@ fn publish_elsewhere(world: &World) {
 fn a_branch_that_moved_past_a_published_record_still_names_its_command() {
     let world: World = world("transport-gone-moved-on");
     publish_elsewhere(&world);
-    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
         world.repo.as_path(),
         &["commit", "--quiet", "--allow-empty", "--message=later"],
     );
@@ -372,12 +372,12 @@ fn a_branch_the_remote_already_holds_is_not_told_it_has_no_remote() {
 /// Commit on `main` and hold that commit back,
 /// as a post-commit gate that refused it does.
 fn a_refused_commit_on_top(world: &World) -> String {
-    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
         world.repo.as_path(),
         &["commit", "--quiet", "--allow-empty", "--message=refused"],
     );
     let refused: String =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_text(world.repo.as_path(), &["rev-parse", "HEAD"]);
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::git_text(world.repo.as_path(), &["rev-parse", "HEAD"]);
     let mut item: WorkItem = push_item(world);
     item.oid.clone_from(&refused);
     let work = crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::work_directory(world.repo.join(".git").as_path());
@@ -427,7 +427,7 @@ fn words_with_the_setting(
     value: &str,
 ) -> String {
     let world: World = world(name);
-    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
         world.repo.as_path(),
         &["config", key, value],
     );

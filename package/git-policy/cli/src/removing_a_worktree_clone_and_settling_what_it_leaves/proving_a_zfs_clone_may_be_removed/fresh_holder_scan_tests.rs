@@ -10,7 +10,7 @@
 //! expect(theHolderLines(scan)).toHaveLength(2);
 //! ```
 
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::control_home;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::held_mounts::HeldMount;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_for_holders_and_reading_the_answer_back::holder_scan::HolderScan;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::incomplete_reads::IncompleteRead;
@@ -153,7 +153,7 @@ fn a_process_in_namespace(
 ///  and its line names the process and what a person types rather than leaving them to look it up.
 #[test]
 fn a_podman_pause_holder_line_names_the_process_and_the_command() {
-    let root = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("fresh-scan-podman-pause");
+    let root = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("fresh-scan-podman-pause");
     let proc = root.join("proc");
     a_process_in_namespace(proc.as_path(), "4242", "mnt:[4026532001]", true);
     let mut scan = a_scan();
@@ -212,7 +212,7 @@ fn only_the_matching_unmount_can_name_the_other_namespaces_tasks() {
     // The two reports each read the program's name of this task, and a kernel worker changes its name while it runs: only a
     // process of this control answers both reads alike.
     scan.holders[0].task = PathBuf::from(format!("/proc/{}", std::process::id()));
-    let root = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("unmount-scan-for-the-receipt");
+    let root = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("unmount-scan-for-the-receipt");
     let owner = std::fs::metadata(&root)
         .expect("the temporary result folder")
         .uid();
@@ -365,7 +365,7 @@ fn only_the_matching_unmount_can_name_the_other_namespaces_tasks() {
 ///  and a report that printed only the other namespaces left a person with the wrong process to stop.
 #[test]
 fn a_receipt_report_names_a_process_of_the_own_namespace_with_a_file_open() {
-    let root = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("fresh-scan-own-path-holder");
+    let root = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("fresh-scan-own-path-holder");
     let slot = root.join("slot");
     std::fs::create_dir_all(slot.as_path()).expect("the clone's slot");
     let held_path = slot.join("held.txt");
@@ -507,7 +507,7 @@ fn a_holder_that_only_has_the_mount_is_told_from_one_whose_task_uses_it() {
 #[test]
 fn a_rollback_receipt_names_the_task_of_the_handlers_own_namespace() {
     let mut scan = a_scan();
-    let root = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("unmount-scan-own-namespace-holder");
+    let root = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("unmount-scan-own-namespace-holder");
     let owner = std::fs::metadata(&root)
         .expect("the temporary result folder")
         .uid();
@@ -597,7 +597,7 @@ fn a_fixture_stat(
 ///  the wrapper reads its own namespace and mount table and names it with program and number.
 #[test]
 fn a_holder_by_an_open_folder_is_named_when_a_scan_lacked_its_own_namespace() {
-    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("fresh-scan-alpha-146-own");
+    let root: PathBuf = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("fresh-scan-alpha-146-own");
     let proc: PathBuf = root.join("proc");
     let account: u32 = std::fs::metadata(root.as_path())
         .expect("the fixture root is readable")

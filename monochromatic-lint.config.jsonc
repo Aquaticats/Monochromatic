@@ -217,6 +217,27 @@
       },
     },
   },
+  // The test-fixtures package the Git wrapper's tests moved their fixtures to on 2027-01-01 carries the same two
+  // layout rules with allow lists of its own, at the folder the plan gives every lifted package
+  // (doc/planning/cli-git-source-layout-target-tree.md, section "What the split's command reads once a library has
+  // left the crate": "Each lifted package gets the two layout rules, with allow lists of its own, written by the
+  // round that lifts it.").
+  {
+    "name": "layout-git-policy-test-fixtures",
+    "files": [
+      "package/git-policy-test-fixtures/core-rust/**/*.rs",
+    ],
+    "rules": {
+      "rust/folder-uses-links": {
+        "severity": "error",
+        "allow": "package/git-policy-test-fixtures/core-rust/layout-allow-list/folder-rule.txt",
+      },
+      "rust/file-order-in-folder": {
+        "severity": "error",
+        "allow": "package/git-policy-test-fixtures/core-rust/layout-allow-list/file-rule.txt",
+      },
+    },
+  },
   // The crate that lets programs take turns was written with the two layout rules on and needs no allow list.
   // Its name does not begin with `layout-`: the Git wrapper's tests read every block of that name over a `core-rust`
   // folder as a package lifted out of the wrapper, which has allow lists of its own.
@@ -586,6 +607,7 @@
       // follows it. The 43 doc comments it owes are named in that round's report for a later round.
       "package/disposable-test-folders/core-rust/src/**/*.rs",
       "package/starting-and-watching-programs/core-rust/src/**/*.rs",
+      "package/git-policy-test-fixtures/core-rust/src/**/*.rs",
       "doc/troubleshooting/**/*.rs",
     ],
     "ignores": [

@@ -35,6 +35,10 @@
         {
           "block": "monochromatic-lint.config.jsonc",
           "message": "The package dependent-version-bump-check is named among the packages this project has covered, and no block of monochromatic-lint.config.jsonc of the shape \"layout-<job>\" covers package/dependent-version-bump-check/core-rust/**/*.rs with the two allow lists beside its crate."
+        },
+        {
+          "block": "monochromatic-lint.config.jsonc",
+          "message": "The package git-policy-test-fixtures is named among the packages this project has covered, and no block of monochromatic-lint.config.jsonc of the shape \"layout-<job>\" covers package/git-policy-test-fixtures/core-rust/**/*.rs with the two allow lists beside its crate."
         }
       ]
     }
