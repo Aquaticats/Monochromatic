@@ -97,6 +97,10 @@ fn a_manual_sweep_naming_neither_pool_nor_dataset_runs_with_the_budget_spent() {
     save_window(&folder, &window).expect("plant the spent window");
     let event: EventIdentity = EventIdentity::of(None, None);
     let budget = the_active_budget_for_event(&event, &boot_time);
+    assert!(
+        budget.is_none(),
+        "a manual sweep carries no event the idle budget could judge"
+    );
     let report: Result<String, String> = run_for_event(&folder, budget.as_ref(), || {
         return Ok(String::from(REPORT));
     });
