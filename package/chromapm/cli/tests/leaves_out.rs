@@ -448,9 +448,9 @@ fn only_folders_whose_contents_can_change_the_answer_are_opened() {
 
 /// What:
 /// Over a tree holding every kind of folder,
-/// both answers equal the program of `origin/main`
-/// except a folder holding only a Cargo profile lock file,
-/// which is copied along.
+/// both answers equal the program of `origin/main`,
+/// except one folder it named for a lone Cargo profile lock file,
+/// which a copy now carries along.
 /// Why:
 /// The walk may open fewer folders and must not drop build state;
 /// a lock file without `deps`,
