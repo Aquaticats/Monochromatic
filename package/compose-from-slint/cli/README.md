@@ -41,6 +41,10 @@ The supported subset of this piece:
   `Image`,
   `TouchArea`,
   `Empty`,
+  `Path` with `commands` text or `MoveTo`,
+  `LineTo`,
+  `ArcTo`,
+  `CubicTo` and `Close` children,
   user components,
   `if` elements and `for` elements
 - conditions and repeaters:
@@ -64,7 +68,12 @@ The supported subset of this piece:
   visibility,
   opacity,
   fills,
-  borders and corner radii,
+  borders,
+  corner radii and drop shadows,
+  path viewbox,
+  fill rule,
+  stroke width,
+  line caps and joins,
   text content,
   font,
   colour,
@@ -99,7 +108,8 @@ never skipped:
   menus,
   focus scopes,
   custom fonts,
-  paths,
+  `QuadraticTo` path children and unwritten `Path` properties,
+  drop-shadow spread,
   embedded pictures and any element or function outside the list above
 
 ## Running it

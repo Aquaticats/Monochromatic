@@ -3,10 +3,12 @@
 // Why: Slint owns the expected pictures; a path, stroke or shadow that draws another shape or place must fail here.
 package screensonce.runtime
 
-// What: `android.graphics.Bitmap` and `BitmapFactory` read the Slint reference pictures and the Compose capture.
-// Why: both sides are PNG files of pixel colours, and Robolectric native graphics decodes and writes real bitmaps.
+// What: `android.graphics.Bitmap` reads the Compose capture pixels.
+// Why: the Compose test rule captures the real rendered screen as a bitmap.
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
+// What: `javax.imageio.ImageIO` reads the Slint reference PNG files.
+// Why: Robolectric's BitmapFactory returns no bitmap for files on the host JVM, while ImageIO decodes the same PNG.
+import javax.imageio.ImageIO
 // What: `androidx.compose.foundation.background` paints the white fixture window and the round card.
 // Why: the Slint fixtures draw on a white window and the card has a solid fill behind its shadow.
 import androidx.compose.foundation.background
@@ -160,23 +162,37 @@ private fun pathPictureCases(): List<PathPictureCase> = listOf(
     },
 )
 
-// What: `loadReferencePicture` reads one expected PNG written by slint-viewer.
+// What: `PicturePixels` holds one decoded picture's size and ARGB pixels in row order.
+// Why: slint-viewer's PNG is decoded on the JVM and Compose's captured bitmap is compared pixel by pixel.
+private data class PicturePixels(
+    val width: Int,
+    val height: Int,
+    val pixels: IntArray,
+)
+
+// What: `loadReferencePicture` reads one expected PNG written by slint-viewer into ARGB pixels.
 // Why: the test compares against the exact picture Slint drew at that density.
-private fun loadReferencePicture(name: String): Bitmap {
+private fun loadReferencePicture(name: String): PicturePixels {
     val root = File(System.getProperty("composeSupport.repoRoot") ?: error("composeSupport.repoRoot is unset"))
     val file = File(
         root,
         "package/compose-from-slint/compose-support/fixtures/slint_path_shadow_pictures/$name.png",
     )
-    return BitmapFactory.decodeFile(file.absolutePath)
-        ?: error("could not read the Slint reference picture $file")
+    val image = ImageIO.read(file) ?: error("could not read the Slint reference picture $file")
+    val pixels = IntArray(image.width * image.height)
+    for (y in 0 until image.height) {
+        for (x in 0 until image.width) {
+            pixels[y * image.width + x] = image.getRGB(x, y)
+        }
+    }
+    return PicturePixels(width = image.width, height = image.height, pixels = pixels)
 }
 
 // What: `assertPicturesMatch` compares every pixel of Compose's capture with Slint's picture.
 // Why: a wrong place, size, fill, stroke or shadow shows as pixels outside the antialiasing tolerance.
 private fun assertPicturesMatch(
     name: String,
-    expected: Bitmap,
+    expected: PicturePixels,
     actual: Bitmap,
 ) {
     if (expected.width != actual.width || expected.height != actual.height) {
@@ -185,6 +201,8 @@ private fun assertPicturesMatch(
                 "Compose picture is ${actual.width}x${actual.height}",
         )
     }
+    val actualPixels = IntArray(actual.width * actual.height)
+    actual.getPixels(actualPixels, 0, actual.width, 0, 0, actual.width, actual.height)
     // Antialiasing in two renderers may move an edge pixel's colour; interior pixels and geometry must agree.
     val channelTolerance = 72
     var differing = 0
@@ -194,8 +212,8 @@ private fun assertPicturesMatch(
     for (y in 0 until expected.height) {
         for (x in 0 until expected.width) {
             totalPixels += 1
-            val expectedPixel = expected.getPixel(x, y)
-            val actualPixel = actual.getPixel(x, y)
+            val expectedPixel = expected.pixels[y * expected.width + x]
+            val actualPixel = actualPixels[y * expected.width + x]
             val differences = listOf(
                 abs(((expectedPixel ushr 24) and 0xFF) - ((actualPixel ushr 24) and 0xFF)),
                 abs(((expectedPixel ushr 16) and 0xFF) - ((actualPixel ushr 16) and 0xFF)),

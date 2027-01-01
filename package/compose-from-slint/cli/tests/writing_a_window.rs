@@ -504,10 +504,14 @@ fn list_what_is_missing_names_every_refusal_once_without_writing() {
 fn path_example_writes_commands_children_and_stroke() {
     // Generated window text for both Path elements.
     let (text, _support, _name) = generate("path.slint");
-    // Each Path keeps its written element id and draws through the support Path view.
-    assert!(text.contains("val mark = PathState()"), "text: {text}");
+    // A component inheriting Path extends the Path state and draws through the support Path view.
+    assert!(text.contains("open class ChipGlyphState : PathState()"), "text: {text}");
+    assert!(text.contains("fun ChipGlyph(state: ChipGlyphState"), "text: {text}");
+    assert!(text.contains("Path(state, modifier)"), "text: {text}");
+    // Each Path keeps its written element id and draws through its component or the support Path view.
+    assert!(text.contains("val mark = ChipGlyphState()"), "text: {text}");
     assert!(text.contains("val outline = PathState()"), "text: {text}");
-    assert!(text.contains("Path(state.mark)"), "text: {text}");
+    assert!(text.contains("ChipGlyph(state.mark)"), "text: {text}");
     assert!(text.contains("Path(state.outline)"), "text: {text}");
     // The commands string, fill, fill rule and viewbox bind on the state class.
     assert!(

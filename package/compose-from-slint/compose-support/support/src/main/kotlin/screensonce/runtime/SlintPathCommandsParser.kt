@@ -184,14 +184,19 @@ internal fun parseSvgCommands(
         scanner.skipSeparators()
         if (scanner.atEnd()) return
         val nextCharacter = scanner.peek()
+        val command: Char
         if (nextCharacter.isLetter()) {
-            activeCommand = scanner.advance()
+            command = scanner.advance()
+            activeCommand = command
             firstMove = true
-        } else if (activeCommand == null) {
-            scanner.advance()
-            continue
+        } else {
+            val current = activeCommand
+            if (current == null) {
+                scanner.advance()
+                continue
+            }
+            command = current
         }
-        val command = activeCommand ?: return
         when (command.uppercaseChar()) {
             'Z' -> {
                 path.close()
@@ -369,12 +374,16 @@ internal fun appendElements(
 ) {
     var currentX = 0f
     var currentY = 0f
+    var startX = 0f
+    var startY = 0f
     for (element in elements) {
         when (element) {
             is PathMoveTo -> {
                 path.moveTo(element.x, element.y)
                 currentX = element.x
                 currentY = element.y
+                startX = element.x
+                startY = element.y
             }
             is PathLineTo -> {
                 path.lineTo(element.x, element.y)
@@ -411,6 +420,8 @@ internal fun appendElements(
             }
             is PathClose -> {
                 path.close()
+                currentX = startX
+                currentY = startY
             }
         }
     }

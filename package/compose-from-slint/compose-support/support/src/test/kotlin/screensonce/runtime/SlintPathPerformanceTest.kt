@@ -15,6 +15,9 @@ import androidx.compose.material3.MaterialTheme
 // What: `androidx.compose.runtime.Composable` marks the counted wrapper around SlintPath.
 // Why: the wrapper counts recompositions of the path call beside the geometry builds.
 import androidx.compose.runtime.Composable
+// What: `androidx.compose.runtime.Stable` marks the counter holder as stable for Compose skipping.
+// Why: passing one stable holder lets the counted path wrapper skip when none of its own inputs changed.
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -44,6 +47,36 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
+// What: `PathCounts` holds the composition and geometry build counts one test reads.
+// Why: one stable holder keeps the counted wrapper skippable when its own inputs did not change.
+@Stable
+private class PathCounts {
+    // How many times the counted path wrapper composed.
+    var compositions: Int = 0
+    // How many times the path geometry builder ran.
+    var builds: Int = 0
+}
+
+// What: `CountedPath` wraps SlintPath with primitive inputs and one stable counter holder.
+// Why: Compose skips this wrapper when its inputs and the sibling's update leave them equal.
+@Composable
+private fun CountedPath(
+    width: Float,
+    commands: String,
+    fill: Color,
+    counts: PathCounts,
+) {
+    counts.compositions += 1
+    SlintPath(
+        modifier = Modifier.requiredSize(width.dp, 64.dp),
+        commands = commands,
+        fill = SolidColor(fill),
+        viewboxWidth = 24f,
+        viewboxHeight = 24f,
+        onGeometryBuilt = { counts.builds += 1 },
+    )
+}
+
 // What: `SlintPathPerformanceTest` counts path geometry builds across frames, scaling, colour changes and new commands.
 // Why: a path built at every frame or rebuilt when scaled would cost every screen that animates or resizes it.
 @RunWith(RobolectricTestRunner::class)
@@ -67,29 +100,19 @@ class SlintPathPerformanceTest {
         val siblingColor = mutableStateOf(Color.Red)
         // The path commands, changed once at the end of the test.
         val commands = mutableStateOf("M4 4 L20 4 L20 20 L4 20 Z")
-        // How many times the path geometry builder ran.
-        var builds = 0
-        // How many times the counted path wrapper composed.
-        var pathCompositions = 0
+        // The two counters the test reads.
+        val counts = PathCounts()
         // How many times the sibling box's content composed.
         var siblingCompositions = 0
-        // One counted wrapper around SlintPath so recomposition of the path call is visible.
-        @Composable
-        fun CountedPath() {
-            pathCompositions += 1
-            SlintPath(
-                modifier = Modifier.requiredSize(boxWidth.value.dp, 64.dp),
-                commands = commands.value,
-                fill = SolidColor(fillColor.value),
-                viewboxWidth = 24f,
-                viewboxHeight = 24f,
-                onGeometryBuilt = { builds += 1 },
-            )
-        }
         rule.setContent {
             MaterialTheme {
                 Box(Modifier.testTag("root")) {
-                    CountedPath()
+                    CountedPath(
+                        width = boxWidth.value,
+                        commands = commands.value,
+                        fill = fillColor.value,
+                        counts = counts,
+                    )
                     Box(
                         Modifier
                             .requiredSize(8.dp, 8.dp)
@@ -102,8 +125,8 @@ class SlintPathPerformanceTest {
         }
         rule.waitForIdle()
         // The first draw builds the path once.
-        val initialBuilds = builds
-        val initialPathCompositions = pathCompositions
+        val initialBuilds = counts.builds
+        val initialPathCompositions = counts.compositions
         val initialSiblingCompositions = siblingCompositions
         // Advance several frames without a change: nothing rebuilds.
         rule.mainClock.advanceTimeByFrame()
@@ -112,31 +135,43 @@ class SlintPathPerformanceTest {
         // Change only the sibling's colour: the path call skips recomposition and keeps its built geometry.
         siblingColor.value = Color.Blue
         rule.waitForIdle()
+        val afterSiblingBuilds = counts.builds
+        val afterSiblingPathCompositions = counts.compositions
         // Change only the fill colour: the path recomposes and redraws but does not rebuild its geometry.
         fillColor.value = Color(0xFF3366CC)
         rule.waitForIdle()
         // Scale the path box: its geometry is reused and drawn at the new size.
         boxWidth.value = 96f
         rule.waitForIdle()
+        val buildsAfterScale = counts.builds
         // Change the commands once: this builds a second path.
         commands.value = "M2 2 L22 2 L22 22 L2 22 Z"
         rule.waitForIdle()
         println(
-            "PERF path buildsInitial=$initialBuilds buildsAfterUnchangedFramesAndScale=${builds - 1} " +
-                "finalBuilds=$builds pathCompositionsInitial=$initialPathCompositions " +
-                "pathCompositionsFinal=$pathCompositions siblingCompositionsInitial=$initialSiblingCompositions " +
+            "PERF path buildsInitial=$initialBuilds buildsAfterSibling=$afterSiblingBuilds " +
+                "buildsAfterScale=$buildsAfterScale finalBuilds=${counts.builds} " +
+                "pathCompositionsInitial=$initialPathCompositions " +
+                "pathCompositionsAfterSibling=$afterSiblingPathCompositions " +
+                "pathCompositionsFinal=${counts.compositions} " +
+                "siblingCompositionsInitial=$initialSiblingCompositions " +
                 "siblingCompositionsFinal=$siblingCompositions",
         )
         if (initialBuilds != 1) {
             throw AssertionError("the first draw must build the path once, built $initialBuilds")
         }
-        if (builds != 2) {
-            throw AssertionError("only the commands change may build again; final builds were $builds")
+        if (counts.builds != 2) {
+            throw AssertionError("only the commands change may build again; final builds were ${counts.builds}")
         }
-        if (pathCompositions != initialPathCompositions + 2) {
+        if (afterSiblingPathCompositions != initialPathCompositions) {
             throw AssertionError(
-                "the path composes only when its fill or commands change; " +
-                    "went from $initialPathCompositions to $pathCompositions",
+                "the path call must skip when only its sibling changed; " +
+                    "went from $initialPathCompositions to $afterSiblingPathCompositions",
+            )
+        }
+        if (counts.compositions != initialPathCompositions + 3) {
+            throw AssertionError(
+                "the path composes only for its fill, width and commands changes; " +
+                    "went from $initialPathCompositions to ${counts.compositions}",
             )
         }
         if (siblingCompositions != initialSiblingCompositions + 1) {

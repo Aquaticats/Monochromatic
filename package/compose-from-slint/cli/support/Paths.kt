@@ -28,6 +28,14 @@ import androidx.compose.foundation.layout.size
 // import { Composable } from '@compose/runtime';
 // ```
 import androidx.compose.runtime.Composable
+// What: `import androidx.compose.runtime.Stable` marks PathState stable for Compose skipping.
+// Why: a Path whose state did not change must skip recomposition when its parent recomposes for another child.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // @Stable decorator on the state class
+// ```
+import androidx.compose.runtime.Stable
 // What: `import androidx.compose.ui.Modifier` carries the caller's placement and size configuration.
 // Why: a Path child sits inside a SlintPlace or layout cell configured by its parent.
 //
@@ -86,6 +94,7 @@ import androidx.compose.ui.unit.dp
 // ```ts
 // class PathState extends ItemState { commands = new Prop(''); elements = new Prop([]); ... }
 // ```
+@Stable
 open class PathState : ItemState() {
     // The SVG commands string, or empty when child command elements are used.
     val commands = Prop("")
