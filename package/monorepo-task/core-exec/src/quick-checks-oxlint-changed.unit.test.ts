@@ -51,7 +51,7 @@ const BASE = '1111111111111111111111111111111111111111';
 /**
  The changed TypeScript file the stand-in Git lists.
  */
-const CHANGED_TS = 'package/array-at/core/src/array-at.ts';
+const CHANGED_TS = 'package/monorepo-task/core-exec/src/quick-checks-running.ts';
 
 /**
  The Markdown file that calls for no Oxlint check.
@@ -96,7 +96,7 @@ const STAND_IN_GIT = `#!/bin/sh\nprintf '%s\\0' '${CHANGED_TS}'\n`;
 
  @example
  ```ts
- changeOf(['package/array-at/core/src/array-at.ts']);
+ changeOf(['package/monorepo-task/core-exec/src/quick-checks-running.ts']);
  ```
  */
 function changeOf(paths: readonly string[],): Change {
