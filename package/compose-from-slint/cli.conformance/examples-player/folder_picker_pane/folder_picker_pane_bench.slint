@@ -3,6 +3,8 @@
 import "../../../../font/roboto-flex/android-res/font/roboto_flex.ttf";
 import { Theme } from "../../../../music-player/desktop-app/ui/theme.slint";
 import { FolderPickerPane, FolderRailCell, FolderName, PickerLayout } from "../../../../music-player/desktop-app/ui/folders.slint";
+import { Sp } from "../../../../music-player/desktop-app/ui/sp.slint";
+import { BenchText } from "../../shared/bench_text_scale.slint";
 
 export component FolderPickerPaneBench inherits Window {
     in property <bool> bench-dark: false;
@@ -14,6 +16,8 @@ export component FolderPickerPaneBench inherits Window {
     background: Theme.canvas;
     init => {
         Theme.scheme-override = root.bench-dark ? 2 : 1;
+        Sp.to = root.bench-text-scale > 1.5 ? BenchText.at200
+            : root.bench-text-scale > 1.0 ? BenchText.at130 : BenchText.from;
         PickerLayout.sample = [
         { name: "", section-start: true, heading: "A", x: 0px, y: 0px, width: 349px, height: 38px, shift: 0px, place: 0 },
         { name: "", section-start: true, heading: "L", x: 0px, y: 38px, width: 349px, height: 54px, shift: 0px, place: 0 },
@@ -41,4 +45,13 @@ export component FolderPickerPaneBench inherits Window {
         active: true;
         reduced-motion: false;
     }
+    // The viewer loads the bench properties after init, so the handlers apply them too.
+    changed bench-dark => {
+        Theme.scheme-override = root.bench-dark ? 2 : 1;
+    }
+    changed bench-text-scale => {
+        Sp.to = root.bench-text-scale > 1.5 ? BenchText.at200
+            : root.bench-text-scale > 1.0 ? BenchText.at130 : BenchText.from;
+    }
+
 }

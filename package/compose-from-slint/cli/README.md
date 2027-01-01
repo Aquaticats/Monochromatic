@@ -127,7 +127,9 @@ The supported subset of this piece:
   while a hidden cell inside a layout keeps its place and spacing as Slint does),
   opacity,
   fills,
-  borders,
+  borders
+  (drawn before a rectangle's children,
+  so a child patch in the page colour hides the border behind it),
   corner radii and drop shadows,
   path viewbox,
   fill rule,
@@ -387,7 +389,7 @@ its view in `support/Drawing.kt` (and its state wrappers in `support/LayoutState
 its name to `ALLOWED_ELEMENTS` and property table in `src/checking_what_can_be_written/property_tables.rs`,
 its `item_state_class` mapping in `src/writing_kotlin/element/kinds.rs`,
 and its call in `render_view_call` in `src/writing_kotlin/tree/views.rs`.
-A new layout also adds its layout cell list in `src/writing_kotlin/component/fields_and_bindings.rs`
+A new layout also adds its layout cell list in `src/writing_kotlin/component/layout_cells_and_counted_children.rs`
 and copies its support sources through `src/support_files.rs` from `package/compose-from-slint/compose-support`.
 Add one Rust test for the written text and one drawn check in `compile-test`.
 
@@ -451,6 +453,9 @@ evaluated `duration`,
 `iteration-count` and `direction`,
 and every animation is disabled
 while `SlintMotionRuntime.reducedMotion` is true.
+An element whose written place or size animates is placed in the layout phase,
+reading its bounds during placement,
+and reports a size inside its parent's bounds while it keeps its written size and overflows as Slint does.
 `states` write a `SlintStateSelection` from their `when` conditions and each overridden property keeps one
 binding whose `in`,
 `out` and `in-out` transitions select their animation from the selected and previous state.
@@ -701,16 +706,25 @@ A `width` or `height` written as a percentage,
 including `100%`,
 becomes `widthPercent` or `heightPercent` on the cell,
 and a percent width in a preferred-height lookup resolves against the size the parent assigned.
+A preferred-height lookup on an element with no written width measures at an unbounded width,
+as Slint reads its content's one-line preferred height,
+so a row whose height follows its content and whose width its parent layout assigns does not wrap at width zero.
 An element's `width` or `height` read by a child resolves to the length Compose assigned
 when no fixed binding is written,
 so a `parent.width` or `parent.height` expression follows the solved cell.
-A non-layout element with unplaced children merges their layout info into its own,
+A layout child whose width or height binding follows its parent layout's cross size is marked
+`widthFillsParent` or `heightFillsParent`,
+so the parent layout solves that axis without reading the binding back as the child's fixed size.
+A non-layout element with unplaced children merges its layout info into its own,
 as Slint does:
 its minimum and preferred size take the largest child values,
 its maximum and stretch take the smallest child values,
 and its written constraints merge first while a parent layout still overrides them as a cell.
 A layout element's own layout info is its cells' result,
 and its written constraints apply only when a parent layout reads it as a cell.
+A box's cross-axis preferred size is the largest preferred size of its cells,
+not lifted to the largest minimum size,
+so a height-for-width cell whose minimum height at its narrowest width is taller than its preferred height at its preferred width keeps its one-line preferred height.
 
 Slint also allows a percentage `preferred-width` or `preferred-height`;
 the generator refuses it by property name and line because the layout support has only absolute preferred overrides.
@@ -1198,6 +1212,30 @@ a `preferred-width` or `preferred-height` read uses the intrinsic layout info,
 which leaves out the element's own written width or height and its stretch.
 A written zero width or height now draws at zero,
 while an unset or percent axis still fills its parent.
+
+A binding that reads an element's `x` or `y` gets the place its layout gave it,
+relative to the immediate layout and including that layout's padding,
+in a nested layout relative to the nested layout itself,
+and for a hidden cell,
+while a hidden layout lays out no children so theirs stay zero.
+A layout cell hands its solved place to an element state only when some binding,
+callback or state reads that element's `x` or `y`,
+and the state writes each axis only when the place changed;
+a cell nobody reads passes no callback and writes nothing.
+A place binding that reads a layout child's `x` or `y` is placed through `SlintPlaced`,
+so the place write stays in Compose's layout phase and does not compose the page again.
+Slint 1.19.1 has no layout direction and draws every layout left to right;
+on a right-to-left device Compose mirrors the place it gives cells and the read follows the mirrored place.
+`example/layout_place_reads.slint` covers padding,
+a centered and a start-aligned box layout,
+a nested row,
+a hidden cell,
+a hidden layout,
+a flexbox row,
+and a sibling marker placed from a row child's `x` and a column child's `y`,
+with `compose-support/fixtures/slint_layout_place_reads_measurements.json` holding the values
+`slint-viewer` 1.19.1 read in the repository's nested headless session,
+and `GeneratedLayoutPlaceReadsTest` checks every read and the drawn marker at left-to-right and mirrored right-to-left.
 
 An `Image` or `ImageItem` inside a layout's `for` or `if` child is counted from the size in its source file's
 PNG,

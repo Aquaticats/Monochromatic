@@ -19,20 +19,18 @@ import java.lang.ref.WeakReference
 // ```
 import java.util.WeakHashMap
 
-// What: `Box`, `offset` and `layout` build a place whose bounds are read in the layout phase.
+// What: `Box` and `layout` build a place whose bounds are read in the layout phase.
 // Why: an animated x, y, width or height must not recompose the element that draws it.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { Box, offset, layout } from '@compose/foundation/layout';
+// import { Box, layout } from '@compose/foundation/layout';
 // ```
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.offset
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.IntOffset
 // What: `roundToInt` converts the scaled logical pixels of a deferred place to whole device pixels.
 // Why: Compose's placement and measurement phases take integer pixels.
 //
@@ -267,12 +265,8 @@ fun SlintPlaced(
     height: () -> Float,
     content: @Composable () -> Unit,
 ) {
-    // Offset reads x and y during placement.
-    val offsetModifier = Modifier.offset {
-        IntOffset((x() * density).roundToInt(), (y() * density).roundToInt())
-    }
-    // Size reads width and height during measurement, leaving unset axes unconstrained.
-    val sizeModifier = Modifier.layout { measurable, constraints ->
+    // Size and offset are read during layout, so a moving element redraws without recomposing the screen.
+    val placeModifier = Modifier.layout { measurable, constraints ->
         val logicalWidth = width()
         val logicalHeight = height()
         val minWidth = if (logicalWidth > 0f) (logicalWidth * density).roundToInt() else constraints.minWidth
@@ -282,9 +276,16 @@ fun SlintPlaced(
         val placeable = measurable.measure(
             Constraints(minWidth = minWidth, maxWidth = maxWidth, minHeight = minHeight, maxHeight = maxHeight)
         )
-        layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+        // Report a size inside the parent's bounds while the element keeps its written size and overflows as Slint does;
+        // a placed node wider than its parent is otherwise shifted by half its overflow.
+        layout(
+            placeable.width.coerceIn(constraints.minWidth, constraints.maxWidth),
+            placeable.height.coerceIn(constraints.minHeight, constraints.maxHeight),
+        ) {
+            placeable.place((x() * density).roundToInt(), (y() * density).roundToInt())
+        }
     }
-    Box(modifier = offsetModifier.then(sizeModifier)) {
+    Box(modifier = placeModifier) {
         content()
     }
 }

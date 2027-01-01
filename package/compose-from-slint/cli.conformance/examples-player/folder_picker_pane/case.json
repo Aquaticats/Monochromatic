@@ -8,7 +8,10 @@
   "generateComponent": "FolderPickerPane",
   "generated": true,
   "variants": [
-    "text-100-light-ltr"
+    "text-100-light-ltr",
+    "text-200-light-ltr",
+    "text-100-dark-ltr",
+    "text-200-dark-ltr"
   ],
   "edition": "1.20",
   "experimentalFeatures": [

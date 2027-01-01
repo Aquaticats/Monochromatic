@@ -18,13 +18,8 @@ import {
   DEV_TOOLS_DOWNLOAD_PATH,
   DEV_TOOLS_GIT_LFS_PREFIX,
   DEV_TOOLS_GIT_PREFIX,
-  DEV_TOOLS_LINTER_DIR,
   DEV_TOOLS_MANIFEST_PATH,
-  DEV_TOOLS_NEXTEST_DIR,
-  DEV_TOOLS_NODE_DIR,
   DEV_TOOLS_OPENSSH_PREFIX,
-  DEV_TOOLS_PANTS_DIR,
-  DEV_TOOLS_PNPM_DIR,
   DEV_TOOLS_PODMAN_DIR,
   DEV_TOOLS_PWSH_DIR,
   DEV_TOOLS_ROOT,
@@ -36,9 +31,9 @@ import type { CompiledProgramRecipeEntries, } from './dev-tools-compiled-program
 import { cargoShadowInstallLinesOf, } from './dev-tools-recipe-cargo-shadow.ts';
 import {
   archiveInstallLinesOf,
-  binaryInstallLinesOf,
   componentLinesOf,
 } from './dev-tools-recipe-component-lines.ts';
+import { lockComponentLinesOf, } from './dev-tools-recipe-lock-component-lines.ts';
 import type { DevToolsRecipePins, } from './dev-tools-recipe-pins.ts';
 import {
   devToolsPackageCleanLinesOf,
@@ -160,81 +155,9 @@ export function devToolsRecipeTemplateOf({
       remove: [],
       values: componentValues,
     },),
-    ...componentLinesOf({
-      body: [
-        `echo ${quotedWord(`mvm dev tools: installing node ${pins.node
-          .release}`,)}`,
-        `mkdir --parents ${DEV_TOOLS_NODE_DIR}`,
-        `curl --fail --location --retry 2 --max-time 600 --output ${DEV_TOOLS_DOWNLOAD_PATH} ${pins.node
-          .url}`,
-        String.raw`printf '%s  %s\n' ${pins.node
-          .sha256} ${DEV_TOOLS_DOWNLOAD_PATH} | sha256sum --check --strict -`,
-        `tar --extract --gzip --file ${DEV_TOOLS_DOWNLOAD_PATH} --directory ${DEV_TOOLS_NODE_DIR} --strip-components=1`,
-        `rm --force ${DEV_TOOLS_DOWNLOAD_PATH}`,
-      ],
-      entries: { node: pins.node
-        .release, },
-      remove: [DEV_TOOLS_NODE_DIR,],
-      values: componentValues,
-    },),
-    ...componentLinesOf({
-      body: [
-        ...archiveInstallLinesOf({
-          archivePath: DEV_TOOLS_DOWNLOAD_PATH,
-          compressFlag: '--gzip',
-          destination: DEV_TOOLS_PNPM_DIR,
-          release: pins.pnpm,
-          stripComponents: 0,
-        },),
-        `chmod 0755 ${DEV_TOOLS_PNPM_DIR}/pnpm`,
-      ],
-      entries: { pnpm: pins.pnpm
-        .release, },
-      remove: [DEV_TOOLS_PNPM_DIR,],
-      values: componentValues,
-    },),
-    ...componentLinesOf({
-      body: binaryInstallLinesOf({
-        archivePath: DEV_TOOLS_DOWNLOAD_PATH,
-        destination: `${DEV_TOOLS_PANTS_DIR}/pants`,
-        release: pins.pants,
-      },),
-      entries: { pants: pins.pants
-        .release, },
-      remove: [DEV_TOOLS_PANTS_DIR,],
-      values: componentValues,
-    },),
-    ...componentLinesOf({
-      body: [
-        ...archiveInstallLinesOf({
-          archivePath: DEV_TOOLS_DOWNLOAD_PATH,
-          compressFlag: '--gzip',
-          destination: DEV_TOOLS_LINTER_DIR,
-          release: pins.linter,
-          stripComponents: 1,
-        },),
-        `chmod 0755 ${DEV_TOOLS_LINTER_DIR}/monochromatic-lint`,
-      ],
-      entries: { 'monochromatic-lint': pins.linter
-        .release, },
-      remove: [DEV_TOOLS_LINTER_DIR,],
-      values: componentValues,
-    },),
-    ...componentLinesOf({
-      body: [
-        ...archiveInstallLinesOf({
-          archivePath: DEV_TOOLS_DOWNLOAD_PATH,
-          compressFlag: '--gzip',
-          destination: DEV_TOOLS_NEXTEST_DIR,
-          release: pins.nextest,
-          stripComponents: 0,
-        },),
-        `chmod 0755 ${DEV_TOOLS_NEXTEST_DIR}/cargo-nextest`,
-      ],
-      entries: { 'cargo-nextest': pins.nextest
-        .release, },
-      remove: [DEV_TOOLS_NEXTEST_DIR,],
-      values: componentValues,
+    ...lockComponentLinesOf({
+      componentValues,
+      pins,
     },),
     ...componentLinesOf({
       body: cargoShadowInstallLinesOf({ release: pins.cargoShadow, }),

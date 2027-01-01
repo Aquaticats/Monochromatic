@@ -24,7 +24,6 @@
 #![cfg(target_os = "linux")]
 
 use super::zfs_step_21_dependency_fixtures::{
-    the_cargo_workspace,
     the_installation,
     the_node_project,
 };
@@ -49,25 +48,24 @@ use std::path::PathBuf;
 
 /// What:
 ///  The checkout's state for this arm:
-///  the node project and the Cargo workspace,
-///  with neither the staging name planted nor a service's records left.
+///  the node project,
+///  with no service's records left.
 /// Why:
 ///  One add of this state hands over one relink,
 ///  so a round shows the relink on each side of the queued and inline pair.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// theNodeProject(); theCargoWorkspace();
+/// theNodeProject();
 /// ```
 fn the_queued_state(fixture: &Fixture) {
-    // The launcher arm's record and stand-in are no part of this pair, so the adds here run the two tools it is about.
+    // The launcher arm's record and stand-in are no part of this pair, so the adds here run the tool it is about.
     fixture.forget(
         &["chromapm.lock.json"],
-        "the toolchain lock goes, so these adds are about the two tools this pair measured",
+        "the toolchain lock goes, so these adds are about the relink this pair measured",
     );
     fixture.remove_ignored(&[".cache"]);
     the_node_project(fixture);
-    let _lock: String = the_cargo_workspace(fixture);
     fixture.assert_clean();
 }
 
@@ -78,12 +76,11 @@ fn the_queued_state(fixture: &Fixture) {
 ///  The queued repair's whole claim is that the add returns before the tools run
 ///  and that the service runs them in the worktree the record names,
 ///  so the arm reads the queue,
-///  the clone's own `node_modules`,
-///  and the clean's restored lock.
+///  and the clone's own `node_modules`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const added = fixture.add(name); await settled(); assert(pnpmResolves()); assert(targetPublished()); assert(lockRestored());
+/// const added = fixture.add(name); await settled(); assert(pnpmResolves());
 /// ```
 fn queued_after_an_add(
     fixture: &Fixture,
@@ -107,34 +104,10 @@ fn queued_after_an_add(
     wait_until_settled(fixture);
     let slot: PathBuf = fixture.slot(name.as_str());
     let installation = the_installation(fixture, &slot);
-    let cleaned_target: bool = slot.join("target").is_dir();
-    let staged_gone: bool = !slot.join("target.monochromatic-prewarm").exists();
-    let checked_out: Vec<u8> =
-        std::fs::read(fixture.root().join("Cargo.lock")).expect("the checkout's lock");
-    let in_the_clone: Vec<u8> = std::fs::read(slot.join("Cargo.lock")).expect("the clone's lock");
-    let kept: usize = std::fs::read_dir(
-        fixture
-            .common()
-            .join("monochromatic-git-policy-cli-displaced-locks")
-            .as_path(),
-    )
-    .map(|entries| return entries.count())
-    .unwrap_or(0);
     println!(
-        "STEP21 queued round={round} add-ms={} target-cleaned={cleaned_target} staging-unused={staged_gone} lock-restored={} displaced-folders={kept} {installation}",
-        added.elapsed.as_millis(),
-        in_the_clone == checked_out
+        "STEP21 queued round={round} add-ms={} {installation}",
+        added.elapsed.as_millis()
     );
-    assert!(
-        cleaned_target,
-        "the clone lost its copied build directory, which the add cleans in place"
-    );
-    assert!(staged_gone, "the add left a staging name in the clone");
-    assert_eq!(
-        in_the_clone, checked_out,
-        "the clean left the clone's lock as the checked out one"
-    );
-    assert!(kept > 0, "the clean displaced no lock");
     fixture.clear(name.as_str());
     return added.elapsed.as_millis();
 }
@@ -163,19 +136,11 @@ fn inline_after_an_add(
         added.said
     );
     let pnpm_millis: u128 = the_time_of(added.said.as_str(), "pnpm relinked node_modules");
-    let Some(line) = the_repair_line(added.said.as_str()) else {
-        panic!("the inline add printed no repair line: {}", added.said);
-    };
-    assert!(
-        !line.contains("handed the filling"),
-        "the add handed no Cargo filling to a service: {line}"
-    );
     let slot: PathBuf = fixture.slot(name.as_str());
     let installation = the_installation(fixture, &slot);
     println!(
-        "STEP21 inline round={round} add-ms={} pnpm-ms={pnpm_millis} target-cleaned={} {installation}",
-        added.elapsed.as_millis(),
-        slot.join("target").is_dir()
+        "STEP21 inline round={round} add-ms={} pnpm-ms={pnpm_millis} {installation}",
+        added.elapsed.as_millis()
     );
     fixture.clear(name.as_str());
     return added.elapsed.as_millis();

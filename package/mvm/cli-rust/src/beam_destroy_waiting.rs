@@ -87,7 +87,7 @@ use crate::beam_list_reading::{
 /// ```ts
 /// import { destroyNotConfirmedMessage } from './backend/beam/machine-presence.ts';
 /// ```
-use crate::beam_destroy_text::destroy_not_confirmed;
+use crate::destroy_text::destroy_not_confirmed;
 
 /// Import the environment reader for the poll override.
 /// What:

@@ -191,6 +191,42 @@ pub(crate) fn command_from_variable(
     return parse_json_command(value.as_str());
 }
 
+/// Build today's missing-program sentence for one configured executable and its remedy.
+/// What:
+///     `pub(crate) fn missing_program_sentence(executable: &str, remedy: &str) -> String`
+///     answers the two lines `ExecutableNotFoundError` builds for a name not found or a path that does not exist,
+///     adding the remedy line when it is not empty.
+///     Its sibling is `run_program`,
+/// which answers the operating system's start error.
+/// Why:
+///     Beam's and Podman's destroy calls print today's words without starting Node
+///     when their configured program cannot start.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function missingProgramSentence(executable: string, remedy: string): string { return (executable.includes('/') ? `The executable ${executable} does not exist, so nothing ran.` : `The executable \`${executable}\` was not found in any directory of PATH, so nothing ran.`) + (remedy === '' ? '' : `\n${remedy}`); }
+/// ```
+pub(crate) fn missing_program_sentence(
+    executable: &str,
+    remedy: &str,
+) -> String {
+    // What: the first line, which names the executable and whether it was a path or a word.
+    // Why:  today's error class picks the wording from whether the text holds a slash.
+    let first_line: String = if executable.contains('/') {
+        format!("The executable {executable} does not exist, so nothing ran.")
+    } else {
+        format!(
+            "The executable `{executable}` was not found in any directory of PATH, so nothing ran."
+        )
+    };
+    if remedy.is_empty() {
+        return first_line;
+    }
+    // What: both lines joined by a newline, as today's message property holds them.
+    // Why:  the command line prints this text after `mvm: `.
+    return format!("{first_line}\n{remedy}");
+}
+
 /// Build one answer from a finished child.
 /// What:
 ///     `fn answer_from_output(output: Output, timed_out: bool) -> ProgramAnswer` copies the status and decodes both streams lossily.

@@ -204,6 +204,7 @@ impl Writer {
         // The component's own interface is the only one its state carries.
         self.current_component_uses = std::collections::BTreeSet::from([component.id.to_string()]);
         self.deferred_places = false;
+        self.layout_place_readers = std::collections::BTreeSet::new();
         self.current_scope = 0;
         self.in_composable = false;
         self.current_location = location_of_element(&component.root_element.borrow());
@@ -233,6 +234,8 @@ impl Writer {
         self.emit_app_drawn_function_forwarders(&component.root_element, out, "    ", &param_name);
         // Root defaults and layout bindings are installed once when the state is made.
         out.push_str("\n    init {\n");
+        // Allocate place state only for elements whose x or y is read.
+        self.emit_layout_place_reads(&ctx, 0, out, "        ");
         self.emit_two_way_links_for_scope(&ctx, 0, out, "        ", true);
         self.emit_app_drawn_root_bindings(&ctx, out, "        ");
         out.push_str("    }\n");

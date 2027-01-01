@@ -80,6 +80,7 @@ const PATHS = [
   'package/b/core/src/user.ts',
   'package/b/core/src/runner.ts',
   'package/b/core/src/frames.ts',
+  'package/b/core/src/by-path.ts',
   'package/broken/core/package.json',
 ];
 
@@ -97,6 +98,7 @@ const TEXTS = new Map<string, string>([
   ['package/b/core/src/user.ts', "import '@scope/a';\nimport '@scope/a/ts/helper.ts';\n",],
   ['package/b/core/src/runner.ts', "export const built = new URL('../../../a/core/dist/final/node/index.mjs', import.meta.url,);\n",],
   ['package/b/core/src/frames.ts', "export const folder = 'package/a/core/src/';\n",],
+  ['package/b/core/src/by-path.ts', "import { helper, } from '../../../a/core/src/helper.ts';\n",],
 ],);
 
 /**
@@ -114,6 +116,13 @@ await describe({
     describe({
       name: importGraphOf.name,
       children: [
+        it({
+          name: 'follows a relative import by path into another package',
+          fn: async () => {
+            expect(GRAPH.importsOf.get('package/b/core/src/by-path.ts',),).toContain('package/a/core/src/helper.ts',);
+            expect(GRAPH.importersOf.get('package/a/core/src/helper.ts',),).toContain('package/b/core/src/by-path.ts',);
+          },
+        },),
         it({
           name: 'follows a relative .js import to its TypeScript source and an index folder import',
           fn: async () => {

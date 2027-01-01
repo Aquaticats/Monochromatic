@@ -247,6 +247,17 @@ fun SlintFlexboxLayout(
             height = logicalHeight,
             rightToLeft = rightToLeft,
         )
+        // What: `onPlaced` records each cell's solved logical place before any child is measured.
+        // Why: a child binding that reads x or y sees the place the flexbox gave it while measuring and drawing.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // cells.forEach((cell, i) => { cell.onPlaced?.(placements[i].x, placements[i].y); });
+        // ```
+        for (index in cells.indices) {
+            val placement = placements[index]
+            cells[index].onPlaced?.invoke(placement.x, placement.y)
+        }
         val widthPx = logicalWidth.dp.roundToPx().coerceAtLeast(0)
         val heightPx = logicalHeight.dp.roundToPx().coerceAtLeast(0)
         // Measure each child once at its solved fixed size.

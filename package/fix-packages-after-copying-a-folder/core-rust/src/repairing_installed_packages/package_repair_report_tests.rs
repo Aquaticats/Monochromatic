@@ -54,7 +54,7 @@ fn no_findings_print_nothing() {
 fn successes_share_one_line() {
     let text: String = render(
         destination().as_path(),
-        &[worked(Tool::Pnpm, 2_100), worked(Tool::Cargo, 300)],
+        &[worked(Tool::Pnpm, 2_100), worked(Tool::Toolchain, 300)],
         false,
     );
     assert_eq!(text.lines().count(), 1, "{text}");
@@ -63,7 +63,7 @@ fn successes_share_one_line() {
         "{text}"
     );
     assert!(
-        text.contains("Pnpm detail") && text.contains("Cargo detail"),
+        text.contains("Pnpm detail") && text.contains("Toolchain detail"),
         "{text}"
     );
     assert!(
@@ -90,11 +90,11 @@ fn failures_print_even_when_quiet() {
     for quiet in [false, true] {
         let text: String = render(
             destination().as_path(),
-            &[failed(Tool::Pnpm), failed(Tool::Cargo)],
+            &[failed(Tool::Pnpm), failed(Tool::Toolchain)],
             quiet,
         );
         assert_eq!(text.lines().count(), 2, "{text}");
-        for tool in [Tool::Pnpm, Tool::Cargo] {
+        for tool in [Tool::Pnpm, Tool::Toolchain] {
             assert!(
                 text.contains(format!("{tool:?} reason").as_str())
                     && text.contains(format!("run {tool:?} instead").as_str()),
@@ -109,7 +109,7 @@ fn failures_print_even_when_quiet() {
 /// the success.
 #[test]
 fn a_mix_prints_both_kinds_unless_quiet() {
-    let findings: [Finding; 2] = [worked(Tool::Cargo, 10), failed(Tool::Toolchain)];
+    let findings: [Finding; 2] = [worked(Tool::Pnpm, 10), failed(Tool::Toolchain)];
     let loud: String = render(destination().as_path(), &findings, false);
     let quiet: String = render(destination().as_path(), &findings, true);
     assert_eq!(loud.lines().count(), 2, "{loud}");
@@ -139,9 +139,9 @@ fn a_queue_receipt_never_promises_working_packages() {
         },
         note: None,
     };
-    let repairs: [Finding; 2] = [worked(Tool::Cargo, 2_100), received];
+    let repairs: [Finding; 2] = [worked(Tool::Toolchain, 2_100), received];
     let line: String = render(destination().as_path(), &repairs, false);
-    assert!(line.contains("Cargo detail in 2.1 s"), "{line}");
+    assert!(line.contains("Toolchain detail in 2.1 s"), "{line}");
     assert!(line.contains("pnpm record, queued in 0.3 s"), "{line}");
     assert!(!line.contains("work at its new location"), "{line}");
     assert_eq!(line.lines().count(), 1, "{line}");
@@ -166,15 +166,15 @@ fn a_queue_receipt_never_promises_working_packages() {
 fn a_mix_says_the_success_is_partial() {
     let mixed: String = render(
         destination().as_path(),
-        &[worked(Tool::Cargo, 10), failed(Tool::Toolchain)],
+        &[worked(Tool::Pnpm, 10), failed(Tool::Toolchain)],
         false,
     );
-    let whole: String = render(destination().as_path(), &[worked(Tool::Cargo, 10)], false);
+    let whole: String = render(destination().as_path(), &[worked(Tool::Pnpm, 10)], false);
     let success_of = |text: &str| -> String {
         return text
             .lines()
             .find(|line: &&str| {
-                return line.contains("Cargo detail");
+                return line.contains("Pnpm detail");
             })
             .unwrap_or_default()
             .to_owned();
@@ -193,7 +193,6 @@ fn a_tool_stopped_at_its_ceiling_is_named_with_what_it_did_and_the_command_to_ru
         crate::repairing_installed_packages::package_repair_request::REPAIR_TOOL_CEILING;
     for (tool, names) in [
         (Tool::Pnpm, ["pnpm", "pnpm"]),
-        (Tool::Cargo, ["cargo", "cargo"]),
         (Tool::Toolchain, ["chromapm", "launchers"]),
     ] {
         let run: ToolRun = ToolRun {

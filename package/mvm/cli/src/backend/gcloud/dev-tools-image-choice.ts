@@ -1,7 +1,7 @@
 /**
  Choosing which image one Google Cloud create boots: the newest stored dev-tools
- image the lifetime rules allow, or the plain Ubuntu family when none may be
- used, with the lines saying why.
+ image of this checkout's recipe under the lifetime rules, or the newest of any
+ recipe with a bake started beside the create and the lines saying why.
 
  The listing is started before the machine-type plan is read, so its one
  `gcloud compute images list` call runs beside the plan's machine-type listing
@@ -15,11 +15,15 @@
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
 import {
+  NO_RECIPE_DIGEST,
   type StoredCloudImage,
   storedImageAgeWords,
+  storedImageChoiceOf,
+  storedImageRecipeDigestOf,
 } from '../stored-cloud-images/index.ts';
 import {
   GCLOUD_BOOT_DISK_SIZE_GB,
+  GCLOUD_DEFAULT_IMAGE_FAMILY,
   GCLOUD_PLAIN_IMAGE_NAME,
 } from './config.ts';
 import type { GcloudLog, } from './machine-presence.ts';
@@ -183,6 +187,42 @@ export async function lookUpGcloudStoredImages({
 }
 
 /**
+ Digest of the Ubuntu recipe the Google Cloud bake writes, absent when no
+ lock was found or the recipe cannot be read.
+
+ @param rl - logger the read reports through
+
+ @returns the recipe digest, or {@link NO_RECIPE_DIGEST} when the lock is absent or unreadable
+
+ @example
+ ```ts
+ const digest = await gcloudUbuntuDevToolsDigestOf({ rl });
+ ```
+ */
+export async function gcloudUbuntuDevToolsDigestOf({
+  rl,
+}: {
+  readonly rl: GcloudLog;
+},): Promise<string | typeof NO_RECIPE_DIGEST> {
+  try {
+    return await storedImageRecipeDigestOf({
+      addVirtualizationTools: true,
+      lockOnMain: true,
+      rl,
+      system: 'ubuntu',
+    },);
+  }
+  catch (error: unknown) {
+    /**
+     Caught failure text.
+     */
+    const reason = caughtValueText(error,);
+    rl.debug(`the dev-tools recipe digest could not be read: ${reason}`,);
+    return NO_RECIPE_DIGEST;
+  }
+}
+
+/**
  Chooses which image one Google Cloud create boots from the listing read beside
  its plan, saying why when the plain Ubuntu family is taken instead.
 
@@ -193,6 +233,8 @@ export async function lookUpGcloudStoredImages({
  @param architecture - architecture of the machine type the create would take
 
  @param bootDiskGb - boot disk size the create asks for, in gibibytes
+
+ @param digest - digest of this checkout's recipe, absent when no lock was found
 
  @param image - image the caller named, if any
 
@@ -212,6 +254,7 @@ export async function lookUpGcloudStoredImages({
 export function gcloudBootImageOf({
   architecture,
   bootDiskGb = GCLOUD_BOOT_DISK_SIZE_GB,
+  digest,
   image,
   listing,
   nowMs,
@@ -219,6 +262,7 @@ export function gcloudBootImageOf({
 }: {
   readonly architecture: string;
   readonly bootDiskGb?: number;
+  readonly digest?: string;
   readonly image?: string;
   readonly listing?: GcloudStoredImageListing;
   readonly nowMs: number;
@@ -249,57 +293,99 @@ export function gcloudBootImageOf({
       startBake: false,
     };
   }
+  /**
+   Whether this checkout's recipe is known, so a bake can be started.
+   */
+  const recipeKnown = (digest !== undefined) && (digest !== '');
   if (!listing.ok) {
     return {
       notes: [
-        `the Google Cloud image listing could not be read (${listing.reason}), so this create boots the plain Ubuntu family and starts a dev-tools image bake beside itself`,
+        recipeKnown
+          ? `the Google Cloud image listing could not be read (${listing.reason}), so this create boots the plain Ubuntu family and starts a dev-tools image bake beside itself`
+          : `the Google Cloud image listing could not be read (${listing.reason}), so this create boots the plain Ubuntu family and starts no bake because no chromapm.lock.json was found`,
       ],
-      startBake: true,
+      startBake: recipeKnown,
     };
   }
   /**
-   Newest image the lifetime rules allow, when one stands.
+   The listing state after its expired sweep.
    */
-  const { usable } = listing.state;
-  if (usable === undefined) {
+  const { state, } = listing;
+  /**
+   Fresh images the listing holds.
+   */
+  const { fresh, } = state;
+  /**
+   Fresh dev-tools images of the default Ubuntu family, newest first.
+   */
+  const eligible = fresh
+    .filter(function isDevTools(candidate,) {
+      return (candidate.guestSystem === undefined)
+        && (candidate.base === GCLOUD_DEFAULT_IMAGE_FAMILY);
+    },);
+  /**
+   Image this recipe makes or else the newest fresh one, and whether a bake
+   starts.
+   */
+  const {
+    chosen,
+    startBake,
+  } = storedImageChoiceOf({
+    ...((digest === undefined) ? {} : { digest, }),
+    images: eligible,
+  });
+  if (chosen === undefined) {
     /**
      Whether the listing met any image that expired.
      */
     const anyExpired = listing.state
       .expired
-      .some(function isDevTools(expired,) {
+      .some(function isDevToolsImage(expired,) {
         return expired.guestSystem === undefined;
       },);
+    /**
+     Why no image is used.
+     */
+    const why = anyExpired
+      ? 'every stored dev-tools image is 24 hours old or older'
+      : 'no dev-tools image is stored';
     return {
       notes: [
-        `${anyExpired ? 'every stored dev-tools image is 24 hours old or older' : 'no dev-tools image is stored'}, so this create boots the plain Ubuntu family and starts a dev-tools image bake beside itself`,
+        recipeKnown
+          ? `${why}, so this create boots the plain Ubuntu family and starts a dev-tools image bake beside itself`
+          : `${why}, and no chromapm.lock.json was found to make one from, so this create boots the plain Ubuntu family and starts no bake`,
       ],
-      startBake: true,
+      startBake: recipeKnown,
     };
   }
   if (!storedImageFitsBootDisk({
     bootDiskGb,
-    image: usable,
+    image: chosen,
   },)) {
     return {
       notes: [
         `the stored dev-tools image ${storedImageLine({
-          image: usable,
+          image: chosen,
           nowMs,
-        },)} needs a ${String(usable.diskSizeGb ?? 0,)} GiB disk and this create asks for ${String(bootDiskGb,)} GiB, so it boots the plain Ubuntu family and starts no bake`,
+        },)} needs a ${String(chosen.diskSizeGb ?? 0,)} GiB disk and this create asks for ${String(bootDiskGb,)} GiB, so it boots the plain Ubuntu family and starts no bake`,
       ],
       startBake: false,
     };
   }
   return {
-    bootImage: usable.name,
+    bootImage: chosen.name,
     imageProject: project.id,
-    notes: [`booting the stored Google Cloud dev-tools image ${storedImageLine({
-      image: usable,
-      nowMs,
-    },)}`,],
-    startBake: false,
-    storedImageName: usable.name,
+    notes: [
+      `booting the stored Google Cloud dev-tools image ${storedImageLine({
+        image: chosen,
+        nowMs,
+      },)}`,
+      ...((startBake)
+        ? ['it was made from another recipe than the one chromapm.lock.json makes here, so this create starts a dev-tools image bake beside itself',]
+        : []),
+    ],
+    startBake,
+    storedImageName: chosen.name,
   };
 }
 
