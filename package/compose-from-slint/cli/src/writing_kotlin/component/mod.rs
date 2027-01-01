@@ -499,9 +499,9 @@ impl Writer {
                     _ => "SlintFlexboxLayout(state, modifier)",
                 };
                 let layout_view = format!("{layout_call} {{\n{body}\n    }}");
-                let call = self.wrap_layout_semantics(&component.root_element, "state", layout_view);
-                writeln!(out, "    {call}")
-                    .expect("writing into a String cannot fail");
+                let call =
+                    self.wrap_layout_semantics(&component.root_element, "state", layout_view);
+                writeln!(out, "    {call}").expect("writing into a String cannot fail");
             }
             // A drawn root draws its background and every written child inside SlintComponent.
             _ => {
