@@ -49,6 +49,7 @@ use super::tree::{
 // ```
 use super::{
     Writer,
+    cell_constraint_arguments,
     element_ptr,
     layout_cell,
     names,
@@ -442,9 +443,15 @@ impl Writer {
                 } else {
                     let field = format!("{}Rows", child_scope.state_var);
                     let local = format!("slintRow{nested_index}");
-                    let cell = layout_cell(&local, &child_scope.owner_element);
+                    // Reuse one cell per row and refresh its constraints, so a size read allocates no row cells.
+                    let constraint_assignments: Vec<String> =
+                        cell_constraint_arguments(&local, &child_scope.owner_element)
+                            .split(", ")
+                            .map(|part| return format!("slintRowCell.{part}"))
+                            .collect();
                     statements.push(format!(
-                        "for ({local} in {field}.instances()) {{\n        add({cell})\n    }}"
+                        "addAll({field}.cells(\n        create = {{ slintRow -> SlintBoxCell(source = slintRow) }},\n        update = {{ slintRowCell, slintRow ->\n            {}\n        }},\n    ))",
+                        constraint_assignments.join("\n            ")
                     ));
                 }
                 continue;

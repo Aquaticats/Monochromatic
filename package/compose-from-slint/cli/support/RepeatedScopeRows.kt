@@ -23,6 +23,10 @@ class SlintRepeatedRows<T> {
     // Why: an unchanged item needs no property write, so a changed sibling row does not recompose this one.
     private val items = ArrayList<Any?>()
 
+    // What: `boxCells` holds one cached layout cell for each row place.
+    // Why: a layout size read on every frame must not allocate a cell object for every row again.
+    private val boxCells = ArrayList<SlintBoxCell>()
+
     // What: `fun syncList(model, create, update)` aligns the rows with a list model and returns them.
     // Why: a layout size read and a composable pass both call this before they use the row states.
     //
@@ -90,4 +94,30 @@ class SlintRepeatedRows<T> {
 
     // Read the row state objects in model order.
     fun instances(): List<T> = rows
+
+    // What: `fun cells(create, update)` returns one reusable layout cell per row in model order.
+    // Why: a scope holding a thousand rows must not build a thousand cell objects each time its size is read.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // cells(create: (row: T) => SlintBoxCell, update: (cell: SlintBoxCell, row: T) => void): SlintBoxCell[] { ... }
+    // ```
+    fun cells(
+        create: (T) -> SlintBoxCell,
+        update: (SlintBoxCell, T) -> Unit,
+    ): List<SlintBoxCell> {
+        // Drop cells whose row places left the model.
+        while (boxCells.size > rows.size) {
+            boxCells.removeAt(boxCells.size - 1)
+        }
+        // Add one cell for each new row place.
+        while (boxCells.size < rows.size) {
+            boxCells.add(create(rows[boxCells.size]))
+        }
+        // Refresh every cell's constraints from its live row state.
+        for (index in rows.indices) {
+            update(boxCells[index], rows[index])
+        }
+        return boxCells
+    }
 }
