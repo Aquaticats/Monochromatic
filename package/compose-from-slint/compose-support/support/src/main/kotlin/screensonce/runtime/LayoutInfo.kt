@@ -64,6 +64,33 @@ data class LayoutInfo(
     val stretch: Float = 0f,
 )
 
+// What: `fun mergeLayoutInfo(first, second)` combines two element budgets as Slint merges a non-layout element
+// with one child it takes its size from.
+// Why: a rectangle with children reports the largest child minimum and preferred size, the smallest child
+// maximum and the smallest stretch, so its parent layout sees the room its children need and allow.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function mergeLayoutInfo(first: LayoutInfo, second: LayoutInfo): LayoutInfo {
+//   return new LayoutInfo(
+//     Math.max(first.min, second.min),
+//     Math.max(first.preferred, second.preferred),
+//     Math.min(first.max, second.max),
+//     Math.max(first.minPercent, second.minPercent),
+//     Math.min(first.maxPercent, second.maxPercent),
+//     Math.min(first.stretch, second.stretch),
+//   );
+// }
+// ```
+fun mergeLayoutInfo(first: LayoutInfo, second: LayoutInfo): LayoutInfo = LayoutInfo(
+    min = maxOf(first.min, second.min),
+    preferred = maxOf(first.preferred, second.preferred),
+    max = minOf(first.max, second.max),
+    minPercent = maxOf(first.minPercent, second.minPercent),
+    maxPercent = minOf(first.maxPercent, second.maxPercent),
+    stretch = minOf(first.stretch, second.stretch),
+)
+
 // What: `interface SlintLayoutInfoSource` is the pair of pure size-info functions every element state and support
 // builtin answers.
 // Why: a parent layout calls `infoH` and `infoV` on any child without knowing whether it is a text, a rectangle or

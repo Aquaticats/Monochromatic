@@ -97,6 +97,7 @@ use super::super::literals::kotlin_string;
 /// import { elementPtr, sourceBindingIsPercent } from '../mod';
 /// ```
 use super::super::element_sizes_and_addresses::{
+    element_is_layout,
     element_ptr,
     source_binding_is_percent,
 };
@@ -470,6 +471,19 @@ impl Writer {
             };
             writeln!(out, "{indent}{target} = {{ {body} }}")
                 .expect("writing into a String cannot fail");
+        }
+        // A non-layout element merges the unplaced children that contribute layout info into its own info.
+        if !element_is_layout(&element) {
+            for (horizontal, method) in
+                [(true, "addLayoutChildrenH"), (false, "addLayoutChildrenV")]
+            {
+                if let Some(body) =
+                    self.layout_children_lambda_body(ctx, scope_index, &element, horizontal)
+                {
+                    writeln!(out, "{indent}{prefix}{method} {{ {body} }}")
+                        .expect("writing into a String cannot fail");
+                }
+            }
         }
     }
 }
