@@ -12,7 +12,7 @@ Read the worktree of branch `docs/git-policy-cli-how-many-write-rounds-of-the-po
 at commit `20d6dcac3c`.
 No program file of a package was changed by the first round;
 one counting test was added.
-Updated by Claude on 2027-01-01T04:54:00-05:00 on branch
+Updated by Claude on 2027-01-01T05:21:00-05:00 on branch
 `perf/git-policy-cli-two-settings-of-a-new-clone-share-one-write-round`:
 the add now writes the clone's slot property and origin snapshot mount request in one `ZFS_IOC_SET_PROP` request,
 the counting test expects three property requests,
@@ -79,7 +79,8 @@ reads `/proc/spl/kstat/zfs/<pool>/txgs` before and after the add,
 and counts every transaction group that committed inside each traced request's interval.
 It asserts the count per request and prints one `WRITE_ROUNDS` line per request kind.
 
-The guest run was workflow run `53117986120`
+Before the change,
+a run on commit `20d6dcac3c` was workflow run `53117986120`
 (`gh workflow run git-wrapper-zfs-worktree-tests.yml --repo Aquaticats/Monochromatic --ref docs/git-policy-cli-how-many-write-rounds-of-the-pool-a-worktree-add-waits-for --field commit=20d6dcac3d56b4ae61495a1455ab91512cba73c7 --field suite-only=write_rounds`),
 which succeeded and ran only this test.
 Its output was:
@@ -96,28 +97,79 @@ WRITE_ROUNDS sync calls=0 txgs_each=[] txgs_total=0
 WRITE_ROUNDS summary committed_during_add=11 before_max=Some(23) after_max=Some(34)
 ```
 
+The red run on commit `d13527ea553` was workflow run `53121681987`
+(`gh workflow run git-wrapper-zfs-worktree-tests.yml --repo Aquaticats/Monochromatic --ref perf/git-policy-cli-two-settings-of-a-new-clone-share-one-write-round --field commit=d13527ea5533120bcbc886505469e25d1ec93c15 --field suite-only=write_rounds`),
+which failed at the three-request assertion with four property requests:
+
+```text
+# package/git-policy/cli/src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_zfs_add_guest_tests.rs, failed assertion of workflow run 53121681987
+WRITE_ROUNDS ioctl SNAPSHOT calls=1 txgs_each=[1] txgs_total=1
+WRITE_ROUNDS ioctl CLONE calls=1 txgs_each=[1] txgs_total=1
+WRITE_ROUNDS ioctl POOL_SYNC calls=1 txgs_each=[3] txgs_total=3
+WRITE_ROUNDS ioctl SET_PROP calls=4 txgs_each=[1, 1, 1, 1] txgs_total=4
+assertion `left == right` failed: an ordinary add makes three property requests: the slot and origin mount request together, the mount intent and the origin unmount request
+  left: 4
+ right: 3
+```
+
+The green run on commit `b33f08ea245` was workflow run `53122643044`
+(`gh workflow run git-wrapper-zfs-worktree-tests.yml --repo Aquaticats/Monochromatic --ref perf/git-policy-cli-two-settings-of-a-new-clone-share-one-write-round --field commit=b33f08ea2456bc5a931bb4992070c159c36d8222 --field suite-only=write_rounds`),
+which succeeded and ran only this test.
+Its output was:
+
+```text
+# package/git-policy/cli/src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_zfs_add_guest_tests.rs, output of workflow run 53122643044
+WRITE_ROUNDS ioctl SNAPSHOT calls=1 txgs_each=[1] txgs_total=1
+WRITE_ROUNDS ioctl CLONE calls=1 txgs_each=[1] txgs_total=1
+WRITE_ROUNDS ioctl POOL_SYNC calls=1 txgs_each=[3] txgs_total=3
+WRITE_ROUNDS ioctl SET_PROP calls=3 txgs_each=[1, 1, 1] txgs_total=3
+WRITE_ROUNDS fsync calls=47 txgs_each=[1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] txgs_total=2
+WRITE_ROUNDS syncfs calls=0 txgs_each=[] txgs_total=0
+WRITE_ROUNDS sync calls=0 txgs_each=[] txgs_total=0
+WRITE_ROUNDS summary committed_during_add=10 before_max=Some(23) after_max=Some(33)
+```
+
 The test is committed on the branch and stays.
 Its assertions are counts that follow from the source,
 not a wall time:
 the snapshot and clone requests each wait at least one committed group,
 the pool sync waits at least three,
-each of the three property requests waits for one committed transaction group,
+each of the three property requests waits for exactly one committed transaction group,
 and an ordinary successful add sends no destroy,
 no destroy-snaps,
 no channel program,
 no `syncfs` and no `sync` syscall.
-A second run on commit `60831e70d08` (workflow run `53118978477`) failed at the four-property assertion with three:
+An earlier run on commit `60831e70d08` failed at the then four-property assertion with three
+(workflow run `53118978477`):
 with a single `strace` output file,
 another thread's traced syscall split one `ioctl` line and the first parser skipped its resumed line.
 The committed test uses `strace --output-separately`,
 one trace file per process or thread,
 so a tracee's line cannot be split by another tracee;
-`native.rented.try compile` on `60831e70d08` was green with `FMT 0` and `CLIPPY 0` and that build's test passed in run `53117986120`;
-the `--output-separately` parser was added after that compile,
-was formatted and linted with zero findings,
-and was neither compiled on a rented machine nor run in the guest,
-because both allowed workflow runs were spent,
-so the final parser is not verified in the guest and this page does not call it a matter of luck.
+that parser was compiled and run in the red and green workflow runs `53121681987` and `53122643044`.
+
+The stop-point guest tests ran green in workflow run `53122798481` on commit `ca0a651b49a`
+(`gh workflow run git-wrapper-zfs-worktree-tests.yml --repo Aquaticats/Monochromatic --ref perf/git-policy-cli-two-settings-of-a-new-clone-share-one-write-round --field commit=ca0a651b49aec47f29d4437e3adcd8d08d230de5 --field suite-only=a_kill_at_each`),
+which ran three tests and passed all three:
+`a_kill_at_each_new_step_then_the_same_add_leaves_a_good_worktree_and_no_leftover`,
+`a_kill_at_each_phase_leaves_that_state_and_the_next_add_resumes`,
+and `a_kill_at_each_way_back_stop_then_the_same_add_and_remove_leave_nothing`.
+The targeted unit tests on commit `f1bbb7cd784` ran through `native.rented.try tests`,
+with the words `origin_snapshot`,
+`clone_slot`,
+`slot_state`,
+`add_route_steps_clone`,
+`add_route_origin_snapshot_mount`,
+`sweep_clone`,
+`sweep_one_clone`,
+`service_worktree_clone_record_sweep` and `checking_the_source_tree_against_the_rules`,
+and ended green:
+720 tests run,
+719 passed in the first run,
+1 failed asking for a btrfs fixture root
+(`clone_slot_walk::tests::a_slot_on_another_device_is_refused`),
+and that test passed when the try reran it on btrfs.
+`native.rented.try compile` on commit `ca0a651b49a` ended green with `FMT 0` and `CLIPPY 0`.
 
 The guest template runs OpenZFS `2.4.4-1`
 (`package/zfs/request-to-openzfs-kernel-device/e2e/the-guest-and-openzfs-paths.ts:24`,
@@ -954,5 +1006,5 @@ The seven finished groups of the host window are not attributed to individual re
 because the host `txgs` file has no request start and end times;
 the guest test gives the per-request counts.
 The kernel tracepoint probe for the `EAGAIN` retry and the lock-hold distinction was not run for this page.
-The final `--output-separately` parser was formatted and linted,
-and was not compiled on a rented machine nor rerun in the ZFS guest because the two allowed workflow runs were spent by runs `53117986120` and `53118978477`.
+The final `--output-separately` parser was compiled and run in the guest.
+That run was in workflow runs `53121681987` and `53122643044`.
