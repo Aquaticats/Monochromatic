@@ -50,6 +50,8 @@ component MemoryRow inherits Rectangle {
 
     // True when the row is narrower than `stack-below`, so the stepper takes its own line.
     property <bool> stacked: self.width < root.stack-below;
+    // Width the two buttons and the number cell take at 100 percent; the label keeps the rest of the line.
+    property <length> controls-width: 2 * Theme.touch-target + 96px;
     // The row is at least 72 px tall and grows with the lines its flexbox lays out.
     height: max(72px, row-content.preferred-height);
     // Top of the label text below the row's top edge and its block height, as the flexbox placed them.
@@ -92,7 +94,7 @@ component MemoryRow inherits Rectangle {
         label-column := VerticalLayout {
             horizontal-stretch: 1;
             min-width: max(0px, root.stack-below - row-content.padding-left - row-content.padding-right
-                - row-content.spacing-horizontal - controls.width);
+                - row-content.spacing-horizontal - root.controls-width);
             padding-left: 8px;
             padding-right: 8px;
             padding-top: root.stacked ? 4px : 0px;
