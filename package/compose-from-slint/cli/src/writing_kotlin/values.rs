@@ -56,10 +56,9 @@ impl Writer {
             arguments,
             ..
         } = expression
+            && let Some(text) = self.list_view_call(function, arguments, ctx)
         {
-            if let Some(text) = self.list_view_call(function, arguments, ctx) {
-                return text;
-            }
+            return text;
         }
         // A code block runs its statements in order.
         if let Expression::CodeBlock(statements) = expression {
@@ -177,28 +176,26 @@ impl Writer {
             return "0f".to_string();
         };
         // A read of a component root's own width or height uses the size Compose assigned to this call.
-        if is_root {
-            if name == "width" || name == "height" {
-                // A repeated or conditional scope root keeps its written size binding, which is the size it was drawn at.
-                let component_root = element
-                    .borrow()
-                    .enclosing_component
-                    .upgrade()
-                    .is_some_and(|component| return Rc::ptr_eq(&component.root_element, &element));
-                let written_size = !component_root && {
-                    let borrowed = element.borrow();
-                    borrowed.real_bindings().any(|(binding_name, cell)| {
-                        return binding_name.as_str() == name && cell.borrow().from_source;
-                    })
-                };
-                if written_size {
-                    return format!("{prefix}{}.value", names::property_field(&name));
-                }
-                if name == "width" {
-                    return format!("{prefix}assignedWidth");
-                }
-                return format!("{prefix}assignedHeight");
+        if is_root && (name == "width" || name == "height") {
+            // A repeated or conditional scope root keeps its written size binding, which is the size it was drawn at.
+            let component_root = element
+                .borrow()
+                .enclosing_component
+                .upgrade()
+                .is_some_and(|component| return Rc::ptr_eq(&component.root_element, &element));
+            let written_size = !component_root && {
+                let borrowed = element.borrow();
+                borrowed.real_bindings().any(|(binding_name, cell)| {
+                    return binding_name.as_str() == name && cell.borrow().from_source;
+                })
+            };
+            if written_size {
+                return format!("{prefix}{}.value", names::property_field(&name));
             }
+            if name == "width" {
+                return format!("{prefix}assignedWidth");
+            }
+            return format!("{prefix}assignedHeight");
         }
         return format!("{prefix}{}.value", names::property_field(&name));
     }
@@ -257,9 +254,7 @@ impl Writer {
         }
         // The element that declares the function is the list that moves.
         let element = reference.element();
-        if crate::checking_what_can_be_written::list_view_delegate(&element.borrow()).is_none() {
-            return None;
-        }
+        let _ = crate::checking_what_can_be_written::list_view_delegate(&element.borrow())?;
         // Two arguments are the row and the scroll behavior.
         if arguments.len() != 2 {
             return None;

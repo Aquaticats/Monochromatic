@@ -326,14 +326,12 @@ fn check_element(
         }
     };
     // A list view is written when it owns one keyed `for` row model.
-    if class_name == "ListView" || list_view_delegate(element).is_some() {
-        if list_view_delegate(element).is_none() {
-            refusals.push(format!(
-                "{}: `ListView` can't be written as Compose yet without one `for` row model",
-                location_of_element(element)
-            ));
-            return;
-        }
+    if class_name == "ListView" && list_view_delegate(element).is_none() {
+        refusals.push(format!(
+            "{}: `ListView` can't be written as Compose yet without one `for` row model",
+            location_of_element(element)
+        ));
+        return;
     }
     // Features left out for now are refused by their own written name and line.
     if matches!(
