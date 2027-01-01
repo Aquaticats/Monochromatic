@@ -661,6 +661,7 @@ val composeFromSlintScreens: List<String> = listOf(
     "PermissionsPage",
     "LicensesPage",
     "TextSizePage",
+    "MemoryPage",
     "FileDetailsDialog",
     "FirstRunPane",
     "FeedbackOverlay",
