@@ -126,6 +126,36 @@ class Prop<T>(
     // ```
     initial: T,
 ) {
+    // What: `private var delegate: Prop<T>? = null` points this property to another property it is linked with.
+    // Why: a two-way link makes two properties one; writes and reads follow the delegate chain to the property that
+    // owns their shared value and binding.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // private delegate: Prop<T> | undefined = undefined;
+    // ```
+    private var delegate: Prop<T>? = null
+
+    // What: `private fun root(): Prop<T>` follows delegate links to the property that owns the shared state.
+    // Why: every read and write of a linked property must reach the one side that keeps the value and binding.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // private root(): Prop<T> { return this.delegate ? this.delegate.root() : this; }
+    // ```
+    private fun root(): Prop<T> {
+        // Walk the link chain until a property with no delegate owns the state.
+        var current = this
+        // The next property in the link chain, or null at its end.
+        var next = current.delegate
+        while (next != null) {
+            current = next
+            next = current.delegate
+        }
+        // Hand back the property that owns the shared value and binding.
+        return current
+    }
+
     // What: `private var stored: T by mutableStateOf(initial)` is the value held in Compose state.
     // Why: Compose tracks reads of state inside drawing and layout, so only readers run again when the value changes.
     //
@@ -193,13 +223,19 @@ class Prop<T>(
     // ```
     var value: T
         // `get()` runs on every read, inside whatever Compose phase is reading.
-        get() = binding?.invoke() ?: stored
+        get() {
+            // Read through any two-way link to the property that owns the value.
+            val owner = root()
+            return owner.binding?.invoke() ?: owner.stored
+        }
         // `set(newValue)` stores the value and ends any binding, as writing a bound Slint property does.
         set(newValue) {
+            // Write through any two-way link to the property that owns the value.
+            val owner = root()
             // `binding = null` removes the recomputing expression.
-            binding = null
+            owner.binding = null
             // `stored = newValue` writes the value into Compose state.
-            stored = newValue
+            owner.stored = newValue
             // A written value schedules its changed callback for later.
             scheduleChangeIfNeeded()
         }
@@ -212,10 +248,12 @@ class Prop<T>(
     // init(initial: T) { this.binding = undefined; this.stored = initial; }
     // ```
     fun init(initial: T) {
+        // Write through any two-way link to the property that owns the value.
+        val owner = root()
         // A constant replaces any binding.
-        binding = null
+        owner.binding = null
         // The constant becomes the stored value.
-        stored = initial
+        owner.stored = initial
     }
 
     // What: `fun bind(compute: () -> T)` installs an expression the property recomputes when read.
@@ -226,8 +264,29 @@ class Prop<T>(
     // bind(compute: () => T) { this.binding = compute; }
     // ```
     fun bind(compute: () -> T) {
-        // The closure becomes the source of this property's value.
-        binding = compute
+        // The closure becomes the source of this property's value, through any two-way link.
+        root().binding = compute
+    }
+
+    // What: `fun linkTwoWay(other: Prop<T>)` makes this property and another one one shared property.
+    // Why: Slint's `a <=> b` keeps `b`'s value and binding at the start and sends every later write to either side
+    // to the same value.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // linkTwoWay(other: Prop<T>) { const left = this.root(); const right = other.root(); if (left !== right) left.delegate = right; }
+    // ```
+    fun linkTwoWay(other: Prop<T>) {
+        // Find the owning property on each side of the link.
+        val left = root()
+        // The right-hand property is the side whose value and binding Slint keeps.
+        val right = other.root()
+        // Linking an already shared property to itself changes nothing.
+        if (left === right) {
+            return
+        }
+        // Point the left side at the right side, so every property linked to either shares the right side's state.
+        left.delegate = right
     }
 
     // What: `fun set(newValue: T)` writes a property from a callback or a state change.
@@ -238,10 +297,12 @@ class Prop<T>(
     // set(newValue: T) { this.binding = undefined; this.stored = newValue; }
     // ```
     fun set(newValue: T) {
+        // Write through any two-way link to the property that owns the value.
+        val owner = root()
         // Writing ends a binding, as Slint does.
-        binding = null
+        owner.binding = null
         // The new value goes into Compose state.
-        stored = newValue
+        owner.stored = newValue
         // A written value schedules its changed callback for later.
         scheduleChangeIfNeeded()
     }

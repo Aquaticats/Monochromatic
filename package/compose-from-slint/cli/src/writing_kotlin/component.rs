@@ -131,6 +131,8 @@ impl Writer {
         self.emit_function_methods(&component.root_element, &ctx, &mut *out, "    ");
         // Install the written bindings once when the object is made.
         out.push_str("    init {\n");
+        // Link two-way properties before ordinary bindings, as Slint does.
+        self.emit_two_way_links_for_scope(&ctx, 0, out, "        ");
         for field_index in 0..ctx.scopes[0].fields.len() {
             self.emit_bindings_for_field(&ctx, 0, field_index, out, "        ");
         }
@@ -167,6 +169,26 @@ impl Writer {
         let state_class = names::state_class(&component.id);
         // Whether the root inherits a builtin element or another written component.
         let base_type = component.root_element.borrow().base_type.clone();
+        // Whether the selected screens pass children to this component anywhere.
+        let receives_children = self
+            .components_with_children
+            .contains(&(Rc::as_ptr(component) as usize));
+        // Where this component's own definition places supplied children, if it declares that slot itself.
+        let own_slot = match crate::children_slots::own_written_default_slot(component) {
+            Some(slot) => Some(slot),
+            None if receives_children => crate::children_slots::own_default_slot(component),
+            None => None,
+        };
+        // Where a caller's children land, following inheritance; decides the content parameter.
+        let accepted_slot = if receives_children
+            || crate::children_slots::has_written_default_slot_in_chain(component)
+        {
+            crate::children_slots::accepted_default_slot(component)
+        } else {
+            None
+        };
+        // The state init and composable both know where this definition's own slot sits.
+        self.current_slot = own_slot.clone();
         // Open the state class, marked stable for Compose.
         writeln!(
             out,
@@ -176,6 +198,14 @@ impl Writer {
         .expect("writing into a String cannot fail");
         // Declare the component's own written properties and callbacks.
         self.emit_declared_fields(&component.root_element.borrow(), &mut *out, "    ");
+        // Declare the cell list supplied from a slot layout when the slot is inside a layout.
+        if matches!(&own_slot, Some(slot) if slot.in_layout) {
+            writeln!(
+                out,
+                "    internal var slintContentCells: () -> List<SlintBoxCell> = {{ emptyList() }}"
+            )
+            .expect("writing into a String cannot fail");
+        }
         // Declare one state field per written child element of this scope.
         for field in ctx.scopes[0].fields.iter().skip(1) {
             writeln!(out, "    val {} = {}()", field.field, field.state_class)
@@ -185,6 +215,8 @@ impl Writer {
         self.emit_function_methods(&component.root_element, &ctx, &mut *out, "    ");
         // Install every written binding once when the state is made.
         out.push_str("\n    init {\n");
+        // Link two-way properties before ordinary bindings, as Slint does.
+        self.emit_two_way_links_for_scope(&ctx, 0, out, "        ");
         for index in 0..ctx.scopes[0].fields.len() {
             self.emit_bindings_for_field(&ctx, 0, index, out, "        ");
         }
@@ -194,10 +226,15 @@ impl Writer {
         out.push_str("    }\n");
         // Close the state class.
         out.push_str("}\n\n");
-        // Write the composable.
+        // Write the composable, with a content parameter when the component takes supplied children.
+        let content_parameter = match &accepted_slot {
+            Some(slot) if slot.in_layout => ", content: @Composable SlintBoxScope.() -> Unit = {}",
+            Some(_) => ", content: @Composable () -> Unit = {}",
+            None => "",
+        };
         writeln!(
             out,
-            "@Composable\nfun {compose_name}(state: {state_class}, modifier: Modifier = Modifier) {{"
+            "@Composable\nfun {compose_name}(state: {state_class}, modifier: Modifier = Modifier{content_parameter}) {{"
         )
         .expect("writing into a String cannot fail");
         // Text states measure with the same font and density the composable draws with.
@@ -226,8 +263,13 @@ impl Writer {
             // A component inheriting another component delegates to that component's composable.
             ElementType::Component(parent) => {
                 let parent_name = names::compose_name(&parent.id);
-                writeln!(out, "    {parent_name}(state, modifier)")
-                    .expect("writing into a String cannot fail");
+                if accepted_slot.is_some() {
+                    writeln!(out, "    {parent_name}(state, modifier, content)")
+                        .expect("writing into a String cannot fail");
+                } else {
+                    writeln!(out, "    {parent_name}(state, modifier)")
+                        .expect("writing into a String cannot fail");
+                }
             }
             // A drawn root draws its background and every written child inside SlintComponent.
             _ => {
@@ -249,6 +291,8 @@ impl Writer {
         }
         // Close the composable.
         out.push_str("}\n\n");
+        // Nested scopes do not own this component's definition slot.
+        self.current_slot = None;
         // Emit one state class and one view composable for each nested `if` or `for` scope.
         for scope_index in 1..ctx.scopes.len() {
             self.emit_scope(&ctx, scope_index, out);
@@ -341,6 +385,8 @@ impl Writer {
         }
         // Install every binding of this scope once when the row or conditional element exists.
         out.push_str("\n    init {\n");
+        // Link two-way properties before ordinary bindings, as Slint does.
+        self.emit_two_way_links_for_scope(ctx, scope_index, out, "        ");
         for index in 0..field_count {
             self.emit_bindings_for_field(ctx, scope_index, index, out, "        ");
         }
@@ -379,6 +425,8 @@ impl Writer {
         self.emit_changed_observes(ctx, scope_index, out, "    ");
         self.in_composable = true;
         let attachments = self.scope_attachments(ctx, scope_index);
+        // A nested scope's root is not a definition slot, so no `content()` belongs in its view.
+        self.current_slot = None;
         let root_field = ctx.scopes[scope_index].fields[0].clone();
         let root_view = self.render_view_call(&root_field, ctx);
         self.in_composable = false;
@@ -611,6 +659,10 @@ impl Writer {
             if name == "init" {
                 continue;
             }
+            // A two-way placeholder is written as a link in the scope init, not as a property binding.
+            if !super::two_way::has_ordinary_expression(&binding) {
+                continue;
+            }
             // A callback target becomes a handler lambda; a property target becomes a Prop binding.
             if let Some(signature) = callback_signature(&element, &name) {
                 let target_field = binding_field_name(&name);
@@ -655,6 +707,40 @@ impl Writer {
             )
             .expect("writing into a String cannot fail");
         }
+        // A component instance whose slot is inside a layout tells that layout about its direct cell children.
+        if let ElementType::Component(child_component) = &base_type {
+            let slot_in_layout = matches!(
+                crate::children_slots::accepted_default_slot(child_component),
+                Some(slot) if slot.in_layout
+            );
+            let children = element.borrow().children.clone();
+            if slot_in_layout && !children.is_empty() {
+                let mut cell_infos: Vec<String> = Vec::new();
+                for child in children {
+                    let child_ptr = element_ptr(&child);
+                    let Some(child_index) = ctx.scopes[scope_index].by_ptr.get(&child_ptr) else {
+                        continue;
+                    };
+                    let child_field = &ctx.scopes[scope_index].fields[*child_index];
+                    if !child_field.field.is_empty() {
+                        cell_infos.push(format!("SlintBoxCell(source = {})", child_field.field));
+                    }
+                }
+                if !cell_infos.is_empty() {
+                    let content_prefix = if field.is_root {
+                        String::new()
+                    } else {
+                        format!("{}.", field.field)
+                    };
+                    writeln!(
+                        out,
+                        "{indent}{content_prefix}slintContentCells = {{ listOf({}) }}",
+                        cell_infos.join(", ")
+                    )
+                    .expect("writing into a String cannot fail");
+                }
+            }
+        }
         // A layout state holds the cells its pure info functions and its composable solve.
         let is_layout = matches!(
             &base_type,
@@ -666,24 +752,66 @@ impl Writer {
         );
         if is_layout && !field.is_root {
             let children = element.borrow().children.clone();
-            let mut cell_infos: Vec<String> = Vec::new();
-            for child in children {
-                let child_ptr = element_ptr(&child);
-                let Some(child_index) = ctx.scopes[scope_index].by_ptr.get(&child_ptr) else {
-                    continue;
-                };
-                let child_field = &ctx.scopes[scope_index].fields[*child_index];
-                if !child_field.field.is_empty() {
-                    cell_infos.push(format!("SlintBoxCell(source = {})", child_field.field));
+            let slot_insertion = self
+                .current_slot
+                .as_ref()
+                .filter(|slot| return slot.parent_ptr == element_ptr(&element))
+                .map(|slot| return slot.insertion_index);
+            if let Some(insertion_index) = slot_insertion {
+                let mut before: Vec<String> = Vec::new();
+                let mut after: Vec<String> = Vec::new();
+                for (child_index, child) in children.iter().enumerate() {
+                    let child_ptr = element_ptr(child);
+                    let Some(scope_child_index) = ctx.scopes[scope_index].by_ptr.get(&child_ptr)
+                    else {
+                        continue;
+                    };
+                    let child_field = &ctx.scopes[scope_index].fields[*scope_child_index];
+                    if child_field.field.is_empty() {
+                        continue;
+                    }
+                    let cell = format!("SlintBoxCell(source = {})", child_field.field);
+                    if child_index < insertion_index {
+                        before.push(cell);
+                    } else {
+                        after.push(cell);
+                    }
                 }
+                let mut parts: Vec<String> = Vec::new();
+                if !before.is_empty() {
+                    parts.push(format!("listOf({})", before.join(", ")));
+                }
+                parts.push("slintContentCells()".to_string());
+                if !after.is_empty() {
+                    parts.push(format!("listOf({})", after.join(", ")));
+                }
+                writeln!(
+                    out,
+                    "{indent}{}.cells = {{ {} }}",
+                    field.field,
+                    parts.join(" + ")
+                )
+                .expect("writing into a String cannot fail");
+            } else {
+                let mut cell_infos: Vec<String> = Vec::new();
+                for child in children {
+                    let child_ptr = element_ptr(&child);
+                    let Some(child_index) = ctx.scopes[scope_index].by_ptr.get(&child_ptr) else {
+                        continue;
+                    };
+                    let child_field = &ctx.scopes[scope_index].fields[*child_index];
+                    if !child_field.field.is_empty() {
+                        cell_infos.push(format!("SlintBoxCell(source = {})", child_field.field));
+                    }
+                }
+                writeln!(
+                    out,
+                    "{indent}{}.cells = {{ listOf({}) }}",
+                    field.field,
+                    cell_infos.join(", ")
+                )
+                .expect("writing into a String cannot fail");
             }
-            writeln!(
-                out,
-                "{indent}{}.cells = {{ listOf({}) }}",
-                field.field,
-                cell_infos.join(", ")
-            )
-            .expect("writing into a String cannot fail");
         }
     }
 }

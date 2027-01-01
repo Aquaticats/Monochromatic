@@ -26,6 +26,24 @@
 // ```
 pub mod checking_what_can_be_written;
 
+// What: `mod checking_two_way_bindings;` declares the check for unsupported `<=>` targets.
+// Why: the element checker sends each written two-way binding to it before its expression is judged.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // import './checking_two_way_bindings';
+// ```
+mod checking_two_way_bindings;
+
+// What: `mod children_slots;` declares the default-slot lookup and named-slot refusals.
+// Why: the checker and writer share one slot shape for `@children` and implicit builtin-root children.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // import './children_slots';
+// ```
+mod children_slots;
+
 // What: `mod checking_expressions;` declares the sibling module that checks binding expressions.
 // Why: expression shapes live in one small file beside the element and property checks.
 //

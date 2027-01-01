@@ -110,9 +110,22 @@ impl Writer {
         let children = parent.borrow().children.clone();
         // Render each child and join with newlines.
         let mut lines: Vec<String> = Vec::new();
+        // The slot position in this parent, when this parent is the component's @children parent.
+        let slot_index = self
+            .current_slot
+            .as_ref()
+            .filter(|slot| return slot.parent_ptr == element_ptr(parent))
+            .map(|slot| return slot.insertion_index);
         // The parent's Kotlin field, used to center an implicit-size child in the parent.
         let parent_field = ctx.lookup(parent).cloned();
-        for child in children {
+        // The number of written children decides whether a slot sits at the end.
+        let child_count = children.len();
+        for (child_index, child_element) in children.iter().enumerate() {
+            // A supplied children slot is inserted at its written place among the parent's children.
+            if slot_index == Some(child_index) {
+                lines.push("content()".to_string());
+            }
+            let child = child_element.clone();
             let child_ptr = element_ptr(&child);
             let nested =
                 ctx.scopes[self.current_scope]
@@ -157,6 +170,10 @@ impl Writer {
             if !text.is_empty() {
                 lines.push(text);
             }
+        }
+        // A slot at the end of the parent's children comes after them all.
+        if slot_index == Some(child_count) {
+            lines.push("content()".to_string());
         }
         return lines.join("\n");
     }
@@ -320,7 +337,7 @@ impl Writer {
         }
         // Build the element's own call, with children where the kind holds them.
         match &base_type {
-            // A user component instance calls its own generated composable.
+            // A user component instance calls its own generated composable, with its supplied children as content.
             ElementType::Component(component) => {
                 // Slint's std-widget ScrollView is mapped to the support scroll view with its bars.
                 if component.id == "ScrollView" {
@@ -328,7 +345,27 @@ impl Writer {
                     return format!("SlintScrollViewElement({receiver}) {{\n{children}\n}}");
                 }
                 let compose_name = names::compose_name(&component.id);
-                return format!("{compose_name}({receiver})");
+                let children = field.element.borrow().children.clone();
+                if children.is_empty() {
+                    return format!("{compose_name}({receiver})");
+                }
+                let Some(slot) = crate::children_slots::accepted_default_slot(component) else {
+                    self.current_location =
+                        crate::checking_what_can_be_written::location_of_element(
+                            &field.element.borrow(),
+                        );
+                    self.refuse(format!(
+                        "children of `{}` can't be written as Compose yet",
+                        component.id
+                    ));
+                    return format!("{compose_name}({receiver})");
+                };
+                let body = if slot.in_layout {
+                    self.render_layout_children(&field.element, ctx)
+                } else {
+                    self.render_children(&field.element, ctx)
+                };
+                return format!("{compose_name}({receiver}) {{\n{body}\n}}");
             }
             // A builtin element calls its support view.
             ElementType::Builtin(builtin) => {
@@ -535,7 +572,18 @@ impl Writer {
         // Collect children before rendering.
         let children = parent.borrow().children.clone();
         let mut cells: Vec<String> = Vec::new();
-        for child in children {
+        // The slot position in this layout, when this layout is the component's @children parent.
+        let slot_index = self
+            .current_slot
+            .as_ref()
+            .filter(|slot| return slot.parent_ptr == element_ptr(parent))
+            .map(|slot| return slot.insertion_index);
+        for (child_index, child_element) in children.iter().enumerate() {
+            // Supplied children become cells at the slot's written place among the layout's own cells.
+            if slot_index == Some(child_index) {
+                cells.push("content()".to_string());
+            }
+            let child = child_element.clone();
             // A nested scope renders its own conditional branch or loop, already wrapped in a Cell.
             let child_ptr = element_ptr(&child);
             let nested =
@@ -569,6 +617,10 @@ impl Writer {
                 found_field.field, found_field.field, found_field.field
             );
             cells.push(cell);
+        }
+        // A slot at the end of the layout's children comes after them all.
+        if slot_index == Some(children.len()) {
+            cells.push("content()".to_string());
         }
         return cells.join("\n");
     }

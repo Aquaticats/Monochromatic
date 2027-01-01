@@ -712,10 +712,13 @@ fn collect_field(
         is_root: false,
         depth,
     });
-    // Builtin containers, ListView and the mapped ScrollView hold their own children; a user component's children live in its state class.
-    let recurse = matches!(&base_type, ElementType::Builtin(_))
-        || matches!(&base_type, ElementType::Component(component) if component.id == "ScrollView")
-        || list_view_delegate(&element.borrow()).is_some();
+    // Builtin containers hold their own children, as the mapped ScrollView and ListView do,
+    // and children written on a component instance are the slot content the caller supplies,
+    // so all of them are fields of the caller's scope.
+    let recurse = matches!(
+        base_type,
+        ElementType::Builtin(_) | ElementType::Component(_)
+    );
     if recurse {
         let children = element.borrow().children.clone();
         for child in children {
