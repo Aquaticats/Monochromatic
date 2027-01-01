@@ -16008,6 +16008,17 @@ a rejected push,
 a missing repository) is not tried again,
 and the manual-push probe's own query is tried on the same schedule.
 An `ls-remote` or `remote update` whose remote ssh carries keeps the process replacement it had.
+A typed `fetch` is relayed whatever transport carries its remote:
+when every failure it printed is a reference standing at another expected value or a reference lock,
+it is tried again up to `MAX_RECONCILE_ATTEMPTS` attempts,
+the automatic push reconcile's bound;
+a retried attempt's output is not printed,
+so the output is the successful attempt's or,
+at the bound,
+the last answer's,
+and any other failure keeps Git's own output,
+order and status and is not tried again.
+An ordinary fetch that meets nobody keeps the wrapper alive around Git and starts one extra Git to read the remote URL.
 A command neither ssh nor HTTP(S) carries names no next step and keeps the process replacement it has today.
 Four limits stand with it:
 `kill -9` of the typed process number is not one of the four signals the relay carries:

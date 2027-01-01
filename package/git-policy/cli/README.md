@@ -9503,6 +9503,10 @@ fractional or non-numeric value is ignored.
   which keeps Git as its child and prints one sentence after a refusal (see "What a typed network command says").
   A typed `ls-remote` or `remote update` gets that relay and retry only when its remote is HTTP(S);
   over ssh both keep the process replacement they had.
+  A typed `fetch` is relayed whatever transport carries its remote,
+  and asks again when every failure it printed is a reference standing at another expected value or a reference lock,
+  up to the automatic push reconcile's `MAX_RECONCILE_ATTEMPTS` attempts,
+  printing no retried attempt's output and keeping any other failure exactly as Git printed it.
   A command neither ssh nor HTTP(S) carries names no next step and is still handed to Git as it always was.
   An SSH key whose passphrase no agent holds therefore fails at once,
   at a terminal or without one,
@@ -12587,7 +12591,16 @@ and a password a URL carries is never printed.
 A transport neither ssh nor HTTP(S) carries,
 a `git://` or `file://` remote for example,
 keeps the process replacement it always had,
-with its bytes and its signals.
+with its bytes and its signals,
+except for a typed `fetch`,
+which keeps the wrapper alive around Git to ask again after a reference race:
+when every failure it printed is a reference standing at another expected value or a reference lock,
+it runs Git again up to the automatic push reconcile's `MAX_RECONCILE_ATTEMPTS` attempts,
+printing the output of the successful attempt or,
+at the bound,
+the last answer,
+while any other failure keeps Git's own output,
+order and status.
 An `ls-remote` or `remote update` whose remote ssh carries keeps that process replacement too,
 because the sentence and relay belong to the four commands the decision names.
 
