@@ -157,13 +157,15 @@ internal fun robotoFlexFamily(fontSize: TextUnit, density: Density, grade: Int =
     // ```ts
     // const opticalSize: number = density.toDp(fontSize);
     // ```
+    /** The drawn logical size of [fontSize] at [density]. */
     val opticalSize: Float = with(density) { fontSize.toDp().value }
     // What:     `FontFamily(...)` holds one [Font] per weight with the resolved optical size and [grade].
     // Why:      each weight selects its own entry and passes the axis settings to the bundled variable font.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return FontFamily(ROBOTO_FLEX_WEIGHTS.map((weight) => new Font(..., { wght: weight, opsz: opticalSize, GRAD: grade })));
+    // return FontFamily(ROBOTO_FLEX_WEIGHTS.map((weight) =>
+    //   new Font(..., { wght: weight, opsz: opticalSize, GRAD: grade })));
     // ```
     return FontFamily(
         ROBOTO_FLEX_WEIGHTS.map { weight ->
