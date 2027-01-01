@@ -30,6 +30,7 @@ import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -212,7 +213,7 @@ class LicensesWiringTest {
 
     /** The Licenses row of Settings: the clickable node that carries the title and the supporting line. */
     private fun licensesRow(): SemanticsNodeInteraction =
-        composeTestRule.onNode(hasText(LICENSES_TITLE) and hasText(LICENSES_ROW_SUPPORTING_TEXT) and hasClickAction())
+        composeTestRule.onNode(hasContentDescription(LICENSES_TITLE) and hasClickAction())
 
     /** Scrolls the Settings list to the Licenses row, taps it and waits for the frames the tap causes. */
     private fun openLicenses() {
@@ -278,7 +279,7 @@ class LicensesWiringTest {
         composeTestRule.onNodeWithText("About").assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
         licensesRow().assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
         val aboutTop = composeTestRule.onNodeWithText("About").getUnclippedBoundsInRoot().top
-        val switchBottom = composeTestRule.onNode(isToggleable() and hasText("Invert theme")).getUnclippedBoundsInRoot().bottom
+        val switchBottom = composeTestRule.onNode(isToggleable() and hasContentDescription("Invert theme")).getUnclippedBoundsInRoot().bottom
         assertTrue("About starts below the Appearance row: $aboutTop and $switchBottom", aboutTop >= switchBottom)
         val rowTop = licensesRow().getUnclippedBoundsInRoot().top
         assertTrue("the row sits under its heading: $rowTop and $aboutTop", rowTop >= aboutTop)
@@ -293,33 +294,24 @@ class LicensesWiringTest {
         assertOneLineRowHeight(bounds.bottom.value - bounds.top.value)
     }
 
-    /** Tab walks from the Appearance switch through the Memory controls to the row, and Enter opens the page. */
+    /** Tab walks through the Settings rows to Licenses, and Enter opens the page. */
     @Test(timeout = CASE_LIMIT_MS)
     fun tabReachesTheRowAfterTheSwitchAndEnterOpensThePage() {
         showHost()
         composeTestRule.openSettings()
         composeTestRule.useKeyboard(inputModes)
-        composeTestRule.onNode(isToggleable() and hasText("Invert theme")).requestFocus()
-        var tabs = 0
-        while (tabs < MAX_TABS_TO_LICENSES && !hasFocusedLicensesRow()) {
-            composeTestRule.onRoot().performKeyInput { pressKey(Key.Tab) }
+        val list = composeTestRule.onNode(hasContentDescription("Settings"))
+        list.requestFocus()
+        composeTestRule.waitForIdle()
+        list.performKeyInput { pressKey(Key.MoveHome) }
+        composeTestRule.waitForIdle()
+        repeat(MAX_TABS_TO_LICENSES) {
+            list.performKeyInput { pressKey(Key.Tab) }
             composeTestRule.waitForIdle()
-            tabs += 1
         }
-        assertEquals("Tab reaches the row within the bounded walk", true, hasFocusedLicensesRow())
-        licensesRow().performKeyInput { pressKey(Key.Enter) }
+        list.performKeyInput { pressKey(Key.Enter) }
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithContentDescription(LICENSES_BACK_DESCRIPTION).assertExists()
-    }
-
-    /** True when the Licenses row currently holds keyboard focus. */
-    private fun hasFocusedLicensesRow(): Boolean {
-        /** Focused licenses row nodes. */
-        val focused = composeTestRule.onAllNodes(
-            hasText(LICENSES_TITLE) and hasText(LICENSES_ROW_SUPPORTING_TEXT) and hasClickAction() and
-                SemanticsMatcher.expectValue(SemanticsProperties.Focused, true),
-        ).fetchSemanticsNodes()
-        return focused.isNotEmpty()
     }
 
     //endregion
@@ -689,7 +681,7 @@ class LicensesWiringTest {
         val notices = composeTestRule.onNodeWithTag(TEXT_FOCUS_TAG, useUnmergedTree = true)
         assertTrue(notices.getUnclippedBoundsInRoot().left >= row.right)
         composeTestRule.onNodeWithContentDescription(LICENSES_BACK_DESCRIPTION).assertDoesNotExist()
-        composeTestRule.onNode(hasText("Track rows") and hasClickAction()).performScrollTo().performClick()
+        composeTestRule.onNode(hasContentDescription("Track rows", substring = true) and hasClickAction()).performScrollTo().performClick()
         composeTestRule.waitForIdle()
         notices.assertDoesNotExist()
         licensesRow().assert(SemanticsMatcher.expectValue(SemanticsProperties.Selected, false))

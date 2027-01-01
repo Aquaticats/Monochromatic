@@ -40,6 +40,7 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -200,7 +201,7 @@ class TextSizeWiringTest {
 
     /** The Text size row of the Settings list. */
     private fun rowNode(): SemanticsNodeInteraction = composeTestRule.onNode(
-        hasText(TEXT_SIZE_ROW_TITLE) and hasClickAction(),
+        hasContentDescription(TEXT_SIZE_ROW_TITLE) and hasClickAction(),
     )
 
     /** Opens Settings and the Text size page at [direction] and [fontScale]. */
@@ -327,7 +328,7 @@ class TextSizeWiringTest {
         resetNode().assertIsNotEnabled()
         composeTestRule.onNodeWithContentDescription(TEXT_SIZE_BACK_NAME).performClick()
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithText(TEXT_SIZE_DEFAULT_SUMMARY).assertExists()
+        composeTestRule.onNode(hasContentDescription(TEXT_SIZE_DEFAULT_SUMMARY, substring = true)).assertExists()
     }
 
     @Test
@@ -337,7 +338,7 @@ class TextSizeWiringTest {
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithContentDescription(TEXT_SIZE_BACK_NAME).performClick()
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithText(TEXT_SIZE_CUSTOM_SUMMARY).assertExists()
+        composeTestRule.onNode(hasContentDescription(TEXT_SIZE_CUSTOM_SUMMARY, substring = true)).assertExists()
     }
 
     @Test
@@ -423,11 +424,11 @@ class TextSizeWiringTest {
         startTyping(PANE_TITLE_LABEL, DEFAULT_PANE_TITLE_SP)
         fieldNode().performTextReplacement("25")
         composeTestRule.waitForIdle()
-        composeTestRule.onNode(hasText("Track rows") and hasClickAction()).performClick()
+        composeTestRule.onNode(hasContentDescription("Track rows", substring = true) and hasClickAction()).performClick()
         composeTestRule.waitForIdle()
         assertEquals(25, prefs().getInt(KEY_PANE_TITLE, -1))
         numberNode(PANE_TITLE_LABEL, 25).assertDoesNotExist()
-        composeTestRule.onNode(hasText("Track rows") and hasClickAction())
+        composeTestRule.onNode(hasContentDescription("Track rows", substring = true) and hasClickAction())
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.Selected, true))
         composeTestRule.onNodeWithText("Fields").assertExists()
     }
@@ -480,7 +481,7 @@ class TextSizeWiringTest {
         numberNode(TRACK_TITLE_LABEL, 20).assertIsDisplayed()
         composeTestRule.onNodeWithContentDescription(TEXT_SIZE_BACK_NAME).performClick()
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithText(TEXT_SIZE_CUSTOM_SUMMARY).assertExists()
+        composeTestRule.onNode(hasContentDescription(TEXT_SIZE_CUSTOM_SUMMARY, substring = true)).assertExists()
         assertFalse(prefs().getInt(KEY_TRACK_TITLE, DEFAULT_TRACK_TITLE_SP) == DEFAULT_TRACK_TITLE_SP)
     }
 

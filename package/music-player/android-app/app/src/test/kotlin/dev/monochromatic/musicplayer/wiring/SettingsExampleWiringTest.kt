@@ -23,10 +23,13 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.DocumentsContract
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.semantics.SemanticsMatcher
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
@@ -280,15 +283,20 @@ class SettingsExampleWiringTest {
         composeTestRule.waitForIdle()
     }
 
-    /** Counts drawn nodes whose text is exactly [text] or holds it when [substring] is set. */
+    /** Counts drawn nodes whose text or spoken description is [text], or holds it when [substring] is set. */
     private fun shown(text: String, substring: Boolean = false): Int =
-        composeTestRule.onAllNodesWithText(text, substring = substring, useUnmergedTree = true)
-            .fetchSemanticsNodes()
-            .count { node -> node.layoutInfo.isPlaced }
+        composeTestRule.onAllNodes(
+            SemanticsMatcher("text or description shows '$text'") { node ->
+                val texts = node.config.getOrNull(SemanticsProperties.Text)?.map { item -> item.text }.orEmpty()
+                val descriptions = node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+                (texts + descriptions).any { value -> if (substring) value.contains(text) else value == text }
+            },
+            useUnmergedTree = true,
+        ).fetchSemanticsNodes().count { node -> node.layoutInfo.isPlaced }
 
     /** Opens the Track rows editor from the Settings page and waits for its first frames. */
     private fun openTrackRowsFromSettings() {
-        composeTestRule.onNode(hasText("Track rows") and hasClickAction()).performScrollTo().performClick()
+        composeTestRule.onNode(hasContentDescription("Track rows", substring = true) and hasClickAction()).performScrollTo().performClick()
         composeTestRule.waitForIdle()
     }
 

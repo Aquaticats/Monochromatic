@@ -538,7 +538,7 @@ class UnfoldedLeftHalfStaysWiringTest {
         composeTestRule.waitForIdle()
         /** Settings left-half rows before another row is chosen. */
         val before: List<LeftHalfNode> = leftHalfNodesFrom(root = windowRoot(), controlsOnly = true)
-        composeTestRule.onNode(hasClickAction() and hasText("Playing track", substring = true)).performClick()
+        composeTestRule.onNode(hasClickAction() and hasContentDescription("Playing track", substring = true)).performClick()
         composeTestRule.waitForIdle()
         /** Settings left-half rows after its right half shows the playing-track editor. */
         val after: List<LeftHalfNode> = leftHalfNodesFrom(root = windowRoot(), controlsOnly = true)
