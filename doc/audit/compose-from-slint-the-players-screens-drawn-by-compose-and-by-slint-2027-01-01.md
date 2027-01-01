@@ -27,7 +27,130 @@ looked at enlarged and cropped where a difference was small.
 
 ## What a person meets, worst first
 
-### SettingsPage, FolderPickerPane, SearchPage, TemplateEditor, TextSizePage, TrackMenu and the rest
+### `LicensesPage`: the Slint mark is gone and a blank notice line collapses
+
+Observed at 100 percent light,
+left to right.
+Slint draws the 411 by 112 dp attribution band from y 64 to 176 dp
+with the "#MadeWithSlint" badge at (12, 76) dp,
+387 by 56 dp,
+and "Version 1.20.0 / https://slint.dev/" at (12, 140) dp,
+387 by 24 dp.
+Compose draws a blank band of the same 112 dp height,
+because `AboutSlint` is the empty placeholder
+(`tree/views.rs:132-133`,
+`collecting_scope_names.rs:433-434`).
+D213 says Android's page goes on without the mark;
+the blank gap is what is left in this drawing.
+The notice list loses its blank paragraph line:
+in Slint every line box is 15 dp high and the blank line at y 250 dp holds its place;
+in Compose the blank `notice-line` and its `line-box` have height 0,
+so the line after it moves up 17 dp to y 248 dp instead of 265 dp,
+and each remaining line is 14 dp high instead of 15 dp.
+The title is 83 dp wide in Compose where Slint stretches it to 297 dp;
+that is not visible at the left alignment but changes wrapping room.
+Verdict:
+**worse** in Compose for the missing blank gap and the empty band;
+the text line-height rounding is 1 dp per line.
+Source:
+generator for the empty band,
+empty-text measurement in `support/SlintTextInfo.kt` (`textInfoV` returns 0 for empty text),
+and line-height rounding of the two systems.
+Screen reader:
+`text-focus` loses role groupbox and gains a click action;
+`notice-list` and `flickable` are missing from the named tree
+because `support/Accessibility.kt` `slintSemantics` returns without `slintTestTag`;
+the repeated `fold-line` id is written as the test id `root` by
+`writing_kotlin/component/fields_and_bindings.rs:396-415`.
+Picture:
+`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/licenses-page-slint-left-compose-right.webp`.
+
+### `FolderPickerPane`: the same picture; the list and item roles and the current-folder description are lost
+
+Observed at 100 percent light,
+left to right.
+The two pictures look the same.
+Verdict:
+**same** to the eye,
+**worse** to a screen reader.
+Compose's list stop `list-stop` has role none where Slint gives role list,
+and each `name-touch` has role none where Slint gives role listitem.
+The selected folder's description "Current folder" is folded into the name
+"Lantern Harbour Current folder" with no separate description,
+and each name gains a click action Slint does not list.
+The rail's `cell-touch` radio buttons also gain a click action and report
+checked false where Slint reports none for the unselected cells.
+Source:
+support `Accessibility.kt` (`slintRole` has no list or listitem mapping,
+and description joins the content description) plus the bench's action table.
+The missing named elements `rail` and `names-flick` are Flickables
+that do not apply `slintTestTag`;
+`rail-row`,
+`name-row` and `selection-bar` are repeated or conditional
+roots whose written id the generator replaces with `root`.
+The `heading-label` and `name-label` boxes are 332 to 341 dp narrower in Compose
+because the text does not stretch across its cell;
+the words are drawn at the same left edge.
+Picture:
+`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/folder-picker-pane-slint-left-compose-right.webp`.
+
+### `MemoryPage`: the same picture; the spinbox role is lost
+
+Observed at 100 percent light,
+left to right.
+The two pictures look the same.
+Verdict:
+**same** to the eye,
+**worse** to a screen reader.
+`number-stop` has role none in Compose where Slint gives role spinbox,
+and a click action that Slint does not list;
+`reset-stop` loses its description "Reset to Automatic"
+(its name still carries the words).
+Source:
+support `Accessibility.kt` (`slintRole` has no spinbox mapping and
+description is folded into the content description).
+The missing elements are `body-flick` (Flickable without `slintTestTag`)
+and the conditional `value-text` (ignored root id);
+title,
+label and reset text boxes are narrower in Compose but drawn at the same left edge.
+Picture:
+`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/memory-page-slint-left-compose-right.webp`.
+
+### `PermissionsPage`: the row is 2 dp shorter and the description is merged
+
+Observed at 100 percent light,
+left to right.
+The Compose notification row is 75 dp high from y 64 dp where Slint's is 77 dp,
+and its status line is at y 111 dp instead of 112 dp.
+The pictures otherwise match.
+Verdict:
+**same** to the eye apart from the 2 dp row height,
+**worse** to a screen reader for the merged description.
+Source:
+text line-height rounding of the two systems
+(16 dp lines in Compose against 17 dp in Slint),
+and support `Accessibility.kt` merging the description:
+Slint gives name "Notifications" and description
+"For measuring and problems.
+Optional.
+Allowed"
+while Compose gives one name with both.
+`body-flick` and the conditional `fold-notifications-row` are missing from the named tree
+(Flickable without `slintTestTag`,
+and generated `root` id).
+Picture:
+`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/permissions-page-slint-left-compose-right.webp`.
+
+### `HeaderActions`: the same by eye and by measurement
+
+Observed at 100 percent light,
+left to right.
+The bench passed the screen with no failure;
+the two search and settings glyphs sit at the same places and sizes in both pictures.
+Verdict:
+**same**.
+
+### SettingsPage, SearchPage, TemplateEditor, TextSizePage, TrackMenu, TransportDeck and the rest
 
 Not yet drawn in a completed portion of this run.
 
@@ -217,6 +340,16 @@ No picture pair exists.
   on a Beam machine from the branch:
   four screens drew on both sides in 304.658 s of Gradle time;
   four failed comparison with the differences above.
+- Portion B,
+  screens `FolderPickerPane`,
+  `HeaderActions`,
+  `LicensesPage`,
+  `MemoryPage` and `PermissionsPage`,
+  at 100 percent light,
+  left to right:
+  all five drew on both sides in 10.310 s of Gradle time;
+  `HeaderActions` passed,
+  the other four failed with the differences above.
 - `FeedbackOverlay` was run with that portion and failed Compose
   with the 60 second not-idle error above.
 - Two earlier attempts failed before drawing:
