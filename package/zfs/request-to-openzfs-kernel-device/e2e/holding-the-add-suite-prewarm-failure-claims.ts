@@ -44,7 +44,7 @@ const EVENT_POLL_MS = 50;
  Milliseconds the stand-in archive build sleeps, longer than the three-second listing poll in
  `waiting-for-the-archive-machine.ts` so the suite lists the archive machine before the build ends.
  */
-const LONG_ENOUGH_ARCHIVE_SLEEP_MS = 5_000;
+const LONG_ENOUGH_ARCHIVE_SLEEP_MS = 10_000;
 
 //endregion Constants
 
