@@ -196,6 +196,7 @@ fn is_wildcard(byte: &u8) -> bool {
 /// ```ts
 /// function unmergedAmong(tokens, prefix, root, conflicted): string[];
 /// ```
+#[cfg(test)]
 fn unmerged_among(
     tokens: &[OsString],
     prefix: &[u8],
