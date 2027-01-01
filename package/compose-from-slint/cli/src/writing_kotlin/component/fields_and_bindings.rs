@@ -518,7 +518,7 @@ impl Writer {
             }
             // A child with a written x or y stands at its own place instead of sharing the container's box.
             let placed = child.borrow().real_bindings().any(|(name, cell)| {
-                matches!(name.as_str(), "x" | "y") && cell.borrow().from_source
+                return matches!(name.as_str(), "x" | "y") && cell.borrow().from_source;
             });
             if placed {
                 continue;
