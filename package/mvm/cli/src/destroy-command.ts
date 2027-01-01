@@ -14,7 +14,10 @@
 import type { Backend, } from './backend/types.ts';
 import { destroyListedMachines, } from './destroy-listed-machines.ts';
 import type { MvmArgs, } from './index-parsers.ts';
-import { printListing, printListingOutcome, } from './list-command.ts';
+import {
+  printListing,
+  printListingOutcome,
+} from './list-command.ts';
 
 //region The command
 
@@ -71,7 +74,10 @@ export async function runDestroy({
       /**
        The machines this round's prefix names, printed and then ended, and why a listing was incomplete.
        */
-      const { incomplete, machines, } = await printListingOutcome({
+      const {
+        incomplete,
+        machines,
+      } = await printListingOutcome({
         backend,
         prefix: args.prefix,
       },);

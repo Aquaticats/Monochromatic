@@ -402,24 +402,7 @@ export * from './incomplete-listing.ts';
 export * from './libvirt-errors.ts';
 export * from './libvirt-tools.ts';
 export * from './list.ts';
-/**
- Terminal rendering exposed for checks against the same bundled provider registry.
-
- @internal
- */
-export { printListing, } from './list-command.ts';
-/**
- What `mvm destroy` does with its parsed arguments, exposed for built-artifact tests.
-
- @internal
- */
-export { runDestroy, } from './destroy-command.ts';
-/**
- Ending listed machines one at a time, exposed for the MCP destroy tool and built-artifact tests.
-
- @internal
- */
-export { destroyListedMachines, } from './destroy-listed-machines.ts';
+export * from './exports-for-listing-and-ending-machines.ts';
 export * from './listing-states.ts';
 export * from './machines-of-round.ts';
 export * from './meta.ts';

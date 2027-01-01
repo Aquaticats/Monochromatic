@@ -201,7 +201,11 @@ type ListingRequest = {
 /**
  Prints the readable rows and answers what it showed, keeping why a listing was incomplete.
 
- @param args - backend, host and round prefix to list
+ @param backend - backend whose machines are listed
+
+ @param host - computer asked, or omitted for every one
+
+ @param prefix - prefix of one round, or omitted for every machine
 
  @returns machines shown and, when a provider failed, the error naming the missing listing
 
@@ -210,7 +214,11 @@ type ListingRequest = {
  const { incomplete, machines } = await printListingOutcome({ backend, prefix: 'yd-' });
  ```
  */
-export async function printListingOutcome({ backend, host, prefix, }: ListingRequest,): Promise<{
+export async function printListingOutcome({
+  backend,
+  host,
+  prefix,
+}: ListingRequest,): Promise<{
   readonly incomplete?: IncompleteListingError;
   readonly machines: readonly VmInfo[];
 }> {
@@ -279,7 +287,13 @@ export async function printListingOutcome({ backend, host, prefix, }: ListingReq
  ```
  */
 export async function printListing(args: ListingRequest,): Promise<readonly VmInfo[]> {
-  const { incomplete, machines, } = await printListingOutcome(args,);
+  /**
+   Machines shown, and why the listing is not whole when it is not.
+   */
+  const {
+    incomplete,
+    machines,
+  } = await printListingOutcome(args,);
   if (incomplete === undefined)
     return machines;
   if (args.prefix !== undefined) {
