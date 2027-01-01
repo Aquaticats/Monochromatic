@@ -279,15 +279,21 @@ internal fun generatedDeckCard(
             }
         }
     }
-    if (state.open && System.getenv("DECK_DEBUG") != null) {
-        error(
-            "DBG height=$heightDp kept=$keptAboveDp docked=${state.dockedPx} deckH=$deckHeightDp " +
-                "short=${state.short} open=${state.open} cardH=${cardState.cardH.value} " +
-                "holderPref=${cardState.holder.intrinsicInfoV(deckWidthDp).preferred} " +
-                "circleY=${cardState.circleY.value} cardY=${cardState.cardY.value} " +
-                "cardX=${cardState.cardX.value} assignedH=${cardState.assignedHeight} " +
-                "cardHolderH=${cardState.holder.assignedHeight}",
-        )
+    LaunchedEffect(cardState, state.open) {
+        if (state.open && System.getenv("DECK_DEBUG") != null) {
+            snapshotFlow { cardState.travel.value }.collect { travelled ->
+                if (travelled >= 1f) {
+                    error(
+                        "DBG2 height=$heightDp kept=$keptAboveDp docked=${state.dockedPx} deckH=$deckHeightDp " +
+                            "cardH=${cardState.cardH.value} holderPref=${cardState.holder.intrinsicInfoV(deckWidthDp).preferred} " +
+                            "travel=${cardState.travel.value} circleY=${cardState.circleY.value} cardY=${cardState.cardY.value} " +
+                            "cardX=${cardState.cardX.value} assignedH=${cardState.assignedHeight} " +
+                            "holderH=${cardState.holder.assignedHeight} rectangle1Y=${cardState.rectangle1.y.value} " +
+                            "rectangle2Y=${cardState.rectangle2.y.value} circleRadius=${cardState.circleRadius.value}",
+                    )
+                }
+            }
+        }
     }
     // The first frame that starts at the docked deck draws the deck in place before the close motion begins.
     LaunchedEffect(cardState) {
