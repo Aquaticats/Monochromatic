@@ -75,6 +75,7 @@ export function runCommitMachineStateOf({
     diskWasCreatedThisRun: true,
     fullName: setup.fullName,
     hostMark: setup.hostMark,
+    ...((request.keepNoDisk === true) ? { keepNoDisk: true, } : {}),
     name: request.name,
     project: setup.project,
     region: madeOption.attempt
