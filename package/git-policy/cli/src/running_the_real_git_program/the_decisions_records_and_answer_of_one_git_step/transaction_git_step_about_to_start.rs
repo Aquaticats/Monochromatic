@@ -615,17 +615,20 @@ pub(crate) fn answer_of_a_start(
 /// Why:
 ///   Both faces end a quiet step and run it once more,
 /// and the person is owed the same sentence whichever face waited;
-///  it goes to standard error by hand rather than through the diagnostic queue,
+///  it goes to the stream the caller hands in,
 ///  and a failed write there must not stop the commit.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// process.stderr.write(`monochromatic-git-policy-cli: ${stepSubject(request)} showed no sign of work and was ended; running it again\n`);
 /// ```
-pub(crate) fn step_is_run_again(request: &GitRequest) {
+pub(crate) fn step_is_run_again(
+    request: &GitRequest,
+    notices: &mut dyn std::io::Write,
+) {
     // Terminal output error: a notice is advisory; a failed write must not stop the commit.
     let _written = writeln!(
-        std::io::stderr(),
+        notices,
         "monochromatic-git-policy-cli: {} showed no sign of work and was ended; running it again",
         step_subject(request)
     );
