@@ -195,8 +195,9 @@ component OpenPill inherits Rectangle {
         font-weight: 500;
         wrap: no-wrap;
     }
-    // Width of the pill with its label: 16 px start padding, the glyph, the gap, the label and 16 px end padding.
-    out property <length> labeled-width: root.start-padding + open-glyph.width + root.gap + m-label.preferred-width + root.end-padding;
+    // Width of the pill with its label: 16 px start padding, the 18 px labelled glyph, the gap, the label and
+    // 16 px end padding. The labelled glyph size stays constant here, so the icon-only decision never feeds back.
+    out property <length> labeled-width: root.start-padding + root.labeled-glyph-size + root.gap + m-label.preferred-width + root.end-padding;
     // Width of the pill with the glyph alone: one least 48 px target, which D139 keeps.
     out property <length> icon-width: Theme.touch-target;
 
