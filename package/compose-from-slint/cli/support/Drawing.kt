@@ -32,12 +32,12 @@ import androidx.compose.foundation.gestures.detectTapGestures
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { Box, fillMaxSize, height, offset, size, width } from '@compose/foundation/layout';
+// import { Box, absoluteOffset, fillMaxSize, height, size, width } from '@compose/foundation/layout';
 // ```
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 
@@ -503,12 +503,12 @@ fun Empty(
 }
 
 // What: `@Composable fun SlintPlace(x, y, width, height, content)` places one element at its written bounds.
-// Why: Slint's x, y, width and height are logical pixels relative to the parent.
+// Why: Slint's x, y, width and height are physical logical pixels relative to the parent, even in right to left.
 //
 // In TS you'd write (pseudocode):
 // ```ts
 // @Composable function SlintPlace(x, y, width, height, content) {
-//   Box(Modifier.offset(x.dp, y.dp).then(size(width, height))) { content() }
+//   Box(Modifier.absoluteOffset(x.dp, y.dp).then(size(width, height))) { content() }
 // }
 // ```
 @Composable
@@ -527,7 +527,7 @@ fun SlintPlace(
         else -> Modifier
     }
     // Offset the cell and draw its content.
-    Box(modifier = Modifier.offset(x.dp, y.dp).then(sized)) {
+    Box(modifier = Modifier.absoluteOffset(x.dp, y.dp).then(sized)) {
         content()
     }
 }

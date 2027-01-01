@@ -517,7 +517,7 @@ fn path_example_writes_commands_children_and_stroke() {
         "text: {text}"
     );
     assert!(
-        text.contains("mark.fillRule.bind { FillRule.EvenOdd }"),
+        text.contains("mark.fillRule.bind { FillRule.Evenodd }"),
         "text: {text}"
     );
     assert!(
