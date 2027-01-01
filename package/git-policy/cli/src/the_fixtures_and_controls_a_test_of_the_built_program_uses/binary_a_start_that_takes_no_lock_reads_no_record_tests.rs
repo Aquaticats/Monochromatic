@@ -2347,15 +2347,20 @@ fn a_reference_writing_start_reads_only_where_a_lock_can_stand() {
         MANY_WORKTREE_RECORDS,
         MANY_DRAWN_TREES,
     );
-    // A reference lock of a dead holder below `refs`, which the reference-writing command meets and clears.
+    // A reference lock of a dead holder below `refs` in both fixtures,
+    // which each reference-writing command meets and clears,
+    // so clearing it adds the same opens to both arms.
     let (pid, identity): (i64, String) = a_dead_holder();
-    plant_lock(
-        large_repo.as_path(),
-        "refs/heads/other.lock",
-        pid,
-        Some(&identity),
-        "0-writer-dead-ref-lock",
-    );
+    for repo in [small_repo.as_path(), large_repo.as_path()] {
+        plant_lock(
+            repo,
+            "refs/heads/other.lock",
+            pid,
+            Some(&identity),
+            "0-writer-dead-ref-lock",
+        );
+    }
+    let small_dead_ref_lock: PathBuf = small_repo.join(".git/refs/heads/other.lock");
     let dead_ref_lock: PathBuf = large_repo.join(".git/refs/heads/other.lock");
     // One command that writes a reference and takes no other lock of the repository.
     let command: &[&str] = &["update-ref", "refs/heads/topic", "HEAD"];
@@ -2400,7 +2405,7 @@ fn a_reference_writing_start_reads_only_where_a_lock_can_stand() {
         "a reference-writing start opens the same number of paths inside the Git directory at the large shape as at the small one"
     );
     assert!(
-        !dead_ref_lock.exists(),
+        !small_dead_ref_lock.exists() && !dead_ref_lock.exists(),
         "the reference-writing start must still clear a dead holder's reference lock below refs"
     );
     assert!(

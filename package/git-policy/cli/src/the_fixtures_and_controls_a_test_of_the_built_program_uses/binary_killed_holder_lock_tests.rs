@@ -998,7 +998,11 @@ fn reference_writing_commands_clear_a_dead_reference_lock_and_keep_a_living_one(
             &["update-ref", "refs/heads/topic", "HEAD"],
             "refs/heads/topic.lock",
         ),
-        (&["branch", "topic"], "refs/heads/topic.lock"),
+        // The wrapper refuses branch creation in a worktree unless its own hatch is given.
+        (
+            &["branch", "--no-enforce-worktree-branch", "topic"],
+            "refs/heads/topic.lock",
+        ),
         (&["tag", "v1"], "refs/tags/v1.lock"),
     ];
     for (index, (arguments, lock_name)) in cases.iter().enumerate() {
