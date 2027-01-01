@@ -120,10 +120,10 @@ fn bytes_size(bytes: &[u8]) -> Option<(f32, f32)> {
     };
     // SVG files begin with an XML declaration or the root `<svg` tag.
     let trimmed = trim_start_ascii_whitespace(&bytes[start..]);
-    if trimmed.starts_with(b"<svg") || trimmed.starts_with(b"<?xml") {
-        if let Some(size) = svg_size(bytes) {
-            return Some(size);
-        }
+    if (trimmed.starts_with(b"<svg") || trimmed.starts_with(b"<?xml"))
+        && let Some(size) = svg_size(bytes)
+    {
+        return Some(size);
     }
     // PNG files start with the eight-byte PNG signature.
     if bytes.starts_with(&[0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A]) {
@@ -356,19 +356,13 @@ fn svg_size(bytes: &[u8]) -> Option<(f32, f32)> {
     // Decode the document loosely; numeric attributes are ASCII.
     let text = String::from_utf8_lossy(bytes);
     // Find the root `<svg` tag.
-    let start = match text.find("<svg") {
-        // The root tag's start offset.
-        Some(index) => index,
-        // Without a root tag this is not readable as SVG.
-        None => return None,
+    let Some(start) = text.find("<svg") else {
+        return None;
     };
     // Take only the root tag text before its closing `>`.
     let rest = &text[start..];
-    let end = match rest.find('>') {
-        // The root tag's end offset.
-        Some(index) => index,
-        // A truncated root tag has no attributes to read.
-        None => return None,
+    let Some(end) = rest.find('>') else {
+        return None;
     };
     let tag = &rest[..end];
     let pattern = tag.as_bytes();
@@ -438,16 +432,18 @@ fn svg_size(bytes: &[u8]) -> Option<(f32, f32)> {
         }
     }
     // Prefer written width and height when both are positive lengths.
-    if let (Some(w), Some(h)) = (width, height) {
-        if w > 0.0 && h > 0.0 {
-            return Some((w, h));
-        }
+    if let (Some(w), Some(h)) = (width, height)
+        && w > 0.0
+        && h > 0.0
+    {
+        return Some((w, h));
     }
     // Fall back to the viewBox's width and height.
-    if let Some((w, h)) = view_box {
-        if w > 0.0 && h > 0.0 {
-            return Some((w, h));
-        }
+    if let Some((w, h)) = view_box
+        && w > 0.0
+        && h > 0.0
+    {
+        return Some((w, h));
     }
     // No usable dimensions were written.
     return None;
