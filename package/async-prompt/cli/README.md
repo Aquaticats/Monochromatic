@@ -813,13 +813,17 @@ and the next prompt is drawn right.
   while what the shell runs is unchanged.
   A command of several lines is not painted over:
   the worker ends when `PS2` is shown.
-- In bash,
-  a prompt already on the screen is laid out for the new width only when the next late result arrives.
+- In bash and PowerShell on Linux,
+  a prompt already on the screen is laid out for a new window width only when the next late result arrives,
+  or in PowerShell when it draws the prompt again itself.
+  After the window became narrower,
+  the first part of the old row can stay above the prompt,
+  because the terminal broke that row in two.
 - In PowerShell on Linux,
-  with a wrapped typed line or a command of several lines the worker paints over the prompt row,
-  and after a change of window size the picture is wrong and stays so.
-- In PowerShell,
-  a repaint after a change of window size is wrong.
+  with a wrapped typed line the worker paints over the prompt row.
+- In PowerShell on Windows,
+  a late result after a change of window size can be drawn on the wrong row.
+  That was seen in a prototype in December 2026 and not looked at again.
 
 ## Checks
 
