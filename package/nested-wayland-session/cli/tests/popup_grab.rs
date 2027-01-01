@@ -194,7 +194,9 @@ fn client_binary() -> Result<PathBuf> {
         &[
             "client-header".to_string(),
             fixtures.join("xdg-shell.xml").display().to_string(),
-            root.join("xdg-shell-client-protocol.h").display().to_string(),
+            root.join("xdg-shell-client-protocol.h")
+                .display()
+                .to_string(),
         ],
     )?;
     run_tool(
