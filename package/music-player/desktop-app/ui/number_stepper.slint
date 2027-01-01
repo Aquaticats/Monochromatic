@@ -31,12 +31,14 @@ component NumberStepButton inherits Rectangle {
     property <length> weight: root.available ? 2px : 1px;
     // Length of each bar of the glyph.
     property <length> reach: 16px;
-    // The target is at least one touch target in each direction.
+    // Height one line of the number needs, never under the 48 px touch target.
+    property <length> control-height: max(Theme.touch-target, Theme.body-large-line);
+    // The target is at least one touch target wide and as tall as the number's line.
     min-width: Theme.touch-target;
-    min-height: Theme.touch-target;
-    // The content layout sizes the target around its 4 px padding and 40 px circle.
+    min-height: root.control-height;
+    // The content layout sizes the width around its 4 px padding and 40 px circle, and its height grows with the line.
     preferred-width: button-content.preferred-width;
-    preferred-height: button-content.preferred-height;
+    preferred-height: max(button-content.preferred-height, root.control-height);
 
     // The content layout centres the 40 px circle with 4 px of clear target on every side.
     button-content := HorizontalLayout {
