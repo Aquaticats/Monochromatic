@@ -162,7 +162,10 @@ abstract class GenerateKotlinTask @Inject constructor(
             "line_height.slint" to "*",
             "empty_text.slint" to "*",
             "preferred_height_row.slint" to "*",
+            "root_sized_by_content.slint" to "*",
+            "component_height_read.slint" to "*",
             "layout_stretch_from_preferred.slint" to "*",
+
             "nested_header_share.slint" to "*",
             "cross_fill_line.slint" to "*",
             "label_break_patch.slint" to "*",
@@ -319,9 +322,9 @@ val generatePlayerScreens: TaskProvider<GeneratePlayerScreensTask> = tasks.regis
         include("package/music-player/desktop-app/asset/icon.svg")
     })
     screens.set(playerScreens)
-    // What: `appDrawn.set(listOf("TrackListPane"))` leaves the song list's body to the app (D214).
-    // Why: the whole window is written around Android's own list.
-    appDrawn.set(listOf("TrackListPane"))
+    // What: `appDrawn.set(listOf("TrackListPane", "FolderNames"))` leaves the song list and folder names list bodies to the app (D214).
+    // Why: the whole window is written around Android's own lists.
+    appDrawn.set(listOf("TrackListPane", "FolderNames"))
     outputDirectory.set(generatedPlayerKotlinDir)
     // The generator binary is named by path only, so a rebuilt binary must always rerun generation.
     outputs.upToDateWhen { false }

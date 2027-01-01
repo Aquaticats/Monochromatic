@@ -144,6 +144,12 @@ pub const SUPPORT_FILES: &[(&str, &str)] = &[
     // What: the layout support package's own sources are copied into the output with the support files.
     // Why: generated screens call the real box layouts and their pure info functions instead of a stand-in.
     (
+        "SlintMeasurement.kt",
+        include_str!(
+            "../../compose-support/support/src/main/kotlin/screensonce/runtime/SlintMeasurement.kt"
+        ),
+    ),
+    (
         "LayoutInfo.kt",
         include_str!(
             "../../compose-support/support/src/main/kotlin/screensonce/runtime/LayoutInfo.kt"

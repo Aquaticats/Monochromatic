@@ -323,6 +323,13 @@ internal fun feedbackOverlay(
             FeedbackOverlayState().apply {
                 animateEnter.value = true
                 this.availableWidth.value = availableWidth
+                // Android keeps its old hand-written Material message geometry: 8 dp air around the lines, no
+                // two-and-a-half-line floor in the text box, a tight row with no gaps between the text and controls, and
+                // 12 dp side padding inside the Undo control.
+                this.messageTextInset.value = 8f
+                this.messageTextMinHeight.value = 0f
+                this.messageControlGap.value = 0f
+                this.messageActionPadding.value = 12f
                 this.bandTop.value = bandTop
                 this.bandBottom.value = bandBottom
                 this.items.value = items

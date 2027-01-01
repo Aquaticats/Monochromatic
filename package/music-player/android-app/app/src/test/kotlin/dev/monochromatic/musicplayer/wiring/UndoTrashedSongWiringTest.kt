@@ -36,6 +36,9 @@ import android.content.Intent
 // import { Uri } from "android/net";
 // ```
 import android.net.Uri
+// What:     `import android.view.ViewConfiguration` reads the platform long-press time.
+// Why:      the shared row's hold timer runs on the frame clock, so the test advances it for the platform hold.
+import android.view.ViewConfiguration
 
 // What:     `import android.provider.DocumentsContract` builds tree document addresses.
 // Why:      The test tracks sit under the granted tree in the same form the folder walk produces.
@@ -77,8 +80,8 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.down
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
@@ -86,6 +89,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.up
 import androidx.test.core.app.ApplicationProvider
 // What:     `ChosenFolderWalks` is the app-wide receiver that hears every finished folder walk.
 // Why:      The case holds the trash flow's own walk at this point, after it read the folder and before its list
@@ -427,10 +431,16 @@ class UndoTrashedSongWiringTest {
         composeTestRule.waitForIdle()
     }
 
-    /** Clicks the row titled [title] inside the track list to open its menu. */
+    /** Holds the row titled [title] for the platform long-press time to open its menu. */
     private fun openMenuFor(title: String) {
-        composeTestRule.onNode(hasText(title) and hasAnyAncestor(hasTestTag(TRACK_LIST_TAG)))
-            .performTouchInput { longClick() }
+        /** Row node the finger rests on. */
+        val row = composeTestRule.onNode(hasText(title) and hasAnyAncestor(hasTestTag(TRACK_LIST_TAG)))
+        row.performTouchInput { down(center) }
+        composeTestRule.waitForIdle()
+        // The shared row's timer waits on frame time, so a hold advances the test clock as a real phone does.
+        composeTestRule.mainClock.advanceTimeBy(ViewConfiguration.getLongPressTimeout().toLong() + 100L)
+        composeTestRule.waitForIdle()
+        row.performTouchInput { up() }
         composeTestRule.waitForIdle()
     }
 

@@ -535,6 +535,43 @@ class AccessibilitySemanticsTest {
         composeTestRule.onAllNodes(hasSetTextAction()).assertCountEquals(1)
     }
 
+    // What: `aButtonReadsItsChildWordsInOneNode` checks a touch-area button with a visible text child.
+    // Why: TalkBack focuses the button once and hears the words drawn in it as part of that node, not as a second stop.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test('button reads its child words in one node', () => { ... });
+    // ```
+    @Test
+    fun aButtonReadsItsChildWordsInOneNode() {
+        // The generated screen.
+        show()
+        // The button node that carries the visible words.
+        val button = nodeWithLabel("Button with words")
+        // Its role is a button.
+        assertEquals(Role.Button, button.config.getOrNull(SemanticsProperties.Role))
+        // The child's visible words reach the button node itself.
+        val texts = button.config.getOrNull(SemanticsProperties.Text)?.map { it.text } ?: emptyList()
+        assertTrue("button node carried $texts", texts.contains("Visible words"))
+    }
+
+    // What: `listItemWithBothSelectionFlagsFalseSaysNothingAboutSelection` checks a list row that cannot be selected.
+    // Why: a row whose selectable and selected flags are both false must not tell TalkBack it is not selected.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test('row with both selection flags false has no selection state', () => { ... });
+    // ```
+    @Test
+    fun listItemWithBothSelectionFlagsFalseSaysNothingAboutSelection() {
+        // The generated screen.
+        show()
+        // The row with both selection flags false.
+        val row = nodeWithLabel("Unselectable row")
+        // It carries no selected state at all.
+        assertNull(row.config.getOrNull(SemanticsProperties.Selected))
+    }
+
     // What: `aLayoutCarriesItsSpokenLabel` checks the semantics of a box layout.
     // Why: a fact cell written as a VerticalLayout with accessible-role and accessible-label must reach TalkBack.
     @Test

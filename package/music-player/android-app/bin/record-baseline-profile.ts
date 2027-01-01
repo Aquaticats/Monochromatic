@@ -112,11 +112,14 @@ async function pause(milliseconds: number,): Promise<void> {
   },);
 }
 
-/** Reads the guest's physical screen size. */
+/** Option that records with the app's data as it is, for a library behind a chosen folder. */
+const KEEP_APP_DATA = '--keep-app-data';
+
+/** Reads the screen's size as the device is turned now, which is what the coordinates of a swipe count in. */
 function screenSize(): { width: number; height: number; } {
-  const output = shell('wm size',);
-  const match = /Physical size: (\d+)x(\d+)/u.exec(output,);
-  if (match === null) throw new Error(`Could not read wm size from: ${output}`,);
+  const output = shell('dumpsys window displays',);
+  const match = /\bcur=(\d+)x(\d+)/u.exec(output,);
+  if (match === null) throw new Error('`dumpsys window displays` names no current screen size.',);
   return { width: Number(match[1]), height: Number(match[2]), };
 }
 
@@ -164,7 +167,8 @@ async function recordTraces(): Promise<{ startup: string; folders: string; songs
   const apk = releaseApk(abi,);
   if (!existsSync(apk,)) throw new Error(`Missing release APK ${apk}; run the build:release task first.`,);
   adb(['install', '-r', apk,],);
-  shell(`pm clear ${APP_ID}`,);
+  // An app that reads its library through a chosen folder loses that choice with its data.
+  if (!process.argv.includes(KEEP_APP_DATA,)) shell(`pm clear ${APP_ID}`,);
   shell(`pm grant ${APP_ID} android.permission.READ_MEDIA_AUDIO`,);
   shell(`pm grant ${APP_ID} android.permission.POST_NOTIFICATIONS`,);
   shell(`am force-stop ${APP_ID}`,);

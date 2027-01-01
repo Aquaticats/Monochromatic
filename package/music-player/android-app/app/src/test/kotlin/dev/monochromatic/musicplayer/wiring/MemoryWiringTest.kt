@@ -334,7 +334,8 @@ class MemoryWiringTest {
     }
 
     // Robolectric shares loaded classes across cases, so count live objects of the page's generated classes instead:
-    // none exists until the row opens the page.
+    // none exists until the row opens the page. The shared support states (FocusRing, StateLayer, RowClearOfLyingFold,
+    // FocusStop) also belong to the generated player headers, which already stand on the cover before Settings opens.
     @Test
     fun noGeneratedClassOfThePageIsTouchedBeforeThePageOpens() {
         val classesOfThePage: List<String> = listOf(
@@ -346,14 +347,10 @@ class MemoryWiringTest {
             "Scope_NumberStepper_fieldState",
             "Scope_NumberStepper_valueTextState",
             "Scope_NumberStepButton_verticalLayoutState",
-            "RowClearOfLyingFoldState",
             "SettingsPageHeaderState",
             "ScrollbarState",
             "Element_Scrollbar_0_ThumbState",
             "PageBodyPaddingState",
-            "FocusRingState",
-            "FocusStopState",
-            "StateLayerState",
         ).map { simple -> "dev.monochromatic.musicplayer.generated.$simple" }
         showHost()
         composeTestRule.openSettings()

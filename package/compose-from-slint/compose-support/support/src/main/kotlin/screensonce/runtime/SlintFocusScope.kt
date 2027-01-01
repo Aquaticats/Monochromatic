@@ -392,6 +392,8 @@ fun SlintFocusScope(
             hostState.handleKeyEvent(event)
         }
     }
+    // Count the two locals this scope provides while an opening is measured.
+    SlintMeasurement.recordCompositionLocals(2)
     CompositionLocalProvider(
         LocalSlintFocusHost provides hostState,
         LocalSlintFocusParent provides state,

@@ -668,7 +668,29 @@ val composeFromSlintScreens: List<String> = listOf(
     "FirstRunPane",
     "FeedbackOverlay",
     "SearchPage",
+    "SongRow",
+    "HeadingRow",
+    "CoverTopRow",
+    "HeaderActions",
+    "UnfoldedFoldersHeader",
+    "UnfoldedTrackHeader",
+    "FolderPickerPane",
+    "FolderNameLine",
+    "FolderNameHeading",
+    "AppWindow",
 )
+
+// What:
+// `composeFromSlintAppDrawn` names the components whose bodies the app draws itself with its own Compose parts.
+// Why:
+// Android hosts the folder names and the song list in lazy lists of its own, while their rows come from the shared Slint
+// files (D214); the generated window and the folder picker ask the app for these two.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const composeFromSlintAppDrawn = ['FolderNames', 'TrackListPane'];
+// ```
+val composeFromSlintAppDrawn: List<String> = listOf("FolderNames", "TrackListPane")
 
 // What:
 // `composeFromSlintWindow` is the desktop window the generator reads, and `composeFromSlintScreenInputs` lists every `.slint` file and embedded picture it can read.
@@ -770,6 +792,10 @@ abstract class GenerateComposeFromSlintKotlinTask @Inject constructor(
     @get:Input
     abstract val components: ListProperty<String>
 
+    /** Component names the app draws itself instead of the generated body. */
+    @get:Input
+    abstract val appDrawn: ListProperty<String>
+
     /** The Kotlin `package` of the generated files. */
     @get:Input
     abstract val kotlinPackage: Property<String>
@@ -812,6 +838,10 @@ abstract class GenerateComposeFromSlintKotlinTask @Inject constructor(
         for (component in components.get()) {
             arguments.add("--component")
             arguments.add(component)
+        }
+        for (name in appDrawn.get()) {
+            arguments.add("--app-drawn")
+            arguments.add(name)
         }
         arguments.add("--kotlin-package")
         arguments.add(kotlinPackage.get())
@@ -856,6 +886,7 @@ val generateComposeFromSlintKotlin: TaskProvider<GenerateComposeFromSlintKotlinT
     sources.from(composeFromSlintScreenInputs)
     sources.from(composeFromSlintInputs)
     components.set(composeFromSlintScreens)
+    appDrawn.set(composeFromSlintAppDrawn)
     kotlinPackage.set("dev.monochromatic.musicplayer.generated")
     rustToolchain.set(rustCompiler)
     cargoEnvironment.set(rustEnvironment)
@@ -877,6 +908,9 @@ tasks.withType<Test>().configureEach {
         .file("debug/" + System.mapLibraryName("musicplayer_native")).asFile.absolutePath)
     inputs.files(buildHeadingHost)
     systemProperty("robolectric.dependency.dir", robolectricRuntimeDir.get().asFile.absolutePath)
+    // `-PwholeWindow=true` runs the tests with the window written from the desktop's files in place of the hand-written
+    // pages (`WholeWindow.kt`).
+    providers.gradleProperty("wholeWindow").orNull?.let { systemProperty("musicplayer.wholeWindow", it) }
     // Robolectric reaches internal OpenJDK classes (for example jdk.internal.access.SharedSecrets, which the first
     // run failed on) and the JVM refuses that on Java 17 and later without these flags; the list is the one under
     // "Running with Java 17 and higher" on robolectric.org/getting-started.

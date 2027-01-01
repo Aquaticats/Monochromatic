@@ -133,6 +133,7 @@ import androidx.compose.ui.unit.dp
 // ```
 import androidx.compose.ui.platform.LocalDensity
 import dev.monochromatic.musicplayer.core.CREASE_FLOOR_WIDTH_PX
+import dev.monochromatic.musicplayer.core.CreaseState
 import dev.monochromatic.musicplayer.core.PaneClearance
 import dev.monochromatic.musicplayer.core.PlayerContentModel
 import dev.monochromatic.musicplayer.core.TabletopBand
@@ -248,12 +249,13 @@ internal fun isCoverLayout(widthDp: Float): Boolean = widthDp < COVER_LAYOUT_MAX
  * @param creaseWidthPx width of the window's vertical crease in physical pixels, or null when it has none (D110).
  * @param tabletopBandPx hinge band of tabletop posture in window pixels, or null when the device is not half-opened
  *     (E3). It is widened here to D110's crease floor, so no surface below sees a band thinner than the floor.
+ * @param fold the window's fold report the generated header host answers with
  * @param onDeckHeight receives the transport deck's measured height in dp, which the caller needs to float the
  *     feedback overlay above the deck (D29).
  * @param placeholder what stands where the tracks would be while there are none, or null to draw the track list.
  */
 @Composable
-fun playerContent(
+internal fun playerContent(
     model: PlayerContentModel,
     pickerOpen: Boolean,
     actions: PlayerContentActions,
@@ -264,6 +266,7 @@ fun playerContent(
     placeholder: TrackListPlaceholder? = null,
     deckButton: DeckButtonState = rememberDeckButtonState(),
     trackFailed: Boolean = false,
+    fold: CreaseState = NO_CREASE,
 ) {
     /** Whether the player is in dark mode, which selects the true-black canvas and the black seams. */
     val dark: Boolean = isPlayerInDarkTheme()
@@ -327,6 +330,7 @@ fun playerContent(
                             dark = dark,
                             deckSlot = deckSlot,
                             placeholder = placeholder,
+                            fold = fold,
                         )
                     } else {
                         unfoldedLayout(
@@ -336,6 +340,7 @@ fun playerContent(
                             creaseWidthPx = creaseWidthPx,
                             deckSlot = deckSlot,
                             placeholder = placeholder,
+                            fold = fold,
                         )
                     }
                 }
@@ -370,6 +375,7 @@ private fun coverLayout(
     dark: Boolean,
     deckSlot: @Composable () -> Unit,
     placeholder: TrackListPlaceholder?,
+    fold: CreaseState,
 ) {
     /** Whether there is a folder to pick, which without tracks there is not. */
     val hasFolders: Boolean = model.sections.isNotEmpty()
@@ -389,6 +395,7 @@ private fun coverLayout(
                 onOpen = actions.onOpen,
                 onSettings = actions.onSettings,
                 onSearch = actions.onSearch,
+                fold = fold,
             )
         }
         seamLine(color = seam)
@@ -451,6 +458,7 @@ private fun unfoldedLayout(
     creaseWidthPx: Float?,
     deckSlot: @Composable () -> Unit,
     placeholder: TrackListPlaceholder?,
+    fold: CreaseState,
 ) {
     /** Physical pixels per dp, which converts the physical crease clearance to dp. */
     val density: Float = LocalDensity.current.density
@@ -462,7 +470,7 @@ private fun unfoldedLayout(
                     .unfoldedTraversalRegion(index = UNFOLDED_PLAYER_FOLDERS_TRAVERSAL_INDEX),
             ) {
                 Box(modifier = Modifier.reportsDeckHeader()) {
-                    unfoldedFoldersHeader(title = model.libraryName, onOpen = actions.onOpen)
+                    unfoldedFoldersHeader(title = model.libraryName, onOpen = actions.onOpen, fold = fold)
                 }
                 folderPickerPane(
                     sections = model.sections,
@@ -491,6 +499,7 @@ private fun unfoldedLayout(
                     folderTitle = model.folderTitle,
                     onSettings = actions.onSettings,
                     onSearch = actions.onSearch,
+                    fold = fold,
                 )
                 // Neither the button nor the deck stands over this pane, so its list keeps no room for them.
                 CompositionLocalProvider(LocalDeckButton provides null) {

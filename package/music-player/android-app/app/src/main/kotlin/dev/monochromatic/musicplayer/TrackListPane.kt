@@ -43,8 +43,10 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ProvidableCompositionLocal
+import androidx.compose.runtime.SideEffect
 // What:     `import androidx.compose.runtime.State` brings the read-only holder `derivedStateOf` returns.
 // Why:      The map of blocks keeps each block's lines as a State, so a row reads only its own block's value.
 //
@@ -67,6 +69,8 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.platform.testTag
 import kotlin.math.roundToInt
 import dev.monochromatic.musicplayer.core.MenuAnchorRect
@@ -160,6 +164,12 @@ import dev.monochromatic.musicplayer.core.pageIdentityOf
 import dev.monochromatic.musicplayer.core.reportVisibleTrackWindow
 import dev.monochromatic.musicplayer.core.rowWithPlayingFlag
 import dev.monochromatic.musicplayer.core.trackRowColumns
+import dev.monochromatic.musicplayer.generated.HeadingRow
+import dev.monochromatic.musicplayer.generated.HeadingRowState
+import dev.monochromatic.musicplayer.generated.SongRow
+import dev.monochromatic.musicplayer.generated.SongRowState
+import dev.monochromatic.musicplayer.generated.support.LocalSlintTextMetrics
+import dev.monochromatic.musicplayer.generated.support.rememberSlintTextMetrics
 
 // What:     `private val ROW_MIN_HEIGHT: Dp = 48.dp` is the smallest height of a track row and a header.
 // Why:      The row meets the 48dp touch target, and a row with a supporting line grows past it.
@@ -595,6 +605,12 @@ fun trackListPane(
             listState.scrollToItem(folderTargetIndex)
         }
     }
+    /** Shared text measurer of all rows in this list, so a row entering composition allocates none. */
+    val sharedTextMetrics = rememberSlintTextMetrics()
+    CompositionLocalProvider(
+        LocalSlintTextMetrics provides sharedTextMetrics,
+    ) {
+        generatedScreenHost(fromMaterialScheme = true) {
     LazyColumn(
         state = listState,
         // What:     The list reserves the strip's height at its end, so its own edge still reaches the last row (E3).
@@ -668,10 +684,17 @@ fun trackListPane(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .tabletopRowOffset(child = position, hop = hop),
+                    .tabletopRowOffset(child = position, hop = hop)
+                    .then(
+                        if (entry is TrackListEntry.HeaderEntry) {
+                            Modifier.semantics(mergeDescendants = true) { heading() }
+                        } else {
+                            Modifier
+                        },
+                    ),
             ) {
                 when (entry) {
-                    is TrackListEntry.RowEntry -> trackRow(
+                    is TrackListEntry.RowEntry -> sharedTrackRow(
                         row = rowWithLine(
                             row = rowWithPlayingFlag(row = entry.row, playingIndex = playingIndex),
                             lines = rowLines,
@@ -684,13 +707,22 @@ fun trackListPane(
                         onPlay = onPlay,
                         onOpenMenu = onOpenMenu,
                         ringed = zone.focused && ringPosition == position,
+                        opening = LocalOpeningIndex.current == entry.row.indexInLibrary,
+                        itemIndex = position,
+                        itemCount = entries.size,
+                        startClearanceDp = LocalPaneStartClearance.current.value,
+                        endClearanceDp = LocalPaneEndClearance.current.value,
                     )
-                    is TrackListEntry.HeaderEntry -> subfolderHeader(
+                    is TrackListEntry.HeaderEntry -> sharedHeadingRow(
                         name = entry.name,
                         trackCount = entry.trackCount,
+                        startClearanceDp = LocalPaneStartClearance.current.value,
+                        endClearanceDp = LocalPaneEndClearance.current.value,
                     )
                 }
             }
+        }
+    }
         }
     }
 }
@@ -949,209 +981,145 @@ private fun rowWithLine(
     return row.copy(supportingLine = line)
 }
 
-// What:     `@Composable private fun trackRow(...)` draws one playable track row.
-// Why:      The current row gets the D42 surface background, a bold title and a 4 dp accent bar (D115), and a tap
-//           selects a row (and starts it with Auto-play on select on, D129), or toggles play on the current one
-//           (D124). Its box spans the pane and its text sits in the heading column (D130). In tabletop posture the
-//           row's text hops clear of the hinge band while its box, fill, state layers and ring still reach the band
-//           (E3, D130).
+// What: `@Composable private fun sharedTrackRow(...)` draws one playable track row from the shared Slint file.
+// Why: the desktop and Android draw the same row; this wrapper keeps one row state per item of the lazy list, fills it
+// from the entry, and anchors the menu to the row.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function TrackRow(props: { row: TrackRowModel; onPlay: (index: number) => void }): UIElement;
+// @Composable function SharedTrackRow(row, onPlay, onOpenMenu, ringed, opening) { ... }
 // ```
 /**
- * Draws one track row with its title, optional supporting line, and current-row treatment.
- * Tap selects the row (and starts it with Auto-play on select on, D129), or toggles play and pause on the current
- * row (D124); long press, a secondary-button press, or the menu key opens its context menu.
- *
- * @param ringed whether the keyboard focus ring is on this row.
+ * Draws one track row from the generated shared `SongRow`, keeping one state object across redraws of the same slot.
  */
 @Composable
-private fun trackRow(
+private fun sharedTrackRow(
     row: TrackRowModel,
     onPlay: (Int) -> Unit,
     onOpenMenu: ((Int, MenuAnchorRect) -> Unit)?,
     ringed: Boolean,
+    opening: Boolean,
+    itemIndex: Int,
+    itemCount: Int,
+    startClearanceDp: Float,
+    endClearanceDp: Float,
 ) {
-    /** Surface role behind the current row (D42), and transparent behind every other row. */
-    val rowBackground: Color = if (row.isCurrent) {
-        MaterialTheme.colorScheme.surfaceContainerLow
-    } else {
-        Color.Transparent
-    }
-    /** Whether the title is emphasised by the font's grade, true for the current row (D218). */
-    val titleEmphasised: Boolean = row.isCurrent
-    /** Color of the playing row's accent bar, the theme's primary role (D115). */
-    val barColor: Color = MaterialTheme.colorScheme.primary
-    /** Window-space bounds of this row from its last layout, or null before the row is first placed. */
-    var rowBounds: MenuAnchorRect? by remember { mutableStateOf<MenuAnchorRect?>(null) }
-    /**
-     * Box and text insets of this row (D130): the box (fill, state layers, the ring just inside its edge, D120) spans
-     * the pane even beside the crease, and the text takes the heading column, the only thing the crease moves.
-     */
-    val columns: TrackRowColumns = trackRowColumns(
-        startClearanceDp = LocalPaneStartClearance.current.value,
-        endClearanceDp = LocalPaneEndClearance.current.value,
-        ordinaryInsetDp = ROW_HORIZONTAL_PADDING.value,
-        ringDepthDp = FOCUS_RING_OUTSET.value,
-        ringTextGapDp = TRACK_ROW_RING_TEXT_GAP_DP,
+    /** Title style at the chosen track-title size, graded when the row plays. */
+    val titleStyle = listNameStyle(
+        emphasised = row.isCurrent,
+        sizeSp = LocalAppTextSizes.current.trackTitleSp,
     )
-    /** Action that opens this row's menu anchored to the row, or null when no menu opener is provided. */
-    val openMenuForRow: (() -> Unit)? = onOpenMenu?.let { open ->
-        {
-            rowBounds?.let { bounds -> open(row.indexInLibrary, bounds) }
+    /** True when the device reads right to left, which puts the mark and text inset at the right edge. */
+    val rightToLeft: Boolean = LocalLayoutDirection.current == LayoutDirection.Rtl
+    /** Platform touch-and-hold time, which opens the row's menu on Android. */
+    val longPressMs: Float = LocalViewConfiguration.current.longPressTimeoutMillis.toFloat()
+    /** System text scale, which grows the row's line minima as it grows the drawn text. */
+    val fontScale: Float = LocalDensity.current.fontScale
+    /** Material supporting style of the row's second line. */
+    val smallStyle = MaterialTheme.typography.bodySmall
+    /** Height of one title line at the system text scale. */
+    val titleLineHeight: Float = titleStyle.lineHeight.value * fontScale
+    /** Height of one supporting line at the system text scale. */
+    val smallLineHeight: Float = smallStyle.lineHeight.value * fontScale
+    /** Least height of a row with a supporting line: both scaled lines, their gap and both paddings. */
+    val supportingLeastHeight: Float = ROW_VERTICAL_PADDING.value +
+        titleLineHeight + TEXT_SPACING.value + smallLineHeight + ROW_VERTICAL_PADDING.value
+    /** Window-space bounds of this row from its last layout, used to anchor its menu. */
+    var rowBounds: MenuAnchorRect? by remember { mutableStateOf<MenuAnchorRect?>(null) }
+    // Values read during composition and copied to the row state after it, never while Compose composes.
+    /** Title shown on the first line. */
+    val title = row.title
+    /** Second line, or empty when the row has none. */
+    val supporting = row.supportingLine.orEmpty()
+    /** True for the playing row. */
+    val playing = row.isCurrent
+    /** Title's line-height factor from its Material role. */
+    val titleFactor = lineHeightFactor(titleStyle)
+    /** Supporting line's line-height factor. */
+    val smallFactor = lineHeightFactor(smallStyle)
+    /** Index this row plays by. */
+    val libraryIndex = row.indexInLibrary
+    /** Inset of the playing mark from the row's start edge, keeping its gap to the text. */
+    val markInset = (
+        maxOf(ROW_HORIZONTAL_PADDING.value, startClearanceDp) -
+            PLAYING_ROW_BAR_WIDTH.value -
+            PLAYING_ROW_BAR_TEXT_GAP.value
+        ).coerceAtLeast(0f)
+    /** Shared row state of this item, kept across redraws and filled on its first composition. */
+    val state = remember {
+        SongRowState().apply {
+            this.title.value = title
+            this.supporting.value = supporting
+            this.playing.value = playing
+            this.selected.value = playing
+            this.ringed.value = ringed
+            this.opening.value = opening
+            this.itemIndex.value = itemIndex
+            this.itemCount.value = itemCount
+            this.startClearance.value = startClearanceDp
+            this.endClearance.value = endClearanceDp
+            this.textInset.value = ROW_HORIZONTAL_PADDING.value
+            this.titleFont.value = titleStyle.fontSize.value
+            this.titleLine.value = titleLineHeight
+            this.titleFactor.value = titleFactor
+            this.smallFont.value = smallStyle.fontSize.value
+            this.smallLine.value = smallLineHeight
+            this.smallFactor.value = smallFactor
+            this.supportingLeastHeight.value = supportingLeastHeight
+            this.markInset.value = markInset
+            this.rightToLeft.value = rightToLeft
+            this.longPressTime.value = longPressMs
+            this.stateAsValue.value = true
+            this.exposeSelection.value = false
+            this.clicked.f = { onPlay(libraryIndex) }
+            this.activated.f = { onPlay(libraryIndex) }
+            this.openMenu.f = { _, _ -> rowBounds?.let { bounds -> onOpenMenu?.invoke(libraryIndex, bounds) } }
         }
     }
-    /** Whether this row's track is being opened while another one goes on. */
-    val opening: Boolean = LocalOpeningIndex.current == row.indexInLibrary
-    // What:     `barStartDp` is how far the playing row's bar starts from the pane's start edge: the text column less
-    //           the bar's own width and its gap to the text.
-    // Why:      Tying the bar to the text column keeps it out of the text's way at every width, text size
-    //           and beside the crease, while the text itself never moves.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const barStartDp = columns.textStartDp - PLAYING_ROW_BAR_WIDTH - PLAYING_ROW_BAR_TEXT_GAP;
-    // ```
-    /** Distance in dp from the pane's start edge to the start of the playing row's accent bar. */
-    val barStartDp: Dp = (columns.textStartDp - PLAYING_ROW_BAR_WIDTH.value - PLAYING_ROW_BAR_TEXT_GAP.value).dp
+    SideEffect {
+        if (state.title.value != title) state.title.value = title
+        if (state.supporting.value != supporting) state.supporting.value = supporting
+        if (state.playing.value != playing) state.playing.value = playing
+        if (state.selected.value != playing) state.selected.value = playing
+        if (state.ringed.value != ringed) state.ringed.value = ringed
+        if (state.opening.value != opening) state.opening.value = opening
+        if (state.itemIndex.value != itemIndex) state.itemIndex.value = itemIndex
+        if (state.itemCount.value != itemCount) state.itemCount.value = itemCount
+        if (state.startClearance.value != startClearanceDp) state.startClearance.value = startClearanceDp
+        if (state.endClearance.value != endClearanceDp) state.endClearance.value = endClearanceDp
+        if (state.textInset.value != ROW_HORIZONTAL_PADDING.value) state.textInset.value = ROW_HORIZONTAL_PADDING.value
+        if (state.titleFont.value != titleStyle.fontSize.value) state.titleFont.value = titleStyle.fontSize.value
+        if (state.titleLine.value != titleLineHeight) state.titleLine.value = titleLineHeight
+        if (state.titleFactor.value != titleFactor) state.titleFactor.value = titleFactor
+        if (state.smallFont.value != smallStyle.fontSize.value) state.smallFont.value = smallStyle.fontSize.value
+        if (state.smallLine.value != smallLineHeight) state.smallLine.value = smallLineHeight
+        if (state.smallFactor.value != smallFactor) state.smallFactor.value = smallFactor
+        if (state.supportingLeastHeight.value != supportingLeastHeight) {
+            state.supportingLeastHeight.value = supportingLeastHeight
+        }
+        if (state.markInset.value != markInset) state.markInset.value = markInset
+        if (state.rightToLeft.value != rightToLeft) state.rightToLeft.value = rightToLeft
+        if (state.longPressTime.value != longPressMs) state.longPressTime.value = longPressMs
+        if (!state.stateAsValue.value) state.stateAsValue.value = true
+        if (state.exposeSelection.value) state.exposeSelection.value = false
+        state.clicked.f = { onPlay(libraryIndex) }
+        state.activated.f = { onPlay(libraryIndex) }
+        state.openMenu.f = { _, _ -> rowBounds?.let { bounds -> onOpenMenu?.invoke(libraryIndex, bounds) } }
+    }
+    /** End inset of the row's text, which the opening circle keeps clear of. */
+    val textEndDp = maxOf(ROW_HORIZONTAL_PADDING.value, endClearanceDp)
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            // What:     `drawWithContent` paints the playing row's bar over the row's drawn fill and content.
-            // Why:      Drawing the bar after the fill needs no layout space, so the title starts at the same column
-            //           whether or not this row plays.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const drawBarOverContent = Modifier.drawWithContent((scope) => {
-            //   scope.drawContent();
-            //   if (row.isCurrent) scope.drawRect(barColor, barStart, barSize);
-            // });
-            // ```
-            .drawWithContent {
-                // What:     Draw the row's own fill and text first, then paint the bar on top of them.
-                // Why:      The bar lies in the row's start inset, outside the text, so drawing it last reaches
-                //           no glyph.
-                drawContent()
-                // What:     Paint the 4 dp accent bar at the row's start inset through the full row height,
-                //           only for the playing row.
-                // Why:      The bar is the third mark of D115 that, unlike the bold title, does not depend on
-                //           the script or the font, and it spans the whole row so a taller 200% text row keeps
-                //           it full height.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // if (row.isCurrent) {
-                //   drawRect({ color: barColor, x: barStartPx, y: 0, width: barWidthPx, height: rowHeightPx });
-                // }
-                // ```
-                if (row.isCurrent) {
-                    /** Width of the bar in pixels. */
-                    val barWidthPx: Float = PLAYING_ROW_BAR_WIDTH.toPx()
-                    // What:     `layoutDirection` says whether the row starts at its left or its right edge.
-                    // Why:      Drawing counts from the left, while the text starts on the right in a right-to-left
-                    //           language, and the bar belongs beside the start of the text.
-                    //
-                    // In TS you'd write (pseudocode):
-                    // ```ts
-                    // const left = direction === "ltr" ? barStart : rowWidth - barStart - barWidth;
-                    // ```
-                    /** Left edge of the bar in pixels, on the side where the row's text starts. */
-                    val barLeftPx: Float = if (layoutDirection == LayoutDirection.Ltr) {
-                        barStartDp.toPx()
-                    } else {
-                        size.width - barStartDp.toPx() - barWidthPx
-                    }
-                    drawRect(
-                        color = barColor,
-                        topLeft = Offset(x = barLeftPx, y = 0f),
-                        size = Size(width = barWidthPx, height = size.height),
-                    )
-                }
-            },
+            .onGloballyPositioned { coordinates -> rowBounds = menuAnchorOfRect(coordinates.boundsInWindow()) },
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .onGloballyPositioned { coordinates -> rowBounds = menuAnchorOfRect(coordinates.boundsInWindow()) }
-                .padding(start = columns.boxStartDp.dp, end = columns.boxEndDp.dp)
-                .heightIn(min = ROW_MIN_HEIGHT)
-                .background(rowBackground)
-                .keyboardFocusRing(visible = ringed, shape = RectangleShape, placement = FocusRingPlacement.INSIDE)
-                .focusProperties { canFocus = false }
-                .combinedClickable(
-                    role = Role.Button,
-                    onClick = { onPlay(row.indexInLibrary) },
-                    onLongClick = openMenuForRow,
-                )
-                .pointerInput(row.indexInLibrary, onOpenMenu) {
-                    awaitPointerEventScope {
-                        while (true) {
-                            /** Next pointer event on this row, read before the row's own tap handling sees it. */
-                            val event: PointerEvent = awaitPointerEvent()
-                            if (event.type == PointerEventType.Press && event.buttons.isSecondaryPressed) {
-                                openMenuForRow?.invoke()
-                            }
-                        }
-                    }
-                }
-                .semantics {
-                    // What:     The opening state keeps its own words while the current row names its state.
-                    // Why:      The two states can meet on one row, and the opening words still need to reach TalkBack.
-                    if (opening) {
-                        stateDescription = OPENING_STATE_DESCRIPTION
-                        // A screen reader says it also while its focus is elsewhere, such as on Play.
-                        liveRegion = LiveRegionMode.Polite
-                    } else if (row.isCurrent) {
-                        stateDescription = CURRENT_TRACK_STATE_DESCRIPTION
-                    }
-                }
-                .padding(
-                    start = columns.textStartDp.dp - columns.boxStartDp.dp,
-                    end = columns.textEndDp.dp - columns.boxEndDp.dp,
-                    top = ROW_VERTICAL_PADDING,
-                    bottom = ROW_VERTICAL_PADDING,
-                ),
-        ) {
-            // What:     The title and its supporting line are one text block whose top the hinge rule measures (E3).
-            // Why:      The block keeps the two lines together, and its own bounds are the text's bounds in the list.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // <div><span>{row.title}</span><span>{row.supportingLine}</span></div>
-            // ```
-            Column(verticalArrangement = Arrangement.spacedBy(TEXT_SPACING)) {
-                Text(
-                    text = row.title,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    style = listNameStyle(
-                        emphasised = titleEmphasised,
-                        sizeSp = LocalAppTextSizes.current.trackTitleSp,
-                    ),
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (row.supportingLine != null) {
-                    Text(
-                        text = row.supportingLine,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodySmall,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-        }
+        SongRow(state = state, modifier = Modifier.fillMaxWidth())
         // Drawn over the end inset, so it takes no room and nothing moves when it comes or goes.
         if (opening) {
             CircularProgressIndicator(
                 modifier = Modifier
                     .align(Alignment.CenterEnd)
-                    // Inside the row's end inset, as far from the edge as it goes without reaching the text, which
-                    // ends where the inset begins: a rounded screen cuts off what hugs the edge.
-                    .padding(end = columns.textEndDp.dp - OPENING_INDICATOR_SIZE)
+                    .padding(end = (textEndDp - OPENING_INDICATOR_SIZE.value).coerceAtLeast(0f).dp)
                     .size(OPENING_INDICATOR_SIZE),
                 strokeWidth = OPENING_INDICATOR_STROKE,
             )
@@ -1159,53 +1127,67 @@ private fun trackRow(
     }
 }
 
-// What:     `@Composable private fun subfolderHeader(...)` draws one subfolder's name and track count.
-// Why:      The header is not clickable, and its primary-colored name and count line set it apart from track rows.
-//           Its text hops the hinge band the same way a row's does (E3).
+// What: `@Composable private fun sharedHeadingRow(...)` draws one subfolder heading from the shared Slint file.
+// Why: the heading's name, count line, padding and fold clearance come from the same file the desktop uses.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function SubfolderHeader(props: { name: string; trackCount: number }): UIElement;
+// @Composable function SharedHeadingRow(name, trackCount) { ... }
 // ```
 /**
- * Draws a non-clickable subfolder header with its name and the number of tracks under it.
+ * Draws one non-clickable subfolder heading from the generated shared `HeadingRow`.
  */
 @Composable
-private fun subfolderHeader(name: String, trackCount: Int) {
-    /** Count line that reads one track in the singular and any other count in the plural. */
-    val countText: String = if (trackCount == 1) "1 track" else "$trackCount tracks"
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = ROW_MIN_HEIGHT)
-            .padding(
-                start = paneStartInset(ROW_HORIZONTAL_PADDING),
-                end = paneEndInset(ROW_HORIZONTAL_PADDING),
-                top = HEADER_TOP_PADDING,
-                bottom = HEADER_BOTTOM_PADDING,
-            )
-            .semantics { heading() },
-    ) {
-        // What:     The header's name and its count line are one text block whose top the hinge rule measures (E3).
-        // Why:      The block keeps the two lines together, and its own bounds are the text's bounds in the list.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // <div><span>{name}</span><span>{countText}</span></div>
-        // ```
-        Column(verticalArrangement = Arrangement.spacedBy(TEXT_SPACING)) {
-            Text(
-                text = name,
-                color = MaterialTheme.colorScheme.primary,
-                style = MaterialTheme.typography.titleSmall,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = countText,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodySmall,
-            )
+private fun sharedHeadingRow(
+    name: String,
+    trackCount: Int,
+    startClearanceDp: Float,
+    endClearanceDp: Float,
+) {
+    /** Material name style of the heading. */
+    val labelStyle = MaterialTheme.typography.titleSmall
+    /** Material count style under the heading. */
+    val smallStyle = MaterialTheme.typography.bodySmall
+    /** Count line reading one track in the singular and any other count in the plural. */
+    val countText = if (trackCount == 1) "1 track" else "$trackCount tracks"
+    /** Name line's line-height factor. */
+    val labelFactor = lineHeightFactor(labelStyle)
+    /** Count line's line-height factor. */
+    val smallFactor = lineHeightFactor(smallStyle)
+    /** System text scale, which grows the heading's line minima as it grows the drawn text. */
+    val fontScale: Float = LocalDensity.current.fontScale
+    /** Height of one heading-name line at the system text scale. */
+    val labelLineHeight: Float = labelStyle.lineHeight.value * fontScale
+    /** Height of one count line at the system text scale. */
+    val smallLineHeight: Float = smallStyle.lineHeight.value * fontScale
+    /** Shared heading state of this item, kept across redraws and filled on its first composition. */
+    val state = remember {
+        HeadingRowState().apply {
+            this.title.value = name
+            this.supporting.value = countText
+            this.startClearance.value = startClearanceDp
+            this.endClearance.value = endClearanceDp
+            this.textInset.value = ROW_HORIZONTAL_PADDING.value
+            this.labelFont.value = labelStyle.fontSize.value
+            this.labelLine.value = labelLineHeight
+            this.labelFactor.value = labelFactor
+            this.smallFont.value = smallStyle.fontSize.value
+            this.smallLine.value = smallLineHeight
+            this.smallFactor.value = smallFactor
         }
     }
+    SideEffect {
+        if (state.title.value != name) state.title.value = name
+        if (state.supporting.value != countText) state.supporting.value = countText
+        if (state.startClearance.value != startClearanceDp) state.startClearance.value = startClearanceDp
+        if (state.endClearance.value != endClearanceDp) state.endClearance.value = endClearanceDp
+        if (state.textInset.value != ROW_HORIZONTAL_PADDING.value) state.textInset.value = ROW_HORIZONTAL_PADDING.value
+        if (state.labelFont.value != labelStyle.fontSize.value) state.labelFont.value = labelStyle.fontSize.value
+        if (state.labelLine.value != labelLineHeight) state.labelLine.value = labelLineHeight
+        if (state.labelFactor.value != labelFactor) state.labelFactor.value = labelFactor
+        if (state.smallFont.value != smallStyle.fontSize.value) state.smallFont.value = smallStyle.fontSize.value
+        if (state.smallLine.value != smallLineHeight) state.smallLine.value = smallLineHeight
+        if (state.smallFactor.value != smallFactor) state.smallFactor.value = smallFactor
+    }
+    HeadingRow(state = state, modifier = Modifier.fillMaxWidth())
 }

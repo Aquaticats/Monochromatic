@@ -247,9 +247,16 @@ fun ProvideSlintFontDefaults(
     // The host answer in force.
     val host = LocalSlintFontHost.current
     // A cache of our own when no parent published one.
-    val ownCache = remember(host) { host?.let { SlintFontFamilyCache(it) } }
+    val ownCache = if (inheritedCache == null) remember(host) { host?.let { SlintFontFamilyCache(it) } } else null
     // The cache every text below this window shares.
     val cache = inheritedCache ?: ownCache
+    // A nested component whose parent already published the same values needs no second provider.
+    if (effectiveFamily == inheritedFamily && effectiveVariations == inheritedVariations && cache == inheritedCache) {
+        content()
+        return
+    }
+    // Count the three locals this host provides while an opening is measured.
+    SlintMeasurement.recordCompositionLocals(3)
     CompositionLocalProvider(
         LocalSlintDefaultFontFamily provides effectiveFamily,
         LocalSlintDefaultFontVariations provides effectiveVariations,

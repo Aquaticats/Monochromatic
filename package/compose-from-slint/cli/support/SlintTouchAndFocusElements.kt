@@ -78,19 +78,19 @@ open class SlintTouchAreaElementState : ItemState() {
     // Whether the area accepts touches, passed to the support state before it handles an event.
     val enabled = Prop(true)
     // Whether the area is currently held down, filled from the support state's pressed result.
-    val pressed = Prop(false)
+    val pressed = Prop(false, true)
     // Whether a pointer is hovering over the area, filled from the support state's hover result.
-    val hasHover = Prop(false)
+    val hasHover = Prop(false, true)
     // The pointer cursor shown over the area, passed to the support state after mapping its enum.
     val mouseCursor = Prop(MouseCursor.Default)
     // The pointer's x inside the area in logical pixels, filled before a callback reads it.
-    val mouseX = Prop(0f)
+    val mouseX = Prop(0f, true)
     // The pointer's y inside the area in logical pixels, filled before a callback reads it.
-    val mouseY = Prop(0f)
+    val mouseY = Prop(0f, true)
     // The pointer's x when the last primary press began, filled before a callback reads it.
-    val pressedX = Prop(0f)
+    val pressedX = Prop(0f, true)
     // The pointer's y when the last primary press began, filled before a callback reads it.
-    val pressedY = Prop(0f)
+    val pressedY = Prop(0f, true)
     // Fires on a click, after the release stayed inside the target and no parent scroll took the drag.
     val clicked = Cb<() -> Unit>()
     // Fires on each pointer move while a button or finger is held.
@@ -163,10 +163,13 @@ open class SlintTouchAreaElementState : ItemState() {
         if (pressedX.value != runtime.pressedX) pressedX.set(runtime.pressedX)
         // The pointer's vertical place at the last primary press.
         if (pressedY.value != runtime.pressedY) pressedY.set(runtime.pressedY)
-        // The area's left edge in the window.
-        if (absoluteX.value != runtime.absoluteX) absoluteX.set(runtime.absoluteX)
-        // The area's top edge in the window.
-        if (absoluteY.value != runtime.absoluteY) absoluteY.set(runtime.absoluteY)
+        // Only an element whose written code reads its window place needs the copied place updated.
+        if (tracksAbsolutePosition) {
+            // The area's left edge in the window.
+            if (absoluteX.value != runtime.absoluteX) absoluteX.set(runtime.absoluteX)
+            // The area's top edge in the window.
+            if (absoluteY.value != runtime.absoluteY) absoluteY.set(runtime.absoluteY)
+        }
     }
 }
 
@@ -212,8 +215,9 @@ fun SlintTouchAreaElement(
         }
     }
     // Authored semantics when the source gave this touch area a role, name, state or action.
+    // A touch area is one stop for TalkBack, so its children's words merge into its own node as Compose's clickable does.
     val semantics = if (state.hasAccessibleSemantics()) {
-        Modifier.slintSemantics(state, fallbackAction = { state.clicked.f?.invoke() })
+        Modifier.slintSemantics(state, fallbackAction = { state.clicked.f?.invoke() }, mergesDescendants = true)
     } else {
         Modifier
     }
@@ -225,7 +229,6 @@ fun SlintTouchAreaElement(
             .then(semantics)
             .slintTestTag(state),
     ) {
-        // Draw the real touch target over the authored box with opacity; the semantics stay on the authored box.
         SlintTouchArea(
             state = state.runtime,
             modifier = Modifier.slintOpacity(state),
@@ -259,7 +262,7 @@ open class SlintFocusScopeElementState : ItemState() {
     // Whether Tab visits the scope, passed to the support state before it walks Tab order.
     val focusOnTabNavigation = Prop(true)
     // Whether the scope holds keyboard focus, filled from the support state's focus callback.
-    val hasFocus = Prop(false)
+    val hasFocus = Prop(false, true)
     // Fires on capture-key-pressed before normal key delivery.
     val captureKeyPressed = Cb<(KeyEvent) -> EventResult>()
     // Fires on capture-key-released before normal key release delivery.
@@ -413,7 +416,6 @@ fun SlintFocusScopeElement(
     }
     // The authored accessibility rides on the same node that receives focus.
     val semantics = Modifier.slintSemantics(state)
-    // Draw the real focus scope with opacity, assigned size, semantics and the written test tag.
     SlintFocusScope(
         state = state.runtime,
         modifier = modifier

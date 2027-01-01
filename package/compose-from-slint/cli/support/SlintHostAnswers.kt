@@ -109,6 +109,8 @@ fun SlintHostAnswersHost(content: @Composable () -> Unit) {
     // Read the host answer at the root so a changed system accent invalidates this screen.
     val host = LocalSlintContext.current.host
     SlintHostAnswers.accentColor = host.accentColor
+    // Count the local this bridge provides while an opening is measured.
+    SlintMeasurement.recordCompositionLocals(1)
     CompositionLocalProvider(LocalSlintHostAnswersHost provides true) {
         content()
     }

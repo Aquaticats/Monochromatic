@@ -135,7 +135,7 @@ fn repeater_item_name_avoids_inherited_component_property() {
     let (text, _support) = generate("repeater_item_name.slint");
     // The row item field avoids the inherited caption property and the row binds it to that property.
     assert!(
-        text.contains("val caption1 = Prop<String>(initialCaption1)"),
+        text.contains("val caption1 = Prop<String>(initialCaption1, true)"),
         "text: {text}"
     );
     assert!(
