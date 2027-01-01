@@ -98,6 +98,13 @@ class FolderListLineHeightsWiringTest {
         return node.boundsInRoot.top / composeTestRule.density.density
     }
 
+    /** Drawn left in dp of the first node matching [matcher]. */
+    private fun drawnLeftDp(matcher: SemanticsMatcher): Float {
+        /** Drawn node the matcher finds. */
+        val node = composeTestRule.onNode(matcher, useUnmergedTree = true).fetchSemanticsNode()
+        return node.boundsInRoot.left / composeTestRule.density.density
+    }
+
     /** The heading letter and the folder name keep their Material line heights at 100 percent text. */
     @Test
     fun headingAndNameKeepTheirLineHeightsAt100() {
@@ -126,5 +133,14 @@ class FolderListLineHeightsWiringTest {
         /** Top of the second name of the second line, which shares that line when wrapping measures the drawn size. */
         val ash: Float = drawnTopDp(hasText("Ash Grove"))
         assertTrue("Alder Garden top $alder dp and Ash Grove top $ash dp differ", abs(alder - ash) <= TOLERANCE_DP)
+    }
+
+    /** In light mode the names stand after the rail boundary, as the hand-written picker placed them: rail, rule, then names. */
+    @Test
+    fun namesStandAfterTheRailBoundaryInLight() {
+        showPicker(1f)
+        /** Left edge of the first folder name's text, in dp: 48 rail, 1 boundary, 12 names start, 4 text padding. */
+        val left: Float = drawnLeftDp(hasText("Aster Vale"))
+        assertTrue("first name stands at $left dp, expected 65", abs(left - 65f) <= TOLERANCE_DP)
     }
 }

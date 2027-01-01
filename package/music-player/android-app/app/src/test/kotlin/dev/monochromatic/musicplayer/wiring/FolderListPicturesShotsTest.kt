@@ -174,7 +174,7 @@ private val CONDITIONS: List<PictureCondition> = listOf(
 /** Draws the folder picker in every condition and saves its pixels and drawn bounds. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(qualifiers = "w411dp-h891dp-xxhdpi")
+@Config(qualifiers = "w851dp-h891dp-xxhdpi")
 class FolderListPicturesShotsTest {
     @get:Rule
     val composeTestRule = createComposeRule()
@@ -230,6 +230,7 @@ class FolderListPicturesShotsTest {
         val nodesFile = File(folder, "$prefix-nodes.jsonl")
         nodesFile.writeText("")
         val context: Context = ApplicationProvider.getApplicationContext()
+        // The activity window is wide and tall enough for every condition, so a wide stage is not centred outside it.
         var condition by mutableStateOf(CONDITIONS.first())
         composeTestRule.setContent {
             val configuration = if (condition.dark) nightConfiguration(context) else context.resources.configuration
