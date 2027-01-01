@@ -18,6 +18,9 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
+  GCLOUD_DEFAULT_IMAGE_FAMILY,
+} from '../../../dist/final/node/index.mjs';
+import {
   createSandbox,
   installFakeSystemdRun,
   runCli,
@@ -77,6 +80,7 @@ function devToolsImage({
     diskSizeGb,
     labels: {
       mvm: 'true',
+      'mvm-image-base': GCLOUD_DEFAULT_IMAGE_FAMILY,
       'mvm-image-made-at': String(Date.now() - 3_600_000,),
       'mvm-image-digest': DIGEST,
     },
@@ -206,7 +210,7 @@ await describe({
         expect(creates,).toHaveLength(1,);
         expect(creates[0],).toContain('--image=mvm-devtools-fresh',);
         expect(creates[0],).toContain('--image-project=blue-example-project',);
-        expect(creates[0],).not.toContain('--image-family=ubuntu-2404-lts-amd64',);
+        expect(creates[0],).not.toContain('--image-family=ubuntu-2604-lts-amd64',);
         expect(creates[0],).toContain('--size=50GB',);
         const world = await readGcloudWorld({ state: prepared.state, },);
         const disk = world.disks?.[0];
@@ -238,7 +242,7 @@ await describe({
         expect(result.stderr,).toContain('starts a dev-tools image bake beside itself',);
         const creates = await diskCreates(prepared.state,);
         expect(creates,).toHaveLength(1,);
-        expect(creates[0],).toContain('--image-family=ubuntu-2404-lts-amd64',);
+        expect(creates[0],).toContain('--image-family=ubuntu-2604-lts-amd64',);
         expect(creates[0],).toContain('--size=20GB',);
         const unitArgs = await waitForSystemdRunCalls({
           sandbox,
@@ -268,7 +272,7 @@ await describe({
         const creates = await diskCreates(prepared.state,);
         expect(creates,).toHaveLength(2,);
         expect(creates[0],).toContain('--image=mvm-devtools-refused',);
-        expect(creates[1],).toContain('--image-family=ubuntu-2404-lts-amd64',);
+        expect(creates[1],).toContain('--image-family=ubuntu-2604-lts-amd64',);
         expect(creates[1],).toContain('--size=20GB',);
         await waitForSystemdRunCalls({
           sandbox,
@@ -352,7 +356,7 @@ await describe({
         expect(creates,).toHaveLength(1,);
         expect(creates[0],).toContain(`--zone=${otherZone}`,);
         expect(creates[0],).toContain('--image=mvm-devtools-fresh',);
-        expect(creates[0],).not.toContain('--image-family=ubuntu-2404-lts-amd64',);
+        expect(creates[0],).not.toContain('--image-family=ubuntu-2604-lts-amd64',);
         expect(await systemdRunCalls(sandbox,),).toEqual([],);
       },
     },),
@@ -373,7 +377,7 @@ await describe({
         expect(result.stderr,).toContain('boots the plain Ubuntu family and starts no bake');
         const creates = await diskCreates(prepared.state,);
         expect(creates,).toHaveLength(1,);
-        expect(creates[0],).toContain('--image-family=ubuntu-2404-lts-amd64',);
+        expect(creates[0],).toContain('--image-family=ubuntu-2604-lts-amd64',);
         expect(creates[0],).toContain('--size=20GB',);
         expect(await systemdRunCalls(sandbox,),).toEqual([],);
       },

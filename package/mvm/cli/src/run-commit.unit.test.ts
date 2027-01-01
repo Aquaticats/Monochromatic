@@ -2912,7 +2912,7 @@ await describe({
             const diskCreates = await gcloudCallsOf({ first: 'compute', second: 'disks', state, third: 'create', },);
             expect(diskCreates,).toHaveLength(1,);
             const diskCreateText = diskCreates[0]?.join(' ',) ?? '';
-            expect(diskCreateText,).toContain('--image-family=ubuntu-2404-lts-amd64',);
+            expect(diskCreateText,).toContain('--image-family=ubuntu-2604-lts-amd64',);
             expect(diskCreateText,).toContain('--image-project=ubuntu-os-cloud',);
             const creates = await gcloudCallsOf({ first: 'compute', second: 'instances', state, third: 'create', },);
             expect(creates,).toHaveLength(1,);

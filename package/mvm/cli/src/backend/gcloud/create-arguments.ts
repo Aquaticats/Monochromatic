@@ -302,7 +302,7 @@ export function gcloudMetadataArg({
 }
 
 /**
- The image arguments one fresh create passes: the default Ubuntu 24.04 family
+ The image arguments one fresh create passes: the default Ubuntu 26.04 family
  from `ubuntu-os-cloud` when no image was named or `ubuntu` was, a full image
  reference unchanged when it carries a slash, or an image name in
  `ubuntu-os-cloud` otherwise.
@@ -313,7 +313,7 @@ export function gcloudMetadataArg({
 
  @example
  ```ts
- gcloudImageArgs(); // ['--image-family=ubuntu-2404-lts-amd64', '--image-project=ubuntu-os-cloud']
+ gcloudImageArgs(); // ['--image-family=ubuntu-2604-lts-amd64', '--image-project=ubuntu-os-cloud']
  ```
  */
 export function gcloudImageArgs({
