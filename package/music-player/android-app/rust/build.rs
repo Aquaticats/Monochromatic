@@ -6,7 +6,8 @@
 //! dependencies (`search-core`,
 //! `audio-file-facts`,
 //! `theme-roles`,
-//! `folder-rail` and `play-queue`,
+//! `folder-rail`,
+//! `play-queue` and `play-session`,
 //! all behind their `uniffi` feature) and writes
 //! `uniffi_bindgen_kotlin_jni.uniffi.rs` into `OUT_DIR` for every target,
 //! because the host build also carries the generated exports for the Robolectric tests.

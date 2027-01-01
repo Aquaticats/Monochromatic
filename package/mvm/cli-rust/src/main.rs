@@ -81,6 +81,30 @@ mod running_git_with_a_deadline;
 mod scan_a_branch_answer;
 
 /// What:
+///     Reads the spot-machine log files today's TypeScript program writes.
+/// Why:
+///     `spot-providers` and later commands answer from the same records without starting Node.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as spotMachineLog from './backend/run-report/spot-machine-log.ts';
+/// ```
+#[cfg(unix)]
+mod spot_machine_log;
+
+/// What:
+///     Answers `mvm spot-providers` from the spot-machine log without starting Node.
+/// Why:
+///     The command prints today's lines and exits with today's status from the shared reader.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { printSpotProviders } from './spot-providers-command.ts';
+/// ```
+#[cfg(unix)]
+mod spot_providers_answer;
+
+/// What:
 ///     Builds today's sentence for a missing,
 ///     retired or unknown backend word.
 /// Why:
@@ -301,17 +325,17 @@ fn main() {
             let _ = error.print();
             std::process::exit(1);
         }
-        command_line_answer::Answer::Scan {
+        command_line_answer::Answer::Answered {
             stdout,
             stderr,
             status,
         } => {
-            // What: write the scan's finding lines on standard output and its count lines on standard error.
-            // Why:  today's program prints findings on standard output and every count on standard error.
+            // What: write the command's lines on the stream each goes to and end with its status.
+            // Why:  spot-providers and scan-a-branch print today's streams and exit statuses themselves.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // console.log(finding); console.error(report); process.exit(status);
+            // process.stdout.write(stdout); process.stderr.write(stderr); process.exit(status);
             // ```
             print!("{stdout}");
             eprint!("{stderr}");

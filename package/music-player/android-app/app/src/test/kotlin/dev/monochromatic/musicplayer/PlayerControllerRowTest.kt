@@ -1,4 +1,5 @@
 package dev.monochromatic.musicplayer
+import dev.monochromatic.musicplayer.core.playSession
 
 import dev.monochromatic.musicplayer.core.Session
 import org.junit.Assert.assertEquals
@@ -88,7 +89,7 @@ class PlayerControllerRowTest {
         controller.beginLoad()
         controller.reconcileLibrary(tracks.take(2))
         controller.activateRow(0, autoPlayOnSelect = false)
-        controller.finishLoad(tracks = tracks, session = Session(selected = controller.trackUriAt(1)))
+        controller.finishLoad(tracks = tracks, session = playSession(selected = controller.trackUriAt(1)))
         assertEquals(0, controller.uiState.currentIndex)
         assertFalse(controller.uiState.playing)
         assertEquals(1, engine.loads.size)
@@ -133,7 +134,7 @@ class PlayerControllerRowTest {
     fun theRestoredRowStartsOnATapWithoutReloading() {
         controller.finishLoad(
             tracks = (0 until 3).map { number -> trackOf("Alpha", number) },
-            session = Session(selected = "content://invented/alpha/2"),
+            session = playSession(selected = "content://invented/alpha/2"),
         )
         assertEquals(2, controller.uiState.currentIndex)
         assertFalse(controller.uiState.playing)

@@ -4714,7 +4714,9 @@ recording a notice for the person's next command.
 The service waits for one sweep no longer than `OBJECT_STEP_CEILING`.
 When that wait ends,
 the sweep thread stops by itself at its next worktree,
-and only one sweep of a repository runs at a time.
+and only one sweep of a repository runs at a time;
+the sweeps of one repository claimed together therefore run one after another,
+and a sweep another one is running leaves the waiting records in `pending` without a claim or a try.
 Each worktree a sweep starts to look at is recorded beside its record,
 before the look,
 so a slow or stuck worktree costs its own turn only,
@@ -25789,6 +25791,17 @@ The items inside one work directory run beside each other,
 and which of them may is the next section
 (`src/the_background_commit_helper/after_commit_work_of_the_service/service_work_drain_pending_claims.rs`,
 `src/the_background_commit_helper/after_commit_work_of_the_service/service_work_items_side_by_side.rs`).
+A look claims every pending record of one kind for one worktree together,
+and the round works those records off one after another:
+one upkeep run covers every maintenance record of its repository,
+and each landed sweep runs after the one before it,
+so a repository's hundred waiting upkeep records settle in a few rounds instead of one per round.
+Their claims are renewed with the look's claims,
+and a service killed while holding them leaves them to the next service after their lease.
+What the maintenance records of one repository share is read once for the batch,
+in the one look that lists the clone records and tries the unfinished adds.
+Each landed sweep still lists the worktrees that stand when it runs,
+because an earlier sweep of its batch may remove one.
 Nothing is shared mutably:
 the handlers are read-only,
 every claim is still made by an atomic rename,
@@ -25805,6 +25818,8 @@ and `main` was pushed by hand.
 So every kind names the thing two items of it may stand in each other's way over,
 and the drain runs at most one item of each such thing at a time,
 with different things side by side.
+Records of one kind for one worktree are claimed together and worked one after another,
+so the one thing they share is never held twice.
 The two keys are the worktree an item names (its `repository`) and the branch a push names.
 Nothing else is shared:
 the handlers are read-only values,
@@ -25898,7 +25913,8 @@ and a slow job can run longer than the claim it holds lasts (`CLAIM_LEASE`).
 `git maintenance run --auto` takes the repository's own packs and locks over the common object store,
 so one repository has one upkeep at a time;
 the drain already runs one upkeep per repository,
-keyed by the repository.
+keyed by the repository,
+and every maintenance record of that repository claimed in the round settles from that one run.
 Upkeeps of different repositories run beside each other.
 
 ##### Prewarm

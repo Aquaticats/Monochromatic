@@ -285,6 +285,7 @@ export component NumberStepper inherits Rectangle {
         background: root.editing ? Theme.surface-high : transparent;
 
         value-text := Text {
+            font-variations: Theme.variations(self.font-size, 0);
             x: root.pair-x;
             y: 0px;
             width: root.number-text-width;
@@ -298,6 +299,7 @@ export component NumberStepper inherits Rectangle {
             accessible-role: none;
         }
         unit-text := Text {
+            font-variations: Theme.variations(self.font-size, 0);
             x: root.pair-x + root.number-text-width + root.unit-gap;
             y: 0px;
             width: self.preferred-width;
@@ -376,6 +378,7 @@ export component NumberStepper inherits Rectangle {
             }
         }
         field := TextInput {
+            font-variations: Theme.variations(self.font-size, 0);
             x: root.pair-x;
             y: 0px;
             width: root.number-text-width;

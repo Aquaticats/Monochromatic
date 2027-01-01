@@ -609,14 +609,17 @@ where
                 // One item's handler stopped unexpectedly: that item fails with what happened, and the rest of its wave goes on.
                 AnAnswer::Stopped(said) => Verdict::Failed(said),
             };
-            held = match settle_with_the_words(
-                held,
-                work_dir,
-                items[starting[at]].clone(),
-                verdict,
-                kind,
-            )
-            .await
+            // The items beside this one go on while its record is settled: the settling needs a place of the process's
+            //  bound, and the next free one may already be given to one of them.
+            held = match answers
+                .while_awaiting(settle_with_the_words(
+                    held,
+                    work_dir,
+                    items[starting[at]].clone(),
+                    verdict,
+                    kind,
+                ))
+                .await
             {
                 Some(back) => back,
                 None => {

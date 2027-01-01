@@ -21,9 +21,9 @@ component QuarterLetter inherits Rectangle {
     in property <color> ink;
     clip: true;
     letter-text := Text {
+        font-variations: Theme.variations(self.font-size, 0);
         // An empty quarter shows a dash, so it reads as "none" and not as a gap.
         text: root.letter == "" ? "–" : root.letter;
-        font-family: "Inter Variable";
         font-size: Theme.title-medium;
         font-weight: 600;
         color: root.ink;
@@ -52,19 +52,19 @@ export component RoundButtonMeasure inherits Rectangle {
     property <string> album-letter: DeckLabels.first-character(root.album);
     property <string> track-letter: DeckLabels.first-character(root.track);
     album-line := Text {
+        font-variations: Theme.variations(self.font-size, 0);
         opacity: 0;
         accessible-role: none;
         text: root.album-letter;
-        font-family: "Inter Variable";
         font-size: Theme.title-medium;
         font-weight: 600;
         wrap: no-wrap;
     }
     track-line := Text {
+        font-variations: Theme.variations(self.font-size, 0);
         opacity: 0;
         accessible-role: none;
         text: root.track-letter;
-        font-family: "Inter Variable";
         font-size: Theme.title-medium;
         font-weight: 600;
         wrap: no-wrap;
