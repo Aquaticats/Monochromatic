@@ -56,25 +56,6 @@ pub(crate) struct MakerProcess {
     pub(crate) started_at: String,
 }
 
-/// Whether a note names a machine run by mvm's own starter.
-/// What:
-///     `pub(crate) fn is_mac_starter_note(folder: &str) -> bool` checks whether the attempt folder's last part begins `macos-` or `windows-`.
-///     Its sibling is today's `isMacStarterNote`.
-/// Why:
-///     Starter notes read their state from a process record while Linux notes read UTM's rows.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const isMacStarterNote = (note) => note.folder.slice(note.folder.lastIndexOf('/') + 1).match(/^(macos|windows)-/) !== null;
-/// ```
-pub(crate) fn is_mac_starter_note(folder: &str) -> bool {
-    let base: &str = match folder.rfind('/') {
-        Some(index) => &folder[index + 1..],
-        None => folder,
-    };
-    return base.starts_with("macos-") || base.starts_with("windows-");
-}
-
 /// Parse one process record.
 /// What:
 ///     `pub(crate) fn parse_maker_process` answers nothing for empty text,

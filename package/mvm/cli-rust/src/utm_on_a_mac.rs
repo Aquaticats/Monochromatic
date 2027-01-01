@@ -1,20 +1,23 @@
 //! What:
 //!     Reads UTM's settings and machine list on one Mac,
-//!     runs bounded `utmctl` calls,
+//!     runs bounded `utmctl` calls and the address question,
 //!     ends machines by the identity their note carries,
 //!     and reads Mac process records and attempt folders.
 //! Why:
-//!     Listing UTM machines and destroying one both need the same Mac calls,
+//!     Listing,
+//!     exec and destroy need the same Mac calls,
 //!     failure words and clean-up steps in one place.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! // package/mvm/cli/src/backend/utm/{config,utmctl,utm-list,utm-end,utm-mac-end,mac-recorded-process}.ts
+//! // package/mvm/cli/src/backend/utm/{config,utmctl,utm-list,utm-end,mac-recorded-process,mac-guest-note-kind}.ts
 //! ```
 
 /// Declare Mac process records,
 /// folder checks and recorded process ending.
 mod mac_process;
+/// Declare the starter-note kind check.
+mod starter_note;
 /// Declare ending a machine a note names and removing its folder and note.
 mod utm_end;
 /// Declare the UTM list call and its row parser.
@@ -78,15 +81,14 @@ pub(crate) fn failure_detail(answer: &HostCommandAnswer) -> String {
 /// Export the Mac process record and folder helpers.
 /// What:
 ///     `MakerProcess`,
-/// `is_mac_starter_note`,
 /// `read_maker_process`,
 ///     `read_mac_starter_process`,
 /// `folder_stands`,
 /// `recorded_process_alive`
 ///     and `end_recorded_process` read and change Mac processes and folders.
-///     Their sibling is today's process-record and Mac guest note modules.
+///     Their sibling is today's process-record module.
 /// Why:
-///     Both the listing and the destroy read the same records and the same folder question.
+///     Listing and destroy read the same records and the same folder question.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -96,11 +98,23 @@ pub(crate) use mac_process::{
     MakerProcess,
     end_recorded_process,
     folder_stands,
-    is_mac_starter_note,
     read_mac_starter_process,
     read_maker_process,
     recorded_process_alive,
 };
+/// Export the starter-note kind check.
+/// What:
+///     `is_mac_starter_note` answers whether a note's attempt folder names a macOS or Windows starter machine.
+///     Its sibling is today's `isMacStarterNote`.
+/// Why:
+///     Listing,
+/// exec and destroy treat starter notes differently from Linux notes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { isMacStarterNote } from './backend/utm/mac-guest-note-kind.ts';
+/// ```
+pub(crate) use starter_note::is_mac_starter_note;
 /// Export the machine-ending helpers shared by the listing clean-up and the destroy.
 /// What:
 ///     `assert_attempt_folder`,
@@ -112,7 +126,7 @@ pub(crate) use mac_process::{
 ///     `clear_orphan_machine_key_folders` and `end_utm_machine` end or clear what a note names.
 ///     Their sibling is today's `utm-end.ts` and `utm-ssh-keys.ts`.
 /// Why:
-///     Both commands refuse folders outside mvm's root and remove what only a proven-gone machine leaves.
+///     The commands refuse folders outside mvm's root and remove what only a proven-gone machine leaves.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -133,7 +147,8 @@ pub(crate) use utm_end::{
 ///     `UtmListRow` holds one printed row and `utm_list` asks UTM for its list.
 ///     Their sibling is today's `UtmListRow` and `utmList`.
 /// Why:
-///     Both commands match a note to UTM's rows by its identifier.
+///     Listing,
+/// exec and destroy match a note to UTM's rows by its identifier.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -150,22 +165,31 @@ pub(crate) use utm_list::{
 ///     Their sibling is today's `utmctlCommand`,
 /// `utmctlTimeoutMs` and `utmDataDir`.
 /// Why:
-///     Both commands read the same environment variables and hand over when one is malformed.
+///     Every UTM answer reads the same environment variables and hands over when one is malformed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { utmctlCommand, utmctlTimeoutMs, utmDataDir } from './backend/utm/config.ts';
 /// ```
 pub(crate) use utm_settings::UtmSettings;
-/// Export one `utmctl` call and its refusing wrapper.
+/// Export the bounded `utmctl` calls.
 /// What:
-///     `run_utmctl` answers one bounded call.
-///     Its sibling is today's `runUtmctl`.
+///     `run_utmctl` answers one bounded call,
+/// `utmctl_or_throw` refuses a failed answer in today's words,
+/// and `utm_ip_address` asks UTM for one machine's address.
+///     Their sibling is today's `runUtmctl`,
+/// `utmctlOrThrow` and `utmIpAddress`.
 /// Why:
-///     Listing and destroying both ask UTM through the kept SSH connection.
+///     Listing,
+/// destroy and exec ask UTM through the kept SSH connection.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { runUtmctl, utmctlOrThrow } from './backend/utm/utmctl.ts';
+/// import { utmIpAddress } from './backend/utm/utm-list.ts';
 /// ```
-pub(crate) use utmctl::run_utmctl;
+pub(crate) use utmctl::{
+    run_utmctl,
+    utm_ip_address,
+    utmctl_or_throw,
+};

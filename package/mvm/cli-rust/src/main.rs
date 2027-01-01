@@ -31,6 +31,18 @@ use monochromatic_empty_home as _;
 mod command_line_answer;
 
 /// What:
+///     Finds the module that answers one command for one backend.
+/// Why:
+///     The file that reads the command line stays the same when another command moves here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { answerOfTheBackend } from './which-backend-answers-a-command.ts';
+/// ```
+#[cfg(unix)]
+mod which_backend_answers_a_command;
+
+/// What:
 ///     Hands a command line to today's TypeScript program.
 /// Why:
 ///     A command this program does not answer runs there unchanged.
@@ -520,14 +532,27 @@ mod hyper_v_exec_answer;
 mod utm_list_answer;
 
 /// What:
-///     Holds the Mac calls,
-///     settings and clean-up steps the UTM listing and destroy share.
+///     Answers `mvm --backend utm exec <name> -- <command…>` for a Linux guest of a Mac.
 /// Why:
-///     Both commands end machines and read UTM's list through the same host calls.
+///     The ordinary exec runs the guest command over SSH without starting Node.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import * as utmEnd from './backend/utm/utm-end.ts';
+/// import { utmBackend } from './backend/utm/operations.ts';
+/// ```
+#[cfg(unix)]
+mod utm_exec_answer;
+
+/// What:
+///     Holds the Mac calls,
+///     settings and clean-up steps the UTM answers share.
+/// Why:
+///     Listing,
+///     exec and destroy ask the Mac the same questions and end its machines the same way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { utmList, utmIpAddress } from './backend/utm/utm-list.ts';
 /// ```
 #[cfg(unix)]
 mod utm_on_a_mac;
