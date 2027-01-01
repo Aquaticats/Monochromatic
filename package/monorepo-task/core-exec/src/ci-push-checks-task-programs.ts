@@ -262,7 +262,9 @@ function bodyRunsNode(body: BuildTarget,): boolean {
  @returns whether the word names oxlint
  */
 function wordRunsOxlint(word: string,): boolean {
-  /** Last path segment of the word. */
+  /**
+   Last path segment of the word.
+   */
   const base = word.slice(word.lastIndexOf('/',) + 1,);
   return base === OXLINT_PROGRAM;
 }

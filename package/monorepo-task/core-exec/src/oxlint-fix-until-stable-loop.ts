@@ -211,9 +211,13 @@ function isExecutionFailure(result: OxlintRunResult,): boolean {
  @returns whether it is a diagnostic header
  */
 function isDiagnosticHeaderLine(line: string,): boolean {
-  /** Line without leading spaces. */
+  /**
+   Line without leading spaces.
+   */
   const trimmed = line.trimStart();
-  /** First character of the line, `x` for an error or `!` for a warning. */
+  /**
+   First character of the line, `x` for an error or `!` for a warning.
+   */
   const marker = trimmed.charAt(0,);
   return ((marker === 'x') || (marker === '!'))
     && (trimmed.charAt(1,) === ' ')
