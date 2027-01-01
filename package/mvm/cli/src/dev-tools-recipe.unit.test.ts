@@ -79,6 +79,24 @@ async function rootWithFixedLock(): Promise<string> {
         },
         version: '0.9.100',
       },
+      'age': {
+        artifacts: {
+          'linux-x64': {
+            sha256: '7a'.repeat(32,),
+            url: 'https://example.invalid/age.tar.gz',
+          },
+        },
+        version: '1.4.0',
+      },
+      'cargo-binstall': {
+        artifacts: {
+          'linux-x64': {
+            sha256: '7b'.repeat(32,),
+            url: 'https://example.invalid/cargo-binstall.tgz',
+          },
+        },
+        version: '1.31.0',
+      },
       'cargo:monochromatic-cargo-shadow': {
         artifacts: {
           'linux-x64': {
@@ -88,6 +106,15 @@ async function rootWithFixedLock(): Promise<string> {
         },
         version: '0.1.5-alpha.66',
       },
+      'cargo:monochromatic-file-enforcer-cli': {
+        artifacts: {
+          'linux-x64': {
+            sha256: '7c'.repeat(32,),
+            url: 'https://example.invalid/file-enforcer.tar.gz',
+          },
+        },
+        version: '0.1.4-alpha.14',
+      },
       'cargo:monochromatic-lint': {
         artifacts: {
           'linux-x64': {
@@ -96,6 +123,28 @@ async function rootWithFixedLock(): Promise<string> {
           },
         },
         version: '1.4.5',
+      },
+      'cargo:slint-viewer': {
+        artifacts: {},
+        version: '1.19.1',
+      },
+      'ripgrep': {
+        artifacts: {
+          'linux-x64': {
+            sha256: '7d'.repeat(32,),
+            url: 'https://example.invalid/ripgrep.tar.gz',
+          },
+        },
+        version: '16.0.0',
+      },
+      'sops': {
+        artifacts: {
+          'linux-x64': {
+            sha256: '7e'.repeat(32,),
+            url: 'https://example.invalid/sops-amd64',
+          },
+        },
+        version: '3.13.3',
       },
       java: {
         artifacts: {
@@ -396,7 +445,7 @@ await describe({
          Pins both recipes share from the lock and recorded releases.
          */
         const pins = await devToolsPinsOf({ root, },);
-        for (const release of [pins.node, pins.pnpm, pins.pants, pins.linter, pins.nextest, pins.cargoShadow, pins.podman, pins.pwsh, pins.git, pins.gitManpages, pins.gitLfs, pins.openssh, pins.rustupInit,]) {
+        for (const release of [pins.node, pins.pnpm, pins.pants, pins.linter, pins.nextest, pins.cargoShadow, pins.podman, pins.pwsh, pins.age, pins.fileEnforcer, pins.cargoBinstall, pins.sops, pins.ripgrep, pins.git, pins.gitManpages, pins.gitLfs, pins.openssh, pins.rustupInit,]) {
           for (const needle of [release.url, release.sha256,]) {
             expect(ubuntu.script,).toContain(needle,);
             expect(cachyos.script,).toContain(needle,);
@@ -416,6 +465,11 @@ await describe({
           `git-lfs=${pins.gitLfs.release}`,
           `openssh=${pins.openssh.release}`,
           `pwsh=${pins.pwsh.release}`,
+          `age=${pins.age.release}`,
+          `file-enforcer=${pins.fileEnforcer.release}`,
+          `slint-viewer=${pins.slintViewer.release}`,
+          `sops=${pins.sops.release}`,
+          `ripgrep=${pins.ripgrep.release}`,
         ]) {
           // The digest of the install lines follows the release.
           expect(cachyos.script,).toContain(`'${line}:`,);
@@ -433,7 +487,7 @@ await describe({
          Pins whose digests the script must print before checking each archive.
          */
         const pins = await devToolsPinsOf({ root: REPO_ROOT, },);
-        for (const release of [pins.node, pins.pnpm, pins.pants, pins.linter, pins.nextest, pins.cargoShadow, pins.podman, pins.pwsh, pins.git, pins.gitLfs, pins.openssh, pins.rustupInit,]) {
+        for (const release of [pins.node, pins.pnpm, pins.pants, pins.linter, pins.nextest, pins.cargoShadow, pins.podman, pins.pwsh, pins.age, pins.fileEnforcer, pins.cargoBinstall, pins.sops, pins.ripgrep, pins.git, pins.gitLfs, pins.openssh, pins.rustupInit,]) {
           expect(script,).toContain(`printf '%s  %s\\n' ${release.sha256} `,);
         }
       },
@@ -483,12 +537,17 @@ await describe({
           `git-lfs=${pins.gitLfs.release}:`,
           `openssh=${pins.openssh.release}:`,
           `pwsh=${pins.pwsh.release}:`,
+          `age=${pins.age.release}:`,
+          `file-enforcer=${pins.fileEnforcer.release}:`,
+          `slint-viewer=${pins.slintViewer.release}:`,
+          `sops=${pins.sops.release}:`,
+          `ripgrep=${pins.ripgrep.release}:`,
           `packages=${DEV_TOOLS_PACKAGES.join(' ',)}:`,
         ]) {
           expect(script,).toContain(`'${line}`,);
         }
         expect(script,).toContain(`'digest=${digest}'`,);
-        for (const tool of ['node', 'npm', 'npx', 'pnpm', 'pants', 'monochromatic-lint', 'cargo-nextest', 'git', 'git-lfs', 'pwsh', 'rustup',]) {
+        for (const tool of ['node', 'npm', 'npx', 'pnpm', 'pants', 'monochromatic-lint', 'age', 'age-keygen', 'file-enforcer', 'slint-viewer', 'sops', 'rg', 'cargo-nextest', 'git', 'git-lfs', 'pwsh', 'rustup',]) {
           expect(script,).toContain(`/usr/local/bin/${tool}`,);
         }
         expect(script,).toContain('CARGO_HOME=/opt/mvm-dev-tools/rustup-cargo',);
@@ -521,6 +580,11 @@ await describe({
           `dev_tools_has 'git-lfs' '${pins.gitLfs.release}:`,
           `dev_tools_has 'openssh' '${pins.openssh.release}:`,
           `dev_tools_has 'pwsh' '${pins.pwsh.release}:`,
+          `dev_tools_has 'age' '${pins.age.release}:`,
+          `dev_tools_has 'file-enforcer' '${pins.fileEnforcer.release}:`,
+          `dev_tools_has 'slint-viewer' '${pins.slintViewer.release}:`,
+          `dev_tools_has 'sops' '${pins.sops.release}:`,
+          `dev_tools_has 'ripgrep' '${pins.ripgrep.release}:`,
           `dev_tools_has 'rust' '${pins.rust.release}:`,
           `dev_tools_has 'rustup-init' '${pins.rustupInit.release}:`,
         ]) {
@@ -718,6 +782,11 @@ await describe({
          */
         const files = [
           { ends: '-linux-arm64.tar.gz', starts: 'powershell-', },
+          { ends: '-linux-arm64.tar.gz', starts: 'age-v', },
+          { ends: '-aarch64-unknown-linux-gnu.tar.gz', starts: 'monochromatic-file-enforcer-cli-', },
+          { ends: '-aarch64-unknown-linux-gnu-glibc2.36.tgz', starts: 'cargo-binstall-', },
+          { ends: '.linux.arm64', starts: 'sops-v', },
+          { ends: '-aarch64-unknown-linux-gnu.tar.gz', starts: 'ripgrep-', },
           { ends: '-linux-arm64.tar.gz', starts: 'node-v', },
           { ends: '-linux_aarch64', starts: 'pants.', },
           { ends: '-aarch64-unknown-linux-gnu.tar.gz', starts: 'monochromatic-lint-', },

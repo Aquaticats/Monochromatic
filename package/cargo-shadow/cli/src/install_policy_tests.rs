@@ -810,6 +810,148 @@ fn a_base_commit_without_the_lockfile_still_sets_a_young_indirect_release_back()
     );
 }
 
+// What: the second crate root beside `package/p/one` in the multiple-lockfile fixtures.
+// Why: it holds a lockfile the base comparison must read even when only another folder is installed.
+const SECOND_CRATE_DIR: &str = "package/p/two";
+// What: the third crate root beside `package/p/one` in the multiple-lockfile fixtures.
+// Why: it holds the lockfile of the unselected folder whose base version the other folders trust.
+const THIRD_CRATE_DIR: &str = "package/p/three";
+
+/// What:
+/// builds a repository with three committed lockfiles and then changes the selected folder's lockfile.
+/// Why:
+/// a base comparison that reads only named folders misses the trusted version the third lockfile holds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function repositoryWithThreeBaseLocks(selected: string, second: string, third: string, current: string): [TempDir, string]
+/// ```
+fn repository_with_three_base_locks(
+    selected: &str,
+    second: &str,
+    third: &str,
+    current: &str,
+) -> (tempfile::TempDir, String) {
+    let root = scratch();
+    git_in(root.path(), &["init", "--quiet"]);
+    // What: `base_locks` pairs each crate root with the lockfile text it commits.
+    // Why: all three lockfiles stand in one base commit, so the lock of one folder can hold a version the selected folder's lock lacks.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const baseLocks: [string, string][] = [[CRATE_DIR, selected], [SECOND_CRATE_DIR, second], [THIRD_CRATE_DIR, third]];
+    // ```
+    let base_locks: [(&str, &str); 3] = [
+        (CRATE_DIR, selected),
+        (SECOND_CRATE_DIR, second),
+        (THIRD_CRATE_DIR, third),
+    ];
+    for (dir, text) in base_locks {
+        fs::create_dir_all(root.path().join(dir)).expect("crate dir");
+        fs::write(
+            root.path().join(dir).join("Cargo.toml"),
+            "[package]\nname = \"fixture\"\nversion = \"0.0.0\"\n",
+        )
+        .expect("manifest");
+        fs::write(root.path().join(dir).join("Cargo.lock"), text).expect("base lock");
+    }
+    git_in(root.path(), &["add", "--", "package/p"]);
+    git_in(root.path(), &["commit", "--quiet", "--message", "the base"]);
+    let commit: String = git_in(root.path(), &["rev-parse", "HEAD"]);
+    fs::write(root.path().join(CRATE_DIR).join("Cargo.lock"), current).expect("current lock");
+    return (root, commit);
+}
+
+/// What:
+/// the registry whose history refuses `dep@1.0.1` as a trust downgrade and trusts `dep@1.0.0`.
+/// Why:
+/// the finding names the version that the base comparison decided was new.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const downgradingDepRegistry = (): FakeRegistry => registryOf([record('1.0.0', OLD_ENOUGH, '', 'o/r'), record('1.0.1', '2026-10-21T00:00:00Z', '9', '')]);
+/// ```
+fn downgrading_dep_registry() -> FakeRegistry {
+    return registry_of(vec![
+        record("1.0.0", OLD_ENOUGH, "", "o/r"),
+        record("1.0.1", "2026-10-21T00:00:00Z", "9", ""),
+    ]);
+}
+
+/// What:
+/// `a_version_another_base_lock_holds_is_trusted_when_crate_dirs_are_named` checks that a version held by an unselected lock at the base is not judged.
+/// Why:
+/// the decision trusts every version any `Cargo.lock` held at the base revision,
+/// and `--crate-dir` must not narrow that base.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // a version another base lock holds is trusted for every named crate dir and install route
+/// ```
+#[test]
+fn a_version_another_base_lock_holds_is_trusted_when_crate_dirs_are_named() {
+    let held: String = lock_with("1.0.1");
+    let older: String = lock_with("1.0.0");
+    let (root, base) = repository_with_three_base_locks(&older, &older, &held, &held);
+    let registry: FakeRegistry = downgrading_dep_registry();
+    // What: `one` is the list naming only the selected folder, and `one_and_two` names two.
+    // Why: one named folder and several named folders must both read every base lockfile.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const one = [CRATE_DIR];
+    // const oneAndTwo = [CRATE_DIR, SECOND_CRATE_DIR];
+    // ```
+    let one: Vec<String> = vec![CRATE_DIR.to_string()];
+    let one_and_two: Vec<String> = vec![CRATE_DIR.to_string(), SECOND_CRATE_DIR.to_string()];
+    for dirs in [&one, &one_and_two] {
+        let runner: FakeCargo = cargo(&held, true);
+        let report: InstallReport =
+            install_against_base(root.path(), dirs, &base, true, &runner, &registry)
+                .expect("reports");
+        assert!(report.problems.is_empty(), "{:?}", report.problems);
+    }
+    // What: `local_runner` is the cargo of the local install route, which also reads the base for set-aside.
+    // Why: a local install under `trustLockfile` must use the same full base as the frozen route.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const localRunner = cargo(held, true);
+    // ```
+    let local_runner: FakeCargo = cargo(&held, true);
+    let local: InstallReport =
+        install_against_base(root.path(), &one, &base, false, &local_runner, &registry)
+            .expect("installs");
+    assert!(local.problems.is_empty(), "{:?}", local.problems);
+}
+
+/// What:
+/// `a_version_no_base_lock_holds_is_still_judged_when_crate_dirs_are_named` checks that a genuinely new version is refused.
+/// Why:
+/// reading every base lockfile must not turn a version no lock held into a trusted one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // a version no base lock holds is still judged
+/// ```
+#[test]
+fn a_version_no_base_lock_holds_is_still_judged_when_crate_dirs_are_named() {
+    let held: String = lock_with("1.0.1");
+    let older: String = lock_with("1.0.0");
+    let (root, base) = repository_with_three_base_locks(&older, &older, &older, &held);
+    let registry: FakeRegistry = downgrading_dep_registry();
+    let one: Vec<String> = vec![CRATE_DIR.to_string()];
+    let runner: FakeCargo = cargo(&held, true);
+    let report: InstallReport =
+        install_against_base(root.path(), &one, &base, true, &runner, &registry).expect("reports");
+    assert_eq!(report.problems.len(), 1, "{:?}", report.problems);
+    assert!(
+        report.problems[0].contains("dep@1.0.1"),
+        "{:?}",
+        report.problems
+    );
+}
+
 /// Owner case 2:
 /// the lockfile holds `1.0.1` from an account with no earlier releases while `1.0.0` came from the trusted publisher.
 /// The lockfile changes to `1.0.0`.
