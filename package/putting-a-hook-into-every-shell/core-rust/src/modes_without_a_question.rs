@@ -234,7 +234,10 @@ pub fn every_shell(
         say("Terminals that are open now stay as they are.");
     } else if failed == 0 {
         // The tool can have changed other files of the person in the same run.
-        say(&format!("Every shell here already loads the hook of {}.", tool.name));
+        say(&format!(
+            "Every shell here already loads the hook of {}.",
+            tool.name
+        ));
     }
     return Ok(i32::from(failed > 0));
 }
