@@ -8527,11 +8527,13 @@ fn an_apparmor_profile_denying_fdinfo_still_runs_status_and_commit_in_a_zfs_work
 
 //region How many write rounds of the pool one add waits for
 
-/// The path under the guest's root where this arm keeps the syscall trace of one add.
+/// The folder under the guest's root where this arm keeps the syscall trace of one add.
 /// Why:
-///  the trace lies outside the fixture's own pool,
+///  `--output-separately` writes one file per traced process or thread,
+///  so one tracee's line can never be split across two lines by another tracee's syscall;
+///  the folder lies outside the fixture's own pool,
 ///  so writing it moves no transaction group the arm counts.
-const WRITE_ROUNDS_TRACE_PATH: &str = "/root/zfs-write-rounds.trace";
+const WRITE_ROUNDS_TRACE_PATH: &str = "/root/zfs-write-rounds-trace";
 
 /// How many committed transaction groups one `ZFS_IOC_POOL_SYNC` waits for at the least.
 /// Why:
@@ -8675,80 +8677,94 @@ fn committed_txgs(pool: &str) -> BTreeMap<u64, f64> {
     return rows;
 }
 
-/// Every completed traced syscall in the file strace wrote for the add.
+/// Every completed traced syscall in the files strace wrote for the add.
 /// What:
 ///  strace runs with `--follow-forks`,
+///  `--output-separately`,
 ///  `--absolute-timestamps=unix,us`,
-///  `--syscall-times` and `--raw=ioctl`,
-///  so each completed line holds the pid,
-///  the epoch start,
+///  `--syscall-times` and `--raw=ioctl`;
+///  each tracee has its own file,
+///  so a line holds the epoch start (after the pid when the line has one),
 ///  the syscall,
-///  and its duration in `<...>`;
-///  an incomplete line is skipped.
+///  and its duration in `<...>`.
 /// Why:
 ///  the syscall interval tells which round belongs to each ZFS request.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function tracedSyscalls(path: string): TracedSyscall[] {
-///   return readFileSync(path, 'utf8').split('\n').flatMap(parseCompletedTraceLine);
+/// function tracedSyscalls(folder: string): TracedSyscall[] {
+///   return readdirSync(folder).flatMap((name) => readFileSync(join(folder, name), 'utf8').split('\n').flatMap(parseCompletedTraceLine));
 /// }
 /// ```
-fn traced_syscalls(path: &Path) -> Vec<TracedSyscall> {
-    let text: String = std::fs::read_to_string(path)
-        .unwrap_or_else(|error| panic!("{} cannot be read: {error}", path.display()));
+fn traced_syscalls(folder: &Path) -> Vec<TracedSyscall> {
+    let entries = std::fs::read_dir(folder)
+        .unwrap_or_else(|error| panic!("{} cannot be listed: {error}", folder.display()));
     let mut calls: Vec<TracedSyscall> = Vec::new();
-    for row in text.lines() {
-        let fields: Vec<&str> = row.split_whitespace().collect();
-        if fields.len() < 5 {
-            continue;
+    for listed in entries {
+        let entry = listed.unwrap_or_else(|error| panic!("a trace file cannot be listed: {error}"));
+        let text: String = std::fs::read_to_string(entry.path())
+            .unwrap_or_else(|error| panic!("{} cannot be read: {error}", entry.path().display()));
+        for row in text.lines() {
+            let fields: Vec<&str> = row.split_whitespace().collect();
+            let stamp_index: usize = if fields
+                .first()
+                .and_then(|word| return word.parse::<f64>().ok())
+                .is_some()
+            {
+                0
+            } else {
+                1
+            };
+            if fields.len() < stamp_index + 4 {
+                continue;
+            }
+            let Ok(start) = fields[stamp_index].parse::<f64>() else {
+                continue;
+            };
+            let invocation: &str = fields[stamp_index + 1];
+            let Some(open) = invocation.find('(') else {
+                continue;
+            };
+            let name: &str = &invocation[..open];
+            if !matches!(name, "ioctl" | "fsync" | "fdatasync" | "syncfs" | "sync") {
+                continue;
+            }
+            let Some(last) = fields.last() else {
+                continue;
+            };
+            let Some(duration_text) = last
+                .strip_prefix('<')
+                .and_then(|rest| return rest.strip_suffix('>'))
+            else {
+                continue;
+            };
+            let Ok(duration) = duration_text.parse::<f64>() else {
+                continue;
+            };
+            let ioctl_code: Option<u64> = if name == "ioctl" {
+                let marker: &str = "ioctl(";
+                let after_open: &str =
+                    &row[row.find(marker).expect("an ioctl line names ioctl(") + marker.len()..];
+                let comma: usize = after_open
+                    .find(',')
+                    .expect("an ioctl call has a descriptor before its request");
+                let after_comma: &str = after_open[comma + 1..].trim_start();
+                let end: usize = after_comma
+                    .find(|character: char| return character == ',' || character.is_whitespace())
+                    .expect("an ioctl request number ends before its pointer");
+                let word: &str = &after_comma[..end];
+                let hex: &str = word.trim_start_matches("0x").trim_start_matches("0X");
+                u64::from_str_radix(hex, 16).ok()
+            } else {
+                None
+            };
+            calls.push(TracedSyscall {
+                name: name.to_string(),
+                ioctl_code,
+                start,
+                end: start + duration,
+            });
         }
-        let Ok(start) = fields[1].parse::<f64>() else {
-            continue;
-        };
-        let invocation: &str = fields[2];
-        let Some(open) = invocation.find('(') else {
-            continue;
-        };
-        let name: &str = &invocation[..open];
-        if !matches!(name, "ioctl" | "fsync" | "fdatasync" | "syncfs" | "sync") {
-            continue;
-        }
-        let Some(last) = fields.last() else {
-            continue;
-        };
-        let Some(duration_text) = last
-            .strip_prefix('<')
-            .and_then(|rest| return rest.strip_suffix('>'))
-        else {
-            continue;
-        };
-        let Ok(duration) = duration_text.parse::<f64>() else {
-            continue;
-        };
-        let ioctl_code: Option<u64> = if name == "ioctl" {
-            let marker: &str = "ioctl(";
-            let after_open: &str =
-                &row[row.find(marker).expect("an ioctl line names ioctl(") + marker.len()..];
-            let comma: usize = after_open
-                .find(',')
-                .expect("an ioctl call has a descriptor before its request");
-            let after_comma: &str = after_open[comma + 1..].trim_start();
-            let end: usize = after_comma
-                .find(|character: char| return character == ',' || character.is_whitespace())
-                .expect("an ioctl request number ends before its pointer");
-            let word: &str = &after_comma[..end];
-            let hex: &str = word.trim_start_matches("0x").trim_start_matches("0X");
-            u64::from_str_radix(hex, 16).ok()
-        } else {
-            None
-        };
-        calls.push(TracedSyscall {
-            name: name.to_string(),
-            ioctl_code,
-            start,
-            end: start + duration,
-        });
     }
     return calls;
 }
@@ -8876,7 +8892,8 @@ fn how_many_write_rounds_one_add_waits_for() {
     let name: &str = "write-rounds";
     fixture.clear_the_slot(name);
     let trace: PathBuf = PathBuf::from(WRITE_ROUNDS_TRACE_PATH);
-    let _stale: std::io::Result<()> = std::fs::remove_file(trace.as_path());
+    let _stale: std::io::Result<()> = std::fs::remove_dir_all(trace.as_path());
+    std::fs::create_dir_all(trace.as_path()).expect("the trace folder is made");
     let before: BTreeMap<u64, f64> = committed_txgs(fixture.pool.as_str());
     let add: Command = fixture.add_command(name, None);
     let strace: PathBuf =
@@ -8884,11 +8901,12 @@ fn how_many_write_rounds_one_add_waits_for() {
     let mut traced: Command = Command::new(strace);
     traced
         .arg("--follow-forks")
+        .arg("--output-separately")
         .arg("--absolute-timestamps=unix,us")
         .arg("--syscall-times")
         .arg("--trace=ioctl,fsync,fdatasync,syncfs,sync")
         .arg("--raw=ioctl")
-        .arg(format!("--output={}", trace.display()))
+        .arg(format!("--output={}/trace", trace.display()))
         .arg(add.get_program())
         .args(add.get_args());
     traced.env_clear();
@@ -8998,7 +9016,7 @@ fn how_many_write_rounds_one_add_waits_for() {
         "WRITE_ROUNDS summary committed_during_add={} before_max={before_max:?} after_max={after_max:?}",
         finished_during_add.len()
     );
-    let _gone: std::io::Result<()> = std::fs::remove_file(trace.as_path());
+    let _gone: std::io::Result<()> = std::fs::remove_dir_all(trace.as_path());
     fixture.retire_the_services_of_this_guest();
     fixture.clear_the_slot(name);
 }

@@ -15,6 +15,8 @@ one counting test was added.
 OpenZFS lines are from tag `zfs-2.4.5`,
 the release this host reports as `zfs-2.4.5-1` and `zfs-kmod-2.4.5-1`
 (`zfs version` at 2027-01-01T03:18-05:00).
+Wrapper source names without a folder stand under `package/git-policy/cli/src/`;
+OpenZFS names stand under tag `zfs-2.4.5`.
 
 ## The answer in plain words
 
@@ -48,13 +50,13 @@ The reads before and during the add,
 the `fsync` calls on records and the index,
 and the ordinary file writes of the fill do not wait for a finished transaction group.
 They assign transactions into the open group and wait only when that group is full or over its dirty limit
-(`module/zfs/dmu_tx.c:1191` and `:1358`),
+(`module/zfs/dmu_tx.c:1266` to `:1309` and `:1358` to `:1359`),
 or when `txg_quiesce` takes `tc_open_lock` (`module/zfs/txg.c:398`).
 An `fsync` calls `zil_commit` through `zfs_fsync` (`module/zfs/zfs_vnops.c:114` to `:125`),
 which waits for its intent-log block,
 not for a transaction group,
 and falls back to `txg_wait_synced` only when the log crashed or is suspended
-(`module/zfs/zil.c:4098` to `:4112`) or its write failed (`module/zfs/zil.c:4202` to `:4206`).
+(`module/zfs/zil.c:4098` to `:4115`) or its write failed (`module/zfs/zil.c:4199` to `:4207`).
 `syncfs` is not called by an ordinary add;
 `sync_the_folder` calls `libc::syncfs` only in a proof retry or settle
 (`add_proof_shared_by_the_settle_and_the_comparison.rs:44`,
@@ -68,9 +70,21 @@ reads `/proc/spl/kstat/zfs/<pool>/txgs` before and after the add,
 and counts every transaction group that committed inside each traced request's interval.
 It asserts the count per request and prints one `WRITE_ROUNDS` line per request kind.
 
+The guest run was workflow run `53117986120`
+(`gh workflow run git-wrapper-zfs-worktree-tests.yml --repo Aquaticats/Monochromatic --ref docs/git-policy-cli-how-many-write-rounds-of-the-pool-a-worktree-add-waits-for --field commit=20d6dcac3d56b4ae61495a1455ab91512cba73c7 --field suite-only=write_rounds`),
+which succeeded and ran only this test.
+Its output was:
+
 ```text
-# test output in the guest, workflow run <run id>
-TXG-GUEST-OUTPUT
+# package/git-policy/cli/src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_zfs_add_guest_tests.rs, output of workflow run 53117986120
+WRITE_ROUNDS ioctl SNAPSHOT calls=1 txgs_each=[1] txgs_total=1
+WRITE_ROUNDS ioctl CLONE calls=1 txgs_each=[1] txgs_total=1
+WRITE_ROUNDS ioctl POOL_SYNC calls=1 txgs_each=[3] txgs_total=3
+WRITE_ROUNDS ioctl SET_PROP calls=4 txgs_each=[1, 1, 1, 1] txgs_total=4
+WRITE_ROUNDS fsync calls=47 txgs_each=[1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] txgs_total=2
+WRITE_ROUNDS syncfs calls=0 txgs_each=[] txgs_total=0
+WRITE_ROUNDS sync calls=0 txgs_each=[] txgs_total=0
+WRITE_ROUNDS summary committed_during_add=11 before_max=Some(23) after_max=Some(34)
 ```
 
 The test is committed on the branch and stays.
@@ -83,11 +97,19 @@ and an ordinary successful add sends no destroy,
 no destroy-snaps,
 no channel program,
 no `syncfs` and no `sync` syscall.
-A run of the test is green with those assertions only when the traced add reached each request;
-it is not a matter of luck.
+A second run on commit `60831e70d08` (workflow run `53118978477`) failed at the four-property assertion with three:
+with a single `strace` output file,
+another thread's traced syscall split one `ioctl` line and the first parser skipped its resumed line.
+The committed test uses `strace --output-separately`,
+one trace file per process or thread,
+so a tracee's line cannot be split by another tracee;
+`native.rented.try compile` on `60831e70d08` was green with `FMT 0` and `CLIPPY 0`,
+and the guest was not run again after that parser change because both allowed workflow runs were spent.
+So the round counts are the source's and the guest's,
+and the final parser is untested in the guest rather than proven a matter of luck.
 
 The guest template runs OpenZFS `2.4.4-1`
-(`package/zfs/request-to-openzfs-kernel-device/e2e/the-guest-and-openzfs-paths.ts`,
+(`package/zfs/request-to-openzfs-kernel-device/e2e/the-guest-and-openzfs-paths.ts:24`,
 `OPENZFS_RELEASE`),
 so the guest counts the transaction-group mechanism of the same source family as the host's `2.4.5-1`;
 the line numbers cited in this page are the host's installed release,
@@ -149,6 +171,12 @@ The kernel enters `zfs_ioc_clone` (`module/zfs/zfs_ioctl.c:3848`),
 calls `dsl_dataset_clone` (`module/zfs/dsl_dataset.c:3402`),
 and reaches `dsl_sync_task` at `module/zfs/dsl_dataset.c:3413`.
 The request waits for one transaction group.
+It cannot go,
+because the proof,
+the mount and every later step need the clone;
+it cannot run beside the snapshot,
+because it needs the origin snapshot to exist;
+it can share a round with the snapshot only in one root-half channel program.
 
 Right after the clone,
 `record_what_the_new_clone_counts_as_written`
@@ -167,14 +195,16 @@ three finished rounds.
 This request cannot share a round;
 it is the whole-pool sync.
 It can go only if a cheaper proof that the clone's written baseline is stable is put in its place,
-which the ranking below considers.
+which the ranking below considers;
+it can run beside the property writes that follow the clone,
+which do not need its result.
 
 `step_clone` then sets the slot property with `set_clone_slot`
 (`add_route_steps_clone.rs:126`,
 `add_zfs.rs:288` to `:293`).
 `ZFS_IOC_SET_PROP` enters `zfs_ioc_set_prop` (`module/zfs/zfs_ioctl.c:3083`),
 builds a generic property list in `zfs_set_prop_nvlist` (`:2931`),
-and calls `dsl_props_set` (`module/zfs/dsl_prop.c:1039`),
+and calls `dsl_props_set` (`module/zfs/dsl_prop.c:1037`),
 whose `dsl_sync_task` is at `module/zfs/dsl_prop.c:1053`.
 It waits for one transaction group.
 This property only needs the clone dataset to exist,
@@ -416,6 +446,43 @@ at the same time:
   pool-sync and slot-property waits plus groups another writer of the shared pool opened and closed in the same two minutes.
   The guest's idle pool removes that other-writer part,
   which is why the count belongs in the guest.
+
+## Which requests can go, run beside another, or share a round
+
+- The snapshot cannot go and needs the origin name to exist before the clone.
+  It can share a round with the clone only in one `ZFS_IOC_CHANNEL_PROGRAM`.
+- The clone cannot go and needs the snapshot.
+  It can share a round with the snapshot only in one channel program.
+- The pool sync can go only with a cheaper written-space proof,
+  and it can run beside the slot property,
+  the origin mount request and the mount intent after the clone returns.
+- The slot property cannot go unless the root half gets the slot by another name,
+  and it can run beside the pool sync.
+  It can share a round with another property sent at the same time when both join the open group,
+  which is not guaranteed if the group quiesces between them.
+- The origin snapshot mount request cannot go because the capture is read from that mount.
+  It can run beside the pool sync,
+  and it can share a round with the slot property or the mount intent sent at the same time.
+- The mount intent cannot go,
+  because the root half mounts from it.
+  It can run beside the pool sync and the origin mount request,
+  and it can share a round with another property sent at the same time.
+- The origin snapshot unmount request can go only if the mount is left for the root half's next sweep,
+  and it can run beside the proof,
+  the fill or the repair once the capture is read.
+  It can share a round with the mount intent if both are sent together.
+- The reads wait for no round and can run beside one another and beside a waiting request.
+- An `fsync` waits for no round under a healthy log;
+  it can run beside another request and its group is the open group the next sync will write.
+- `syncfs` belongs to the proof-retry and settle path only,
+  not to an ordinary add.
+- A destroy in the service or the removal waits for its own round;
+  several snapshot destroys in one batch run one `dsl_sync_task` per snapshot,
+  so they do not share a round unless sent concurrently.
+  The clone and origin snapshot's ordinary removal happens later and is not on the add's path.
+- The root half's read-only snapshot mount and its unmount wait for no round;
+  the clone mount waits for no round;
+  the unmount of a dirty clone waits for the open group plus two before the removal can destroy it.
 
 ## The questions answered from the source
 
@@ -811,3 +878,5 @@ The seven finished groups of the host window are not attributed to individual re
 because the host `txgs` file has no request start and end times;
 the guest test gives the per-request counts.
 The kernel tracepoint probe for the `EAGAIN` retry and the lock-hold distinction was not run for this page.
+The final `--output-separately` parser was compiled on a rented machine and linted,
+and not rerun in the ZFS guest because the two allowed workflow runs were spent by runs `53117986120` and `53118978477`.
