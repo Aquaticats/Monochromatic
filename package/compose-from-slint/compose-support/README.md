@@ -992,9 +992,12 @@ before asking the host.
 `textInputInfoH` and `textInputInfoV` accept the resolved family,
 so measuring uses the same axes as drawing.
 
-`SlintPlatform.kt` holds `OperatingSystemType` and `SlintPlatform.os`,
-the host answer that generated `Platform.os` expressions read.
-Android defaults to `Android`.
+`SlintPlatform.kt` holds `OperatingSystemType`,
+`SlintPlatform.os`,
+the host answer that generated `Platform.os` expressions read,
+and `SlintPlatform.systemDark`,
+the host's dark appearance that Slint's standard `Palette.color-scheme` reads.
+Android defaults to `Android` and light.
 
 The Kotlin tests of this module passed on the merged branch.
 

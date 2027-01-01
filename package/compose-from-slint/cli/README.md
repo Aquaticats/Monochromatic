@@ -882,6 +882,12 @@ since an Android window has no icon of its own.
 `Platform.os` reads the host answer in `SlintPlatform.os`,
 defaulting to
 `OperatingSystemType.Android` and allowing a host to report another Slint value.
+Slint's standard `Palette.color-scheme` reads `SlintPlatform.systemDark`
+and its generated `E_ColorScheme` constants.
+A component whose root inherits `HorizontalLayout`,
+`VerticalLayout` or `FlexboxLayout`
+extends that layout's support state
+and draws its written children as layout cells.
 
 `example/font_variations.slint` draws one invented name in Latin,
 Cyrillic and Greek,

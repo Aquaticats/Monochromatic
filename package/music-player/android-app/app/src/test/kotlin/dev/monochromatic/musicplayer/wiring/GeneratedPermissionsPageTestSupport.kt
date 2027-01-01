@@ -117,14 +117,14 @@ import androidx.compose.ui.platform.testTag
 // ```
 import androidx.compose.ui.test.captureToImage
 
-// What:     `import androidx.compose.ui.test.junit4.v2.ComposeContentTestRule` types the pixel helper.
+// What:     `import androidx.compose.ui.test.junit4.ComposeContentTestRule` types the pixel helper.
 // Why:      the helper runs on the Compose test fixture.
 //
 // In TS you'd write (pseudocode):
 // ```ts
 // import type { ComposeContentTestRule } from '@compose/ui/test/junit4';
 // ```
-import androidx.compose.ui.test.junit4.v2.ComposeContentTestRule
+import androidx.compose.ui.test.junit4.ComposeContentTestRule
 
 // What:     `import androidx.compose.ui.test.onNodeWithTag` finds a generated element by its written id.
 // Why:      every `.slint` element id becomes a Compose test tag.

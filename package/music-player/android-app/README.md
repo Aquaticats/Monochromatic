@@ -3111,11 +3111,27 @@ under the package `dev.monochromatic.musicplayer.generated`.
 
 The list of components the build writes is `composeFromSlintScreens`
 in [`app/build.gradle.kts`](app/build.gradle.kts).
-It holds `QuarterMark` today,
+It holds `QuarterMark`,
 which no person sees,
-and the wiring test
+and `PermissionsPage`,
+which the generated-screen host tests draw.
+Every generated screen is wrapped in
+[`GeneratedScreenHost`](app/src/main/kotlin/dev/monochromatic/musicplayer/GeneratedScreenHost.kt),
+the one place that answers what it asks its host for:
+the shared theme colours and system accent,
+Roboto Flex by size and axes,
+the fold and its clearance,
+the system text scale,
+reduced motion,
+window size,
+insets and reading direction.
+The host writes the generated `Theme`,
+`Sp` and `Fold` globals and follows each platform change while the screen stands.
+The wiring tests
 [`GeneratedScreenFromSlintWiringTest`](app/src/test/kotlin/dev/monochromatic/musicplayer/wiring/GeneratedScreenFromSlintWiringTest.kt)
-draws it.
+and
+[`GeneratedPermissionsPageHostAnswersWiringTest`](app/src/test/kotlin/dev/monochromatic/musicplayer/wiring/GeneratedPermissionsPageHostAnswersWiringTest.kt)
+draw them.
 To put a screen onto the list:
 
 1.  Name its component in `app_window.slint` or a file that file imports.
