@@ -307,6 +307,10 @@ export component DeckAsAButton inherits Rectangle {
     // The closed button stands in the lower end corner of the deck's place: a layout spans the place and aligns the
     // disc's box to its end, inset by the edge and by any fold clearance there (E2, E3).
     HorizontalLayout {
+        // The layout starts at the deck place's origin, so its span never feeds back into the component's size.
+        x: 0px;
+        // The same origin down the window.
+        y: 0px;
         // The layout spans the deck's place from its start edge to its end edge.
         width: root.deck-width;
         // It covers the window's whole height so the button rests at its foot.
