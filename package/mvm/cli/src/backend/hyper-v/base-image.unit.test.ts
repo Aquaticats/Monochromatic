@@ -118,7 +118,7 @@ const VHDX_BYTES = 'stand-in dynamic vhdx bytes\n'.repeat(32,);
 /**
  Name of the cloud image the Ubuntu registry entry asks for.
  */
-const CLOUD_IMAGE_NAME = 'noble-server-cloudimg-amd64.img';
+const CLOUD_IMAGE_NAME = 'resolute-server-cloudimg-amd64.img';
 
 /**
  SHA-256 of one text.
@@ -429,7 +429,7 @@ await describe({
             },
           },);
           expect(first,).toContain(HYPERV_BASE_FOLDER_NAME,);
-          expect(first.includes('/ubuntu-24.04-amd64',),).toBe(true,);
+          expect(first.includes('/ubuntu-26.04-amd64',),).toBe(true,);
           expect(first.endsWith('.vhdx',),).toBe(true,);
           expect(firstLines.some(function making(line,) {
             return line.startsWith('making the Hyper-V base',);
@@ -575,7 +575,7 @@ await describe({
           /**
            Base file name a dead maker left.
            */
-          const deadName = 'ubuntu-24.04-amd64-20260101T000000Z.vhdx';
+          const deadName = 'ubuntu-26.04-amd64-20260101T000000Z.vhdx';
           await writeFile(
             join(
               folder,
@@ -634,7 +634,7 @@ await describe({
           /**
            Old base file name.
            */
-          const oldName = 'ubuntu-24.04-amd64-20251101T000000Z.vhdx';
+          const oldName = 'ubuntu-26.04-amd64-20251101T000000Z.vhdx';
           /**
            Old base path.
            */
@@ -686,7 +686,7 @@ await describe({
           /**
            Old plain base file name.
            */
-          const oldPlain = 'ubuntu-24.04-amd64-20251101T000000Z.vhdx';
+          const oldPlain = 'ubuntu-26.04-amd64-20251101T000000Z.vhdx';
           const oldPlainPath = await seedBase({
             bytes: 'old plain bytes',
             fileName: oldPlain,
@@ -696,7 +696,7 @@ await describe({
           /**
            Newest plain base file name.
            */
-          const newPlain = 'ubuntu-24.04-amd64-20251220T000000Z.vhdx';
+          const newPlain = 'ubuntu-26.04-amd64-20251220T000000Z.vhdx';
           await seedBase({
             bytes: 'new plain bytes',
             fileName: newPlain,
@@ -706,7 +706,7 @@ await describe({
           /**
            Old tool base file name.
            */
-          const oldTool = 'ubuntu-24.04-amd64-20251226T000000Z-aaaaaaaaaaaa.vhdx';
+          const oldTool = 'ubuntu-26.04-amd64-20251226T000000Z-aaaaaaaaaaaa.vhdx';
           const oldToolPath = await seedBase({
             bytes: 'old tool bytes',
             fileName: oldTool,
@@ -723,7 +723,7 @@ await describe({
           /**
            Young tool base of another recipe, kept despite the newer current one.
            */
-          const youngOther = 'ubuntu-24.04-amd64-20261227T000000Z-cccccccccccc.vhdx';
+          const youngOther = 'ubuntu-26.04-amd64-20261227T000000Z-cccccccccccc.vhdx';
           const youngOtherPath = await seedBase({
             bytes: 'young other bytes',
             fileName: youngOther,
@@ -740,7 +740,7 @@ await describe({
           /**
            Fresh base of the current recipe.
            */
-          const newName = 'ubuntu-24.04-amd64-20261226T000000Z-0123456789ab.vhdx';
+          const newName = 'ubuntu-26.04-amd64-20261226T000000Z-0123456789ab.vhdx';
           const newPath = await seedBase({
             bytes: 'new base bytes',
             fileName: newName,
@@ -789,14 +789,14 @@ await describe({
           if ((typeof digest) === 'symbol')
             throw new Error('the worktree holds no lock digest',);
           const folder = baseFolderOf(root,);
-          const plainName = 'ubuntu-24.04-amd64-20261227T000000Z.vhdx';
+          const plainName = 'ubuntu-26.04-amd64-20261227T000000Z.vhdx';
           await seedBase({
             bytes: 'plain bytes',
             fileName: plainName,
             folder,
             madeAt: new Date().toISOString(),
           },);
-          const toolName = 'ubuntu-24.04-amd64-20261226T000000Z-0123456789ab.vhdx';
+          const toolName = 'ubuntu-26.04-amd64-20261226T000000Z-0123456789ab.vhdx';
           const toolPath = await seedBase({
             bytes: 'tool bytes',
             fileName: toolName,
@@ -837,7 +837,7 @@ await describe({
           /**
            Old tool base file name.
            */
-          const oldName = 'ubuntu-24.04-amd64-20251220T000000Z-aaaaaaaaaaaa.vhdx';
+          const oldName = 'ubuntu-26.04-amd64-20251220T000000Z-aaaaaaaaaaaa.vhdx';
           /**
            Old base path a child disk stands on.
            */
@@ -859,7 +859,7 @@ await describe({
           /**
            Fresh base of the current recipe.
            */
-          const newName = 'ubuntu-24.04-amd64-20261226T000000Z-0123456789ab.vhdx';
+          const newName = 'ubuntu-26.04-amd64-20261226T000000Z-0123456789ab.vhdx';
           const newPath = await seedBase({
             bytes: 'new base bytes',
             fileName: newName,

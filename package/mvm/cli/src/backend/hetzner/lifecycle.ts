@@ -15,6 +15,7 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { VM_PREFIX, } from '../../config.ts';
 import type { VmInfo, } from '../../list.ts';
+import { refuseDiskSizeOnProvider, } from '../disk-size-providers.ts';
 import {
   type NetworkMode,
   refuseNetworkNoneOnRentedMachine,
@@ -34,10 +35,10 @@ import {
   HetznerApiError,
   waitForAction,
 } from './api.ts';
+import { safeDeleteImage, } from './safe-delete-image.ts';
 import {
   createImage,
   createServer,
-  deleteImage,
   deleteServer,
   getMvmServerByName,
   listImages,
@@ -128,6 +129,7 @@ export { createWithFallback, } from './create-with-fallback.ts';
  */
 export async function hetznerCreate(
   {
+    diskGiB,
     image,
     location,
     memoryGiB,
@@ -138,6 +140,7 @@ export async function hetznerCreate(
     vcpus,
   }: {
     readonly name: string;
+    readonly diskGiB?: number;
     readonly image?: string;
     readonly memoryGiB?: number;
     readonly network?: NetworkMode;
@@ -149,6 +152,10 @@ export async function hetznerCreate(
 ): Promise<CreatedMachine> {
   // Refused before the name is read or a token is used, so a call that cannot be
   // honoured makes nothing that would bill for it.
+  refuseDiskSizeOnProvider({
+    ...((diskGiB === undefined) ? {} : { diskGiB, }),
+    provider: 'hetzner',
+  },);
   refuseNetworkNoneOnRentedMachine({
     backend: 'hetzner',
     ...(network === undefined ? {} : { network, }),
@@ -276,40 +283,6 @@ export async function hetznerCreate(
 //endregion Create
 
 //region Clone
-
-/**
- Best-effort image deletion that logs rather than throwing.
- 
- @param id - snapshot image id
- 
- @param rl - logger for cleanup-failure messages
- 
- @example
- ```ts
- await safeDeleteImage({ id: 1, rl });
- ```
- */
-async function safeDeleteImage(
-  {
-    id,
-    rl,
-  }: {
-    readonly id: number;
-    readonly rl: RunLogger;
-  },
-): Promise<void> {
-  rl.debug(`deleting intermediate snapshot ${String(id,)}`,);
-  try {
-    await deleteImage({ id, },);
-  }
-  catch (error: unknown) {
-    rl.info(
-      `snapshot ${String(id,)} cleanup failed: ${
-        caughtValueText(error,)
-      }`,
-    );
-  }
-}
 
 /**
  Provisions the destination server from a snapshot, reaping the snapshot on

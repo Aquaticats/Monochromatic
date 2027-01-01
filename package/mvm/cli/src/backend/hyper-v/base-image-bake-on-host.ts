@@ -115,7 +115,7 @@ export async function bakeHyperVDevToolsBase({
    */
   const whole = (await listBaseCandidates({
     alias,
-    filePrefix: 'ubuntu-24.04-amd64',
+    filePrefix: 'ubuntu-26.04-amd64',
     folder,
   },))
     .filter(function wholeOnly(candidate,) {
@@ -396,7 +396,7 @@ export async function bakeHyperVDevToolsBase({
      */
     const olderNow = (await listBaseCandidates({
       alias,
-      filePrefix: 'ubuntu-24.04-amd64',
+      filePrefix: 'ubuntu-26.04-amd64',
       folder,
     },))
       .filter(function otherBase(candidate,) {

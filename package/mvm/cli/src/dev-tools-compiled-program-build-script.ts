@@ -59,7 +59,7 @@ export function compiledProgramBuildImageOf(base: string,): string {
   if (base.startsWith('cachyos-v4',)) return 'docker.io/cachyos/cachyos-v4:latest';
   if (base.startsWith('cachyos-v3',)) return 'docker.io/cachyos/cachyos-v3:latest';
   if (base.startsWith('cachyos',)) return 'docker.io/cachyos/cachyos:latest';
-  return 'docker.io/library/ubuntu:24.04';
+  return 'docker.io/library/ubuntu:26.04';
 }
 
 /**

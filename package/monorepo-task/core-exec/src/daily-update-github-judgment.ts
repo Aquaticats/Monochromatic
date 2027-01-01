@@ -43,6 +43,10 @@ export type Broken = RedPackage & {
    The failing lines of that push's log.
    */
   readonly lines: readonly string[];
+  /**
+   Whether no later finished run with a record of the check was found, so nothing says whether the package is still red.
+   */
+  readonly noLaterRunTested: boolean;
 };
 
 /**
@@ -390,6 +394,7 @@ async function judgeOverRuns({
           passedCommit: walk.passedCommit,
           commit: run.headSha,
           lines: one.lines,
+          noLaterRunTested: newest.kind === 'none',
         },);
       }
     }

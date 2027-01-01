@@ -83,6 +83,7 @@ const GOOGLE_COMPANY = {
  */
 export function floorsOf(args: VirtualCreateRequest,): SizeRequest {
   return {
+    ...((args.diskGiB === undefined) ? {} : { diskGiB: args.diskGiB, }),
     ...((args.memoryGiB === undefined) ? {} : { memoryGiB: args.memoryGiB, }),
     ...((args.vcpus === undefined) ? {} : { vcpus: args.vcpus, }),
   };
