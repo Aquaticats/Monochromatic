@@ -1,6 +1,5 @@
 //! What:
 //!  The snapshot taken before a linked worktree is removed,
-//!  the sweep of the shadow pools a worktree Git no longer lists left behind,
 //!  and the discovery a manual push's scope is read from.
 //! Why:
 //!  Each of them runs beside the guarded stages of a wrapped command and decides none of its endings,
@@ -9,7 +8,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! // snapshotBeforeWorktreeRemoval(stripped, checks); sweepShadowPoolsOfGoneWorktrees(checks); prepareManualPush(checks, environment, words)
+//! // snapshotBeforeWorktreeRemoval(stripped, checks); prepareManualPush(checks, environment, words)
 //! ```
 
 /// Import standard error as a stream whose whole lines a thread of its own writes,
@@ -177,48 +176,6 @@ pub(crate) fn snapshot_before_worktree_removal<F: RepositoryFacts>(
         }
     }
     return None;
-}
-
-/// What:
-///  Removes the shadow pool of every worktree Git no longer lists,
-///  before the command runs.
-/// Why:
-///  A worktree removed by a route this program cannot see
-/// (`git worktree prune`,
-/// a registration deleted by hand) leaves the pool its commits filled,
-///  and that pool is named after the worktree's own Git directory:
-///  no commit can claim a member once the directory is gone
-/// (`shadow_pool.rs`,
-/// `sweep_gone_worktrees`).
-///  The command is the named event that collects it,
-///  so the next command in the repository removes what the prune left,
-///  and no timer and no age is needed for a folder that is provably dead.
-///  It reads the common directory,
-///  the pool folder and the folder of drawn shadows and starts no Git,
-///  so a command that has no pool pays two `read_dir`s that find nothing.
-///  A folder that cannot be removed is left for the next command:
-///  nothing here can fail the command the person asked for.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// sweepShadowPoolsOfGoneWorktrees(checks); // unknown folders and live worktrees stay
-/// ```
-pub(crate) fn sweep_shadow_pools_of_gone_worktrees<F: RepositoryFacts>(
-    checks: &mut ShippedChecks<F>
-) {
-    let Some(common_dir) = checks.facts.known_common_dir() else {
-        return;
-    };
-    let _removed: Vec<PathBuf> =
-        crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_pool_sweeps::sweep_gone_worktrees(common_dir.as_path());
-    // What: The finished shadows the service drew ahead of commits and nothing renewed are collected by their age.
-    // Why:  A command killed after it was handed one leaves a tree no other rule reaches: a drawn tree is used where it
-    //       stands, and the pool's own removal takes the pool's folder and never this one. The command is the named event
-    //       that collects it, and a command whose repository has none pays one `read_dir` that finds nothing.
-    let _swept: Vec<PathBuf> = crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_drawn::sweep_drawn(
-        common_dir.as_path(),
-        std::time::SystemTime::now(),
-    );
 }
 
 /// What:

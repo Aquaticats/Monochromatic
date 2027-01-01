@@ -109,7 +109,7 @@ fn standing_records(common: &Path) -> usize {
 fn a_work_drain_leaves_one_unfinished_add_record_waiting_while_its_slot_claim_lives() {
     let (root, common, _slot) =
         a_repository_beside_an_add_that_cannot_finish("unfinished-add-waits-for-slot-claim");
-    let _said: String = what_a_command_says(root.as_path(), false);
+    let _said: String = what_a_command_says(root.as_path(), true);
     let work: PathBuf = work_directory(common.as_path());
     let home: PathBuf = home_folder(common.as_path());
     let mut claim = match take_claim(home.as_path(), claim_prefix("topic").as_os_str()) {
@@ -266,7 +266,7 @@ fn a_give_way_word_of_a_reused_number_does_not_hold_the_record() {
         a_repository_beside_an_add_that_cannot_finish("unfinished-add-give-way-reused");
     let home: PathBuf = home_folder(common.as_path());
     let work: PathBuf = work_directory(common.as_path());
-    let _said: String = what_a_command_says(root.as_path(), false);
+    let _said: String = what_a_command_says(root.as_path(), true);
     ask_to_give_way(home.as_path(), "topic").expect("the fresh word writes");
     let held = claim_all_of(work.as_path(), &[WorkKind::Maintenance])
         .expect("the look lists the queue with a fresh word");
@@ -360,15 +360,25 @@ fn waiting_records(common: &Path) -> usize {
     };
 }
 
-/// A command in another worktree that is no `git worktree` command takes no claim,
-/// asks the service once and says nothing about it;
+/// A command elsewhere that is no `git worktree` command reads no unfinished add and asks nothing;
+/// a `git worktree` command elsewhere takes no claim,
+/// asks the service once and says so;
 /// nothing is asked twice.
 #[test]
-fn a_command_elsewhere_asks_the_service_once_says_nothing_and_takes_no_claim() {
+fn an_ordinary_command_elsewhere_asks_nothing_and_a_worktree_command_asks_once() {
     let (root, common, _slot) =
         a_repository_beside_an_add_that_cannot_finish("unfinished-add-asks-once");
     let home: PathBuf = home_folder(common.as_path());
     assert_eq!(what_a_command_says(root.as_path(), false), "");
+    assert_eq!(claims_taken(home.as_path()), 0, "no claim is taken");
+    assert_eq!(
+        waiting_records(common.as_path()),
+        0,
+        "an ordinary command elsewhere asks nothing"
+    );
+    let said: String = what_a_command_says(root.as_path(), true);
+    assert_eq!(said.lines().count(), 1, "{said}");
+    assert!(said.contains("the unfinished ZFS add at `topic`"), "{said}");
     assert_eq!(claims_taken(home.as_path()), 0, "no claim is taken");
     assert_eq!(waiting_records(common.as_path()), 1, "one record waits");
     assert_eq!(what_a_command_says(root.as_path(), false), "");
@@ -475,7 +485,7 @@ fn an_ask_read_before_the_add_ended_leaves_no_attempt_record() {
     let (root, common, _slot) =
         a_repository_beside_an_add_that_cannot_finish("unfinished-add-stale-ask");
     let home: PathBuf = home_folder(common.as_path());
-    let found = meetings_for(std::slice::from_ref(&common), &[], &mut Vec::new())
+    let found = meetings_for(std::slice::from_ref(&common), &[], &mut Vec::new(), None)
         .expect("the unfinished add is listed");
     let (meeting_common, meeting_slot, meeting_record) = &found[0];
     let meeting: Meeting<'_> = Meeting {
@@ -671,7 +681,7 @@ fn a_completed_add_between_scan_and_claim_is_left_alone() {
     );
     publish_under(common.as_path(), &old, slot_name);
     let scanned: Vec<(PathBuf, String, BindingRecord)> =
-        meetings_for(std::slice::from_ref(&common), &[], &mut Vec::new())
+        meetings_for(std::slice::from_ref(&common), &[], &mut Vec::new(), None)
             .expect("the scan reads the mounted record");
     assert_eq!(scanned.len(), 1, "the scan meets the unfinished add");
     let meeting: Meeting<'_> = Meeting {
@@ -754,6 +764,48 @@ fn a_failed_rollback_says_its_line_and_lets_a_typed_removal_go_on() {
     assert!(
         std::fs::symlink_metadata(slot.as_path()).is_ok(),
         "the slot stands"
+    );
+    remove(root.as_path());
+}
+
+/// A command that selects a registration under another name than its slot's
+/// still refuses the unfinished add whose record names that registration.
+/// Why:
+///  Git names a registration `foo1` when `foo` is already taken,
+/// so the record filed under `foo` names
+///  `.git/worktrees/foo1`.
+/// Reading only the record named like the registration would miss it and let the command
+///  delete the registration recovery removes.
+#[test]
+fn a_selected_registration_under_another_name_still_refuses_its_slots_add() {
+    let root: PathBuf = fixture("unfinished-add-selected-other-name");
+    let common: PathBuf = common_directory_in(root.as_path());
+    let slot: PathBuf = root.join(".claude").join("worktrees").join("foo");
+    let registration: PathBuf = common.join("worktrees").join("foo1");
+    std::fs::create_dir_all(slot.as_path()).expect("the slot folder");
+    std::fs::create_dir_all(registration.as_path()).expect("the registration folder");
+    let record: BindingRecord = record_naming(
+        Phase::Mounted,
+        slot.as_path(),
+        registration.as_path(),
+        Some(b"gitdir: /fixture/.claude/worktrees/foo\n".to_vec()),
+    );
+    publish_under(common.as_path(), &record, "foo");
+    let refusal: String = recover_unfinished_adds_before_a_command(
+        Path::new("/nonexistent-real-git"),
+        &[],
+        Some(registration.as_path()),
+        Some(registration.as_path()),
+        &[],
+        None,
+        None,
+        false,
+        false,
+    )
+    .expect_err("the selected registration of an unfinished add is refused");
+    assert!(
+        refusal.contains("unfinished worktree `foo`"),
+        "the refusal names the slot whose registration was selected: {refusal}"
     );
     remove(root.as_path());
 }
