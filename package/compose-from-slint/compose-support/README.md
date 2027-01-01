@@ -601,6 +601,9 @@ Giving both fold kinds at once is refused.
   or to the previously focused child of the root focus group given through `LocalSlintRootFocus`
   when no requester is given,
   the round trip the Slint viewer measured.
+  Under a `SlintFocusHost`,
+  opening the popup moves Compose focus to the host's hidden sink
+  so Compose does not restore the first stop.
 - A host that answers no window size leaves that axis unclamped,
   and an authored `width` or `height` is only capped when the window size is known.
 - `SlintTooltip.kt` draws the authored Tip after a hover of 500 ms,

@@ -899,6 +899,9 @@ insets and fold from `LocalSlintContext`.
 and `is-open` reads its open state.
 Each generated root also holds a Compose focus group,
 so closing a popup returns focus to the child that had it before it opened.
+When a screen has a focus host,
+opening the popup moves Compose focus to the host's hidden sink
+so Compose does not put focus back on the first stop.
 A popup inside an `if` or a `for` lives in that scope and gets one state per branch or row.
 The example `popup_menu.slint` shows the place,
 size,
