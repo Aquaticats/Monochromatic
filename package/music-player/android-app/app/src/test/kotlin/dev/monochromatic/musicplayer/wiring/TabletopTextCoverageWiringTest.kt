@@ -408,8 +408,10 @@ class TabletopTextCoverageWiringTest {
         val label: Rect = fieldRowTextBounds(text = field.label)
         /** Bounds of the row's value line after the hop. */
         val value: Rect = fieldRowTextBounds(text = valueText)
-        /** Bounds of the row's insert call after the hop. */
-        val insert: Rect = fieldRowTextBounds(text = field.insert)
+        /** Bounds of the row's insert call after the hop, which its test tag finds because the row speaks it. */
+        val insert: Rect = composeTestRule
+            .onAllNodesWithTag("insert-text", useUnmergedTree = true)[fieldIndex]
+            .fetchSemanticsNode().boundsInRoot
         /** Lowest edge of the row's texts after the hop. */
         val textsBottom: Float = maxOf(label.bottom, value.bottom, insert.bottom)
         /** Bounds of the field row whose bottom edge carries its divider. */
