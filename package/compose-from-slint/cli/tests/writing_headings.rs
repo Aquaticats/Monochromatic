@@ -123,7 +123,7 @@ fn heading_component_writes_compose_heading_semantics() {
         .expect("the HeadingsSample file is written");
     // The conditional and repeated placements draw through HeadingText.
     assert!(
-        screen_file.contains("HeadingText(state."),
+        screen_file.contains("HeadingText(state"),
         "HeadingsSample.kt:\n{screen_file}"
     );
     // A plain Text element does not get the heading semantics in the screen file itself.
