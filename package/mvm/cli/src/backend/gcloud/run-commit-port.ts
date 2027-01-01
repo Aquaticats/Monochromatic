@@ -10,7 +10,6 @@
 
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
-import { VM_PREFIX, } from '../../config.ts';
 import { machineMayStillStandSentence, } from '../../machine-may-still-stand.ts';
 import { runCommitCommandWasLost, } from '../run-commit/command-was-lost.ts';
 import type {
@@ -19,6 +18,7 @@ import type {
 } from '../run-commit/port.ts';
 import type { CreatedMachine, } from '../types.ts';
 import { validateGcloudName, } from './config.ts';
+import { fullNameOf, } from './full-name-of-a-google-machine.ts';
 import { pullFileFromGcloudMachine, } from './gcloud-guest-file-transfer.ts';
 import {
   GCLOUD_GUEST_IO_WEIGHT_AVAILABLE,
@@ -77,15 +77,6 @@ import { resolveGcloudZones, } from './zones.ts';
 const l = tagged({ tag: 'mvm', },);
 
 //region Port
-
-/**
- Full Google Cloud name of one unprefixed name.
- @param name - unprefixed machine name
- @returns the full machine name
- */
-function fullNameOf(name: string,): string {
-  return `${VM_PREFIX}${name}`;
-}
 
 /**
  Builds one Google Cloud `run-commit` port with its own machine state map.
