@@ -200,7 +200,20 @@ class GeneratedPlayerPropsPerformanceTest {
                 "rowFold0TextTop=${SlintPropEvaluations.of(state.rowClearOfLyingFold.textTop)} " +
                 "rowFold0Touches=${SlintPropEvaluations.of(state.rowClearOfLyingFold.touches)} " +
                 "rowFold0AbsoluteObserves=${SlintPropEvaluations.observed(state.rowClearOfLyingFold.absolutePosition)} " +
-                "scrollbarContentYObserves=${SlintPropEvaluations.observed(state.scrollbar.contentY)}",
+                "scrollbarContentYObserves=${SlintPropEvaluations.observed(state.scrollbar.contentY)} " +
+                "scrollbarContentY=${SlintPropEvaluations.of(state.scrollbar.contentY)} " +
+                "scrollbarContentHeight=${SlintPropEvaluations.of(state.scrollbar.contentHeight)} " +
+                "scrollbarRange=${SlintPropEvaluations.of(state.scrollbar.range)} " +
+                "scrollbarFraction=${SlintPropEvaluations.of(state.scrollbar.fraction)} " +
+                "scrollbarThumbHeight=${SlintPropEvaluations.of(state.scrollbar.thumbHeight)} " +
+                "scrollbarTravel=${SlintPropEvaluations.of(state.scrollbar.travel)} " +
+                "scrollbarAccessibleValue=${SlintPropEvaluations.of(state.scrollbar.accessibleValue)} " +
+                "scrollbarAccessibleMaximum=${SlintPropEvaluations.of(state.scrollbar.accessibleValueMaximum)} " +
+                "scrollbarAccessibleMinimum=${SlintPropEvaluations.of(state.scrollbar.accessibleValueMinimum)} " +
+                "scrollbarWidth=${SlintPropEvaluations.of(state.scrollbar.width)} " +
+                "scrollbarX=${SlintPropEvaluations.of(state.scrollbar.x)} " +
+                "scrollbarY=${SlintPropEvaluations.of(state.scrollbar.y)} " +
+                "scrollbarHeight=${SlintPropEvaluations.of(state.scrollbar.height)}",
         )
     }
 
