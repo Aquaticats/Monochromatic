@@ -519,6 +519,7 @@ await describe({
       name: 'builds cargo-shadow from main from a fetched practice repository with the recipe toolchain on PATH',
       fn: async () => {
         const { home, } = await homeWithStandInCurl();
+        await mkdir(join(home, 'opt', 'cargo-shadow-bin',), { recursive: true, },);
         const practice = join(home, 'practice',);
         const packageFolder = join(practice, 'package', 'cargo-shadow', 'cli',);
         await mkdir(packageFolder, { recursive: true, },);
