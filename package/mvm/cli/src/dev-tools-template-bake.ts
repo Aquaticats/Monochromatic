@@ -5,12 +5,23 @@
  in turns over each other's template.
  */
 
-import { basename, } from 'node:path';
+import {
+  mkdir,
+  readFile,
+  rm,
+  writeFile,
+} from 'node:fs/promises';
+import {
+  basename,
+  join,
+} from 'node:path';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
+import { hasErrorCode, } from '@monochromatic-dev/type-guard-core/ts';
 
 import {
   cachyosDevToolsImageForHost,
 } from './cachyos-server-edition.ts';
+import { IMAGES_DIR, } from './config.ts';
 import {
   devToolsImageChoiceOf,
   devToolsLockRoot,
@@ -18,6 +29,7 @@ import {
 } from './dev-tools-image.ts';
 import type { DevToolsSystem, } from './dev-tools-recipe-systems.ts';
 import {
+  devToolsDigestOfTemplateName,
   newestFixedImageTemplate,
   NO_FIXED_IMAGE_TEMPLATE,
 } from './fixed-image-templates.ts';
@@ -36,6 +48,117 @@ import { NO_LOCK_ROOT, } from './backend/run-commit/run-commit-work-needs.ts';
 const l = tagged({ tag: 'mvm', },);
 
 //endregion Constants
+
+//region Failed bake marks
+
+/**
+ Path of the mark naming the recipe whose last local dev-tools template bake
+ failed.
+
+ @param system - system whose bake the mark belongs to
+
+ @returns path of the mark file
+ */
+function devToolsTemplateBakeFailurePath({
+  system,
+}: {
+  readonly system: DevToolsSystem;
+},): string {
+  return join(
+    IMAGES_DIR,
+    `.dev-tools-template-bake-failed-${system}`,
+  );
+}
+
+/**
+ Digest of the recipe whose last local dev-tools template bake failed, or empty
+ text when none failed or the mark cannot be read.
+
+ @param system - system whose bake the mark belongs to
+
+ @returns the failed recipe digest, or empty text
+
+ @example
+ ```ts
+ await readDevToolsTemplateBakeFailedDigest({ system: 'ubuntu' });
+ ```
+ */
+export async function readDevToolsTemplateBakeFailedDigest({
+  system,
+}: {
+  readonly system: DevToolsSystem;
+},): Promise<string> {
+  try {
+    return (await readFile(
+      devToolsTemplateBakeFailurePath({ system, },),
+      'utf8',
+    )).trim();
+  }
+  catch (error: unknown) {
+    if (!hasErrorCode({
+      code: 'ENOENT',
+      error,
+    },))
+      tagged({
+        tag: readDevToolsTemplateBakeFailedDigest.name,
+        l,
+      },)
+        .debug(`the failed dev-tools bake mark for ${system} could not be read: ${String(error,)}`,);
+    return '';
+  }
+}
+
+/**
+ Records that a local dev-tools template bake of one recipe failed.
+
+ @param digest - digest of the recipe whose bake failed
+
+ @param system - system whose bake failed
+
+ @example
+ ```ts
+ await recordDevToolsTemplateBakeFailure({ digest, system: 'ubuntu' });
+ ```
+ */
+export async function recordDevToolsTemplateBakeFailure({
+  digest,
+  system,
+}: {
+  readonly digest: string;
+  readonly system: DevToolsSystem;
+},): Promise<void> {
+  await mkdir(
+    IMAGES_DIR,
+    { recursive: true, },
+  );
+  await writeFile(
+    devToolsTemplateBakeFailurePath({ system, },),
+    digest,
+  );
+}
+
+/**
+ Clears the mark of a failed local dev-tools template bake.
+
+ @param system - system whose mark is cleared
+
+ @example
+ ```ts
+ await clearDevToolsTemplateBakeFailure({ system: 'ubuntu' });
+ ```
+ */
+export async function clearDevToolsTemplateBakeFailure({
+  system,
+}: {
+  readonly system: DevToolsSystem;
+},): Promise<void> {
+  await rm(
+    devToolsTemplateBakeFailurePath({ system, },),
+    { force: true, },
+  );
+}
+
+//endregion Failed bake marks
 
 //region Baking
 
@@ -136,14 +259,6 @@ export async function bakeDevToolsTemplate({
    */
   const spec = await devToolsSpecificationOf({ system, },);
   /**
-   Newest dev-tools template already here, whatever digest it carries.
-   */
-  const newest = await newestFixedImageTemplate(spec,);
-  if (newest !== NO_FIXED_IMAGE_TEMPLATE) {
-    rl.info(`a dev-tools template already stands at ${newest}, so no bake runs for ${basename(newest,)}`,);
-    return;
-  }
-  /**
    Recipe and spec this bake installs.
    */
   const choice = await devToolsImageChoiceOf({
@@ -155,11 +270,38 @@ export async function bakeDevToolsTemplate({
     return;
   }
   /**
-   New dev-tools template path.
+   Newest dev-tools template already here.
    */
-  const templatePath = await ensureLinuxTemplate(spec,);
-  rl.info(`baked the dev-tools template ${templatePath} for digest ${choice.recipe
-    .digest}`,);
+  const newest = await newestFixedImageTemplate(spec,);
+  if ((newest !== NO_FIXED_IMAGE_TEMPLATE)
+    && (devToolsDigestOfTemplateName({
+      name: basename(newest,),
+      spec,
+    },) === choice.digest)) {
+    rl.info(`a dev-tools template of this recipe already stands at ${newest}, so no bake runs for ${basename(newest,)}`,);
+    return;
+  }
+  try {
+    /**
+     New dev-tools template path.
+     */
+    const templatePath = await ensureLinuxTemplate(spec,);
+    await clearDevToolsTemplateBakeFailure({ system, },);
+    rl.info(`baked the dev-tools template ${templatePath} for digest ${choice.recipe
+      .digest}`,);
+  }
+  catch (error: unknown) {
+    try {
+      await recordDevToolsTemplateBakeFailure({
+        digest: choice.digest,
+        system,
+      },);
+    }
+    catch (recordError: unknown) {
+      rl.debug(`the failed dev-tools template bake could not be recorded: ${String(recordError,)}`,);
+    }
+    throw error;
+  }
 }
 
 //endregion Baking

@@ -54,6 +54,7 @@ jobs:
           sparse-checkout: |
             package/agent-wall/cli
             package/monorepo-task/core-exec/src
+            package/github-actions-step/core
             package/time-growth-with-input-size/core-rust/src
       - name: Give docker the list of files the image leaves out
         working-directory: package/agent-wall/cli
@@ -98,7 +99,9 @@ jobs:
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
           persist-credentials: false
-          sparse-checkout: package/monorepo-task/core-exec/src
+          sparse-checkout: |
+            package/monorepo-task/core-exec/src
+            package/github-actions-step/core
       - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
         with:
           name: verified-agent-wall

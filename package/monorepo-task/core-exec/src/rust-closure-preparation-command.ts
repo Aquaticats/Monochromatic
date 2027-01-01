@@ -7,7 +7,7 @@
  @module
  */
 
-import { runProgram, } from './github-actions-step-support-program.ts';
+import { runProgram, } from './github-actions-step-support.ts';
 
 //region Describing a command
 

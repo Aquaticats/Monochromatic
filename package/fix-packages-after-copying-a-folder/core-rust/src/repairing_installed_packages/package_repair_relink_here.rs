@@ -208,11 +208,8 @@ impl RelinkTool {
 /// What:
 ///  What the add's hand-over of the copied package state came to for each tool.
 /// Why:
-///   The report has always named pnpm's findings first,
-/// then Cargo's,
-/// then the toolchain's,
-/// and the two tools of the hand-over are read separately from the Cargo repair,
-/// so each keeps its own list.
+///   The report names pnpm's findings first and the toolchain's after them,
+/// so each tool keeps its own list.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -296,7 +293,7 @@ async fn relink_here(
 ///   Both tools rewrite link layouts in place,
 /// and a traced add spent 49.6 s in pnpm's relink and 11.8 s in the toolchain install
 /// (`doc/planning/cli-git-worktree-add-package-repair.md`),
-/// so they are the service's work exactly as the Cargo build-state clone is.
+/// so they are the service's work.
 /// A worktree that needs neither leaves no record,
 /// and one whose tool is missing gets the line that names the command.
 ///  The record and its wake are asked of the program's own part of the repair,

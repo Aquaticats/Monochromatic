@@ -8,6 +8,7 @@
 import { CHECK_CATALOGUE, } from './ci-push-checks-catalogue.ts';
 import { SHARED_INPUT_PATTERNS, } from './ci-push-checks-catalogue.data.ts';
 import { rustToolchainChannelFromLock, } from './rust-toolchain-file.ts';
+import { NOT_JUDGED_STATUS, } from './quick-checks-running.ts';
 
 //region What a row and a change are
 
@@ -75,6 +76,10 @@ export type QuickCheck = {
    Whether the core-exec package is built once before the check starts, for a check that reads its built output.
    */
   readonly buildsCoreExecFirst?: boolean;
+  /**
+   The exit status a command ends with to say it could not judge the change and left the question to GitHub.
+   */
+  readonly notJudgedStatus?: number;
 };
 
 //endregion What a row and a change are
@@ -344,6 +349,17 @@ export const QUICK_CHECKS: readonly QuickCheck[] = [
     name: 'the repository linter over the changed static files and the workflow security check',
     calledBy: catalogueReads('lint',),
     runs: [nodeCommand('package/monorepo-task/core-exec/src/ci-push-checks-lint-changed.ts',),],
+  },
+  {
+    name: 'the Oxlint package check over the changed TypeScript files',
+    calledBy: [
+      '**/*.ts',
+      '**/*.tsx',
+      '**/*.mts',
+      '**/*.cts',
+    ],
+    runs: [nodeCommand('package/monorepo-task/core-exec/src/quick-checks-oxlint-changed.ts',),],
+    notJudgedStatus: NOT_JUDGED_STATUS,
   },
   {
     name: 'the tests every package needs, the test tasks a job runs, foreign reads and Pants reading BUILD files',
