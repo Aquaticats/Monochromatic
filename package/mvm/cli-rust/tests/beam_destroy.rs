@@ -319,8 +319,7 @@ fn program_command(
 
 /// Replace the timestamp of every info line with `TIME`.
 /// What:
-///     `fn normalized_info_times` keeps every byte of a stream except the clock reading
-///     inside `[info] [<ISO>]`,
+///     `fn normalized_info_times` keeps every byte of a stream except the clock reading inside `[info] [<ISO>]`,
 /// which two runs at different moments cannot share.
 ///     Its sibling is comparing the other fields exactly.
 /// Why:
@@ -543,6 +542,16 @@ fn check_both(
 /// ```
 fn leave_as_it_is(_sandbox: &Sandbox) {}
 
+/// Write one valid Beam provider record named for the machine `dev`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const withDevRecord = (sandbox) => writeBeamRecord(sandbox, 'dev');
+/// ```
+fn with_a_dev_record(sandbox: &Sandbox) {
+    write_beam_record(sandbox, "dev");
+}
+
 /// A machine with one Beam provider record is ended and the record is removed.
 ///
 /// In TS you'd write (pseudocode):
@@ -558,9 +567,7 @@ fn ends_a_machine_that_has_a_record() {
             "mvm-dev",
             stand_in_machine("mvm-dev", 4, 8, "running"),
         )]),
-        &|sandbox: &Sandbox| {
-            write_beam_record(sandbox, "dev");
-        },
+        &with_a_dev_record,
     );
     assert_eq!(output.status.code(), Some(0));
     assert!(
@@ -670,9 +677,7 @@ fn keeps_the_machine_and_record_when_the_delete_fails() {
             "rmFails",
             Value::from(true),
         ),
-        &|sandbox: &Sandbox| {
-            write_beam_record(sandbox, "dev");
-        },
+        &with_a_dev_record,
     );
     assert_eq!(output.status.code(), Some(1));
     let stderr: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();

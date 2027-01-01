@@ -1,0 +1,222 @@
+//! What:
+//!     Builds the lines,
+//!     refusal sentences and answer shape that today's `mvm --backend beam destroy <name>` prints.
+//! Why:
+//!     Both the delete failure and the listing timeout print the same sentence,
+//!     and every info line carries the same tags and timestamp shape,
+//!     so the wording lives here once.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! // package/mvm/cli/src/backend/beam/destroy-and-list.ts, machine-presence.ts and cli-failure-report.ts
+//! ```
+
+/// Import JavaScript's own whitespace trim.
+/// What:
+///     `trim_javascript` removes the whitespace `String.prototype.trim` removes from both ends.
+///     Its sibling `str::trim` follows Unicode White_Space and differs at U+FEFF and U+0085.
+/// Why:
+///     Today's failure sentences quote the command's words after JavaScript trimmed them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const said = maskBeamText(`${answer.stderr}${answer.stdout}`.trim());
+/// ```
+use monochromatic_javascript_text::trim_javascript;
+
+/// Import the Beam answer type whose streams a failed delete quotes.
+/// What:
+///     `BeamAnswer` holds a call's exit status,
+/// both streams and whether its deadline ended it.
+///     Its sibling is the `BeamCommand` this file never reads.
+/// Why:
+///     Both the exit status and the two streams decide the reason sentence.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { BeamAnswer } from './backend/beam-command-runner.ts';
+/// ```
+use crate::beam_list_command::BeamAnswer;
+
+/// Import the prefix mvm gives every machine name.
+/// What:
+///     `VM_PREFIX` is the text `mvm-` that every full name and failure sentence carries.
+///     Its sibling is the caller's unprefixed word.
+/// Why:
+///     Both sentences name the full machine name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { VM_PREFIX } from './config.ts';
+/// ```
+use crate::beam_list_reading::VM_PREFIX;
+
+/// Import the masking of provider identifiers and addresses.
+/// What:
+///     `mask_beam_text` replaces address-shaped and identifier-shaped tokens and bounds long output.
+///     Its sibling is the parser that quotes its result in failure sentences.
+/// Why:
+///     The failed delete's words are quoted masked,
+/// as today's program prints them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { maskBeamText } from './backend/beam-command-runner.ts';
+/// ```
+use crate::beam_text_masking::mask_beam_text;
+
+/// Import the answer type shared with the command line dispatcher.
+/// What:
+///     `SizesAnswer` says whether the call was answered or is handed over.
+///     Its sibling is the general answer type of every command.
+/// Why:
+///     The dispatcher prints the streams and status this file's refusal carries.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export type { SizesAnswer } from './gcloud-sizes-settings.ts';
+/// ```
+use crate::gcloud_sizes_settings::SizesAnswer;
+
+/// Import the UTC ISO 8601 timestamp formatter today's logger prints.
+/// What:
+///     `format_iso_millis` writes milliseconds since the epoch as `toISOString` does.
+///     Its sibling is the parser that reads such a moment back.
+/// Why:
+///     Each info line starts with the moment it was logged at,
+/// in today's exact shape.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// new Date(Date.now()).toISOString();
+/// ```
+use crate::spot_machine_log::format_iso_millis;
+
+/// Import the clock types for logger timestamps.
+/// What:
+///     `SystemTime` is wall-clock time and `UNIX_EPOCH` names its zero.
+///     Their sibling `Instant` is monotonic and measures spans,
+/// which this file does not need.
+/// Why:
+///     Each info line prints the wall-clock moment it was logged at.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Date.now().
+/// ```
+use std::time::{
+    SystemTime,
+    UNIX_EPOCH,
+};
+
+/// Build today's logger info line for the destroy tag.
+/// What:
+///     `pub(crate) fn info_line(message: String) -> String` answers the one line and its newline with the ISO moment,
+/// the `mvm` tag and the `beamDestroy` tag.
+///     Its sibling is the logger's `rl.info` call,
+/// which prints the moment it logs at.
+/// Why:
+///     Today's destroy prints these lines on standard output.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function infoLine(message: string): string { return `[info] [${new Date().toISOString()}] [mvm] [beamDestroy] ${message}\n`; }
+/// ```
+pub(crate) fn info_line(message: String) -> String {
+    // What: milliseconds since the Unix epoch now, or zero on a clock before it.
+    // Why:  today's logger formats its record's timestamp the same way.
+    let millis: i64 = match SystemTime::now().duration_since(UNIX_EPOCH) {
+        Ok(span) => i64::try_from(span.as_millis()).unwrap_or(i64::MAX),
+        Err(_) => 0,
+    };
+    // What: the line's text with the moment in `toISOString`'s shape.
+    // Why:  every other byte matches today's logged line.
+    return format!(
+        "[info] [{}] [mvm] [beamDestroy] {message}\n",
+        format_iso_millis(millis)
+    );
+}
+
+/// Build today's answer for a failure message with the output already printed.
+/// What:
+///     `pub(crate) fn refused(stdout: String, message: String) -> SizesAnswer` answers
+///     exit status one with `mvm: ` and the message on standard error,
+///     keeping the lines already printed on standard output.
+///     Its sibling is the answered destroy with status zero.
+/// Why:
+///     Today's command line prints a thrown failure exactly this way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function refused(stdout: string, message: string): SizesAnswer { return { stdout, stderr: `mvm: ${message}\n`, status: 1 }; }
+/// ```
+pub(crate) fn refused(
+    stdout: String,
+    message: String,
+) -> SizesAnswer {
+    return SizesAnswer::Answered {
+        stdout,
+        stderr: format!("mvm: {message}\n"),
+        status: 1,
+    };
+}
+
+/// Build today's sentence for a destroy that did not confirm its machine gone.
+/// What:
+///     `pub(crate) fn destroy_not_confirmed(name: &str, reason: &str) -> String` names the full machine name,
+///     the reason and both commands today's sentence gives.
+///     Its sibling is `destroyNotConfirmedMessage` in the TypeScript program.
+/// Why:
+///     A failed or unanswered delete and a listing wait that runs out print the same sentence.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function destroyNotConfirmed(name: string, reason: string): string { return `the destroy of mvm-${name} did not confirm it gone: ${reason}. It may still stand and bill; check with \`mvm --backend beam list\` and end it with \`mvm --backend beam destroy ${name}\`.`; }
+/// ```
+pub(crate) fn destroy_not_confirmed(
+    name: &str,
+    reason: &str,
+) -> String {
+    return format!(
+        "the destroy of {VM_PREFIX}{name} did not confirm it gone: {reason}. It may still stand and bill; check with `mvm --backend beam list` and end it with `mvm --backend beam destroy {name}`."
+    );
+}
+
+/// Read the command's failure words when its delete fails or never answers.
+/// What:
+///     `pub(crate) fn rm_failure_reason(answer: &BeamAnswer) -> String` builds the part
+///     of the sentence after `beam vm rm `,
+///     naming a timeout or the exit status and quoting the masked streams when there are words.
+///     Its sibling is today's inline template at `destroy-and-list.ts:234-238`.
+/// Why:
+///     Both a failed and an unanswered delete print this exact reason.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function rmFailureReason(answer: BeamAnswer): string { const said = maskBeamText(`${answer.stderr}${answer.stdout}`.trim()); return `beam vm rm ${answer.timedOut ? 'did not finish before its deadline' : `exited ${String(answer.status)}`}${said === '' ? '' : `: ${said}`}`; }
+/// ```
+pub(crate) fn rm_failure_reason(answer: &BeamAnswer) -> String {
+    // What: both streams joined in today's order and JavaScript-trimmed.
+    // Why:  the sentence quotes the command's words from the two streams masked.
+    let combined: String = format!("{}{}", answer.stderr, answer.stdout);
+    // What: the masked words, empty when the command said nothing.
+    // Why:  no identifier or address may reach the sentence.
+    let said: String = mask_beam_text(trim_javascript(combined.as_str()));
+    // What: what the status is printed as, `undefined` when a signal ended the command.
+    // Why:  today's template interpolates `String(undefined)` in that case.
+    let status_text: String = match answer.status {
+        Some(code) => format!("{code}"),
+        None => String::from("undefined"),
+    };
+    // What: the timeout phrase or the exit phrase.
+    // Why:  today's program words the two apart.
+    let how: String = if answer.timed_out {
+        String::from("did not finish before its deadline")
+    } else {
+        format!("exited {status_text}")
+    };
+    if said.is_empty() {
+        return format!("beam vm rm {how}");
+    }
+    return format!("beam vm rm {how}: {said}");
+}
