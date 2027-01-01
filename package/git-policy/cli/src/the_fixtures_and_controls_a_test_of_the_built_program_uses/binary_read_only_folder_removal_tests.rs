@@ -395,6 +395,20 @@ fn a_service_started_with_a_removal_waiting_picks_it_up_without_a_wake() {
     let registration: PathBuf = std::fs::canonicalize(git_dir.join("worktrees/linked"))
         .expect("the registration of the linked worktree");
     record(git_dir.as_path(), linked.as_path()).expect("the record of this program");
+    // What: the checkout the removal compares the linked worktree's ignored files with.
+    // Why:  the service refuses to delete ignored files no recorded checkout proved are safe.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writeFile(join(registration, COMPARED_WITH_RECORD_NAME), repo + '\n');
+    // ```
+    std::fs::write(
+        registration.join(
+            git_policy_cli::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_records_beside_the_registration::COMPARED_WITH_RECORD_NAME,
+        ),
+        format!("{}\n", repo.display()),
+    )
+    .expect("the checkout the removal compares ignored files with");
     let item = git_policy_cli::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_queue_and_wake::worktree_removal_item(
         git_dir.as_path(),
         linked.as_path(),
