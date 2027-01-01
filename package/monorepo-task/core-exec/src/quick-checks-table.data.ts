@@ -268,7 +268,19 @@ async function rustToolchainVersionChanged(change: Change,): Promise<boolean> {
  ```
  */
 function programsAskedFor(text: string,): readonly string[] {
-  return text.match(/\b(?:runnable|binary_name)="[^"]*"/gu,) ?? [];
+  return [
+    'runnable="',
+    'binary_name="',
+  ].flatMap(function namesAfter(words,): readonly string[] {
+    return text.split(words,)
+      .slice(1,)
+      .map(function withTheName(rest,): string {
+        return `${words}${rest.slice(
+          0,
+          rest.indexOf('"',),
+        )}"`;
+      },);
+  },);
 }
 
 /**
