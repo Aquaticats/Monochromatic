@@ -732,6 +732,10 @@ when no fixed binding is written,
 so a `parent.width` or `parent.height` expression follows the solved cell.
 A read of another component's `width` or `height` follows a length that component wrote on its root,
 so it is known before the component's first measure and while its parent layout hides it.
+A component root takes its written length,
+or the bounded size its parent offers,
+before its children compose,
+so bindings that read the root's width or height see a number on the first drawing.
 A child whose width or height binding names its parent's own size is marked
 `widthFillsParent` or `heightFillsParent`:
 a layout solves that axis without reading the binding back as the child's fixed size,

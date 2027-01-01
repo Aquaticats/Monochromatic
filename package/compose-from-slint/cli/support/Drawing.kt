@@ -26,6 +26,14 @@ import androidx.compose.foundation.border
 // import { Box, absoluteOffset, fillMaxSize, height, size, width } from '@compose/foundation/layout';
 // ```
 import androidx.compose.foundation.layout.Box
+// What: `BoxWithConstraints` gives its content the incoming constraints before the content composes.
+// Why: a component root records the size its parent's bounded constraints already gave it before its first measure.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { BoxWithConstraints } from '@compose/foundation/layout';
+// ```
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -503,6 +511,11 @@ fun SlintComponent(
             Modifier.fillMaxSize()
         },
     )
+    // What: `state.width.value` and `state.height.value` are the written lengths of a component root.
+    // Why: a root whose source or caller wrote a length knows that size before Compose measures it,
+    // so a binding that reads the root's size during composition gets a number instead of NaN.
+    if (state.width.value > 0f) state.assignedWidth = state.width.value
+    if (state.height.value > 0f) state.assignedHeight = state.height.value
     // A hidden root draws nothing, but still records the size its caller gave it.
     // Why: a scroll bar's visible binding reads its own height, which only layout reports after measuring.
     if (!state.visible.value) {
@@ -563,7 +576,12 @@ fun SlintComponent(
     CompositionLocalProvider(LocalSlintRootFocus provides rootFocus) {
         ProvideSlintFontDefaults(defaultFamily, defaultVariations) {
             // Draw the root and its written children at Slint's physical top left inside the screen's motion host.
-            Box(modifier = base, contentAlignment = AbsoluteAlignment.TopLeft) {
+            BoxWithConstraints(modifier = base, contentAlignment = AbsoluteAlignment.TopLeft) {
+                // What: `constraints` are the bounds the parent offers this root before its children compose.
+                // Why: when the parent bounds the root, that offered box is the size the root takes,
+                // so its children see a number for the root's width and height on the first drawing.
+                if (constraints.hasBoundedWidth) state.assignedWidth = constraints.maxWidth / density.density
+                if (constraints.hasBoundedHeight) state.assignedHeight = constraints.maxHeight / density.density
                 // Slint draws a rectangle's border before its children, so a child patch in the page colour hides the border.
                 if (state is RectangleState && state.borderWidth.value > 0f) {
                     Box(modifier = Modifier.matchParentSize().border(state.borderWidth.value.dp, state.borderColor.value, slintCornerShape(state)))
