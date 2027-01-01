@@ -594,7 +594,7 @@ fn the_seek_bar_ring_is_a_pill_around_its_48_px_target() {
     let rendered = Rendered::new(850, 900);
     run_case(
         &rendered,
-        &case("seek", "TransportDeck::seek-stop", (0.0, 0.0), 24.0),
+        &case("seek", "SeekRow::seek-stop", (0.0, 0.0), 24.0),
     );
 }
 
