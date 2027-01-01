@@ -22,6 +22,8 @@ use monochromatic_empty_home as _;
 
 /// Import the JSON value type that builds the stand-in's answers.
 use serde_json::Value;
+/// Import the sorted map that counts each request target.
+use std::collections::BTreeMap;
 /// Import the filesystem calls that build the sandbox and its trap `node`.
 use std::fs;
 /// Import the server's TCP listener and stream types.
@@ -41,6 +43,18 @@ use std::process::{
     Command,
     Output,
 };
+/// Import the condition variable that lets one held request wake another.
+/// What:
+///     `Condvar::wait_timeout` releases a mutex while waiting and wakes when another request arrives.
+///     Its sibling `Mutex` only locks and unlocks without waiting.
+/// Why:
+///     The concurrency test holds a zone's answer until another zone's request stands open beside it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: await new Promise(resolve => setTimeout(resolve, ms)) with a shared flag.
+/// ```
+use std::sync::Condvar;
 /// Import the atomic flag and mutex that share the server's stop state and requests.
 use std::sync::{
     Arc,
@@ -52,8 +66,21 @@ use std::sync::{
 };
 /// Import the thread handle and sleep used by the server.
 use std::thread;
-/// Import the span type the server's sleep uses.
-use std::time::Duration;
+/// Import the clock and span types the server's wait uses.
+/// What:
+///     `Duration` is a span and `Instant` a moment on the monotonic clock.
+///     Their sibling `SystemTime` reads the wall clock and can step.
+/// Why:
+///     The held request wakes after a fixed deadline.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: Date.now() + milliseconds.
+/// ```
+use std::time::{
+    Duration,
+    Instant,
+};
 /// Import the disposable folder builder.
 use tempfile::{
     Builder,
@@ -69,7 +96,6 @@ const PROJECT: &str = "blue-example-project";
 /// Made-up zone both programs search.
 const ZONE: &str = "us-central1-a";
 
-/// Region of that zone.
 /// The trap `node` script's exit status,
 /// chosen so only the trap can have produced it.
 const TRAP_NODE_STATUS: i32 = 23;
@@ -840,4 +866,168 @@ fn answers_the_ls_alias_and_prefix_filter() {
         &server,
         &[],
     );
+}
+
+/// The zones are asked side by side,
+/// so a zone held until another stands open still answers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('asks all zones together', () => { ... checkBoth('zones together', ['list'], sandbox, server, shortDeadlines); });
+/// ```
+#[test]
+fn asks_zones_together_when_each_zone_holds_until_several_stand_open() {
+    let open = Arc::new(Mutex::new(0usize));
+    let changed = Arc::new(Condvar::new());
+    let open_for_handler = Arc::clone(&open);
+    let changed_for_handler = Arc::clone(&changed);
+    let server: TestServer = start_server(move |target| {
+        if target.contains("/instances") {
+            let zone = if target.contains("us-east1-b") {
+                "us-east1-b"
+            } else {
+                ZONE
+            };
+            let mut active = open_for_handler
+                .lock()
+                .unwrap_or_else(|error| error.into_inner());
+            *active += 1;
+            let deadline = Instant::now() + Duration::from_millis(100);
+            while *active < 2 {
+                let remaining = deadline.saturating_duration_since(Instant::now());
+                if remaining.is_zero() {
+                    break;
+                }
+                let waited = changed_for_handler
+                    .wait_timeout(active, remaining)
+                    .unwrap_or_else(|error| error.into_inner());
+                active = waited.0;
+                if waited.1.timed_out() {
+                    break;
+                }
+            }
+            let opened = *active >= 2;
+            *active -= 1;
+            changed_for_handler.notify_all();
+            if !opened {
+                return Reply::Json(
+                    503,
+                    String::from("{\"error\":{\"message\":\"unavailable\"}}"),
+                );
+            }
+            let name = if zone == ZONE {
+                "mvm-yd-01"
+            } else {
+                "mvm-yd-02"
+            };
+            return json_reply(&instances_answer(vec![instance(
+                name,
+                "RUNNING",
+                "e2-medium",
+                zone,
+            )]));
+        }
+        if target.contains("/machineTypes") {
+            let zone = if target.contains("us-east1-b") {
+                "us-east1-b"
+            } else {
+                ZONE
+            };
+            return json_reply(&items_answer(vec![stand_in_machine_type(
+                "e2-medium",
+                zone,
+                Value::from(2),
+                Value::from(4096),
+            )]));
+        }
+        return Reply::Json(404, String::from("{\"error\":{\"message\":\"not found\"}}"));
+    });
+    let sandbox: Sandbox = make_sandbox("mvm-gcloud-list-together-");
+    check_both(
+        "zones asked together",
+        &["list"],
+        &sandbox,
+        &server,
+        &[
+            ("MVM_GCLOUD_ZONES", "us-central1-a,us-east1-b"),
+            ("MVM_GCLOUD_LIST_TIMEOUT_MS", "1000"),
+            ("MVM_GCLOUD_ANSWER_WAIT_MS", "250"),
+            ("MVM_GCLOUD_ANSWER_PAUSE_MS", "10"),
+        ],
+    );
+}
+
+/// Two zones with two pages ask every page and zone exactly once per program.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('asks each page once', () => { ... checkBoth('each page once', ['list'], sandbox, server, zones); expectEachTargetTwice(); });
+/// ```
+#[test]
+fn asks_each_listing_request_once() {
+    let server: TestServer = start_server(|target| {
+        if target.contains("/instances") {
+            let zone = if target.contains("us-east1-b") {
+                "us-east1-b"
+            } else {
+                ZONE
+            };
+            let name = if zone == ZONE {
+                "mvm-yd-01"
+            } else {
+                "mvm-yd-02"
+            };
+            if target.contains("pageToken=two") {
+                return json_reply(&instances_answer(vec![instance(
+                    name,
+                    "STOPPING",
+                    "e2-medium",
+                    zone,
+                )]));
+            }
+            return json_reply(&page_answer(
+                vec![instance(name, "RUNNING", "e2-medium", zone)],
+                "two",
+            ));
+        }
+        if target.contains("/machineTypes") {
+            let zone = if target.contains("us-east1-b") {
+                "us-east1-b"
+            } else {
+                ZONE
+            };
+            return json_reply(&items_answer(vec![stand_in_machine_type(
+                "e2-medium",
+                zone,
+                Value::from(2),
+                Value::from(4096),
+            )]));
+        }
+        return Reply::Json(404, String::from("{\"error\":{\"message\":\"not found\"}}"));
+    });
+    let sandbox: Sandbox = make_sandbox("mvm-gcloud-list-once-");
+    check_both(
+        "each page asked once",
+        &["list"],
+        &sandbox,
+        &server,
+        &[("MVM_GCLOUD_ZONES", "us-central1-a,us-east1-b")],
+    );
+    let recorded = server
+        .requests
+        .lock()
+        .unwrap_or_else(|error| error.into_inner());
+    let mut counts: BTreeMap<String, usize> = BTreeMap::new();
+    for target in recorded.iter() {
+        if target.contains("/instances") || target.contains("/machineTypes") {
+            *counts.entry(target.clone()).or_insert(0) += 1;
+        }
+    }
+    assert!(!counts.is_empty(), "the listing must ask the stand-in");
+    for (target, count) in counts {
+        assert_eq!(
+            count, 2,
+            "each program must ask {target} once, not {count} times"
+        );
+    }
 }
