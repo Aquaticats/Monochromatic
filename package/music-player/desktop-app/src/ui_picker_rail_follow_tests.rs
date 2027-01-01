@@ -530,6 +530,33 @@ fn a_rail_tap_moves_the_rail_to_the_tapped_letter() {
     assert_letters_whole(&state);
 }
 
+/// A screen reader chooses a letter without a pointer,
+/// also one that neither the rail nor the names show yet,
+/// and lands where a tap would.
+#[test]
+fn a_screen_reader_moves_the_names_to_a_letter_it_chooses() {
+    let app = window_with_letters(SHORT_HEIGHT);
+    let before = drawn_state(&app);
+    assert!(
+        !before.letters_in_view.contains(&'M'),
+        "folders under M are out of view at first: {:?}",
+        before.letters_in_view
+    );
+    ElementHandle::find_by_element_id(&app, "FolderPickerPane::cell-touch")
+        .find(|cell| return cell.accessible_label().as_deref() == Some("M"))
+        .expect("the rail cell M")
+        .invoke_accessible_default_action();
+    settle();
+    advance(400);
+    let state = drawn_state(&app);
+    assert!(
+        state.letters_in_view.contains(&'M'),
+        "folders under M are in view: {:?}",
+        state.letters_in_view
+    );
+    assert_letters_whole(&state);
+}
+
 /// Scrolling the rail by hand moves neither the names nor the rail back.
 #[test]
 fn scrolling_the_rail_by_hand_works_and_leaves_the_names_alone() {
