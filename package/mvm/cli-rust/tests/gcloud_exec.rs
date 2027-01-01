@@ -216,6 +216,7 @@ fn a_kept_connection_carries_the_command_and_starts_no_other_program() {
         ["-T", "mvm-kept", "--", "printf 'kept\\n'; exit 3"],
         "the second call carries the command over the kept socket"
     );
+    let rust_ran: Vec<String> = guest_commands(&sandbox);
     reset_logs(&sandbox);
     clear_requests(&server);
     let ts_output: Output = run_typescript(node.as_path(), args.as_slice(), &sandbox, &server, &[]);
@@ -241,7 +242,14 @@ fn a_kept_connection_carries_the_command_and_starts_no_other_program() {
             "ssh call {index} must carry today's words, including the socket's path"
         );
     }
-    assert_eq!(guest_commands(&sandbox), vec![String::from("printf 'kept\\n'; exit 3")]);
+    assert_eq!(guest_commands(&sandbox), rust_ran);
+    assert_eq!(
+        rust_ran,
+        vec![
+            String::from("true"),
+            String::from("printf 'kept\\n'; exit 3"),
+        ]
+    );
     assert!(gcloud_calls(&sandbox).is_empty());
     assert!(requests_of(&server).is_empty());
 }
@@ -383,9 +391,10 @@ fn hands_over_when_no_kept_connection_stands() {
     let server: TestServer = start_server(vec![ordinary_instance()]);
     let sandbox: Sandbox = make_sandbox("mvm-gcloud-exec-handover-", node.as_path());
     let args: [&str; 4] = ["exec", NAME, "--", "true"];
-    let output: Output = program_command(Path::new(BIN), &[], args.as_slice(), &sandbox, &server, &[])
-        .output()
-        .expect("the Rust program must start");
+    let output: Output =
+        program_command(Path::new(BIN), &[], args.as_slice(), &sandbox, &server, &[])
+            .output()
+            .expect("the Rust program must start");
     assert_eq!(
         output.status.code(),
         Some(TRAP_NODE_STATUS),
@@ -487,7 +496,11 @@ fn a_machine_made_anew_under_the_same_name() {
     clear_requests(&server);
     let ts_output: Output =
         run_typescript(node.as_path(), args.as_slice(), &ts_sandbox, &server, &[]);
-    let ts_requests: usize = requests_of(&server).len();
+    let ts_request_log = requests_of(&server);
+    assert!(ts_request_log.iter().all(|request| {
+        return request.method == "GET" && request.target.contains("/instances");
+    }));
+    let ts_requests: usize = ts_request_log.len();
     let ts_ssh: usize = ssh_calls(&ts_sandbox).len();
     assert_eq!(
         (
@@ -501,10 +514,16 @@ fn a_machine_made_anew_under_the_same_name() {
     clear_requests(&server);
     reset_logs(&rust_sandbox);
     clear_requests(&server);
-    let trap_output: Output =
-        program_command(Path::new(BIN), &[], args.as_slice(), &rust_sandbox, &server, &[])
-            .output()
-            .expect("the Rust program must start");
+    let trap_output: Output = program_command(
+        Path::new(BIN),
+        &[],
+        args.as_slice(),
+        &rust_sandbox,
+        &server,
+        &[],
+    )
+    .output()
+    .expect("the Rust program must start");
     assert_eq!(
         trap_output.status.code(),
         Some(TRAP_NODE_STATUS),
@@ -512,7 +531,11 @@ fn a_machine_made_anew_under_the_same_name() {
     );
     assert!(rust_sandbox.node_marker.exists());
     let probe_calls: Vec<Vec<String>> = ssh_calls(&rust_sandbox);
-    assert_eq!(probe_calls.len(), 1, "the Rust program only probes the dead socket");
+    assert_eq!(
+        probe_calls.len(),
+        1,
+        "the Rust program only probes the dead socket"
+    );
     let rust_probe: Vec<String> = without_message_file(probe_calls[0].as_slice());
     assert_eq!(rust_probe[12..], ["-T", "mvm-kept", "--", "true"]);
     assert!(gcloud_calls(&rust_sandbox).is_empty());
@@ -520,13 +543,22 @@ fn a_machine_made_anew_under_the_same_name() {
     reset_logs(&rust_sandbox);
     clear_requests(&server);
     use_passthrough_node(&rust_sandbox, node.as_path());
-    let rust_output: Output =
-        program_command(Path::new(BIN), &[], args.as_slice(), &rust_sandbox, &server, &[])
-            .output()
-            .expect("the Rust program must start");
+    let rust_output: Output = program_command(
+        Path::new(BIN),
+        &[],
+        args.as_slice(),
+        &rust_sandbox,
+        &server,
+        &[],
+    )
+    .output()
+    .expect("the Rust program must start");
     let rust_requests: usize = requests_of(&server).len();
     let rust_ssh: usize = ssh_calls(&rust_sandbox).len();
-    assert!(rust_sandbox.node_marker.exists(), "the whole call went to Node");
+    assert!(
+        rust_sandbox.node_marker.exists(),
+        "the whole call went to Node"
+    );
     assert_eq!(
         (
             rust_output.status.code(),

@@ -583,15 +583,6 @@ pub(crate) fn make_sandbox(
     };
 }
 
-/// Make every simulated connection fail with these words.
-pub(crate) fn fail_ssh(
-    sandbox: &Sandbox,
-    text: &str,
-) {
-    fs::write(sandbox.state.join("fail-ssh").as_path(), text)
-        .expect("the failure note must be writable");
-}
-
 /// Make the kept connection's socket exist while every call over it fails,
 /// as when a machine of the same name was made anew.
 pub(crate) fn stale_socket(sandbox: &Sandbox) {
@@ -621,11 +612,7 @@ pub(crate) fn use_passthrough_node(
 
 /// Remove the per-run logs and the trap's records so one call's counts stand alone.
 pub(crate) fn reset_logs(sandbox: &Sandbox) {
-    for file in [
-        "ssh-calls.jsonl",
-        "gcloud-calls.jsonl",
-        "guest-ran.jsonl",
-    ] {
+    for file in ["ssh-calls.jsonl", "gcloud-calls.jsonl", "guest-ran.jsonl"] {
         fs::remove_file(sandbox.state.join(file)).ok();
     }
     fs::remove_dir_all(sandbox.state.join("guest")).ok();
@@ -745,7 +732,7 @@ pub(crate) fn open_kept_connection(
     let folder: PathBuf = sandbox.runtime.join("mvm-gcloud-ssh");
     let sockets: Vec<String> = fs::read_dir(folder.as_path())
         .expect("the socket folder must exist after the connection opened")
-        .filter_map(|entry| entry.ok())
+        .filter_map(|entry| return entry.ok())
         .map(|entry| return entry.file_name().to_string_lossy().into_owned())
         .filter(|name| return !name.starts_with("log-"))
         .collect();
