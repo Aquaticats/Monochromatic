@@ -336,6 +336,8 @@ await describe({
           'fi',
         ],);
         expect(ubuntu.script,).toContain('link_tool /opt/mvm-dev-tools/git/bin/git /usr/local/bin/git',);
+        // Git reads its system settings where Ubuntu's own Git does, not in a folder of its prefix that nobody makes.
+        expect(ubuntu.script,).toContain('prefix=/opt/mvm-dev-tools/git sysconfdir=/etc ',);
         expect(cachyos.script,).not.toContain('dpkg-divert',);
         expect(cachyos.script,).not.toContain('/usr/bin/git',);
       },

@@ -1,0 +1,954 @@
+# Which walks over the whole checkout does git worktree add repeat
+
+Unapproved and non-final.
+Written by Claude on 2027-01-01T01:52:10-05:00.
+Decided by none.
+Owner acceptance,
+rejection or edit:
+none.
+Checked by Claude with the commands and source lines named here.
+Read the worktree of branch `docs/git-policy-cli-which-walks-over-the-checkout-a-new-worktree-repeats`.
+Read commit `13d45bb30c2`.
+No program file was changed.
+
+## What an ordinary add runs
+
+The wrapper's one Git add is `git worktree add --no-checkout --lock --reason <sentence> <slot> <commit-ish>`,
+from `add_git_words.rs:7` and `add_git_words.rs:28`.
+`--no-checkout` means Git's own add walks no checkout;
+the wrapper fills the mounted clone later.
+The rows here are the whole-checkout walks of an ordinary successful ZFS add,
+in the order the runner makes them.
+The runner's order is `add_route_run.rs:187` (`zfsPreflight`),
+`add_route_run.rs:329` (`continue_the_phase`),
+`add_route_run.rs:333` (`run_proof_attempts`),
+and `add_route_run.rs:354` (`finish_the_add`).
+The new order in `add_proof_attempts.rs:132` to `add_proof_attempts.rs:203` is `zfsSnapshot`,
+`zfsClone`,
+`zfsOriginSnapshotMount`,
+`zfsCaptureFromSnapshot`,
+`zfsMount`,
+and `zfsFill`.
+An older root half takes the capture before the snapshot (`add_route_steps_snapshot_and_capture.rs:57`),
+which is the one order difference noted at the capture row.
+
+Not counted here are steps that read no checkout directory or tracked path:
+configuration and ignore queries,
+the registration scan of `<common>/worktrees`,
+`git diff-index --cached --quiet` (its measured run had 128 `getdents64` and 230 `newfstatat`),
+`git check-attr --all -z --stdin` and `git ls-tree -r -l` (Git reads index and object store,
+not checkout entries),
+`git checkout-index --force -u -z --stdin` (only fenced paths;
+none on a source with no conversion rule),
+`check_the_written_paths` (only paths the fill wrote),
+`remove_snapshot_placeholders` (only folders holding worktrees),
+and the package repair commands (`pnpm`,
+`cargo metadata`,
+`chromapm`),
+which are other programs.
+Walks of an interrupted add's kept clone (`add_proof_fresh_clone.rs:301`,
+`add_proof_fresh_clone.rs:364`,
+`add_proof_untouched_clone.rs:379`) are settling paths,
+not an ordinary add,
+and are left out.
+
+## How the counts were taken
+
+The subject checkout is this worktree at commit `13d45bb30c2`.
+`git ls-files -z` lists 63,941 tracked paths in 10,616 directories including the root.
+Its index is `DIRC` version 2 with 63,941 entries and 11,165,871 bytes.
+Before the measurements the index carried `UNTR` at offset 10,604,353 and no `FSMN`,
+`EOIE`,
+`IEOT` or `sdir`.
+The repository config has `core.untrackedCache=true` and `core.fsmonitor=false`.
+`git version 2.98.0` is the Git under test;
+the `git` in `PATH` is `monochromatic-git-policy-cli 0.6.1-alpha.157` forwarding to real Git,
+and counts come from all traced forks of commands started in this worktree.
+Git counts are `strace --summary-only --follow-forks` runs.
+Cold counts use `-c core.untrackedCache=false` or a listing command that never reads the cache.
+Program walk counts are derived from the source loops and the 63,941-entry index,
+except the leave-out walk,
+whose counts come from the wrapper's add timing record `leaveOutFoldersListed` 26,382,
+`leaveOutEntriesListed` 183,603,
+and `leaveOutEntryLookups` 26,793 in the main checkout's add of 2027-01-01T06:40:50Z.
+No wall time is compared here,
+because host load and page cache decide it.
+Counts are calls,
+not times.
+
+## The walks, in order
+
+### 1. Source untracked scan in preflight
+
+- Doing this:
+  `scan_for_untracked_file_awaiting` in `worktree_clean_untracked_scan.rs:192`,
+  starting `git ls-files --others --exclude-standard --directory --no-empty-directory -z`
+  from `worktree_clean_untracked_scan.rs:52`.
+  It runs inside `check_clean_parts_awaiting` (`worktree_clean.rs:161`),
+  called by `preflight_the_add` through `source_or_dirty_with_tracked_proof` (`add_preflight.rs:133`).
+- Question:
+  Does the source hold an untracked file that no ignore rule covers?
+- Entries looked at:
+  21,358 `getdents64`,
+  16,440 `openat`,
+  10,759 `fstat`,
+  252 `statx`,
+  228 `newfstatat`,
+  and 123 `readlink` calls over all directories of the checkout.
+  This is the counted cold run.
+  The command is `git -c core.untrackedCache=false` with
+  `ls-files --others --exclude-standard --directory --no-empty-directory -z`.
+  Untracked-cache state changes nothing here:
+  `git ls-files` never assigns `dir.untracked`,
+  so `dir.c:2998` returns no cache on every run.
+- Earlier answer:
+  No earlier walk asks it.
+- What could change:
+  The source is shared,
+  so another session can add an untracked file after this scan.
+- Why it is here:
+  `worktree_clean.rs:20` says the index cannot answer whether an untracked file is ignored,
+  and that question goes to one `git ls-files` run.
+  `worktree_clean_untracked_scan.rs:88` says `--directory` stops at the first untracked directory
+  and `--no-empty-directory` leaves out directories without files,
+  as `git status` does.
+
+### 2. Source tracked proof in preflight
+
+- Doing this:
+  `check_tracked` (`worktree_clean_tracked_proof.rs:199`) into
+  `the_tracked_proof_of_within` (`worktree_clean_tracked_proof.rs:257`) into
+  `tree_refusal` (`worktree_clean_tree_walk.rs:68`) and `tree_refusal_beneath` (`worktree_clean_tree_walk.rs:108`).
+  It runs beside row 1 in `check_clean_parts_awaiting` (`worktree_clean.rs:161`).
+- Question:
+  Does each tracked file still hold the size,
+  times,
+  inode,
+  owner,
+  group and mode its index recorded?
+- Entries looked at:
+  63,941 `lstat` calls,
+  one `entry_metadata_at` per index entry,
+  on a clean checkout;
+  a refusal stops at the first differing entry.
+  The count is derived from the source loop and the 63,941-entry index,
+  not straced.
+- Earlier answer:
+  No earlier step reads the tracked files.
+- What could change:
+  The source is shared,
+  so another session can edit a tracked file after this proof.
+- Why it is here:
+  `worktree_clean_tree_walk.rs:42` says the comparison catches a source that changed while a snapshot was taken,
+  so the same comparison runs against the snapshot's files.
+  `worktree_clean_tracked_proof.rs:232` says the index and `HEAD` tree are compared first,
+  then every tracked file by stat data or content.
+
+### 3. Source change list when the source is not clean
+
+- Doing this:
+  `changed_paths` (`worktree_snapshot_source_changed_paths.rs:288`) starting
+  `git --no-optional-locks status --porcelain=v1 -z --untracked-files=normal --no-renames`
+  at `worktree_snapshot_source_changed_paths.rs:295` to `worktree_snapshot_source_changed_paths.rs:302`.
+  `checked_source` calls it at `worktree_snapshot_source.rs:458` when the source has an allowed change.
+- Question:
+  Which tracked paths are changed and which paths are untracked?
+- Entries looked at:
+  The cold command is `git -c core.untrackedCache=false --no-optional-locks status`.
+  It ran with `--porcelain=v1 -z --untracked-files=normal --no-renames`.
+  Its calls were 74,925 `newfstatat`,
+  21,262 `getdents64`,
+  16,328 `openat`,
+  10,728 `fstat`,
+  169 `statx`,
+  and 100 `readlink` calls.
+  With the `UNTR` cache present the same status made 85,503 `newfstatat`,
+  31 `getdents64`,
+  278 `openat`,
+  169 `statx`,
+  125 `fstat`,
+  and 101 `readlink` calls.
+  The cache removes directory reads;
+  it does not remove the tracked stat sweep.
+- Earlier answer:
+  No.
+  Rows 1 and 2 answered only whether any untracked or changed path exists;
+  they kept no list of names.
+- What could change:
+  The source is shared,
+  so another session can change or stage a path between rows 1 and 2 and this status.
+- Why it is here:
+  `worktree_snapshot_source_changed_paths.rs:270` says only Git's own status
+  tells a real change from a stale record of file times.
+  The same comment at `worktree_snapshot_source_changed_paths.rs:275` says the read takes no optional lock,
+  so it never disturbs the checkout a person works in.
+
+### 4. Untracked folder attributes search on the source
+
+- Doing this:
+  `an_untracked_folder_may_hold_an_attributes_file` in
+  `worktree_snapshot_source_attributes_in_untracked_folders.rs:114`,
+  called from `changed_paths` at `worktree_snapshot_source_changed_paths.rs:336`.
+- Question:
+  May a wholly untracked folder that status named hold a `.gitattributes` file?
+- Entries looked at:
+  0 on this clean worktree,
+  because status names no untracked folder.
+  Otherwise one `readdir` per folder and one entry count per file below the status-named untracked folders,
+  capped at 66,813 entries by `worktree_snapshot_source_attributes_in_untracked_folders.rs:96`.
+  The cap's comment at line 86 records one main-checkout `git ls-files --others`
+  visiting 66,813 paths in 10,223 folders on 2026-12-25.
+- Earlier answer:
+  No.
+  Row 1 collapsed an untracked folder to one name and never looked inside;
+  row 3 named the folder without looking inside either.
+- What could change:
+  The source is shared,
+  so another session can create `.gitattributes` in the folder.
+- Why it is here:
+  `worktree_snapshot_source_attributes_in_untracked_folders.rs:4` says status names such a folder and none of its files,
+  and the restore refuses an untracked `.gitattributes` wherever it stands.
+  The search starts Git again only when a file stands there or the search could not tell.
+
+### 5. Untracked attributes fallback listing on the source
+
+- Doing this:
+  `untracked_attributes_files` (`worktree_snapshot_source_changed_paths.rs:365`) starting
+  `git --no-optional-locks ls-files --others --exclude-standard -z -- :(glob)**/.gitattributes`
+  at `worktree_snapshot_source_changed_paths.rs:373` to `worktree_snapshot_source_changed_paths.rs:384`,
+  called at `worktree_snapshot_source_changed_paths.rs:341` only when row 4 returns true.
+- Question:
+  Does Git's own ignore rule count any untracked `.gitattributes` file?
+- Entries looked at:
+  0 on this clean worktree.
+  When invoked it walks the checkout without `--directory`;
+  the measured stand-in with the same flags and no pathspec is
+  `git -c core.untrackedCache=false ls-files --others --exclude-standard -z`,
+  which made 21,357 `getdents64`,
+  16,437 `openat`,
+  10,757 `fstat`,
+  251 `statx`,
+  228 `newfstatat`,
+  and 129 `readlink` calls.
+  The fallback adds a glob pathspec,
+  so its own directory count is not measured here.
+- Earlier answer:
+  No.
+  Row 4 knows no ignore rule and returns only "may hold".
+- What could change:
+  The source is shared,
+  so another session can add or ignore `.gitattributes`.
+- Why it is here:
+  `worktree_snapshot_source_changed_paths.rs:359` says only Git's ignore rules
+  can say whether a file below an untracked folder counts.
+
+### 6. Restore-shape directory check on the source
+
+- Doing this:
+  `a_directory_where_the_index_records_a_file` in `add_source_the_restore_cannot_prove.rs:166`,
+  called from `reasons_the_restore_cannot_prove_when` at `add_source_the_restore_cannot_prove.rs:123`.
+  This is a program `lstat` loop over the index entries.
+- Question:
+  Does a tracked path hold a directory instead of the file the index records?
+- Entries looked at:
+  0 on this clean worktree.
+  When run after a failed tracked proof,
+  it makes up to 63,941 `lstat` calls and stops at the first directory.
+  The count is derived from the source loop and the index.
+- Earlier answer:
+  Not a complete answer.
+  Row 2 stops at the first refusal and records no directory finding;
+  the condition at `add_source_the_restore_cannot_prove.rs:123` runs this walk only when row 2 failed.
+- What could change:
+  The source is shared,
+  so another session can replace a tracked path with a directory.
+- Why it is here:
+  `add_source_the_restore_cannot_prove.rs:156` says a directory at a tracked path cannot be removed as a file or link,
+  so the restore would end;
+  `add_source_the_restore_cannot_prove.rs:99` says a passed tracked proof already compared every entry,
+  so asking again would be the same walk a second time.
+
+### 7. Nested repository walk in untracked folders on the source
+
+- Doing this:
+  `repositories_the_clean_keeps_untracked` in `add_source_the_restore_cannot_prove.rs:243`,
+  calling `repositories_beneath` in `command_clean_nested_repositories.rs:242`.
+- Question:
+  Does an untracked directory that status named hold a `.git` entry,
+  or a bare repository that `git clean --force -d` keeps?
+- Entries looked at:
+  0 on this clean worktree.
+  Otherwise one `readdir` per directory below each untracked folder that status named,
+  plus one `symlink_metadata` of `.git` per directory;
+  the count is conditional on what row 3 named and was not straced.
+- Earlier answer:
+  No.
+  Row 4 walked the same untracked folders for `.gitattributes` but recorded no `.git` entry.
+- What could change:
+  The source is shared,
+  so another session can create a repository there after row 3.
+- Why it is here:
+  `add_source_the_restore_cannot_prove.rs:223` says `git clean --force -d`
+  keeps every directory with its own `.git` entry,
+  and the restore proof would name it as still untracked.
+  `add_source_the_restore_cannot_prove.rs:229` says the untracked names
+  are the ones status listed and this question starts no Git process.
+
+### 8. Frozen capture of the source or the snapshot
+
+- Doing this:
+  `capture_the_source` (`add_capture.rs:387`) into
+  `capture_the_source_with` (`add_capture.rs:392`) through the shared walker and
+  `examine_one_path` (`add_capture_tree.rs:193`) and `read_facts` (`add_capture_tree.rs:311`).
+  In today's order `step_capture_from_the_snapshot` calls it at `add_route_origin_snapshot_capture.rs:116`.
+  With an older root half `write_the_capture` calls it at `add_route_steps_capture_before_the_snapshot.rs:92`.
+- Question:
+  What are every tracked path's kind,
+  size,
+  times,
+  execute bit,
+  link target and needed content digest at the capture instant?
+- Entries looked at:
+  63,941 `lstat` calls through `entry_metadata_at`,
+  one per captured entry,
+  plus one content read for each path whose stat data does not vouch for it or that is in the racy set.
+  The `lstat` count is derived from the source loop and the index;
+  the digest count is not counted in this audit.
+- Earlier answer:
+  No earlier walk kept per-path facts.
+  Rows 1 and 2 only accepted or refused the source.
+- What could change:
+  In today's order the captured tree is the read-only snapshot.
+  In the older order the captured tree is the live source,
+  which another session can change while the walk runs.
+- Why it is here:
+  `add_capture.rs:8` says a snapshot and a clone are taken after the capture,
+  so a write between them would otherwise reach the new worktree unproven.
+  `add_route_origin_snapshot_capture.rs:33` says the snapshot is immutable,
+  so the capture describes the very bytes the clone was made from,
+  and a commit or edit in the live checkout no longer refuses the copy.
+  `add_route_steps_snapshot_and_capture.rs:7` records the owner's choice of 2026-12-25
+  to read the capture from the snapshot itself.
+
+### 9. Frozen proof of the mounted clone
+
+- Doing this:
+  `prove_the_clone` (`add_frozen_proof.rs:66`) into
+  `prove_the_clone_with_worker_count` (`add_frozen_proof.rs:87`) through the same shared walker,
+  called as `prove_clone_beside` (`add_fill_leave_outs.rs:56`) from
+  `fill_the_clone_telling_a_proof_refusal` (`add_fill.rs:151`) at `add_fill.rs:193`.
+- Question:
+  Does the mounted clone's copied index equal the captured index,
+  and does every tracked path equal the capture's kind,
+  size,
+  times,
+  execute bit and link target,
+  with bytes equal to the captured digest where one was recorded?
+- Entries looked at:
+  63,941 `lstat` calls,
+  one per captured entry,
+  plus one content read for each captured digest.
+  The digest count is not counted in this audit.
+- Earlier answer:
+  Row 8 captured the same paths from the snapshot in today's order.
+  A ZFS clone of that snapshot inherits those blocks and metadata,
+  and the clone is private until it is handed over,
+  so nothing between row 8 and this walk changes a clone path.
+  This walk repeats row 8's answer for the clone.
+- What could change:
+  Nothing outside the wrapper,
+  while the clone is private.
+  The source is shared,
+  but the clone was cut from the immutable snapshot and does not read the source again.
+- Why it is here:
+  `add_frozen_proof.rs:6` says the snapshot is one instant,
+  and a write between the capture and the snapshot moves a file after the capture and before the clone exists,
+  so only the clone's own bytes can settle it.
+  That reason names the older live-capture order.
+  In today's order `add_route_origin_snapshot_capture.rs:33` has already removed that window.
+
+### 10. Leave-out walk of the clone
+
+- Doing this:
+  `worktree_trash_leave_out_walk::walk_for_left_out` (`worktree_trash_leave_out_walk.rs:400`),
+  through `prune_snapshot_beside_destination_with` (`worktree_trash.rs:196`) and
+  `prune_snapshot_with` (`worktree_trash.rs:241`) at `worktree_trash.rs:273`.
+  It runs inside `leave_out_the_clone` (`add_fill_leave_outs.rs:62`),
+  which `add_fill.rs:259` calls as `zfsLeaveOuts`.
+- Question:
+  Which directories of the clone are other checkouts,
+  caches,
+  run records or package build state that the new worktree must not carry?
+- Entries looked at:
+  The wrapper's add timing record of 2027-01-01T06:40:50Z reports
+  `leaveOutFoldersListed` 26,382 (`read_dir` per folder),
+  `leaveOutEntriesListed` 183,603 entries,
+  and `leaveOutEntryLookups` 26,793 directory metadata calls.
+  The timing record is the counted run;
+  no strace of this program walk was made here.
+- Earlier answer:
+  No.
+  Rows 8 and 9 walked tracked paths only and read no directory entries;
+  they could not name ignored files,
+  build state or another checkout.
+- What could change:
+  The clone is private until it is handed over,
+  so only the wrapper's earlier move steps change its tree.
+  The package leave-out answer comes from `chromapm` and the source index.
+- Why it is here:
+  `worktree_trash.rs:12` says a snapshot carries everything,
+  so the leave-out is a removal.
+  `worktree_trash.rs:14` records unlinking about 495 thousand entries takes 14 s,
+  while renaming 480 directories into one trash takes 1.6 s,
+  1.2 s of which is the walk,
+  and the rename keeps the new worktree final at once.
+
+### 11. Clean list of untracked paths on the clone
+
+- Doing this:
+  `listed_untracked_and_ignored` in `worktree_dirty_restore_stage_git_questions.rs:325`,
+  through `listed_both_awaiting` at `worktree_dirty_restore_stage_git_questions.rs:346`,
+  starting `git ls-files --others --exclude-standard --directory -z`
+  from `UNTRACKED_WORDS` at `worktree_dirty_restore_stage_git_questions.rs:245` to line 251.
+  It is the `zfsCleanList` step at `add_fill_restore.rs:122`,
+  inside `restore_and_name_what_was_kept` (`add_fill_restore.rs:109`).
+- Question:
+  Which untracked paths and empty folders will `git clean --force -d` remove?
+- Entries looked at:
+  21,323 `getdents64`,
+  16,404 `openat`,
+  10,740 `fstat`,
+  253 `statx`,
+  218 `newfstatat`,
+  and 123 `readlink` calls over all directories of the clone.
+  This is the counted cold run `git -c core.untrackedCache=false ls-files --others --exclude-standard --directory -z`.
+  The untracked cache never applies to `git ls-files`,
+  per `dir.c:2998`.
+- Earlier answer:
+  No.
+  Row 10 walked the same directories for the leave-out rules,
+  not for Git's ignore rules or clear names,
+  and moved directories before this step.
+- What could change:
+  The clone is private until handed over.
+  Between row 10 and this step the wrapper moves left-out directories into trash,
+  so the tree is not the tree row 10 read.
+- Why it is here:
+  `add_fill_restore.rs:112` says what the clean is about to remove is asked and written down before the clean runs,
+  so an add cut off anywhere after the clean can be shown untouched.
+
+### 12. Clean list of ignored paths on the clone
+
+- Doing this:
+  The second half of `listed_untracked_and_ignored`
+  (`worktree_dirty_restore_stage_git_questions.rs:325`),
+  through `ask_awaiting` at `worktree_dirty_restore_stage_git_questions.rs:352` and line 353,
+  starting `git ls-files --others --ignored --exclude-standard --directory -z`
+  from `IGNORED_WORDS` at `worktree_dirty_restore_stage_git_questions.rs:56` to line 63.
+- Question:
+  Which ignored paths does the clone hold under the source's ignore rules,
+  to carry through clean and reset?
+- Entries looked at:
+  21,403 `getdents64`,
+  16,465 `openat`,
+  10,782 `fstat`,
+  1,597 `newfstatat`,
+  251 `statx`,
+  and 123 `readlink` calls over all directories of the clone.
+  This is the counted cold run.
+  The command is `git -c core.untrackedCache=false` with
+  `ls-files --others --ignored --exclude-standard --directory -z`.
+- Earlier answer:
+  No.
+  Row 11 visited the same directories for untracked paths without `--ignored`;
+  its answer names no ignored path.
+- What could change:
+  The clone is private until handed over,
+  and the wrapper's row 10 moves change the tree before this step.
+- Why it is here:
+  `worktree_dirty_restore_stage_git_questions.rs:48` says `--directory` collapses
+  a whole ignored directory into one name,
+  so a carried `node_modules` costs one entry rather than every file in it.
+  `worktree_dirty_restore_stage_git_questions.rs:306` says the restore must know them before clean or reset runs.
+  Both listings run side by side at `worktree_dirty_restore_stage_git_questions.rs:351`,
+  so they overlap in time,
+  but they make two complete directory traversals.
+
+### 13. Writer set-aside walk on the clone
+
+- Doing this:
+  `set_aside_who_wrote` (`add_fill_keep_the_writers_files.rs:211`) into
+  `differing_paths` (`add_fill_keep_the_writers_files.rs:40`) and
+  `differing_paths_between` (`add_fill_keep_the_writers_files.rs:67`).
+  It runs at `add_fill_restore.rs:136` to `add_fill_restore.rs:144`.
+- Question:
+  Which paths were written into the mounted clone since the capture,
+  so they can be moved to trash before restore?
+- Entries looked at:
+  63,941 `lstat` calls and link reads for the captured tracked paths at
+  `add_fill_keep_the_writers_files.rs:88` to line 157;
+  plus,
+  only when `listed` names an untracked path or folder with ignored content,
+  a `readdir` walk of that listed folder through `walk_a_listed_folder` (`add_fill_keep_the_writers_walk.rs:44`)
+  or `written_below_inherited` (`add_fill_keep_the_writers_walk.rs:120`).
+  On this clean worktree the untracked list is empty,
+  so the second part is 0.
+  The tracked `lstat` count is derived from the source loop and the index.
+- Earlier answer:
+  Yes for the tracked loop.
+  Row 9 compared every tracked path with the capture and passed,
+  and row 10 moves no tracked path.
+  `worktree_trash.rs:21` says nothing the main checkout tracks is ever moved.
+  The clone is private until handed over,
+  so the tracked loop finds the capture's own facts again.
+- What could change:
+  A writer in another session could change a tracked path after row 9,
+  but the clone is private until handed over.
+  The code's own premise says a writer can be there:
+  `add_fill_post_restore_check.rs:6` names `git restore .`,
+  `git checkout .`,
+  `git stash` and `git reset --hard` run by another session in the slot.
+  That premise contradicts the brief's private-clone premise and decides whether this repeat is safe to remove.
+- Why it is here:
+  `add_fill_keep_the_writers_files.rs:1` says it moves each path written into
+  the mounted clone since the capture into a new trash entry by one rename.
+  `add_fill_keep_the_writers_files.rs:2` says the untracked list is the clean's,
+  so a file made between that list and `git clean` gets no second look.
+
+### 14. Git clean of the clone
+
+- Doing this:
+  `restore_dirty_carrying` (`worktree_dirty_restore.rs:271`) starting
+  `git clean --force -d` at `worktree_dirty_restore.rs:303` to `worktree_dirty_restore.rs:313`.
+- Question:
+  Which untracked files and directories does the restore remove while keeping ignored paths?
+- Entries looked at:
+  The counted dry-run stand-in `git clean --dry-run --force -d` made 21,439 `getdents64`,
+  1,591 `newfstatat`,
+  320 `statx`,
+  16,525 `openat`,
+  10,800 `fstat`,
+  and 124 `readlink` calls over all directories of the checkout.
+  A real clean makes the same directory reads and adds unlink calls.
+- Earlier answer:
+  No exact answer.
+  Row 11 walked the same directories but its listing does not hold Git clean's deletion set.
+  On a small fixture with `.gitignore` holding `ignored`,
+  and an untracked `dir/` holding `dir/untracked.txt` and `dir/ignored`,
+  `git ls-files --others --exclude-standard --directory -z` printed `dir/`,
+  while `git clean --dry-run --force -d` printed `dir/sub/` and `dir/untracked.txt` and kept `dir/`.
+  Git's own `builtin-clean.c:997` to line 1010 sets `DIR_SHOW_IGNORED_TOO`
+  and `DIR_KEEP_UNTRACKED_CONTENTS` to keep a directory holding an ignored file.
+- What could change:
+  The clone is private,
+  but row 13 may move listed untracked paths into trash before this clean runs,
+  so the set row 11 wrote is not the set clean meets.
+- Why it is here:
+  `worktree_dirty_restore.rs:293` says ignored paths are listed and clean runs
+  while the stage still carries the source's ignore rules,
+  so an ignored untracked file stays a person's file even when the new commit removes its ignore rule.
+
+### 15. Content and stat walk before reset
+
+- Doing this:
+  `remove_the_files_the_reset_cannot_see` (`worktree_dirty_restore.rs:146`) into
+  `paths_whose_content_differs` (`worktree_clean_tree_walk_by_content.rs:324`),
+  called at `worktree_dirty_restore.rs:328` to line 329.
+- Question:
+  Which tracked files of the clone must be removed so `git read-tree --reset -u` writes the commit's bytes,
+  either because their content differs or because their stat data cannot prove them?
+- Entries looked at:
+  63,941 `lstat` calls through `entry_metadata_at`,
+  one per index entry;
+  content is read only where `matches_stored_exactly` fails at `worktree_clean_tree_walk_by_content.rs:387`.
+  On a clean source whose clone keeps the index's inode and times,
+  all entries match exactly and 0 files are read.
+  The `lstat` count is derived from the source loop and the index;
+  the number of content reads on a dirty source is not counted in this audit.
+- Earlier answer:
+  Not complete today.
+  Row 8 captured kind,
+  size,
+  times,
+  execute bit and link target,
+  and row 9 compared them with the clone,
+  but neither records the inode,
+  owner,
+  group or device fields that `matches_stored_exactly` compares at `subvolume_index_file_stat_fields.rs:114`.
+  Row 2 checked the source against the index,
+  but a source can change before the snapshot and the clone is private only after it is cut.
+- What could change:
+  The clone is private,
+  and row 14 changed untracked paths only.
+  The missing answer is fields the earlier walks did not keep.
+- Why it is here:
+  `worktree_dirty_restore.rs:130` says `git read-tree --reset -u` rewrites a path whose file it can see changed,
+  and an edit that keeps size,
+  modification time and change-time second is not one it can see,
+  so removing the file makes the reset write it again.
+
+### 16. Tracked questions before deciding the reset
+
+- Doing this:
+  `tracked_questions_agree` in `worktree_dirty_restore_reset_questions.rs:137`.
+  It first asks `git diff-index --cached --quiet <commit>` at line 146,
+  then `git diff-files --quiet` at line 154.
+  `restore_dirty_carrying` calls it at `worktree_dirty_restore.rs:333` only when
+  no removal happened and the index does not force reset.
+- Question:
+  Does Git say the index equals the commit's tree and no tracked file differs from the index?
+- Entries looked at:
+  `git diff-files --quiet` made 74,848 `newfstatat`,
+  126 `getdents64`,
+  348 `openat`,
+  251 `statx`,
+  129 `readlink`,
+  and 127 `fstat` calls in the counted cold run.
+  The `diff-index --cached` part reads index and tree only.
+- Earlier answer:
+  Not the same answer today.
+  Row 15 walked every tracked path and knows content equality,
+  and row 9 compared clone facts with the capture,
+  but neither keeps Git's stat-only difference and racy-entry content decision.
+  Row 15 could return it if its loop returned whether each entry matches its stored stat,
+  and capture digests cover the racy set.
+- What could change:
+  Row 14 removed untracked paths only,
+  and row 15 removed no tracked path when it returned empty.
+  The clone is private.
+- Why it is here:
+  `worktree_dirty_restore_reset_questions.rs:6` says the restore may leave
+  `git read-tree --reset -u` out only when the reset would write nothing
+  and leave the same index.
+  `worktree_dirty_restore_reset_questions.rs:10` says these are the two tracked checks the proof asks after the reset,
+  so asking them before it trusts nothing new.
+
+### 17. Reset of the clone
+
+- Doing this:
+  `restore_dirty_carrying` starts `git read-tree --reset -u <commit>` at
+  `worktree_dirty_restore.rs:335` to `worktree_dirty_restore.rs:343` when `worktree_dirty_restore.rs:332` is true:
+  a removal happened,
+  the index forces reset,
+  or row 16 answered false.
+- Question:
+  Set the index and working tree to the commit the add checks out and write the paths that differ.
+- Entries looked at:
+  up to 63,941 `lstat` calls when it runs.
+  On the ordinary add the reset target equals the index's tree,
+  so every entry reaches the `lstat` and `ie_match_stat` at Git 2.98.0.
+  That code is `unpack-trees.c:3095` to `unpack-trees.c:3100`.
+  The count is derived from that source and the 63,941-entry index.
+  This walk was not straced in this audit.
+  It runs no `readdir`.
+- Earlier answer:
+  No complete answer.
+  When row 16 ran and answered false,
+  its `diff-files --quiet` already stat'ed every tracked file,
+  but it returned only a status and no path list.
+  Row 17 asks each entry's stat again in Git.
+  When row 15 removed files or the index forces reset,
+  row 16 was skipped by short-circuit and no earlier walk exists.
+- What could change:
+  The clone is private;
+  row 14 removed untracked files and row 15 removed the files row 17 cannot see.
+- Why it is here:
+  `worktree_dirty_restore.rs:325` says the reset rewrites the paths whose files its own stat check sees changed,
+  and `add_fill_restore.rs:10` says the tree must be made equal to Git's own checkout before any name is published.
+
+### 18. Post-restore untracked proof of the clone
+
+- Doing this:
+  `prove_restored` (`worktree_dirty_restore_proof.rs:270`) into `prove_restored_asking`
+  (`worktree_dirty_restore_proof.rs:310`) at `worktree_dirty_restore_proof.rs:331` to line 343,
+  starting `git ls-files --others --exclude-standard --directory --no-empty-directory -z`.
+  It is the `zfsRestore` proof at `worktree_dirty_restore.rs:353` when reset ran,
+  or line 355 when reset was left out.
+- Question:
+  After clean and reset,
+  does Git name any untracked file besides the carried ignored paths?
+- Entries looked at:
+  21,358 `getdents64`,
+  16,440 `openat`,
+  10,759 `fstat`,
+  252 `statx`,
+  228 `newfstatat`,
+  and 123 `readlink` calls over all directories of the clone.
+  This is the counted cold run.
+  The command is `git -c core.untrackedCache=false` with
+  `ls-files --others --exclude-standard --directory --no-empty-directory -z`.
+- Earlier answer:
+  No.
+  Row 11 listed untracked paths before clean and reset changed the clone;
+  row 14 removed untracked paths and row 17 wrote the commit's tree.
+- What could change:
+  The clone is private,
+  but the wrapper's clean and reset changed its tree after row 11.
+- Why it is here:
+  `worktree_dirty_restore_proof.rs:258` says the restore trusts Git's reset and clean,
+  so the proof asks Git again from the other side and refuses a path the reset skipped,
+  or a directory clean could not remove.
+
+### 19. Expanded untracked proof of collapsed carried directories
+
+- Doing this:
+  `prove_restored_asking` starts `git ls-files --others --exclude-standard -z`
+  at `worktree_dirty_restore_proof.rs:370` to line 376,
+  only when row 18 found no first untracked path and `collapsed` is non-empty.
+- Question:
+  Inside a collapsed untracked directory that holds a carried ignored path,
+  which names are carried and which are new?
+- Entries looked at:
+  0 on this clean worktree when no carried rule changed,
+  because no collapsed directory needs opening.
+  When invoked it walks all directories without `--directory`;
+  the counted expanded run `git -c core.untrackedCache=false ls-files --others --exclude-standard -z`
+  made 21,357 `getdents64`,
+  16,437 `openat`,
+  10,757 `fstat`,
+  251 `statx`,
+  228 `newfstatat`,
+  and 129 `readlink` calls.
+- Earlier answer:
+  No.
+  Row 18 with `--directory` collapsed that directory to its one name and returned no inner names.
+- What could change:
+  The clone is private,
+  and row 18 is the state this proof checks.
+- Why it is here:
+  `worktree_dirty_restore_proof.rs:368` says a whole directory that holds carried paths is decided by its content,
+  which the collapsed listing does not carry.
+
+### 20. Post-restore tracked proof of the clone
+
+- Doing this:
+  `prove_restored_asking` starts `git diff-files --quiet` at `worktree_dirty_restore_proof.rs:399`,
+  only when `ask_tracked` is true,
+  which is when row 17 ran.
+- Question:
+  After reset,
+  does Git say every tracked file equals its index entry?
+- Entries looked at:
+  74,848 `newfstatat`,
+  126 `getdents64`,
+  348 `openat`,
+  251 `statx`,
+  129 `readlink`,
+  and 127 `fstat` calls in the counted cold run.
+- Earlier answer:
+  No.
+  Row 16 asked the same question before row 17 changed the tree;
+  the answer was false or was skipped because the reset was forced.
+- What could change:
+  The clone is private,
+  but row 17 rewrote the index and the paths it saw changed.
+- Why it is here:
+  `worktree_dirty_restore_proof.rs:130` says `git diff-files` compares the file
+  through its clean filter with the recorded blob,
+  and `worktree_dirty_restore_proof.rs:126` says a path it reports is accepted
+  only when the file's mode and bytes are what Git's checkout writes.
+
+### 21. Untracked attributes on the source before conversion write
+
+- Doing this:
+  `first_untracked_attributes` in `worktree_clone_conversion_fence_attributes.rs:91`,
+  called from `read_the_attributes` at `worktree_clone_conversion_fence_attributes.rs:502`.
+  `read_the_conversion_fence` (`add_fill_conversion_write.rs:109`) runs this beside the restore at
+  `add_fill_restore.rs:203` to line 212.
+- Question:
+  Is there an untracked or ignored `.gitattributes` above any tracked path of the source?
+- Entries looked at:
+  10,603 `lstat` calls through `symlink_metadata` at `worktree_clone_conversion_fence_attributes.rs:157`.
+  That is 10,616 unique ancestor directories including the root,
+  minus 13 directories whose `.gitattributes` the index tracks and which the test at line 153 skips.
+  The count is derived from the source loop and the 63,941-path index.
+- Earlier answer:
+  No.
+  Rows 1 and 2 refuse or prove tracked state only;
+  an ignored `.gitattributes` is not an untracked refusal in row 1,
+  and row 3's status checks attributes only for a dirty source.
+- What could change:
+  The source is shared,
+  and this walk reads the live source root;
+  another session can add or ignore `.gitattributes` after preflight.
+- Why it is here:
+  `worktree_clone_conversion_fence_attributes.rs:79` says Git reads such a file for the paths beneath it,
+  the new worktree will not have it,
+  and the source's files may have been made under a rule that is gone.
+  `worktree_clone_conversion_fence_attributes.rs:494` says the index is read once
+  here for both the untracked-attributes refusal and the attributes walk.
+
+## What `core.untrackedCache` and `core.fsmonitor` do in a fresh clone
+
+A fresh clone's index from this route has no `UNTR` or `FSMN` extension.
+`subvolume_index_bytes.rs:40` lists both in `DROPPED`,
+and `add_index.rs:80` says the private index has the derived extensions dropped and the checksum remade.
+The source comment at `converting_the_main_checkout/subvolume_index.rs:15` says
+those extensions record stat-derived state or entry offsets,
+and Git rebuilds them.
+
+`core.untrackedCache=true` makes Git create an empty untracked cache on reading an index without `UNTR`.
+`repo-settings.c:107` to `repo-settings.c:118` turns the true value into `UNTRACKED_CACHE_WRITE`.
+`read-cache.c:1977` calls `tweak_untracked_cache` after reading the index,
+and `read-cache.c:1944` to `read-cache.c:1945` calls `add_untracked_cache`.
+`dir.c:2969` to `dir.c:2978` creates a fresh cache,
+sets its location identifier with `set_untracked_ident` at `dir.c:2925`,
+and sets `UNTRACKED_CHANGED`.
+No directory entry is cached yet.
+The first `git status` that writes the index can then write `UNTR` at `read-cache.c:3098` to `read-cache.c:3125`.
+`dir.c:2998` returns no cache when `dir->untracked` is unset,
+and only `wt-status.c:825` assigns `dir.untracked = istate->untracked`.
+`builtin-ls-files.c:410` and `builtin-clean.c:1027` call `fill_directory` without it,
+so `git ls-files --others` and `git clean` never use the untracked cache.
+The warm status measurement shows the cache's effect:
+31 `getdents64` calls against the cold status's 21,262,
+while `newfstatat` rose to 85,503 from 74,925,
+about one directory `lstat` for each of the 10,616 directories.
+The cache saves directory reads for a later status in a worktree that wrote `UNTR`,
+not the first status of a fresh clone and none of the `ls-files` or `clean` walks.
+
+`core.fsmonitor=false` decides mode `FSMONITOR_MODE_DISABLED`.
+`fsmonitor-settings.c:119` to `fsmonitor-settings.c:126` reads `core.fsmonitor` as a boolean;
+false calls `fsm_settings__set_disabled` at line 125,
+which sets mode disabled at `fsmonitor-settings.c:213`.
+`fsmonitor.c:528` to `fsmonitor.c:530` makes `refresh_fsmonitor` return
+without querying a hook or daemon when mode is disabled or lower.
+`fsmonitor.c:795` to `fsmonitor.c:821` makes `tweak_fsmonitor` call `remove_fsmonitor`,
+which clears `fsmonitor_last_update` at `fsmonitor.c:783` to line 789.
+A fresh clone has no `FSMN` extension anyway,
+since `subvolume_index_bytes.rs:40` drops it,
+and `read-cache.c:3127` to `read-cache.c:3131` writes `FSMN` only when `fsmonitor_last_update` stands.
+So every status and diff run does its own stat sweep,
+and no hook or daemon starts.
+The wrapper additionally passes `core.fsmonitor=false` to its own Git starts,
+so a repository that configures a hook still starts none for the wrapper.
+
+## Repeats ordered by calls saved
+
+These are steps whose earlier walk already holds the answer,
+or can hold it with a recorded field,
+so removing or folding the later walk is a repair of its own.
+
+1.  The tracked loop of `set_aside_who_wrote` (row 13) repeats the frozen proof (row 9).
+    Row 9 compared every tracked path with the capture and passed,
+    `worktree_trash.rs:21` protects every tracked path from the leave-out moves,
+    and the clone is private until handed over.
+    Saving:
+    63,941 `lstat` calls.
+    What would prove removal safe:
+    record that the proof passed in the fill state,
+    guarantee no tracked path is moved before restore,
+    and run a fixture where leave-out moves an ignored directory and the counter shows no tracked `lstat` loop.
+    If the code's premise is true that another session can run in the slot before hand-over,
+    this row must stay instead.
+2.  The frozen proof (row 9) repeats the snapshot capture (row 8) in today's order.
+    The capture was read from the immutable snapshot and the clone was cut from that snapshot.
+    Saving:
+    63,941 `lstat` calls plus the captured digest reads.
+    What would prove removal safe:
+    show by a pool measurement or a control that the clone's written space and tree stay the snapshot's
+    until the first write of the fill,
+    and run a fixture where a clone cut from the snapshot reports no written object and needs no path walk.
+3.  The content and stat walk before reset (row 15) walks the same 63,941 paths as capture and proof (rows 8 and 9).
+    Today the earlier records omit inode,
+    owner,
+    group and device,
+    so the answer is not held yet.
+    Saving:
+    63,941 `lstat` calls,
+    with content reads only for racy or unproven entries.
+    What would prove removal safe:
+    record those fields in the capture,
+    prove them in row 9,
+    have row 9 return which entries match the index exactly,
+    and test a file with the same size,
+    times and content but another inode.
+4.  The tracked question `git diff-files --quiet` before reset (row 16) walks the same paths as row 15.
+    Today row 15 does not return Git's stat-only and racy answer.
+    Saving:
+    74,848 `newfstatat` calls.
+    What would prove removal safe:
+    row 15 returns the stat-match decision for each entry,
+    uses the capture digests for racy entries,
+    and matches real `git diff-files --quiet` on exact match,
+    stale same content,
+    racy same and changed content,
+    assume-unchanged and gitlink fixtures.
+5.  The reset's `oneway_merge` lstat walk (row 17) repeats row 16's stat sweep when row 16 ran and answered false.
+    Saving:
+    up to 63,941 `lstat` calls in that branch.
+    What would prove removal safe:
+    take the changed path list from a raw `git diff-files --raw -z` or from row 15,
+    prove the reset still writes exactly the paths that differ,
+    and show on fixtures with changed,
+    removed and mode-changed files that `read-tree --reset -u` writes the same tree.
+6.  `git clean --force -d` (row 14) walks the same directories as the clone clean lists (rows 11 and 12).
+    The earlier listing does not hold clean's deletion set today;
+    the fixture in row 14 shows `ls-files` naming `dir/` where clean keeps the directory for its ignored child.
+    Saving:
+    21,439 `getdents64` and 1,591 `newfstatat` calls if the deletion set can be computed before clean.
+    What would prove removal safe:
+    compute the removals from the untracked and ignored listings with Git's
+    `DIR_SHOW_IGNORED_TOO` and `DIR_KEEP_UNTRACKED_CONTENTS` rule,
+    subtract paths row 13 moved,
+    and compare the set with `git clean --dry-run --force -d` on fixtures with an ignored child,
+    an empty directory,
+    a nested repository and a symlink.
+    The actual deletion still runs;
+    only the discovery walk is what this removes.
+7.  The untracked and ignored clean listings (rows 11 and 12) are two complete traversals of the same clone.
+    They already run side by side,
+    but each makes its own directory reads.
+    Saving:
+    about 21,400 `getdents64` calls if one traversal or one Git run returns both sets.
+    What would prove removal safe:
+    one Git invocation or one program traversal returns the same untracked and ignored sets byte for byte,
+    on fixtures with an ignored directory,
+    nested ignore rules,
+    an ignored file inside an untracked directory,
+    and an empty directory.
+
+## Walks that must stay
+
+- The preflight source untracked scan (row 1) is the first ask of its question.
+  A later status needs the full untracked name list,
+  and the shared source can change after this scan.
+- The preflight source tracked proof (row 2) is the first read of tracked files.
+  The source can change before the snapshot or before any later step.
+- The source status (row 3) holds changed and untracked names that rows 1 and 2 did not keep,
+  and another session can write into the source before this status.
+- The untracked folder attributes search and fallback (rows 4 and 5) ask
+  whether an untracked or ignored `.gitattributes` can hide under a status-named folder.
+  Row 1 collapsed that folder and row 3 did not look inside it.
+- The directory check and nested repository walk (rows 6 and 7) answer questions rows 2 and 4 did not keep,
+  and the source is shared.
+  Row 6 can be merged into row 2 by continuing after the first refusal,
+  but it is not removable today.
+  Row 7 can share row 4's traversal,
+  but the two ask different questions.
+- The capture walk (row 8) is the reference facts the proof and the trash's leave-out use.
+  Even in today's snapshot order it records the facts the later proofs compare.
+- The leave-out walk (row 10) is the first directory walk of the clone and names ignored,
+  build and other-checkout paths no tracked walk records.
+- The clean lists (rows 11 and 12) answer different sets;
+  neither can be dropped alone while the other stays.
+- The post-clean and post-reset proofs (rows 18,
+  19 and 20) run after the wrapper changed the clone.
+  The untracked proof,
+  expanded proof and tracked proof each answer a set the earlier pre-clean lists cannot answer.
+- The conversion fence's attributes ancestor walk (row 21) reads the shared live source.
+  An ignored `.gitattributes` passes row 1 and row 3,
+  and another session can add one after preflight.
+
+## What is left open
+
+The digest reads of capture and proof were not counted.
+The conditional untracked folder walks in rows 4 and 7 were not straced,
+because this worktree has no untracked files and status names no untracked folder.
+The reset lstat count in row 17 is derived from Git 2.98.0 `unpack-trees.c` and the index,
+not straced.
+The private-clone premise of the brief and the premise about another session in
+`add_fill_post_restore_check.rs:6` must be settled.
+Row 13's tracked loop cannot be removed before that is settled.
+The timing record's leave-out counts are from the main checkout's tracked count and untracked folders,
+not this worktree's clean tree.
