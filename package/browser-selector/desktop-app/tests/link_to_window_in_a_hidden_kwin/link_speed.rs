@@ -25,6 +25,17 @@ use crate::CLOSING;
 /// import { processorTimeOfAnEmptySlintWindow } from './empty_slint_window.ts';
 /// ```
 use crate::empty_slint_window::processor_time_of_an_empty_slint_window;
+/// Whether the control draws on a graphics card.
+/// What:
+///     `control_draws_on_a_graphics_card` of the file beside this one.
+/// Why:
+///     The bound was measured where the control draws with Mesa's software renderer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { controlDrawsOnAGraphicsCard } from './empty_slint_window.ts';
+/// ```
+use crate::empty_slint_window::control_draws_on_a_graphics_card;
 /// One link.
 /// What:
 ///     `show_one_link` of the file beside this one.
@@ -481,6 +492,24 @@ fn a_link_is_answered_within_times_of_an_empty_window() {
     // ```
     let mut session = PickerSession::start("a-link-answered-within-times-of-an-empty-window");
     session.hold_the_keyboard();
+    // What:     `control_draws_on_a_graphics_card(&session, &control, 0)` starts one control window and reads
+    //           whether it drew into a graphics buffer; when it did, the test prints why and returns unjudged.
+    // Why:      The bound speaks about a control drawn in software; a graphics card makes that control much
+    //           cheaper, so judging the picker against it would blame the picker for the machine.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (controlDrawsOnAGraphicsCard(session, control, 0)) {
+    //   console.log('NOT JUDGED | ...');
+    //   return;
+    // }
+    // ```
+    if control_draws_on_a_graphics_card(&session, &control, 0) {
+        println!(
+            "NOT JUDGED | the empty Slint window drew with a graphics card's dmabuf buffer, not Mesa's software renderer; the bound was measured where the control window draws in software, so this machine says nothing about the picker"
+        );
+        return;
+    }
     // The first link that starts a server, against the control.
     judge_case(
         &session,

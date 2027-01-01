@@ -186,3 +186,59 @@ pub fn processor_time_of_an_empty_slint_window(
     child.wait().expect("collect the empty Slint window");
     return ran;
 }
+
+/// What:
+///     Whether the control window was drawn on a graphics card,
+///     which its messages tell by the dmabuf buffers it made,
+///     rather than with Mesa's software renderer the bound was measured with.
+/// Why:
+///     A control on a graphics card costs far less than one drawn in software,
+///     so the ratio against it says nothing about the picker.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function controlDrawsOnAGraphicsCard(session: PickerSession, program: TimedProgram, turn: number): boolean;
+/// ```
+pub fn control_draws_on_a_graphics_card(
+    session: &PickerSession,
+    program: &TimedProgram,
+    turn: usize,
+) -> bool {
+    // What:     `processor_time_of_an_empty_slint_window(...)` starts one control turn, waits for its first frame
+    //           and ends its process. The returned time is not kept.
+    // Why:      That turn writes the messages this check reads.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // processorTimeOfAnEmptySlintWindow(session, program, turn);
+    // ```
+    processor_time_of_an_empty_slint_window(session, program, turn);
+    // What:     `.join(format!(...))` names the log file the turn wrote.
+    // Why:      The messages say which buffer protocol the control drew into.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const log = join(session.kwin.testFolder(), `empty-slint-window-${turn}.log`);
+    // ```
+    let log = session
+        .kwin
+        .test_folder()
+        .join(format!("empty-slint-window-{turn}.log"));
+    // What:     `std::fs::read_to_string(&log)` reads the log; `.unwrap_or_default()` gives empty text when it
+    //           cannot.
+    // Why:      A log that cannot be read names no graphics card, leaving the ordinary judgement to fail loudly.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const messages: string = tryReadFile(log) ?? '';
+    // ```
+    let messages: String = std::fs::read_to_string(&log).unwrap_or_default();
+    // What:     `.contains("zwp_linux_buffer_params_v1")` asks whether Mesa made a shared graphics buffer for it.
+    // Why:      A graphics card's renderer sends that protocol here, while Mesa's software renderer sends wl_shm.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return messages.includes('zwp_linux_buffer_params_v1');
+    // ```
+    return messages.contains("zwp_linux_buffer_params_v1");
+}
