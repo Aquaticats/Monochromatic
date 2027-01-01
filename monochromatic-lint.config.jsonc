@@ -234,6 +234,22 @@
       },
     },
   },
+  // The quoting crate was written with the two layout rules on and needs no allow list.
+  // Its name does not begin with `layout-` for the same reason as the block above.
+  {
+    "name": "folder-and-file-order-of-quoting-a-word-for-every-shell",
+    "files": [
+      "package/quoting-a-word-for-every-shell/core-rust/**/*.rs",
+    ],
+    "rules": {
+      "rust/folder-uses-links": {
+        "severity": "error",
+      },
+      "rust/file-order-in-folder": {
+        "severity": "error",
+      },
+    },
+  },
   // The nearest-vectors crate was written with the two layout rules on and needs no allow list.
   // Its name does not begin with `layout-` for the same reason as the block above.
   {

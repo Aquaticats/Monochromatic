@@ -23,11 +23,6 @@
 //!   and the runner its caller hands in.
 //! - `a_tools_ceiling_reason.rs`:
 //!   the names of the tools and the reason one stopped at the ceiling.
-//! - `what_pwsh_reads_differently_and_the_note_about_it.rs`:
-//!   which characters pwsh takes for quotes,
-//!   and the sentence a printed command gets that is not for pwsh.
-//! - `shell_quotes.rs`:
-//!   the one spelling of a path or a word inside a command a person reads.
 //! - `clean_arguments.rs`:
 //!   the arguments of the clean,
 //!   and the command a person can run instead.
@@ -91,13 +86,6 @@ pub mod tool_command_and_its_end;
 
 /// The names of the repair tools and the reason one stopped at the ceiling.
 pub mod a_tools_ceiling_reason;
-
-/// What pwsh reads differently in a printed command,
-/// and the sentence about it.
-pub mod what_pwsh_reads_differently_and_the_note_about_it;
-
-/// Quoting of bytes printed inside a shell command for a person to run.
-pub mod shell_quotes;
 
 /// The arguments of the clean,
 /// and the command a person can run instead.

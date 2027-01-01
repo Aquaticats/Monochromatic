@@ -316,7 +316,13 @@ adhoc_tool(
 adhoc_tool(
     name="test",
     runnable="//:cargo",
-    args=["nextest", "run"],
+    args=[
+        "nextest",
+        "run",
+        "-E",
+        "not (test(/(^|::)settling_into_a_terminal_pwsh_speed_tests::/) | (binary(from_outside) & test(/^how_fast_it_is::/)))",
+    ],
+    # The speed tests are a task of their own, `test.speed`, which a release runs.
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
     environment="workspace",
@@ -376,7 +382,7 @@ adhoc_tool(
 
 # task //package/secret-store/cli:test:speed
 # Workspace: Cargo reads and writes its target folder and records it in the checkout
-# The speed tests on the optimised program a user gets, for the builds that are handed out; test runs them too.
+# The speed tests on the optimised program a user gets, for the builds that are handed out.
 adhoc_tool(
     name="test.speed",
     runnable="//:cargo",

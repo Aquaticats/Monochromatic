@@ -82,9 +82,7 @@ pub(super) fn repair_of(
     // const quotedSlot = shellQuote(slot);
     // ```
     let quoted_slot: String =
-        monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::shell_quote(
-            slot.as_bytes(),
-        );
+        monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote(slot.as_bytes());
     // What: the same slot as the operand part of a `git worktree remove` or a `cancel-worktree-removal`.
     // Why:  Git reads a slot beginning with a dash as an option without the word that ends its options.
     //
@@ -93,7 +91,7 @@ pub(super) fn repair_of(
     // const operandSlot = operandAfterTheEndOfOptions(slot);
     // ```
     let operand_slot: String =
-        monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::operand_after_the_end_of_options(slot.as_bytes());
+        monochromatic_quoting_a_word_for_every_shell::shell_quotes::operand_after_the_end_of_options(slot.as_bytes());
     return match stopped_by {
         ProofStoppedBy::AMountNoRecordNames => String::from(
             "If the mount at the slot belongs to a managed clone, restore that clone's binding record; if a person mounted it, unmount it; then run the removal again.",
@@ -160,7 +158,7 @@ pub(super) fn an_unproved_clones_absence_sentence(
     reason: &str,
 ) -> String {
     let operand_slot: String =
-        monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::operand_after_the_end_of_options(slot.as_bytes());
+        monochromatic_quoting_a_word_for_every_shell::shell_quotes::operand_after_the_end_of_options(slot.as_bytes());
     return format!(
         "`git worktree remove` is refused: the storage pool did not answer whether the clone bound to the slot `{slot}` still stands ({reason}), so nothing proves this removal would not lose a managed clone's slot. Nothing was removed and Git did not run. Ways forward: import or repair the pool if it is exported or not answering, then run `git worktree remove {operand_slot}` again."
     );
@@ -181,7 +179,7 @@ pub(super) fn an_unproved_clones_absence_sentence(
 /// ```
 pub(super) fn a_set_aside_clones_unforced_removal_sentence(slot: &str) -> String {
     let operand_slot: String =
-        monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::operand_after_the_end_of_options(slot.as_bytes());
+        monochromatic_quoting_a_word_for_every_shell::shell_quotes::operand_after_the_end_of_options(slot.as_bytes());
     return format!(
         "`git worktree remove` is refused: the slot `{slot}` holds the half-filled checkout of an add that set its clone aside, and the add's binding still names that clone. Nothing was removed and Git did not run. Ways forward: from the original checkout, run the same `git worktree add` again, which finishes the whole worktree at `{slot}`; or, if you mean to discard what the half-filled slot holds, run `git worktree remove --force {operand_slot}`, which drops the add's binding and leaves the set-aside clone and its records to the commit service. Here one force passes this refusal."
     );
@@ -212,9 +210,7 @@ pub(super) fn written_trash_files_sentence(
     // const quotedSlot = shellQuote(slot);
     // ```
     let quoted_slot: String =
-        monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::shell_quote(
-            slot.as_bytes(),
-        );
+        monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote(slot.as_bytes());
     return format!(
         "monochromatic-git-policy-cli: the worktree at the slot `{slot}` cannot be removed: {reason}. Nothing was removed and Git did not run. If it must go anyway, `git worktree remove --force -- {quoted_slot}` runs as real Git runs it and deletes all of it."
     );
@@ -242,7 +238,7 @@ pub(super) fn written_trash_files_sentence(
 /// ```
 pub(super) fn an_unmounted_clones_sentence(slot: &str) -> String {
     let operand_slot: String =
-        monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::operand_after_the_end_of_options(slot.as_bytes());
+        monochromatic_quoting_a_word_for_every_shell::shell_quotes::operand_after_the_end_of_options(slot.as_bytes());
     return format!(
         "`git worktree remove` is refused: the clone bound to the slot `{slot}` is unmounted from its slot, so nothing reads whether its worktree holds modified or untracked files. Nothing was removed and Git did not run. If a removal was interrupted, wait for it and its child processes to exit. From the original checkout, run `git monochromatic-git-policy-cli cancel-worktree-removal {operand_slot}` to request the mount back. This cannot restore destroyed snapshots. If the clone remains unmounted, run `git monochromatic-git-policy-cli doctor` to check its mount request. Once mounted, inspect your files before trying removal again. If you mean to discard all its files without checking, run `git worktree remove --force {operand_slot}`, which destroys the clone with whatever its dataset holds. Here one force passes this refusal."
     );

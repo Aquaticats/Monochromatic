@@ -81,17 +81,25 @@ What is still missing for the alpha:
   from the reports.
 - Android's screens written from the desktop's `.slint` files
   ([plan](../planning/compose-screens-from-slint-files.md)).
-  The generator writes all twenty screens of the player since 2027-01-01T01:28
-  and refuses no place any more;
-  it stands on `feat/compose-from-slint-the-generator-and-all-its-layouts-together`
+  The generator refuses no place any more in all twenty screens of the player since 2027-01-01T01:28.
+  That does not mean that they work:
+  the first page that was really compiled,
+  Permissions,
+  needed five mends,
+  and the other nineteen have not been compiled yet
+  (`fix/compose-from-slint-every-screen-of-the-player-compiles-together` does that now).
+  It stands on `feat/compose-from-slint-the-generator-and-all-its-layouts-together`
   and on the branch of the pages.
   The build of the Android app runs it for the components in `composeFromSlintScreens`
   (`app/build.gradle.kts`);
   only the small quarter mark is on that list,
   and only a test draws it.
-  Next the app answers what a generated screen asks
-  (`feat/music-player-android-app-answers-what-a-generated-screen-asks`),
-  then the Permissions page moves,
+  The app answers what a generated screen asks (`GeneratedScreenHost.kt`),
+  and tests draw the whole generated Permissions page beside the handwritten one.
+  Being worked on for it:
+  its second row and Android's look (`feat/music-player-the-shared-permissions-page-holds-both-rows`),
+  and following every change while it stands (`fix/music-player-android-app-a-generated-page-follows-every-change`).
+  Then that page moves,
   then one screen after the other,
   the whole window last.
   The owner said "yes" on 2026-12-31 to the generated list going on their phone
@@ -499,11 +507,6 @@ and the song list while it scrolls
   but `git worktree remove` refuses it,
   because it cannot compare the `.icns` file,
   which holds a carriage return.
-- The worktree `.claude/worktrees/pi-player-desktop-has-a-place-for-the-fold-on-each-system` is done and on `main`,
-  but `git worktree remove` keeps it:
-  when it was made,
-  a copy of the main checkout's ignored folders was set aside in it.
-  The session that looks after the Git program knows since 2027-01-01.
 - Three issues of 2026-12-28 about waste wait for a session of their own:
   [7336](https://github.com/Aquaticats/Monochromatic/issues/7336),
   [7337](https://github.com/Aquaticats/Monochromatic/issues/7337)
