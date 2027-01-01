@@ -43,8 +43,9 @@ export component NumberStepperWindow inherits Window {
     // True while the number is being typed.
     out property <bool> editing: stepper.editing;
 
-    width: stepper.width;
-    height: stepper.height;
+    // The window takes the size the stepper's layout asks for.
+    width: stepper.preferred-width;
+    height: stepper.preferred-height;
 
     stepper := NumberStepper {
         label: root.label;
