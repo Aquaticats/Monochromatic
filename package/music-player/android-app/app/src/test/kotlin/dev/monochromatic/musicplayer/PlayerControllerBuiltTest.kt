@@ -10,6 +10,7 @@
 // // Module identity comes from the path.
 // ```
 package dev.monochromatic.musicplayer
+import dev.monochromatic.musicplayer.core.playSession
 
 import dev.monochromatic.musicplayer.core.Session
 import dev.monochromatic.musicplayer.core.buildLibrary
@@ -52,7 +53,7 @@ class PlayerControllerBuiltTest {
         openPlain.openLibrary(library())
         openBuilt.openBuilt(buildLibrary(library()), feedSearch = false)
         assertEquals(shown(openPlain), shown(openBuilt))
-        val session = Session(selected = "u-c", positionSecs = 3.0)
+        val session = playSession(selected = "u-c", positionSecs = 3.0)
         val finishPlain = PlayerController(FakeAudioEngine())
         val finishBuilt = PlayerController(FakeAudioEngine())
         assertEquals(finishPlain.finishLoad(library(), session), finishBuilt.finishBuilt(buildLibrary(library()), session, false))

@@ -124,6 +124,9 @@ search-core = { path = "../search-core", version = "=0.1.0" }
 # Shared play queue, playback modes, page scope and shuffle order
 # (package/music-player/play-queue), shared with Android.
 play-queue = { path = "../play-queue", version = "=0.1.0" }
+# Shared playback session record, stored names, defaults and start-place rules
+# (package/music-player/play-session), shared with Android.
+play-session = { path = "../play-session", version = "=0.1.0" }
 # The logging facade and its subscriber (src/logging.rs). tracing mirrors the shared
 # truepeak-core logging; tracing-subscriber installs the stderr sink with an env-filter
 # (RUST_LOG, default `info`). The subscriber is installed with `try_init`, so the

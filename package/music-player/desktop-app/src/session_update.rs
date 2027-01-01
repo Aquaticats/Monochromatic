@@ -237,11 +237,10 @@ impl Session {
         // const text = new TextDecoder().decode(bytes);
         // ```
         let text = String::from_utf8_lossy(&bytes);
-        match Session::parse_stored(&text) {
-            Ok(stored) => {
-                let session = Session::from_stored(stored);
+        match play_session::desktop::parse_json(&text, crate::memory_limit::largest_megabytes()) {
+            Ok(shared) => {
                 return Ok(Stored {
-                    session,
+                    session: Session::from(shared),
                     not_a_session: None,
                 });
             }

@@ -3437,6 +3437,7 @@ dependencies = [
  "paired-text",
  "pipewire",
  "play-queue",
+ "play-session",
  "rfd",
  "ringbuf",
  "row-templates",
@@ -4440,6 +4441,16 @@ checksum = "b4596b6d070b27117e987119b4dac604f3c58cfb0b191112e24771b2faeac1a6"
 [[package]]
 name = "play-queue"
 version = "0.1.0"
+
+[[package]]
+name = "play-session"
+version = "0.1.0"
+dependencies = [
+ "play-queue",
+ "serde",
+ "serde_json",
+ "tracing",
+]
 
 [[package]]
 name = "playwire"

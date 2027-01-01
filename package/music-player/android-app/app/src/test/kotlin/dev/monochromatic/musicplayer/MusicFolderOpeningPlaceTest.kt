@@ -1,5 +1,6 @@
 // The last place of an opening answers from the first run that names it, and a choice made meanwhile keeps its song.
 package dev.monochromatic.musicplayer
+import dev.monochromatic.musicplayer.core.playSession
 
 import dev.monochromatic.musicplayer.core.FolderPlace
 import dev.monochromatic.musicplayer.core.FolderWalkResult
@@ -217,7 +218,7 @@ class MusicFolderOpeningPlaceTest {
             ).apply(
                 FolderPlaceQuestion(
                     folder = FOLDER,
-                    read = StoredSessionRead(session = Session(), sealedSelection = null),
+                    read = StoredSessionRead(session = playSession(), sealedSelection = null),
                     answer = place,
                     openNow = { SelectionOpen.Unusable },
                     awaitOpen = { SelectionOpen.Unusable },
@@ -262,7 +263,7 @@ class MusicFolderOpeningPlaceTest {
         ).apply(
             FolderPlaceQuestion(
                 folder = FOLDER,
-                read = StoredSessionRead(session = Session(), sealedSelection = null),
+                read = StoredSessionRead(session = playSession(), sealedSelection = null),
                 answer = place,
                 openNow = { SelectionOpen.Unusable },
                 awaitOpen = { SelectionOpen.Unusable },

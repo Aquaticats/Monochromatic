@@ -1,0 +1,22 @@
+{
+  "last_place": {
+    "track": "0123456789abcdef",
+    "position_secs": 42.0,
+    "written_at_nanos": 1700000000000000000
+  },
+  "source_root": "/invented/Music",
+  "selected_sealed": "0011223344556677",
+  "position_secs": 42.0,
+  "position_written_at_nanos": 1700000000000000000,
+  "playback_mode": "shuffle_page",
+  "track_rows_template": "$mi(title)$ by $mi(folder)$",
+  "playing_template": "$mi(track)$ of $mi(total)$",
+  "auto_play_on_select": true,
+  "invert_theme": true,
+  "text_size_pane_title_px": 22,
+  "text_size_group_heading_px": 21,
+  "text_size_folder_name_px": 15,
+  "text_size_track_title_px": 16,
+  "memory_limit_mb": 64,
+  "app_volume_percent": 40
+}

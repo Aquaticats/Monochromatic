@@ -161,14 +161,16 @@ Ties keep the rail's first-seen order and the folder index's code point order.
 `:app:generateUniffiKotlin` generates Kotlin from Rust.
 The [search loader setting](../search-core/uniffi.toml),
 [theme loader setting](../theme-roles/uniffi.toml),
-[folder rail loader setting](../folder-rail/uniffi.toml) and
-[play queue loader setting](../play-queue/uniffi.toml)
+[folder rail loader setting](../folder-rail/uniffi.toml),
+[play queue loader setting](../play-queue/uniffi.toml) and
+[play session loader setting](../play-session/uniffi.toml)
 select the application loader for every build.
 [The R8 rules](app/proguard-rules.pro) keep the generated runtime,
 search,
 file-facts,
 theme,
-folder rail and play queue bindings in release APKs.
+folder rail,
+play queue and playback session bindings in release APKs.
 `:app:generateUniffiKotlin` and `:app:buildHeadingHost` are cacheable Gradle tasks.
 Gradle keys them by the checkout-relative files of every local crate `cargo metadata` names,
 `.cargo/config.toml`,
@@ -621,6 +623,16 @@ both `backup_rules.xml` and `data_extraction_rules.xml` include only the setting
 so the opened folder,
 the saved song and its place,
 caches and the ledger are not copied.
+The settings are also mirrored under their 0.2.1-alpha.6 names in the session preference file.
+On the first read of a process the session file wins wherever the two files differ,
+a missing key included,
+but only once a marker in the session file says the mirror is complete;
+without that marker the mirror is written from `settings` and nothing is taken back,
+so a restored backup on a new phone and a build from `main` with the split and no mirror keep their settings.
+A setting write writes the session file first and `settings` second,
+`0.2.1-alpha.6` leaves keys it does not know alone,
+and the mirror is complete again after either path,
+so going back to that release reads every setting and a change made there returns at the next update.
 
 ## The kept list of a folder of another provider
 
@@ -2542,6 +2554,18 @@ and `T` for Move to trash.
 The letter is underlined in the label,
 and pressing it with a hardware keyboard while the menu is open runs the row and closes the menu.
 File details has no key of its own outside the menu.
+
+## Shared playback session
+
+The session record,
+stored names,
+defaults,
+tolerant field fallbacks and start-place rules live in the shared
+[`play-session`](../play-session/README.md) crate.
+Android keeps the preference files and the keystore sealing in `SessionStore` and calls the crate through its
+UniFFI-generated `dev.monochromatic.musicplayer.session` bindings.
+A wrong-typed preference falls back alone without losing the other values,
+and a 0.2.1-alpha.6 session file loads through the released names.
 
 ## Playback resumption after process death (D86)
 

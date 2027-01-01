@@ -8208,5 +8208,31 @@ so that a library of a million songs stays fast:
 The session file keeps names:
 the mode,
 the page and the song.
-It is still written by each app itself;
-one shared session is the next step.
+#### The saved session is one crate too (2026-12-31T23:27:00-05:00)
+
+**Written by Claude**,
+after the owner's "Generate the whole window too.
+The end goal is complete unification."
+and the step named here before it.
+
+- `package/music-player/play-session` holds the names under which a value is kept,
+  what stands in for a missing or broken one,
+  and where a start goes on.
+  Each app still opens,
+  encrypts and writes its own files.
+- A value that cannot be read falls back alone;
+  the rest of the session stays.
+- On Android every setting stands in two files:
+  `settings`,
+  which the backup takes (D212),
+  and the session file,
+  where 0.2.1-alpha.6 looks.
+  The session file is written first.
+  It wins where the two differ,
+  but only once it is marked complete.
+  So a change made after going back to 0.2.1-alpha.6 comes along at the next update,
+  and a backup on a new phone keeps its settings.
+- Where the apps differed and no decision says which is right,
+  both stay as they were:
+  a chosen memory limit above what the device has becomes Automatic on the desktop
+  and the device's most on Android.

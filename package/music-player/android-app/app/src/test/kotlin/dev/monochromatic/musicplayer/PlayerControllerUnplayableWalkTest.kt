@@ -1,4 +1,5 @@
 package dev.monochromatic.musicplayer
+import dev.monochromatic.musicplayer.core.playSession
 
 import dev.monochromatic.musicplayer.queue.PlaybackMode
 import dev.monochromatic.musicplayer.core.Session
@@ -29,7 +30,7 @@ class PlayerControllerUnplayableWalkTest {
     /** Opens [count] invented tracks in one folder and records the reports. */
     private fun open(count: Int, mode: PlaybackMode = PlaybackMode.IN_ORDER) {
         controller.onUnplayableFiles = { report -> reports += report }
-        controller.applySettings(Session(playbackMode = mode))
+        controller.applySettings(playSession(playbackMode = mode))
         controller.openLibrary(
             (0 until count).map { number ->
                 Track(uri = "content://invented/alpha/$number", displayPath = "Alpha/Track $number.mp3")
@@ -165,7 +166,7 @@ class PlayerControllerUnplayableWalkTest {
             tracks = (0 until 3).map { number ->
                 Track(uri = "content://invented/alpha/$number", displayPath = "Alpha/Track $number.mp3")
             },
-            session = Session(selected = "content://invented/alpha/1", positionSecs = 42.0),
+            session = playSession(selected = "content://invented/alpha/1", positionSecs = 42.0),
         )
         assertEquals(controller.trackUriAt(2) to false, engine.loads.last())
         assertEquals(2, controller.uiState.currentIndex)
