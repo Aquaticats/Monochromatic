@@ -7276,10 +7276,11 @@ and every step reads the state a kill at the step before it leaves:
   times and a link as they are,
   and the add prints one line at the move naming the path and where its bytes are;
   the restore then writes the commit's version there.
-  For an untracked path the source already held,
-  the clone's entry is compared with the entry at the same path in the origin snapshot where that is mounted,
+  Every untracked path the clean's listing names
+  is compared with the entry at the same path in the origin snapshot where that is mounted,
   and in the checkout it was taken of,
-  whose files are the same objects until somebody changes them:
+  whose files are the same objects until somebody changes them,
+  also when the main checkout wrote it after the add listed that checkout's untracked files and before the snapshot:
   an entry neither holds,
   or whose kind,
   inode,
@@ -7288,6 +7289,7 @@ and every step reads the state a kill at the step before it leaves:
   modification time or execute bit differs,
   was written during the add and is set aside;
   an unchanged one stays for `git clean --force -d`,
+  so an untracked file of the main checkout is not carried into the new worktree,
   and an ignored path stays as before.
   What neither can be asked for counts as written.
   Every entry below an inherited untracked path is examined once in the clone and at most once in each of the two,
