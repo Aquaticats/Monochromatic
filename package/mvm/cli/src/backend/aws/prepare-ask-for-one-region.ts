@@ -90,6 +90,7 @@ export async function prepareAskForOneRegion({
   };
   readonly name: string;
   readonly onStoredImageChoice?: (choice: {
+    readonly startBake: boolean;
     readonly used: boolean;
     readonly region: string
   }) => void;
@@ -136,6 +137,7 @@ export async function prepareAskForOneRegion({
     l.info(storedChoice.note,);
     onStoredImageChoice?.({
       region,
+      startBake: storedChoice.startBake,
       used: storedChoice.imageId !== undefined,
     },);
   }

@@ -156,6 +156,7 @@ export async function awsCreate({
   readonly storedDevToolsImage?: boolean;
   readonly vcpus?: number;
   readonly onStoredImageChoice?: (choice: {
+    readonly startBake: boolean;
     readonly used: boolean;
     readonly region: string
   }) => void;
@@ -237,7 +238,7 @@ export async function awsCreate({
    Region and whether the stored dev-tools image choice booted one, as the
    region's launch template reported it.
    */
-  const storedChoice: { region?: string; used?: boolean } = {};
+  const storedChoice: { region?: string; startBake?: boolean; used?: boolean } = {};
 
   /**
    Records which image one region's launch template booted and tells a caller
@@ -246,10 +247,12 @@ export async function awsCreate({
    @param choice - region prepared and whether it booted a stored image
    */
   function rememberStoredChoice(choice: {
+    readonly startBake: boolean;
     readonly used: boolean;
     readonly region: string;
   },): void {
     storedChoice.region = choice.region;
+    storedChoice.startBake = choice.startBake;
     storedChoice.used = choice.used;
     onStoredImageChoice?.(choice,);
   }
@@ -370,7 +373,7 @@ export async function awsCreate({
         rental: (offer.market === 'spot') ? 'spot' : 'on-demand',
         zone: (zone === '') ? region : zone,
       },),);
-      if ((storedDevToolsImage === true) && (storedChoice.used === false)
+      if ((storedChoice.startBake === true)
         && (storedChoice.region !== undefined)) {
         await startAwsDevToolsImageBake({
           region: storedChoice.region,

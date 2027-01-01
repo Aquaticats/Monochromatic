@@ -163,6 +163,7 @@ export async function askForOne({
   readonly storedDevToolsImage?: boolean;
   readonly templates: Map<string, string>;
   readonly onStoredImageChoice?: (choice: {
+    readonly startBake: boolean;
     readonly used: boolean;
     readonly region: string
   }) => void;
