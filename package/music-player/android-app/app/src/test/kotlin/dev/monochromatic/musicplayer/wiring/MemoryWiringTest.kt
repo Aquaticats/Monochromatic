@@ -332,6 +332,64 @@ class MemoryWiringTest {
         numberNode(TEST_AUTOMATIC_MB).assertExists()
     }
 
+    /** Whether the class named [name] is already loaded by this test's class loader chain. */
+    private fun classIsLoaded(name: String): Boolean {
+        var loader: ClassLoader? = javaClass.classLoader
+        while (loader != null) {
+            val findLoaded: java.lang.reflect.Method = ClassLoader::class.java
+                .getDeclaredMethod("findLoadedClass", String::class.java)
+            findLoaded.isAccessible = true
+            if (findLoaded.invoke(loader, name) != null) return true
+            loader = loader.parent
+        }
+        return false
+    }
+
+    @Test
+    fun noGeneratedClassOfThePageIsTouchedBeforeThePageOpens() {
+        val classesOfThePage: List<String> = listOf(
+            "MemoryPageKt",
+            "MemoryPageState",
+            "Element_MemoryPage_0_ResetRowState",
+            "MemoryRowKt",
+            "MemoryRowState",
+            "NumberStepperKt",
+            "NumberStepperState",
+            "NumberStepButtonKt",
+            "NumberStepButtonState",
+            "Scope_NumberStepper_fieldState",
+            "Scope_NumberStepper_valueTextState",
+            "Scope_NumberStepButton_verticalLayoutState",
+            "RowClearOfLyingFoldKt",
+            "RowClearOfLyingFoldState",
+            "SettingsPageHeaderKt",
+            "SettingsPageHeaderState",
+            "ScrollbarKt",
+            "ScrollbarState",
+            "Element_Scrollbar_0_ThumbState",
+            "PageBodyPaddingKt",
+            "PageBodyPaddingState",
+            "FocusRingKt",
+            "FocusRingState",
+            "FocusStopKt",
+            "FocusStopState",
+            "StateLayerKt",
+            "StateLayerState",
+        ).map { simple -> "dev.monochromatic.musicplayer.generated.$simple" }
+        showHost()
+        composeTestRule.openSettings()
+        rowNode().performScrollTo()
+        val loadedBefore: List<String> = classesOfThePage.filter { name -> classIsLoaded(name) }
+        assertTrue("generated page classes loaded before the page opens: $loadedBefore", loadedBefore.isEmpty())
+        rowNode().performClick()
+        composeTestRule.waitForIdle()
+        numberNode(TEST_AUTOMATIC_MB).assertExists()
+        assertTrue(
+            "opening the page loads its generated state class",
+            classIsLoaded("dev.monochromatic.musicplayer.generated.MemoryPageState"),
+        )
+    }
+
     @Test
     fun automaticShowsItsSizeAndAnInactiveReset() {
         openPage()
@@ -768,12 +826,13 @@ class MemoryWiringTest {
         startTyping()
         replaceWholeDraft("25")
         fieldNode().assertTextEquals("25")
-        composeTestRule.onNode(hasText("Track rows") and hasClickAction()).performClick()
+        composeTestRule.onNode(hasText("Text size") and hasClickAction()).performClick()
         composeTestRule.waitForIdle()
         numberNode(25).assertDoesNotExist()
-        composeTestRule.onNode(hasText("Track rows") and hasClickAction())
+        numberNode(TEST_AUTOMATIC_MB).assertDoesNotExist()
+        composeTestRule.onNode(hasText("Text size") and hasClickAction())
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.Selected, true))
-        composeTestRule.onNodeWithText("Reset to default").assertExists()
+        composeTestRule.onNode(hasContentDescription("Pane titles, 22 sp")).assertExists()
         assertEquals(
             "another row applied the open draft before leaving",
             TrackLevelMemoryLimit.Chosen(megabytes = 25),
