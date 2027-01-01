@@ -431,6 +431,7 @@ class DeckButtonWiringTest {
     @Test
     @Config(qualifiers = UPRIGHT)
     fun shrinkingTheWindowTravelsToTheButtonAndGrowingTravelsBack() {
+        println("TESTMARK shrinking")
         heightDp = 891
         show()
         rule.mainClock.advanceTimeBy(SETTLED_MS)
@@ -457,6 +458,7 @@ class DeckButtonWiringTest {
 
     @Test
     fun aWindowRebuiltShorterStillTravelsFromTheDeck() {
+        println("TESTMARK rebuilt")
         // Split screen builds the activity anew; what the old one saved says where the motion starts.
         state = DeckButtonState(restoredShort = false, restoredOpen = false)
         rule.mainClock.autoAdvance = false
@@ -562,6 +564,7 @@ class DeckButtonWiringTest {
 
     @Test
     fun theMotionNeitherComposesNorMeasuresTheDeckInEveryFrame() {
+        println("TESTMARK motion")
         var composed = 0
         var measured = 0
         rule.setContent {
