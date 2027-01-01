@@ -83,8 +83,12 @@ and the permission is gone.
   all four are built with it.
 - The desktop music player raises its window with X11 calls where there is no Wayland,
   and its Flatpak asks for `--socket=x11` and `--share=ipc`.
+  Changed the same night:
+  both are gone.
 - The game `package/game/gold-inside-out` turns on Bevy's `x11` feature beside `wayland`,
   and asks an X11 display which graphics card can draw to it.
+  Changed the same evening:
+  it opens its window on Wayland alone.
 - `package/nested-wayland-session/cli` took an X11 server for a session it can open its window in.
   Changed the same evening:
   it opens its window in a Wayland session or runs without one.
