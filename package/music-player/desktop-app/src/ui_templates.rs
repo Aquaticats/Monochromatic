@@ -15,18 +15,18 @@
 use music_player::page_index::PageIndex;
 /// Imports how many tracks the editor previews.
 use music_player::template_editor::TEMPLATE_PREVIEW_ROW_COUNT;
-/// Imports the template evaluation.
-use music_player::template_eval::evaluate_template;
-/// Imports the playing track fields and the template field builders.
-use music_player::template_model::{
-    PlayingTrackFields,
-    TrackFields,
-    playing_template_fields,
-};
 /// Imports the track measure and the field filler.
 use music_player::track_measure::{
     TrackMeasure,
     fields_with_measure,
+};
+/// Imports the template evaluation.
+use row_templates::template_eval::evaluate_template;
+/// Imports the playing track fields and the template field builders.
+use row_templates::template_model::{
+    PlayingTrackFields,
+    TrackFields,
+    playing_template_fields,
 };
 /// Imports the title that a track shows.
 use search_core::track_entries::track_title_for;
@@ -134,7 +134,7 @@ pub fn playing_subtitle(
 ) -> Option<String> {
     let fields = playing_template_fields();
     return match evaluate_template(text, track, &fields) {
-        music_player::template_model::TemplateResult::Shown(line) => {
+        row_templates::template_model::TemplateResult::Shown(line) => {
             let trimmed: String = line.trim().to_string();
             if trimmed.is_empty() {
                 None
@@ -142,7 +142,7 @@ pub fn playing_subtitle(
                 Some(trimmed)
             }
         }
-        music_player::template_model::TemplateResult::Refused(_) => None,
+        row_templates::template_model::TemplateResult::Refused(_) => None,
     };
 }
 

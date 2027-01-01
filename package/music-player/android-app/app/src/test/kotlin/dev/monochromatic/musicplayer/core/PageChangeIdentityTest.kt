@@ -1,6 +1,7 @@
 // Another folder is another page, even when its titles contain the titles of the folder shown before.
 package dev.monochromatic.musicplayer.core
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -19,5 +20,13 @@ class PageChangeIdentityTest {
     @Test
     fun anotherFolderWithTheSameTitlesIsAPageChange() {
         assertFalse(isSamePageUpdate(pageIdentityOf(rowsOf("One", 2)), pageIdentityOf(rowsOf("Two", 3))))
+    }
+
+    @Test
+    fun aFolderNameBeginningWithHalfACharacterHasAnIdentityRustCanHold() {
+        val page = paginate(listOf("\uD83D mix/song.flac")).single()
+        val identity = pageIdentity(page)
+        assertEquals("folder:\uFFFD mix", identity)
+        assertFalse(identity.any { character -> character.isSurrogate() })
     }
 }

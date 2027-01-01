@@ -221,6 +221,7 @@ const JOBS_THAT_MAKE_A_RELEASE: readonly string[] = [
   '.github/workflows/browser-selector-release.yml build',
   '.github/workflows/cargo-publish.yml build-binary',
   '.github/workflows/cargo-publish.yml publish-crate-alpha',
+  '.github/workflows/cargo-publish.yml speed-crate',
   '.github/workflows/ide-release.yml build',
   '.github/workflows/music-player-release.yml build-desktop',
   '.github/workflows/music-player-release.yml build-linux-x64',

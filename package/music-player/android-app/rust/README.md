@@ -41,6 +41,14 @@ because the Android package is a Gradle build that no parent cargo workspace own
   holds the facts while the dialog is open,
   and returns the finished D188 groups as UniFFI records to the generated Kotlin bindings,
   with no hand-written JNI bridge in this crate.
+- The theme color roles come from the shared [`theme-roles`](../../theme-roles/README.md) crate
+  through its `uniffi` feature,
+  so Kotlin receives the derived roles and contrast check as generated records and functions.
+- The folder rail's sections,
+  accented-Latin folding and letter-follow rule come from the shared
+  [`folder-rail`](../../folder-rail/README.md) crate through its `uniffi` feature,
+  so Kotlin receives the rail cells with positions into its own folder list,
+  the folding answer and the rail offset as generated records and functions.
 - A decode-throughput benchmark exposed to Kotlin (`src/bench.rs`).
 - The deck heading bridge in [`src/heading_jni.rs`](src/heading_jni.rs).
   It gives the [paired text library](../../paired-text/README.md) the glyph measurements from Compose.
@@ -54,6 +62,7 @@ The desktop app's library search and this crate both use the shared [`search-cor
 This crate depends on its `uniffi` feature,
 and `build.rs` generates the JNI scaffolding for its `SharedSearchIndex` surface,
 for the `audio-file-facts` object and records,
+for the `theme-roles` and `folder-rail` records and functions,
 and the decoder-stack identity constant from `Cargo.lock`.
 
 ## Build
@@ -169,5 +178,7 @@ A test that cannot run on the host is named there with its reason.
   and that the pause for pulled headphones arrives before the settle time is over.
   The steps are under "Steps for a phone".
 - The output latency measurement (`src/output.rs`).
-- The JNI entries (`src/engine_jni.rs`) and reading a `content://` descriptor.
+- Real JNI calls through a JVM (the host tests call the engine entries with an unused
+  environment),
+  and reading a `content://` descriptor.
 - The decoders as built for Android.

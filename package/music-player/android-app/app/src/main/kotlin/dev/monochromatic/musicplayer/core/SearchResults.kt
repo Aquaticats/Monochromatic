@@ -257,8 +257,8 @@ private fun sharedRowResult(row: SharedSearchRow, uriAt: (Int) -> String?): Sear
     } else {
         null
     }
-    /** Owning folder: for a root-level track Android's picker letter folds accents (D28), while the shared crate
-     *  labels it `#`; the later rail round moves both onto one rule. */
+    /** Owning folder: for a root-level track the picker's letter page and Search use the shared folder-rail
+     *  folding rule (D28), so both name the same virtual folder. */
     val folderName: String = if (kind == SearchResultKind.TRACK && row.parentContext == null) {
         looseFolderLabel(row.name)
     } else {

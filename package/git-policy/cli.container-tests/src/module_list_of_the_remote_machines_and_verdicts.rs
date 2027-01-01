@@ -594,6 +594,11 @@ pub mod remote_try_guest_script_btrfs;
 #[path = "remote_try_controls_that_asked_for_btrfs.rs"]
 pub mod remote_try_controls_that_asked_for_btrfs;
 
+/// The questions about the commit a try tests,
+/// asked before a machine is rented.
+#[path = "remote_try_commit_to_test.rs"]
+pub mod remote_try_commit_to_test;
+
 /// One whole try call over the real launcher,
 /// runner and Git.
 #[path = "remote_try_run.rs"]

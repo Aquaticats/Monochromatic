@@ -7,6 +7,8 @@
 // ```
 package dev.monochromatic.musicplayer.core
 
+import dev.monochromatic.musicplayer.queue.PlaybackMode
+
 // What:     Imports from JUnit bring in the assertions and the test annotation.
 // Why:      Each chord is compared with the exact command it must resolve to.
 //

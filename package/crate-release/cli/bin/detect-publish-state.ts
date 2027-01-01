@@ -201,6 +201,14 @@ function logPlan(plan: PublishPlan): void {
     });
   console.log(`builds: ${builds.join(', ')}`);
   /**
+   The crate of every speed test job the run starts.
+   */
+  const speedTests = plan.speedTests
+    .map(function nameOf(leg) {
+      return leg.crate;
+    });
+  console.log(`speed tests: ${speedTests.join(', ')}`);
+  /**
    The tag of every release the run makes.
    */
   const tags = plan.releases

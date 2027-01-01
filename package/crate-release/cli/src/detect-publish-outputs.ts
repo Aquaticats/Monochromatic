@@ -58,6 +58,10 @@ export function planOutputs({
       planOutputFields.tests,
       JSON.stringify(plan.tests),
     ],
+    [
+      planOutputFields.speedTests,
+      JSON.stringify(plan.speedTests),
+    ],
     ...plan.publishStages
       .map(function stageOutput(
         legs,
@@ -119,6 +123,10 @@ export function emptyPlanOutputs({ errors }: { readonly errors: readonly string[
   return [
     [
       planOutputFields.tests,
+      '[]',
+    ],
+    [
+      planOutputFields.speedTests,
       '[]',
     ],
     ...Array.from(

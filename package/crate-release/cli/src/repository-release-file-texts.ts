@@ -49,6 +49,7 @@ export type ReleaseFileTextEntry = readonly [
 export type RepositoryReleaseFileTexts = {
   readonly manifests: ReadonlyMap<string, string>;
   readonly lockfiles: ReadonlyMap<string, string>;
+  readonly builds: ReadonlyMap<string, string>;
 };
 
 /**
@@ -171,6 +172,7 @@ async function readTextEntries({
 async function listTrackedFiles(root: string): Promise<{
   readonly manifests: readonly string[];
   readonly lockfiles: readonly string[];
+  readonly builds: readonly string[];
 }> {
   /**
    How the Git listing ended.
@@ -182,6 +184,7 @@ async function listTrackedFiles(root: string): Promise<{
       '-z',
       '--',
       `:(glob)package/**/${manifestFileName}`,
+      ':(glob)package/**/BUILD',
       `:(glob)**/${lockFileName}`,
       ':(exclude,glob)**/fixtures/**',
       ':(exclude,glob)package-paused/**',
@@ -211,6 +214,9 @@ async function listTrackedFiles(root: string): Promise<{
     lockfiles: paths.filter(function isLockfile(path) {
       return path.endsWith(`/${lockFileName}`);
     }),
+    builds: paths.filter(function isBuild(path) {
+      return path.endsWith('/BUILD') && path.startsWith('package/');
+    }),
   };
 }
 
@@ -225,6 +231,7 @@ async function listTrackedFiles(root: string): Promise<{
 async function listFilesInFolders(root: string): Promise<{
   readonly manifests: readonly string[];
   readonly lockfiles: readonly string[];
+  readonly builds: readonly string[];
 }> {
   /**
    Manifests found below `package/`, leaving out the skipped folders.
@@ -234,6 +241,10 @@ async function listFilesInFolders(root: string): Promise<{
    Lockfiles found anywhere outside the skipped folders.
    */
   const lockfiles: string[] = [];
+  /**
+   BUILD files found below `package/`, leaving out the skipped folders.
+   */
+  const builds: string[] = [];
   /**
    Read one level of directories and then the levels below it.
 
@@ -295,6 +306,8 @@ async function listFilesInFolders(root: string): Promise<{
           manifests.push(path);
         if (entry.name === lockFileName)
           lockfiles.push(path);
+        if ((entry.name === 'BUILD') && path.startsWith('package/'))
+          builds.push(path);
       }
     }
     if (following.length > 0)
@@ -304,6 +317,7 @@ async function listFilesInFolders(root: string): Promise<{
   return {
     manifests: manifests.toSorted(),
     lockfiles: lockfiles.toSorted(),
+    builds: builds.toSorted(),
   };
 }
 
@@ -342,11 +356,12 @@ export async function readRepositoryReleaseFileTexts({
   const {
     manifests,
     lockfiles,
+    builds,
   } = listed;
   /**
-   Text of every manifest and lockfile, read together.
+   Text of every manifest, lockfile and BUILD file, read together.
    */
-  const [manifestEntries, lockfileEntries] = await Promise.all([
+  const [manifestEntries, lockfileEntries, buildEntries] = await Promise.all([
     readTextEntries({
       root,
       paths: manifests,
@@ -355,9 +370,14 @@ export async function readRepositoryReleaseFileTexts({
       root,
       paths: lockfiles,
     }),
+    readTextEntries({
+      root,
+      paths: builds,
+    }),
   ]);
   return {
     manifests: new Map(manifestEntries),
     lockfiles: new Map(lockfileEntries),
+    builds: new Map(buildEntries),
   };
 }

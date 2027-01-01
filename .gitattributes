@@ -24,6 +24,7 @@
 # error, so the program would ship without its font (doc/decision/which-files-git-lfs-keeps.md).
 /package/ide/app/asset/font/* !filter !diff !merge
 /package/system-monitor/app/font/* !filter !diff !merge
+/package/font/roboto-flex/android-res/font/* !filter !diff !merge
 /package/wc/app/public/* !filter !diff !merge
 /package/music-player/desktop-app/ui/fonts/* !filter !diff !merge
 /package/music-player/desktop-app/fixture/* !filter !diff !merge

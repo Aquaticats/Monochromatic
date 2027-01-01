@@ -76,6 +76,10 @@ export type BeamMachineAfterClientGone = {
    */
   readonly machineGone: boolean;
   /**
+   Why the provider said the machine is gone, when it said.
+   */
+  readonly reason?: RunCommitMachineGoneReason;
+  /**
    Sentence to print on standard error.
    */
   readonly sentence: string;
@@ -203,6 +207,7 @@ export async function resolveBeamMachineAfterClientGone({
     return {
       code: RUN_COMMIT_MACHINE_GONE_EXIT_STATUS,
       machineGone: true,
+      reason: { kind: 'unknown', },
       sentence: runCommitMachineGoneSentence({
         fullName,
         provider: 'beam',
@@ -212,6 +217,7 @@ export async function resolveBeamMachineAfterClientGone({
   return {
     code: RUN_COMMIT_MACHINE_GONE_EXIT_STATUS,
     machineGone: true,
+    reason,
     sentence: runCommitMachineGoneSentence({
       fullName,
       provider: 'beam',

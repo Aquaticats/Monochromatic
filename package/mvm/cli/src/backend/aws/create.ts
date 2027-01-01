@@ -336,6 +336,7 @@ export async function awsCreate({
         osFamily: 'linux',
         provider: 'aws',
         providerName: `${VM_PREFIX}${name}`,
+        spot: offer.market === 'spot',
         size: {
           ...((offer.usdPerHour === undefined) ? {} : { hourlyPrice: {
             amount: offer.usdPerHour,

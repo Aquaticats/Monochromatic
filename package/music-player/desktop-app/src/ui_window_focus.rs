@@ -437,7 +437,11 @@ pub(crate) fn wire_front(
         // `match` picks what each change calls.
         match front_change(event) {
             Some(Front::Lost) => sender.send(Command::WindowLostFront),
-            Some(Front::Came) => came(),
+            Some(Front::Came) => {
+                // A refused folder watch has no events, so the engine looks at the folder again when the window comes back.
+                sender.send(Command::WindowCameFront);
+                came();
+            }
             None => {}
         }
         return EventResult::Propagate;

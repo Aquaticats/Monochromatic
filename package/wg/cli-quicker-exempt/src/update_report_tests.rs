@@ -54,7 +54,7 @@ fn the_start_notice_names_the_traffic_and_the_absence_of_a_switch() {
         "A toolchain folder that is a link is ignored: links are not followed, wherever they point",
         "reported loudly as not in force every time the watcher starts",
         "Update entry points",
-        "chromapm add, install, update and outdated",
+        "chromapm add, fetch, install, update and outdated",
         "the TypeScript chromapm launcher",
         "install roots",
         "monochromatic-dev data directory",

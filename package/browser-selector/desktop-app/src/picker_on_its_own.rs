@@ -56,6 +56,17 @@ use crate::color_scheme;
 /// import * as pickerWindow from './picker_window.ts';
 /// ```
 use crate::picker_window;
+/// The desktop session this program runs in.
+/// What:
+///     The shared crate's module that names it and says whether the desktop offers Wayland.
+/// Why:
+///     The window speaks Wayland alone and says what it needs when there is none.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as desktopSession from '@monochromatic-dev/browser-selector-shared/desktop-session';
+/// ```
+use browser_selector_shared_by_client_and_server::desktop_session;
 
 /// The methods every Slint window has.
 /// What:
@@ -126,6 +137,31 @@ pub fn run(arguments: Vec<OsString>) -> anyhow::Result<()> {
         );
         return Ok(());
     }
+
+    // What:     `desktop_session::wayland_desktop_is_available()` is true when `WAYLAND_DISPLAY` or
+    //           `WAYLAND_SOCKET` names a Wayland display, or when a socket named `wayland-0` stands in
+    //           `XDG_RUNTIME_DIR`; `anyhow::anyhow!(...)` builds the failure the words tell; `Err(...)` is that
+    //           failure, which `?` would return and this `return Err` returns at once.
+    // Why:      The window speaks Wayland alone, so a start without one says what it needs before reading the
+    //           portal or making Slint's context, even when `DISPLAY` offers an X11 display.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!desktopSession.waylandDesktopIsAvailable()) return fail(desktopSession.NEEDS_WAYLAND_DESKTOP);
+    // ```
+    if !desktop_session::wayland_desktop_is_available() {
+        return Err(anyhow::anyhow!(desktop_session::NEEDS_WAYLAND_DESKTOP));
+    }
+    // What:     `desktop_session::name_the_usual_wayland_socket_for_winit()` writes `WAYLAND_DISPLAY` when the
+    //           process has no Wayland variable and a socket named `wayland-0` stands in `XDG_RUNTIME_DIR`.
+    // Why:      winit reads only the variables when it chooses the Wayland backend, and this runs before any thread
+    //           starts.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // desktopSession.nameTheUsualWaylandSocketForWinit();
+    // ```
+    desktop_session::name_the_usual_wayland_socket_for_winit();
 
     // What:     The portal's answer is read first, then Slint's context (its global state) is made or reused and
     //           given the scheme. `.map_err(|error| ...)` turns Slint's error into `anyhow`'s, with the arrow

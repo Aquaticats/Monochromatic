@@ -67,6 +67,9 @@
     }
   },
   "main": "src/command.ts",
+  "exports": {
+    "./ts/*": "./src/*"
+  },
   "bin": {
     "task-command": "src/command.ts",
     "task-append": "src/append.ts",
@@ -120,7 +123,7 @@
     "ts-pattern": "catalog:",
     "yaml": "catalog:"
   },
-  "version": "0.0.488",
+  "version": "0.0.493",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",

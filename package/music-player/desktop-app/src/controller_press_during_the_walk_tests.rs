@@ -333,21 +333,6 @@ fn a_press_costs_the_same_however_many_rows_the_walk_has_shown() {
     );
 }
 
-/// The figures behind the test of a press's turn,
-/// printed.
-#[test]
-#[ignore = "prints the turn of a press at two sizes"]
-fn measure_the_turn_of_a_press() {
-    for rows in [100_000, 1_000_000] {
-        let started = Instant::now();
-        let walked = the_turn_of_a_press("press-turn-measure", rows);
-        println!(
-            "PRESS rows {rows}: turn {} us, walked {walked}",
-            started.elapsed().as_micros()
-        );
-    }
-}
-
 /// A controller whose walk has shown the three rows,
 /// with the walk itself left out,
 /// so that only the press's own list can arrive.

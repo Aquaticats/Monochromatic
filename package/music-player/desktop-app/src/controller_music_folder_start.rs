@@ -26,6 +26,8 @@ impl Controller {
         self.reset_listening_for_library();
         // `None` here means: no folder is open until the next one is named.
         self.source_root = None;
+        // An Undo record belongs to the folder that was open.
+        self.undo = crate::controller_undo_move_to_trash::UndoState::default();
     }
 
     /// Start the restore worker;

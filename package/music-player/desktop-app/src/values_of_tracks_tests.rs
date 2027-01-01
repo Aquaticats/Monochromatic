@@ -1,6 +1,4 @@
-//! The bytes a track takes in the controller's facts and in the window's measures,
-//! and the time of what is done with them,
-//! beside a `HashMap` keyed by whole paths.
+//! The bytes a track takes in the controller's facts and in the window's measures.
 
 /// Import the parent module's names.
 /// What:
@@ -62,14 +60,6 @@ use std::alloc::{
 /// // Built in: let.
 /// ```
 use std::cell::Cell;
-/// Import the standard map,
-/// which the times are compared with.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: Map.
-/// ```
-use std::collections::HashMap;
 /// Import the owned path.
 /// What:
 ///     `PathBuf` owns a path;
@@ -82,18 +72,6 @@ use std::collections::HashMap;
 /// // Built in: string.
 /// ```
 use std::path::PathBuf;
-/// Import the clock.
-/// What:
-///     `Instant` is a moment;
-///     `elapsed()` says how long ago it was.
-/// Why:
-///     The measurement times each step.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: performance.now().
-/// ```
-use std::time::Instant;
 /// Import the kind of a level.
 /// What:
 ///     `DecisionKind` says whether a level came from the whole track.
@@ -370,7 +348,7 @@ fn spellings_that_windows_reads_as_one_path_find_one_value() {
     }
 }
 
-/// The ignored timing measurement of the values maps.
+/// The speed test of the values maps at a hundred thousand tracks.
 #[cfg(test)]
-#[path = "values_of_tracks_timing_tests.rs"]
-mod timing_tests;
+#[path = "values_of_tracks_speed_tests.rs"]
+mod speed_tests;

@@ -72,22 +72,7 @@ use crate::ui_render_support::{
     box_of,
 };
 /// What:
-/// `use music_player::oklch::{Srgb8, composite_over};` imports the colour value the roles are held as,
-/// and the blend a translucent layer performs over an opaque surface.
-/// Why:
-/// the pixel a hovered layer paints is that blend,
-/// so the test builds the colour it expects from the roles rather than carrying a hex value.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { type Srgb8, compositeOver } from "music-player/oklch";
-/// ```
-use music_player::oklch::{
-    Srgb8,
-    composite_over,
-};
-/// What:
-/// `use music_player::theme_roles::HOVER_ALPHA;` imports the coverage the hover state layer draws with,
+/// `use theme_roles::HOVER_ALPHA;` imports the coverage the hover state layer draws with,
 /// 8 percent.
 /// Why:
 /// the action's layer is measured at that coverage,
@@ -95,9 +80,24 @@ use music_player::oklch::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { HOVER_ALPHA } from "music-player/theme_roles";
+/// import { HOVER_ALPHA } from "theme-roles";
 /// ```
-use music_player::theme_roles::HOVER_ALPHA;
+use theme_roles::HOVER_ALPHA;
+/// What:
+/// `use theme_roles::oklch::{Srgb8, composite_over};` imports the colour value the roles are held as,
+/// and the blend a translucent layer performs over an opaque surface.
+/// Why:
+/// the pixel a hovered layer paints is that blend,
+/// so the test builds the colour it expects from the roles rather than carrying a hex value.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { type Srgb8, compositeOver } from "theme-roles/oklch";
+/// ```
+use theme_roles::oklch::{
+    Srgb8,
+    composite_over,
+};
 
 /// What:
 /// `SETTLE_MS` is how long a message is given to finish its fade in before its pixels are read,

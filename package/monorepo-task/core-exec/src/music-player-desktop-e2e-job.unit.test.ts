@@ -15,6 +15,7 @@ import {
   mkdir,
   readdir,
   readFile,
+  rm,
   writeFile,
 } from 'node:fs/promises';
 import {
@@ -49,6 +50,11 @@ import {
  The step program under test.
  */
 const PROGRAM = join(import.meta.dirname, 'music-player-desktop-e2e-job.ts',);
+
+/**
+ The push check program under test, which runs the step in its Pants-task mode.
+ */
+const PUSH_CHECK_PROGRAM = join(import.meta.dirname, 'music-player-desktop-e2e-push-check.ts',);
 
 /**
  The product version the packed file carries in these tests.
@@ -185,6 +191,34 @@ process.exit(0);
 `;
 
 /**
+ The stand-in `pants`: it records what the Pants-task mode asked and passed, prints a summary, and exits 1 when
+ `FAKE_PANTS_EXIT` is 1.
+ */
+const FAKE_PANTS = `
+import { appendFileSync } from 'node:fs';
+import { join } from 'node:path';
+appendFileSync(
+  join(process.env.${FAKE_RECORD_DIRECTORY_VARIABLE}, 'pants-run.json'),
+  JSON.stringify({
+    argv: process.argv.slice(2),
+    gpu: process.env.E2E_GPU ?? '',
+    compositor: process.env.E2E_COMPOSITOR ?? '',
+    out: process.env.E2E_OUT ?? '',
+    tmp: process.env.E2E_TMP ?? '',
+    runtime: process.env.XDG_RUNTIME_DIR ?? '',
+    bus: process.env.DBUS_SESSION_BUS_ADDRESS ?? '',
+    path: process.env.PATH ?? '',
+  }) + '\\n',
+);
+if (process.env.FAKE_PANTS_EXIT === '1') {
+  process.stderr.write('FAILED seek/left: the song jumped back\\n');
+  process.stdout.write('151 passed, 1 failed, 1 not injectable; 299.0 s\\n');
+  process.exit(1);
+}
+process.stdout.write('152 passed, 0 failed, 1 not injectable; 298.0 s\\n');
+`;
+
+/**
  Makes a fixture whose search path begins with stand-ins for every command of the step that reaches the system, so no
  test can ask the real computer for root, a unit or a sound server, whatever it leaves out.
 
@@ -208,6 +242,10 @@ async function createJobFixture(): Promise<StepFixture> {
   await fixture.writeProgram({
     name: 'pactl',
     source: FAKE_PACTL,
+  },);
+  await fixture.writeProgram({
+    name: 'pants',
+    source: FAKE_PANTS,
   },);
   await Promise.all(['pipewire', 'pipewire-pulse', 'wireplumber',].map(async function startStandIn(daemon: string,): Promise<void> {
     await fixture.writeProgram({
@@ -306,11 +344,12 @@ async function prepareFixture(
 async function runProgramIn(
   fixture: StepFixture,
   env: Readonly<Record<string, string>> = {},
+  { pantsTask = false, }: { readonly pantsTask?: boolean; } = {},
 ): Promise<StepRun> {
   return await fixture.run({
     command: [
       process.execPath,
-      PROGRAM,
+      pantsTask ? PUSH_CHECK_PROGRAM : PROGRAM,
     ],
     env: {
       VERSION,
@@ -492,6 +531,52 @@ await describe({
             ],);
             expect(run.githubSummary,).toContain('FAILED start/page: the window did not open');
             expect(run.githubSummary,).toContain('FAILED seek/left: the song jumped back');
+          },
+        },),
+        it({
+          name: 'runs the checkout task through Pants without the packed release file, passing the session and suite environment through',
+          fn: async () => {
+            await using fixture = await createJobFixture();
+            await prepareFixture(fixture,);
+            await rm(join(fixture.checkout, 'dist', archiveNameOf(VERSION,),),);
+            const run = await runProgramIn(fixture, {}, { pantsTask: true, },);
+            expect(run.status,).toBe(0,);
+            expect(await readFile(join(fixture.records, SUDO_RECORD,), 'utf8',),).toContain('apt-get install');
+            expect(await readFile(join(fixture.records, SUDO_RECORD,), 'utf8',),).toContain('libpipewire-0.3-dev');
+            const lines = run.stdout.trim().split('\n',);
+            expect(lines.at(-1,),).toBe('152 passed, 0 failed, 1 not injectable; 298.0 s',);
+            const recorded = JSON.parse((await readFile(join(fixture.records, 'pants-run.json',), 'utf8')).trim(),) as {
+              readonly argv: readonly string[];
+              readonly gpu: string;
+              readonly compositor: string;
+              readonly out: string;
+              readonly tmp: string;
+              readonly runtime: string;
+              readonly bus: string;
+              readonly path: string;
+            };
+            expect(recorded.argv,).toEqual([
+              '--no-pantsd',
+              'export-codegen',
+              '//package/music-player/desktop-app:test.e2e',
+            ],);
+            expect(recorded.gpu,).toBe('software',);
+            expect(recorded.compositor,).toContain('monochromatic-nested-wayland-session');
+            expect(recorded.out,).toContain('desktop-e2e-out');
+            expect(recorded.tmp,).toContain('desktop-e2e-tmp');
+            expect(recorded.runtime,).not.toBe('',);
+            expect(recorded.bus,).not.toBe('',);
+          },
+        },),
+        it({
+          name: 'reports a red Pants-task suite with its FAILED lines last',
+          fn: async () => {
+            await using fixture = await createJobFixture();
+            await prepareFixture(fixture,);
+            const run = await runProgramIn(fixture, { FAKE_PANTS_EXIT: '1', }, { pantsTask: true, },);
+            expect(run.status,).toBe(1,);
+            const lines = run.stdout.trim().split('\n',);
+            expect(lines.at(-1,),).toBe('FAILED seek/left: the song jumped back',);
           },
         },),
       ],

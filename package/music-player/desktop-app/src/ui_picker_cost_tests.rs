@@ -3,7 +3,7 @@
 //!
 //! What:
 //! tests that a projection costs the same allocations at any number of folders while the picker is closed,
-//! and an ignored measurement that prints times and allocations at 100 to 100,000 folders.
+//! and that the drawn picker's allocation count does not grow with the number of folders.
 //! Why:
 //! all of it runs on the thread that draws the window.
 
@@ -16,7 +16,6 @@ use music_player::keymap::{
     ShortcutAction,
 };
 use music_player::queue::Queue;
-use music_player::track_measure::TrackMeasure;
 use slint::ComponentHandle;
 
 use super::ui_window_thread_cost_tests::{
@@ -31,7 +30,6 @@ use crate::ui_screen::{
     project,
 };
 use crate::ui_test_support::{
-    RecordingHost,
     advance,
     fresh_window_at,
     settle,
@@ -211,163 +209,6 @@ fn the_drawn_picker_costs_the_same_at_any_number_of_folders() {
 /// How many folder names the window has built.
 fn names_built(app: &AppWindow) -> usize {
     return ElementHandle::find_by_element_id(app, "FolderPickerPane::name-touch").count();
-}
-
-/// The steps of the measurement,
-/// each with the layout it makes the window do.
-fn measured(
-    app: &AppWindow,
-    host: &RecordingHost,
-    folders: usize,
-) {
-    let (tracks, list): (Vec<PathBuf>, [Update; 2]) = updates(folders);
-    let show = |name: &str, call: &mut dyn FnMut()| {
-        // The testing backend builds names when they are asked for, as a frame would; asking walks every one of them,
-        // so only the two steps that make names are asked.
-        let makes_names: bool = name == "a new list" || name == "the picker opens";
-        let started: Cost = cost_of(|| {
-            call();
-            settle();
-            if makes_names {
-                let _built: usize = names_built(app);
-            }
-        });
-        // A picker made on another thread is waited for off the clock,
-        // and showing it is this thread's work again.
-        let sent = crate::ui_picker::wait_for_build();
-        let mut shown: Option<Cost> = None;
-        if sent.is_some() {
-            let mut waiting = Some(sent);
-            shown = Some(cost_of(|| {
-                if let Some(taken) = waiting.take() {
-                    crate::ui_picker::show_built(app, taken);
-                }
-                settle();
-                let _built: usize = names_built(app);
-            }));
-        }
-        println!(
-            "  {name:<28} {:>10.3} ms, {:>9} allocations",
-            started.time.as_secs_f64() * 1000.0,
-            started.allocations
-        );
-        if let Some(cost) = shown {
-            println!(
-                "  {:<28} {:>10.3} ms, {:>9} allocations",
-                "  then showing the picker",
-                cost.time.as_secs_f64() * 1000.0,
-                cost.allocations
-            );
-        }
-    };
-    show("a new list", &mut || {
-        apply_update(app, &list[0]);
-        apply_update(app, &list[1]);
-    });
-    show("a track change", &mut || {
-        apply_update(
-            app,
-            &Update::NowPlaying {
-                index: Some(1),
-                name: "B artist 000001/track.flac".to_string(),
-                duration: 100.0,
-            },
-        );
-    });
-    show("a measure arrives", &mut || {
-        apply_update(
-            app,
-            &Update::Measures(vec![(
-                tracks[0].clone(),
-                TrackMeasure {
-                    duration_secs: Some(100.0),
-                    peak_dbtp: None,
-                    peak_exact: false,
-                },
-            )]),
-        );
-        project(app);
-    });
-    show("Settings opens", &mut || app.invoke_open_settings());
-    show("Settings closes", &mut || app.invoke_settings_back());
-    if std::env::var_os("PICKER_MEASURE_CLOSED").is_some() {
-        return;
-    }
-    if !app.get_unfolded() {
-        show("the picker opens", &mut || app.invoke_toggle_picker(false));
-        println!("  names built with the picker open: {}", names_built(app));
-    }
-    show("a letter is typed", &mut || {
-        let _taken: bool = crate::ui_lists::apply(
-            app,
-            host as &dyn Host,
-            FocusZone::FolderList,
-            ShortcutAction::ListLetter('m'),
-        );
-    });
-    show("the ring moves down", &mut || {
-        let _taken: bool = crate::ui_lists::apply(
-            app,
-            host as &dyn Host,
-            FocusZone::FolderList,
-            ShortcutAction::ListDown,
-        );
-    });
-    if !app.get_unfolded() {
-        show("the picker closes", &mut || app.invoke_toggle_picker(false));
-    }
-}
-
-#[test]
-#[ignore = "a measurement, run by name"]
-fn measure_what_the_folder_picker_costs() {
-    let wanted: String =
-        std::env::var("PICKER_MEASURE_FOLDERS").unwrap_or_else(|_unset| return "100".to_string());
-    let folders: usize = wanted.parse().expect("a number of folders");
-    // Above some size the shown picker takes minutes and gigabytes: `PICKER_MEASURE_CLOSED=1` leaves it closed.
-    let closed: bool = std::env::var_os("PICKER_MEASURE_CLOSED").is_some();
-    let forms: &[(&str, f32)] = if closed {
-        &[("folded", 400.0)]
-    } else {
-        &[("folded", 400.0), ("two panes", 1280.0)]
-    };
-    for &(form, width) in forms {
-        let (app, host) = fresh_window_at(width, 800.0);
-        println!("== {folders} folders, {form} ==");
-        measured(&app, &host, folders);
-    }
-}
-
-/// Times the build another thread does for a large list in each layout,
-/// and the breaking of its lines again while the window is dragged over 100 widths.
-#[test]
-#[ignore = "a measurement, run by name"]
-fn measure_the_picker_build_and_its_line_breaking() {
-    let dragged: Vec<f32> = (0..100_u16)
-        .map(|step| return 250.0 + f32::from(step) * 4.0)
-        .collect();
-    for folders in [1_000, 10_000, 100_000] {
-        let (app, _host) = fresh_window_at(400.0, 800.0);
-        let (_tracks, list): (Vec<PathBuf>, [Update; 2]) = updates(folders);
-        apply_update(&app, &list[0]);
-        apply_update(&app, &list[1]);
-        settle();
-        // The lines of the folded layout at 400 px and of the two-pane layout at 1280 px.
-        for (form, line_width) in [("folded", 324.0), ("two panes", 564.0)] {
-            for round in 1..=3 {
-                let (build, mut passes) = crate::ui_picker::time_the_build(line_width, &dragged);
-                let all: std::time::Duration = passes.iter().sum();
-                passes.sort();
-                println!(
-                    "{folders:>6} folders, {form}, round {round}: build {:.1} ms; line pass median {:.3} ms, worst {:.3} ms, 100 widths {:.1} ms",
-                    build.as_secs_f64() * 1000.0,
-                    passes[passes.len() / 2].as_secs_f64() * 1000.0,
-                    passes[passes.len() - 1].as_secs_f64() * 1000.0,
-                    all.as_secs_f64() * 1000.0,
-                );
-            }
-        }
-    }
 }
 
 /// What a projection with the picker closed asks of the allocator,

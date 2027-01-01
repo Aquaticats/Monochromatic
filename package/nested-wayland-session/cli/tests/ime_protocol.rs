@@ -258,6 +258,107 @@ fn ask(
     return Ok(reply.trim_end().to_string());
 }
 
+/// One process found below a session,
+/// with the start time that proves it is still that process.
+#[derive(Clone, Debug)]
+struct TreeProcess {
+    /// The process number.
+    pid: u32,
+    /// The parent process number at the time it was read.
+    parent: u32,
+    /// The start time the kernel recorded for it,
+    /// in clock ticks since boot.
+    started: u64,
+    /// The kernel's short command name for the failure message.
+    name: String,
+    /// Whether the kernel holds it as a zombie,
+    /// which is already ended.
+    zombie: bool,
+}
+
+/// Reads one process's state,
+/// parent,
+/// command name and start time from `/proc`.
+fn read_process(pid: u32) -> Option<TreeProcess> {
+    let text = fs::read_to_string(format!("/proc/{pid}/stat")).ok()?;
+    let name_start = text.find('(')?;
+    let name_end = text.rfind(") ")?;
+    let name = text.get(name_start + 1..name_end)?.to_string();
+    let rest = text.get(name_end + 2..)?;
+    let fields: Vec<&str> = rest.split_whitespace().collect();
+    let state = fields.first().copied()?;
+    let parent = fields.get(1)?.parse::<u32>().ok()?;
+    let started = fields.get(19)?.parse::<u64>().ok()?;
+    return Some(TreeProcess {
+        pid,
+        parent,
+        started,
+        name,
+        zombie: state == "Z",
+    });
+}
+
+/// Lists every living process below `root`,
+/// found by the parent link it has to the root's tree.
+fn process_tree_below(root: u32) -> Vec<TreeProcess> {
+    let mut all = Vec::new();
+    if let Ok(entries) = fs::read_dir("/proc") {
+        for entry in entries.flatten() {
+            let Some(name) = entry.file_name().to_str().map(str::to_owned) else {
+                continue;
+            };
+            let Ok(pid) = name.parse::<u32>() else {
+                continue;
+            };
+            if let Some(process) = read_process(pid)
+                && !process.zombie
+            {
+                all.push(process);
+            }
+        }
+    }
+    let mut found = Vec::new();
+    let mut frontier = vec![root];
+    while let Some(parent) = frontier.pop() {
+        for process in &all {
+            if process.parent == parent {
+                frontier.push(process.pid);
+                found.push(process.clone());
+            }
+        }
+    }
+    return found;
+}
+
+/// Tells whether the process recorded still runs as the same process.
+fn tree_process_still_runs(process: &TreeProcess) -> bool {
+    let Some(now) = read_process(process.pid) else {
+        return false;
+    };
+    return !now.zombie && now.started == process.started;
+}
+
+/// Ends any recorded process left alive when the test drops,
+/// so a failing red run leaves no helper behind.
+struct TreeCleanup {
+    /// The processes the test recorded below its session.
+    processes: Vec<TreeProcess>,
+}
+
+impl Drop for TreeCleanup {
+    fn drop(&mut self) {
+        for process in &self.processes {
+            if tree_process_still_runs(process) {
+                // SAFETY: `kill` takes two integers; the number came from this test's own session tree,
+                // and the start time matched just before the signal, so it names the same process.
+                unsafe {
+                    libc::kill(process.pid as libc::pid_t, libc::SIGKILL);
+                }
+            }
+        }
+    }
+}
+
 /// Read the session log,
 /// including the hosted client's printed lines.
 fn session_log(session: &Session) -> String {
@@ -531,6 +632,31 @@ fn take_screenshot(
     return image::open(&path).with_context(|| format!("opening screenshot {name}"));
 }
 
+/// Wait until the typed text is drawn,
+/// then check that no candidate list covers it.
+///
+/// The session tells where the list stands before the client has drawn the letters it was given,
+/// so the first picture can show an empty field.
+fn wait_typed_text_visible(
+    session: &Session,
+    name: &str,
+    caret: (i32, i32, i32, i32),
+    screen_width: i32,
+    scale: f64,
+    label: &str,
+) -> Result<()> {
+    return wait_for(session, &format!("the typed text in {name}"), || {
+        let picture = take_screenshot(session, name)?;
+        let rect = typed_text_rect(caret, screen_width);
+        let (background, total) = background_pixels(&picture, rect, scale, FIELD_COLOUR);
+        if total > 0 && background == total {
+            return Ok(None);
+        }
+        assert_typed_text_visible(&picture, caret, screen_width, scale, label)?;
+        return Ok(Some(()));
+    });
+}
+
 /// Count pixels in the logical rectangle that changed between two screenshots.
 fn changed_pixels(
     before: &image::DynamicImage,
@@ -766,8 +892,7 @@ fn candidate_goes_above_when_below_has_no_room() -> Result<()> {
     if candidate.1 < 0 {
         bail!("candidate {candidate:?} starts above the screen");
     }
-    let picture = take_screenshot(&session, "above.png")?;
-    assert_typed_text_visible(&picture, caret, 640, 1.0, "above the caret")?;
+    wait_typed_text_visible(&session, "above.png", caret, 640, 1.0, "above the caret")?;
     return Ok(());
 }
 
@@ -797,8 +922,7 @@ fn candidate_moves_left_when_it_would_leave_the_screen() -> Result<()> {
     if candidate.1 != caret.1 + caret.3 {
         bail!("candidate {candidate:?} is not below caret {caret:?}");
     }
-    let picture = take_screenshot(&session, "shifted.png")?;
-    assert_typed_text_visible(&picture, caret, 640, 1.0, "shifted left")?;
+    wait_typed_text_visible(&session, "shifted.png", caret, 640, 1.0, "shifted left")?;
     return Ok(());
 }
 
@@ -831,8 +955,14 @@ fn candidate_follows_the_caret_when_it_moves() -> Result<()> {
     {
         bail!("candidate {second_candidate:?} did not follow the moved caret {second_caret:?}");
     }
-    let picture = take_screenshot(&session, "moved.png")?;
-    assert_typed_text_visible(&picture, DEFAULT_CARET, 640, 1.0, "after the caret moved")?;
+    wait_typed_text_visible(
+        &session,
+        "moved.png",
+        DEFAULT_CARET,
+        640,
+        1.0,
+        "after the caret moved",
+    )?;
     return Ok(());
 }
 
@@ -866,8 +996,14 @@ fn candidate_follows_a_wrapped_line() -> Result<()> {
     {
         bail!("candidate {wrapped_candidate:?} did not follow the wrapped caret {wrapped_caret:?}");
     }
-    let picture = take_screenshot(&session, "wrapped.png")?;
-    assert_typed_text_visible(&picture, DEFAULT_CARET, 640, 1.0, "after the line wrapped")?;
+    wait_typed_text_visible(
+        &session,
+        "wrapped.png",
+        DEFAULT_CARET,
+        640,
+        1.0,
+        "after the line wrapped",
+    )?;
     return Ok(());
 }
 
@@ -917,8 +1053,14 @@ fn candidate_follows_the_window_when_it_is_resized() -> Result<()> {
     if candidate.1 < 0 {
         bail!("candidate {candidate:?} starts above the resized screen");
     }
-    let picture = take_screenshot(&session, "resized-after.png")?;
-    assert_typed_text_visible(&picture, caret, 400, 1.0, "after resizing")?;
+    wait_typed_text_visible(
+        &session,
+        "resized-after.png",
+        caret,
+        400,
+        1.0,
+        "after resizing",
+    )?;
     return Ok(());
 }
 
@@ -962,8 +1104,14 @@ fn candidate_follows_the_list_when_it_changes_size() -> Result<()> {
     if wider.1 != caret.1 + caret.3 {
         bail!("wider candidate {wider:?} is not below caret {caret:?}");
     }
-    let picture = take_screenshot(&session, "wider-list.png")?;
-    assert_typed_text_visible(&picture, caret, 640, 1.0, "after the list grew")?;
+    wait_typed_text_visible(
+        &session,
+        "wider-list.png",
+        caret,
+        640,
+        1.0,
+        "after the list grew",
+    )?;
     return Ok(());
 }
 
@@ -1025,6 +1173,80 @@ fn gtk4_entry_receives_the_committed_text() -> Result<()> {
         }
     })?;
     return Ok(());
+}
+
+/// Killing the compositor with SIGKILL leaves none of the processes the session started running.
+#[test]
+fn killing_the_session_leaves_none_of_its_tree_running() -> Result<()> {
+    let session = start(Some("launcher-pinyin"), "1")?;
+    wait_for_input_method(&session)?;
+    let root = session.compositor.borrow().id();
+    let tree = wait_for(&session, "the session's helper tree", || {
+        let processes = process_tree_below(root);
+        if processes.len() >= 2 {
+            return Ok(Some(processes));
+        }
+        return Ok(None);
+    })?;
+    let _cleanup = TreeCleanup {
+        processes: tree.clone(),
+    };
+    session
+        .compositor
+        .borrow_mut()
+        .kill()
+        .context("killing the session with SIGKILL")?;
+    let _ = session.compositor.borrow_mut().wait();
+    let deadline = Instant::now() + Duration::from_secs(10);
+    let mut alive: Vec<TreeProcess>;
+    loop {
+        alive = tree
+            .iter()
+            .filter(|process| return tree_process_still_runs(process))
+            .cloned()
+            .collect();
+        if alive.is_empty() || Instant::now() >= deadline {
+            break;
+        }
+        std::thread::sleep(LOOK_AGAIN);
+    }
+    if !alive.is_empty() {
+        let listing: Vec<String> = alive
+            .iter()
+            .map(|process| return format!("{} ({})", process.pid, process.name))
+            .collect();
+        bail!(
+            "processes started by the session still run after SIGKILL: {}",
+            listing.join(", ")
+        );
+    }
+    return Ok(());
+}
+
+/// A key typed before any text field is enabled still reaches the focused window.
+#[test]
+fn a_key_before_any_text_field_reaches_the_hosted_program() -> Result<()> {
+    let client = client_binary()?;
+    let program = vec![client.display().to_string(), "--no-text-input".to_string()];
+    let session = start_program(Some("fcitx-pinyin"), "1", &program)?;
+    wait_ready(&session)?;
+    let reply = ask(&session, "key f")?;
+    if reply != "ok" {
+        bail!("key f answered {reply}");
+    }
+    let deadline = Instant::now() + Duration::from_secs(5);
+    loop {
+        if session_log(&session).contains("KEY ") {
+            return Ok(());
+        }
+        if Instant::now() >= deadline {
+            bail!(
+                "the key typed before any text field did not reach the hosted program; session log:\n{}",
+                session_log(&session)
+            );
+        }
+        std::thread::sleep(LOOK_AGAIN);
+    }
 }
 
 /// Without the option `ime` answers that no input method was started.

@@ -235,6 +235,12 @@ pub(crate) fn wire_route(app: &AppWindow) {
             project_search(&window);
         }
     });
+    let width_weak = app.as_weak();
+    app.on_search_width_changed(move || {
+        if let Some(window) = width_weak.upgrade() {
+            crate::ui_search_apply::relayout(&window);
+        }
+    });
 }
 
 /// What:
@@ -243,6 +249,7 @@ pub(crate) fn wire_route(app: &AppWindow) {
 /// D66:
 /// a new Search visit starts empty.
 pub(crate) fn open_search_route(window: &AppWindow) {
+    crate::ui_search_layout::clear_cache();
     {
         let mut state = write_screen();
         state.route = Route::Search;
@@ -259,6 +266,7 @@ pub(crate) fn open_search_route(window: &AppWindow) {
 /// D64:
 /// Back exits Search directly.
 pub(crate) fn close_search_route(window: &AppWindow) {
+    crate::ui_search_layout::clear_cache();
     {
         let mut state = write_screen();
         state.route = Route::Player;

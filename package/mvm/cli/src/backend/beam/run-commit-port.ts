@@ -20,6 +20,10 @@ import {
   type GuestCommandOutcome,
 } from '../run-commit/connection-lost.ts';
 import { runCommitCommandWasLost, } from '../run-commit/command-was-lost.ts';
+import {
+  RUN_COMMIT_MACHINE_GONE_EXIT_STATUS,
+  type RunCommitMachineGoneReason,
+} from '../run-commit/machine-gone.ts';
 import { fullBeamNameOf, } from '../run-commit/commit-source.ts';
 import {
   validateBeamName,
@@ -140,10 +144,17 @@ export const beamRunCommitPort: RunCommitPort = {
     words,
   },): Promise<GuestCommandOutcome> {
     /**
+     Holder of the reason Beam gave when its client ended with gone words.
+     */
+    const gone: { reason?: RunCommitMachineGoneReason; } = {};
+    /**
      Exit status the streamed command reported.
      */
     const code = await streamBeamCommand({
       name,
+      onMachineGone: function keepReason(reason,) {
+        gone.reason = reason;
+      },
       ...(signal === undefined ? {} : { signal, }),
       ...(startClaimPath === undefined ? {} : { startClaimPath, }),
       words,
@@ -153,6 +164,11 @@ export const beamRunCommitPort: RunCommitPort = {
         code,
         detail: `the command stream ended with status ${String(code,)}`,
         kind: 'connection-lost',
+        ...((gone.reason === undefined)
+          ? ((code === RUN_COMMIT_MACHINE_GONE_EXIT_STATUS)
+            ? { goneReason: { kind: 'unknown' as const, }, }
+            : {})
+          : { goneReason: gone.reason, }),
       };
     }
     return guestCommandOutcomeOf({

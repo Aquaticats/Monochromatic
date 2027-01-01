@@ -68,19 +68,11 @@ internal fun heapTestOwner(
     application: Application,
     native: AnsweringNative,
     known: MusicFolderKnownLevels,
-    states: States,
     heldLists: MusicFolderHeldLists,
 ): MusicFolderOwner = MusicFolderOwner(
     facadeFor = { folder -> MusicFolderCacheFacade(application, Uri.parse(folder), native) },
     gains = object : MusicFolderGains {
-        private var told = false
-
-        override fun set(levels: List<Pair<String, MusicFolderLevel>>) {
-            if (!told) {
-                told = true
-                states.between("the kept list's levels are handed on")
-            }
-        }
+        override fun set(levels: List<Pair<String, MusicFolderLevel>>) = Unit
 
         override fun forget(uris: List<String>) = Unit
     },

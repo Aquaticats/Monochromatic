@@ -559,11 +559,12 @@ fn have_simd() -> bool {
 ///     and so on for 18 passes;
 ///     `fifo` is the persistent 1,024-value history ring `V[]`.
 /// Why:
-///     The synthesis tests in `decode/mod.rs` and `synthesis_tests.rs` call this returning form;
+///     `decode_tests.rs` and `synthesis_tests.rs` call this returning form;
 ///     the decoder itself appends through `polyphase_into` in `decode/mod.rs` and `layer12.rs`.
 ///     It returns a new array and leaves the ring in the form the next call expects
 ///     (newest slot at index 0);
 ///     keeping the old shape lets the tests compare the carried-head form against it bit for bit.
+///     This wrapper exists only in test builds.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -574,6 +575,7 @@ fn have_simd() -> bool {
 ///   return pcm;
 /// }
 /// ```
+#[cfg(test)]
 pub fn polyphase(
     time: &[f32; GRANULE_LINES],
     fifo: &mut [f32; 1024],
@@ -1076,17 +1078,18 @@ pub fn polyphase_blocks(
 ///     stereo granule and writes interleaved PCM into `out` at `out[2 * n + ch]`.
 ///     `time` holds each channel's subband-major granule and `fifo` each channel's persistent history ring.
 /// Why:
-///     The returning form is called by `synthesis_tests.rs`;
+///     `synthesis_tests.rs` calls the returning form in `polyphase_stereo_matches_two_mono_passes`;
 ///     the stereo decoder in `decode/mod.rs` and `layer12.rs` appends through `polyphase_stereo_into`.
 ///     Running the two channels side by side lets the AVX kernel load each cosine
 ///     and window row once and interleave with two shuffles per eight samples.
-///     Per channel the result is exactly what `polyphase` gives,
-///     pinned by `polyphase_stereo_matches_two_mono_passes`.
+///     Per channel the result is exactly what `polyphase` gives.
+///     This wrapper exists only in test builds.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function polyphaseStereo(time: [Float32Array, Float32Array], fifo: [Float32Array, Float32Array], out: Float32Array): void;
 /// ```
+#[cfg(test)]
 pub fn polyphase_stereo(
     time: [&[f32; GRANULE_LINES]; 2],
     fifo: [&mut [f32; 1024]; 2],

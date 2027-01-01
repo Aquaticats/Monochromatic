@@ -27,6 +27,7 @@
   "dependencies": {
     "@monochromatic-dev/caught-value-core": "workspace:*",
     "@monochromatic-dev/download-retry-core": "workspace:*",
+    "@monochromatic-dev/monorepo-task-core-exec": "workspace:*",
     "@monochromatic-dev/shell-argument-core": "workspace:*",
     "semver": "catalog:"
   },

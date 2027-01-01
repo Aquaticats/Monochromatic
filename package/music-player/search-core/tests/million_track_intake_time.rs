@@ -3,10 +3,16 @@
 //! one call with every path,
 //! against batches appended to a second index that is then put in place.
 //! A search follows each.
-//! Ignored by default:
-//! it builds a million names.
-//! Run it in a release build:
-//! `cargo nextest run --release --all-features --run-ignored only --no-capture -E 'test(intake)'`.
+//!
+//! What it answers:
+//! how one whole-library `replace_library` call compares with appending the same names in the app's batches,
+//! and what a search after each costs.
+//! When to run it:
+//! before and after a change to how the index receives a whole library or a batch,
+//! in a release build and never on every push,
+//! because it builds a million names.
+//! How:
+//! `cargo nextest run --release --all-features --run-ignored only --no-capture -E 'test(intake_time_of_one_call_against_batches)'`.
 #![cfg(feature = "uniffi")]
 
 /// Import the index object the Android app calls.
@@ -131,7 +137,7 @@ fn searched(index: &SharedSearchIndex) -> String {
 /// test.skip('times the intake', () => {});
 /// ```
 #[test]
-#[ignore = "builds a million invented names to time the search index's intake"]
+#[ignore = "builds a million invented names to time one whole-library call against app batches; run in release before a change to intake"]
 fn intake_time_of_one_call_against_batches() {
     // A fixed array of the sizes.
     for count in [10_000_usize, 100_000, 1_000_000] {
