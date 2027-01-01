@@ -224,11 +224,6 @@ export async function chooseAttempt({
      */
     let fullName = attempt.port
       .fullNameOf(chosenMachineName,);
-    rl.info(
-      (templatePresent)
-        ? `making ${fullName} from the prepared template ${nameState.templateName}`
-        : `making ${fullName} without a prepared template`,
-    );
     for (let tryIndex = 0; tryIndex < MACHINE_NAME_TAKEN_TRIES; tryIndex += 1) {
       try {
         /**

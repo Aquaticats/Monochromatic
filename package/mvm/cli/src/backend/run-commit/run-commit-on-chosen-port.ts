@@ -26,6 +26,10 @@ import {
   runChosenPortCommand,
   saveRunCommitTemplateAfterCommand,
 } from './run-commit-guest-phases.ts';
+import {
+  runCommitEndLine,
+  type RunCommitTemplateState,
+} from './run-commit-kept-template-line.ts';
 
 //region Teardown and results
 
@@ -105,7 +109,7 @@ export async function runOnChosenPort({
   /**
    Whether the template was saved from this run, so a first run's disk is kept only once claimed.
    */
-  const templateState = { saved: false, };
+  const templateState: RunCommitTemplateState = { saved: false, };
   /**
    Whether a signal interrupted this run, which skips the template update.
    */
@@ -136,8 +140,18 @@ export async function runOnChosenPort({
       process.stderr
         .write(`${port.mayStillStandSentence(machineName,)}\n`,);
       teardown.failure = error;
+      rl.info(runCommitEndLine({
+        port,
+        templateName,
+        templateState,
+      },),);
       return;
     }
+    rl.info(runCommitEndLine({
+      port,
+      templateName,
+      templateState,
+    },),);
     await recordSpotMachineEnd({
       ...((commandEnd.exitCode === undefined) ? {} : { exitCode: commandEnd.exitCode, }),
       ...((commandEnd.goneReason === undefined) ? {} : { goneReason: commandEnd.goneReason, }),
@@ -161,6 +175,8 @@ export async function runOnChosenPort({
     onFirst: function stopAndCleanUp(signal,): void {
       rl.info(`received ${signal}, cleaning up...`,);
       interrupted.flag = true;
+      if (!templateState.saved)
+        templateState.noKeepReason ??= 'a signal ended the run';
       abort.abort();
       void (async function cleanUpThenReraise(): Promise<void> {
         await teardownOnce();
@@ -256,7 +272,17 @@ export async function runOnChosenPort({
   }
   commandEnd.machineTakenAway = (goneAfterPull !== undefined)
     || (commandWasLost && (commandExitCode === RUN_COMMIT_MACHINE_GONE_EXIT_STATUS));
-  if ((!interrupted.flag) && (!commandWasLost)) {
+  if (interrupted.flag) {
+    templateState.saved = false;
+    templateState.noKeepReason ??= 'a signal ended the run';
+  }
+  else if (commandWasLost) {
+    templateState.saved = false;
+    templateState.noKeepReason ??= (goneAfterPull === undefined)
+      ? 'the connection to the machine was lost before the command ended'
+      : 'the machine went away before the files named with --pull came back';
+  }
+  else {
     await saveRunCommitTemplateAfterCommand({
       commandExitCode,
       machineName,
@@ -268,6 +294,16 @@ export async function runOnChosenPort({
       templateState,
       worktree,
     },);
+  }
+  if (templateState.saved) {
+    /**
+     Why the provider did not keep this run's template, when it said so.
+     */
+    const { reason: noKeepReason, } = port.templateNotKeptReason?.(machineName,) ?? {};
+    if (noKeepReason !== undefined) {
+      templateState.saved = false;
+      templateState.noKeepReason = noKeepReason;
+    }
   }
   /**
    The command's status, or 1 when it succeeded but a named file did not come back.
