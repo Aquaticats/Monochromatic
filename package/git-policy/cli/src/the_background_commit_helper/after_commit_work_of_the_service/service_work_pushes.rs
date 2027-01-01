@@ -49,6 +49,41 @@ use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_b
 use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::AFTER_COMMIT_STATE_CEILING;
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_of_the_service_noticed_by_its_children::begin_unfinished_work;
 use std::path::PathBuf;
+use std::sync::atomic::{
+    AtomicUsize,
+    Ordering,
+};
+
+/// What:
+///  How many pushes this process runs now.
+/// Why:
+///   The check for a service's own gone worktree waits for a push and for nothing else the service counts
+///   as unfinished work for its shutdown,
+///  such as the task that removes its note at a stop.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const pushesInFlight = () => pushesInFlightCount;
+/// ```
+static PUSHES_IN_FLIGHT: AtomicUsize = AtomicUsize::new(0);
+
+/// The number of pushes starting or running now.
+pub(crate) fn pushes_in_flight() -> usize {
+    return PUSHES_IN_FLIGHT.load(Ordering::SeqCst);
+}
+
+/// What:
+///  A push that was started and has not ended or unwound.
+/// Why:
+///   The count goes down however the push ends,
+///  including a cancelled future.
+struct PushInFlight;
+
+impl Drop for PushInFlight {
+    fn drop(&mut self) {
+        PUSHES_IN_FLIGHT.fetch_sub(1, Ordering::SeqCst);
+    }
+}
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::warn;
 
 pub(crate) fn push(
@@ -99,11 +134,13 @@ pub(super) fn push_awaiting<'a>(
         // ```ts
         // const pushInFlight = beginUnfinishedWork(false, 'a push'); if (!pushInFlight) return retry();
         // ```
-        let Ok(_push_in_flight) = begin_unfinished_work(false, "a push") else {
+        let Ok(_unfinished) = begin_unfinished_work(false, "a push") else {
             return Verdict::Retry(String::from(
                 "the push was not started because the service is stopping",
             ));
         };
+        PUSHES_IN_FLIGHT.fetch_add(1, Ordering::SeqCst);
+        let _push_in_flight: PushInFlight = PushInFlight;
         let Some(newest) = items.last() else {
             return Verdict::Done;
         };

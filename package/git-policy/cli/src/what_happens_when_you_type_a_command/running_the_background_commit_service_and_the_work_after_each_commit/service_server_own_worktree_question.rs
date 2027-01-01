@@ -16,7 +16,6 @@
 //! ```
 
 use crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::service_server_serve_settings::ServeSettings;
-use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_of_the_service_noticed_by_its_children::unfinished_work;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::unreachable_git_dir_proven_gone::FilesystemInstance;
 use std::time::Duration;
 
@@ -60,33 +59,28 @@ pub(crate) fn own_worktree_gone_now_with_place(
     place: Option<&FilesystemInstance>,
     until_idle: Duration,
 ) -> bool {
-    let unfinished: usize = unfinished_work();
-    let gone: bool = match settings.own_git_dir.as_deref() {
-        Some(git_dir) => crate::pushing_after_a_commit_and_pushing_by_hand::finding_which_worktree_each_commit_service_instance_belongs_to::service_unit_folders_and_the_worktree_of_an_instance::worktree_is_gone_with_place(
-            git_dir,
-            place,
-        ),
-        None => false,
-    };
-    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log(
-        format!(
-            "own check: own_git_dir={:?} until_idle={:?} check={:?} unfinished={unfinished} gone={gone}",
-            settings.own_git_dir, until_idle, settings.own_worktree_check
-        )
-        .as_str(),
-    );
     if settings.own_git_dir.is_none() || until_idle <= settings.own_worktree_check {
         return false;
     }
+    let Some(git_dir) = settings.own_git_dir.as_deref() else {
+        return false;
+    };
     // What: A push in flight keeps the service serving after its worktree is gone, until the push ends.
     // Why:  The LFS upload and the Git push after it are two children of one push, and ending here would cut between them.
+    //       A push is asked for alone: the service counts its note's removal and its looks as unfinished work for its shutdown,
+    //       which never ends while the service runs.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (unfinishedWork() > 0) return false;
+    // if (pushesInFlight() > 0) return false;
     // ```
-    if unfinished > 0 {
+    if crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_pushes::pushes_in_flight()
+        > 0
+    {
         return false;
     }
-    return gone;
+    return crate::pushing_after_a_commit_and_pushing_by_hand::finding_which_worktree_each_commit_service_instance_belongs_to::service_unit_folders_and_the_worktree_of_an_instance::worktree_is_gone_with_place(
+        git_dir,
+        place,
+    );
 }

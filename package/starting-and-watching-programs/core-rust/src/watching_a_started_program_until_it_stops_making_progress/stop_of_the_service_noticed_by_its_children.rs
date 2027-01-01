@@ -341,7 +341,6 @@ impl Unfinished {
 impl Drop for Unfinished {
     fn drop(&mut self) {
         if self.counted {
-            eprintln!("UNFINISHED - now {}", UNFINISHED.load(Ordering::SeqCst) - 1);
             UNFINISHED.fetch_sub(1, Ordering::SeqCst);
             ONE_FINISHED.notify_waiters();
         }
@@ -398,7 +397,6 @@ pub fn begin_unfinished_work(
             counted: false,
         });
     }
-    eprintln!("UNFINISHED + {what} now {}", UNFINISHED.load(Ordering::SeqCst) + 1);
     UNFINISHED.fetch_add(1, Ordering::SeqCst);
     let stopping: bool = is_stopping();
     let arm: Option<StopArm> = if stopping {
