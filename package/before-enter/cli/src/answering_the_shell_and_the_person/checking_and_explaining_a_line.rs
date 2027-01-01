@@ -289,6 +289,17 @@ pub(crate) struct TypedLine {
         long_help = None
     )]
     early_keys: bool,
+    /// Whether the shell was started for one command,
+    /// as `bash -c` is.
+    /// It has no prompt then,
+    /// so nobody can agree to a line that a rule holds.
+    #[arg(
+        long,
+        conflicts_with = "ask",
+        help = "Stop a line that a rule holds, because the shell has no prompt and nobody can be asked",
+        long_help = None
+    )]
+    nobody_to_ask: bool,
 }
 
 /// What:
@@ -342,6 +353,9 @@ pub(crate) fn check(typed: &TypedLine) -> Result<String, String> {
     let mut messages: Vec<String> = news
         .mistakes
         .iter()
+        // A program that runs a command cannot mend a rule,
+        // and its error output is no place to tell the person.
+        .filter(|_| return !typed.nobody_to_ask)
         .map(|mistake| return format_mistake(&program, mistake))
         .collect();
     if news.old_hook {
@@ -407,6 +421,19 @@ pub(crate) fn check(typed: &TypedLine) -> Result<String, String> {
             Ok(answer) => return Ok(answer),
             Err(problem) => messages.push(format!("before-enter: {problem}")),
         }
+    }
+    if typed.nobody_to_ask {
+        messages.push(String::from(
+            "before-enter: the command did not run, because nobody can be asked here",
+        ));
+        // Whoever reads this can run the better line themselves.
+        for offer in &result.offers {
+            messages.push(format!(
+                "before-enter: the rules would make it: {}",
+                offer.line
+            ));
+        }
+        return Ok(answer_text(AnswerWord::Stop, &messages, &line));
     }
     // Nobody has agreed to a change,
     // so the line runs the way it was typed.
