@@ -30,38 +30,38 @@ fun AppWindowExample(dark: Boolean, rtl: Boolean, textScale: Float) {
     val state = remember(dark, rtl, textScale) {
         Theme.schemeOverride.set(if (dark) 2 else 1)
         AppWindowState().apply {
-        state.folderTitle.set("Lantern Harbour")
-        state.foldedTitle.set("Lantern Harbour")
-        state.libraryName.set("Folders")
-        state.currentFolder.set("Lantern Harbour")
-        state.currentCell.set("L")
-        state.railCells.set(listOf(
+        folderTitle.set("Lantern Harbour")
+        foldedTitle.set("Lantern Harbour")
+        libraryName.set("Folders")
+        currentFolder.set("Lantern Harbour")
+        currentCell.set("L")
+        railCells.set(listOf(
             S_FolderRailCell(key = "A", label = "A", sectionStart = false),
             S_FolderRailCell(key = "L", label = "L", sectionStart = false),
             S_FolderRailCell(key = "M", label = "M", sectionStart = false),
             S_FolderRailCell(key = "Q", label = "Q", sectionStart = false),
         ))
-        state.trackRows.set(listOf(
+        trackRows.set(listOf(
             S_TrackListRow(kind = 0, title = "Bright Tide", supporting = "3:35 · −1.0 dBTP", current = true, index = 0, titleWrapped = false, titleCut = false, supportingCut = false),
             S_TrackListRow(kind = 0, title = "Moss at Dusk", supporting = "4:12 · −0.7 dBTP", current = false, index = 1, titleWrapped = false, titleCut = false, supportingCut = false),
             S_TrackListRow(kind = 1, title = "Quiet Engine", supporting = "2 tracks", current = false, index = -1, titleWrapped = false, titleCut = false, supportingCut = false),
             S_TrackListRow(kind = 0, title = "Paper Lantern", supporting = "2:48 · −1.3 dBTP", current = false, index = 2, titleWrapped = false, titleCut = false, supportingCut = false),
         ))
-        state.deckTitle.set("Bright Tide")
-        state.deckFolder.set("Lantern Harbour")
-        state.deckSubtitle.set("1 of 3")
-        state.shuffleFolderLabel.set("Lantern Harbour")
-        state.position.set(60f)
-        state.duration.set(215f)
-        state.positionText.set("1:00")
-        state.durationText.set("3:35")
-        state.playing.set(true)
-        state.playbackMode.set(1)
-        state.currentIndex.set(0)
-        state.trackName.set("Lantern Harbour/Bright Tide.flac")
-        state.libraryAvailable.set(true)
-        state.firstRunState.set(0)
-        state.route.set(0)
+        deckTitle.set("Bright Tide")
+        deckFolder.set("Lantern Harbour")
+        deckSubtitle.set("1 of 3")
+        shuffleFolderLabel.set("Lantern Harbour")
+        position.set(60f)
+        duration.set(215f)
+        positionText.set("1:00")
+        durationText.set("3:35")
+        playing.set(true)
+        playbackMode.set(1)
+        currentIndex.set(0)
+        trackName.set("Lantern Harbour/Bright Tide.flac")
+        libraryAvailable.set(true)
+        firstRunState.set(0)
+        route.set(0)
         }
     }
     // The player's sizes already follow the bench scale, so sp stays unscaled.

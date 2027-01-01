@@ -30,9 +30,9 @@ fun TrackMenuExample(dark: Boolean, rtl: Boolean, textScale: Float) {
     val state = remember(dark, rtl, textScale) {
         Theme.schemeOverride.set(if (dark) 2 else 1)
         TrackMenuState().apply {
-        state.title.set("Bright Tide")
-        state.startInset.set(0f)
-        state.items.set(listOf(
+        title.set("Bright Tide")
+        startInset.set(0f)
+        items.set(listOf(
             S_TrackMenuItem(label = "Play", labelBefore = "", access = "P", labelAfter = "lay", icon = 0, destructive = false, dividerBefore = false, value = "", shortcut = "Enter"),
             S_TrackMenuItem(label = "Start shuffle from here", labelBefore = "", access = "S", labelAfter = "tart shuffle from here", icon = 1, destructive = false, dividerBefore = false, value = "", shortcut = ""),
             S_TrackMenuItem(label = "File details", labelBefore = "File ", access = "d", labelAfter = "etails", icon = 2, destructive = false, dividerBefore = true, value = "-1.0 dBTP", shortcut = ""),

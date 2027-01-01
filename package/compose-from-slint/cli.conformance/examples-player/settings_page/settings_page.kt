@@ -30,17 +30,17 @@ fun SettingsPageExample(dark: Boolean, rtl: Boolean, textScale: Float) {
     val state = remember(dark, rtl, textScale) {
         Theme.schemeOverride.set(if (dark) 2 else 1)
         SettingsPageState().apply {
-        state.rows.set(listOf(
+        rows.set(listOf(
             S_SettingsTemplateRow(label = "Track rows", line = "3:20 −1.0 dBTP", icon = "queue_music"),
             S_SettingsTemplateRow(label = "Playing track", line = "1 of 4 −1.0 dBTP", icon = "play_circle"),
         ))
-        state.autoPlayEnabled.set(false)
-        state.autoPlayText.set("Select first, then Play")
-        state.textSizeSummary.set("20, 20, 14, 14")
-        state.textSizeSpoken.set("Pane titles 20, group heading letters 20, folder names 14, track titles 14")
-        state.memorySummary.set("Automatic")
-        state.appVolumePercent.set(80)
-        state.volumeText.set("80%")
+        autoPlayEnabled.set(false)
+        autoPlayText.set("Select first, then Play")
+        textSizeSummary.set("20, 20, 14, 14")
+        textSizeSpoken.set("Pane titles 20, group heading letters 20, folder names 14, track titles 14")
+        memorySummary.set("Automatic")
+        appVolumePercent.set(80)
+        volumeText.set("80%")
         }
     }
     // The player's sizes already follow the bench scale, so sp stays unscaled.

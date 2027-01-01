@@ -30,14 +30,14 @@ fun TemplateEditorExample(dark: Boolean, rtl: Boolean, textScale: Float) {
     val state = remember(dark, rtl, textScale) {
         Theme.schemeOverride.set(if (dark) 2 else 1)
         TemplateEditorState().apply {
-        state.title.set("Track rows")
-        state.text.set("$tf(mi(len), m:ss)$ $mi(peak)$")
-        state.previewRows.set(listOf(
+        title.set("Track rows")
+        text.set("$tf(mi(len), m:ss)$ $mi(peak)$")
+        previewRows.set(listOf(
             S_EditorPreviewRow(title = "Bright Tide", supporting = "3:35 −1.0 dBTP"),
             S_EditorPreviewRow(title = "Paper Lantern", supporting = "2:48 −1.3 dBTP"),
         ))
-        state.notes.set(listOf("From your library."))
-        state.fields.set(listOf(
+        notes.set(listOf("From your library."))
+        fields.set(listOf(
             S_EditorFieldRow(label = "Title", insert = "mi(title)", value = "Bright Tide"),
             S_EditorFieldRow(label = "File name", insert = "mi(file)", value = "Bright Tide.flac"),
             S_EditorFieldRow(label = "Extension", insert = "mi(ext)", value = "flac"),
@@ -46,7 +46,7 @@ fun TemplateEditorExample(dark: Boolean, rtl: Boolean, textScale: Float) {
             S_EditorFieldRow(label = "Duration", insert = "mi(len)", value = "215"),
             S_EditorFieldRow(label = "True peak", insert = "mi(peak)", value = "−1.0 dBTP"),
         ))
-        state.canReset.set(false)
+        canReset.set(false)
         }
     }
     // The player's sizes already follow the bench scale, so sp stays unscaled.

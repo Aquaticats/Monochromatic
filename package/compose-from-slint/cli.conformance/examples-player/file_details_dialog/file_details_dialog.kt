@@ -30,8 +30,8 @@ fun FileDetailsDialogExample(dark: Boolean, rtl: Boolean, textScale: Float) {
     val state = remember(dark, rtl, textScale) {
         Theme.schemeOverride.set(if (dark) 2 else 1)
         FileDetailsDialogState().apply {
-        state.details.set(S_FileDetails(name = "Bright Tide.flac", folder = "Lantern Harbour", reading = false, tall = false))
-        state.facts.set(listOf(
+        details.set(S_FileDetails(name = "Bright Tide.flac", folder = "Lantern Harbour", reading = false, tall = false))
+        facts.set(listOf(
             S_FileFact(kind = 0, heading = "File", cells = emptyList(), label = "", value = "", labelWidth = 0f),
             S_FileFact(kind = 3, heading = "", cells = emptyList(), label = "", value = "Bright Tide.flac", labelWidth = 0f),
             S_FileFact(kind = 4, heading = "", cells = emptyList(), label = "", value = "Lantern Harbour", labelWidth = 0f),
@@ -40,7 +40,7 @@ fun FileDetailsDialogExample(dark: Boolean, rtl: Boolean, textScale: Float) {
             S_FileFact(kind = 1, heading = "", cells = listOf(S_FactCell(label = "Duration", value = "3:35"), S_FactCell(label = "True peak", value = "−1.0 dBTP")), label = "", value = "", labelWidth = 0f),
             S_FileFact(kind = 2, heading = "", cells = emptyList(), label = "Codec", value = "FLAC", labelWidth = 120f),
         ))
-        state.cellWidth.set(160f)
+        cellWidth.set(160f)
         }
     }
     // The player's sizes already follow the bench scale, so sp stays unscaled.

@@ -30,7 +30,7 @@ fun TextSizePageExample(dark: Boolean, rtl: Boolean, textScale: Float) {
     val state = remember(dark, rtl, textScale) {
         Theme.schemeOverride.set(if (dark) 2 else 1)
         TextSizePageState().apply {
-        state.textSizesDefault.set(true)
+        textSizesDefault.set(true)
         }
     }
     // The player's sizes already follow the bench scale, so sp stays unscaled.

@@ -30,9 +30,9 @@ fun FeedbackOverlayExample(dark: Boolean, rtl: Boolean, textScale: Float) {
     val state = remember(dark, rtl, textScale) {
         Theme.schemeOverride.set(if (dark) 2 else 1)
         FeedbackOverlayState().apply {
-        state.availableWidth.set(411f)
-        state.animateEnter.set(false)
-        state.items.set(listOf(
+        availableWidth.set(411f)
+        animateEnter.set(false)
+        items.set(listOf(
             S_FeedbackItem(id = "notice-1", text = "Moved Silver Tide to trash", kind = 1, actionLabel = "Undo", dismissible = true),
             S_FeedbackItem(id = "notice-2", text = "That folder can't be kept open. Choose it again, or pick another folder.", kind = 0, actionLabel = "", dismissible = true),
         ))

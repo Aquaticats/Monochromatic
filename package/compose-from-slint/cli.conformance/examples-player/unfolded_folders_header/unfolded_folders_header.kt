@@ -30,8 +30,8 @@ fun UnfoldedFoldersHeaderExample(dark: Boolean, rtl: Boolean, textScale: Float) 
     val state = remember(dark, rtl, textScale) {
         Theme.schemeOverride.set(if (dark) 2 else 1)
         UnfoldedFoldersHeaderState().apply {
-        state.width.set(411f)
-        state.title.set("Folders")
+        width.set(411f)
+        title.set("Folders")
         }
     }
     // The player's sizes already follow the bench scale, so sp stays unscaled.

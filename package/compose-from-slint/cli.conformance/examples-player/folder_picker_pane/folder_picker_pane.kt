@@ -30,16 +30,16 @@ fun FolderPickerPaneExample(dark: Boolean, rtl: Boolean, textScale: Float) {
     val state = remember(dark, rtl, textScale) {
         Theme.schemeOverride.set(if (dark) 2 else 1)
         FolderPickerPaneState().apply {
-        state.cells.set(listOf(
+        cells.set(listOf(
             S_FolderRailCell(key = "A", label = "A", sectionStart = false),
             S_FolderRailCell(key = "L", label = "L", sectionStart = false),
             S_FolderRailCell(key = "M", label = "M", sectionStart = false),
             S_FolderRailCell(key = "Q", label = "Q", sectionStart = false),
         ))
-        state.currentFolder.set("Lantern Harbour")
-        state.currentCell.set("L")
-        state.active.set(true)
-        state.reducedMotion.set(false)
+        currentFolder.set("Lantern Harbour")
+        currentCell.set("L")
+        active.set(true)
+        reducedMotion.set(false)
         PickerLayout.sample.set(listOf(
             S_FolderName(name = "", sectionStart = true, heading = "A", x = 0f, y = 0f, width = 349f, height = 38f, shift = 0f, place = 0),
             S_FolderName(name = "", sectionStart = true, heading = "L", x = 0f, y = 38f, width = 349f, height = 54f, shift = 0f, place = 0),

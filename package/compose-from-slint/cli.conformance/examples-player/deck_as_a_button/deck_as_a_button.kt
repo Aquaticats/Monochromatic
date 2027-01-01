@@ -30,14 +30,14 @@ fun DeckAsAButtonExample(dark: Boolean, rtl: Boolean, textScale: Float) {
     val state = remember(dark, rtl, textScale) {
         Theme.schemeOverride.set(if (dark) 2 else 1)
         DeckAsAButtonState().apply {
-        state.open.set(false)
-        state.reducedMotion.set(true)
-        state.deckWidth.set(411f)
-        state.keptAbove.set(58f)
-        state.album.set("Lantern Harbour")
-        state.track.set("Bright Tide")
-        state.status.set(E_DeckStatus.Playing)
-        state.mode.set(1)
+        open.set(false)
+        reducedMotion.set(true)
+        deckWidth.set(411f)
+        keptAbove.set(58f)
+        album.set("Lantern Harbour")
+        track.set("Bright Tide")
+        status.set(E_DeckStatus.Playing)
+        mode.set(1)
         }
     }
     // The player's sizes already follow the bench scale, so sp stays unscaled.

@@ -30,7 +30,7 @@ fun LicensesPageExample(dark: Boolean, rtl: Boolean, textScale: Float) {
     val state = remember(dark, rtl, textScale) {
         Theme.schemeOverride.set(if (dark) 2 else 1)
         LicensesPageState().apply {
-        state.lines.set(listOf("Notices", "This program is free software.", "", "Roboto Flex: SIL Open Font License 1.1", "Slint: Royalty-free license"))
+        lines.set(listOf("Notices", "This program is free software.", "", "Roboto Flex: SIL Open Font License 1.1", "Slint: Royalty-free license"))
         }
     }
     // The player's sizes already follow the bench scale, so sp stays unscaled.

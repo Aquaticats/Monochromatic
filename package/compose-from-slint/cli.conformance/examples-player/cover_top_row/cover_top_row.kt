@@ -30,10 +30,10 @@ fun CoverTopRowExample(dark: Boolean, rtl: Boolean, textScale: Float) {
     val state = remember(dark, rtl, textScale) {
         Theme.schemeOverride.set(if (dark) 2 else 1)
         CoverTopRowState().apply {
-        state.width.set(411f)
-        state.folderTitle.set("Lantern Harbour")
-        state.pickerOpen.set(false)
-        state.showSearch.set(true)
+        width.set(411f)
+        folderTitle.set("Lantern Harbour")
+        pickerOpen.set(false)
+        showSearch.set(true)
         }
     }
     // The player's sizes already follow the bench scale, so sp stays unscaled.

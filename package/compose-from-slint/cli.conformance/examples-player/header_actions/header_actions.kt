@@ -30,8 +30,8 @@ fun HeaderActionsExample(dark: Boolean, rtl: Boolean, textScale: Float) {
     val state = remember(dark, rtl, textScale) {
         Theme.schemeOverride.set(if (dark) 2 else 1)
         HeaderActionsState().apply {
-        state.showSearch.set(true)
-        state.searchSpacer.set(0f)
+        showSearch.set(true)
+        searchSpacer.set(0f)
         }
     }
     // The player's sizes already follow the bench scale, so sp stays unscaled.

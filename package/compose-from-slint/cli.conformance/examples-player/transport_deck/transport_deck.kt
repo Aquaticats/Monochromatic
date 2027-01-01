@@ -30,16 +30,16 @@ fun TransportDeckExample(dark: Boolean, rtl: Boolean, textScale: Float) {
     val state = remember(dark, rtl, textScale) {
         Theme.schemeOverride.set(if (dark) 2 else 1)
         TransportDeckState().apply {
-        state.width.set(411f)
-        state.title.set("Bright Tide")
-        state.folder.set("Lantern Harbour")
-        state.subtitle.set("1 of 3")
-        state.positionSeconds.set(60f)
-        state.durationSeconds.set(215f)
-        state.playing.set(true)
-        state.mode.set(1)
-        state.shuffleFolderLabel.set("Lantern Harbour")
-        state.revealEnabled.set(true)
+        width.set(411f)
+        title.set("Bright Tide")
+        folder.set("Lantern Harbour")
+        subtitle.set("1 of 3")
+        positionSeconds.set(60f)
+        durationSeconds.set(215f)
+        playing.set(true)
+        mode.set(1)
+        shuffleFolderLabel.set("Lantern Harbour")
+        revealEnabled.set(true)
         }
     }
     // The player's sizes already follow the bench scale, so sp stays unscaled.

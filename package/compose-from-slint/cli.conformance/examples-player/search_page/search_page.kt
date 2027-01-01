@@ -30,7 +30,7 @@ fun SearchPageExample(dark: Boolean, rtl: Boolean, textScale: Float) {
     val state = remember(dark, rtl, textScale) {
         Theme.schemeOverride.set(if (dark) 2 else 1)
         SearchPageState().apply {
-        state.rows.set(listOf(
+        rows.set(listOf(
             S_SearchRow(
                 kind = 0,
                 titleFirst = listOf(S_SearchSegment(text = "Lan", emphasized = true), S_SearchSegment(text = "tern Harbour", emphasized = false)),
@@ -80,9 +80,9 @@ fun SearchPageExample(dark: Boolean, rtl: Boolean, textScale: Float) {
                 index = 2,
             ),
         ))
-        state.query.set("lan")
-        state.compact.set(true)
-        state.contentStartX.set(16f)
+        query.set("lan")
+        compact.set(true)
+        contentStartX.set(16f)
         }
     }
     // The player's sizes already follow the bench scale, so sp stays unscaled.

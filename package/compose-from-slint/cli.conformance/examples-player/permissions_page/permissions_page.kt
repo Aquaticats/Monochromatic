@@ -30,8 +30,8 @@ fun PermissionsPageExample(dark: Boolean, rtl: Boolean, textScale: Float) {
     val state = remember(dark, rtl, textScale) {
         Theme.schemeOverride.set(if (dark) 2 else 1)
         PermissionsPageState().apply {
-        state.notificationsRow.set(true)
-        state.notificationsStatus.set("Allowed")
+        notificationsRow.set(true)
+        notificationsStatus.set("Allowed")
         }
     }
     // The player's sizes already follow the bench scale, so sp stays unscaled.

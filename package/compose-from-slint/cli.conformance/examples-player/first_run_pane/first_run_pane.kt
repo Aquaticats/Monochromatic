@@ -30,10 +30,10 @@ fun FirstRunPaneExample(dark: Boolean, rtl: Boolean, textScale: Float) {
     val state = remember(dark, rtl, textScale) {
         Theme.schemeOverride.set(if (dark) 2 else 1)
         FirstRunPaneState().apply {
-        state.state.set(1)
-        state.title.set("No audio found in the device music library")
-        state.body.set("The device music library was checked completely. You can open a folder that is not listed there.")
-        state.primaryLabel.set("Open a folder")
+        set(1)
+        title.set("No audio found in the device music library")
+        body.set("The device music library was checked completely. You can open a folder that is not listed there.")
+        primaryLabel.set("Open a folder")
         }
     }
     // The player's sizes already follow the bench scale, so sp stays unscaled.

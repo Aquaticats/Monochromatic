@@ -30,17 +30,17 @@ fun MemoryPageExample(dark: Boolean, rtl: Boolean, textScale: Float) {
     val state = remember(dark, rtl, textScale) {
         Theme.schemeOverride.set(if (dark) 2 else 1)
         MemoryPageState().apply {
-        state.label.set("Memory for track levels")
-        state.value.set(32)
-        state.minimum.set(1)
-        state.maximum.set(100)
-        state.step.set(16)
-        state.decreaseDescription.set("Decrease memory for track levels")
-        state.increaseDescription.set("Increase memory for track levels")
-        state.canDecrease.set(true)
-        state.canIncrease.set(true)
-        state.memoryChosen.set(true)
-        state.resetLine.set("Reset to Automatic")
+        label.set("Memory for track levels")
+        value.set(32)
+        minimum.set(1)
+        maximum.set(100)
+        step.set(16)
+        decreaseDescription.set("Decrease memory for track levels")
+        increaseDescription.set("Increase memory for track levels")
+        canDecrease.set(true)
+        canIncrease.set(true)
+        memoryChosen.set(true)
+        resetLine.set("Reset to Automatic")
         }
     }
     // The player's sizes already follow the bench scale, so sp stays unscaled.
