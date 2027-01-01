@@ -19,15 +19,16 @@ import androidx.compose.foundation.background
 // import { clickable } from '@compose/foundation';
 // ```
 import androidx.compose.foundation.clickable
-// What: `androidx.compose.foundation.layout.Box`, `fillMaxHeight`, `fillMaxWidth` and `width` place rows and the bar.
-// Why: the bar sits over the row at its leading edge and takes no text width; `matchParentSize` is a BoxScope member.
+// What: `androidx.compose.foundation.layout.Box`, `fillMaxHeight`, `fillMaxSize`, `fillMaxWidth` and `width` place rows, cells and the bar.
+// Why: the bar sits over the row at its leading edge and a text cell fills its solved rectangle; `matchParentSize` is a BoxScope member.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { Box, fillMaxHeight, fillMaxWidth, width } from '@compose/foundation/layout';
+// import { Box, fillMaxHeight, fillMaxSize, fillMaxWidth, width } from '@compose/foundation/layout';
 // ```
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
 // What: `androidx.compose.material3.Text` draws each line of a song row.
@@ -267,7 +268,7 @@ private fun DrawPlayerSongRow(
             modifier = Modifier.fillMaxWidth(),
         ) {
             Cell(source = SlintText(metrics, song.title, titleSize, titleWeight, 0f, wrap = true)) {
-                Box(modifier = Modifier.testTag("title-$rowIndex")) {
+                Box(modifier = Modifier.fillMaxSize().testTag("title-$rowIndex")) {
                     Text(
                         text = song.title,
                         color = titleColor,
@@ -282,7 +283,7 @@ private fun DrawPlayerSongRow(
                 }
             }
             Cell(source = SlintText(metrics, song.supporting, 12f, 400, 0f, wrap = true)) {
-                Box(modifier = Modifier.testTag("line-$rowIndex")) {
+                Box(modifier = Modifier.fillMaxSize().testTag("line-$rowIndex")) {
                     Text(
                         text = song.supporting,
                         color = Color(0xFF444444),

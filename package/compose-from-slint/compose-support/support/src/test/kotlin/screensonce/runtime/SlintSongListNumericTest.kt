@@ -568,7 +568,7 @@ class SlintSongListNumericTest {
                         val metrics = rememberSlintTextMetrics()
                         Box(
                             Modifier
-                                .requiredSize(320.dp, 160.dp)
+                                .requiredSize(320.dp, 80.dp)
                                 .background(Color.White)
                                 .testTag("song-root"),
                         ) {
@@ -598,7 +598,7 @@ class SlintSongListNumericTest {
         rule.runOnIdle { listState.contentY = minOf(0f, listState.visibleHeight - listState.contentHeight) }
         rule.waitForIdle()
         val row3AtEnd = rule.onNodeWithTag("row-3", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-        assertSongClose("End last row bottom", row3AtEnd.bottom - root.top, 160f, 2f)
+        assertSongClose("End last row bottom", row3AtEnd.bottom - root.top, 80f, 2f)
         // Go back to the top and scroll to row 2, then double the text size.
         rule.runOnIdle { listState.contentY = 0f }
         rule.waitForIdle()

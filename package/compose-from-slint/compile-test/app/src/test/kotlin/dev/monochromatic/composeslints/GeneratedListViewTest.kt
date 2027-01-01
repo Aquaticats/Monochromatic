@@ -91,7 +91,7 @@ class GeneratedListViewTest {
         composeTestRule.onNodeWithContentDescription("Reveal second song").performClick()
         composeTestRule.waitForIdle()
         assertTrue(kotlin.math.abs(state.topOffset.value + 24f) < 0.01f)
-        assertEquals(2, state.results.runtimeState?.ensuredRow)
+        assertTrue(kotlin.math.abs(state.results.contentY.value - 24f) < 0.01f)
         // Changing the model updates the rows without a rebuild of the window values.
         state.songs.set(
             listOf(
@@ -122,6 +122,6 @@ class GeneratedListViewTest {
         // The list drew from one count and only its visible rows exist.
         composeTestRule.onNodeWithText("Row 0").assertExists()
         composeTestRule.onNodeWithText("Row 1").assertExists()
-        assertTrue(state.rows.runtimeState != null)
+        assertTrue(state.rows.contentHeight.value >= 1_000_000f)
     }
 }

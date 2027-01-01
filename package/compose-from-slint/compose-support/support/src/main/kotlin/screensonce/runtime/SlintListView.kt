@@ -267,7 +267,8 @@ class SlintListViewState internal constructor(
         val viewportWidthPx = info.viewportSize.width
         val fontScale = density.fontScale
         val firstRecord = lastCount == -1
-        if (!firstRecord) {
+        // Only the layout flow may start a reflow restore; a getter read during composition must not record stale rows.
+        if (allowRestore && !firstRecord) {
             val reflow = viewportWidthPx != lastViewportWidthPx || fontScale != lastFontScale
             if (reflow) {
                 measuredHeights.clear()
@@ -292,10 +293,13 @@ class SlintListViewState internal constructor(
         if (rowHeightEstimate.isNaN() && visibleCount > 0) {
             rowHeightEstimate = visibleSum / visibleCount
         }
+        if (!allowRestore) {
+            return
+        }
         lastCount = count
         lastViewportWidthPx = viewportWidthPx
         lastFontScale = fontScale
-        if (allowRestore && pendingRestoreIndex >= 0 && pendingRestoreIndex < count) {
+        if (pendingRestoreIndex >= 0 && pendingRestoreIndex < count) {
             val target = pendingRestoreIndex
             val newHeight = measuredHeights[target] ?: estimateValue()
             if (newHeight.isFinite() && newHeight > 0f) {
