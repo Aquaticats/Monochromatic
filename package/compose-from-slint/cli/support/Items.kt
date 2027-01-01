@@ -541,12 +541,7 @@ open class ItemState : SlintLayoutInfoSource {
     // }
     // ```
     fun layoutInfoH(ownHeight: Float = Float.NaN): LayoutInfo {
-        // Inside one layout pass the pass cache keeps this budget for every caller of that pass.
-        val pass = SlintLayoutPass.currentId
-        if (pass != 0) {
-            return layoutInfoCache.layoutHorizontal(pass, ownHeight) { computeLayoutInfoH(ownHeight) }
-        }
-        // Outside a pass a binding may ask again in a later frame, so keep one derived state.
+        // Compute this budget once and reuse it while its inputs stay equal.
         var state = derivedLayoutInfoH
         if (state == null) {
             val requestedHeight = ownHeight
@@ -594,14 +589,9 @@ open class ItemState : SlintLayoutInfoSource {
     // }
     // ```
     fun layoutInfoV(assignedWidth: Float): LayoutInfo {
-        // Inside one layout pass the pass cache keeps this width's budget for every caller of that pass.
-        val pass = SlintLayoutPass.currentId
-        if (pass != 0) {
-            return layoutInfoCache.layoutVertical(pass, assignedWidth) { computeLayoutInfoV(assignedWidth) }
-        }
         // The width as raw bits lets NaN compare equal to itself.
         val bits = java.lang.Float.floatToRawIntBits(assignedWidth)
-        // Create the per-width table on first use outside a pass.
+        // Create the per-width table on first use.
         var states = derivedLayoutInfoV
         if (states == null) {
             states = HashMap<Int, State<LayoutInfo>>()

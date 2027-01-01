@@ -71,9 +71,7 @@ while requested memory fell by half;
 two equal versions differed by 1 to 2 percent there.
 Bindings are therefore left to recompute on read,
 while a written constant is stored with `.init` and
-an element's layout info is cached in the pass cache inside one layout pass,
-where walking the nested layout tree repeats,
-and in a `derivedStateOf` only when a binding asks outside a pass,
+an element's layout info is cached in a `derivedStateOf` only because walking the nested layout tree is expensive,
 returning at once when no input it read changed.
 A component's authored accessibility role,
 name and default action travel with the component that writes them,
