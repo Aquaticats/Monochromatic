@@ -3428,7 +3428,23 @@ What only Android has is a property in `bars.slint` that the desktop leaves at i
 `top-inset` (the status bar and camera cutout inset,
 zero on a desktop),
 `show-trigger` and `trigger-enabled` on the cover header (empty or switched-off folder trigger),
-and `show-title` on the right unfolded header (no empty heading).
+`show-title` on the right unfolded header (no empty heading),
+the old Material geometry (`open-pill-disc`,
+`open-glyph-only-size`,
+`open-pill-label-padding`,
+`row-min-height`,
+`vertical-padding`,
+`title-line`)
+on the headers that draw the Open pill or its title line,
+and `title-action-gap` on the right unfolded header.
+Android passes the 48 dp visible Open button and glyph-only circle,
+the 24 dp glyph-only icon,
+the 8 dp label padding,
+the 56 dp top bar with no extra vertical room,
+the Material title lines (24 dp and 28 dp at 100 percent text)
+and the 8 dp gap before the right header's actions;
+[`HeaderMaterialGeometryWiringTest`](app/src/test/kotlin/dev/monochromatic/musicplayer/wiring/HeaderMaterialGeometryWiringTest.kt)
+checks those sizes through the real wrappers.
 The unfolded headers write the saved pane-title size into the generated `TextSize` global.
 [`GeneratedPlayerHeadersWiringTest`](app/src/test/kotlin/dev/monochromatic/musicplayer/wiring/GeneratedPlayerHeadersWiringTest.kt)
 checks through the real player host and composition the trigger's spoken name,
