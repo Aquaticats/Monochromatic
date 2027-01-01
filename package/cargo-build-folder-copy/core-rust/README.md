@@ -11,11 +11,6 @@ after the last lift
 (`doc/planning/cli-git-source-layout-target-tree.md`,
 "Which libraries are lifted").
 
-Unapproved and non-final:
-this crate was moved out of `fix-packages-after-copying-a-folder` on 2026-12-31,
-its door and its two-fillings control were added then,
-and the owner's review of that change is open.
-
 ## What it holds
 
 One folder,
