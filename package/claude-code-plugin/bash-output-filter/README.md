@@ -1,7 +1,7 @@
 # bash-output-filter
 
-Claude Code plugin whose PreToolUse hook filters Bash output,
-holds main-session Bash calls to a one-second foreground timeout,
+Claude Code plugin whose PostToolUse hook filters the output of Bash commands,
+whose PreToolUse hook holds main-session Bash calls to a one-second foreground timeout,
 and whose SessionStart hook warns when native background tasks are disabled.
 
 ## Problem
@@ -26,38 +26,38 @@ these account for ~12% of all Bash tool output tokens across typical sessions.
 
 ## How it works
 
-The hook intercepts Bash tool calls at PreToolUse and rewrites the command to pipe
-its merged output through a filter beside the hook bundle:
+Claude Code runs a Bash command as it was written.
+When the command has ended,
+the `PostToolUse` hook gets its result,
+and Claude reads what the hook answers in `updatedToolOutput`
+([hooks reference](https://code.claude.com/docs/en/hooks#posttooluse-decision-control)):
+the same result with filtered `stdout`.
+No command is changed for that,
+so its exit code,
+its shell state and its pipes are its own.
 
-```text
-set -o pipefail && original_command 2>&1 | node '.../filter.mjs' && true
-```
+What stays unfiltered,
+measured on Claude Code 2.1.358 on 2027-01-01 by what the model received:
 
-The filter script path is quoted for the shell,
-so an install path with spaces or other metacharacters still runs the filter.
+- A command that fails.
+  Claude Code then sends `PostToolUseFailure`,
+  and an answer to that event cannot replace the output.
+  The owner accepted this:
+  "It's fine,
+  our output filter can just not intervene when a command fails.
+  We won't lose too much."
+- What a command prints after it moved to the background.
+  The hook runs when the command moves,
+  and the rest goes into the file of the task.
+- An output so long that Claude Code puts it into a file.
+  Its result has `persistedOutputPath`,
+  and the hook leaves it alone,
+  so the start that Claude sees and the file say the same.
+- A command on the denylist,
+  or whose first character is not ASCII alphanumeric or one of `_/.~"'-`.
 
-Key design decisions:
-
-- Allowlist gate with denylist:
-   commands whose first character is not ASCII alphanumeric or one of `_/.~"'-` are left alone;
-   the rest are filtered unless they match a denylist (binary tools,
-   file redirects,
-   background processes,
-   state-changing builtins,
-   double-wrapping)
-- Runs inside the sandbox:
-   the filter executes as the right side of a pipe,
-  inheriting the sandbox's filesystem and network restrictions
-- Preserves exit codes:
-   `set -o pipefail` makes the pipeline report the original command's status rather than the filter's,
-   so a failure still reaches Claude Code while the filter reads the stream
-- Works with the pipe bug:
-   the sandbox's `< /dev/null` redirect lands on `true` (the last simple command),
-   not the filter
-
-The retired wrapper replayed `PIPESTATUS[0]` after a `;` boundary instead;
-[`TROUBLESHOOTING.md`](TROUBLESHOOTING.md) records why the sandbox made that form fail
-(its "Constraint 2").
+When filtering throws,
+the output stays as it is and the reason goes to standard error.
 
 ## Filter transformations
 
@@ -105,8 +105,6 @@ Commands matching these patterns are **not** filtered:
    etc.)
 - Output redirections (`> file`,
    `>> file`)
-- Commands already piping through the filter (`filter.mjs`,
-   `filter.ts`) or carrying the retired `___BOF_EC:` marker
 - Background commands (`&`,
    `nohup`,
    `setsid`)
@@ -143,13 +141,13 @@ or redirect the command into a file and read that.
 ## Setup
 
 The plugin is registered via `.claude-plugin/plugin.json`.
-It hooks into `PreToolUse` with a `Bash` matcher
+It hooks into `PreToolUse` and `PostToolUse` with a `Bash` matcher
 and `SessionStart` with a `startup` matcher.
 No manual configuration is needed beyond installing the plugin.
 
-`bundle/node/index.mjs` and `bundle/node/filter.mjs` are committed,
-because every session on this machine runs them straight from the checkout,
-and `pants --no-pantsd export-codegen //package/claude-code-plugin/bash-output-filter:check.bundle` is what keeps them equal to their build:
+`bundle/node/index.mjs` is committed,
+because every session on this machine runs it straight from the checkout,
+and `pants --no-pantsd export-codegen //package/claude-code-plugin/bash-output-filter:check.bundle` is what keeps it equal to its build:
 it runs this package's own build and fails,
 naming each file with the digest the commit holds and the digest the build writes,
 when a committed file under `bundle/node` differs from what that build writes.
@@ -195,9 +193,8 @@ absent and `0` included,
 becomes `1000`.
 `run_in_background: false` counts as a foreground call.
 A bare numeric sleep has no exemption:
-it receives `1000` and,
-being filter-wrapped,
-moves to the background like any other command.
+it receives `1000` and the prefix,
+and moves to the background like any other command.
 
 Explicit background calls preserve their flag and their present or absent timeout,
 because that timeout is how long the command may run in the background.
@@ -216,10 +213,7 @@ Claude Code moves a foreground command to the background at its timeout,
 unless the command starts with `sleep`,
 which it stops instead (exit 143,
 "Command timed out after 1s").
-A filter-wrapped command starts with `set -o pipefail`,
-so it always moves.
-For a policy call the filter leaves unwrapped,
-the hook adds `true && ` in front when the first command word,
+For a policy call the hook adds `true && ` in front when the first command word,
 after blanks,
 backslash-newlines and whole comment lines,
 is `sleep`,
@@ -246,48 +240,14 @@ Separate `spawn-claude` child sessions are main sessions in their own processes 
 PowerShell is unchanged:
 its `PreToolUse` calls get neither output filtering nor the one-second foreground timeout.
 Covering it would need its own `PowerShell` matcher,
-a PowerShell 7 wrapper that filters output without losing `$LASTEXITCODE`,
+the fields of its result,
 and its own foreground timeout handling.
 
-### Output filtering and buffering
+### Timeout and filtering are independent
 
-Timeout eligibility is independent of the output-filter allowlist and denylist.
-A filter-skipped command retains its original command text and still receives the timeout when eligible.
-All rewrites preserve the complete original input,
+The timeout does not look at the allowlist and denylist of the filter.
+A changed input keeps every other field of the original,
 including `description`.
-
-The filter holds at most a stated number of bytes of a command's output,
-so no command's output size decides how much memory the filter holds.
-That bound is Claude Code's own read-back window read at run time from `BASH_MAX_OUTPUT_LENGTH`:
-its documented default of `30000` characters,
-raised by a session up to the documented ceiling of `150000`,
-times `4`,
-the most bytes one UTF-8 code point can take.
-The filter therefore holds `120000` bytes by default and `600000` at the ceiling,
-which covers every byte of the window the harness can keep,
-whatever text fills it.
-
-Everything the filter holds is filtered as the transformations above describe.
-Past the bound each chunk is written through unchanged as it arrives,
-waiting for a slow reader rather than buffering it,
-and one line on stderr names the bound and counts the bytes it forwarded:
-
-```text
-bash-output-filter: output passed the filter's 120000-byte bound, forwarding 228894 bytes after it unfiltered
-```
-
-The line goes to stderr because stdout carries the command's output.
-A session that raises the window only through the `bashOutputMaxChars` setting
-leaves the filter at the `BASH_MAX_OUTPUT_LENGTH` it sees or at the default,
-so bytes past the bound are forwarded unfiltered rather than lost.
-
-The bound comes from the harness's documented default and ceiling;
-no workload measurement set it.
-
-Below the bound the filter still reads stdin to EOF before emitting filtered text.
-A moved filtered command therefore has no filtered interim output,
-and a filtered command terminated at its foreground timeout can lose buffered diagnostics.
-The owner explicitly accepted that limitation.
 
 ### Configuration
 
@@ -359,94 +319,3 @@ records the probes and the final **READY** review;
 holds the full evidence;
 [the caller-timeout planning record](../../../doc/planning/claude-code-bash-caller-timeout-cap.md#implementation-and-verification)
 holds the measured rows.
-
-## The filter's bound is live, recorded at 2026-12-04T07:04:15-05:00
-
-The merge `692360cf3c` rebuilt `bundle/node/filter.mjs`,
-the file every wrapped Bash call of a session runs:
-the filter now holds at most 120,000 bytes of a command's output and forwards the rest unfiltered.
-The merge owner rebuilt the bundle on the merged tree,
-found it byte for byte the committed one,
-and ran its piped checks against the rebuilt bundle,
-the branch's committed one and `main`'s,
-with none failing.
-The proof in the coordinating session,
-straight after the merge:
-
-- the filter in the checkout carries the SHA-256 the merge owner's logs hold;
-  it begins `c03d6649653c`;
-- 40 copies of one line,
-  under the bound:
-  one line came back,
-  ending "(x40 repeated lines)",
-  as before the merge;
-- 3,770 copies of one 32-byte line,
-  120,640 bytes,
-  just past the bound:
-  one line came back for the first 3,750 copies,
-  ending "(x3750 repeated lines)",
-  then the last 20 copies whole,
-  then one line on standard error,
-  `bash-output-filter: output passed the filter's 120000-byte bound, forwarding 640 bytes after it unfiltered`.
-
-The hook entry beside it,
-`bundle/node/index.mjs`,
-is byte for byte what `main` held before the merge.
-The merge owner found that a build of `main` alone writes a different `index.mjs`,
-33 bytes longer than the committed one:
-the committed hook entry is older than its own source,
-by a change this merge did not make,
-and a round takes that up.
-
-## The hook entry is what its source builds, recorded at 2026-12-04T08:59:34-05:00
-
-The round that took that up rebuilt `bundle/node/index.mjs` with the package's own `build:js:node` task,
-and committed what that build wrote,
-byte for byte.
-A build of the same tree writes the same file,
-`sha256 9d48f8415d73`;
-the committed one before it began `61b678545c01`,
-and was 33 bytes shorter.
-
-The difference is two tokens on one line:
-one more `tagged({ tag: 'literal-rm-paths' })` construction at load,
-which commit `0821a3a8a3` added to
-`package/agent-harness-shared/shell-command-analyzer/src/literal-rm-paths-a-file-call-adds.ts`
-while rebuilding the guardrail's bundle only.
-Neither bundle holds a function of that module,
-so no command is judged or wrapped differently:
-the round's 30 payload cases asked of the committed and the rebuilt entry,
-including the same Bash call twice in a row
-and one other call between two identical ones,
-answered byte for byte alike;
-so did the 23 commands those two entries wrapped,
-each run beside its twin.
-
-The check that keeps this true is `check:bundle`,
-which `lint` runs before `lint:types` and `lint:oxlint`,
-so a commit that leaves the bundle behind fails the package's lint,
-and a lint run that dies in this machine's TypeScript panic still reported the bundle.
-
-## The rebuilt hook entry is live, recorded at 2026-12-04T10:57:51-05:00
-
-Unapproved and non-final.
-The merge `deedfc2d0c` put the rebuilt `bundle/node/index.mjs` on `main`,
-the file a session runs at each Bash call.
-The proof in the coordinating session,
-straight after the merge:
-
-- the hook entry in the checkout carries the SHA-256 the merge owner's logs hold,
-  beginning `9d48f8415d73`,
-  and the filter beside it is unchanged,
-  beginning `c03d6649653c`;
-- 40 copies of one line from one command with no pipe:
-  one line came back,
-  ending "(x40 repeated lines)",
-  as the proof of 2026-12-04T07:04:15-05:00 records for the entry before it;
-- the same 40 lines from a command that ends in `head`:
-  all 40 came back whole,
-  because the entry leaves alone a command that already filters its own output.
-
-The session's first probe was the second of these,
-and it read as a filter that no longer ran until the first was tried:
-a probe of this hook uses a command with no pipe.

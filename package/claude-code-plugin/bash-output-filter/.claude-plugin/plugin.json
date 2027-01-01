@@ -27,6 +27,17 @@
           }
         ]
       }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "${CLAUDE_PLUGIN_ROOT}/bundle/node/index.mjs"
+          }
+        ]
+      }
     ]
   }
 }

@@ -194,6 +194,85 @@ Offered and not chosen:
 - Captures such as `${file}` in `warn`.
 - A short `label` beside a choice in the question instead of the name of its rule.
 
+### Commands run without a prompt
+
+Recorded 2027-01-01T06:56:21-05:00.
+An agent's test command changed the scale of the owner's desktop
+([what happened](../troubleshooting/a-test-kwin-writes-its-scale-into-the-desktops-settings-and-steam-opens-small.md)),
+and the owner chose how before-enter is to stop such a command.
+Asked for a refusal in the agents' guardrail plugins,
+the owner wrote:
+"Use before-enter instead to do 1."
+On which rules then apply:
+"All rules".
+On an option for agents:
+"I don't believe --for-agent is the right way to go about it?
+Surely there is a way to make before-enter auto do it and also not be aware of agents?"
+On which programs are checked,
+between chosen programs and every program:
+"2,
+if a program wants to run rm with a var or wildcard with bash -c,
+they're fundamentally wrong.
+This is also a nice way to catch badly written programs."
+
+What follows from that:
+
+- before-enter checks the command of every shell that is started to run one command (`bash -c`),
+  and has no notion of which program asked.
+- bash reads the file that `BASH_ENV` names before it runs such a command,
+  and has the command in `BASH_EXECUTION_STRING` by then.
+  The hook for these shells goes into that file,
+  and `before-enter init` sets the variable for the whole login.
+- There is nobody to ask,
+  so a held line does not run.
+- All rules apply,
+  also to a `bash -c` that a script or a build starts.
+
+Tried on 2027-01-01 with a stand-in for the program and a scratch home:
+
+- A held command did not start,
+  also behind `timeout` inside a `bash -c`,
+  and the shell ended with 126.
+- A script file,
+  `sh -c` and a bash started with an emptied environment were not checked.
+- Claude Code hands bash its command as quoted text behind `eval`,
+  where a rule for commands does not see it yet.
+- zsh has the command in `ZSH_EXECUTION_STRING` when it reads `.zshenv`,
+  and fish reads `config.fish` for `fish -c` too.
+  Holding a line there was not tried.
+
+The owner on putting the variable into the login settings:
+"Be careful with environment.d",
+and 2027-01-01T07:12:59-05:00:
+"yes you can edit environment.d .
+It's just that sometimes some vars aren't really applied.
+I believe we already have troubleshooting docs on this.
+But with a little bit of care you can make sure you do what you think you do."
+
+What care means here:
+
+- Plasma keeps the value of the login when the login already has a variable of that name,
+  which is how `PATH` from `environment.d` is lost
+  ([record](../troubleshooting/plasma-overwrites-environment-d-path.md)).
+  No login set `BASH_ENV` on 2027-01-01,
+  and four variables that only `environment.d` sets were in the user manager,
+  Plasma Shell,
+  OdyTTY,
+  Claude Code and kded.
+- The hook finds before-enter without `PATH`.
+- A process that runs already never gets the variable.
+  `systemctl --user set-environment` gives it to services that start before the next login.
+- It counts as applied only when it is in `/proc/<process>/environ` of those programs after a new login,
+  and a held command from each of them did not run.
+- When before-enter is missing,
+  fails or takes too long,
+  the command runs as it was given.
+
+Suggested by Claude and not decided by the owner:
+each refusal names the program that ran the command and the rule,
+in a place that can be read later,
+because the error output of a program is often thrown away.
+
 ## Rule files
 
 Every `.jsonc` file in `${XDG_CONFIG_HOME:-~/.config}/monochromatic-dev/before-enter/` is read,
@@ -436,6 +515,25 @@ because the files would go to the trash of another account.
 
 The rules are in [the copies the tests use](../../package/before-enter/cli/tests/fixtures/owner-rules).
 
+Added 2027-01-01 because the owner asked "Make before-enter map tsc to tsrs":
+`tsc` runs as `tsrs`.
+`tsc --help`,
+`-h` and `--all` stay,
+because tsrs points at `tsc --help` for its options.
+`tsc --init` becomes `tsrs --init`,
+which tsrs refuses.
+The owner wrote:
+"Do we even ever need --init?
+I believe not.
+If not,
+ban --init."
+Its message gives the text to write instead,
+because the owner asked for that:
+"You gotta always give good specific messages.
+That's part of the reason we just built more message emitting stuff into before-enter.
+The --init one should get a specific message."
+`tsrs` was installed with `pnpm add --global tsrs`,
+because it was on `PATH` only inside this repository.
 
 ### A string
 
@@ -588,7 +686,10 @@ and the line is held.
   so the program removes them itself.
 - Commands inside `$(...)`,
   loops and conditions count as commands too.
-  Text in a here-document or a quoted string is not a command.
+  Text in a here-document or a quoted string is not a command,
+  unless a shell runs it:
+  the text of `bash -c` and of `eval` with one argument is read as a line of its own,
+  and a changed one is written back with new quotes.
 - Nothing is expanded:
   aliases,
   variables and `!!` are seen as typed.

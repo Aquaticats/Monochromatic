@@ -127,6 +127,19 @@ use crate::gcloud_sizes_answer::{
     answer as gcloud_sizes_answer,
 };
 
+/// Import the beam list answer.
+/// What:
+///     `answer` answers `mvm --backend beam list` from one Beam listing call.
+///     Its sibling is the TypeScript report that stays for provider-record reads and failures it cannot print.
+/// Why:
+///     The command answers without Node while no provider record or other read stands in its way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { printListing } from './list-command.ts';
+/// ```
+use crate::beam_list_answer::answer as beam_list_answer;
+
 /// The hidden words today's program answers before its ordinary parser.
 /// What:
 ///     These five words each run a background worker or tunnel process.
@@ -343,8 +356,8 @@ pub(crate) fn answer(arguments: &[OsString]) -> Answer {
                 Some(sentence) => Answer::Backend {
                     sentence,
                 },
-                None => match sizes_answer_of(&issued, &matches) {
-                    // A sizes call with fresh kept files was answered here.
+                None => match command_answer_of(&issued, &matches) {
+                    // A sizes or Beam listing call answered here was answered here.
                     Some(answer) => answer,
                     // Anything else stays handed over unchanged.
                     None => Answer::HandOver,
@@ -378,27 +391,26 @@ pub(crate) fn answer(arguments: &[OsString]) -> Answer {
     }
 }
 
-/// Answer a `sizes` call from the kept files of its backend,
+/// Answer a `sizes` or `list` call from the backend's own answer module,
 /// or ask for a hand-over.
 /// What:
-///     `fn sizes_answer_of(issued: &IssuedCommandLine, matches: &clap::ArgMatches) -> Option<Answer>`
-///     reads the backend word and the `sizes` command,
-///     and answers it through the backend's sizes module.
+///     `fn command_answer_of(issued: &IssuedCommandLine, matches: &clap::ArgMatches) -> Option<Answer>`
+///     reads the backend word and the command,
+///     and answers it through that backend's module.
 ///     Its sibling is the TypeScript listing that answers every other backend.
 /// Why:
-///     Only a settled backend and command can be answered from the kept files.
+///     Only a settled backend and command can be answered from the kept files or one listing call.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function sizesAnswerOf(issued, matches) {
+/// function commandAnswerOf(issued, matches) {
 ///   const backend = issued.backendValue === '' ? process.env.MVM_BACKEND : issued.backendValue;
-///   if (matches.subcommandName !== 'sizes') return undefined;
-///   if (backend === 'gcloud') return gcloudSizes(matches.subcommandValues);
-///   if (backend === 'beam') return beamSizes(matches.subcommandValues);
+///   if (matches.subcommandName === 'sizes') return sizesOf(backend, matches.subcommandValues);
+///   if (matches.subcommandName === 'list' || matches.subcommandName === 'ls') return backend === 'beam' ? beamList(matches.subcommandValues) : undefined;
 ///   return undefined;
 /// }
 /// ```
-fn sizes_answer_of(
+fn command_answer_of(
     issued: &IssuedCommandLine,
     matches: &clap::ArgMatches,
 ) -> Option<Answer> {
@@ -409,20 +421,27 @@ fn sizes_answer_of(
     } else {
         issued.backend_value.clone()
     };
-    // What: the parsed `sizes` options, or nothing for any other command.
-    // Why:  this answer handles only the sizes listing.
+    // What: the parsed command word and its options, or nothing for any other command.
+    // Why:  only `sizes` and the Beam listing are answered here without Node.
     let subcommand = matches.subcommand()?;
-    if subcommand.0 != "sizes" {
-        return None;
-    }
     // What: the backend's own listing answer, or nothing when this backend's
-    // kept files never answer here.
-    // Why:  each backend reads its own kept files and hands over on its own
-    // rule.
-    let sizes_answer: SizesAnswer = if backend_word == "gcloud" {
-        gcloud_sizes_answer(subcommand.1)
-    } else if backend_word == "beam" {
-        beam_sizes_answer(subcommand.1)
+    // module never answers here.
+    // Why:  each backend reads its own files or calls its own provider and hands
+    // over on its own rule.
+    let sizes_answer: SizesAnswer = if subcommand.0 == "sizes" {
+        if backend_word == "gcloud" {
+            gcloud_sizes_answer(subcommand.1)
+        } else if backend_word == "beam" {
+            beam_sizes_answer(subcommand.1)
+        } else {
+            return None;
+        }
+    } else if subcommand.0 == "list" || subcommand.0 == "ls" {
+        if backend_word == "beam" {
+            beam_list_answer(subcommand.1, issued.raw_words.as_slice())
+        } else {
+            return None;
+        }
     } else {
         return None;
     };

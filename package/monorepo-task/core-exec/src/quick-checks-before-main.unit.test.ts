@@ -229,7 +229,7 @@ await describe({
               checks: QUICK_CHECKS,
               change: changeOf([
                 'package/monorepo-task/core-exec/package.json',
-                'package/monorepo-task/core-exec/src/append.unit.test.ts',
+                'package/monorepo-task/core-exec/src/tool-failure.unit.test.ts',
               ],),
             },);
             const docOnly = await selectQuickChecks({
