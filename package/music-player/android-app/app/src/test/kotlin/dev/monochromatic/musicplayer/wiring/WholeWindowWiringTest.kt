@@ -27,6 +27,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.printToString
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import dev.monochromatic.musicplayer.FeedbackHostState
@@ -128,6 +129,10 @@ class WholeWindowWiringTest {
     fun theWindowShowsTheLibrary() {
         controller.openLibrary(alpha(count = 8))
         showWindow()
+        println("TREE-BEGIN")
+        println(composeTestRule.onRoot(useUnmergedTree = true).printToString(maxDepth = 30))
+        println("ROOT-BOUNDS " + composeTestRule.onRoot(useUnmergedTree = true).fetchSemanticsNode().boundsInRoot)
+        println("TREE-END")
         assertTrue("the folder name shows", countNodesWithText("Alpha") >= 1)
         assertTrue("the first song shows", countNodesWithText(titleOf(0)) >= 1)
         assertTrue("the fourth song shows", countNodesWithText(titleOf(3)) >= 1)
