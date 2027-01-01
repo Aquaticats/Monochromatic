@@ -546,6 +546,46 @@ fn an_ordinary_command_elsewhere_asks_nothing_and_a_worktree_command_asks_once()
     remove(root.as_path());
 }
 
+/// A worktree command beside a slot whose claim a live process holds says nothing,
+/// writes no attempt and queues no record;
+/// once the claim is gone it asks as before.
+#[test]
+fn a_live_slot_claim_keeps_a_worktree_command_from_asking() {
+    let (root, common, _slot) =
+        a_repository_beside_an_add_that_cannot_finish("unfinished-add-live-slot-claim");
+    let home: PathBuf = home_folder(common.as_path());
+    let mut claim = match take_claim(home.as_path(), claim_prefix("topic").as_os_str()) {
+        Ok(ClaimOutcome::Held(claim)) => claim,
+        _ => panic!("the test takes the slot claim"),
+    };
+    assert_eq!(
+        what_a_command_says(root.as_path(), true),
+        "",
+        "a live slot claim is not asked about"
+    );
+    assert_eq!(
+        waiting_records(common.as_path()),
+        0,
+        "no record is queued while the claim lives"
+    );
+    let attempt: PathBuf = home.join("topic.attempt");
+    assert!(
+        !attempt.exists(),
+        "no attempt is written while the claim lives"
+    );
+    claim.release().expect("the test gives the slot claim back");
+    let said: String = what_a_command_says(root.as_path(), true);
+    assert_eq!(said.lines().count(), 1, "{said}");
+    assert!(said.contains("the unfinished ZFS add at `topic`"), "{said}");
+    assert_eq!(
+        waiting_records(common.as_path()),
+        1,
+        "the ask queues a record"
+    );
+    assert!(attempt.exists(), "the ask writes an attempt");
+    remove(root.as_path());
+}
+
 /// The service's try that cannot succeed is made once.
 /// A `git worktree` command elsewhere then gets one short line,
 /// made of the slot,
