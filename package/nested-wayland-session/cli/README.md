@@ -14,7 +14,7 @@ deterministic screen on any machine,
 with no distro package manager
 and no system-wide changes.
 
-By default the tool opens a nested window inside the session you are running in,
+By default the tool opens a nested window inside the Wayland session you are running in,
 minimized on launch and restorable,
 so you can look at what the hosted app is doing.
 With `--headless` it renders without any display instead,
@@ -557,7 +557,7 @@ a click that changes the second screenshot,
 `resize` and `scale`,
 the frame callback rate,
 that a decoy parent socket receives no connection,
-and that a start with no display and no flag fails with a message naming `--headless`.
+and that a start with no Wayland desktop and no flag fails saying it needs a Wayland desktop and naming `--headless`.
 It needs `slint-viewer`.
 
 ### Choosing the GPU
