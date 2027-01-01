@@ -29,8 +29,11 @@ use super::super::context::{
 };
 /// Imports `ToolchainError` from `super::super::error`.
 use super::super::error::ToolchainError;
-/// Imports `HttpGet` from `super::super::http`.
-use super::super::http::HttpGet;
+/// Imports `HttpGet` and `NoNetwork` from `super::super::http`.
+use super::super::http::{
+    HttpGet,
+    NoNetwork,
+};
 /// Imports `load_agreeing` from `super::super::load`.
 use super::super::load::load_agreeing;
 /// Imports `Lock` from `super::super::lock`.
@@ -60,7 +63,7 @@ use super::the_frozen_policy::{
     LockPolicy,
 };
 /// Imports the sync that installs the tools.
-use super::the_sync_itself::sync_tools;
+use super::the_sync_entry_points::sync_tools;
 /// Imports the report the sync answers with.
 use super::what_the_sync_did::SyncReport;
 /// What:
@@ -135,6 +138,57 @@ pub fn run_sync_with_named(
     };
     retire_after_install(&cleanup, &mut report);
     return Ok(report);
+}
+
+/// What:
+/// Runs the local face of `install --background`:
+/// probes and links every present tool,
+/// collects each locked tool that is not installed,
+/// and opens no connection.
+/// Why:
+/// The command then records those tools and starts one worker for them,
+/// so a missing tool is never an error of the answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function runSyncInTheBackground(scope, env, runner, host): [SyncReport, [string, string][]]
+/// ```
+pub fn run_sync_in_the_background(
+    scope: &Scope,
+    env: &EnvMap,
+    runner: &dyn Runner,
+    host: &Host,
+) -> Result<(SyncReport, Vec<(String, String)>), ToolchainError> {
+    let prepared: LockPreparation = prepare_lock(
+        scope,
+        env,
+        runner,
+        &NoNetwork,
+        host,
+        LockPolicy::Frozen(FrozenReason::Flag),
+        &[],
+    )?;
+    let (_plan, lock): (Plan, Lock) = load_agreeing(scope)?;
+    let context: Context = Context {
+        scope,
+        env,
+        runner,
+        http: &NoNetwork,
+        host,
+        tools: &lock.tools,
+    };
+    let mut missing: Vec<(String, String)> = Vec::new();
+    let mut report: SyncReport =
+        super::the_sync_itself::sync_tools_with_background(&context, None, Some(&mut missing));
+    report.resolved = prepared.resolved;
+    report.rewritten = prepared.rewritten;
+    let selected = super::super::system_packages::for_install_or_list(&context);
+    let cleanup = Context {
+        scope: selected.as_ref(),
+        ..context
+    };
+    retire_after_install(&cleanup, &mut report);
+    return Ok((report, missing));
 }
 
 /// What:

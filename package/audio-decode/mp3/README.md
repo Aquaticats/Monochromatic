@@ -33,15 +33,16 @@ The owner has not reviewed this revision.
   The imported code omits the encoder,
   experiment harness,
   streaming API and parallel pipeline.
-  The bit writer and encoder-only math build only for the upstream tests.
+  The bit writer and the slow reference decoder build only for the decoder tests,
+  and the encoder-only math builds only for the pinned-bits test in `src/dmath/mod_tests.rs`.
 - [Synthesis](src/decode/synthesis.rs) applies the factored cosine transform on AArch64.
   Each SIMD lane holds a separate time sample.
   A granule has eighteen time samples per subband.
   Its final group overlaps the previous group by two positions,
   and only the new positions enter the synthesis history.
   The AVX path keeps the upstream arithmetic.
-- The [upstream safety inventory](UNSAFE.md) describes the original crate,
-  including components omitted from this copy.
+- The [safety inventory](UNSAFE.md) lists the unsafe code that is in this package,
+  and `src/lib_tests.rs` checks it against the source.
   The local transform uses the existing safe four-lane operations.
   The changed grouping of floating-point operations changes rounding.
   The original direct kernel still has its bitwise tests.

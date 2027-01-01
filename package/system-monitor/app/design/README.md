@@ -479,7 +479,7 @@ the size and whether a window was maximized
 A program has to ask for them before the first message of its window.
 winit 0.30.13 sends that message inside `Window::new` and leaves no way in.
 The owner decided against a changed copy of winit,
-so the position comes back on X11 only.
+so the position does not come back.
 A winit that offers this,
 or a hook before that message,
 is what to wait for.

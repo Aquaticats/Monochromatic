@@ -26,7 +26,7 @@ which takes a minute or two
 
 The executable contains the pictures,
 letters and shaders.
-It runs on Wayland and on X11 and needs a graphics card with a Vulkan driver.
+It runs on a Wayland desktop and needs a graphics card with a Vulkan driver.
 It takes about 700 MB of the card's memory in a window of 1900x1060,
 about 1100 MB at 3840x2160,
 and 600 MB of the computer's.
@@ -596,7 +596,7 @@ including when another package changes on the same branch.
 
 Use Rust 1.97.1 or newer.
 On Linux the build needs the development files for Wayland,
-X11 keyboards and udev.
+xkbcommon (keyboard layouts) and udev.
 On Arch install `wayland`,
 `libxkbcommon`,
 `systemd-libs` and `pkgconf`.

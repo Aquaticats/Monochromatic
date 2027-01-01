@@ -31,6 +31,10 @@ pub mod across_roots;
 /// The plan and lock agreement validator and the offline projection.
 pub mod agree;
 
+/// The cache,
+/// store and build folders of the package managers.
+pub mod cache_folders;
+
 /// `bin`:
 /// the program directories as JSON.
 pub mod bin_paths;
@@ -154,6 +158,17 @@ pub(crate) mod the_process_table_this_run_reads;
 
 /// The staging directory and completion marker of an archive install.
 pub mod archive_staging;
+
+/// The background fetch record,
+/// its lock and error,
+/// and the worker process.
+mod fetch_record;
+/// The record lock and the one place that starts a worker.
+mod fetch_scheduling;
+/// The worker process of a background fetch.
+mod fetch_worker;
+/// Starts the fetch worker as a detached process.
+mod start_the_fetch_worker;
 
 /// The per-tree launcher for repository-published tools.
 pub mod launcher;
@@ -652,6 +667,9 @@ mod fakes_cargo;
 /// The unit tests of the version-keyed cargo installs and the older-lock warnings.
 #[cfg(test)]
 mod cargo_installs_tests;
+/// Unit tests of writing down a background download.
+#[cfg(all(test, unix))]
+mod fetch_scheduling_tests;
 
 /// The record of postinstall links made,
 /// and the retirement of those the lock no longer declares.

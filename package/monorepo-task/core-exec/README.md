@@ -2411,7 +2411,7 @@ no reviewer from another vendor has read it.
   fetches `main` and the commit each quick check starts at when its range is a commit,
   then runs the scan,
   the lint of the changed static files,
-  the four drift checks,
+  the drift checks,
   the root lint tasks after the dependency preparation,
   `catalog-specifiers` when the check chooser selects it,
   and the container-limit ledger test,
@@ -2631,7 +2631,7 @@ no reviewer from another vendor has read it.
   chain,
   substitution or separator.
   `ci-push-checks-lint-changed.ts` holds the changed-file selection the replaced `advisory-core.yml` wrote in shell,
-  `ci-push-checks-drift-check.ts` holds the four drift checks and the sentence that repairs each,
+  `ci-push-checks-drift-check.ts` holds the drift checks and the sentence that repairs each,
   and `forbidden-strings-cli-install.ts` holds the scanner's release download and provenance check.
 - `src/push-checks-workflow.unit.test.ts` pins the file:
   the triggers,
@@ -5007,7 +5007,13 @@ through this check's preparing step,
 runner and tables.
 `crate-publish-test-step.ts` is its step program,
 `crate-publish-test-plan.ts` picks the task,
-and `crate-tested-record.ts` writes the record the publish and release jobs require.
+`crate-publish-speed-tasks.ts` reads the crate's speed tasks from its `BUILD` file through `measuresSpeed`,
+and `crate-tested-record.ts` writes the records the publish and release jobs require.
+The separate `speed-crate` job runs every speed task of a crate that has one and no `speedCheck` job of its own,
+for alphas and rehearsals too,
+through `crate-publish-speed-step.ts` and `speedTasksRedReasonOf`.
+A red speed task writes no `speed.<crate>` record,
+so only that crate is kept from being uploaded or released.
 Where this check leaves a crate to another check,
 the job runs that check's task;
 where an exemption names no other check,
@@ -5970,10 +5976,19 @@ at night and in a manual run that names it,
 never for a push or a request.
 It is one catalogue check whose job `music-player-desktop-tests` waits for the job `music-player-desktop-tests-run`,
 which calls `.github/workflows/music-player-tests-on-windows-and-mac.yml` with `machines: github`.
-The called workflow keeps its Namespace machines when started by hand,
+The called workflow keeps its Namespace machines when started by hand while the repository variable
+`PUSH_CHECKS_ON_GITHUB_MACHINES` is false,
 and takes GitHub's `windows-2025` for Windows when `machines` is `github`.
 The Mac job runs on Namespace also then,
 because GitHub gave no Mac in four tries of 15 minutes on 2026-12-26.
+While `PUSH_CHECKS_ON_GITHUB_MACHINES` is `true`,
+no job starts on a Namespace machine:
+Windows takes GitHub's `windows-2025`,
+the Mac takes GitHub's arm64 `macos-15` when a person watches a run started by hand or by a release,
+and the Mac job is left out of the nightly schedule,
+because a job that waits for GitHub's Mac is not ended by `timeout-minutes`.
+A night whose Mac job was left out fails at its judge and records no pass,
+so the first night after the variable is cleared runs both systems.
 Its Windows and macOS test caches name the runner label in their keys,
 so a Namespace entry never reaches a GitHub runner or the reverse.
 
@@ -5992,12 +6007,18 @@ a red night writes no record so the older anchor stands and the next night runs 
 and no record yet reads the whole tree.
 The called workflow's two jobs run side by side on GitHub's machines,
 and the waiting job reads their result as the check's own answer.
+When `PUSH_CHECKS_ON_GITHUB_MACHINES` is `true` at night,
+Windows runs and the Mac job is left out;
+the judge fails and writes no pass,
+so the older green night stays the anchor and the first night after the variable is cleared runs both systems.
 
 #### The record and the run status
 
 The job `music-player-desktop-tests` carries the check's record step,
 which runs only when both called jobs passed,
 and its last step is the gate every other job with a check carries.
+A night where the Mac job did not start at all records no pass,
+and the status job names the red check like any other red night.
 The status job reads that job's outcome,
 so a red night names `music-player-desktop-tests` in the run's status like every other daily check.
 A manual run that names the check runs the whole tree on GitHub's machines and records nothing:
@@ -7359,6 +7380,12 @@ and the id in the step's name is what tells their records apart:
   `local-file-drift`.
 - `ci-push-checks-pnpr-config-v1`:
   `pnpr-config-drift`.
+- `ci-push-checks-sandbox-deps-v1`:
+  `sandbox-deps-drift`,
+  which checks `sandbox-deps.json` against the manifest built from `pnpm-lock.yaml` without a build,
+  and runs only when the lock,
+  the manifest,
+  its generator or a file that every check shares changed.
 - `ci-push-checks-plugin-bundles-v2`:
   `plugin-bundles`.
 - `ci-push-checks-package-test-kinds-v2`:
@@ -7794,6 +7821,16 @@ and refuses a crate whose tests another check has and a product with no tested c
 and `.github/actions/release-rust-tests/action.yml` runs the steps of the push checks' `rust-tests` job
 in the same order,
 saving no cache and writing no record step.
+After the ordinary tests,
+`src/product-release-speed-tasks.ts` runs every speed task of the product's crates one after another,
+through `speedTasksRedReasonOf` of `src/crate-publish-speed-tasks.ts`,
+the same function the crate publish workflow's speed step calls.
+A red speed task ends the tests job red,
+so nothing of the release is attested,
+tagged or published.
+Every release that runs the action runs this step,
+alphas included:
+the action's `alpha` input leaves the ordinary tests out for an alpha and still runs the speed tasks.
 
 - Both releases' `tests` jobs have an `x64` and an `arm64` leg.
   The Browser Selector release's `tests` and `build` jobs have the same two legs,

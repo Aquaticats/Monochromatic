@@ -1,147 +1,109 @@
 # Music player: current state and open work
 
-State of 2026-12-31T17:14:00-05:00.
+State of 2026-12-31T21:20:45-05:00.
 Whoever works on the player next keeps this current,
 and an item that lands is deleted here.
 The decisions are in [`decisions.md`](../../package/music-player/design/decisions.md),
 the text of the release in [`changelog/0.2.0.md`](../../package/music-player/changelog/0.2.0.md),
 the steps in [the release runbook](../runbook/release-the-music-player.md).
 
-## What the review of 2026-12-31 asked for
+## What is being worked on
 
-The owner handed over a page of open problems and wrote:
-"Do this.
-You pick your order,
-raise anything you think is sus with me as you go."
-All of it is gathered on the branch `fix/music-player-what-the-review-of-2026-12-31-found`,
-which has `main` with the new decoder in it and is not on `main` itself yet.
-The owner's answers are D205 to D216,
-D218 and D220,
-what Claude settled is D217 and D219.
+The review of 2026-12-31 is on `main` since 2026-12-31T21:10
+(the owner's answers are D205 to D216,
+D218,
+D220 and D221,
+what Claude settled is D217 and D219).
+No release has it.
+The issues 7340,
+7347,
+7349,
+7354 and 7355 say so and stay open until one does.
 
-Done on that branch,
-in both apps where both had the fault:
-the playing song marked in its row and in Search,
-a song that cannot be played says so,
-Undo that chooses the song again,
-letters that follow the folder names,
-Search after signs and apostrophes,
-measuring that does not pile up behind skipped songs,
-Android's backup with the settings only.
-On the desktop also:
-the end of the seek bar,
-a folder list that stays put,
-tips and selected text in the player's colors,
-the notice about a folder the system does not watch,
-texts a screen reader hears once.
+One alpha comes when everything of this stretch is finished,
+by the owner's word
+([D221](../../package/music-player/design/decisions.md) lists what that is).
+What is still missing for it:
 
-Since then also done there:
-text and rows that grow with the system's size on every page of the desktop,
-the page Text size in sp,
-Android names on two lines,
-the new window that fits its screen,
-the trash in the Flatpak
-(it offers "Move to trash" and says why Delete could do nothing),
-the font as a package (`package/font/roboto-flex`),
-and the playback controls as one layout.
-
-Names on two lines in every list of both apps,
-Android in Roboto Flex with the graded title,
-Android's rows whole in their first frame,
-its folder letters from the shared crate,
-hidden playback controls that draw nothing,
-and the sound,
-keyboard and device tests at night are on it too.
-
-What the branch still waits for:
-
-- The desktop's song list lays out every name again at each change of the pane's width,
-  not only those in view.
-  An agent takes each name's width once instead
-  (`perf/music-player-desktop-app-the-song-lists-heights-come-from-each-names-width-once`);
-  its files hold the last findings of Clippy.
-- Stored samples are turned into sound up to fifteen times slower on `main` since the afternoon of 2026-12-31
-  (`package/audio-decode/core-rust/src/pcm.rs`,
-  commit 6527b1dc59c);
-  the repair is on
-  `perf/audio-decode-core-rust-stored-samples-become-sound-by-vector-instructions-again`.
-- Then both suites once more on the merged branch.
-
-What comes after the branch,
-and does not hold it:
-
-- The desktop on Slint's main branch,
-  with `font-variations` and the screen reader from our forks
-  (`Aquaticat/slint`,
+- **The shared play queue.**
+  Both apps play from one crate on `refactor/music-player-android-app-plays-from-the-shared-queue` (D222 there).
+  Both full suites run on it;
+  then it lands.
+  After it the session,
+  what a restart remembers,
+  becomes one as well.
+- **Roboto Flex on the desktop** (D218),
+  on `feat/music-player-desktop-app-roboto-flex-everywhere-and-graded-bold-titles`.
+  It stands on our copy of Slint,
+  on which every desktop test passes
+  (`build/music-player-desktop-app-on-our-copy-of-slint-with-every-test-green`;
+  the forks are `Aquaticat/slint`,
   branch `music-player`,
-  and `Aquaticat/accesskit`;
-  D218).
-  Then the desktop takes Roboto Flex,
-  and a title no longer breaks at another word when its song starts.
+  and `Aquaticat/accesskit`).
   The owner sees the text of the pull request to Slint before anything is posted.
-- One of everything:
-  the play queue is one crate and the desktop plays from it
-  (`refactor/music-player-the-play-queue-is-one-crate`,
-  merged after this branch has landed;
-  the desktop's whole suite has not run on it).
-  Android is being moved onto it,
-  which also ends a fault there:
-  with Shuffle the folder on,
-  Next can play a song from the folder shown before.
-  The session (what a restart remembers) follows.
-- Android's screens written from the desktop's `.slint` files
+- **The player on Wayland alone** ([no X11](../decision/no-x11.md)).
+  Everything else of ours with a window is done and on `main`.
+  The player copies file names through its window's own clipboard;
+  `feat/music-player-desktop-app-wayland-only-on-the-reviewed-player` shows it in a built Flatpak.
+- **The place that names a fold** on Windows,
+  macOS and Wayland (D210),
+  on `feat/music-player-desktop-app-the-fold-places-stand-on-the-reviewed-player`.
+  All three answer that no fold is known.
+  A lying fold moves rows in the song list only;
+  on Android it does so on the other pages too.
+- **Android rows compiled at install**,
+  on `perf/music-player-android-app-its-own-song-rows-are-compiled-when-it-is-installed`.
+  Its check has to ask for `trackRow`,
+  `folderNameLine` and `searchResultRow` before it lands.
+- **Text equally wide in both apps**,
+  letter spacing 0,
+  on `fix/compose-from-slint-cli-conformance-the-same-text-is-equally-wide-in-slint-and-compose`.
+- **Android's screens written from the desktop's `.slint` files**
   ([plan](../planning/compose-screens-from-slint-files.md)).
-  The generator reads the early document and writes one composable for each component,
-  and box layouts give Slint's places and sizes in nineteen drawings;
-  neither is merged.
-  Being written:
-  the first component on the real layouts,
+  Everything of the generator gathers on `feat/compose-from-slint-the-generator-and-all-its-layouts-together`:
+  boxes,
   flexbox,
   `if` and `for`,
-  and `ListView`.
-  A list in the form the generator is to write is as fast as the handwritten one on the emulator
-  ([the measurement](../audit/the-new-song-list-form-is-as-fast-as-the-handwritten-one-2026-12-31.md)).
-  On 2026-12-31 at 17:56 the owner said "yes" to the generated list going on their phone:
-  once the generator itself has written the list and its tests are green,
-  it is installed there beside the handwritten one,
-  and both are measured.
-- Freya beside Slint for the desktop window (D220),
-  on the branch `try/music-player-desktop-window-in-freya`,
-  which is never merged.
-  Its window is being finished,
-  and typing Chinese is being measured in the Slint window first
-  (the nested session has `--input-method` for it).
-  Then both are measured,
-  and the owner decides.
+  popups and menus,
+  text fields,
+  and what a screen reader hears.
+  Going:
+  lists,
+  touch and keys,
+  animation,
+  paths and shadows,
+  scrolling,
+  functions and the small pieces.
+  Then the player's `.slint` files stop naming places by hand (D214),
+  and the screens move one by one,
+  the permissions page first and the whole window last.
+  The owner said "yes" on 2026-12-31 to the generated list going on their phone
+  once the generator has written it and its tests are green.
 
-When the branch has all it waits for:
-the push checks,
-one run on Windows and macOS,
-a scan,
-the merge to `main`,
-and a comment on each issue it mends.
-No release (D200).
+Freya beside Slint (D220) is not part of the alpha.
+The trial plays real songs on `try/music-player-desktop-window-in-freya-its-controls-have-names-and-take-the-keyboard`,
+which never lands.
+Four runs compare it with the Slint window;
+one page of theirs goes to the owner,
+who decides.
 
 ## The Rust decoder
 
 The [shared Rust reader](../../package/audio-decode/core-rust/README.md) runs in both apps on `main`
 ([D202 to D204](../../package/music-player/design/decisions.md)).
-Codex built it,
-and the owner handed that session to the music player session on 2026-12-31 with
-"No need to recheck."
 No release has it.
+AAC and MP3 are packages of ours
+(`package/audio-decode/aac`,
+`package/audio-decode/mp3`).
+All of it is explained line by line for somebody who knows only TypeScript.
 
-Its files,
-those of [the file facts](../../package/audio-file-facts/core-rust/README.md) and the decoders are explained line by line for somebody who knows only TypeScript.
-The containers,
-the file facts and AAC (`package/audio-decode/aac`) are done and on `main`,
-without a finding of the linter or of Clippy for Linux and the Mac.
-MP3 is a package of ours too (`package/audio-decode/mp3`);
-eight agents explain it,
-each some of its files,
-and the linter and Clippy for the Mac stay red until they have finished.
-The comparison programs (`package/audio-decode/core-rust.bench`) are explained by a ninth.
-After that the linter runs over all of it once more.
+"Fast enough" means faster than Symphonia on the same device,
+by the owner's word of 2026-12-31.
+MP3 is,
+in every case measured,
+on x86,
+on ARM and on a Snapdragon 835
+([the record](../audit/player-mp3-decoder-speed-comparison-2026-12-31.md)).
 On agents who go through this code the owner said:
 "Authorize the agent(s) to change/fix/improve as they go."
 
@@ -186,9 +148,8 @@ and no release has it:
 
 What is left is a plain release with everything the alphas brought,
 when the owner says so.
-The work after 0.2.1-alpha.6 gets no release of its own,
-not even an alpha
-([D200](../../package/music-player/design/decisions.md)).
+The work after 0.2.1-alpha.6 gets one alpha once all of it is finished
+([D221](../../package/music-player/design/decisions.md)).
 
 What else is known to be wrong with the player stands in the open issues with the label `app:music-player`.
 Those from 7339 to 7371 were each checked in the code or by a run before they were opened on 2026-12-28,
@@ -447,12 +408,32 @@ silent" and back.
 The phone's own volume still stands at 0,
 where the owner put it on 2026-12-27:
 the owner turns it up.
-0.2.1-alpha.6 is on the phone and on the computer.
+0.2.1-alpha.6 is on the phone.
+The computer has the player built from `main` since 2026-12-31T21:18
+([why](../decision/our-own-programs-are-installed-from-main-on-the-owners-computer.md)),
+in `~/.local/bin/music-player`,
+with the version number of the alpha.
 
 - One write of levels opens its file once and comes at most every half minute.
   What that saves there is measured the next time songs are measured,
   with [the program beside the first measurement](../audit/music-player-what-writing-levels-costs-on-the-owners-phone-2026-12-25.md):
   the version that takes Symphonia from the fork measures every song once more.
+
+## The owner's tablet for tests
+
+A Samsung Galaxy Tab S4 with a Snapdragon 835 and Android 17,
+given on 2026-12-31 with
+"feel free to do whatever you want with it".
+Nobody switches its screen off,
+and every volume stands at 0.
+It holds the reviewed player and the library of invented songs
+(`package/music-player/android-app/tools/invented-library-provider`).
+Measured there so far:
+the MP3 decoder,
+and the song list while it scrolls
+(three rounds of about 860 frames,
+1.4,
+0.6 and 0.2 percent of them late).
 
 ## To look at once
 

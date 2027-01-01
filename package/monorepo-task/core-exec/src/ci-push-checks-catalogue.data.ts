@@ -313,13 +313,15 @@ function checkOfFastSubsetTask(task: FastSubsetTask,): PushCheck {
 //region The quick checks
 
 /**
- The four drift checks, in the order `.github/workflows/advisory-core.yml` ran them, before the push-checks workflow
- replaced it on 2026-12-06.
+ The drift checks of the push-checks workflow: those `.github/workflows/advisory-core.yml` ran before this workflow
+ replaced it on 2026-12-06, and the sandbox dependency manifest check. A plain merge skips the quick checks of a landing,
+ and one of 2026-12-31 brought a changed `pnpm-lock.yaml` to `main` without its `sandbox-deps.json`.
 
- Each reads committed outputs rather than a range: `file-enforcer` renders the files it owns, `chromapm` compares the
- plan with the lock, `pnpr` renders its own configuration, and the local pass reads the tree after the install. The gate
- read of the plan put scoping them to rest: a drift check that skips the tree it should have compared proves nothing, so
- they run at every head and their range is only what the reader is told.
+ Each but the last reads committed outputs rather than a range: `file-enforcer` renders the files it owns,
+ `chromapm` compares the plan with the lock, `pnpr` renders its own configuration, and the local pass reads the tree after
+ the install. The gate read of the plan put scoping them to rest: a drift check that skips the tree it should have
+ compared proves nothing, so they run at every head and their range is only what the reader is told. The sandbox
+ dependency manifest check runs only when the lock, the manifest, its generator or a shared input changed.
  */
 const DRIFT_CHECKS: readonly PushCheck[] = [
   {
@@ -368,6 +370,21 @@ const DRIFT_CHECKS: readonly PushCheck[] = [
     reads: ['package/config/pnpr/',],
     wholeTree: false,
     alwaysRun: true,
+  },
+  {
+    id: 'sandbox-deps-drift',
+    title: 'check the sandbox dependency manifest against pnpm-lock.yaml',
+    tier: 'quick',
+    platform: 'linux',
+    job: 'quick',
+    marker: `${MARKER_MASTHEAD}-sandbox-deps-v1`,
+    reads: [
+      'pnpm-lock.yaml',
+      'sandbox-deps.json',
+      'package/monorepo-task/pants-build/src/',
+    ],
+    wholeTree: false,
+    alwaysRun: false,
   },
 ];
 

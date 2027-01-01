@@ -1,0 +1,16 @@
+# Source of the user timer that starts namespace-plan-limit.service.
+# `node package/monorepo-task/core-exec/src/namespace-plan-limit-install.ts` copies it to ~/.config/systemd/user and
+# enables it.
+[Unit]
+Description=Look every ten minutes whether the plan of Namespace is used up
+Documentation=file://@REPOSITORY@/doc/decision/ci-provider.md
+
+[Timer]
+# KEPT_FREE in namespace-plan-limit-rules.ts counts on these ten minutes.
+OnCalendar=*:0/10
+AccuracySec=30s
+Persistent=true
+Unit=namespace-plan-limit.service
+
+[Install]
+WantedBy=timers.target

@@ -60,111 +60,37 @@ use anyhow::{
     Result,
 };
 
-/// Imports the error text helper and the child lifetime hook.
+/// Imports the error text helper,
+///  the child lifetime hook,
+///  and the private bus configuration.
 use crate::{
     helper_process_lifetime::end_with_the_parent,
     lazy_error_text::with_message,
+    private_bus_configuration::{
+        PRIVATE_BUS_CONFIG,
+        xml_escape,
+    },
 };
 
-/// Bounds time spent waiting for private bus startup address.
-const PRIVATE_BUS_ADDRESS_TIMEOUT: Duration = Duration::from_secs(2);
+/// How long a private bus may stay alive without printing its address before the wait gives up.
+///
+/// What:
+///      `const PRIVATE_BUS_ADDRESS_HANG_LIMIT: Duration = Duration::from_secs(60);`.
+/// Why:
+///       The wait normally ends when the daemon prints its address or closes its output by exiting;
+///  this limit only ends a daemon that hangs alive and says nothing.
+///  A minute matches the slowest step bound already used for a started session helper
+///  (`STEP_LIMIT` in `package/hidden-kwin-session`),
+///      which leaves a loaded workstation room.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const PRIVATE_BUS_ADDRESS_HANG_LIMIT = 60_000;
+/// ```
+const PRIVATE_BUS_ADDRESS_HANG_LIMIT: Duration = Duration::from_secs(60);
 
 /// Produces collision-free paths when tests start more than one private bus.
 static PRIVATE_BUS_SEQUENCE: AtomicU64 = AtomicU64::new(0);
-
-/// Configuration of the private bus:
-///  the stock session bus minus every service directory.
-///
-/// What:
-///      `const PRIVATE_BUS_CONFIG: &str = r#"..."#;`.
-///  A string baked into the binary.
-///           `r#"..."#` is a raw string literal:
-///  backslashes and quotes inside it are literal text,
-///  so the XML needs no escaping.
-///  It keeps the stock `session.conf` elements that make this a session bus (`<type>`,
-///  `<keep_umask/>`,
-///  `<auth>`,
-///  the allow-all policy,
-///  the `<limit>` values,
-///  without which the daemon's built-in limits apply and Orca runs out of pending replies) and omits `<standard_session_servicedirs/>`,
-///  every `<servicedir>`,
-///  and every `<include>`/`<includedir>`,
-///  which could add service directories back.
-/// Why:
-///       Without a service directory the daemon has no `.service` file to read,
-///  so a hosted client asking it to start a name (as `slint-viewer` did for `org.a11y.Bus`)
-///           gets `org.freedesktop.DBus.Error.ServiceUnknown` at once,
-///  and no host program is ever executed for it.
-///  `dbus-daemon` refuses a configuration without `<listen>`,
-///           so the element names a path that cannot be bound;
-///  the `--address` option,
-///  which the daemon documents as overriding `<listen>`,
-///  supplies the real socket.
-/// Gotcha:
-///    No path is interpolated into this text,
-///  so no XML escaping is needed.
-///  Adding one later would make the text a syntax boundary.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const PRIVATE_BUS_CONFIG = `<busconfig>...</busconfig>`;
-/// ```
-const PRIVATE_BUS_CONFIG: &str = r#"<!DOCTYPE busconfig PUBLIC "-//freedesktop//DTD D-Bus Bus Configuration 1.0//EN"
- "http://www.freedesktop.org/standards/dbus/1.0/busconfig.dtd">
-<busconfig>
-  <type>session</type>
-  <keep_umask/>
-  <listen>unix:path=/dev/null/replaced-by-the-address-option</listen>
-  <auth>EXTERNAL</auth>
-  <policy context="default">
-    <allow send_destination="*" eavesdrop="true"/>
-    <allow eavesdrop="true"/>
-    <allow own="*"/>
-  </policy>
-  <limit name="max_incoming_bytes">1000000000</limit>
-  <limit name="max_incoming_unix_fds">250000000</limit>
-  <limit name="max_outgoing_bytes">1000000000</limit>
-  <limit name="max_outgoing_unix_fds">250000000</limit>
-  <limit name="max_message_size">1000000000</limit>
-  <limit name="service_start_timeout">120000</limit>
-  <limit name="auth_timeout">240000</limit>
-  <limit name="pending_fd_timeout">150000</limit>
-  <limit name="max_completed_connections">100000</limit>
-  <limit name="max_incomplete_connections">10000</limit>
-  <limit name="max_connections_per_user">100000</limit>
-  <limit name="max_pending_service_starts">10000</limit>
-  <limit name="max_names_per_connection">50000</limit>
-  <limit name="max_match_rules_per_connection">50000</limit>
-  <limit name="max_replies_per_connection">50000</limit>
-</busconfig>
-"#;
-
-/// Escape a path for use inside one XML element.
-///
-/// What:
-///      `fn xml_escape(text: &str) -> String`.
-/// Why:
-///       The service directory path is interpolated into the D-Bus XML configuration
-///  and must not break its syntax when a runtime path holds an ampersand or angle bracket.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const xmlEscape = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
-/// ```
-fn xml_escape(text: &str) -> String {
-    let mut out = String::with_capacity(text.len());
-    for character in text.chars() {
-        match character {
-            '&' => out.push_str("&amp;"),
-            '<' => out.push_str("&lt;"),
-            '>' => out.push_str("&gt;"),
-            '"' => out.push_str("&quot;"),
-            '\'' => out.push_str("&apos;"),
-            other => out.push(other),
-        }
-    }
-    return out;
-}
 
 /// Reads one printed private-bus address from daemon stdout.
 fn read_bus_address(stdout: ChildStdout) -> std::io::Result<String> {
@@ -421,13 +347,19 @@ impl PrivateBus {
                 }
             })
             .context("starting private D-Bus address reader")?;
-        let received = receiver.recv_timeout(PRIVATE_BUS_ADDRESS_TIMEOUT);
+        // What:     `receiver.recv_timeout(PRIVATE_BUS_ADDRESS_HANG_LIMIT)` waits for the reader
+        //           thread's one result: an address line, or the read error/end of output.
+        // Why:      The wait ends as soon as dbus-daemon prints its address or closes its output by
+        //           exiting; the limit only ends a daemon that hangs alive without saying anything.
+        let received = receiver.recv_timeout(PRIVATE_BUS_ADDRESS_HANG_LIMIT);
         if let Err(error) = &received {
             bus.stop();
             if reader.join().is_err() {
                 tracing::warn!("private D-Bus address reader panicked during cleanup");
             }
-            anyhow::bail!("private dbus-daemon did not provide its address in time: {error}")
+            anyhow::bail!(
+                "private dbus-daemon stayed alive without printing its address for {PRIVATE_BUS_ADDRESS_HANG_LIMIT:?}: {error}"
+            )
         }
         let address_result = received.context("receiving private dbus-daemon address")?;
         if reader.join().is_err() {

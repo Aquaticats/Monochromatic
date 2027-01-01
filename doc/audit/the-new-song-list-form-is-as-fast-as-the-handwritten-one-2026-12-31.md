@@ -643,7 +643,7 @@ The numbers below are measured against the trial generated list and the handwrit
 not from one-at-a-time ablations of each feature;
 no build with a feature turned off separately was made.
 
-- **Rows keyed by the song and content type `"track"` in one `LazyColumn`.**
+- Rows keyed by the song and content type `"track"` in one `LazyColumn`.
   The trial wrote a pool of 18 slots bound to `first_visible + slot`,
   so a row shift rebound and re-measured every built row.
   The new form builds only visible rows plus `LazyColumn`'s lookahead.
@@ -652,15 +652,15 @@ no build with a feature turned off separately was made.
   and p95 from 32 ms to 17 ms;
   UI draw p50 fell from 1.098 ms to 0.464 ms.
   The handwritten list is the control and did not move.
-- **`SlintBoxLayout` solving its cells in one measure pass from pure `infoV`.**
+- `SlintBoxLayout` solving its cells in one measure pass from pure `infoV`.
   The row measures two texts at the inner width,
   solves padding and spacing once,
   measures its children with fixed solved sizes and places them once.
   The trial's solver ran in Kotlin for every row and window change;
   the new form's UI draw p50 is 0.464 ms against the handwritten 0.460 ms.
   The measured difference is within the round range (ratio 0.889 to 1.129).
-- **Each text measured once,
-  with `TextLayoutResult` kept on the row and drawn with `drawText`.**
+- Each text measured once,
+  with `TextLayoutResult` kept on the row and drawn with `drawText`.
   The trial asked the text engine four times per newly built row
   (title width for ellipsis,
   title wrapped height,
@@ -672,8 +672,8 @@ no build with a feature turned off separately was made.
   the same as the handwritten row.
   The form's UI draw p95 is 0.807 ms against the handwritten 0.751 ms
   and the trial generated 2.198 ms.
-- **Bindings read where they are used,
-  not while composing.**
+- Bindings read where they are used,
+  not while composing.
   The current row's fill,
   4 px bar and scrollbar thumb are drawn in `drawBehind`;
   text sizes are read in the measure pass;
@@ -683,7 +683,7 @@ no build with a feature turned off separately was made.
   so this choice's share of the fling frame is not separated;
   it added no work above the form figures above,
   and the trial's composition count of 19 per row shift came from the old slot binding.
-- **One semantic node per row and one list node.**
+- One semantic node per row and one list node.
   The `LazyColumn` carries `contentDescription = "Tracks"` and `CollectionInfo(songs.size, 1)`;
   each row carries the merged label `title, line`,
   `stateDescription = "Current track"` when current,

@@ -80,13 +80,26 @@ impl Controller {
         if !stopped_at.is_finite() {
             return;
         }
-        let kept: Vec<(PathBuf, f64)> = self
-            .undo
-            .left_while_chosen
-            .drain(..)
-            .filter(|(known, _secs)| return known != path)
-            .collect();
-        self.undo.left_while_chosen = kept;
+        // What:     The loop swaps every other record to the front and shortens the list.
+        // Why:      it drops every older record of this path without a closure over `path`.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // let kept = 0;
+        // for (let read = 0; read < leftWhileChosen.length; read++) {
+        //   if (leftWhileChosen[read][0] !== path) { [leftWhileChosen[kept], leftWhileChosen[read]] = [leftWhileChosen[read], leftWhileChosen[kept]]; kept++; }
+        // }
+        // leftWhileChosen.length = kept;
+        // ```
+        let mut kept_count: usize = 0;
+        for read_index in 0..self.undo.left_while_chosen.len() {
+            let keep: bool = self.undo.left_while_chosen[read_index].0.as_path() != path;
+            if keep {
+                self.undo.left_while_chosen.swap(kept_count, read_index);
+                kept_count += 1;
+            }
+        }
+        self.undo.left_while_chosen.truncate(kept_count);
         self.undo
             .left_while_chosen
             .push((path.to_path_buf(), stopped_at.max(0.0)));
@@ -109,19 +122,31 @@ impl Controller {
         restored: &Path,
     ) {
         let mut stopped_at: Option<f64> = None;
-        let kept: Vec<(PathBuf, f64)> = self
-            .undo
-            .left_while_chosen
-            .drain(..)
-            .filter(|(known, secs)| {
-                if stopped_at.is_none() && known == trashed {
-                    stopped_at = Some(*secs);
-                    return false;
-                }
-                return true;
-            })
-            .collect();
-        self.undo.left_while_chosen = kept;
+        let mut kept_count: usize = 0;
+        // What:     The loop takes the first record of `trashed` out and keeps every other record in order.
+        // Why:      Undo chooses the song again at the second its first departure stopped at.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // let stoppedAt: number | undefined;
+        // let kept = 0;
+        // for (let read = 0; read < leftWhileChosen.length; read++) {
+        //   if (stoppedAt === undefined && leftWhileChosen[read][0] === trashed) { stoppedAt = leftWhileChosen[read][1]; continue; }
+        //   swap(leftWhileChosen, kept++, read);
+        // }
+        // leftWhileChosen.length = kept;
+        // ```
+        for read_index in 0..self.undo.left_while_chosen.len() {
+            let is_trashed: bool = self.undo.left_while_chosen[read_index].0.as_path() == trashed;
+            let secs: f64 = self.undo.left_while_chosen[read_index].1;
+            if stopped_at.is_none() && is_trashed {
+                stopped_at = Some(secs);
+                continue;
+            }
+            self.undo.left_while_chosen.swap(kept_count, read_index);
+            kept_count += 1;
+        }
+        self.undo.left_while_chosen.truncate(kept_count);
         if let Some(secs) = stopped_at {
             self.undo
                 .awaiting_choice

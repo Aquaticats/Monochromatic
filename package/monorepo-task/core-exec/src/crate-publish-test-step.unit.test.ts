@@ -273,6 +273,7 @@ function legOf(
     // As forbidden-strings and monochromatic-lint: the release does not wait for the publish job.
     requiresPublishPass: false,
     speedCheck: '',
+    requiresSpeedPass: false,
     ...changes,
   };
 }

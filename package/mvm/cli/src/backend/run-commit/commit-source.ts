@@ -137,61 +137,80 @@ async function changesWithoutStaleFolders({
 }
 
 /**
- Reads the worktree's commit and the anonymous remote URL the machine fetches it from.
+ Reads the worktree's or a named revision's commit and the anonymous remote URL
+ the machine fetches it from.
 
- Refuses a worktree with uncommitted changes, a commit the remote does not hold,
- and a remote that did not answer or cannot be fetched anonymously.
+ Without a named commit it refuses a worktree with uncommitted changes; in both
+ cases it refuses a commit the remote does not hold and a remote that did not
+ answer or cannot be fetched anonymously.
+
+ @param commit - revision the machine checks out, or omitted for the worktree's HEAD
 
  @param root - worktree to read
 
  @returns the commit hash and anonymous remote URL
 
- @throws Error when the worktree has uncommitted changes, has no full commit, names no remote, the remote does not answer, the commit is not pushed, or the URL cannot be fetched anonymously
+ @throws Error when the worktree has uncommitted changes without a named commit, names no full commit, names no remote, the remote does not answer, the commit is not pushed, or the URL cannot be fetched anonymously
 
  @example
  ```ts
  const source = await commitSourceOf({ root: '/work' });
  ```
  */
-export async function commitSourceOf({ root, }: { readonly root: string; },): Promise<CommitSource> {
+export async function commitSourceOf({
+  commit: revision,
+  root,
+}: {
+  readonly commit?: string;
+  readonly root: string;
+},): Promise<CommitSource> {
+  if (revision === undefined) {
+    /**
+     Answer of the worktree status query.
+     */
+    const status = await gitQueryOf({
+      args: [
+        'status',
+        '--porcelain',
+        '--untracked-files=normal',
+      ],
+      longestMs: GIT_STATUS_TIMEOUT_MS,
+      root,
+    },);
+    if (status.status !== 0)
+      throw new Error(`the worktree at '${root}' could not be read by git status, so no machine is made: ${gitFailureWordsOf(status,)}`,);
+    /**
+     Changes that stand after the folders only Git's stale cache still lists are left out.
+     */
+    const changes = await changesWithoutStaleFolders({
+      lines: status.stdout
+        .split('\n',)
+        .filter(function notEmpty(line: string,): boolean {
+          return line !== '';
+        },),
+      root,
+    },);
+    if (changes.length > 0)
+      throw new Error(
+        `the worktree at '${root}' has changes that are not committed, and only a pushed commit is checked out on the machine: commit and push the changes, or clean the worktree, then run this again`,
+      );
+  }
   /**
-   Answer of the worktree status query.
-   */
-  const status = await gitQueryOf({
-    args: [
-      'status',
-      '--porcelain',
-      '--untracked-files=normal',
-    ],
-    longestMs: GIT_STATUS_TIMEOUT_MS,
-    root,
-  },);
-  if (status.status !== 0)
-    throw new Error(`the worktree at '${root}' could not be read by git status, so no machine is made: ${gitFailureWordsOf(status,)}`,);
-  /**
-   Changes that stand after the folders only Git's stale cache still lists are left out.
-   */
-  const changes = await changesWithoutStaleFolders({
-    lines: status.stdout
-      .split('\n',)
-      .filter(function notEmpty(line: string,): boolean {
-        return line !== '';
-      },),
-    root,
-  },);
-  if (changes.length > 0)
-    throw new Error(
-      `the worktree at '${root}' has changes that are not committed, and only a pushed commit is checked out on the machine: commit and push the changes, or clean the worktree, then run this again`,
-    );
-  /**
-   Answer of the HEAD commit query.
+   Answer of the commit query.
    */
   const head = await gitQueryOf({
-    args: [
-      'rev-parse',
-      '--verify',
-      'HEAD^{commit}',
-    ],
+    args: (revision === undefined)
+      ? [
+        'rev-parse',
+        '--verify',
+        'HEAD^{commit}',
+      ]
+      : [
+        'rev-parse',
+        '--verify',
+        '--end-of-options',
+        `${revision}^{commit}`,
+      ],
     root,
   },);
   /**
@@ -199,8 +218,11 @@ export async function commitSourceOf({ root, }: { readonly root: string; },): Pr
    */
   const commit = head.stdout
     .trim();
-  if ((head.status !== 0) || (!isFullCommitHashOf(commit,)))
-    throw new Error(`the worktree at '${root}' names no full commit at HEAD, so no machine is made`,);
+  if ((head.status !== 0) || (!isFullCommitHashOf(commit,))) {
+    if (revision === undefined)
+      throw new Error(`the worktree at '${root}' names no full commit at HEAD, so no machine is made`,);
+    throw new Error(`the revision '${revision}' names no full commit in the worktree at '${root}', so no machine is made: ${gitFailureWordsOf(head,)}`,);
+  }
   /**
    Answer of the current branch query.
    */

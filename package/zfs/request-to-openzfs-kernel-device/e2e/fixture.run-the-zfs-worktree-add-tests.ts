@@ -17,7 +17,7 @@ import {
  Reuse the exact Cargo selection of the build. An unqualified nextest run would rebuild a wrapper
  without the test switches and let the interrupted adds go to completion.
  */
-export const addNextest = 'cargo nextest run --release --locked --features test-only-switches --test native_binary --test-threads 1 --no-capture --run-ignored all --color never';
+export const addNextest = 'cargo nextest run --locked --features test-only-switches --test native_binary --test-threads 1 --no-capture --run-ignored all --color never';
 
 
 //region Require evidence from the tests that apply to this invocation
@@ -78,6 +78,7 @@ export const asRoot = [
   'a_dirty_checkout_is_restored_to_the_commit_the_add_asks_for',
   'a_dirty_checkout_add_counts_the_git_listings_it_starts',
   'a_changed_attributes_file_in_the_main_checkout_declines_to_gits_checkout',
+  'an_add_accepts_plain_lfs_files_its_clean_filter_reports_modified',
   'slot_entries::a_removal_moves_the_files_aside_mounts_the_clone_and_removes_it',
   'slot_entries::a_second_cancellation_moves_the_files_aside_and_mounts_the_clone_again',
   'slot_entries::a_resumed_plan_with_new_work_in_a_remounted_clone_refuses_without_force',

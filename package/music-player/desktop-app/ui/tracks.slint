@@ -483,10 +483,10 @@ export component TrackListPane inherits Rectangle {
                         height: parent.height;
                         padding-left: root.text-inset;
                         padding-right: root.text-inset;
-                        padding-top: entry.supporting == "" && !entry.title-wrapped ? 0px : 12px;
+                        padding-top: entry.supporting == "" && parent.height <= root.row-min-height ? 0px : 12px;
                         padding-bottom: 0px;
                         // A row without a second line centers its title in the 48 px target; one with a second line starts 12 px down.
-                        alignment: entry.supporting == "" && !entry.title-wrapped ? LayoutAlignment.center : LayoutAlignment.start;
+                        alignment: entry.supporting == "" && parent.height <= root.row-min-height ? LayoutAlignment.center : LayoutAlignment.start;
                         spacing: 2px;
 
                         // Up to two lines (D207); a name that needs more ends in an ellipsis on the second line. The full

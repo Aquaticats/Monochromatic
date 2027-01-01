@@ -98,9 +98,6 @@
       "reason": "its cost is the caller's: the speed test of package/advisor/claude-code-mcp runs through it."
     }
   },
-  "package/chromapm/cli": {
-    "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
-  },
   "package/claude-code-plugin/hook-type": {
     "nothing-takes-time": "it holds TypeScript type declarations only, so nothing in it runs."
   },
@@ -223,6 +220,9 @@
       "package": "package/music-player/desktop-app",
       "reason": "its cost is the caller's: the speed test of package/music-player/desktop-app runs through it."
     }
+  },
+  "package/font/roboto-flex": {
+    "nothing-takes-time": "it holds one font file and its license, and no code of it runs; the two players measure what drawing with it costs."
   },
   "package/fs-id/core-rust": {
     "covered-by": {

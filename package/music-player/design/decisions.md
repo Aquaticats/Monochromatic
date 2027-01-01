@@ -7470,7 +7470,7 @@ No review of this revision by the owner is recorded.
   Avoiding a PCM copy alone left that result unchanged.
   At that revision the synthesis filter bank in `src/vendor/aac-decoder/src/sbr/qmf.rs`
   computed independent samples in parallel without changing the order of operations for a sample.
-  The [current AAC source](../../audio-decode/core-rust/src/vendor/rusty-aac-decoder) replaced it on 2026-12-31.
+  The [current AAC source](../../audio-decode/aac) replaced it on 2026-12-31.
   Keeping a source copy adds maintenance work.
   The registry version remains a separate control for every output sample.
 - `9b42485ecc4` connected both players.
@@ -8007,7 +8007,7 @@ Messages and screen readers:
   It goes when watching works again or another folder is opened.
   Until then the player looks through the folder again when its window comes to the front,
   at most once a minute.
-- **Each text is said once.**
+- Each text is said once.
   A text inside a row,
   a button or a group has no name of its own when that row,
   button or group already says it.
@@ -8026,7 +8026,7 @@ What stands behind both apps:
 
 ### D220. Freya is tried beside Slint for the desktop window (2026-12-31T15:10:00-05:00)
 
-The owner asked "What'd you think of https://github.com/freya-rs/freya ?",
+The owner asked "What'd you think of [https://github.com/freya-rs/freya](https://github.com/freya-rs/freya) ?",
 and on the first answer:
 "No,
 what?
@@ -8080,3 +8080,51 @@ which a row can report itself.
 With heights of their own it adds them up from the first row,
 so a small scroll at the end of a million rows took 6.4 ms against 0.07 ms with one height for all.
 A title in Roboto Flex's grade 150 broke at the same words as the regular one.
+
+### D221. One alpha release comes when everything of this stretch is finished, the generated screens too (2026-12-31T19:03:18-05:00)
+
+The owner at 18:59:
+"Yes 1 alpha release,
+when you finish everything."
+Asked what "everything" is,
+with "Both players,
+without the generated screens" recommended,
+the owner chose
+"With the generated screens too".
+
+This ends D200 for the work that began on 2026-12-28.
+
+So these have to be finished,
+which is **written by Claude** from the question's text:
+
+- the mends of the review of 2026-12-31
+  and the song list that no longer measures every name,
+- the play queue that both apps share,
+- Roboto Flex and the bold titles by grade on the desktop (D218),
+- Android rows compiled at install,
+- the place that names a fold on each desktop system (D210),
+- the desktop player on Wayland alone
+  ([no X11](../../../doc/decision/no-x11.md)),
+- Android's screens written from the desktop's `.slint` files,
+  the whole window included
+  ([the plan](../../../doc/planning/compose-screens-from-slint-files.md)).
+
+Nothing of the Freya trial (D220) is in it.
+It is one release,
+and it goes on the owner's phone and computer as every alpha does (D187).
+1.0 still waits for the owner's word (D197).
+
+The Mac file is built on a Mac of Namespace (D186).
+Its machines stop when the plan is used up
+([when, and what switches over by itself](../../../doc/decision/ci-provider.md),
+"The machines stop when the plan is used up").
+Claude asked what to do then,
+and wrongly wrote in the question that the allowance was used up already.
+The owner answered:
+"You'll have gh controlling our mac m1 via this machine's mvm soon TM.
+Coordinate well.
+If by the time namespace is exhausted and "soon" is still "soon",
+use gh's mac in the meantime."
+So the Mac of Namespace builds it as long as the plan lasts,
+and a Mac of GitHub's stands in after that,
+until the owner's own M1 can be reached through `mvm`.

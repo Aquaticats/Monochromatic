@@ -231,13 +231,6 @@ fn tier_in_parallel<V: TrackView + Sync + ?Sized>(
         "tiering a large bucket on several threads"
     );
     // Spawn one thread per slice and join their ranked lists in slice order.
-    #[cfg_attr(
-        dylint_lib = "monochromatic_lint_closure",
-        expect(
-            avoidable_closure,
-            reason = "std::thread::scope takes only a callable bounded by the scope, and the scoped spawn takes only a callable that borrows the view, the slice and the terms; no named function can carry them and no loop can start the threads"
-        )
-    )]
     return thread::scope(|scope| {
         let mut workers: Vec<std::thread::ScopedJoinHandle<'_, Vec<Ranked>>> = Vec::new();
         for slice in members.chunks(slice_len) {

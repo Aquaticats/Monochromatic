@@ -132,6 +132,10 @@ export type CreatedMachine = {
    */
   readonly provider?: BackendKind;
   /**
+   Whether the provider rented the machine as a spot machine, when known.
+   */
+  readonly spot?: boolean;
+  /**
    Whether the machine is a container or a virtual machine, when known.
    */
   readonly machineKind?: MachineKind;
@@ -627,6 +631,7 @@ export type Backend = {
    Google Cloud, Hyper-V, UTM, libvirt and virtual backends implement it.
    */
   readonly runCommit?: (args: {
+    readonly commit?: string;
     readonly image?: string;
     readonly name?: string;
     readonly host?: string;

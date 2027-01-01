@@ -20,14 +20,29 @@ use std::path::{
 /// `chromapm` verbs that open a network connection,
 /// as `package/chromapm/cli/README.md` documents them:
 /// `install` downloads what the lock names,
-/// `update` and `outdated` look versions up.
-const FETCHING_VERBS: &[&str] = &["install", "add", "update", "outdated"];
+/// `update` and `outdated` look versions up,
+/// and `fetch worker` downloads missing tools.
+const FETCHING_VERBS: &[&str] = &["install", "add", "update", "outdated", "fetch"];
 
 /// `chromapm` verbs that read the lock,
 /// the file system and archives already on disk,
 /// and open no connection.
 const OFFLINE_VERBS: &[&str] = &[
-    "list", "bin", "setup", "prune", "store", "cache", "allow", "forbid", "init", "doctor",
+    "list",
+    "bin",
+    "setup",
+    "prune",
+    "store",
+    "cache",
+    "allow",
+    "forbid",
+    "init",
+    "doctor",
+    "use",
+    "forget",
+    "leaves-out",
+    "catalog-specifiers",
+    "cache-folders",
 ];
 
 /// Root targets that must be found as fetching,
@@ -361,14 +376,19 @@ mod compiling_on_this_computer {
     pub const THE_OPTION_THAT_ALLOWS_COMPILING: &str = "compile-on-this-computer";
 }
 
+/// Compile the part of the parser that holds the verbs other programs ask,
+/// which the parser imports under this name.
+#[path = "../../../chromapm/cli/src/toolchain/verb_grammar_of_questions_other_programs_ask.rs"]
+mod verb_grammar_of_questions_other_programs_ask;
+
 /// Compile the actual parser in this repository-only control.
 #[path = "../../../chromapm/cli/src/toolchain/verb_grammar.rs"]
-mod command_line;
+mod verb_grammar;
 
 /// Read the commands and aliases Clap registers,
 /// including names declared by helper functions.
 fn grammar_verbs() -> Grammar {
-    return command_line::build_command()
+    return verb_grammar::build_command()
         .get_subcommands()
         .map(|command| {
             return (
