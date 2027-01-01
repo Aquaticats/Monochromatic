@@ -86,6 +86,8 @@ export function devToolsReleaseRowsOf(pins: DevToolsRecipePins,): DevToolsReleas
       .release,
     'podman': pins.podman
       .release,
+    'pwsh': pins.pwsh
+      .release,
     'rust': pins.rust
       .release,
     'rustup-init': pins.rustupInit

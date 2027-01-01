@@ -63,16 +63,3 @@ because that package's own crate compiles again in every worktree
 - As before:
   no build waits once its copy is there,
   and all of the waste stays.
-
-## What is still to be done
-
-Written on 2026-12-31;
-delete this section when all three are installed.
-The order keeps every build filled:
-
-1.  The copying becomes a package of its own that both programs can use.
-2.  `cargo-shadow` copies at the first build.
-3.  The ZFS clone stops bringing the build folders inside the repository along,
-    such as `package/ide/app/target`:
-    what a linker wrote there in the seconds before the clone arrives as zeros
-    ([why](../troubleshooting/openzfs-a-snapshot-lacks-what-was-written-through-a-memory-map.md)).

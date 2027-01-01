@@ -157,6 +157,17 @@ What it gives up:
   [lines 1202 to 1207](https://github.com/Aquaticat/slint/blob/0a499eeced5befb255fa4129d2a3e7a8a6afca16/internal/core/window.rs#L1202-L1207)).
   But code that moves the list and reads the number right after still gets the old one,
   so a function that moves it has to bring the number up to date itself.
+- Slint itself is such code.
+  After a wheel step it looks at once which element lies under the pointer
+  ([`internal/core/input.rs`, lines 2070 to 2087](https://github.com/Aquaticat/slint/blob/0a499eeced5befb255fa4129d2a3e7a8a6afca16/internal/core/input.rs#L2070-L2087)),
+  before the `changed` handlers run.
+  With the number set only in `changed content-y`,
+  the hover shade fell on a row two places below the pointer
+  and stayed there until the pointer moved.
+  The `Flickable` calls `flicked` between the move and that look
+  ([`internal/core/items/flickable.rs`, lines 1556 to 1560](https://github.com/Aquaticat/slint/blob/0a499eeced5befb255fa4129d2a3e7a8a6afca16/internal/core/items/flickable.rs#L1556-L1560)),
+  so the number has to be brought up to date there as well:
+  `flicked => { root.update-visible-rows(); }`.
 - Everything the number depends on needs a handler of its own:
   the position,
   the rows,

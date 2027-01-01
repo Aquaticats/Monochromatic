@@ -209,6 +209,8 @@ export const asRoot = [
   'grants::every_withheld_permission_refuses_or_warns_as_the_record_says',
   'grants::the_whole_delegation_prints_no_line',
   'grants::the_adds_writes_succeed_for_the_account_with_each_removal_permission_withheld',
+  'a_cargo_target_folder_written_before_the_add_snapshot_does_not_reach_the_worktree',
+  'a_plain_file_written_before_the_add_snapshot_arrives_whole_in_the_worktree',
 ] as const;
 
 /**
