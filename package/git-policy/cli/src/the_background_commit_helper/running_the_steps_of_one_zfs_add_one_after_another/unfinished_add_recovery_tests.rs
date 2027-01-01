@@ -768,6 +768,48 @@ fn a_failed_rollback_says_its_line_and_lets_a_typed_removal_go_on() {
     remove(root.as_path());
 }
 
+/// A command that selects a registration under another name than its slot's
+/// still refuses the unfinished add whose record names that registration.
+/// Why:
+///  Git names a registration `foo1` when `foo` is already taken,
+/// so the record filed under `foo` names
+///  `.git/worktrees/foo1`.
+/// Reading only the record named like the registration would miss it and let the command
+///  delete the registration recovery removes.
+#[test]
+fn a_selected_registration_under_another_name_still_refuses_its_slots_add() {
+    let root: PathBuf = fixture("unfinished-add-selected-other-name");
+    let common: PathBuf = common_directory_in(root.as_path());
+    let slot: PathBuf = root.join(".claude").join("worktrees").join("foo");
+    let registration: PathBuf = common.join("worktrees").join("foo1");
+    std::fs::create_dir_all(slot.as_path()).expect("the slot folder");
+    std::fs::create_dir_all(registration.as_path()).expect("the registration folder");
+    let record: BindingRecord = record_naming(
+        Phase::Mounted,
+        slot.as_path(),
+        registration.as_path(),
+        Some(b"gitdir: /fixture/.claude/worktrees/foo\n".to_vec()),
+    );
+    publish_under(common.as_path(), &record, "foo");
+    let refusal: String = recover_unfinished_adds_before_a_command(
+        Path::new("/nonexistent-real-git"),
+        &[],
+        Some(registration.as_path()),
+        Some(registration.as_path()),
+        &[],
+        None,
+        None,
+        false,
+        false,
+    )
+    .expect_err("the selected registration of an unfinished add is refused");
+    assert!(
+        refusal.contains("unfinished worktree `foo`"),
+        "the refusal names the slot whose registration was selected: {refusal}"
+    );
+    remove(root.as_path());
+}
+
 /// A command inside a copied slot refuses when its binding is missing or unreadable.
 #[test]
 fn a_command_inside_a_copied_slot_without_a_readable_record_is_refused() {
