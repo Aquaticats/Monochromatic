@@ -587,6 +587,46 @@ fn a_held_rewrite_shows_both_lines_and_runs_the_new_one() {
     }
 }
 
+/// The question takes its messages with it,
+/// and how to undo a command is needed only once it has run.
+#[test]
+fn a_text_for_afterwards_stays_when_the_changed_line_ran() {
+    let rules = r#"{"rules":[{"name":"typed-to-rewritten","rewrite":{"replace":"^typed","with":"rewritten"},"hold":true,"afterwards":"bring it back with undo"}]}"#;
+    for shell in installed_shells("a_text_for_afterwards_stays_when_the_changed_line_ran") {
+        let extra: Vec<String> = vec![
+            append_function(shell, "typed", "typed.log"),
+            append_function(shell, "rewritten", "rewritten.log"),
+        ];
+        let mut session = Session::start_observed(shell, &[("rules.jsonc", rules)], &extra);
+        let typed_log: PathBuf = session.home().join("typed.log");
+        let rewritten_log: PathBuf = session.home().join("rewritten.log");
+        session.type_line("typed");
+        session
+            .answer_until_file("0", &typed_log)
+            .expect("the line as it was typed");
+        session.wait_quiet(Duration::from_millis(300));
+        assert!(
+            !session.output().contains("bring it back"),
+            "shell {shell:?} spoke of a change that was not made: {}",
+            session.output()
+        );
+        let before: usize = session.output_len();
+        session.type_line("typed");
+        session
+            .answer_until_file("\r", &rewritten_log)
+            .expect("the changed line");
+        assert!(
+            session.wait_for_output_after(
+                before,
+                "rule \"typed-to-rewritten\": bring it back with undo",
+                common::hooks::SHELL_RESPONSE_LIMIT
+            ),
+            "shell {shell:?} did not show the text: {}",
+            session.output()
+        );
+    }
+}
+
 /// A line taken from the history later should be the one that ran.
 #[test]
 fn history_holds_one_copy_of_the_rewritten_line() {
