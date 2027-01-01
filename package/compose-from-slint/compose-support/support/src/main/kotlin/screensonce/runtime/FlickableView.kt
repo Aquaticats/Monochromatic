@@ -142,7 +142,23 @@ import androidx.compose.ui.input.pointer.pointerInput
 // ```ts
 // import { onSizeChanged } from '@compose/ui/layout';
 // ```
+// What: `onGloballyPositioned` reports the viewport's place in the window.
+// Why: a Flickable whose written source reads absolute-position records its window place.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { onGloballyPositioned } from '@compose/ui/layout';
+// ```
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
+// What: `positionInRoot` reads the viewport's logical offset inside the activity window.
+// Why: absolute-position is in window logical pixels.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { positionInRoot } from '@compose/ui/layout';
+// ```
+import androidx.compose.ui.layout.positionInRoot
 // What: `LocalDensity` converts between device pixels and logical pixels.
 // Why: ScrollState stores pixels while Slint offsets are logical units.
 //
@@ -332,6 +348,21 @@ private fun SlintFlickableSurface(
         .onSizeChanged { size ->
             runtime.recordViewport(size.width / density.density, size.height / density.density)
         }
+        // Record the window place when the written source reads absolute-position.
+        .then(
+            if (element.tracksAbsolutePosition) {
+                Modifier.onGloballyPositioned { coordinates ->
+                    val place = coordinates.positionInRoot()
+                    val logicalX = place.x / density.density
+                    val logicalY = place.y / density.density
+                    element.absoluteX.set(logicalX)
+                    element.absoluteY.set(logicalY)
+                    element.absolutePosition.set(LogicalPosition(logicalX, logicalY))
+                }
+            } else {
+                Modifier
+            },
+        )
         // Mouse drag pans only when mouse-drag-pan-enabled is true; touch panning and the wheel stay unaffected.
         .pointerInput(element.mouseDragPanEnabled.value) {
             if (element.mouseDragPanEnabled.value) return@pointerInput
