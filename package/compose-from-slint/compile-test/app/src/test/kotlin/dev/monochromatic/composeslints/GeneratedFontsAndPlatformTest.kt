@@ -302,7 +302,7 @@ class GeneratedFontsAndPlatformTest {
             composeTestRule.waitForIdle()
             for (script in scripts) {
                 // Slint's width for this name at this size.
-                val expected = measurements.getJSONObject(script).getDouble(textScale.toString()).toFloat()
+                val expected = measurements.getJSONObject(script).getDouble((textScale * 100).toString()).toFloat()
                 // The drawn width of the plain name.
                 val plain = textWidth("${script}Plain")
                 // The drawn width of the grade 150 name.
