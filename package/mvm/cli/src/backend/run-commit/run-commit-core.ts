@@ -17,6 +17,7 @@ import { isRecordProviderName, } from '../provider-records.ts';
 import { ownedRunRecordPort, } from '../run-owned-machines.ts';
 import { startRunCommitLocks, } from './run-commit-locks.ts';
 import { chooseAttempt, } from './run-commit-choose-attempt.ts';
+import { keepingNoNewDisk, } from './port-that-keeps-no-disk.ts';
 import {
   commandScriptForPortOf,
   prepareRunCommitPlan,
@@ -205,15 +206,25 @@ export async function runCommitWithPorts({
       const { port, } = attempt;
       if ((port.recordsOwnMachine === true) || (port.removesLeftMachinesItself === true)
         || (!isRecordProviderName(attempt.provider,))) {
+        if (effectiveArgs.keepNoDisk === true) {
+          return {
+            ...attempt,
+            port: keepingNoNewDisk(port,),
+          };
+        }
         return attempt;
       }
+      /**
+       Port with the run-owned record wrapper the core adds.
+       */
+      const recordedPort = ownedRunRecordPort({
+        port: attempt.port,
+        provider: attempt.provider,
+        ...((records === undefined) ? {} : { records, }),
+      },);
       return {
         ...attempt,
-        port: ownedRunRecordPort({
-          port: attempt.port,
-          provider: attempt.provider,
-          ...((records === undefined) ? {} : { records, }),
-        },),
+        port: (effectiveArgs.keepNoDisk === true) ? keepingNoNewDisk(recordedPort,) : recordedPort,
       };
     },);
     /**
