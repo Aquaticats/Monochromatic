@@ -26,6 +26,14 @@ import androidx.compose.foundation.border
 // import { Box, absoluteOffset, fillMaxSize, height, size, width } from '@compose/foundation/layout';
 // ```
 import androidx.compose.foundation.layout.Box
+// What: `BoxWithConstraints` gives its content the incoming constraints before the content composes.
+// Why: a component root records the size its parent's bounded constraints already gave it before its first measure.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { BoxWithConstraints } from '@compose/foundation/layout';
+// ```
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -318,6 +326,22 @@ import androidx.compose.runtime.CompositionLocalProvider
 // import { remember } from '@compose/runtime';
 // ```
 import androidx.compose.runtime.remember
+// What: `import androidx.compose.runtime.compositionLocalOf` makes the root BoxScope visible to placed overlays.
+// Why: a full-parent overlay calls the scope's matchParentSize so it takes the root's final box size.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { createContext } from '@compose/runtime';
+// ```
+import androidx.compose.runtime.compositionLocalOf
+// What: `import androidx.compose.foundation.layout.BoxScope` types the root box scope supplied to placed children.
+// Why: matchParentSize is a member of BoxScope and fills the final box of the Compose Box around it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { BoxScope } from '@compose/foundation-layout';
+// ```
+import androidx.compose.foundation.layout.BoxScope
 
 // What: `import androidx.compose.ui.focus.FocusRequester` and `focusRequester` address the root focus group.
 // Why: a popup asks the root group to save and restore its previously focused child.
@@ -428,6 +452,15 @@ private fun DrawScope.drawSlintBackground(state: RectangleState, density: Float)
     drawPath(path = path, brush = brush)
 }
 
+// What: `LocalSlintBoxScope` carries the root BoxScope to placed children so a full-parent overlay can fill that box.
+// Why: a component root without a written size sizes from its content children, and its overlays must take that box.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const LocalSlintBoxScope = createContext<BoxScope | null>(null);
+// ```
+val LocalSlintBoxScope = compositionLocalOf<BoxScope?> { null }
+
 // What: `@Composable fun SlintComponent(state, modifier, content)` wraps a component's written children.
 // Why: it draws the root's background and border, tracks its assigned size and applies root semantics.
 //
@@ -447,14 +480,42 @@ fun SlintComponent(
     FlushSlintChanges()
     // Current density to convert the assigned pixel size to logical dp.
     val density = LocalDensity.current
+    // What: `fillsWidth` and `fillsHeight` say whether this component's written size follows its parent's box.
+    // Why: filling the parent keeps the component as tall as the final box instead of pinning its old assigned height.
+    val fillsWidth: Boolean = state.widthFillsParent
+    // True when this component's height follows its parent's box.
+    val fillsHeight: Boolean = state.heightFillsParent
     // The box's size from its caller, shared by the hidden measuring box and the drawn root.
     val sizedModifier = modifier.then(
-        if (state.width.value > 0f && state.height.value > 0f) {
+        if (fillsWidth || fillsHeight) {
+            // Fill an axis that follows the parent, keep a written length, and fill any axis the source left open.
+            var sized: Modifier = Modifier
+            if (fillsWidth) {
+                sized = sized.fillMaxWidth()
+            } else if (state.width.value > 0f) {
+                sized = sized.width(state.width.value.dp)
+            } else {
+                sized = sized.fillMaxWidth()
+            }
+            if (fillsHeight) {
+                sized = sized.fillMaxHeight()
+            } else if (state.height.value > 0f) {
+                sized = sized.height(state.height.value.dp)
+            } else {
+                sized = sized.fillMaxHeight()
+            }
+            sized
+        } else if (state.width.value > 0f && state.height.value > 0f) {
             Modifier.size(state.width.value.dp, state.height.value.dp)
         } else {
             Modifier.fillMaxSize()
         },
     )
+    // What: `state.width.value` and `state.height.value` are the written lengths of a component root.
+    // Why: a root whose source or caller wrote a length knows that size before Compose measures it,
+    // so a binding that reads the root's size during composition gets a number instead of NaN.
+    if (state.width.value > 0f) state.offerWidth(state.width.value)
+    if (state.height.value > 0f) state.offerHeight(state.height.value)
     // A hidden root draws nothing, but still records the size its caller gave it.
     // Why: a scroll bar's visible binding reads its own height, which only layout reports after measuring.
     if (!state.visible.value) {
@@ -511,22 +572,39 @@ fun SlintComponent(
     val defaultFamily = rootDefaults?.defaultFontFamily?.value.orEmpty()
     // The window's written default variations, or empty to keep an enclosing default.
     val defaultVariations = rootDefaults?.defaultFontVariations?.value ?: emptyList()
-    // The root's focus is in reach of every popup below it.
-    CompositionLocalProvider(LocalSlintRootFocus provides rootFocus) {
+    // The root's drawn body, shared by a screen root and a nested component.
+    val body: @Composable () -> Unit = {
         ProvideSlintFontDefaults(defaultFamily, defaultVariations) {
             // Draw the root and its written children at Slint's physical top left inside the screen's motion host.
-            Box(modifier = base, contentAlignment = AbsoluteAlignment.TopLeft) {
+            BoxWithConstraints(modifier = base, contentAlignment = AbsoluteAlignment.TopLeft) {
+                // What: `constraints` are the bounds the parent offers this root before its children compose.
+                // Why: when the parent bounds the root, that offered box is the size the root takes,
+                // so its children see a number for the root's width and height on the first drawing.
+                if (constraints.hasBoundedWidth) state.offerWidth(constraints.maxWidth / density.density)
+                if (constraints.hasBoundedHeight) state.offerHeight(constraints.maxHeight / density.density)
                 // Slint draws a rectangle's border before its children, so a child patch in the page colour hides the border.
                 if (state is RectangleState && state.borderWidth.value > 0f) {
                     Box(modifier = Modifier.matchParentSize().border(state.borderWidth.value.dp, state.borderColor.value, slintCornerShape(state)))
                 }
-                SlintHostAnswersHost {
-                    SlintMotionHost(reducedMotion = LocalSlintContext.current.host.reducedMotion) {
-                        content()
+                // The BoxScope its content children see, so a full-parent overlay fills this Box's final size.
+                val boxScope: BoxScope = this
+                CompositionLocalProvider(LocalSlintBoxScope provides boxScope) {
+                    SlintHostAnswersHost {
+                        SlintMotionHost(reducedMotion = LocalSlintContext.current.host.reducedMotion) {
+                            content()
+                        }
                     }
                 }
             }
         }
+    }
+    // The root's focus is in reach of every popup below it; a nested component reuses the outer one.
+    if (inheritedFocus == null) {
+        // Count the local this screen provides while an opening is measured.
+        SlintMeasurement.recordCompositionLocals(1)
+        CompositionLocalProvider(LocalSlintRootFocus provides rootFocus, content = body)
+    } else {
+        body()
     }
 }
 
@@ -752,6 +830,12 @@ fun SlintPlace(
     height: Float,
     widthPercent: Float = Float.NaN,
     heightPercent: Float = Float.NaN,
+    // True when the written width follows the parent's box, so this child fills the parent's final width.
+    fillWidth: Boolean = false,
+    // True when the written height follows the parent's box, so this child fills the parent's final height.
+    fillHeight: Boolean = false,
+    // True when this full-parent child has no content of its own, so it takes the parent Box's final size.
+    matchParent: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     // A written width or height is finite, including zero; NaN means the source gave that axis no length.
@@ -764,11 +848,23 @@ fun SlintPlace(
         fixedHeight -> Modifier.requiredHeight(height.dp)
         else -> Modifier
     }
-    // Percent sizing reads the parent's bounded width and height directly, without unbounded wrapping.
+    // Percent and fill sizing read the parent's bounded width and height directly, without unbounded wrapping.
     val percentSized = Modifier
         .then(if (!widthPercent.isNaN()) Modifier.fillMaxWidth(widthPercent / 100f) else Modifier)
         .then(if (!heightPercent.isNaN()) Modifier.fillMaxHeight(heightPercent / 100f) else Modifier)
+        .then(if (fillWidth) Modifier.fillMaxWidth() else Modifier)
+        .then(if (fillHeight) Modifier.fillMaxHeight() else Modifier)
         .then(sized)
+    // What: `parentScope` is the root BoxScope an overlay child can call matchParentSize on.
+    // Why: a full-parent child without content takes the parent Box's final height after content children size it.
+    val parentScope = LocalSlintBoxScope.current
+    // What: `matchParentSized` keeps an overlay at the parent Box's final size, or empty outside a component root.
+    // Why: Compose's Box measures matchParentSize children after the content children give the box its height.
+    val matchParentSized: Modifier = if (matchParent && parentScope != null) {
+        with(parentScope) { Modifier.matchParentSize() }
+    } else {
+        Modifier
+    }
     // Offset the cell at its physical top-left even when it is larger than its parent.
     // An axis without a length of its own stays bounded by the parent, as Slint fills the parent there;
     // a scrolling child would otherwise be measured with an endless height, which Compose refuses.
@@ -777,6 +873,7 @@ fun SlintPlace(
             .absoluteOffset(x.dp, y.dp)
             .wrapContentWidth(AbsoluteAlignment.Left, unbounded = fixedWidth)
             .wrapContentHeight(Alignment.Top, unbounded = fixedHeight)
+            .then(matchParentSized)
             .then(percentSized),
     ) {
         content()

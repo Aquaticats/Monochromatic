@@ -381,14 +381,15 @@ impl Writer {
         if kind == ScopeKind::Repeater {
             let item_parameter = names::pascal(&model_field);
             let index_parameter = names::pascal(&index_field);
+            // The row item and index are live so a reused row wakes when the list changes them.
             writeln!(
                 out,
-                "    val {model_field} = Prop<{item_type_text}>(initial{item_parameter})"
+                "    val {model_field} = Prop<{item_type_text}>(initial{item_parameter}, true)"
             )
             .expect("writing into a String cannot fail");
             writeln!(
                 out,
-                "    val {index_field} = Prop<Int>(initial{index_parameter})"
+                "    val {index_field} = Prop<Int>(initial{index_parameter}, true)"
             )
             .expect("writing into a String cannot fail");
         }

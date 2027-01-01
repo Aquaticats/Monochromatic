@@ -748,6 +748,8 @@ fun SlintMotionHost(
     SlintMotionRuntime.reducedMotion = reducedMotion
     // Count this host before content composes, so an animation a retained screen reads knows a host exists.
     remember { SlintMotionRuntime.hostEntered() }
+    // Count the local this host provides while an opening is measured.
+    SlintMeasurement.recordCompositionLocals(1)
     CompositionLocalProvider(LocalSlintMotionHost provides true) {
         content()
     }

@@ -48,7 +48,7 @@ import androidx.compose.ui.Modifier
 // ```
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 
 // What:     `import androidx.compose.ui.unit.DpRect` holds one node's placed box in dp.
@@ -150,7 +150,7 @@ class UnfoldedFoldersHeaderClearanceWiringTest {
         composeTestRule.waitForIdle()
         /** Bounds of the placed Open action, the header's trailing control. */
         val openBounds: DpRect = composeTestRule
-            .onNode(hasClickAction().and(hasText("Open")))
+            .onNode(hasClickAction().and(hasContentDescription("Open folder")))
             .getUnclippedBoundsInRoot()
         /** Right edge the pane end clearance leaves for the header's trailing control. */
         val expectedRight: Float = PANE_WIDTH_DP - clearance.endDp

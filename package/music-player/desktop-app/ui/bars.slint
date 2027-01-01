@@ -1,5 +1,6 @@
 // Top bars for the player screens: the folded cover row, the unfolded Folders header, and the unfolded track header.
-// Ports PlayerTopBars.kt. Glyph path data is copied from PlayerIcons.kt on a 24 by 24 grid.
+// Android draws them through PlayerHeadersFromSlint.kt. Glyph path data is copied from PlayerIcons.kt on a 24 by 24
+// grid.
 import { Theme } from "theme.slint";
 import { HeadingText } from "heading_text.slint";
 import { StateLayer } from "state_layer.slint";
@@ -284,6 +285,12 @@ export component CoverTopRow inherits Rectangle {
     in property <bool> picker-open;
     // True when the search button takes room before the Open pill.
     in property <bool> show-search;
+    // True to draw the folder trigger; false keeps its room empty while no folder is named.
+    in property <bool> show-trigger: true;
+    // True while there is a folder to pick; false switches the trigger off and fades its caret.
+    in property <bool> trigger-enabled: true;
+    // Room above the row kept clear for a system bar or a camera hole; zero on a desktop.
+    in property <length> top-inset: 0px;
     // Top and bottom of a lying fold's hinge band in window pixels; zero when none crosses the window (E3).
     in property <length> band-top: 0px;
     in property <length> band-bottom: 0px;
@@ -331,18 +338,20 @@ export component CoverTopRow inherits Rectangle {
 
     // Distance the row moves down below a lying fold's band (E3).
     out property <length> fold-shift: fold-row.shift;
-    // The row's least height and a lying fold's strip below the band.
-    height: root.row-height + root.fold-shift;
+    // The row's least height, the system inset above it and a lying fold's strip below the band.
+    height: root.top-inset + root.row-height + root.fold-shift;
     // The header row moves below a lying fold's band by the component's strip, as the Permissions row does.
     fold-row := RowClearOfLyingFold {
         // The strip spans the header's width.
         width: root.width;
-        // The strip spans the header's height, including its own padding.
-        height: root.height;
+        // The strip spans the header's height below the system inset, including its own padding.
+        height: root.row-height + root.fold-shift;
+        // The header row starts below the system inset.
+        y: root.top-inset;
         band-top: root.band-top;
         band-bottom: root.band-bottom;
-        // The header stands at the window's top edge; its whole row is kept off the band.
-        row-top: 0px;
+        // The header stands below the system inset at the window's top edge; its whole row is kept off the band.
+        row-top: root.top-inset;
         row-height: root.row-height;
         text-height: root.row-height;
         row := HorizontalLayout {
@@ -359,6 +368,8 @@ export component CoverTopRow inherits Rectangle {
             trigger := Rectangle {
                 horizontal-stretch: 1;
                 min-width: 0px;
+                // Without a folder to name the trigger keeps its room but draws nothing and takes no press or focus.
+                visible: root.show-trigger;
                 // A least 48 px target, with the text centered inside it.
                 min-height: Theme.touch-target;
                 // Pill-shaped hover and pressed layer over the whole trigger, 40 px tall centered in the target.
@@ -396,8 +407,12 @@ export component CoverTopRow inherits Rectangle {
                         wrap: no-wrap;
                     }
                     if root.picker-open: CaretUpGlyph {
+                        // Switched off, the caret fades while the word beside it stays as readable as any heading.
+                        opacity: root.trigger-enabled ? 1 : 0.38;
                     }
                     if !root.picker-open: CaretDownGlyph {
+                        // Switched off, the caret fades while the word beside it stays as readable as any heading.
+                        opacity: root.trigger-enabled ? 1 : 0.38;
                     }
                     // Room after the caret keeps the title at its own width instead of sharing the trigger's.
                     Rectangle {
@@ -407,6 +422,8 @@ export component CoverTopRow inherits Rectangle {
                 }
                 trigger-touch := TouchArea {
                     mouse-cursor: pointer;
+                    // A switched-off trigger takes no tap, as a disabled button does.
+                    enabled: root.trigger-enabled;
                     clicked => {
                         Focus.ring-visible = false;
                         root.toggle-picker(false);
@@ -420,6 +437,9 @@ export component CoverTopRow inherits Rectangle {
                 trigger-stop := PlayerStop {
                     label: "folder-trigger";
                     spoken-name: "Folder: " + root.folder-title;
+                    // A switched-off trigger refuses focus and is reported disabled to assistive technology.
+                    enabled: root.trigger-enabled && Focus.player-active;
+                    accessible-enabled: root.trigger-enabled;
                     accessible-expandable: true;
                     accessible-expanded: root.picker-open;
                     activated => {
@@ -527,6 +547,8 @@ export component UnfoldedFoldersHeader inherits Rectangle {
     // Distance the title and the Open button keep from the pane's end edge: zero without an upright fold there,
     // and the fold clearance across the pane when one crosses the window (E2).
     in property <length> end-inset: 0px;
+    // Room above the row kept clear for a system bar or a camera hole; zero on a desktop.
+    in property <length> top-inset: 0px;
     // Top and bottom of a lying fold's hinge band in window pixels; zero when none crosses the window (E3).
     in property <length> band-top: 0px;
     in property <length> band-bottom: 0px;
@@ -561,18 +583,20 @@ export component UnfoldedFoldersHeader inherits Rectangle {
 
     // Distance the row moves down below a lying fold's band (E3).
     out property <length> fold-shift: fold-row.shift;
-    // The row's least height and a lying fold's strip below the band.
-    height: root.row-height + root.fold-shift;
+    // The row's least height, the system inset above it and a lying fold's strip below the band.
+    height: root.top-inset + root.row-height + root.fold-shift;
     // The header row moves below a lying fold's band by the component's strip, as the Permissions row does.
     fold-row := RowClearOfLyingFold {
         // The strip spans the header's width.
         width: root.width;
-        // The strip spans the header's height, including its own padding.
-        height: root.height;
+        // The strip spans the header's height below the system inset, including its own padding.
+        height: root.row-height + root.fold-shift;
+        // The header row starts below the system inset.
+        y: root.top-inset;
         band-top: root.band-top;
         band-bottom: root.band-bottom;
-        // The header stands at the window's top edge; its whole row is kept off the band.
-        row-top: 0px;
+        // The header stands below the system inset at the window's top edge; its whole row is kept off the band.
+        row-top: root.top-inset;
         row-height: root.row-height;
         text-height: root.row-height;
         row := HorizontalLayout {
@@ -620,8 +644,12 @@ export component UnfoldedTrackHeader inherits Rectangle {
     in property <string> folder-title;
     // True when the search button takes room before settings.
     in property <bool> show-search;
+    // True to draw the folder title; false keeps its room empty while no folder is named.
+    in property <bool> show-title: true;
     // Distance the pane title keeps from the pane's start edge: the fold clearance when an upright fold crosses here (E2).
     in property <length> start-inset: 0px;
+    // Room above the row kept clear for a system bar or a camera hole; zero on a desktop.
+    in property <length> top-inset: 0px;
     // Top and bottom of a lying fold's hinge band in window pixels; zero when none crosses the window (E3).
     in property <length> band-top: 0px;
     in property <length> band-bottom: 0px;
@@ -638,18 +666,20 @@ export component UnfoldedTrackHeader inherits Rectangle {
 
     // Distance the row moves down below a lying fold's band (E3).
     out property <length> fold-shift: fold-row.shift;
-    // The row's least height and a lying fold's strip below the band.
-    height: root.row-height + root.fold-shift;
+    // The row's least height, the system inset above it and a lying fold's strip below the band.
+    height: root.top-inset + root.row-height + root.fold-shift;
     // The header row moves below a lying fold's band by the component's strip, as the Permissions row does.
     fold-row := RowClearOfLyingFold {
         // The strip spans the header's width.
         width: root.width;
-        // The strip spans the header's height, including its own padding.
-        height: root.height;
+        // The strip spans the header's height below the system inset, including its own padding.
+        height: root.row-height + root.fold-shift;
+        // The header row starts below the system inset.
+        y: root.top-inset;
         band-top: root.band-top;
         band-bottom: root.band-bottom;
-        // The header stands at the window's top edge; its whole row is kept off the band.
-        row-top: 0px;
+        // The header stands below the system inset at the window's top edge; its whole row is kept off the band.
+        row-top: root.top-inset;
         row-height: root.row-height;
         text-height: root.row-height;
         row := HorizontalLayout {
@@ -665,6 +695,8 @@ export component UnfoldedTrackHeader inherits Rectangle {
             // The title of the pane: a person who goes through the window piece by piece hears here which pane begins. The row of
             // the open folder can be out of view, so it does not stand in for this.
             pane-title := HeadingText {
+                // Without a folder name only its room is kept, so no empty heading stops a screen reader.
+                visible: root.show-title;
                 font-variations: Theme.variations(self.font-size, 0);
                 horizontal-stretch: 1;
                 min-width: 0px;

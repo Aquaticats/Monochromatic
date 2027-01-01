@@ -16,6 +16,14 @@ import androidx.compose.runtime.getValue
 // ```ts
 // import { createContext } from '@compose/runtime';
 // ```
+// What: `import androidx.compose.runtime.MutableState` names Compose's readable state-holder type.
+// Why: a live `Prop` holds one state cell whose reads a composition observes, and a plain `Prop` holds none.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { MutableState } from '@compose/runtime';
+// ```
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.compositionLocalOf
 
 // What: `import androidx.compose.runtime.mutableStateOf` creates a Compose state cell whose reads are tracked.
@@ -236,6 +244,18 @@ class SlintContext(
 // ```
 val LocalSlintContext = compositionLocalOf { SlintContext() }
 
+// What: `fun slintMutableStateOf(value)` creates one Compose state cell and counts it while measuring.
+// Why: all generated support state cells pass one place so a measurement sees every cell it creates.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function slintMutableStateOf<T>(value: T) { SlintMeasurement.recordMutableState(); return mutableStateOf(value); }
+// ```
+internal fun <T> slintMutableStateOf(value: T) = run {
+    SlintMeasurement.recordMutableState()
+    mutableStateOf(value)
+}
+
 // What: `object SlintPropEvaluations` counts binding lambda runs for a test while enabled.
 // Why: a scroll must evaluate no binding whose inputs did not change, and a test needs that count.
 //
@@ -401,20 +421,54 @@ object SlintPropEvaluations {
     }
 }
 
-// What: `class Prop<T>(initial: T)` is one Slint property: either a stored value or a binding recomputed from what it reads.
-// Why: every written property has one Kotlin type, read as a value and bound with `bind`; a write clears the binding,
-// as assigning a bound property does in Slint.
+// What: `object SlintLateWrites` wakes generated screens when a property without its own Compose state is written.
+// Why: a property that no written code binds or changes keeps no state cell, and an unexpected later write still
+// reaches the screen that read it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const SlintLateWrites = { version: state(0), bump() { version += 1; } };
+// ```
+object SlintLateWrites {
+    // What: `var version: Int by slintMutableStateOf(0)` changes on each late write of a plain property.
+    // Why: every read of a plain property reads it, so a late write reaches every reader.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let version = state(0);
+    // ```
+    var version: Int by slintMutableStateOf(0)
+        // Only `bump` changes the version.
+        private set
+
+    // What: `fun bump()` tells every reader of a plain property that a late write changed what it shows.
+    // Why: a reader of a plain property subscribed to this one shared version instead of a per-property cell.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function bump() { SlintMeasurement.recordLateWrite(); version += 1; }
+    // ```
+    fun bump() {
+        SlintMeasurement.recordLateWrite()
+        version += 1
+    }
+}
+
+// What: `class Prop<T>(initial: T, live: Boolean = false)` is one Slint property: a plain value, a live Compose
+// state value, or a binding recomputed from what it reads.
+// Why: every written property has one Kotlin type, while only a property the host can write or a dynamic value
+// allocates a Compose state cell; a plain constant costs no cell and records no state read.
 //
 // In TS you'd write (pseudocode):
 // ```ts
 // class Prop<T> {
-//   private stored: T; private binding?: () => T;
-//   constructor(initial: T) { this.stored = initial; }
-//   get value(): T { return this.binding ? this.binding() : this.stored; }
-//   set value(v: T) { this.binding = undefined; this.stored = v; }
-//   init(v: T) { this.binding = undefined; this.stored = v; }
+//   private stored: T; private storedState?: MutableState<T>; private binding?: () => T;
+//   constructor(initial: T, live = false) { this.stored = initial; if (live) this.storedState = state(initial); }
+//   get value(): T { return this.binding ? this.binding() : (this.storedState ? this.storedState.value : this.stored); }
+//   set value(v: T) { this.binding = undefined; this.store(v); }
+//   init(v: T) { this.binding = undefined; this.store(v); }
 //   bind(compute: () => T) { this.binding = compute; }
-//   set(v: T) { this.binding = undefined; this.stored = v; }
+//   set(v: T) { this.binding = undefined; this.store(v); }
 // }
 // ```
 class Prop<T>(
@@ -426,6 +480,15 @@ class Prop<T>(
     // initial: T
     // ```
     initial: T,
+    // What: `live: Boolean = false` says whether this property allocates its own Compose state cell now.
+    // Why: a declared component or global property can be written at runtime, while a built-in element's constant
+    // property needs no cell until something writes it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // live = false
+    // ```
+    live: Boolean = false,
 ) {
     // What: `private var delegate: Prop<T>? = null` points this property to another property it is linked with.
     // Why: a two-way link makes two properties one; writes and reads follow the delegate chain to the property that
@@ -475,28 +538,35 @@ class Prop<T>(
         return current
     }
 
-    // What: `private var stored: T by mutableStateOf(initial)` is the value held in Compose state.
-    // Why: Compose tracks reads of state inside drawing and layout, so only readers run again when the value changes.
+    // What: `private var storedValue: T = initial` holds the plain value before any state cell exists.
+    // Why: a property nobody binds or writes pays no Compose state cell at all.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // private stored = mutableStateOf(initial);
+    // private storedValue: T = initial;
     // ```
-    private var stored: T by mutableStateOf(initial)
+    private var storedValue: T = initial
 
-    // What: `private var binding: (() -> T)? by mutableStateOf(null)` holds the recomputing expression, or null when the value is stored.
-    // Why: a binding reruns whenever a property it reads changes, and storing the binding in Compose state makes a
-    // later `set` or `bind` redraw readers that had only read a constant binding.
-    // Gotcha: a plain `var` here would leave readers of `prop: true` unsubscribed until someone wrote the property,
-    // so an assignment to it would keep drawing the old value.
+    // What: `private var storedState: MutableState<T>?` holds the Compose state cell when this property is live.
+    // Why: a live property needs a cell so a write after a read recomposes its readers.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // private binding = mutableStateOf<(() => T) | undefined>(undefined);
+    // private storedState: MutableState<T> | undefined = live ? state(initial) : undefined;
     // ```
-    private var binding: (() -> T)? by mutableStateOf<(() -> T)?>(null)
-    // What: `private var hasBinding: Boolean = false` says whether a binding is installed without a Compose state read.
-    // Why: every read of a plain stored property otherwise paid two Compose state reads to learn it has no binding.
+    private var storedState: MutableState<T>? = if (live) slintMutableStateOf(initial) else null
+
+    // What: `private var binding: (() -> T)? = null` holds the recomputing expression, or null when the value is stored.
+    // Why: a binding reruns whenever a property it reads changes; the inputs it reads carry the Compose state.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // private binding: (() -> T) | undefined = undefined;
+    // ```
+    private var binding: (() -> T)? = null
+
+    // What: `private var hasBinding: Boolean = false` says whether a binding is installed.
+    // Why: every read of a plain stored property otherwise paid a state read to learn it has no binding.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -504,17 +574,17 @@ class Prop<T>(
     // ```
     private var hasBinding: Boolean = false
 
-    // What: `private var animatedTrack: SlintAnimatedProp<T>? by mutableStateOf(null)` holds the running animation
-    // track when the source wrote an `animate` block on this property's binding.
+    // What: `private var animatedTrack: SlintAnimatedProp<T>? = null` holds the running animation track.
     // Why: a `Prop` with an animation still holds its written binding in the track; a plain assignment clears it.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // private animatedTrack = mutableStateOf<SlintAnimatedProp<T> | undefined>(undefined);
+    // private animatedTrack: SlintAnimatedProp<T> | undefined = undefined;
     // ```
-    private var animatedTrack: SlintAnimatedProp<T>? by mutableStateOf<SlintAnimatedProp<T>?>(null)
-    // What: `private var hasAnimatedTrack: Boolean = false` says whether an animation track is installed without a Compose state read.
-    // Why: a plain stored property must not read the animation state on every access.
+    private var animatedTrack: SlintAnimatedProp<T>? = null
+
+    // What: `private var hasAnimatedTrack: Boolean = false` says whether an animation track is installed.
+    // Why: a plain stored property must not read an animation state on every access.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -522,14 +592,32 @@ class Prop<T>(
     // ```
     private var hasAnimatedTrack: Boolean = false
 
-    // What: `private var animationVersion by mutableStateOf(0)` changes on every binding or write of an animated prop.
-    // Why: a reader of an animated property must recompose once when a new target is assigned, not on each frame.
+    // What: `private var animationVersionValue: Int = 0` counts binding and write changes for animated props.
+    // Why: an animated or linked property needs a readable changed marker without paying for every plain prop.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // private animationVersion = mutableStateOf(0);
+    // let animationVersionValue = 0;
     // ```
-    private var animationVersion: Int by mutableStateOf(0)
+    private var animationVersionValue: Int = 0
+
+    // What: `private var animationVersionState: MutableState<Int>? = null` is the Compose cell of that marker.
+    // Why: only an animated or external-linked property subscribes readers to its version change.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let animationVersionState: MutableState<number> | undefined = undefined;
+    // ```
+    private var animationVersionState: MutableState<Int>? = null
+
+    // What: `private var hasBeenRead: Boolean = false` says whether any reader has read this property yet.
+    // Why: a write before the first read needs no screen wake, and a later write bumps the late-write version.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let hasBeenRead = false;
+    // ```
+    private var hasBeenRead: Boolean = false
 
     // What: `private var changeHandler: (() -> Unit)? = null` holds the handler of a `changed` callback.
     // Why: Slint queues a property's changed callback for the next event-loop turn and runs it only if the value differs.
@@ -567,30 +655,264 @@ class Prop<T>(
     // ```
     private var changePending: Boolean = false
 
+    // What: `fun makeLive()` gives a plain property its own Compose state cell.
+    // Why: an element that records its window place or a support-written result needs its readers notified.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function makeLive() { const owner = root(); if (!owner.storedState) { owner.storedState = state(owner.storedValue); if (owner.hasBeenRead) SlintLateWrites.bump(); } }
+    // ```
+    fun makeLive() {
+        // Give the property that owns the shared value its cell once.
+        val owner = root()
+        if (owner.storedState != null) {
+            return
+        }
+        owner.storedState = slintMutableStateOf(owner.storedValue)
+        // Readers that read the plain value before the cell existed must be told to read the cell.
+        if (owner.hasBeenRead) {
+            SlintLateWrites.bump()
+        }
+    }
+
+    // What: `fun isConstantValue(expected)` says whether this plain property holds one constant value with no cell.
+    // Why: an element whose opacity is the untouched default 1 needs no draw layer and no state read.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function isConstantValue(expected: T): boolean { const o = root(); return !o.hasBinding && !o.hasAnimatedTrack && o.externalRead == null && o.storedState == null && o.storedValue == expected; }
+    // ```
+    fun isConstantValue(expected: T): Boolean {
+        // The property that owns the shared value, binding and cell.
+        val owner = root()
+        return !owner.hasBinding && !owner.hasAnimatedTrack && owner.externalRead == null &&
+            owner.storedState == null && owner.storedValue == expected
+    }
+
+    // What: `private fun readStored()` reads this property's stored value and records one state read when live.
+    // Why: a plain stored property records no state read while a live property subscribes its reader.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function readStored(): T { const s = storedState; if (s) { recordStateRead(); return s.value; } return storedValue; }
+    // ```
+    private fun readStored(): T {
+        // The Compose state cell, when this property is live.
+        val state = storedState
+        if (state != null) {
+            // Count and read the live cell so its readers follow a later write.
+            SlintMeasurement.recordStateRead()
+            return state.value
+        }
+        return storedValue
+    }
+
+    // What: `private fun peekValue()` reads this property's current value without subscribing a reader.
+    // Why: a changed callback's baseline and a support comparison read a value before any screen reader does.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function peekValue(): T { const o = root(); if (!o.hasBinding && !o.hasAnimatedTrack && o.externalRead == null) return o.storedState ? o.storedState.value : o.storedValue; if (o.externalRead) return o.externalRead(); if (o.animatedTrack) return o.animatedTrack.read(); if (o.binding) return o.binding(); return o.storedState ? o.storedState.value : o.storedValue; }
+    // ```
+    private fun peekValue(): T {
+        // Follow a two-way link only when this side has one.
+        val owner = if (delegate == null) this else root()
+        // A plain stored property needs no external, animation or binding lookup.
+        if (!owner.hasBinding && !owner.hasAnimatedTrack && owner.externalRead == null) {
+            val state = owner.storedState
+            if (state != null) {
+                return state.value
+            }
+            return owner.storedValue
+        }
+        // A link to a property outside Prop reads that property's live value.
+        val externalRead = owner.externalRead
+        if (externalRead != null) {
+            return externalRead.invoke()
+        }
+        // An animated binding reads through its track.
+        if (owner.hasAnimatedTrack) {
+            val animated = owner.animatedTrack
+            if (animated != null) {
+                return animated.read()
+            }
+        }
+        // A binding evaluates its expression without subscribing this read.
+        if (owner.hasBinding) {
+            val bound = owner.binding
+            if (bound != null) {
+                return bound.invoke()
+            }
+        }
+        val state = owner.storedState
+        if (state != null) {
+            return state.value
+        }
+        return owner.storedValue
+    }
+
+    // What: `private fun storeValue(newValue, forceLate)` stores one value and says whether the shared late-write state must wake readers.
+    // Why: a live property writes only its own Compose state, while a plain property written after a read needs a cell and one shared wake.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function storeValue(newValue: T, forceLate: boolean): boolean {
+    //   const s = storedState; if (s) { s.value = newValue; return forceLate && hasBeenRead; }
+    //   const changed = storedValue !== newValue; storedValue = newValue;
+    //   if (!hasBeenRead || (!changed && !forceLate)) return false;
+    //   storedState = state(newValue); return true;
+    // }
+    // ```
+    private fun storeValue(
+        newValue: T,
+        forceLate: Boolean,
+    ): Boolean {
+        // A live property notifies its own cell readers when the value changes.
+        val state = storedState
+        if (state != null) {
+            state.value = newValue
+            return forceLate && hasBeenRead
+        }
+        // Remember the plain value, so a later live upgrade starts from it.
+        val changed = storedValue != newValue
+        storedValue = newValue
+        // A change nobody read yet keeps the plain field with no cell and no shared wake.
+        if (!hasBeenRead || (!changed && !forceLate)) {
+            return false
+        }
+        // The first late write gives the property its own cell, so later writes wake only its readers.
+        storedState = slintMutableStateOf(newValue)
+        return true
+    }
+
+    // What: `private fun storeForAnimation(newValue)` keeps the stored value current for an animated property without waking plain readers.
+    // Why: an animated property's readers follow the animation version cell, not its stored value.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function storeForAnimation(newValue: T) { storedValue = newValue; const s = storedState; if (s) s.value = newValue; }
+    // ```
+    private fun storeForAnimation(newValue: T) {
+        // Keep the fallback value that a later removed animation or binding starts from.
+        storedValue = newValue
+        // Update the live cell when one exists, without a shared late-write wake.
+        val state = storedState
+        if (state != null) {
+            state.value = newValue
+        }
+    }
+
+    // What: `private fun bumpAnimationVersion()` advances the changed marker an animated or linked property reads.
+    // Why: only an animated or external-linked property has that marker, and a write must reach its reader.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function bumpAnimationVersion() { animationVersionValue += 1; if (animationVersionState) animationVersionState.value = animationVersionValue; }
+    // ```
+    private fun bumpAnimationVersion() {
+        animationVersionValue += 1
+        val state = animationVersionState
+        if (state != null) {
+            state.value = animationVersionValue
+        }
+    }
+
+    // What: `private fun ensureAnimationVersionState()` creates the changed-marker cell for an animated property.
+    // Why: an animated or external-linked property reads the marker so its readers follow a changed binding.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function ensureAnimationVersionState() { if (!animationVersionState) animationVersionState = state(animationVersionValue); }
+    // ```
+    private fun ensureAnimationVersionState() {
+        if (animationVersionState == null) {
+            animationVersionState = slintMutableStateOf(animationVersionValue)
+        }
+    }
+
+    // What: `private fun writeValue(newValue)` stores a new value, clears a binding and wakes readers.
+    // Why: assigning `.value` and calling `.set(...)` follow the same Slint rules.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function writeValue(newValue: T) { clear binding; store newValue; notify; scheduleChangeIfNeeded(); }
+    // ```
+    private fun writeValue(newValue: T) {
+        // Write through any two-way link to the property that owns the value.
+        val owner = root()
+        // A link to a property outside Prop sends the write there.
+        val externalWrite = owner.externalWrite
+        if (externalWrite != null) {
+            externalWrite.invoke(newValue)
+            owner.bumpAnimationVersion()
+            SlintPropTracking.notifyChanged(owner)
+            scheduleChangeIfNeeded()
+            return
+        }
+        // An animated property animates to an assigned value with its written animation, as Slint does.
+        val animated = owner.animatedTrack
+        if (animated != null) {
+            owner.storeForAnimation(newValue)
+            owner.bumpAnimationVersion()
+            animated.setConstantValue(newValue)
+            SlintPropTracking.notifyChanged(owner)
+            scheduleChangeIfNeeded()
+            return
+        }
+        // Remember whether a binding or animation is being removed before clearing them.
+        val wasBoundOrAnimated = owner.hasBinding || owner.hasAnimatedTrack
+        // `binding = null` removes the recomputing expression.
+        owner.binding = null
+        // The fast lookup now sees no binding or animation track.
+        owner.hasBinding = false
+        owner.animatedTrack = null
+        owner.hasAnimatedTrack = false
+        // The new value goes into the stored state or plain value.
+        if (owner.storeValue(newValue, wasBoundOrAnimated)) {
+            SlintLateWrites.bump()
+        }
+        if (owner.animationVersionState != null) {
+            owner.bumpAnimationVersion()
+        }
+        // Tell animated bindings and state selectors that read this prop that it changed.
+        SlintPropTracking.notifyChanged(owner)
+        // A written value schedules its changed callback for later.
+        scheduleChangeIfNeeded()
+    }
+
     // What: `var value: T` reads the binding or the stored value, and writing it clears the binding.
     // Why: generated expressions read `prop.value`; writing a property in a callback stores the new value.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // get value(): T { return this.binding ? this.binding() : this.stored; }
-    // set value(newValue: T) { this.binding = undefined; this.stored = newValue; }
+    // get value(): T { return this.binding ? this.binding() : this.readStored(); }
+    // set value(newValue: T) { this.binding = undefined; this.storeValue(newValue); }
     // ```
     var value: T
         // `get()` runs on every read, inside whatever Compose phase is reading.
         get() {
             // Follow a two-way link only when this side has one.
             val owner = if (delegate == null) this else root()
+            // Remember that a later plain write must wake this property's readers.
+            owner.hasBeenRead = true
             // A read during an animated or state-selection evaluation records the owner as a dependency.
             SlintPropTracking.recordRead(owner)
+            // Every read subscribes to one shared state so every later write that lacks a cell of its own wakes it.
+            SlintMeasurement.recordStateRead()
+            SlintLateWrites.version
             // A plain stored property needs no external, animation or binding lookup.
             if (!owner.hasBinding && !owner.hasAnimatedTrack && owner.externalRead == null) {
-                return owner.stored
+                return owner.readStored()
             }
             // A link to a property outside Prop reads that property's live value.
             val externalRead = owner.externalRead
             if (externalRead != null) {
                 // Subscribe to target assignments without reading a stale stored value.
-                check(owner.animationVersion >= 0)
+                val version = owner.animationVersionState
+                if (version != null) {
+                    SlintMeasurement.recordStateRead()
+                    check(version.value >= 0)
+                }
                 return externalRead.invoke()
             }
             // An animated binding reads through its track so the value moves at frame times.
@@ -598,7 +920,11 @@ class Prop<T>(
                 val animated = owner.animatedTrack
                 if (animated != null) {
                     // Subscribe to target assignments without reading the stored value on each frame.
-                    check(owner.animationVersion >= 0)
+                    val version = owner.animationVersionState
+                    if (version != null) {
+                        SlintMeasurement.recordStateRead()
+                        check(version.value >= 0)
+                    }
                     return animated.read()
                 }
             }
@@ -610,43 +936,11 @@ class Prop<T>(
                     return bound.invoke()
                 }
             }
-            return owner.stored
+            return owner.readStored()
         }
         // `set(newValue)` stores the value and ends any binding, as writing a bound Slint property does.
         set(newValue) {
-            // Write through any two-way link to the property that owns the value.
-            val owner = root()
-            // A link to a property outside Prop sends the write there.
-            val externalWrite = owner.externalWrite
-            if (externalWrite != null) {
-                externalWrite.invoke(newValue)
-                owner.animationVersion += 1
-                SlintPropTracking.notifyChanged(owner)
-                scheduleChangeIfNeeded()
-                return
-            }
-            // An animated property animates to an assigned value with its written animation, as Slint does.
-            val animated = owner.animatedTrack
-            if (animated != null) {
-                owner.stored = newValue
-                owner.animationVersion += 1
-                animated.setConstantValue(newValue)
-                SlintPropTracking.notifyChanged(owner)
-                scheduleChangeIfNeeded()
-                return
-            }
-            // `binding = null` removes the recomputing expression.
-            owner.binding = null
-            // The fast lookup now sees no binding or animation track.
-            owner.hasBinding = false
-            owner.hasAnimatedTrack = false
-            // `stored = newValue` writes the value into Compose state.
-            owner.stored = newValue
-            owner.animationVersion += 1
-            // Tell animated bindings and state selectors that read this prop that it changed.
-            SlintPropTracking.notifyChanged(owner)
-            // A written value schedules its changed callback for later.
-            scheduleChangeIfNeeded()
+            writeValue(newValue)
         }
 
     // What: `fun init(initial: T)` installs a constant value written in the `.slint` file.
@@ -659,6 +953,8 @@ class Prop<T>(
     fun init(initial: T) {
         // Write through any two-way link to the property that owns the value.
         val owner = root()
+        // Remember whether a binding or animation is being replaced.
+        val wasBoundOrAnimated = owner.hasBinding || owner.hasAnimatedTrack
         // A constant replaces any binding.
         owner.binding = null
         owner.hasBinding = false
@@ -666,8 +962,12 @@ class Prop<T>(
         owner.animatedTrack = null
         owner.hasAnimatedTrack = false
         // The constant becomes the stored value.
-        owner.stored = initial
-        owner.animationVersion += 1
+        if (owner.storeValue(initial, wasBoundOrAnimated)) {
+            SlintLateWrites.bump()
+        }
+        if (owner.animationVersionState != null) {
+            owner.bumpAnimationVersion()
+        }
         // Notify anything that read this prop before the constant was installed.
         SlintPropTracking.notifyChanged(owner)
     }
@@ -688,7 +988,19 @@ class Prop<T>(
         // The closure becomes the source of this property's value.
         owner.binding = compute
         owner.hasBinding = true
-        owner.animationVersion += 1
+        if (owner.animationVersionState != null) {
+            owner.bumpAnimationVersion()
+        }
+        // A live property carries its own cell, so syncing that cell wakes only this property's readers.
+        val state = owner.storedState
+        if (state != null) {
+            if (owner.hasBeenRead) {
+                state.value = compute.invoke()
+            }
+        } else if (owner.hasBeenRead) {
+            // A binding installed after a read of a plain property wakes its readers through the shared state.
+            SlintLateWrites.bump()
+        }
         // A later binding can change what dependents evaluate to.
         SlintPropTracking.notifyChanged(owner)
     }
@@ -724,6 +1036,10 @@ class Prop<T>(
         }
         // Point the left side at the right side, so every property linked to either shares the right side's state.
         left.delegate = right
+        // A link installed after a read wakes the readers of the left side.
+        if (left.hasBeenRead || right.hasBeenRead) {
+            SlintLateWrites.bump()
+        }
         // Whoever read the left side before reads the right side's value from now on.
         SlintPropTracking.notifyChanged(left)
     }
@@ -738,6 +1054,8 @@ class Prop<T>(
     fun linkTwoWay(other: ListViewProperty<T>) {
         // The property that owns this link's stored value and binding.
         val owner = root()
+        // The marker readers read to follow a changed link.
+        owner.ensureAnimationVersionState()
         // Reads follow the list's live offset.
         owner.externalRead = { other.value }
         // Writes move the list.
@@ -748,6 +1066,11 @@ class Prop<T>(
         owner.animatedTrack = null
         owner.hasAnimatedTrack = false
         owner.delegate = null
+        owner.bumpAnimationVersion()
+        // Readers of the plain property before the link must follow the list's version cell from now on.
+        if (owner.hasBeenRead) {
+            SlintLateWrites.bump()
+        }
         // Whoever read this property before follows the list from now on.
         SlintPropTracking.notifyChanged(owner)
     }
@@ -768,13 +1091,19 @@ class Prop<T>(
     ) {
         // Install it on the property that owns the value, through any two-way link.
         val owner = root()
+        // The marker readers read to follow a changed animation target.
+        owner.ensureAnimationVersionState()
         // Remove the plain binding; the animation track holds the computation now.
         owner.binding = null
         owner.hasBinding = false
         // Build the track with the current value as its starting point.
         owner.animatedTrack = SlintAnimatedProp(compute, spec)
         owner.hasAnimatedTrack = true
-        owner.animationVersion += 1
+        owner.bumpAnimationVersion()
+        // Readers of the plain or bound value before the animation must follow the version cell from now on.
+        if (owner.hasBeenRead) {
+            SlintLateWrites.bump()
+        }
         // Tell anything that read this prop before the binding was installed that it changed.
         SlintPropTracking.notifyChanged(owner)
     }
@@ -787,28 +1116,8 @@ class Prop<T>(
     // set(newValue: T) { this.binding = undefined; this.stored = newValue; }
     // ```
     fun set(newValue: T) {
-        // Write through any two-way link to the property that owns the value.
-        val owner = root()
-        // An animated property animates to an assigned value with its written animation, as Slint does.
-        val animated = owner.animatedTrack
-        if (animated != null) {
-            owner.stored = newValue
-            owner.animationVersion += 1
-            animated.setConstantValue(newValue)
-            SlintPropTracking.notifyChanged(owner)
-            return
-        }
-        // Writing ends a binding, as Slint does.
-        owner.binding = null
-        owner.hasBinding = false
-        owner.hasAnimatedTrack = false
-        // The new value goes into Compose state.
-        owner.stored = newValue
-        owner.animationVersion += 1
-        // Tell animated bindings and state selectors that read this prop that it changed.
-        SlintPropTracking.notifyChanged(owner)
-        // A written value schedules its changed callback for later.
-        scheduleChangeIfNeeded()
+        // Store the value through the same path as assigning `.value`.
+        writeValue(newValue)
     }
 
     // What: `fun onChanged(handler: () -> Unit)` installs a written `changed` callback on this property.
@@ -822,7 +1131,7 @@ class Prop<T>(
         // The written handler becomes the property's one changed callback.
         changeHandler = handler
         // The initial bound value is the baseline, so installing the callback fires nothing.
-        lastChangeValue = value
+        lastChangeValue = peekValue()
         // The baseline now exists for later comparisons.
         hasChangeBaseline = true
     }

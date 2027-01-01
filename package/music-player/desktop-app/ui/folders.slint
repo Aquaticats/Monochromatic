@@ -98,12 +98,265 @@ export global FolderLayout {
     in-out property <length> scroll-y: 0px;
 }
 
+// One folder name target, shared by the rows the desktop draws and the Android lazy list draws from the same file. Its
+// hover and pressed layer, touch area, label, hidden tooltip measure, focus ring and selection bar live here once.
+export component FolderNameTarget inherits Rectangle {
+    // The folder's name, shown and spoken.
+    in property <string> name;
+    // True for the current folder, which draws primary text and the selection bar.
+    in property <bool> selected: false;
+    // True while the keyboard ring is on this name.
+    in property <bool> ringed: false;
+    // Place of the name among all folder names, from zero.
+    in property <int> place: 0;
+    // Number of folder names in the list, for the screen reader's place and count.
+    in property <int> name-count: 0;
+    // Fired when the name is activated by a pointer or by assistive technology.
+    callback activate();
+    // Fired with the name and the kind of pointer event its target received, for the app's log.
+    callback name-pointer-event(string, string);
+    // The target is at least the 48 px touch target; a layout may give it more room.
+    min-width: 48px;
+    min-height: 48px;
+
+    // Names a pointer event kind for the log line above: the Slint enum has no text of its own.
+    pure function pointer-kind-name(kind: PointerEventKind) -> string {
+        if kind == PointerEventKind.down {
+            return "down";
+        }
+        if kind == PointerEventKind.up {
+            return "up";
+        }
+        if kind == PointerEventKind.move {
+            return "move";
+        }
+        return "cancel";
+    }
+
+    StateLayer {
+        tint: Theme.on-surface;
+        hovered: name-touch.has-hover;
+        pressed: name-touch.pressed;
+    }
+    name-touch := TouchArea {
+        mouse-cursor: pointer;
+        // The scrollbars of the other lists follow the kind of input the names saw last (D22).
+        pointer-event(event) => {
+            LastInput.touch = event.touch-finger-id != 0;
+            root.name-pointer-event(root.name, root.pointer-kind-name(event.kind));
+        }
+        clicked => {
+            Focus.ring-visible = false;
+            root.activate();
+        }
+        // The full name only while the name is cut; the accessible label is always the full name.
+        if name-measure.preferred-height > name-label.height : Tooltip {
+            Tip {
+                text: root.name;
+            }
+        }
+    }
+    // Name label: plain text in the name row, empty for heading rows.
+    // A folder name is one named list item, so the drawn label adds no accessible text.
+    VerticalLayout {
+        // The name's text sits 4 px in from each side of the row and centers in its target.
+        padding-left: 4px;
+        padding-right: 4px;
+        alignment: center;
+        name-label := Text {
+            font-variations: Theme.variations(self.font-size, root.selected ? 150 : 0);
+            // Two lines at most, then an ellipsis on the second (D207).
+            horizontal-stretch: 1;
+            max-lines: 2;
+            wrap: word-wrap;
+            overflow: elide;
+            text: root.name;
+            // A folder name is a list item that opens it; the shown folder says "Current folder" in its
+            // description and no name is a toggle button. The drawn text carries the item's semantics so
+            // TalkBack reads the name once and the visible layout stays reachable.
+            accessible-role: list-item;
+            accessible-description: root.selected ? "Current folder" : "";
+            accessible-item-index: root.place;
+            accessible-item-count: root.name-count;
+            accessible-item-selectable: root.selected;
+            accessible-item-selected: root.selected;
+            accessible-action-default => { root.activate(); }
+            // 14 px by default (2 px under Android's 16 px). The selected name changes only its grade, which
+            // keeps every glyph's width, so measuring one plain width per name matches both states.
+            font-size: Sp.of(TextSize.folder-name / 1px);
+            font-weight: 400;
+            vertical-alignment: center;
+            color: root.selected ? Theme.primary : Theme.on-surface;
+        }
+    }
+    // Invisible copy of the name at the same width with no line limit, whose natural height tells whether
+    // the two lines of the drawn name leave any of the name out for the tooltip.
+    name-measure := Text {
+        font-variations: Theme.variations(self.font-size, root.selected ? 150 : 0);
+        visible: false;
+        // The hidden copy starts where the drawn name's text starts.
+        x: 4px;
+        // The hidden copy starts at the row's top.
+        y: 0px;
+        // The hidden copy wraps at the drawn name's width, the row less its two insets.
+        width: parent.width - 8px;
+        // The hidden copy spans the row's height as before.
+        height: parent.height;
+        text: root.name;
+        font-size: Sp.of(TextSize.folder-name / 1px);
+        font-weight: 400;
+        wrap: word-wrap;
+        color: transparent;
+        accessible-role: none;
+    }
+    // Keyboard ring around the 48 px target of the folder under the ring, flush outside it.
+    FocusRing {
+        x: 0px;
+        y: 0px;
+        width: parent.width;
+        height: parent.height;
+        active: root.ringed && Focus.ring-visible;
+    }
+    // Selection indicator: 2 px bar on the bottom edge of the whole target, below a second line too.
+    if root.selected : selection-bar := Rectangle {
+        // The bar starts at the row's left edge.
+        x: 0px;
+        // The bar sits on the row's bottom edge.
+        y: parent.height - self.height;
+        // The bar spans the row's width.
+        width: parent.width;
+        // The bar is the 2 px selection indicator.
+        height: 2px;
+        background: Theme.primary;
+    }
+}
+
+// One letter heading over a cell of names, shared by the desktop rows and Android's lazy list row.
+export component FolderNameHeading inherits VerticalLayout {
+    // The heading letter.
+    in property <string> label;
+    // Distance the heading keeps from the start edge of the pane.
+    in property <length> leading: 16px;
+    // Space above the letter, including the gap above a later cell.
+    in property <length> top-gap: 8px;
+    // Distance the heading keeps from the end edge of the pane, or more beside a fold.
+    in property <length> trailing: 16px;
+    // Space under the letter before its first names line.
+    in property <length> bottom-gap: 2px;
+    padding-left: root.leading;
+    padding-top: root.top-gap;
+    padding-right: root.trailing;
+    padding-bottom: root.bottom-gap;
+    alignment: start;
+    heading-label := HeadingText {
+        font-variations: Theme.variations(self.font-size, 0);
+        text: root.label;
+        font-size: Sp.of(TextSize.group-heading / 1px);
+        color: Theme.primary;
+    }
+}
+
+// One line of folder names, shared by Android's lazy list row: the names stand side by side and wrap in the line when
+// a names model has more than fits, and the row's bottom gap closes a cell after its last line.
+export component FolderNameLine inherits FlexboxLayout {
+    // The names on this line, each with its place among all folder names.
+    in property <[FolderName]> entries: [];
+    // Name of the current folder, drawn as selected.
+    in property <string> current-folder;
+    // Name of the folder the keyboard ring is on, or empty.
+    in property <string> ring-folder;
+    // True while the names list holds keyboard focus, so only then is the ring drawn.
+    in property <bool> list-focused: false;
+    // Number of folder names in the list, for the screen reader's place and count.
+    in property <int> name-count: 0;
+    // Distance names keep from the pane's end edge, at least the ordinary 16 px.
+    in property <length> end-clearance: 0px;
+    // True for the last line of a cell, which keeps 16 px gap under it.
+    in property <bool> last: false;
+    // Fired with the folder name when a name is tapped.
+    callback select-folder(string);
+    // Fired with the name and kind of pointer event the target received.
+    callback name-pointer-event(string, string);
+    padding-left: 12px;
+    padding-right: max(16px, root.end-clearance);
+    padding-bottom: root.last ? 16px : 0px;
+    spacing-horizontal: 8px;
+    spacing-vertical: 8px;
+    alignment: start;
+    cross-axis-alignment: start;
+    for entry in root.entries : FolderNameTarget {
+        name: entry.name;
+        selected: entry.name == root.current-folder;
+        ringed: entry.name == root.ring-folder && root.list-focused;
+        place: entry.place;
+        name-count: root.name-count;
+        activate => { root.select-folder(entry.name); }
+        name-pointer-event(name, kind) => { root.name-pointer-event(name, kind); }
+    }
+}
+
+// The folder names area and its keyboard and assistive-technology stop. The desktop draws it from this body; Android
+// names it with the generator's --app-drawn option and draws the same rows inside its own lazy list, reading the
+// bounds and callbacks through the properties below.
+export component FolderNames inherits Rectangle {
+    // False for the copy in the layout the window is not showing.
+    in property <bool> active: true;
+    // Name of the current folder.
+    in property <string> current-folder;
+    // Name of the folder the keyboard ring is on; empty for none.
+    in property <string> ring-folder;
+    // Place of the ringed folder among all folder names, or -1 for none.
+    in property <int> ring-place: -1;
+    // Changes each time the ring moves, so the names scroll the ringed folder into view.
+    in property <int> ring-tick: 0;
+    // Counts changes of the current folder, so the list reveals its name.
+    in property <int> reveal-tick: 0;
+    // Distance names keep from the pane's end edge: the fold clearance when an upright fold crosses here (E2).
+    in property <length> end-clearance: 0px;
+    // Extra scroll room below the last name (D162).
+    in property <length> bottom-inset: 0px;
+    // True when the list should take keyboard focus.
+    in property <bool> wants-focus: false;
+    // Changes when the Rust side asks for focus (Alt+1).
+    in property <int> focus-tick: 0;
+    // The system asks for less motion (D172), so the rail jumps instead of gliding.
+    in property <bool> reduced-motion: false;
+    // Content offset of the names list that is on screen: 0 at the top and negative below.
+    in-out property <length> scroll-y: 0px;
+    // Height of the names viewport in logical pixels.
+    in-out property <length> viewport-height: 0px;
+    // True while the names list holds keyboard focus.
+    in-out property <bool> has-focus: false;
+    // Fired with the folder name when a name is tapped.
+    callback select-folder(string);
+    // Fired with the folder name and pointer event kind that the name's target received.
+    callback name-pointer-event(string, string);
+    // Fired when the list gains keyboard focus.
+    callback focused();
+    // Fired when the names scroll or their viewport changes, so the rail follows and the scroll offset is published.
+    callback scrolled();
+    // Takes the names list to a rail cell's heading.
+    public function request-scroll(key: string) { }
+    // Brings the current folder's name into view.
+    public function reveal-current() { }
+    // Brings the ringed folder's name into view.
+    public function reveal-ring() { }
+    // Takes keyboard focus for the names list.
+    public function focus-list() { }
+}
+
 // Folder picker: the rail on the left (48 px wide, follows the letters in the names view, D206) and the wrapped names
 // on the right. Neither column draws a scrollbar (D22, D125). Names wrap in one flow; heading rows span the full width so
 // each cell starts on a new line.
 export component FolderPickerPane inherits Rectangle {
     // Rail cells in rail order, one 48 px target each.
     in property <[FolderRailCell]> cells;
+    // True when the app draws the names list in its own lazy list (Android); false draws this file's Flickable rows.
+    in property <bool> host-list: false;
+    // Key of the rail cell that holds the keyboard ring; empty when the rail has no ring.
+    in property <string> rail-ring-cell: "";
+    // True while the letter rail holds keyboard focus (Android); false leaves the desktop rail without a stop.
+    in property <bool> rail-focused: false;
     // Name of the current folder; drawn in primary with a 2 px indicator on its bottom edge.
     in property <string> current-folder;
     // Key of the current folder's rail cell; circled unless a tapped cell overrides it, and the names open at its heading.
@@ -183,7 +436,7 @@ export component FolderPickerPane inherits Rectangle {
 
     // Width of the lines of names: the names column, 12 px in from the left and at least 16 px from the right, or the
     // fold clearance when it is larger (E2).
-    property <length> line-width: max(0px, names-flick.width - root.name-start - max(root.names-end-margin, root.end-clearance));
+    property <length> line-width: max(0px, max(0px, root.width - root.rail-width) - root.name-start - max(root.names-end-margin, root.end-clearance));
     // Height of a heading line without the gap above it. 38 px at the default letter size (8 px above the letter and
     // 30 px for it), and it grows with a larger letter so the letter never runs into the first name of its cell.
     // 1.5 is the tallest line of the heading's fallback fonts (Japanese heading letters are taller than Roboto Flex).
@@ -191,8 +444,10 @@ export component FolderPickerPane inherits Rectangle {
     // Height of one line of a folder name: 24 px at the default name size, and it grows with a larger folder name so
     // two lines keep their room. Flow in src/ui_picker/flow.rs turns it into the one-line and two-line row heights.
     property <length> name-line-height: TextSize.line-height(TextSize.folder-name);
+    // Height of the names viewport, from the app-drawn list when host-list is true.
+    property <length> names-height: root.host-list ? folder-names.viewport-height : names-flick.height;
     // How far the names are scrolled, from the top.
-    property <length> scrolled: -names-flick.content-y;
+    property <length> scrolled: root.host-list ? -folder-names.scroll-y : -names-flick.content-y;
     // The lying fold's band in the names content, relative to the row tops Rust computes.
     property <length> band-content-top: root.band-bottom > root.band-top ? root.band-top - names-flick.absolute-position.y - names-flick.content-y : 0px;
     property <length> band-content-bottom: root.band-bottom > root.band-top ? root.band-bottom - names-flick.absolute-position.y - names-flick.content-y : 0px;
@@ -212,6 +467,10 @@ export component FolderPickerPane inherits Rectangle {
     // Scrolls the names so the heading of a cell sits at the top.
     function request-scroll(key: string) {
         if (!root.active) {
+            return;
+        }
+        if (root.host-list) {
+            folder-names.request-scroll(key);
             return;
         }
         if (PickerLayout.heading-top(key, root.line-width, root.heading-height, root.name-line-height, root.band-content-top, root.band-content-bottom, PickerLayout.generation) >= 0px) {
@@ -250,12 +509,12 @@ export component FolderPickerPane inherits Rectangle {
             return;
         }
         // Before the first layout the rail has no height to place against; the opening keeps its snap for when it has.
-        if (names-flick.height <= 0px || rail.height <= 0px || root.cells.length == 0) {
+        if (root.names-height <= 0px || rail.height <= 0px || root.cells.length == 0) {
             return;
         }
         let wanted = PickerLayout.rail-offset(
             root.scrolled,
-            names-flick.height,
+            root.names-height,
             root.line-width,
             root.heading-height,
             root.name-line-height,
@@ -290,8 +549,15 @@ export component FolderPickerPane inherits Rectangle {
         }
     }
     changed ring-tick => {
+        if (!root.active) {
+            return;
+        }
+        if (root.host-list) {
+            folder-names.reveal-ring();
+            return;
+        }
         // Scroll just enough to bring the 48 px target, with an 8 px margin, inside the viewport.
-        if (root.active && list-stop.has-focus) {
+        if (list-stop.has-focus) {
             root.keep-name-visible(PickerLayout.name-top(root.ring-folder, root.line-width, root.heading-height, root.name-line-height, root.band-content-top, root.band-content-bottom, PickerLayout.generation));
         }
     }
@@ -299,8 +565,18 @@ export component FolderPickerPane inherits Rectangle {
     // (D79). A name that is already fully in view stays put, so a click in the picker never moves the list; one that is
     // out of view is centered.
     changed reveal-tick => {
+        if (!root.active) {
+            return;
+        }
+        if (root.host-list) {
+            folder-names.reveal-current();
+            return;
+        }
+        root.reveal-name(PickerLayout.name-top(root.current-folder, root.line-width, root.heading-height, root.name-line-height, root.band-content-top, root.band-content-bottom, PickerLayout.generation));
+    }
+    changed names-height => {
         if (root.active) {
-            root.reveal-name(PickerLayout.name-top(root.current-folder, root.line-width, root.heading-height, root.name-line-height, root.band-content-top, root.band-content-bottom, PickerLayout.generation));
+            root.follow-rail();
         }
     }
 
@@ -350,12 +626,20 @@ export component FolderPickerPane inherits Rectangle {
         running: root.wants-focus && root.active && Focus.player-active;
         triggered => {
             self.running = false;
-            list-stop.focus();
+            if (root.host-list) {
+                folder-names.focus-list();
+            } else {
+                list-stop.focus();
+            }
         }
     }
     changed focus-tick => {
         if (root.wants-focus && root.active && Focus.player-active) {
-            list-stop.focus();
+            if (root.host-list) {
+                folder-names.focus-list();
+            } else {
+                list-stop.focus();
+            }
         }
     }
     changed height => {
@@ -440,6 +724,16 @@ export component FolderPickerPane inherits Rectangle {
                         border-radius: self.width / 2;
                         background: cell.key == root.shown-cell ? Theme.secondary-container : transparent;
                     }
+                    // Keyboard ring around the 48 px target while the rail holds focus.
+                    if root.rail-focused : FocusRing {
+                        x: 0px;
+                        y: 0px;
+                        width: parent.width;
+                        height: parent.height;
+                        active: cell.key == root.rail-ring-cell;
+                        inside: true;
+                        round: true;
+                    }
                     // Hover and pressed layer on the same 32 px circle, in the content color of the circle beneath it.
                     StateLayer {
                         // The shade lies on the disc, at the target's 8 px inset.
@@ -466,7 +760,10 @@ export component FolderPickerPane inherits Rectangle {
                             // height so a lying fold moves the cell clear of the drawn letter.
                             horizontal-stretch: 1;
                             text: cell.label;
-                            accessible-role: none;
+                            accessible-role: radio-button;
+                            accessible-checkable: true;
+                            accessible-checked: cell.key == root.shown-cell;
+                            accessible-action-default => { root.choose-cell(cell.key); }
                             horizontal-alignment: center;
                             vertical-alignment: center;
                             font-size: Theme.label-large;
@@ -475,11 +772,6 @@ export component FolderPickerPane inherits Rectangle {
                         }
                     }
                 cell-touch := TouchArea {
-                    accessible-role: radio-button;
-                    accessible-label: cell.label;
-                    accessible-checkable: true;
-                    accessible-checked: cell.key == root.shown-cell;
-                    accessible-action-default => { root.choose-cell(cell.key); }
                     mouse-cursor: pointer;
                     pointer-event(event) => {
                         let held-button = event.button == PointerEventButton.left || event.touch-finger-id != 0;
@@ -519,7 +811,7 @@ export component FolderPickerPane inherits Rectangle {
     }
 
     // D34: in light mode a 1 px boundary line separates the rail from the names; dark mode relies on the black canvas.
-    Rectangle {
+    rail-boundary := Rectangle {
         // The boundary stands at the rail's right edge.
         x: root.rail-width;
         // The boundary is one pixel wide.
@@ -534,12 +826,43 @@ export component FolderPickerPane inherits Rectangle {
     // A pointer already chose a visible name. Only keyboard focus should reveal the remembered name.
     property <bool> pointer-focus: false;
 
+    // The names list and its focus stop, drawn by the app on Android in its own lazy list and by this file's
+    // Flickable rows on the desktop.
+    folder-names := FolderNames {
+        visible: root.host-list;
+        x: root.rail-width;
+        y: 0px;
+        width: max(0px, root.width - root.rail-width);
+        height: root.height;
+        active: root.active;
+        current-folder: root.current-folder;
+        ring-folder: root.ring-folder;
+        ring-place: root.ring-place;
+        ring-tick: root.ring-tick;
+        reveal-tick: root.reveal-tick;
+        end-clearance: root.end-clearance;
+        bottom-inset: root.bottom-inset;
+        wants-focus: root.wants-focus;
+        focus-tick: root.focus-tick;
+        reduced-motion: root.reduced-motion;
+        select-folder(name) => { root.select-folder(name); }
+        name-pointer-event(name, kind) => { root.name-pointer-event(name, kind); }
+        focused => { root.focused(); }
+        scrolled => {
+            if (root.active) {
+                FolderLayout.scroll-y = folder-names.scroll-y;
+                root.follow-rail();
+            }
+        }
+    }
+
     // The list's keyboard stop. Up, Down, the page keys, Home, End, Enter and letters reach the Rust side through the
     // window's key scope; this element only holds focus and reports the zone. For assistive technology it is the list
     // itself, and it delegates focus to the drawn name that has the ring: Slint finds that name among the accessible
     // elements inside this stop by its `accessible-item-index`, which is the name's place among all folders. A ring
     // name scrolled out of view has no element here and Slint keeps focus on the list.
     list-stop := PlayerStop {
+        visible: !root.host-list;
         // The list starts beside the rail.
         x: root.rail-width;
         // The list starts at the pane's top edge.

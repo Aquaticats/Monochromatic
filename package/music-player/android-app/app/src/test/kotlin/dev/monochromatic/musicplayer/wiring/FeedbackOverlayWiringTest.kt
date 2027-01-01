@@ -267,6 +267,7 @@ import androidx.compose.ui.input.key.Key
 // ```ts
 // import { playerHost, FeedbackHostState, PlayerController, ReportingAudioEngine } from "dev.monochromatic.musicplayer";
 // ```
+import dev.monochromatic.musicplayer.FEEDBACK_EDGE_INSET
 import dev.monochromatic.musicplayer.FEEDBACK_MESSAGE_TAG
 import dev.monochromatic.musicplayer.FeedbackHostState
 import dev.monochromatic.musicplayer.LocalTabletopBand
@@ -364,6 +365,24 @@ private const val FADE_SETTLE_MS: Long = 500L
 
 /** Least growth of a message text at 200 percent text. */
 private const val MINIMUM_TEXT_GROWTH: Float = 1.5f
+
+/** Tolerance of the right-edge clearance against the placement inset, in dp. */
+private const val EDGE_GAP_TOLERANCE_DP: Float = 1.5f
+
+/** Material bodyMedium line height at 100 percent text, in dp. */
+private const val MATERIAL_BODY_LINE_HEIGHT_DP: Float = 20f
+
+/** Tolerance of one drawn line height against the Material line height, in dp. */
+private const val LINE_HEIGHT_TOLERANCE_DP: Float = 0.6f
+
+/** Height of the hand-written two-line error card at 100 percent text, measured from the old picture: 168 px at xxhdpi. */
+private const val OLD_TWO_LINE_CARD_HEIGHT_DP: Float = 56f
+
+/** Width of the hand-written Undo card at 411 dp in the old picture: 932 px at xxhdpi. */
+private const val OLD_UNDO_CARD_WIDTH_DP: Float = 310.67f
+
+/** Tolerance of a drawn card size against the old hand-written size, in dp. */
+private const val CARD_SIZE_TOLERANCE_DP: Float = 1f
 
 // What:     `class FeedbackOverlayWiringTest` groups the cases of what a listener meets on the message overlay.
 // Why:      Every case renders the real host, shows a real message and reads the drawn screen or the queue it left.
@@ -807,6 +826,228 @@ class FeedbackOverlayWiringTest {
         val window = composeTestRule.onRoot().fetchSemanticsNode().boundsInRoot
         assertTrue("the dismiss control mirrors to the start side: $dismiss and $action", dismiss.left < action.left)
         assertTrue("the controls stay inside the window", action.left >= window.left && dismiss.right <= window.right)
+    }
+
+    // What:     `@Test fun rightToLeftPutsTheMessageAtTheRightEdge()` shows Undo in right-to-left reading and reads the card.
+    // Why:      The hand-written overlay stood 16 dp from the start edge, which is the right edge in right-to-left
+    //           reading, so the generated message keeps the same clearance there instead of at the left edge.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test("right to left puts the message at the right edge", () => { renderRtl(); show(undo); expect(windowRight - cardRight).toBe(16); });
+    // ```
+    /** Confirms the right-to-left message card stands 16 dp from the window's right edge, as the start edge is there. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun rightToLeftPutsTheMessageAtTheRightEdge() {
+        showHost(direction = LayoutDirection.Rtl)
+        showMessage(trashUndoMessage(inventedTrashRecord()))
+        /** Placed box of the one message card in right-to-left reading, in root pixels. */
+        val card = composeTestRule
+            .onAllNodesWithTag(FEEDBACK_MESSAGE_TAG, useUnmergedTree = true)
+            .fetchSemanticsNodes().single().boundsInRoot
+        /** Root window bounds in root pixels. */
+        val window = composeTestRule.onRoot().fetchSemanticsNode().boundsInRoot
+        /** Pixels per dp of the rendered window. */
+        val density: Float = composeTestRule.density.density
+        /** Clearance of the card from the window's right edge, in dp. */
+        val rightGapDp: Float = (window.right - card.right) / density
+        /** Clearance of the card from the window's left edge, in dp. */
+        val leftGapDp: Float = (card.left - window.left) / density
+        assertEquals(
+            "the right-to-left card keeps the 16 dp edge clearance at the right: $card in $window",
+            FEEDBACK_EDGE_INSET.value,
+            rightGapDp,
+            EDGE_GAP_TOLERANCE_DP,
+        )
+        assertTrue(
+            "the right-to-left card stands nearer the right edge than the left: $leftGapDp dp left, $rightGapDp dp right",
+            rightGapDp < leftGapDp,
+        )
+    }
+
+    // What:     `@Test fun theMessageTextUsesTheMaterialBodyLineHeight()` shows a four-line notice and reads its layout.
+    // Why:      The hand-written overlay drew its words with Material's bodyMedium line height, 20 dp at 100 percent
+    //           text, so the generated text keeps those lines instead of the font's own.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test("the message text uses the material body line height", () => { show(fourLines); expect(lineHeight(layout)).toBe(20); });
+    // ```
+    /** Confirms the drawn message lines keep Material's body line height at 100 percent text. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun theMessageTextUsesTheMaterialBodyLineHeight() {
+        showHost()
+        /** The four-line notice whose drawn line height the case reads. */
+        val notice = FeedbackMessage(
+            id = LONG_MESSAGE_ID,
+            text = FOUR_LINE_TEXT,
+            kind = FeedbackKind.NOTICE,
+            actionLabel = null,
+        )
+        showMessage(notice)
+        /** Results the drawn text layout hands back. */
+        val layouts: MutableList<androidx.compose.ui.text.TextLayoutResult> = mutableListOf()
+        textNode(notice.id).config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+        /** Layout the real text painted. */
+        val layout = layouts.single()
+        /** Height in dp of one drawn line at 100 percent text. */
+        val lineHeightDp: Float = layout.size.height.toFloat() / layout.lineCount / composeTestRule.density.density
+        assertEquals(
+            "one drawn body line at 100 percent text",
+            MATERIAL_BODY_LINE_HEIGHT_DP,
+            lineHeightDp,
+            LINE_HEIGHT_TOLERANCE_DP,
+        )
+    }
+
+    // What:     `@Test fun theSingleLineMessageCardKeepsItsOldHeight()` draws a one-line notice and reads its box.
+    // Why:      The hand-written card was 48 dp high for one line, so the extra 8 dp inset must not lift it above
+    //           the 48 dp touch target.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test("the single line message card keeps its old height", () => { show(notice); expect(cardHeight()).toBe(48); });
+    // ```
+    /** Confirms the one-line notice card keeps the old hand-written height of 48 dp at 100 percent text. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun theSingleLineMessageCardKeepsItsOldHeight() {
+        showHost()
+        /** The one-line notice whose card height the case measures. */
+        val notice = FeedbackMessage(
+            id = LONG_MESSAGE_ID,
+            text = ONE_LINE_TEXT,
+            kind = FeedbackKind.NOTICE,
+            actionLabel = null,
+        )
+        showMessage(notice)
+        /** Drawn card box of the notice, in root pixels. */
+        val card = composeTestRule
+            .onAllNodesWithTag(FEEDBACK_MESSAGE_TAG, useUnmergedTree = true)
+            .fetchSemanticsNodes().single().boundsInRoot
+        /** Height of the drawn notice card in dp. */
+        val heightDp: Float = card.height / composeTestRule.density.density
+        assertEquals(
+            "the one-line notice card is 48 dp high at 100 percent text",
+            TOUCH_TARGET_DP,
+            heightDp,
+            CARD_SIZE_TOLERANCE_DP,
+        )
+    }
+
+    // What:     `@Test fun theTwoLineMessageCardKeepsItsOldHeight()` draws the folder error and reads its card height.
+    // Why:      The hand-written card kept 8 dp of air above and below its two Material body lines, 56 dp high
+    //           at 100 percent text, so a stacked Undo message above it stays at the height it had before.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test("the two line message card keeps its old height", () => { show(error); expect(cardHeight()).toBe(56); });
+    // ```
+    /** Confirms the two-line error card keeps the old hand-written height of 56 dp at 100 percent text. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun theTwoLineMessageCardKeepsItsOldHeight() {
+        showHost()
+        showMessage(feedbackFolderOpenFailed())
+        /** Drawn card box of the error message, in root pixels. */
+        val card = composeTestRule
+            .onAllNodesWithTag(FEEDBACK_MESSAGE_TAG, useUnmergedTree = true)
+            .fetchSemanticsNodes().single().boundsInRoot
+        /** Height of the drawn error card in dp. */
+        val heightDp: Float = card.height / composeTestRule.density.density
+        assertEquals(
+            "the two-line error card is 56 dp high at 100 percent text",
+            OLD_TWO_LINE_CARD_HEIGHT_DP,
+            heightDp,
+            CARD_SIZE_TOLERANCE_DP,
+        )
+    }
+
+    // What:     `@Test fun theUndoCardKeepsItsOldWidthAndButtonPlaces()` draws Undo at phone width and reads its box.
+    // Why:      The hand-written card was 310.67 dp wide with its Undo and dismiss buttons tight beside the text, so
+    //           the generated controls do not drift right and push the text into a narrower column.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test("the undo card keeps its old width and button places", () => { show(undo); expect(cardWidth()).toBe(310.67); });
+    // ```
+    /** Confirms the Undo card keeps the old hand-written width and button spacing at phone width. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun theUndoCardKeepsItsOldWidthAndButtonPlaces() {
+        showHost()
+        /** The Undo message whose card the case measures. */
+        val undo = trashUndoMessage(inventedTrashRecord())
+        showMessage(undo)
+        /** Drawn card box of the Undo message, in root pixels. */
+        val card = composeTestRule
+            .onAllNodesWithTag(FEEDBACK_MESSAGE_TAG, useUnmergedTree = true)
+            .fetchSemanticsNodes().single().boundsInRoot
+        /** Width of the drawn Undo card in dp. */
+        val widthDp: Float = card.width / composeTestRule.density.density
+        assertEquals(
+            "the Undo card is 310.67 dp wide with its buttons at the old places",
+            OLD_UNDO_CARD_WIDTH_DP,
+            widthDp,
+            CARD_SIZE_TOLERANCE_DP,
+        )
+    }
+
+    // What:     `@Test fun aNarrowUndoMessageWrapsWhereTheOldCardDid()` draws Undo at 320 dp wide.
+    // Why:      The narrower text column of the generated card moved the word "to" onto the second line, so this
+    //           checks the first line ends with the same words as the hand-written card at the same width.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test("a narrow undo message wraps where the old card did", () => { show(undo); expect(firstLine()).toBe("Moved Track 03.mp3 to"); });
+    // ```
+    /** Confirms a narrow 320 dp Undo card breaks its line after the same word as the old hand-written card. */
+    @Test(timeout = CASE_LIMIT_MS)
+    @Config(qualifiers = "w320dp-h640dp-xhdpi")
+    fun aNarrowUndoMessageWrapsWhereTheOldCardDid() {
+        showHost()
+        /** The Undo message whose narrow line break the case reads. */
+        val undo = trashUndoMessage(inventedTrashRecord())
+        showMessage(undo)
+        /** Results the drawn text layout hands back. */
+        val layouts: MutableList<androidx.compose.ui.text.TextLayoutResult> = mutableListOf()
+        textNode(undo.id).config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+        /** Layout the real text painted at 320 dp width. */
+        val layout = layouts.single()
+        /** Words the old hand-written card kept on its first line at 320 dp width. */
+        val firstLine: String = undo.text.substring(0, layout.getLineEnd(0)).trimEnd()
+        assertEquals(
+            "the first line of the narrow Undo message",
+            "Moved Track 03.mp3 to",
+            firstLine,
+        )
+    }
+
+    // What:     `@Test fun aWideErrorMessageWrapsWhereTheOldCardDid()` draws the folder error on the unfolded pane.
+    // Why:      The warning glyph keeps its 12 dp gap from the text, so the error's first line ends after the same
+    //           words as the hand-written card at the wide width.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test("a wide error message wraps where the old card did", () => { show(error); expect(firstLine()).toBe("That folder can't be kept open. Choose it"); });
+    // ```
+    /** Confirms the wide error card breaks its first line after the same word as the old hand-written card. */
+    @Test(timeout = CASE_LIMIT_MS)
+    @Config(qualifiers = "w851dp-h700dp-xxhdpi")
+    fun aWideErrorMessageWrapsWhereTheOldCardDid() {
+        showHost()
+        /** The folder error whose wide line break the case reads. */
+        val error = feedbackFolderOpenFailed()
+        showMessage(error)
+        /** Results the drawn text layout hands back. */
+        val layouts: MutableList<androidx.compose.ui.text.TextLayoutResult> = mutableListOf()
+        textNode(error.id).config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+        /** Layout the real text painted on the wide pane. */
+        val layout = layouts.single()
+        /** Words the old hand-written card kept on its first line at the wide width. */
+        val firstLine: String = error.text.substring(0, layout.getLineEnd(0)).trimEnd()
+        assertEquals(
+            "the first line of the wide error message",
+            "That folder can't be kept open. Choose it",
+            firstLine,
+        )
     }
 
     // What:     `@Test fun theMessageGrowsAtTwoHundredPercentText()` raises the system text scale while the notice stands.

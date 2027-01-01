@@ -41,6 +41,25 @@ use super::super::writer_state::Writer;
 use super::super::element::ComponentCtx;
 
 /// What:
+/// `use super::super::element_sizes_and_addresses::{element_has_content_size, fills_parent_size, source_binding_is_length};`
+/// imports the parent-fill,
+/// content-size and written-length checks.
+/// Why:
+/// a full-parent child fills its parent's final box,
+/// a full-parent overlay with no content must match that box rather than measure to zero height,
+/// and a placed size follows a length written on the element or its component root.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { elementHasContentSize, fillsParentSize, sourceBindingIsLength } from '../element_sizes_and_addresses';
+/// ```
+use super::super::element_sizes_and_addresses::{
+    element_has_content_size,
+    fills_parent_size,
+    source_binding_is_length,
+};
+
+/// What:
 /// `use super::super::expressions::is_float_model_type;` imports the float model check.
 /// Why:
 /// a Float count needs no Float conversion while an Int count does before the ceiling.
@@ -227,9 +246,9 @@ impl Writer {
                 "SlintPlaced({{ {state_path}.x.value }}, {{ {state_path}.y.value }}, {{ {state_path}.width.value }}, {{ {state_path}.height.value }}) {{\n{call}\n}}"
             );
         }
-        let (width, height) = slint_place_size_arguments(&state_path, element);
+        let (width, height, fill_arguments) = slint_place_size_arguments(&state_path, element);
         return format!(
-            "SlintPlace({state_path}.x.value, {state_path}.y.value, {width}, {height}, widthPercent = {state_path}.widthPercent.value, heightPercent = {state_path}.heightPercent.value) {{\n{call}\n}}"
+            "SlintPlace({state_path}.x.value, {state_path}.y.value, {width}, {height}, widthPercent = {state_path}.widthPercent.value, heightPercent = {state_path}.heightPercent.value{fill_arguments}) {{\n{call}\n}}"
         );
     }
 }
@@ -310,69 +329,48 @@ pub(crate) fn has_place_bindings(element: &ElementRc) -> bool {
 }
 
 /// What:
-/// `element_has_length_binding(element, property)` says whether an element or an inherited component root writes a length binding.
-/// Why:
-/// only a written length fixes a placed element's size;
-/// an unset or percent axis still fills the parent.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function elementHasLengthBinding(element: ElementRc, property: string): boolean { ... }
-/// ```
-pub(crate) fn element_has_length_binding(
-    element: &ElementRc,
-    property: &str,
-) -> bool {
-    // Walk the element and its component base roots for a source binding on the axis.
-    let mut current = element.clone();
-    loop {
-        let borrowed = current.borrow();
-        for (name, cell) in borrowed.real_bindings() {
-            if name.as_str() == property {
-                let binding = cell.borrow();
-                if binding.from_source {
-                    return true;
-                }
-            }
-        }
-        let base = borrowed.base_type.clone();
-        drop(borrowed);
-        // A component instance inherits its root element's written size.
-        match base {
-            ElementType::Component(component) => {
-                current = component.root_element.clone();
-            }
-            _ => return false,
-        }
-    }
-}
-
-/// What:
-/// `slint_place_size_arguments(state_path, element)` spells the width and height arguments of SlintPlace.
+/// `slint_place_size_arguments(state_path, element)` spells the width,
+/// height and fill arguments of SlintPlace.
 /// Why:
 /// a written zero length must draw at zero,
-/// while an unset or percent axis must still fill the parent.
+/// an unset or percent axis must still fill the parent,
+/// and an axis written as the parent's own size fills the parent's final box rather than pinning a fixed length.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function placeSizeArgs(statePath: string, element: ElementRc): [string, string] { ... }
+/// function placeSizeArgs(statePath: string, element: ElementRc): [string, string, string] { ... }
 /// ```
 pub(crate) fn slint_place_size_arguments(
     state_path: &str,
     element: &ElementRc,
-) -> (String, String) {
-    // A written fixed length reads the element's Prop; an unset or percent axis passes NaN.
-    let width = if element_has_length_binding(element, "width") {
+) -> (String, String, String) {
+    // An axis that follows the parent's size fills that box instead of taking a fixed length.
+    let fills_width = fills_parent_size(element, "width", None);
+    let fills_height = fills_parent_size(element, "height", None);
+    // A written fixed length reads the element's Prop; a filled, unset or percent axis passes NaN.
+    let width = if !fills_width && source_binding_is_length(element, "width") {
         format!("{state_path}.width.value")
     } else {
         "Float.NaN".to_string()
     };
-    let height = if element_has_length_binding(element, "height") {
+    let height = if !fills_height && source_binding_is_length(element, "height") {
         format!("{state_path}.height.value")
     } else {
         "Float.NaN".to_string()
     };
-    return (width, height);
+    // Named arguments SlintPlace takes after the size and percent arguments for each filled axis.
+    let mut fill_arguments = String::new();
+    if fills_width {
+        fill_arguments.push_str(", fillWidth = true");
+    }
+    if fills_height {
+        fill_arguments.push_str(", fillHeight = true");
+    }
+    // A full-parent overlay without content fills its parent's final box through Compose's matchParentSize.
+    if fills_width && fills_height && !element_has_content_size(element) {
+        fill_arguments.push_str(", matchParent = true");
+    }
+    return (width, height, fill_arguments);
 }
 
 /// What:

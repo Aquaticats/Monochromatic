@@ -46,6 +46,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 // ```
 import dev.monochromatic.composeslints.screens.LayoutRowsPerformance
 import dev.monochromatic.composeslints.screens.LayoutRowsPerformanceState
+import dev.monochromatic.composeslints.screens.support.SlintMeasurement
 // What: `com.sun.management.ThreadMXBean` reports bytes allocated by the test thread.
 // Why: the cost of adding one row is reported in allocations as well as counts.
 //
@@ -138,21 +139,26 @@ class GeneratedLayoutRowsPerformanceTest {
         rowStatesMade = 0
         screenCompositions = 0
         measures[0] = 0
+        SlintMeasurement.reset()
         val allocatedBefore = allocatedBytes()
         rule.runOnIdle {
             state.rows.set(grownRows)
         }
         rule.waitForIdle()
+        SlintMeasurement.stop()
         val allocatedPerAddedRow = allocatedBytes() - allocatedBefore
         val heightAfter = state.rowsHeight.value
         println(
             "PERF generated-rows existing=$existingRows rowStatesMade=$rowStatesMade screenCompositions=$screenCompositions " +
-                "windowMeasures=${measures[0]} allocationsBytes=$allocatedPerAddedRow heightBefore=$heightBefore heightAfter=$heightAfter",
+                "windowMeasures=${measures[0]} allocationsBytes=$allocatedPerAddedRow lateWrites=${SlintMeasurement.lateWrites} " +
+                "heightBefore=$heightBefore heightAfter=$heightAfter",
         )
         // Only the new place's state is made; every existing row keeps its state.
         assertEquals("$existingRows added row states", 1, rowStatesMade)
         // The generated screen and its rows are not all built again for one added row.
         assertEquals("$existingRows screen compositions", 0, screenCompositions)
+        // Making a row must not write a plain property after a reader saw it.
+        assertEquals("$existingRows added row late writes", 0L, SlintMeasurement.lateWrites)
         // The window is measured at most once for its new height.
         assertTrue("$existingRows window measures ${measures[0]}", measures[0] <= 1)
         // The layout size grew by the added row and the gap before it.

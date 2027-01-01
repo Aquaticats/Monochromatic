@@ -19,8 +19,8 @@ import androidx.compose.runtime.Composable
 open class TimerState : ItemState() {
     // Milliseconds between firings.
     val interval = Prop(0f)
-    // Whether the timer currently fires.
-    val running = Prop(true)
+    // Whether the timer currently fires; start and stop write it after the screen reads it.
+    val running = Prop(true, true)
     // Fires whenever `interval` elapses while running.
     val triggered = Cb<() -> Unit>()
     // Carries `restart()` requests to the frame-clock loop.

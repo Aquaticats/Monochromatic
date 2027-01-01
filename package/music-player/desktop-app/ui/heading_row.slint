@@ -67,6 +67,8 @@ export component HeadingRow inherits Rectangle {
         header-text := HeadingText {
             font-variations: Theme.variations(self.font-size, 0);
             text: root.title;
+            horizontal-alignment: start;
+            min-width: 0px;
             accessible-role: text;
             // The heading name's line height, so a taller name grows the row.
             min-height: root.label-line;
@@ -87,6 +89,8 @@ export component HeadingRow inherits Rectangle {
         if root.supporting != "" : header-count := Text {
             font-variations: Theme.variations(self.font-size, 0);
             text: root.supporting;
+            horizontal-alignment: start;
+            min-width: 0px;
             accessible-role: text;
             // The count line's own line height, so a taller line grows the row.
             min-height: root.small-line;

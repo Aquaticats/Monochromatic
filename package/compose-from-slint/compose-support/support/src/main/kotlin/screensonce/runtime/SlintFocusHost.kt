@@ -487,6 +487,8 @@ fun SlintFocusHost(
 ) {
     // Whether the app placing this host says it fills the whole window.
     state.wholeWindow = LocalSlintFocusWholeWindow.current
+    // Count the two locals this focus host provides while an opening is measured.
+    SlintMeasurement.recordCompositionLocals(2)
     CompositionLocalProvider(
         LocalSlintFocusHost provides state,
         LocalSlintFocusParent provides null,

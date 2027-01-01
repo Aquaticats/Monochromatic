@@ -291,7 +291,7 @@ only their room,
 and the folder's name and its caret appear there with the tracks.
 A chosen folder without tracks keeps its name,
 its caret switched off.
-`Open` keeps its label or drops it as for the name of Android's music folder while that room is empty,
+`Open folder` keeps its label or drops it as for the name of Android's music folder while that room is empty,
 so the bar's actions do not move when a short name arrives.
 The rule beside the letter rail is drawn only with letters.
 A word of one or two letters never ends a line of the headline or the sentence
@@ -832,12 +832,15 @@ recorded with `am start-activity --start-profiler` and `am profile start` and ma
 Run `pants --no-pantsd export-codegen //package/music-player/android-app:profile` on a connected,
 unfolded device that holds an
 indexed library to record them again.
+It clears the app's data first;
+`node bin/record-baseline-profile.ts --keep-app-data` keeps it,
+for a library behind a chosen folder.
 AGP packs them with the library profiles through `androidx.profileinstaller:profileinstaller` into `assets/dexopt/`,
 so the profile reaches a phone that installed the APK outside a store;
 ProfileInstaller writes it on the first launch and Android's background dexopt compiles with it.
 The release build's `verifyReleaseBaselineProfile` task fails when the built profile names none of the functions that
 draw a row:
-`trackRow` in `TrackListPane.kt`
+the generated `SongRow`
 and `folderNameLine` in `FolderNameList.kt`,
 through [`bin/verify-built-baseline-profile.ts`](bin/verify-built-baseline-profile.ts).
 On the Pixel 9 Pro Fold emulator image (`android-37.2`) on 2026-12-31,
@@ -1060,11 +1063,11 @@ They cover the Compose call sites that no pure function can reach:
   and stands between the header and its first button in Android's accessibility tree.
 - the narrow header's Open action,
   in `OpenActionWiringTest` at 360 dp and `OpenActionWideHeaderWiringTest` at 900 dp (D166):
-  a title that fits keeps the word `Open`,
+  a title that fits keeps the word `Open folder`,
   a cut title drops it,
   also in the unfolded left pane header,
-  and the icon-only button keeps a 48 dp target and speaks `Open`.
-  The header measures a probe of the labelled action before it decides,
+  and the icon-only button keeps a 48 dp target and speaks `Open folder`.
+  The shared header measures a probe of the labelled action before it decides,
   so the cases count only the placed nodes.
 - the Memory for track levels setting (D144,
   D217),
@@ -2282,7 +2285,7 @@ Every message grows with its text and is never cut off:
 the shared file wraps it to as many lines as it needs,
 without an ellipsis,
 where the old hand-written card capped most messages at two lines.
-At 100 percent a one-line or a two-line message is the same 48 dp card,
+At 100 percent a one-line message is a 48 dp card,
 and each further line makes the card one line taller;
 controls that would squeeze the text below ten body text sizes move below it together (D214).
 A new message fades in over `Theme.motion-enter` (120 ms);
@@ -2985,8 +2988,8 @@ not a monospace face.
 
 The cover header and the unfolded left pane header hide the Open action's label whenever the folder title is cut
 beside the label and gets more room without it (D166),
-which `core/OpenActionLabel.kt` decides.
-The icon-only button keeps its 48 dp target and the word `Open` as its spoken name.
+which `bars.slint` decides.
+The icon-only button keeps its 48 dp target and the words `Open folder` as its spoken name.
 
 ## The round button in a short window
 
@@ -3254,8 +3257,20 @@ which draws the track menu itself,
 which the player without tracks shows,
 `FeedbackOverlay`,
 the transient messages,
-and `SearchPage`,
-which the player's Search destination shows.
+`SearchPage`,
+which the player's Search destination shows,
+`SongRow` and `HeadingRow`,
+which stand as the items of the track list's `LazyColumn` in `TrackListPane.kt`,
+`CoverTopRow`,
+`HeaderActions`,
+`UnfoldedFoldersHeader` and
+`UnfoldedTrackHeader`,
+which draw the player's top bars in both layouts,
+`FolderPickerPane` with its `FolderNameLine` and `FolderNameHeading` rows,
+which the folder picker shows,
+and `AppWindow`,
+the whole window with the panes,
+the fold and the routes.
 One generator run receives every name in that list;
 the generator writes one Kotlin file for each reached `.slint` component,
 global,
@@ -3265,9 +3280,43 @@ The run also passes `--heading HeadingText`,
 so every title the `.slint` files wrap in that shared component is a heading for TalkBack.
 Gradle tracks the list and every output file as the task's inputs and output folder.
 `TrackListPane` does not become an Android screen:
-the app draws the list itself with the shared row in it,
-so a whole-window generation names it with the generator's `--app-drawn` option.
+the app keeps the `LazyColumn` with its keys,
+scroll and keyboard handling and draws each item with the shared `SongRow` and `HeadingRow`,
+so a whole-window generation names `TrackListPane` with the generator's `--app-drawn` option.
 It still compiles in the compile-test check below so nothing in its file is lost unseen.
+`FolderNames` is app-drawn on Android for the same reason:
+the app hosts its lazy list and keyboard while its rows come from the shared `.slint` file.
+The app's own generation now names `AppWindow` and passes `--app-drawn TrackListPane`,
+so the whole window of the desktop is generated around Android's own `LazyColumn` for the songs.
+[`PlayerHost.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/PlayerHost.kt) keeps every state and hands it to the
+window part by part;
+each part has a file of its own (`WholeWindowDeck.kt`,
+`WholeWindowFolders.kt` and so on),
+and [`WholeWindow.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/WholeWindow.kt) draws it.
+`wholeWindowFromSlintIsOn` in that file is the one switch,
+off by default,
+so the hand-written pages stay on screen until the tests are green with the window;
+`-PwholeWindow=true` runs the unit tests with it on.
+The window owns what no single screen owns:
+the open route and how Back leaves it (player,
+Search,
+Settings and their pages),
+whether the window is one folded column or two panes at 600 dp,
+with the fold shared from `Fold`,
+the reading and Tab order across the panes,
+and the state that must survive a turn (route,
+Search query,
+folder picker flag) in saved state.
+Android pads only the window's edge with `WindowInsets.safeDrawing` today,
+because the shared `app_window.slint` has no inset property of its own;
+what is not joined yet stands in the [handover](../../../doc/handover/music-player-current-state-and-open-work.md).
+[`WholeWindowWiringTest`](app/src/test/kotlin/dev/monochromatic/musicplayer/wiring/WholeWindowWiringTest.kt)
+and its `WholeWindowAndroidBackWiringTest` class
+render the generated window over the real controller and check that the library shows,
+a tap plays a song and the panel names it,
+Settings opens and both its Back arrow and Android's Back return,
+a turn and a fold keep the open folder,
+and TalkBack walks the two-pane layout in the shared order.
 Every generated screen is wrapped in
 [`generatedScreenHost`](app/src/main/kotlin/dev/monochromatic/musicplayer/GeneratedScreenHost.kt),
 the one place that answers what it asks its host for:
@@ -3407,6 +3456,31 @@ a lying and an upright fold,
 right to left,
 reduced motion,
 and 100 and 200 percent text.
+The player's three top bars come from `bars.slint` too:
+[`PlayerHeadersFromSlint.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/PlayerHeadersFromSlint.kt)
+fills `CoverTopRow`,
+`UnfoldedFoldersHeader` and `UnfoldedTrackHeader` and lays the shared `HeaderActions` over the action targets each
+header reserves,
+as the desktop window lays them.
+What only Android has is a property in `bars.slint` that the desktop leaves at its default:
+`top-inset` (the status bar and camera cutout inset,
+zero on a desktop),
+`show-trigger` and `trigger-enabled` on the cover header (empty or switched-off folder trigger),
+and `show-title` on the right unfolded header (no empty heading).
+The unfolded headers write the saved pane-title size into the generated `TextSize` global.
+[`GeneratedPlayerHeadersWiringTest`](app/src/test/kotlin/dev/monochromatic/musicplayer/wiring/GeneratedPlayerHeadersWiringTest.kt)
+checks through the real player host and composition the trigger's spoken name,
+role,
+expanded/collapsed state and switched-off state,
+the Search,
+Open folder and Settings actions at 48 dp,
+the camera-cutout inset,
+the lying-fold hop of both unfolded headers and the absent empty heading.
+[`HeaderShotsTest`](app/src/test/kotlin/dev/monochromatic/musicplayer/wiring/HeaderShotsTest.kt)
+renders pictures of the headers in light and dark,
+at 100 and 200 percent text,
+narrow and wide,
+right to left and with a long title when `MUSIC_PLAYER_HEADER_SHOTS` names a folder.
 The wiring tests
 [`GeneratedScreenFromSlintWiringTest`](app/src/test/kotlin/dev/monochromatic/musicplayer/wiring/GeneratedScreenFromSlintWiringTest.kt),
 [`GeneratedPermissionsPageHostWiringTest`](app/src/test/kotlin/dev/monochromatic/musicplayer/wiring/GeneratedPermissionsPageHostWiringTest.kt)

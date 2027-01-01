@@ -18,8 +18,16 @@ import androidx.compose.runtime.State
 // ```
 import androidx.compose.runtime.derivedStateOf
 
-// What: `import androidx.compose.runtime.getValue` brings the `by` delegate operator for Compose state.
-// Why: `ItemState.assignedWidth` and `assignedHeight` are Compose state.
+// What: `import androidx.compose.runtime.MutableState` names the writable Compose state holder.
+// Why: an assigned size cell is created only when a binding first reads that size.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { MutableState } from '@compose/runtime';
+// ```
+import androidx.compose.runtime.MutableState
+// What: `import androidx.compose.runtime.getValue` brings the `by` delegate operator for Compose state reads.
+// Why: the text measurer and resolved font family are observed Compose state.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -27,8 +35,8 @@ import androidx.compose.runtime.derivedStateOf
 // ```
 import androidx.compose.runtime.getValue
 
-// What: `import androidx.compose.runtime.mutableStateOf` creates Compose state for assigned sizes.
-// Why: layout callbacks update them and bindings read them.
+// What: `import androidx.compose.runtime.mutableStateOf` creates Compose state with its initial value.
+// Why: the text measurer and resolved font family are observed Compose state.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -36,14 +44,15 @@ import androidx.compose.runtime.getValue
 // ```
 import androidx.compose.runtime.mutableStateOf
 
-// What: `import androidx.compose.runtime.setValue` brings the write delegate for Compose state.
-// Why: `onSizeChanged` writes the assigned size into state.
+// What: `import androidx.compose.runtime.setValue` brings the write delegate operator for Compose state writes.
+// Why: the composable installs a new measurer and resolved font family into Compose state.
 //
 // In TS you'd write (pseudocode):
 // ```ts
 // // no equivalent: Kotlin property delegation
 // ```
 import androidx.compose.runtime.setValue
+
 
 // What: `import androidx.compose.ui.graphics.Brush` is a fill: a solid colour or a gradient.
 // Why: rectangle backgrounds and text colours are brushes in Slint.
@@ -132,7 +141,8 @@ private class SlintLayoutPlace(
     var lastY: Float,
 ) {
     // The Compose state holding the place both x and y reads observe.
-    val position = mutableStateOf(LogicalPosition(lastX, lastY))
+    // Counted so an opening measurement sees every place cell it creates.
+    val position = slintMutableStateOf(LogicalPosition(lastX, lastY))
 }
 
 // What: `open class ItemState` holds the properties every Slint element has: place, size, visibility,
@@ -269,10 +279,78 @@ open class ItemState : SlintLayoutInfoSource {
     val actionSetValue = Cb<(String) -> Unit>()
     // What opening an expandable element does.
     val actionExpand = Cb<() -> Unit>()
-    // Width Compose actually assigned to this element, in logical pixels.
-    var assignedWidth: Float by mutableStateOf(0f)
-    // Height Compose actually assigned to this element, in logical pixels.
-    var assignedHeight: Float by mutableStateOf(0f)
+    // The last width Compose assigned before any binding read that width, NaN before the first measure: NaN lets a child
+    // bound to a component root's width fill the first layout's constraints, where zero would lock the root to zero in an
+    // unbounded parent such as a lazy list.
+    private var assignedWidthValue: Float = Float.NaN
+    // The last height Compose assigned before any binding read that height, NaN before the first measure: NaN lets the
+    // content set the first measure's height.
+    private var assignedHeightValue: Float = Float.NaN
+    // The Compose cell of the assigned width, created only when a binding reads it.
+    private var assignedWidthState: MutableState<Float>? = null
+    // The Compose cell of the assigned height, created only when a binding reads it.
+    private var assignedHeightState: MutableState<Float>? = null
+    // What: `var assignedWidth` reads the width Compose assigned to this element, in logical pixels.
+    // Why: a binding that reads its parent's width subscribes to one cell only for the elements that read it.
+    var assignedWidth: Float
+        get() {
+            // Create the cell on first read so its reader follows later layout writes.
+            val state = assignedWidthState ?: slintMutableStateOf(assignedWidthValue).also {
+                assignedWidthState = it
+            }
+            // Count the Compose state read recorded by this width read.
+            SlintMeasurement.recordStateRead()
+            return state.value
+        }
+        set(newValue) {
+            assignedWidthValue = newValue
+            // A layout write reaches readers only when somebody read this width.
+            val state = assignedWidthState
+            if (state != null) {
+                state.value = newValue
+            }
+        }
+    // What: `var assignedHeight` reads the height Compose assigned to this element, in logical pixels.
+    // Why: a binding that reads its parent's height subscribes to one cell only for the elements that read it.
+    var assignedHeight: Float
+        get() {
+            // Create the cell on first read so its reader follows later layout writes.
+            val state = assignedHeightState ?: slintMutableStateOf(assignedHeightValue).also {
+                assignedHeightState = it
+            }
+            // Count the Compose state read recorded by this height read.
+            SlintMeasurement.recordStateRead()
+            return state.value
+        }
+        set(newValue) {
+            assignedHeightValue = newValue
+            // A layout write reaches readers only when somebody read this height.
+            val state = assignedHeightState
+            if (state != null) {
+                state.value = newValue
+            }
+        }
+    // What: `offerWidth(offered)` takes a width known before Compose measured this element, and only until it has.
+    // Why: a child reads a number on the first drawing. Written again after the measure, the exact length and the one
+    // rounded to whole pixels would replace each other with every composition, and the screen would never come to rest.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // offerWidth(offered: number): void { if (Number.isNaN(this.#assignedWidth)) this.assignedWidth = offered; }
+    // ```
+    fun offerWidth(offered: Float) {
+        if (assignedWidthValue.isNaN()) assignedWidth = offered
+    }
+    // What: `offerHeight(offered)` is the same for the height.
+    // Why: see `offerWidth`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // offerHeight(offered: number): void { if (Number.isNaN(this.#assignedHeight)) this.assignedHeight = offered; }
+    // ```
+    fun offerHeight(offered: Float) {
+        if (assignedHeightValue.isNaN()) assignedHeight = offered
+    }
     // What: `private var layoutPlace` holds the place state once a layout places this element, or null while none
     // has.
     // Why: one nullable reference costs an unread element no state allocation, and a read element gets one shared
@@ -365,6 +443,15 @@ open class ItemState : SlintLayoutInfoSource {
     // let tracksAbsolutePosition = false;
     // ```
     var tracksAbsolutePosition: Boolean = false
+        set(newValue) {
+            // A place reader's three properties need Compose state cells before the layout writes them.
+            if (newValue) {
+                absoluteX.makeLive()
+                absoluteY.makeLive()
+                absolutePosition.makeLive()
+            }
+            field = newValue
+        }
     // What: `val absoluteX` is this element's left edge in the window in logical pixels.
     // Why: Slint's `absolute-position.x` places a menu at a touch area's pointer in the window.
     val absoluteX = Prop(0f)
@@ -508,7 +595,14 @@ open class ItemState : SlintLayoutInfoSource {
             derivedLayoutInfoH = states
         }
         // Compute this height's budget once and reuse it while its inputs stay equal.
-        return states.getOrPut(bits) { derivedStateOf { computeLayoutInfoH(ownHeight) } }.value
+        val state = states.getOrPut(bits) {
+            // Count the derived state this element creates while measuring.
+            SlintMeasurement.recordDerivedState()
+            derivedStateOf { computeLayoutInfoH(ownHeight) }
+        }
+        // Count the state read that subscribes the caller to this cached budget.
+        SlintMeasurement.recordStateRead()
+        return state.value
     }
 
     // What: `private fun computeLayoutInfoH(ownHeight)` calculates one horizontal content budget.
@@ -557,7 +651,14 @@ open class ItemState : SlintLayoutInfoSource {
         }
         // Compute this width's budget once and reuse it while its inputs stay equal.
         val requestedWidth = assignedWidth
-        return states.getOrPut(bits) { derivedStateOf { computeLayoutInfoV(requestedWidth) } }.value
+        // Count the derived state that caches this width's vertical budget while measuring.
+        val verticalState = states.getOrPut(bits) {
+            SlintMeasurement.recordDerivedState()
+            derivedStateOf { computeLayoutInfoV(requestedWidth) }
+        }
+        // Count the state read that subscribes the caller to this width's cached budget.
+        SlintMeasurement.recordStateRead()
+        return verticalState.value
     }
 
     // What: `private fun computeLayoutInfoV(assignedWidth)` calculates one vertical content budget.
