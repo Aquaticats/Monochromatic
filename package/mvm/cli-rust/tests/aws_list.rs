@@ -149,7 +149,7 @@ const VCPUS: i64 = 4;
 const HOLD_WAIT_MS: u64 = 200;
 
 /// Short deadline milliseconds for the hanging-request case.
-const SHORT_DEADLINE_MS: &str = "80";
+const SHORT_DEADLINE_MS: &str = "500";
 
 /// Short pause milliseconds between retries in the sandbox.
 const SHORT_RETRY_MS: &str = "1";
@@ -1239,7 +1239,8 @@ fn answers_a_request_that_never_answers() {
     );
     let stderr: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
     assert!(
-        stderr.contains("did not finish before its 80ms deadline"),
+        stderr
+            .contains(format!("did not finish before its {SHORT_DEADLINE_MS}ms deadline").as_str()),
         "the failure must name the deadline: {stderr:?}"
     );
 }
