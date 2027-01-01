@@ -64,7 +64,7 @@ export function podmanCommand(): readonly [
  Plain Ubuntu image the recipe and a container job without the repository's
  lock start from: the container base the recipe needs.
  */
-export const PODMAN_BASE_IMAGE: string = 'docker.io/library/ubuntu:24.04';
+export const PODMAN_BASE_IMAGE: string = 'docker.io/library/ubuntu:26.04';
 
 /**
  Plain container image a job gets when it names none and no lock file can be

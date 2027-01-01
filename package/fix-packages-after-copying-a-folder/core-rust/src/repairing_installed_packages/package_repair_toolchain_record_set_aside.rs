@@ -30,7 +30,7 @@ use super::object_identity::{
 /// which the notice about a record a killed pass kept aside is asked of.
 use crate::repairing_installed_packages::package_repair_the_programs_own_part::TheProgramsOwnPartOfARepair;
 /// Import the shell quoter used in the notice's move command.
-use crate::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote;
+use monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::shell_quote;
 /// Import native paths.
 use std::path::{
     Path,

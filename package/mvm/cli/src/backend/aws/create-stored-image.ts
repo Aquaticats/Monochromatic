@@ -81,7 +81,7 @@ export type AwsCreatedImage = {
 
  @example
  ```ts
- const image = await createAwsStoredImage({ digest: '0123456789abcdef', imageName: 'mvm-devtools-20261223t120000z-0123456789ab', instanceId: 'i-0123456789abcdef0', region: 'us-east-1', rl, tags: awsStoredImageTags({ digest: '0123456789abcdef', madeAtMs: Date.now() }) });
+ const image = await createAwsStoredImage({ digest: '0123456789abcdef', imageName: 'mvm-devtools-20261223t120000z-0123456789ab', instanceId: 'i-0123456789abcdef0', region: 'us-east-1', rl, tags: awsStoredImageTags({ base: 'ubuntu-resolute-26.04-amd64', digest: '0123456789abcdef', madeAtMs: Date.now() }) });
  ```
  */
 export async function createAwsStoredImage({

@@ -63,6 +63,7 @@ A Google Cloud dev-tools image carries:
 - `mvm=true`,
   the label every mvm cloud resource carries;
 - `mvm-image-made-at=<milliseconds since the Unix epoch>`;
+- `mvm-image-base=<the Ubuntu image family it was baked from>`;
 - `mvm-image-digest=<the recipe digest>`.
 
 Its name is `mvm-devtools-<YYYYMMDD>T<hhmmss>Z` in compact lowercase form plus
@@ -81,7 +82,7 @@ which is why the made-at time in the label is milliseconds and not an ISO timest
    (none stored,
    every one 24 hours old or older,
    or the listing unreadable),
-   boots the plain `ubuntu-2404-lts-amd64` family,
+   boots the plain `ubuntu-2604-lts-amd64` family,
    prints one line saying why,
    and starts a bake once its machine is made,
    in that machine's zone.
@@ -127,7 +128,7 @@ which is why the made-at time in the label is milliseconds and not an ISO timest
    4 GiB,
    spot with `--instance-termination-action=DELETE`,
    a 50 GiB boot disk,
-   the plain `ubuntu-2404-lts-amd64` family,
+   the plain `ubuntu-2604-lts-amd64` family,
    `--no-service-account --no-scopes`,
    the IAP route and the host's public key in metadata).
 6. It waits until the machine answers SSH through IAP
@@ -161,7 +162,7 @@ which is why the made-at time in the label is milliseconds and not an ISO timest
    see "The machine's end".
 10. It makes the image from the boot disk:
     `gcloud compute images create <image name> --source-disk=<machine name> --source-disk-zone=<zone> --force
-    --labels=mvm=true,mvm-image-made-at=<ms>,mvm-image-digest=<digest>`.
+    --labels=mvm=true,mvm-image-made-at=<ms>,mvm-image-base=ubuntu-2604-lts-amd64,mvm-image-digest=<digest>`.
 11. It deletes the temporary machine and confirms both machine and boot disk left the listings,
     then releases the lock.
 12. A failure at any step,
@@ -263,7 +264,7 @@ Compute Engine deletes both at the end.
   Its bound is the backend's 60-second listing bound (`LIST_TIMEOUT_MS`).
 - When the newest fresh image fits the create's 50 GiB boot disk,
   the create passes `--image=<image name> --image-project=<project>` instead of
-  `--image-family=ubuntu-2404-lts-amd64 --image-project=ubuntu-os-cloud`.
+  `--image-family=ubuntu-2604-lts-amd64 --image-project=ubuntu-os-cloud`.
 - When no usable image stands,
   the create prints one line saying why,
   starts the bake (a detached spawn that returns at once),

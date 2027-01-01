@@ -407,7 +407,7 @@ fn older_folders_not_in_the_record(
             // if (isDirectory(dirname(folder))) removeAllowanceOfAFolderThatIsGone(scope.allowedListsRoot, folder, write)
             // ```
             if folder.parent().is_some_and(Path::is_dir) {
-                remove_allowance_of_a_folder_that_is_gone(
+                let _removed: bool = remove_allowance_of_a_folder_that_is_gone(
                     &scope.allowed_lists_root,
                     &folder,
                     write,

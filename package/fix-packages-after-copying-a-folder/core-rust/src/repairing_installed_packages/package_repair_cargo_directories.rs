@@ -58,8 +58,8 @@ use crate::repairing_installed_packages::package_repair_cargo_jobs::{
     split_workspaces_by_build_directory_outside,
 };
 /// Import the program the person's environment resolves.
-use crate::repairing_installed_packages::package_repair_cargo_clean_arguments::PROGRAM;
-use crate::repairing_installed_packages::package_repair_cargo_clean_arguments::manual_command;
+use monochromatic_cargo_build_folder_copy::copying_a_build_folder::clean_arguments::PROGRAM;
+use monochromatic_cargo_build_folder_copy::copying_a_build_folder::clean_arguments::manual_command;
 use crate::repairing_installed_packages::package_repair_cargo_one_workspace::CargoTool;
 use crate::repairing_installed_packages::package_repair_cargo_one_workspace::Done;
 /// Import the hand-over of the filling to the commit service through the value the program's own part is.

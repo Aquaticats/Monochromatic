@@ -16,7 +16,10 @@ import {
   type StoredCloudImage,
   storedImagesAt,
 } from '../stored-cloud-images/index.ts';
-import { LIST_TIMEOUT_MS, } from './config.ts';
+import {
+  GCLOUD_DEFAULT_IMAGE_FAMILY,
+  LIST_TIMEOUT_MS,
+} from './config.ts';
 import {
   CACHYOS_DEV_TOOLS_IMAGE_LABEL_VALUE,
   CACHYOS_IMAGE_LABEL_VALUE,
@@ -324,11 +327,13 @@ export async function readGcloudStoredImagesAt({
     }
   }
   /**
-   Newest fresh dev-tools image; a create never takes a CachyOS image as one.
+   Newest fresh dev-tools image of the default Ubuntu family; a create never
+   takes a CachyOS image or one baked from another Ubuntu release.
    */
   const usable = at.fresh
     .find(function isDevTools(image,) {
-      return image.guestSystem === undefined;
+      return (image.guestSystem === undefined)
+        && (image.base === GCLOUD_DEFAULT_IMAGE_FAMILY);
     },);
   return {
     expired: at.expired,

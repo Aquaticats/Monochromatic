@@ -48,8 +48,8 @@ use crate::repairing_installed_packages::package_repair_cargo::{
 /// Import the type of the one exclusive,
 /// synced write the program handed the repair,
 /// and the type of its encoder of a path into a directory's name.
-use crate::repairing_installed_packages::package_repair_cargo_lock_keeping_the_bytes::ExclusiveWrite;
-use crate::repairing_installed_packages::package_repair_cargo_lock_names::EncodedNameOfAPath;
+use monochromatic_cargo_build_folder_copy::copying_a_build_folder::cargo_lock_keeping_the_bytes::ExclusiveWrite;
+use monochromatic_cargo_build_folder_copy::copying_a_build_folder::cargo_lock_names::EncodedNameOfAPath;
 /// Import the pnpm repair,
 /// both faces of it.
 use crate::repairing_installed_packages::package_repair_pnpm::repair_pnpm;

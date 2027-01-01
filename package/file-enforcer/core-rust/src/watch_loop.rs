@@ -37,6 +37,13 @@ use crate::watch_cache::WatchCache;
 /// Imports `WatchCacheSlot` from `crate::watch_cache_slot`,
 /// which registers the shared cache handle and releases it when the watch ends.
 use crate::watch_cache_slot::WatchCacheSlot;
+/// Imports `run_clock_lost_cycle`,
+/// `run_cycle_after_look` from `crate::watch_cycle_guard`,
+/// which take baselines before the look and hold raced sources like open writes.
+use crate::watch_cycle_guard::{
+    run_clock_lost_cycle,
+    run_cycle_after_look,
+};
 /// Imports the event-burst helper and its config stamp helper from `crate::watch_event_burst`.
 use crate::watch_event_burst::{
     EventBurst,
@@ -46,21 +53,15 @@ use crate::watch_event_burst::{
 /// Imports `WatchNotifier` from `crate::watch_notification`.
 use crate::watch_notification::WatchNotifier;
 /// Imports the open-write helpers from `crate::watch_pending_writes`,
-/// which filter,
-/// announce and prune the pending paths whose write is still open,
-/// record when they began,
+/// which record when pending paths began,
 /// settle those past the bound,
 /// and mark sources that changed before a watch covered them.
 use crate::watch_pending_writes::{
-    announce_open_writes,
-    blocked_open_writes,
     mark_gap_changed_sources,
-    prune_missing_pending,
     settle_expired_open_writes,
 };
 /// Imports the one-round helpers from `crate::watch_round`.
 use crate::watch_round::{
-    cycle,
     path_text,
     sync_watches,
     watch_targets,
@@ -174,15 +175,21 @@ pub(crate) fn run_watch_connection(
     let config_relative = config_path.strip_prefix(&root).ok().map(path_text);
     let cache = Arc::new(Mutex::new(WatchCache::default()));
     let _cache_slot = WatchCacheSlot::register(shared, Arc::clone(&cache));
-    cycle(
+    run_cycle_after_look(
+        &root,
+        config_relative.as_deref(),
         shared,
         &mut sink,
         &base,
-        &changed,
+        &mut changed,
         &mut paths,
         &mut notifier,
         &mut last_written,
         cache.as_ref(),
+        &mut pending,
+        &mut announced,
+        true,
+        false,
     );
     let mut config_stamp = config_stamp_now(&root, config_relative.as_deref());
     let mut catch_up_due = false;
@@ -211,27 +218,22 @@ pub(crate) fn run_watch_connection(
         let mono_delta = mono_now.duration_since(last_mono);
         let mut prefetched: Option<Result<notify::Event, notify::Error>> = None;
         if crate::watch::clock_lost(wall_delta, mono_delta) {
-            // What: Lock the shared watch cache and drop its cached copies.
+            // What: Drop the cached facts after a possible missed event and run the catch-up cycle.
             // Why: A sleep or clock step means events may have been missed.
-            match cache.lock() {
-                Ok(mut guard) => guard.clear_all(),
-                Err(poisoned) => poisoned.into_inner().clear_all(),
-            }
-            changed.clear();
-            announced.clear();
-            prune_missing_pending(&root, &mut pending);
-            let blocked = blocked_open_writes(&pending, config_relative.as_deref(), &paths);
-            if !announce_open_writes(&root, &mut sink, &blocked, &mut announced) {
-                cycle(
-                    shared,
-                    &mut sink,
-                    &base,
-                    &BTreeSet::new(),
-                    &mut paths,
-                    &mut notifier,
-                    &mut last_written,
-                    cache.as_ref(),
-                );
+            if run_clock_lost_cycle(
+                &root,
+                config_relative.as_deref(),
+                shared,
+                &mut sink,
+                &base,
+                &mut changed,
+                &mut paths,
+                &mut notifier,
+                &mut last_written,
+                cache.as_ref(),
+                &mut pending,
+                &mut announced,
+            ) {
                 config_stamp = config_stamp_now(&root, config_relative.as_deref());
             }
             last_wall = wall_now;
@@ -270,18 +272,22 @@ pub(crate) fn run_watch_connection(
                     catch_up_due = true;
                 }
                 Err(TryRecvError::Empty) => {
-                    let blocked = blocked_open_writes(&pending, config_relative.as_deref(), &paths);
-                    if !announce_open_writes(&root, &mut sink, &blocked, &mut announced) {
-                        cycle(
-                            shared,
-                            &mut sink,
-                            &base,
-                            &changed,
-                            &mut paths,
-                            &mut notifier,
-                            &mut last_written,
-                            cache.as_ref(),
-                        );
+                    if run_cycle_after_look(
+                        &root,
+                        config_relative.as_deref(),
+                        shared,
+                        &mut sink,
+                        &base,
+                        &mut changed,
+                        &mut paths,
+                        &mut notifier,
+                        &mut last_written,
+                        cache.as_ref(),
+                        &mut pending,
+                        &mut announced,
+                        true,
+                        true,
+                    ) {
                         changed.clear();
                         config_stamp = config_stamp_now(&root, config_relative.as_deref());
                     }
@@ -298,22 +304,25 @@ pub(crate) fn run_watch_connection(
             last_ping = Instant::now();
         }
         if expired_took_up && prefetched.is_none() {
-            let blocked = blocked_open_writes(&pending, config_relative.as_deref(), &paths);
-            if announce_open_writes(&root, &mut sink, &blocked, &mut announced) {
-                continue;
-            }
-            cycle(
+            if run_cycle_after_look(
+                &root,
+                config_relative.as_deref(),
                 shared,
                 &mut sink,
                 &base,
-                &changed,
+                &mut changed,
                 &mut paths,
                 &mut notifier,
                 &mut last_written,
                 cache.as_ref(),
-            );
-            changed.clear();
-            config_stamp = config_stamp_now(&root, config_relative.as_deref());
+                &mut pending,
+                &mut announced,
+                true,
+                false,
+            ) {
+                changed.clear();
+                config_stamp = config_stamp_now(&root, config_relative.as_deref());
+            }
             continue;
         }
         let received = match prefetched {
@@ -350,27 +359,28 @@ pub(crate) fn run_watch_connection(
             last_mono = Instant::now();
             continue;
         }
-        let blocked = blocked_open_writes(&pending, config_relative.as_deref(), &paths);
+        let may_cycle = !changed.is_empty() || catch_up_due;
         // A write still open is half a file; wait for its close instead of reading it,
         // and say which path holds the wait.
-        if announce_open_writes(&root, &mut sink, &blocked, &mut announced) {
-            continue;
-        }
-        if changed.is_empty() && !catch_up_due {
-            continue;
-        }
-        cycle(
+        if run_cycle_after_look(
+            &root,
+            config_relative.as_deref(),
             shared,
             &mut sink,
             &base,
-            &changed,
+            &mut changed,
             &mut paths,
             &mut notifier,
             &mut last_written,
             cache.as_ref(),
-        );
-        changed.clear();
-        catch_up_due = false;
-        config_stamp = config_stamp_now(&root, config_relative.as_deref());
+            &mut pending,
+            &mut announced,
+            may_cycle,
+            false,
+        ) {
+            changed.clear();
+            catch_up_due = false;
+            config_stamp = config_stamp_now(&root, config_relative.as_deref());
+        }
     }
 }

@@ -23,6 +23,8 @@ import { describeAskOrder, } from './creation-order.ts';
 import { offerPriceLine, } from './create-offer-lines.ts';
 import { gatherCloudOffers, } from './gather-offers.ts';
 import { imageExclusions, } from './image-exclusions.ts';
+import { PROVIDER_NAMES, } from '../provider-record-types.ts';
+import { providersWithoutDiskSize, } from '../disk-size-providers.ts';
 import { admitThisWorkstation, } from './run-commit-local-admission.ts';
 import { LISTED_SIZES, } from '../sizes-listing.ts';
 import {
@@ -163,11 +165,17 @@ export async function sizesOverChain({
   /**
    Places that cannot make the image the request names.
    */
-  const exclusions = imageExclusions({
-    image: args.image ?? '',
-    kind,
-    providers: ctx.providers,
-  },);
+  const exclusions = new Map([
+    ...imageExclusions({
+      image: args.image ?? '',
+      kind,
+      providers: ctx.providers,
+    },),
+    ...providersWithoutDiskSize({
+      ...((args.diskGiB === undefined) ? {} : { diskGiB: args.diskGiB, }),
+      providers: PROVIDER_NAMES,
+    },),
+  ],);
   /**
    Where this workstation stands, read as a create reads it.
    */

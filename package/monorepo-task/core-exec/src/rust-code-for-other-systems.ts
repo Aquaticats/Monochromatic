@@ -8,6 +8,9 @@
  So `all(windows, feature = "a")` needs the Windows run, and `any(windows, test)` does not, because the Linux run over all
  targets reads it.
 
+ A file that begins with an inner `#![cfg(...)]` is compiled only where that predicate holds, so nothing in it counts for a
+ system it leaves out: in a file for Linux alone, `target_arch = "aarch64"` means Linux on arm64 and not macOS.
+
  Nothing is expanded or resolved: `cfg!(...)` is compiled for every target and is not asked, and a `cfg_select!` is
  counted as holding code for every other system, so it is never passed over.
 
@@ -211,6 +214,10 @@ export function otherSystemPlacesOf({ sourceText, }: { readonly sourceText: stri
    */
   const found = new Map<OtherSystemId, OtherSystemPlace>();
   /**
+   The systems the file itself leaves out, by a `cfg` among the inner attributes it begins with.
+   */
+  const leftOut = new Set<OtherSystemId>();
+  /**
    The targets every predicate is read for, Linux first.
    */
   const targets = [
@@ -242,7 +249,7 @@ export function otherSystemPlacesOf({ sourceText, }: { readonly sourceText: stri
     readonly first: RustToken;
     readonly last: RustToken;
   },): void {
-    if (found.has(system,)) return;
+    if (found.has(system,) || leftOut.has(system,)) return;
     /**
      What is written from the name to the end of the predicate.
      */
@@ -267,11 +274,13 @@ export function otherSystemPlacesOf({ sourceText, }: { readonly sourceText: stri
     );
   }
   /**
-   The bracket depth of the attribute the cursor stands in, 0 outside one, and the cursor.
+   The bracket depth of the attribute the cursor stands in, 0 outside one, the cursor, and whether only inner attributes
+   came before it, which are the ones that speak for the whole file.
    */
   const state = {
     depth: 0,
     at: 0,
+    atFileStart: true,
   };
   while (state.at < tokens.length) {
     /**
@@ -286,9 +295,14 @@ export function otherSystemPlacesOf({ sourceText, }: { readonly sourceText: stri
       const openAt = tokens[state.at + 1]
         ?.text
         === '!' ? state.at + 2 : state.at + 1;
-      if ((token.text === '#') && (tokens[openAt]
+      /**
+       Whether an attribute begins here.
+       */
+      const opensAttribute = (token.text === '#') && (tokens[openAt]
         ?.text
-        === '[')) {
+        === '[');
+      state.atFileStart &&= opensAttribute && (openAt === (state.at + 2));
+      if (opensAttribute) {
         state.depth = 1;
         state.at = openAt + 1;
         continue;
@@ -319,6 +333,19 @@ export function otherSystemPlacesOf({ sourceText, }: { readonly sourceText: stri
         at: state.at + 1,
         targets,
       },);
+      /**
+       Whether this `cfg` stands by itself in an inner attribute the file begins with.
+       */
+      const ofWholeFile = state.atFileStart
+        && (token.text === 'cfg')
+        && (tokens[state.at - 1]
+          ?.text
+          === '[');
+      if (ofWholeFile) {
+        for (const [index, system,] of OTHER_SYSTEMS.entries()) {
+          if (others[index] === 'no') leftOut.add(system.id,);
+        }
+      }
       if (linux === 'no') {
         for (const [index, system,] of OTHER_SYSTEMS.entries()) {
           if (others[index] === 'no') continue;

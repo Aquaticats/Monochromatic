@@ -158,6 +158,7 @@ export {
 
 export {
   clearImageUpdateFailure,
+  IMAGE_UPDATE_FAILURE_REASON_CHARACTERS,
   type ImageUpdateFailureRecord,
   imageUpdateFailureFile,
   imageUpdateFailureProblem,

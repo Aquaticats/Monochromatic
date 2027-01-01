@@ -49,18 +49,6 @@ use crate::repairing_installed_packages::package_repair_pnpm::{
 /// ```
 use crate::repairing_installed_packages::package_repair_relink_here::RelinkTool;
 /// What:
-///  A path quoted for a shell,
-///  whose sibling is the bare path a person copies by hand.
-/// Why:
-///  A worktree's path may hold a space or a quote,
-///  and the command a person pastes must name that path exactly.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { shellQuote } from '../worktree/shell_quote';
-/// ```
-use crate::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote;
-/// What:
 ///  The repository's own task that rebuilds a worktree's toolchain links.
 /// Why:
 ///  The toolchain repair names it once,
@@ -71,6 +59,18 @@ use crate::repairing_installed_packages::quoting_bytes_for_a_shell_command::shel
 /// import { MANUAL_COMMAND } from './the_commands_a_repair_prints';
 /// ```
 use crate::repairing_installed_packages::the_commands_a_repair_prints::MANUAL_COMMAND;
+/// What:
+///  A path quoted for a shell,
+///  whose sibling is the bare path a person copies by hand.
+/// Why:
+///  A worktree's path may hold a space or a quote,
+///  and the command a person pastes must name that path exactly.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { shellQuote } from '../worktree/shell_quote';
+/// ```
+use monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::shell_quote;
 /// What:
 ///  `Path` is a borrowed filesystem path,
 ///  whose owned sibling is `PathBuf`.
