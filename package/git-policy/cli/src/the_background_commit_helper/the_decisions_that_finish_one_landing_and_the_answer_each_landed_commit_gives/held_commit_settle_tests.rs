@@ -1655,9 +1655,9 @@ fn a_held_commit_that_concluded_a_merge_clears_its_unmerged_entry() {
     std::fs::create_dir_all(scratch.join("shadow").as_path()).expect("shadow");
     std::fs::create_dir_all(copies.as_path()).expect("copies");
     for name in ["MERGE_HEAD", "MERGE_MSG", "MERGE_MODE"] {
-        let source: PathBuf = git_dir.join(name);
-        if source.exists() {
-            std::fs::copy(source.as_path(), copies.join(name).as_path()).expect("state copy");
+        let state: PathBuf = git_dir.join(name);
+        if state.exists() {
+            std::fs::remove_file(state.as_path()).expect("the merge state is removed");
         }
     }
     std::fs::write(
